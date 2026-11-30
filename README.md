@@ -75,6 +75,7 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [irasutoya](skills/irasutoya/) | いらすとや 免费插画检索与批量下载（逆向 Blogger JSON feed，无依赖） |
 | [jupyter-notebook](skills/jupyter-notebook/) | 创建/编辑 Jupyter 笔记本（.ipynb） |
 | [kaggle](skills/kaggle/) | Kaggle 竞赛、数据集与 notebook 工作流 |
+| [local-service-to-mcp](skills/local-service-to-mcp/) | 把本机已跑的服务（Docker/本地 HTTP）封装成零依赖 MCP server 并接入 opencode：含 stdio 模板、配置路径探测、三层验证与踩坑表 |
 | [magpie-browser](skills/magpie-browser/) | 操作用户本人的真实 Chrome（共享登录态与标签页），需浏览器侧 Magpie 扩展 |
 | [module-diagram](skills/module-diagram/) | 论文风格功能模块图 / WBS 树状图 |
 | [packet-tracer-labs](skills/packet-tracer-labs/) | Cisco Packet Tracer .pkt 实验文件工程：解密容器、手术式改写拓扑与配置、PT 内验收（含 Windows GUI 实测流程） |

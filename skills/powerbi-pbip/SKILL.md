@@ -1,6 +1,6 @@
 ---
 name: powerbi-pbip
-description: 用 JSON spec 生成可用的 Power BI 报表工程（PBIP：TMDL 模型 + PBIR 画布），并处理 pbip↔pbix 的导出、反解与补丁。当任务要求「批量/可复现地生成 Power BI 报表」「pbip / pbir / tmdl 手写」「Power BI 自动化出图」「把 CSV 一键变成看板」「Power BI 作业/考核的实操题」「检查 pbix 里的表名列名/度量值/视觉绑定」时使用。含多表关系、计算列、DAX 度量值、层次、M 参数、多页、30+ 原生视觉、标题与筛选器，以及 Windows 下 pbip→pbix 的导出自动化序列。
+description: 用 JSON spec 生成可用的 Power BI 报表工程（PBIP：TMDL 模型 + PBIR 画布），并处理 pbip↔pbix 的导出、反解、补丁，以及改造别人给的 pbix。当任务要求「批量/可复现地生成 Power BI 报表」「pbip / pbir / tmdl 手写」「Power BI 自动化出图」「把 CSV 一键变成看板」「往已有的 pbix 里加度量值/表」「Power BI 作业/考核的实操题」「检查 pbix 里的表名列名/度量值/视觉绑定」「核验模型数据口径是否可信」时使用。含多表关系、计算列、DAX 度量值、层次、M 参数、多页、30+ 原生视觉、标题与筛选器，Windows 下 pbip→pbix 的导出自动化序列，以及通过 powerbi-modeling-mcp 直连 Desktop 改活模型。
 ---
 
 # Power BI PBIP
@@ -8,19 +8,25 @@ description: 用 JSON spec 生成可用的 Power BI 报表工程（PBIP：TMDL �
 PBIP 是纯文本工程：**TMDL** 描述模型（表/列/关系/度量值），**PBIR** 描述画布（页面/视觉 JSON）。
 所以报表可以「写」出来，不必在 Desktop 里拖控件。
 
-本技能提供三个能力：**生成**（spec → PBIP）、**反解**（pbix → 结构清单）、**补丁**（改已导出的 pbix）。
+**三条产线，先选路再动手。**
 
-## 先判断走哪条路
+## 0. 先判断走哪条路
 
-| 目标 | 路径 |
-|---|---|
-| 从零做一份报表，交给 Desktop 打开即可用 | `pbipgen.py gen` |
-| 已有 pbix，只想改字段/标题/格式 | `pbipgen.py patch` |
-| 导出后标题丢失、需要补回 | `pbipgen.py title` |
-| 想确认 pbix 里到底有什么 | `pbipgen.py inspect` |
-| 要求最终交付一个 .pbix | 生成 → Desktop 刷新 → 另存为，见 `references/export-pipeline.md` |
+| 场景 | 路径 | 关键工具 |
+|---|---|---|
+| 从零做一份报表（数据是 CSV / 内联 / 自定义 M） | **生成** | `pbipgen.py gen` |
+| **已有别人给的 pbix，要往里加表、加度量值、改 DAX** | **改造活模型** | `references/modeling-mcp.md` |
+| 已有 pbix，只改字段 / 标题 / 格式，不动模型结构 | **补丁** | `pbipgen.py patch` |
+| 导出后标题丢了 | **补回** | `pbipgen.py title` |
+| 想知道 pbix 里到底有什么 | **反解** | `pbipgen.py inspect` |
+| 拿到一份陌生模型，不确定数字能不能用 | **先验口径** | `references/data-integrity.md` |
 
-## 快速上手
+判断口诀：**文件是空的就 gen，文件是满的就 modeling-mcp，只是显示不对就 patch。**
+
+`gen` 产出的 PBIP 模型是全新的（从 CSV 重建），**不会、也无法**继承原 pbix 里的既有度量值与表结构。
+所以要「保留原模型 + 加东西」，唯一可行的是连上 Desktop 的活实例改内存模型（见 §5）。
+
+## 1. 快速上手（生成产线）
 
 ```bash
 # 1. 校验（不生成文件）
@@ -39,7 +45,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 
 生成的 `.pbip` 用 Power BI Desktop 打开，第一次是空图 + 黄条，点一次「立即刷新」即加载数据。
 
-## spec 最小骨架
+## 2. spec 最小骨架
 
 ```json
 {
@@ -68,7 +74,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 
 完整字段、角色映射、类型别名见 `references/spec-reference.md`。
 
-## 五条最容易踩的硬约束
+## 3. 五条最容易踩的硬约束
 
 1. **页面 `name` 必须 ASCII**（`p1`），中文只放 `display`。否则导出报「找不到 ActivePageN」，保存静默失败。
 2. **标题写 `visualContainerObjects.title`**，生成器已处理；Desktop 导出会丢，必须 `title` 子命令补回。
@@ -78,7 +84,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 
 其余 40+ 条实测坑见 `references/pbip-quirks.md`。
 
-## 常用配方
+## 4. 常用配方
 
 ```jsonc
 // 多值 Y（组合图/柱形图并列多个度量值）
@@ -108,26 +114,68 @@ python3 scripts/pbipgen.py inspect final.pbix
   "columns": [{ "name": "日期", "type": "date" }] }
 ```
 
-## 导出成 pbix
+## 5. 改造别人给的 pbix（活模型路线）
 
-没有纯代码通道（`pbi-tools compile` 已不可用），必须过 Desktop 的另存为对话框。
-核心是纯键盘序列：
+**核心认知：pbix 不是可以随便改的文件，而是一个正在运行的数据库。**
+`DataModel` 是 xVelocity 压缩的 AS 备份流，Tabular Editor 官方文档明确写 *You cannot use Tabular Editor to directly load a .pbix file*。
+所以正确的做法不是「解包改文件」，而是：**Desktop 打开 → 连上本地 AS 实例 → 改内存模型 → Ctrl+S 落盘**。
+
+完整流程见 **`references/modeling-mcp.md`**，这里只列骨架：
+
+```
+Windows 装 MCP → supergateway 桥成 HTTP（必须 --stateful）→ 自写客户端调 21 个工具
+→ Desktop 命令行打开 pbix → 从 msmdsrv 端口 Connect
+→ table_operations 建表 → measure_operations 建度量值 → 验证 → Ctrl+S → 取回校验
+```
+
+三个必须知道的坑：
+
+1. **度量值名里的不间断空格（U+00A0）**。中文模型的 `03 00 现金流量小计` 可能用 NBSP 而非普通空格，手写 DAX 永远匹配不上，报错只说「找不到该度量值」。**必须先 `measure_operations List` 拿真实名，正则归一化后程序化替换，绝不手敲。**
+2. **MCP 报 timeout 不等于失败**。`table_operations Create` 报超时后再建会提示「表已存在」。每次重试前先 List 核实。
+3. **保存需要 Session 1 的窗口焦点**。SSH 在 Session 0 发不了 SendKeys，必须用 `schtasks /it` 把脚本投到用户桌面会话，`SetForegroundWindow` + `SendKeys("^s")`。
+
+## 6. 数据口径校验（交付前的必做项）
+
+**模型能算，不代表算得对。** 这是本技能最容易出事故的地方——曾有一份月度 YTD 模型，`利润表小计 = sum(金额)` 把四个季度的累计值相加，营收被放大四倍，差点交出「净利率 22.36%、ROE 29.45%」的假报告，而真相是三年连亏。
+
+`inspect` 只验结构不验数字。**任何要写进报告的数字，交付前必须过 §`references/data-integrity.md` 的三项勾稽：**
+
+1. 资产负债表平衡：资产合计 = 负债合计 + 所有者权益
+2. 利润链条：营业利润 + 营业外收入 − 营业外支出 − 所得税 = 净利润
+3. 抽样反算：取一个期间、一个实体，手算一遍与模型输出比对
+
+三条过不了，就不要写报告。
+
+## 7. 导出成 pbix
+
+没有纯代码通道（`pbi-tools compile` 已不可用），必须过 Desktop。
+
+**另存为对话框路线**（PBIP → pbix）：
 
 ```
 tab → alt+down → ↑×N → enter → alt+s
 ```
 
+**覆盖保存已打开的文件**（更稳，不依赖对话框项数）：
+
+```powershell
+[W]::SetForegroundWindow($hwnd) | Out-Null
+Start-Sleep -Milliseconds 900
+(New-Object -ComObject WScript.Shell).SendKeys("^s")
+```
+
 完整时序、刷新判定、落盘校验、故障处置见 `references/export-pipeline.md`。
 
-## 验收
+## 8. 验收
 
 1. `gen --validate-only --strict` 零 error。
 2. Desktop 打开无「你的报表存在无法解决的问题」浮窗。
 3. 刷新后 `inspect` 里各视觉的 `queryRef` 与预期字段一致，标题非空。
 4. 若交付 pbix：`DataModel` 大小与数据量匹配（几万行应在 100KB 量级）。
 5. 视觉顺序（`tabOrder`）与要求清单顺序一致。
+6. **数据口径三项勾稽全部通过**（见 §6），关键数字与手算一致。
 
-## 边界
+## 9. 边界
 
 - 只生成 **Import 模式**（CSV / 自定义 M / 内联行）。不生成 DirectQuery、增量刷新、计算组。
 - 不负责**安装**自定义视觉对象（AppSource 之外的视觉需手工导入）。
@@ -135,12 +183,15 @@ tab → alt+down → ↑×N → enter → alt+s
 - 不保证视觉的像素级美观：位置/大小给了默认值，版式需按需调 `x/y/w/h`。
 - `objects` 里的格式属性（字号、边框、条件格式）在官方 schema 中是自由区，
   不同 Desktop 版本对同一属性名的支持程度不同；写之前先用 `inspect` 看真实 pbix 里的写法。
+- **本技能产出的是 pbix / PBIP，不是 HTML 报告**。要做 ECharts 网页版报告，那是另一条产线（见 `references/opensource.md` 末尾的指路）。
 
-## 参考
+## 10. 参考
 
+- `references/modeling-mcp.md` — **改造已有 pbix**：MCP 安装、桥接、建表建度量值、NBSP 解析、保存验证
+- `references/data-integrity.md` — **数据口径校验**：YTD 累计陷阱、三项勾稽、抽样反算
 - `references/spec-reference.md` — spec 全字段与角色映射
 - `references/pbip-quirks.md` — 40+ 实测坑与交付前自检清单
 - `references/export-pipeline.md` — pbip→pbix 自动化导出、反解、补丁
-- `references/opensource.md` — pbi-cli / pbip-forge / pbixray / pbi-tools / Tabular Editor 能力边界
+- `references/opensource.md` — 全部开源工具的能力边界、仓库地址与选型建议
 - `examples/finance/`、`examples/sales/` — 可运行示例
 - `examples/multitable/` — 多表 + 关系 + 计算列 + 标题的完整示例

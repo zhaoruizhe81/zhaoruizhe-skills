@@ -1,111 +1,186 @@
-# 开源生态与工具选型
+# 开源工具全景：能力、边界与选型
 
-做 PBIP/PBIX 自动化时，先搞清楚每个工具**能写什么、不能写什么**，能省掉几天弯路。
-下面全部实测过（Windows 11 + Power BI Desktop 2.155.x）。
+> 这一章是踩坑踩出来的地图。每个条目都标注了「能干什么」「不能干什么」「什么时候该选它」。
+> 标 ⚠️ 的是有已知硬伤、用之前必须绕的。
 
----
+## 一、总览
 
-## 一张表看清能力边界
+| 工具 | 语言/形态 | 能读 pbix | 能改 pbix | 需要 Desktop | 定位 |
+|---|---|---|---|---|---|
+| **PBIXRay** | Python 库 | ✅ 结构+DAX+数据 | ❌ | ❌ | 体检、反解 |
+| **powerbi-modeling-mcp** | Node（微软官方） | ✅ 活模型 | ✅ 活模型 | ✅ | 建模主武器 |
+| **pbi-tools** | .NET CLI | ✅ 提取 | ⚠️ 部分 | ✅ | 工程化、版本控制 |
+| **Tabular Editor 2/3** | .NET 桌面 | ❌ 直接读 | ✅ 活模型 | ✅ | 手工建模、脚本化 |
+| **DAX Studio** | .NET 桌面 | ❌ | ❌ | ✅ | 查询调优、性能分析 |
+| **pbixray**（第三方分支） | Python | ✅ | ❌ | ❌ | 同上，更活跃 |
+| **supergateway** | Node | — | — | — | MCP stdio→HTTP 桥 |
+| **powerbi-desktop-bridge-cli** | Node（微软） | ✅ 状态 | ⚠️ reload | ✅ | 自动化截图、打开 |
+| **powerbi-report-authoring-cli** | Node（微软） | ✅ PBIR | ✅ PBIR | ❌ | 报表页 JSON 校验 |
 
-| 项目 | 许可 | 能做什么 | 不能做什么 |
-|---|---|---|---|
-| `scripts/pbipgen.py`（本技能自带） | — | spec → 完整 PBIP：多表 / 关系 / 计算列 / 度量值 / 层次 / M 参数 / 多页 / 30+ 视觉 / 标题 / 筛选器；pbix 反解与补丁 | 不刷新数据（数据在 Desktop 刷新时物化）；不直接产出 pbix（见 `export-pipeline.md`） |
-| [`MinaSaad1/pbi-cli`](https://github.com/MinaSaad1/pbi-cli) | MIT | 语义模型（.NET TOM）+ PBIR 报表；`report` 子命令：`add-page` `convert` `create` `delete-page` `diff-theme` `get-page` `get-theme` `info` `list-pages` `preview` `reload` `set-background` `set-theme` `set-visibility`；`validate` 走官方 schema | 无任何「格式属性」写入命令；不产 pbix |
-| [`lee2277-t/pbip-forge`](https://github.com/lee2277-t/pbip-forge) | — | 直接生成完整 .pbip：TMDL 模型（表/列/DAX/关系/层次/RLS）+ PBIR 页面与 14 种原生视觉；CLI / MCP / DSH 三种入口；生成后用微软官方 schema 校验 | 视觉 spec 只有 `name/type/title/roles`，`title` 是字符串；**没有任何 objects 格式属性**；不支持自定义视觉安装 |
-| [`Hugoberry/pbixray`](https://github.com/Hugoberry/pbixray) | — | 解析 .pbix / .xlsx / .abf，提取数据模型、DAX、M 元数据、VertiPaq 数据 | 只读模型层，不碰 Report / 视觉 |
-| [`gdeckler/Death2BI`](https://github.com/gdeckler/Death2BI) | — | Power BI Service 的开源替代，支持 legacy `Report/Layout` 与 PBIR page/visual JSON | 面向部署与托管，不是报表生成器 |
-| [`microsoft/powerbi-desktop-samples`](https://github.com/microsoft/powerbi-desktop-samples) | MIT | 仓库内含 `Report Theme JSON Schema/reportThemeSchema-2.155.json`（约 1.2 MB）——**目前唯一的权威属性名清单** | 只是 schema，不生成报表 |
-| [`pbi-tools`](https://github.com/pbi-tools/pbi-tools) | AGPL-3.0 | `extract`（pbix → PbixProj，可 `-modelSerialization Raw` 出 TMSL）；`info` 探测 Desktop/AMO 版本 | `compile` 已死（见下） |
-| [Tabular Editor 2](https://github.com/TabularEditor/TabularEditor) | MIT（v2） | `-B bim` / `-F folder` / `-TMDL` 之间互转；连运行中的 AS 引擎执行脚本 | CLI **不能写回 pbix** |
+## 二、逐个说清
 
----
+### 1. PBIXRay ⭐ 体检首选
 
-## 关键结论：为什么没人做「格式属性写入」
+- 仓库：<https://github.com/Hugoberry/pbixray>
+- 安装：`pip install pbixray`
 
-PBIR 的 `visual.objects` 在官方 schema 里定义为
-`DataViewObjectPropertyDefinitions: { additionalProperties: {} }` ——
-**属性名完全自由，写什么都能过校验**。
+**能做**：不打开 Power BI，直接读 pbix 里的表清单、列 schema、**全部 DAX 度量值原文**、部分数据。
 
-于是所有开源生成器（pbi-cli、pbip-forge、本技能）都只写到
-「视觉类型 + 字段绑定 + 容器标题」这一层，没人维护一份格式属性字典。
-唯一能查到合法属性名的地方是主题 schema（结构与 `objects` 同构）：
-
-```jsonc
-// reportThemeSchema-2.155.json 的结构
-"visualStyles": {
-  "pivotTable": {
-    "*": [ { "values": [{ "fontSize": 15, "bold": true }],
-             "columnHeaders": [{ "fontSize": 15 }],
-             "rowHeaders": [{ "fontSize": 15 }] } ]
-  },
-  "slicer": { "*": [ { "data": [{ "mode": "Dropdown" }] } ] }
-}
+```python
+import pbixray
+p = pbixray.PBIXRay("report.pbix")
+p.tables          # ['公司简表', '利润表10年', ...]
+p.schema          # DataFrame: TableName, ColumnName, PandasDataType
+p.dax_measures    # DataFrame: TableName, Name, Expression
 ```
 
-把主题里的对象块搬到 `visual.objects` 基本等价。但注意：**主题层只影响渲染，
-结构化验收通常不读它**（实测加 `customTheme` + `RegisteredResources` 后分数不变）。
+**不能做**：任何写操作。改不了，也保存不了。
 
----
+**什么时候用**：拿到陌生 pbix 的第一件事。先看清楚有几个表、多少度量值、DAX 怎么写的，再决定后面怎么动。
+本技能 `pbipgen.py inspect` 内部也用它。
 
-## 实测命令
+**实战价值**：本次靠它发现了「三个 pbix 是递进继承关系」——t27 里已经内置了 t26 的 12 个度量值，t28 里内置了 t26+27 的全部 28 个。这种结构光看文件是看不出来的。
 
-### pbi-tools
+### 2. powerbi-modeling-mcp ⭐ 改造已有 pbix 的主武器
 
-```powershell
-# 探测环境（Desktop 版本 / AMO / PbixProj）
-& pbi-tools.exe info
+- 仓库：<https://github.com/microsoft/powerbi-modeling-mcp>
+- 安装：`npm i -g @microsoft/powerbi-modeling-mcp`
+- 许可：MIT
 
-# 解包（positional 参数有 bug，必须具名）
-& pbi-tools.exe extract .\a.pbix -extractFolder .\out -modelSerialization Raw
-# 产出 Model/database.json = TMSL 全文，可直接读表/列/关系/度量值
+**能做**：21 个工具组，覆盖 table / column / measure / relationship / partition / hierarchy / calculation_group / perspective / culture / function / query_group / security_role / calendar / named_expression / object_translation / trace / dax_query / connection / model / transaction / database。
 
-# 反向编译（当前版本不可用）
-& pbi-tools.exe compile .\out
-# -> MissingMethodException: Microsoft.PowerBI.Packaging.PowerBIPackager.Save
+支持三种目标：Power BI Desktop 本地实例、Fabric 工作区、PBIP/TMDL 文件夹。
+
+**不能做**：
+
+- **改不了报表页**。官方 README 明说 *cannot modify other types of Power BI metadata, such as report pages*。模型归它，画布归 PBIR。
+- **只支持 stdio，不支持 HTTP**。跨机调用必须桥。
+- **官方不支持 macOS**（本地实例部分）。
+
+**什么时候用**：对方给一个 pbix，要往里加表、加度量值、改 DAX，最后交回 pbix。这是唯一可靠的路。
+
+细节见 `modeling-mcp.md`。
+
+### 3. supergateway ⚠️ 必须加 `--stateful`
+
+- 仓库：<https://github.com/supercorp-ai/supergateway>
+- 用法：`npx -y supergateway --stdio "<cmd>" --outputTransport streamableHttp --stateful --port 8931`
+
+**作用**：把任何 stdio MCP server 转成 Streamable HTTP，让另一台机器能调。
+
+**硬伤**：不加 `--stateful` 时，**每个 HTTP 请求都会新建一个独立会话**。表现是第一个请求 `Connect` 成功，第二个请求报 `Connection not found`。这个坑能浪费一小时，因为日志看起来一切正常。
+
+**另注**：opencode 内置的 MCP 客户端在 gateway 重启后会卡在 `No valid session ID provided` 且无法自愈。解法是自写 fetch 客户端（见 `modeling-mcp.md` §二）。
+
+### 4. pbi-tools ⚠️ compile 已不可用
+
+- 仓库：<https://github.com/pbi-tools/pbi-tools>
+- 安装：`dotnet tool install --global pbi-tools`
+
+**能做**：`extract` 把 pbix 拆成源码目录（模型 + 报表），适合放进 git 做版本控制。
+
+**不能做**：
+
+- `compile` 已不可用。输出的是 PBT（Report + Model），**PBIX 仅支持 report-only**，做不出完整的 pbix。
+- extract 的模型部分依赖 Desktop 的未公开 API，**仅 Windows**。
+- README 自己承认 *only works in conjunction with PBI Desktop (hence, Windows only) and requires the use of undocumented APIs*。
+
+**什么时候用**：想把报表纳入版本管理时。不要指望它生成可交付的 pbix。
+
+### 5. Tabular Editor ⚠️ 读不了 pbix 文件
+
+- Tabular Editor 2（免费）：<https://github.com/TabularEditor/TabularEditor>
+- Tabular Editor 3（商业）：<https://tabulareditor.com/>
+
+**官方明确**：*You cannot use Tabular Editor to directly load a .pbix file.*
+
+它连的是**正在运行的 AS 实例**。工作流是：Desktop 打开 pbix → TE 连 `localhost:<端口>` → 改 → Desktop 保存。
+
+**什么时候用**：需要图形界面批量改模型、写 C# 脚本（TE3 支持脚本化）、或者做计算组这类 MCP 覆盖不到的高级操作。
+
+本次没用它，因为 Windows 上没装，而 MCP 已经够用。
+
+### 6. DAX Studio
+
+- 仓库：<https://github.com/DaxStudio/DaxStudio>
+
+**能做**：连本地 AS 实例跑 DAX、看执行计划、性能分析、导出查询结果。
+
+**不能做**：改模型定义（只读为主）。
+
+**什么时候用**：查询慢、想知道某个度量值为什么卡。本次没用到，但排查「四季相加」那个 bug 时如果有它会更快——直接看 Server Timings 就知道扫了多少行。
+
+### 7. powerbi-desktop-bridge-cli
+
+- 安装：随 `@microsoft/powerbi-modeling-mcp` 一起装上，命令 `powerbi-desktop`
+
+```bash
+powerbi-desktop status          # 列出实例、当前文件、是否有未保存改动、PBIR 页面
+powerbi-desktop open <file>     # 打开 pbip/pbix 并等待 bridge 就绪
+powerbi-desktop reload          # 重载当前 PBIR
+powerbi-desktop screenshot <page-id>
+powerbi-desktop screenshot-all
 ```
 
-`compile` 判死的原因有两层：
+**价值**：`status` 能直接告诉你 `hasUnsavedChanges: true/false`，比盯着文件时间猜要准。`screenshot` 能出真实渲染图，比只看 JSON 强一个量级。
 
-1. **版本断层**：1.2.0（build 1.2.25006，2025-01-06 发布）是最终版，停更近两年，
-   它调用的打包 API 签名与 Desktop 2.155 不匹配。
-2. **官方限制**：`compile` 输出 PBIX 仅支持「无模型瘦报表」，含模型的只能出 PBIT。
+**前提**：Desktop 里要开启 Bridge 预览功能。
 
-所以「pbip → pbix」没有纯代码路径，必须过 Desktop 的另存为对话框。
+### 8. powerbi-report-authoring-cli
 
-### pbi-cli
+- 安装：同上，命令 `powerbi-report-author`
 
-```powershell
-pbi report --help          # 列出所有子命令
-pbi report info            # 报表元数据
-pbi report validate        # 官方 schema 校验（很有用）
+```bash
+powerbi-report-author doctor                 # 环境自检
+powerbi-report-author validate <path>        # 校验 .pbip 或 .Report 目录
+powerbi-report-author catalog                # 视觉类型目录
+powerbi-report-author formatting             # 格式属性查询
+powerbi-report-author expr                   # PBIR 表达式编解码
+powerbi-report-author preview-visuals        # 预览视觉
 ```
 
-### Tabular Editor 2（CLI）
+**价值**：写 PBIR JSON 时的活字典 + 语法检查器。`validate` 能在打开 Desktop 之前就抓出 JSON 结构错误。
 
-```powershell
-TabularEditor.exe model.bim -TMDL out\       # bim -> TMDL 文件夹
-TabularEditor.exe out\ -B model.bim          # TMDL -> bim
-```
-只支持这三种格式互转，没有 `-PBIX` 输出。
+### 9. 其他提到过的项目
 
----
-
-## 选型建议
-
-| 你的需求 | 用什么 |
+| 项目 | 说明 |
 |---|---|
-| 从零批量生成报表（含模型、视觉、标题） | 本技能 `pbipgen.py` |
-| 只要生成、不要格式细节，想要 MCP/DSH 集成 | `pbip-forge` |
-| 已有 pbip，想用 .NET TOM 改模型（RLS、分区、计算组） | `pbi-cli` |
-| 只想知道 pbix 里有什么（表/列/DAX 文本） | `pbi-tools extract` 或 `pbipgen.py inspect` |
-| 想读 VertiPaq 里的实际数据行 | `pbixray` |
-| 需要合法属性名清单 | 官方主题 schema（`reportThemeSchema-<版本>.json`） |
-| 想纯代码出 pbix | 不可行，走 Desktop 导出自动化 |
+| **pbi-cli** | 社区 CLI，能做一些提取与转换，成熟度不如 pbi-tools |
+| **pbip-forge** | PBIP 生成辅助，功能与 `pbipgen.py gen` 重叠 |
+| **pbixray 第三方分支** | 修了原版的一些解析 bug，社区在维护 |
 
----
+这些小众工具**没有在本次实战中验证过**，列在这里只是让你知道有这些东西存在，别当权威。
 
-## 版本锚点
+## 三、选型决策树
 
-- Power BI Desktop 2.155.756.0 / AMO 19.87.7.0 / PbixProj 1.0（实测基线）
-- PBIR schema 版本随 Desktop 走：`visualContainer/2.x`、`page/2.1.0`、`report/3.3.0`
-- 换 Desktop 版本后，先跑 `pbipgen.py inspect` 一个已知 pbix，确认 schema 没有大改
+```
+你要做什么？
+│
+├─ 只是想知道 pbix 里有什么
+│   └─ PBIXRay / pbipgen.py inspect          （不需要 Desktop）
+│
+├─ 从零做一份新报表
+│   └─ pbipgen.py gen → Desktop → 另存为      （不需要原模型）
+│
+├─ 在别人给的 pbix 上加东西
+│   ├─ 模型（表/度量值/DAX）
+│   │   └─ powerbi-modeling-mcp + supergateway  ⭐ 唯一可靠路径
+│   └─ 报表页（视觉/布局）
+│       └─ PBIR JSON 手写 + powerbi-report-author validate
+│
+├─ 要把 pbix 纳入 git
+│   └─ pbi-tools extract（仅 Windows）
+│
+└─ 要排查某个查询为什么慢
+    └─ DAX Studio
+```
+
+## 四、HTML 报告是另一条产线
+
+本技能产出的是 **pbix / PBIP**。如果你的交付物是**网页版报告**（ECharts、Chart.js 之类），那是另一套工具链，不要硬塞进这里。
+
+只有三条经验值得带过去：
+
+1. **ECharts 4.3.0 不支持 `bar` 的 `borderRadius`**（5.x 才有）。写了不报错，但也不生效。
+2. **ECharts 4.3.0 的 markLine label 不支持 `insideEndTop` / `insideStartTop`**，会回退到左端并向右溢出画布。改用 `position: "middle"` + 白底 padding。
+3. **headless 截图必须关动画**。`setOption({ animation: false, ... })` 全局加，否则截到的是动画中间态，看起来像「图表坏了」——本次曾因此误判「柱状图完全空白」，实际是动画没跑完。

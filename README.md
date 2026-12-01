@@ -78,7 +78,7 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [local-service-to-mcp](skills/local-service-to-mcp/) | 把本机已跑的服务（Docker/本地 HTTP）封装成零依赖 MCP server 并接入 opencode：含 stdio 模板、配置路径探测、三层验证与踩坑表 |
 | [magpie-browser](skills/magpie-browser/) | 操作用户本人的真实 Chrome（共享登录态与标签页），需浏览器侧 Magpie 扩展 |
 | [module-diagram](skills/module-diagram/) | 论文风格功能模块图 / WBS 树状图 |
-| [packet-tracer-labs](skills/packet-tracer-labs/) | Cisco Packet Tracer .pkt 实验文件工程：解密容器、手术式改写拓扑与配置、PT 内验收（含 Windows GUI 实测流程） |
+| [packet-tracer-labs](skills/packet-tracer-labs/) | Cisco Packet Tracer .pkt 实验文件工程：解密容器、手术式改写拓扑与配置；`pkt_lint` 读回 running-config 与结构化 IR，做四级验收（结构自检/加载准入/语义读回/运行时），覆盖 6.x–9.x 引用形态与四类 bring-up 缺陷 |
 | [pe-dynamic](skills/pe-dynamic/) | Windows PE 动态逆向工作流（三线行为监控/Frida API探针/反反调试/trace找OEP脱壳，与 winpe-static 配对） |
 | [powerbi-pbip](skills/powerbi-pbip/) | 用 JSON spec 代码生成 Power BI 报表工程（TMDL 模型 + PBIR 画布）：多表关系/计算列/DAX/层次/M 参数/多页/30+ 原生视觉；含生成前校验、pbix 反解与格式补丁、pbip→pbix 导出自动化，三个实测示例 |
 | [ppt-master](skills/ppt-master/) | AI 驱动的可编辑 PPTX 生成工作流（含模板库，~120M） |

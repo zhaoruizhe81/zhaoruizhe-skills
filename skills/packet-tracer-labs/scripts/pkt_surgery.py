@@ -32,18 +32,27 @@ def version(xml: bytes) -> str:
 
 
 def devices(xml: bytes) -> list[dict]:
-    """按 PT 内部顺序列出设备。索引即 LINK 里 FROM/TO 用的序号。"""
+    """按 PT 内部顺序列出设备。
+
+    返回 index（块顺序）、name、model、dev_addr、save_ref_id。
+    新版 PT（9.x）的 LINK 用 ``save-ref-id:<数字>`` 引用设备，老版本用
+    ``index``；两种都要靠 ``save_ref_id`` 才能可靠映射，别用 index 猜。
+    """
     out = []
     for i, m in enumerate(DEV_RE.finditer(xml)):
         blk = m.group(0)
-        name = NAME_RE.search(blk).group(1).decode()
-        model = re.search(rb'<TYPE customModel="([^"]*)"', blk)
+        nm = NAME_RE.search(blk)
+        m1 = re.search(rb'customModel="([^"]*)"', blk)
+        m2 = re.search(rb'\smodel="([^"]*)"', blk)
+        model = (m1.group(1) if m1 and m1.group(1) else (m2.group(1) if m2 else b""))
         addr = re.search(rb"<DEV_ADDR>([^<]*)</DEV_ADDR>", blk)
+        sref = re.search(rb"<SAVE_REF_ID>([^<]*)</SAVE_REF_ID>", blk)
         out.append({
             "index": i,
-            "name": name,
-            "model": model.group(1).decode() if model else "?",
+            "name": nm.group(1).decode() if nm else "?",
+            "model": model.decode() if isinstance(model, bytes) else (model.group(1).decode() if model else "?"),
             "dev_addr": addr.group(1).decode() if addr else "?",
+            "save_ref_id": sref.group(1).decode() if sref else "",
         })
     return out
 
@@ -144,8 +153,10 @@ def dump_links(xml: bytes) -> list[dict]:
 
         ports = re.findall(rb"<PORT>([^<]*)</PORT>", b)
         out.append({
-            "from": int(g(rb"FROM")), "from_port": ports[0].decode() if ports else "",
-            "to": int(g(rb"TO")), "to_port": ports[1].decode() if len(ports) > 1 else "",
+            # FROM/TO 可能是整数序号（旧版）或 "save-ref-id:<数字>"（9.x），
+            # 一律按原样保留字符串，绝不 int()。
+            "from": g(rb"FROM"), "from_port": ports[0].decode() if ports else "",
+            "to": g(rb"TO"), "to_port": ports[1].decode() if len(ports) > 1 else "",
             "length": g(rb"LENGTH"),
             "from_dev_mem": g(rb"FROM_DEVICE_MEM_ADDR"),
             "to_dev_mem": g(rb"TO_DEVICE_MEM_ADDR"),
@@ -173,6 +184,8 @@ def set_links(xml: bytes, links: list[dict]) -> bytes:
      <FROM_PORT_MEM_ADDR>{l.get('from_port_mem', '0')}</FROM_PORT_MEM_ADDR>
      <TO_PORT_MEM_ADDR>{l.get('to_port_mem', '0')}</TO_PORT_MEM_ADDR>
      <GEO_VIEW_COLOR>#000000</GEO_VIEW_COLOR>
+     <FUNCTIONAL>{l.get('functional', 'true')}</FUNCTIONAL>
+     <IS_MANAGED_IN_RACK_VIEW>{l.get('managed_in_rack', 'false')}</IS_MANAGED_IN_RACK_VIEW>
      <TYPE>{l.get('cable_type', 'eStraightThrough')}</TYPE>
     </CABLE>
    </LINK>

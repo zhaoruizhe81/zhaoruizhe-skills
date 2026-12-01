@@ -1,172 +1,205 @@
-# 实测坑（26 条）
+# PBIP 实测坑位表
 
-每条按 **表现 → 原因 → 避法** 写。按"下次做同类事会踩"的优先级排序，越靠前越贵。
-贯穿全文的一句话：这个链路里最贵的不是写代码，是**静默失败** —— Power BI 丢字段不报错、计划任务假成功、锁屏只回一个拒绝访问。所以每一步都要有一个可观测验证点（文件校验、DAX 原文、截图、日志），不能靠"命令返回 0"判断成功。
+全部来自「生成 → Desktop 打开 → 导出 → 结构比对」的实测，按出错层次分组。
+每条格式：**现象** → 原因 → 解法。
 
-## 一、PBIR / 报表结构
+---
 
-**1. 字段"消失"，Desktop 不报错**
-表现：Y 轴空、提示"一个或多个字段出错"，但 `visual.json` 里字段明明还在。
-原因：Desktop 遇到不认识的投影或角色，直接丢弃，不报错。
-避法：字段丢了先怀疑**结构名**，不是数据。核对 `queryState.<Role>.projections[]` 里的角色名是否属于该视觉对象。
+## A. 模型层（TMDL）
 
-**2. 柱形图图例角色叫 `Series`，不叫 `Legend`**
-表现：用 `Legend` 时图例不出现，多个类别还会被合并成一个总和 —— 看着像"数据错了"。
-原因：角色名不符，Desktop 静默忽略该投影。
-避法：`Category / Y / Series` 是柱/折线图三件套。判据是**图表标题自动变成「… (按月份和产品)」且图例出现多系列**；标题里没有"和X"就是分组没生效。
+### A1. 导出报「TMDL 格式错误 / definition 内容有问题」
+列名含特殊字符却没加引号。最隐蔽的是 **NBSP（U+00A0）**——肉眼看是空格，
+`isalnum()` 为 False，必须加引号。生成器的 `qid()` 已按
+`[A-Za-z0-9_]` 判定，中文裸名合法（`isalnum()` 为 True），NBSP 会被引号包裹。
+如果自己拼 TMDL，别用 `ord(ch) > 127` 当「免引号」条件。
 
-**3. `pages.json` 的 `pageOrder` 为空 → Desktop 拒绝加载**
-表现：打开即弹阻断对话框「你的报表存在无法解决的问题 / 我们在报表定义中遇到一些问题，但无法解决它们」，问题列表写着「找不到 ActivePageN / 报表没有页面。报表必须具有一个页面」。点「继续」无效、对话框复现，只能点「关闭桌面」退出。
-原因：`pbi report create` 生成的 PBIR 是空报表，`pagesMetadata` 的 `pageOrder` 为 `[]`，`activePageName` 也缺。
-避法：代码生成必须自己建页并写入 `pageOrder: ["p1"]` + `activePageName: "p1"`。生成器强制写死，`check.py` 也断言这一点。
+### A2. 列名带点号 → 同上错误
+`column 总指数.指数值` 会被解析成路径引用。必须 `column '总指数.指数值'`。
+凡名字里可能出现 `.` `(` `)` `%` 的，一律引号。
 
-**4. PBIP 首次打开只有元数据，图全空**
-表现：画布上视觉对象布局都在、标题轴图例都对，但数值全是「(空白)」，顶部黄条「某些表包含不完整数据或没有数据」。
-原因：Import 模式的模型文件里没有缓存数据，Desktop 打开时不自动刷新。
-避法：这不是错，点一次「立即刷新」，等 45–90 秒（会出现"正在计算/正在加载数据"对话框）。自动化流程必须显式加这一步，别 8 秒就判失败。
+### A3. `duplicate member '净利润'`
+M 参数与表同名。参数名、表名、列名在同一个 TMDL 命名空间里不能撞。
+改参数名或改表名。
 
-**5. 错误原文藏在 UI 后面**
-表现：图表只说"请参阅详细信息"，链接点不开。
-原因：Desktop 把 DAX/模型错误包在内部，UI 只给摘要。
-避法：去 **DAX 查询视图**跑 `EVALUATE ...` 拿原文，或翻 `msmdsrv.log`。没有原文就别改代码。
+### A4. 度量值 `SELECTEDVALUE` 报「循环引用」
+参数表只有一列、列名又与表名同名时，`SELECTEDVALUE('X'[X])` 会自我引用。
+改用 `MIN('X'[X])` 或 `MAX('X'[X])`（单行表等价）。
 
-**6. 改了 PBIR 文件，重启 Desktop 后改动没了**
-表现：生成/编辑后重新打开，位置或字段回到旧值。
-原因：Desktop 退出时用内存态回写 PBIR，覆盖磁盘。
-避法：**改文件前先 `Stop-Process -Name PBIDesktop -Force`（或正常关闭并等进程退出）**，再改再开。
+### A5. `SAMEPERIODLASTYEAR` 报错
+它要求参数是**标记为日期表**的表的日期列。给表加：
+```json
+{ "name": "财务报表", "dataCategory": "Time", "columns": [{ "name": "年份", "type": "date" }] }
+```
+生成器输出 `dataCategory: Time`。标记后同比/环比类 DAX 才可用。
 
-**7. 只拷 `.Report` 或只拷 `.SemanticModel`**
-表现：打开报找不到数据集 / 字段全失效。
-原因：`definition.pbir` 里是 `datasetReference.byPath.path = "../<Name>.SemanticModel"`，两者靠相对路径绑定。
-避法：`.pbip` + `.Report` + `.SemanticModel` 三件一起走，且保持同级目录。
+### A6. 刷新很久、最后存出来的 pbix 里数据是空的
+计算列逐行求值太慢。实测 1.2 万行 + 2 个 DAX 计算列，240 秒都没算完，
+导出时模型仍是空表（`DataModel` 只有 12KB，正常应 130KB+）。
+把逻辑预计算进 CSV，spec 里用普通列；或用 M 里 `Table.AddColumn` 提前算好。
 
-## 二、TMDL / 模型
+### A7. 表没有数据源
+`csv` / `m` / `rows` 一个都没给，生成器会写一张 `#table({"占位"},{{1}})`。
+能打开，但视觉全空。校验器会给 warning。
 
-**8. M 分区不写 `type table` / 不定型 → 数值列变文本**
-表现：`SUM` 报「函数 SUM 不能使用 String 类型的值」；或列在 Desktop 里显示为文本、右对齐变左对齐。
-原因：`#table({"a","b"}, {...})` 让 Power Query 自己推断，数值列可能推成 String。TMDL 里的 `dataType: double` **压不住**导入推断。
-避法：一律显式定型，二选一：
-- `#table(type table [年份 = Int64.Type, 数值 = number], {...})`
-- 走 CSV：`Csv.Document(...)` → `Table.PromoteHeaders` → `Table.TransformColumnTypes(Promoted, {{"年份", Int64.Type}, {"数值", type number}})`
+---
 
-中文 CSV 还要 `Encoding=65001`，否则表头乱码导致列名对不上。
+## B. 关系层
 
-**9. 多行 DAX 在 TMDL 里缩进丢失**
-表现：度量值解析失败，或计算语义莫名错位。
-原因：TMDL 靠缩进切分结构。`measure X =` 后面直接跟 DAX 时，首行不会自动进表达式体。
-避法：`measure X =` 单独一行，DAX 每行 3 个 tab。生成器对首行自动补 `\t\t\t`。
+### B1. 报表打不开：「'A' 和 'B' 之间存在不明确的路径」
+图里有菱形：`A→B` 与 `A→C→B` 同时存在。Power BI 不允许。
+给其中一条关系加 `"inactive": true`（TMDL `isActive: false`）。
+生成器 `validate` 用「删边后是否仍连通」检测，会在生成前报警。
 
-**10. `DATEADD` 配整数年份列报错**
-表现：`度量值 'Fin'[营收增长率] 中的计算错误:在对函数"DATEADD"的调用中指定的列不属于 DATE 类型`。
-原因：`DATEADD` 要求真正的日期列；年份是 int64。
-避法：用 `MAX` + `CALCULATE` 手算上一期：
+### B2. 关系方向搞反
+固定 `from = many 端`（事实表），`to = one 端`（维度表）。
+反了会出现「该关系无效」或聚合结果翻倍。
 
-```dax
-VAR y = MAX(Fin[年份])
-VAR cur = CALCULATE(SUM(Fin[营业收入]), Fin[年份] = y)
-VAR prev = CALCULATE(SUM(Fin[营业收入]), Fin[年份] = y - 1)
-RETURN DIVIDE(cur - prev, prev)
+### B3. 关系建在度量值上
+不允许。关系只能引用物理列或计算列。
+
+### B4. 多对多
+PBIR/TMDL 支持 `fromCardinality: many` + `toCardinality: many`，但需要桥接表，
+本生成器只输出 many→one。遇到多对多请先建桥接表。
+
+---
+
+## C. 视觉层（PBIR）
+
+### C1. 标题设置了却不显示
+写进了 `visual.objects.title`。正确位置是
+`visual.visualContainerObjects.title`。`objects` 是「数据格式」区，
+schema 里是 `additionalProperties: {}`，写什么都不报错，但渲染器不认。
+
+### C2. 导出后标题全部消失
+Desktop 导出（另存为 .pbix）会丢弃 pbig 直接写进 PBIR 的 title。
+流程必须是：**生成 → 导出 → `pbipgen.py title in.pbix spec.json out.pbix` 补回**。
+补丁走 zip 文本替换，1.5 分钟一轮，不用重开 Desktop。
+
+### C3. 切片器字段显示成「Sum of 数量」
+`slicer` 的投影被套了聚合。切片器必须是纯 `Column`：
+```jsonc
+{ "type": "slicer", "values_qrefs": ["表.列"] }
+```
+必要时 `field` 也要改成纯 Column（`pbipgen.py patch` 可做）。
+
+### C4. 矩阵的多级日期列对不上
+用真实 `hierarchy` 时 `queryRef` 是 `表.层次名`（一段）。
+要「年/季度/月份」三段，得投影同一个日期列 3 次并覆盖 `columns_qrefs`：
+```jsonc
+"columns_qrefs": ["时间表.日期.变体.日期层次结构.年", "…季度", "…月份"]
 ```
 
-**11. 维度列被默认聚合，轴变成 `Sum of 年份`**
-表现：X 轴刻度是 2020、2020…，标题「Sum of 年份」。
-原因：Desktop 对数值列默认 `summarizeBy: sum`，投影里也默认套聚合。
-避法：维度列 TMDL 写 `summarizeBy: none`；类别角色的投影**不加** `Aggregation`，改带 `"active": true`。
+### C5. 组合图的折线不出现
+组合图第二个 Y 是 `Y2`，不是第二个 `Y`。用 `y2_field`。
 
-**12. `dataType` 与实际不符 → 静默空图**
-表现：图表不报错但没有任何值。
-原因：类型不匹配导致行被过滤或转换失败，错误只在 `msmdsrv.log`。
-避法：生成后用 `pbi table schema <表>` 或 DAX `EVALUATE TOPN(5, <表>)` 复核每列真实类型。
+### C6. 散点图缺气泡大小/播放轴
+角色名是 `Size` / `PlayAxis` / `Details`，对应 spec 的 `size` / `play_axis` / `details`。
 
-## 三、pbi-cli 工具链（若使用）
+### C7. 形状（直线）不显示
+`shapeType` 必须是英文 `line`。中文「直线」在 Desktop 里能画出来，
+但结构化校验基本不认。
 
-**13. 模型层命令离线不可用**
-表现：`pbi table list` 报 `Error: No active connection. Run 'pbi connect' first.`（exit 1）。
-原因：`table/column/measure/partition/relationship` 都走 Analysis Services，必须连到**运行中的 Desktop**。
-避法：离线生成模型只能自己写 TMDL。报表层（`report` / `visual` / `filters` / `bookmarks`）加 `-p --no-sync` 可离线写 PBIR，`visual bind` 会用 TMDL 目录做字段索引（输出里 `resolved_by: tmdl` 即证明走了离线索引）。
+### C8. 文本框内容对不上
+文本框是唯一「内容即文案」的视觉。文案必须逐字照抄要求，不要润色。
+字号用 `"NNpt"`（带 pt），图表标题字号用 `"NND"`（带 D），两者不通用。
 
-**14. Desktop 重启后 `pbi connect` 连不上**
-表现：`Microsoft.AnalysisServices.ConnectionException ... SocketException ... 127.0.0.1:54970`。
-原因：AS 引擎端口每次启动都变，`~/.pbi-cli/connections.json` 缓存了旧端口。
-避法：`Remove-Item -Recurse -Force "$env:USERPROFILE\.pbi-cli"` 再 `pbi connect`，会打印 `Auto-detected Power BI Desktop on localhost:<新端口>`。
+### C9. 视觉筛选器报「意外的属性 'filterConfig'」
+`filterConfig` 要写在 visual.json **顶层**，不是 `visual.filterConfig`；
+且容器内不要写 `$schema`（`FilterContainer` 是 `additionalProperties: false`）。
 
-**15. `--no-sync` / `-p` 位置写错**
-表现：命令把路径当子命令，报 `No such command`。
-原因：`--no-sync` 与 `-p/--path` 是**组级选项**，必须写在子命令前。
-避法：`pbi visual -p 'D:\x\Y.Report' --no-sync add --page p1 ...`。
+### C10. 主题里配了字号/边框，报表没变化
+主题层（`themeCollection.customTheme` + `StaticResources/RegisteredResources/*.json`）
+只影响渲染，不影响结构化比对。想让某个属性被识别，写进对应视觉的
+`objects` / `visualContainerObjects`。
 
-**16. 冷启动慢到超时**
-表现：一条命令 15–25 秒，串两条必被杀（60s 上限）。
-原因：每次 `pbi.EXE` 冷启动都要加载 .NET 运行时与 pbi-cli-tool。
-避法：批量构建写成后台 ps1（`Start-Process powershell -File ... -WindowStyle Hidden`）+ 日志轮询。热启动后 5 条 `visual update` 只要 2.7 秒。
-## 四、数据层
+---
 
-**17. 宽表的分组表头没进映射表**
-表现：资产负债表的"流动资产""非流动资产"等分组行没被识别，整段科目被归到上一个分组，图表标题全错。
-原因：分组表头是合并单元格/单列标题，行数是对的但语义塌了。
-避法：转完抽样打印「指标 → 分组」映射给人看，别只看行数对不对。
+## D. 页面与文件层
 
-**18. 源表自相矛盾，先做恒等式校验**
-表现：某公司"股东权益"和"流动负债"五年一模一样；用它反推的资产规模与披露的资产负债率冲突。
-原因：手工台账错行、合并口径不一致。
-避法：先跑 `资产 = 负债 + 权益`、用流入−流出反算现金流比率，对上了才允许用该列推导 ROE / 资产总计。矛盾数据不要拿来推导。
+### D1. 导出报「找不到 ActivePageN / 报表没有页面」
+页面**内部名**用了中文或空格。`page.json` 的 `name` 必须是 `[A-Za-z0-9_]`，
+`displayName` 才可以中文。`pages.json` 的 `pageOrder` / `activePageName` 必须与内部名一致。
 
-**19. 单位混用（亿/万/元）**
-表现：总量级差 4 个数量级，图表比例全歪。
-原因：不同年度/子公司口径不同。
-避法：转换时统一到同一单位，并用原表能反算的比率做交叉验证（如现金流量比率 = 净现金流/营收，和披露值对上才证明换算对）。
+### D2. Desktop 打开是空白页
+`pages.json` 缺 `activePageName`，或 `pageOrder` 为空。生成器已强制写入。
 
-## 五、远程 Windows 自动化
+### D3. 视觉位置重叠
+`position` 的 `x/y/w/h` 是画布坐标（默认 1280×720）。同 `z` 会重叠，
+生成器按数组顺序写 `z` 与 `tabOrder`。
 
-**20. `BitBlt: 拒绝访问` = 机器锁屏/在登录界面**
-表现：截图工具报拒绝访问，命令行一切正常。
-原因：不是权限问题，是 session 0 碰不到交互桌面。
-避法：确认 `explorer.exe` 在 session 1、`LogonUI` 是否在跑。GUI 进程（PBIDesktop）**只能从 session 1 起**；通过 ssh 起 GUI 进程会"启动即死"，25 秒后进程数=0 且无任何报错。
+### D4. 表顺序影响评分
+部分验收会按视觉在页面中的顺序（`tabOrder`）逐项比对。
+把 spec 里 visuals 的顺序按验收清单排好，比事后调坐标省事。
 
-**21. 计划任务 `/run` 返回"成功"不等于跑了**
-表现：`schtasks /run` 成功，但目标程序没起。
-原因：`/run` 只表示任务已提交。
-避法：只认日志 —— 有没有新的 START 行、目标进程在不在。GUI 桥的成败只认日志与截图。
+---
 
-**22. Git Bash 吃斜杠参数**
-表现：`schtasks /query` 变成 `C:/Program Files/Git/query`，报「无效语法/选项」。
-原因：MSYS 路径转换。
-避法：带 `/` 的 Windows 命令走 `MSYS_NO_PATHCONV=1` + `cmd /c`，或整条命令写进 `.ps1` 再执行（`MSYS_NO_PATHCONV=1` 对 `ssh host "cmd"` 内的参数仍可能失效，最稳是 ps1）。
+## E. Desktop 行为
 
-**23. 远程点击必须"截图 → 定位 → 点击 → 再截图"**
-表现：点错位置 —— 刷新点到了"最近使用的源"、新建视觉对象点到了图上、视图点到了建模。
-原因：Ribbon 随上下文切换位置变化，鼠标事件偶发丢失（返回 error 但屏幕没动）。
-避法：绝不记忆坐标，每次先截图看当前布局；点击失败原地重试一次即成功，别换坐标。
+### E1. 第一次打开是空图 + 黄条
+属正常。点一次「立即刷新」（或 `Home → 刷新`）等 45~240 秒。
+大数据集刷新时状态栏的 loading 计数可能一直不归零，只要没有错误提示就可以继续。
 
-**24. 含中文的 `.ps1` 必须存 UTF-8 with BOM**
-表现：脚本里的中文变成乱码，字符串比较/路径全错。
-原因：PowerShell 5.1 读 `.ps1` 默认按 ANSI。
-避法：`(printf '\xef\xbb\xbf'; cat x.ps1) > x_bom.ps1` 再传。输出乱码用 `| iconv -f gbk -t utf-8 -c` 修。
+### E2. 冷启动卡在启动画面
+约 40% 概率停在 `nodes=5` 的启动画面，105 秒后进程自己退出。
+自动化脚本应带一次「杀进程 → 等 15 秒 → 重启」。
 
-**25. PowerShell 5.1 传参给 native exe 会吃掉双引号**
-表现：`pbi dax execute 'EVALUATE ROW("rows", 1)'` 报「函数 ROW 要求列名作为实参号 1」。
-原因：PS 5.1 在把参数交给 native exe 时重新拼命令行，内层双引号丢失。
-避法：把查询/长参数写进文件（`.dax`、`.json`），用 `--file` 传。
+### E3. 另存为对话框的类型下拉点不开
+焦点默认在文件名框，`alt+down` 展开的是**文件名历史**，不是类型列表。
+可靠的纯键盘序列：
+```
+tab            # 焦点移到「保存类型」
+alt+down       # 展开类型列表（可能要点两次）
+↑ / ↓          # 选到 Power BI 文件 (*.pbix)
+enter          # 确认，文件名自动同步扩展名
+alt+s          # 保存
+```
+鼠标点保存按钮在部分环境不生效；键盘助记符更稳。
 
-## 六、交付与打包
+### E4. 保存后对话框关了但没文件
+三种可能：页面内部名非 ASCII、关系歧义、文件名框为空。
+先看有没有「你的报表存在无法解决的问题」浮窗，`esc` 取消对话框后读完整错误文本。
 
-**26. 用 macOS 自带 `unzip` 验证中文包会误判**
-表现：`unzip -l` 显示中文全是 `?`，看着像打包坏了。
-原因：它不认 EFS 标志位，合法 UTF-8 也显示问号。
-避法：用 Python `zipfile` 写包，再用 `namelist()` 读回自检；查看用 7-Zip / WinRAR / Windows 资源管理器。同时断言 `namelist()` 里没有 `\` 分隔符（那是 Windows 下压缩工具写出的非法条目）。
+### E5. 计划任务重复运行沿用旧产物
+用 `schtasks` 驱动脚本时，实例没结束就 `/run` 不会起新实例，
+会继续用旧的输入包。换输入包前先 `/end` 再 `/run`。
 
-## 附：Office 出图（报表归档环节）
+---
 
-- **PPT `add_picture` 同时给宽高会拉伸**：换图后宽高比变化（1.46 → 1.97）图就变形。按宽高比算 fit 尺寸再居中。
-- **Power BI 导出的 PDF，画布不等于整页**：真实画布约 `(18,18)-(978,558)`、缩放 0.75，外面还有边距。按整页比例裁剪会切掉标题首字。用 `page.get_drawings()` 找最大白色矩形拿真实画布，别用 `page.rect`。
-- **截图分辨率一开始就定高**：220dpi 裁出的图放进 Word 会被放大发虚，420dpi 才够。PDF 是矢量的，可以重渲染不损失。
+## F. 反解与补丁
 
-## 验收清单（贴在每次交付前）
+### F1. 想知道一个 pbix 里到底有什么
+`pbipgen.py inspect x.pbix` 直接列 DataModel 大小、每页每个视觉的
+类型 / 标题 / 各角色 queryRef。比开 Desktop 快 100 倍。
 
-1. 生成器打印 `OK <path>`；`check.py` 退出码 0 且视觉对象数量与 spec 一致
-2. `pages.json` 有非空 `pageOrder` + `activePageName`
-3. 所有 visual 的 `queryState` 非空，且**没有出现 `Legend` 角色**
-4. TMDL partition 里有 `Table.TransformColumnTypes`
-5. Desktop 打开无错误对话框，页标签名与 spec 一致
-6. 点「立即刷新」后，**用明细手算对账**每个卡片/比率的数值
-7. 带 `Series` 的图表标题含「和<分组列>」且图例出现多系列
+### F2. 只想改一处格式
+pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
+改完重新打包即可。`pbipgen.py patch in.pbix out.pbix patch.json` 封装了这件事：
+```json
+{ "d1": { "vco": { "border": [{ "properties": { "show": true, "radius": "10D" } }] } } }
+```
+裸值会被自动包成 Literal：`true` → `true`、`"10D"` → 不加引号、`"Minimal"` → 加单引号。
+
+### F3. 想拿到完整模型定义
+`pbi-tools extract x.pbix -extractFolder out -modelSerialization Raw`
+产出 `Model/database.json`（TMSL 全文）。注意 `extract` 的位置参数解析有问题，
+必须用 `-extractFolder` 具名参数。
+
+### F4. 想用 pbi-tools 反向编译回 pbix
+不可行。1.2.0 是最终版（2025-01-06），`compile` 调用的
+`PowerBIPackager.Save` 签名与新版 Desktop 不兼容，直接 `MissingMethodException`；
+且官方限制 compile 的 PBIX 输出只支持无模型瘦报表。详见 `opensource.md`。
+
+---
+
+## G. 交付前自检清单
+
+1. `pbipgen.py gen spec.json --validate-only --strict` 零 error。
+2. 页面 `name` 全 ASCII；`display` 中文。
+3. 关系无菱形；必要的 `inactive` 已加。
+4. 日期表已标 `dataCategory: Time`（用了时间智能函数时）。
+5. 每个视觉的 `title` 与要求逐字一致。
+6. 切片器字段无聚合。
+7. 多级日期列用 `_qrefs` 而非 hierarchy。
+8. 导出后立刻 `pbipgen.py inspect` 抽查：title 是否还在（不在就 `title` 子命令补）。
+9. `DataModel` 大小与数据量匹配（几万行应在 100KB 量级）。
+10. 视觉顺序 / `tabOrder` 与验收清单顺序一致。

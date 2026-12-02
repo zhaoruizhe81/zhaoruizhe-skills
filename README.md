@@ -68,6 +68,7 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [arxiv](skills/arxiv/) | arXiv 论文检索（关键词/作者/分类/ID） |
 | [cnki-citation](skills/cnki-citation/) | 检索中国知网(CNKI)文献并生成标准引文 |
 | [docx](skills/docx/) | Word 文档创建、编辑与分析（来自官方 documents 插件，转载请注明原许可） |
+| [ensp-labs](skills/ensp-labs/) | 华为 eNSP 实验自动化：把网络规划（VLAN/IP/OSPF/NAT/ACL/DHCP/WLAN/IPv6）写成一份 JSON，自动生成 .topo 工程、VRP 配置、规划表与拓扑图，再经 console 批量下发、自动验收、抓包截图取证；内置精简版 VRP 命令差异、AC+AP/Option 43、保存机制、12 个设计坑的故障对照表与 ensp-forge 工具链（Python，仅依赖 openpyxl） |
 | [er-svg-generator](skills/er-svg-generator/) | 陈氏 ER 图的生成、渲染与布局优化（内置完整渲染器 `er/` 包，纯标准库；PNG 导出需 librsvg） |
 | [flowchart-json-renderer](skills/flowchart-json-renderer/) | 从 JSON 生成黑白流程图（内置 Python 渲染器） |
 | [graphviz-diagrams](skills/graphviz-diagrams/) | 创建、校验、渲染 Graphviz DOT/GV 图 |

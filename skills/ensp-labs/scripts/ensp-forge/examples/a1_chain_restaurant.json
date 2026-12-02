@@ -1,0 +1,1417 @@
+{
+  "name": "A1 连锁餐饮企业园区网",
+  "scenario": "A1",
+  "description": "哈尔滨呼兰学院路肯德基总店 + 中央大街/哈西万达/松北融创三家分店。总部走专线接 ISP，三家分店与 Web 服务器经公网汇聚交换机接入。全网点 OSPF 单区域，四个站点均做 IPv6 双栈，总部部署 AC+AP 无线。",
+  "vlans": [
+    {
+      "id": 10,
+      "name": "收银",
+      "dept": "前台收银",
+      "purpose": "POS 收银机与扫码枪",
+      "isolated": true
+    },
+    {
+      "id": 20,
+      "name": "后厨",
+      "dept": "后厨作业",
+      "purpose": "点餐屏 / 出餐叫号",
+      "isolated": false
+    },
+    {
+      "id": 30,
+      "name": "办公",
+      "dept": "店长办公",
+      "purpose": "办公电脑 / 打印机",
+      "isolated": false
+    },
+    {
+      "id": 40,
+      "name": "监控",
+      "dept": "安防监控",
+      "purpose": "NVR 与摄像头",
+      "isolated": true
+    },
+    {
+      "id": 50,
+      "name": "无线",
+      "dept": "顾客 WiFi",
+      "purpose": "员工与顾客无线接入",
+      "isolated": false
+    },
+    {
+      "id": 99,
+      "name": "管理",
+      "dept": "设备管理",
+      "purpose": "交换机 / AC 带外管理",
+      "isolated": false
+    },
+    {
+      "id": 100,
+      "name": "互联",
+      "dept": "总部",
+      "purpose": "HQ-Core 与 HQ-AR1 之间的 /30 三层互联",
+      "isolated": true,
+      "transit": true
+    }
+  ],
+  "sites": [
+    {
+      "code": "HQ",
+      "name": "呼兰学院路总店",
+      "vlans": {
+        "10": "192.168.10.0/24",
+        "20": "192.168.20.0/24",
+        "30": "192.168.30.0/24",
+        "40": "192.168.40.0/24",
+        "50": "192.168.50.0/24",
+        "99": "192.168.99.0/24",
+        "100": "10.1.0.0/30"
+      },
+      "gateway_host": 254,
+      "ipv6_prefix": "2001:db8:1::/48"
+    },
+    {
+      "code": "BR1",
+      "name": "中央大街分店",
+      "vlans": {
+        "10": "192.168.110.0/24",
+        "20": "192.168.120.0/24",
+        "30": "192.168.130.0/24",
+        "40": "192.168.140.0/24",
+        "50": "192.168.150.0/24",
+        "99": "192.168.199.0/24"
+      },
+      "gateway_host": 254,
+      "ipv6_prefix": "2001:db8:2::/48"
+    },
+    {
+      "code": "BR2",
+      "name": "哈西万达分店",
+      "vlans": {
+        "10": "192.168.160.0/24",
+        "20": "192.168.170.0/24",
+        "30": "192.168.180.0/24",
+        "40": "192.168.190.0/24",
+        "50": "192.168.195.0/24",
+        "99": "192.168.196.0/24"
+      },
+      "gateway_host": 254,
+      "ipv6_prefix": "2001:db8:3::/48"
+    },
+    {
+      "code": "BR3",
+      "name": "松北融创分店",
+      "vlans": {
+        "10": "192.168.210.0/24",
+        "20": "192.168.220.0/24",
+        "30": "192.168.230.0/24",
+        "40": "192.168.240.0/24",
+        "50": "192.168.250.0/24",
+        "99": "192.168.209.0/24"
+      },
+      "gateway_host": 254,
+      "ipv6_prefix": "2001:db8:4::/48"
+    }
+  ],
+  "devices": [
+    {
+      "name": "HQ-AR1",
+      "model": "AR2240",
+      "role": "总部出口路由器",
+      "site": "HQ",
+      "pos": [
+        380,
+        180
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "10.1.0.1/30",
+          "desc": "to HQ-Core"
+        },
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "100.1.1.2/30",
+          "desc": "to ISP leased line"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "2.2.2.2",
+        "default_route_advertise": true,
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.1.0.0/30",
+              "100.1.1.0/30"
+            ]
+          }
+        ]
+      },
+      "nat": [
+        {
+          "interface": "GigabitEthernet0/0/1",
+          "kind": "easy-ip"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "HQ-Core",
+      "model": "S5700",
+      "role": "总部核心三层交换机",
+      "site": "HQ",
+      "pos": [
+        380,
+        300
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99,
+        100
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-Acc1"
+        },
+        {
+          "port": "GigabitEthernet0/0/2",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-Acc2"
+        },
+        {
+          "port": "GigabitEthernet0/0/24",
+          "type": "access",
+          "vlan": 100,
+          "desc": "to HQ-AR1"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 10,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 20,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 30,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 40,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 99,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 100,
+          "ip": "10.1.0.2/30"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "1.1.1.1",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.1.0.0/30",
+              "192.168.10.0/24",
+              "192.168.20.0/24",
+              "192.168.30.0/24",
+              "192.168.40.0/24",
+              "192.168.99.0/24"
+            ]
+          }
+        ]
+      },
+      "acls": [
+        {
+          "number": 3000,
+          "rules": [
+            "rule 5 deny ip source 192.168.30.0 0.0.0.255 destination 192.168.10.0 0.0.0.255",
+            "rule 10 deny ip source 192.168.30.0 0.0.0.255 destination 192.168.40.0 0.0.0.255",
+            "rule 100 permit ip"
+          ]
+        }
+      ],
+      "acl_applies": [
+        {
+          "acl": 3000,
+          "interface": "Vlanif30",
+          "direction": "inbound"
+        }
+      ],
+      "dhcp_enable": true,
+      "telnet": true,
+      "ipv6": true
+    },
+    {
+      "name": "HQ-Acc1",
+      "model": "S3700",
+      "role": "总部接入交换机（收银/后厨/无线）",
+      "site": "HQ",
+      "pos": [
+        260,
+        420
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-Core"
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 10,
+          "desc": "POS"
+        },
+        {
+          "port": "Ethernet0/0/3",
+          "type": "access",
+          "vlan": 20,
+          "desc": "kitchen screen"
+        },
+        {
+          "port": "Ethernet0/0/4",
+          "type": "access",
+          "vlan": 50,
+          "desc": "AP1"
+        },
+        {
+          "port": "Ethernet0/0/5",
+          "type": "access",
+          "vlan": 40,
+          "desc": "NVR"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 99,
+          "ip": "192.168.99.11/24"
+        }
+      ],
+      "routes": [
+        {
+          "dest": "0.0.0.0/0",
+          "next_hop": "192.168.99.254"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "HQ-Acc2",
+      "model": "S3700",
+      "role": "总部接入交换机（办公/AC）",
+      "site": "HQ",
+      "pos": [
+        500,
+        420
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-Core"
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 30,
+          "desc": "office"
+        },
+        {
+          "port": "Ethernet0/0/3",
+          "type": "trunk",
+          "allow": [
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-AC"
+        },
+        {
+          "port": "Ethernet0/0/4",
+          "type": "access",
+          "vlan": 50,
+          "desc": "AP2"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 99,
+          "ip": "192.168.99.12/24"
+        }
+      ],
+      "routes": [
+        {
+          "dest": "0.0.0.0/0",
+          "next_hop": "192.168.99.254"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "HQ-AC",
+      "model": "AC6005",
+      "role": "无线控制器",
+      "site": "HQ",
+      "pos": [
+        720,
+        520
+      ],
+      "vlans": [
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            50,
+            99
+          ],
+          "pvid": 99,
+          "desc": "to HQ-Acc2"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 50,
+          "site": "HQ",
+          "dhcp": true
+        },
+        {
+          "vlan": 99,
+          "ip": "192.168.99.5/24"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "7.7.7.7",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "192.168.50.0/24",
+              "192.168.99.0/24"
+            ]
+          }
+        ]
+      },
+      "dhcp_enable": true,
+      "telnet": false,
+      "ipv6": true,
+      "wlan": {
+        "ssid": "KFC-WiFi",
+        "vlan": 50,
+        "security": "wpa2-psk",
+        "password": "Kfc@2026",
+        "ap_group": "kfc"
+      }
+    },
+    {
+      "name": "HQ-PC-Cashier",
+      "model": "PC",
+      "role": "终端",
+      "site": "HQ",
+      "pos": [
+        180,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:1:a::100/64",
+        "ipv6_gateway": "2001:db8:1:a::1"
+      }
+    },
+    {
+      "name": "HQ-PC-Kitchen",
+      "model": "PC",
+      "role": "终端",
+      "site": "HQ",
+      "pos": [
+        300,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:1:14::100/64",
+        "ipv6_gateway": "2001:db8:1:14::1"
+      }
+    },
+    {
+      "name": "HQ-PC-Office",
+      "model": "PC",
+      "role": "终端",
+      "site": "HQ",
+      "pos": [
+        440,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:1:1e::100/64",
+        "ipv6_gateway": "2001:db8:1:1e::1"
+      }
+    },
+    {
+      "name": "HQ-PC-CCTV",
+      "model": "PC",
+      "role": "终端",
+      "site": "HQ",
+      "pos": [
+        560,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:1:28::100/64",
+        "ipv6_gateway": "2001:db8:1:28::1"
+      }
+    },
+    {
+      "name": "HQ-AP1",
+      "model": "AP6050",
+      "role": "无线 AP",
+      "site": "HQ",
+      "pos": [
+        230,
+        640
+      ]
+    },
+    {
+      "name": "HQ-AP2",
+      "model": "AP6050",
+      "role": "无线 AP",
+      "site": "HQ",
+      "pos": [
+        540,
+        640
+      ]
+    },
+    {
+      "name": "BR1-AR1",
+      "model": "AR2220",
+      "role": "中央大街分店出口路由器",
+      "site": "BR1",
+      "pos": [
+        860,
+        320
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "200.1.2.11/24",
+          "desc": "to WAN-SW"
+        }
+      ],
+      "subinterfaces": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 10,
+          "site": "BR1",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 20,
+          "site": "BR1",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 30,
+          "site": "BR1",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 40,
+          "site": "BR1",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 50,
+          "site": "BR1",
+          "dhcp": true,
+          "option43": "192.168.50.254"
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 99,
+          "site": "BR1",
+          "dhcp": false
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "3.3.3.3",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "200.1.2.0/24",
+              "192.168.110.0/24",
+              "192.168.120.0/24",
+              "192.168.130.0/24",
+              "192.168.140.0/24",
+              "192.168.150.0/24",
+              "192.168.199.0/24"
+            ]
+          }
+        ]
+      },
+      "nat": [
+        {
+          "interface": "GigabitEthernet0/0/1",
+          "kind": "easy-ip"
+        }
+      ],
+      "dhcp_enable": true,
+      "telnet": true,
+      "ipv6": true
+    },
+    {
+      "name": "BR1-SW1",
+      "model": "S3700",
+      "role": "中央大街分店接入交换机",
+      "site": "BR1",
+      "pos": [
+        860,
+        430
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "to AR"
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 10,
+          "desc": "POS"
+        },
+        {
+          "port": "Ethernet0/0/3",
+          "type": "access",
+          "vlan": 30,
+          "desc": "office"
+        },
+        {
+          "port": "Ethernet0/0/4",
+          "type": "access",
+          "vlan": 40,
+          "desc": "CCTV"
+        },
+        {
+          "port": "Ethernet0/0/5",
+          "type": "access",
+          "vlan": 50,
+          "desc": "AP"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 99,
+          "ip": "192.168.199.11/24"
+        }
+      ],
+      "routes": [
+        {
+          "dest": "0.0.0.0/0",
+          "next_hop": "192.168.199.254"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "BR1-PC-Cashier",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR1",
+      "pos": [
+        800,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:2:a::100/64",
+        "ipv6_gateway": "2001:db8:2:a::1"
+      }
+    },
+    {
+      "name": "BR1-PC-Office",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR1",
+      "pos": [
+        920,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:2:1e::100/64",
+        "ipv6_gateway": "2001:db8:2:1e::1"
+      }
+    },
+    {
+      "name": "BR1-AP",
+      "model": "AP6050",
+      "role": "无线 AP",
+      "site": "BR1",
+      "pos": [
+        860,
+        640
+      ]
+    },
+    {
+      "name": "BR2-AR1",
+      "model": "AR2220",
+      "role": "哈西万达分店出口路由器",
+      "site": "BR2",
+      "pos": [
+        1060,
+        320
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "200.1.2.12/24",
+          "desc": "to WAN-SW"
+        }
+      ],
+      "subinterfaces": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 10,
+          "site": "BR2",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 20,
+          "site": "BR2",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 30,
+          "site": "BR2",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 40,
+          "site": "BR2",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 50,
+          "site": "BR2",
+          "dhcp": true,
+          "option43": "192.168.50.254"
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 99,
+          "site": "BR2",
+          "dhcp": false
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "4.4.4.4",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "200.1.2.0/24",
+              "192.168.160.0/24",
+              "192.168.170.0/24",
+              "192.168.180.0/24",
+              "192.168.190.0/24",
+              "192.168.195.0/24",
+              "192.168.196.0/24"
+            ]
+          }
+        ]
+      },
+      "nat": [
+        {
+          "interface": "GigabitEthernet0/0/1",
+          "kind": "easy-ip"
+        }
+      ],
+      "dhcp_enable": true,
+      "telnet": true,
+      "ipv6": true
+    },
+    {
+      "name": "BR2-SW1",
+      "model": "S3700",
+      "role": "哈西万达分店接入交换机",
+      "site": "BR2",
+      "pos": [
+        1060,
+        430
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "to AR"
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 10,
+          "desc": "POS"
+        },
+        {
+          "port": "Ethernet0/0/3",
+          "type": "access",
+          "vlan": 30,
+          "desc": "office"
+        },
+        {
+          "port": "Ethernet0/0/4",
+          "type": "access",
+          "vlan": 40,
+          "desc": "CCTV"
+        },
+        {
+          "port": "Ethernet0/0/5",
+          "type": "access",
+          "vlan": 50,
+          "desc": "AP"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 99,
+          "ip": "192.168.196.11/24"
+        }
+      ],
+      "routes": [
+        {
+          "dest": "0.0.0.0/0",
+          "next_hop": "192.168.196.254"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "BR2-PC-Cashier",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR2",
+      "pos": [
+        1000,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:3:a::100/64",
+        "ipv6_gateway": "2001:db8:3:a::1"
+      }
+    },
+    {
+      "name": "BR2-PC-Office",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR2",
+      "pos": [
+        1120,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:3:1e::100/64",
+        "ipv6_gateway": "2001:db8:3:1e::1"
+      }
+    },
+    {
+      "name": "BR2-AP",
+      "model": "AP6050",
+      "role": "无线 AP",
+      "site": "BR2",
+      "pos": [
+        1060,
+        640
+      ]
+    },
+    {
+      "name": "BR3-AR1",
+      "model": "AR2220",
+      "role": "松北融创分店出口路由器",
+      "site": "BR3",
+      "pos": [
+        1260,
+        320
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "200.1.2.13/24",
+          "desc": "to WAN-SW"
+        }
+      ],
+      "subinterfaces": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 10,
+          "site": "BR3",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 20,
+          "site": "BR3",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 30,
+          "site": "BR3",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 40,
+          "site": "BR3",
+          "dhcp": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 50,
+          "site": "BR3",
+          "dhcp": true,
+          "option43": "192.168.50.254"
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 99,
+          "site": "BR3",
+          "dhcp": false
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "6.6.6.6",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "200.1.2.0/24",
+              "192.168.210.0/24",
+              "192.168.220.0/24",
+              "192.168.230.0/24",
+              "192.168.240.0/24",
+              "192.168.250.0/24",
+              "192.168.209.0/24"
+            ]
+          }
+        ]
+      },
+      "nat": [
+        {
+          "interface": "GigabitEthernet0/0/1",
+          "kind": "easy-ip"
+        }
+      ],
+      "dhcp_enable": true,
+      "telnet": true,
+      "ipv6": true
+    },
+    {
+      "name": "BR3-SW1",
+      "model": "S3700",
+      "role": "松北融创分店接入交换机",
+      "site": "BR3",
+      "pos": [
+        1260,
+        430
+      ],
+      "vlans": [
+        10,
+        20,
+        30,
+        40,
+        50,
+        99
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "trunk",
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            50,
+            99
+          ],
+          "desc": "to AR"
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 10,
+          "desc": "POS"
+        },
+        {
+          "port": "Ethernet0/0/3",
+          "type": "access",
+          "vlan": 30,
+          "desc": "office"
+        },
+        {
+          "port": "Ethernet0/0/4",
+          "type": "access",
+          "vlan": 40,
+          "desc": "CCTV"
+        },
+        {
+          "port": "Ethernet0/0/5",
+          "type": "access",
+          "vlan": 50,
+          "desc": "AP"
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 99,
+          "ip": "192.168.209.11/24"
+        }
+      ],
+      "routes": [
+        {
+          "dest": "0.0.0.0/0",
+          "next_hop": "192.168.209.254"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "BR3-PC-Cashier",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR3",
+      "pos": [
+        1200,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:4:a::100/64",
+        "ipv6_gateway": "2001:db8:4:a::1"
+      }
+    },
+    {
+      "name": "BR3-PC-Office",
+      "model": "PC",
+      "role": "终端",
+      "site": "BR3",
+      "pos": [
+        1320,
+        540
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:4:1e::100/64",
+        "ipv6_gateway": "2001:db8:4:1e::1"
+      }
+    },
+    {
+      "name": "BR3-AP",
+      "model": "AP6050",
+      "role": "无线 AP",
+      "site": "BR3",
+      "pos": [
+        1260,
+        640
+      ]
+    },
+    {
+      "name": "ISP",
+      "model": "AR2220",
+      "role": "运营商模拟路由器",
+      "site": "",
+      "pos": [
+        760,
+        80
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "100.1.1.1/30",
+          "desc": "to HQ leased line"
+        },
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "200.1.2.254/24",
+          "desc": "to WAN-SW"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "5.5.5.5",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "100.1.1.0/30",
+              "200.1.2.0/24"
+            ]
+          }
+        ]
+      },
+      "telnet": true
+    },
+    {
+      "name": "WAN-SW",
+      "model": "S3700",
+      "role": "公网汇聚交换机（二层）",
+      "site": "",
+      "pos": [
+        1000,
+        160
+      ],
+      "ports": [],
+      "svis": [
+        {
+          "vlan": 1,
+          "ip": "200.1.2.253/24"
+        }
+      ],
+      "telnet": true
+    },
+    {
+      "name": "Web-Server",
+      "model": "Server",
+      "role": "外网 Web 服务器",
+      "site": "",
+      "pos": [
+        860,
+        160
+      ],
+      "terminal": {
+        "dhcp": false,
+        "ip": "200.1.2.2/24",
+        "gateway": "200.1.2.254"
+      }
+    }
+  ],
+  "links": [
+    {
+      "a": "HQ-AR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "HQ-Core",
+      "b_port": "GigabitEthernet0/0/24",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-AR1",
+      "a_port": "GigabitEthernet0/0/1",
+      "b": "ISP",
+      "b_port": "GigabitEthernet0/0/0",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Core",
+      "a_port": "GigabitEthernet0/0/1",
+      "b": "HQ-Acc1",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Core",
+      "a_port": "GigabitEthernet0/0/2",
+      "b": "HQ-Acc2",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc2",
+      "a_port": "Ethernet0/0/3",
+      "b": "HQ-AC",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc1",
+      "a_port": "Ethernet0/0/2",
+      "b": "HQ-PC-Cashier",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc1",
+      "a_port": "Ethernet0/0/3",
+      "b": "HQ-PC-Kitchen",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc2",
+      "a_port": "Ethernet0/0/2",
+      "b": "HQ-PC-Office",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc1",
+      "a_port": "Ethernet0/0/5",
+      "b": "HQ-PC-CCTV",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc1",
+      "a_port": "Ethernet0/0/4",
+      "b": "HQ-AP1",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "HQ-Acc2",
+      "a_port": "Ethernet0/0/4",
+      "b": "HQ-AP2",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "ISP",
+      "a_port": "GigabitEthernet0/0/1",
+      "b": "WAN-SW",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "WAN-SW",
+      "a_port": "Ethernet0/0/2",
+      "b": "BR1-AR1",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "WAN-SW",
+      "a_port": "Ethernet0/0/3",
+      "b": "BR2-AR1",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "WAN-SW",
+      "a_port": "Ethernet0/0/4",
+      "b": "BR3-AR1",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "WAN-SW",
+      "a_port": "Ethernet0/0/5",
+      "b": "Web-Server",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR1-AR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "BR1-SW1",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR1-SW1",
+      "a_port": "Ethernet0/0/2",
+      "b": "BR1-PC-Cashier",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR1-SW1",
+      "a_port": "Ethernet0/0/3",
+      "b": "BR1-PC-Office",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR1-SW1",
+      "a_port": "Ethernet0/0/5",
+      "b": "BR1-AP",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR2-AR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "BR2-SW1",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR2-SW1",
+      "a_port": "Ethernet0/0/2",
+      "b": "BR2-PC-Cashier",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR2-SW1",
+      "a_port": "Ethernet0/0/3",
+      "b": "BR2-PC-Office",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR2-SW1",
+      "a_port": "Ethernet0/0/5",
+      "b": "BR2-AP",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR3-AR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "BR3-SW1",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR3-SW1",
+      "a_port": "Ethernet0/0/2",
+      "b": "BR3-PC-Cashier",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR3-SW1",
+      "a_port": "Ethernet0/0/3",
+      "b": "BR3-PC-Office",
+      "b_port": "Ethernet0/0/1",
+      "media": "Copper"
+    },
+    {
+      "a": "BR3-SW1",
+      "a_port": "Ethernet0/0/5",
+      "b": "BR3-AP",
+      "b_port": "GigabitEthernet0/0/1",
+      "media": "Copper"
+    }
+  ]
+}

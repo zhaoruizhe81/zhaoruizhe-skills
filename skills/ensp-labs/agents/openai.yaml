@@ -1,0 +1,4 @@
+interface:
+  display_name: "eNSP Lab Builder"
+  short_description: "规划写成 JSON，自动生成并下发华为 eNSP 工程、验收与取证"
+  default_prompt: "用 ensp-labs 把这个 eNSP 实验需求做成可打开即已配置的工程：先写规划 JSON 并 validate，build 后下发、验收、截图"

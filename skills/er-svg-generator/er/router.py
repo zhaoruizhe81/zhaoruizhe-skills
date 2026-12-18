@@ -5,11 +5,13 @@ import math
 from typing import NamedTuple
 
 from .geometry import (
-    Obstacle, Point, Segment, crossing_count, edges_share_node, path_collision_counts,
+    Obstacle, Point, Segment, node_obstacles, path_conflicts,
     relationship_obstacles, segment_obstacles, simplify_path,
 )
-from .model import GRID, Edge, Layout, Node, Port, Rect, dominant_side, path_segments
+from .model import GRID, Edge, Layout, Node, Port, Rect, dominant_side, euclidean_path_length, path_segments
 from .port_solver import remember_ports, route_score, solve_relationship_route
+from .ports import assign_ports
+from .visibility import Occupied, visible_path
 
 
 SINGLE_REROUTE_BUDGET = 8
@@ -27,42 +29,55 @@ class RouteCandidate(NamedTuple):
 def route_all_edges(layout: Layout) -> None:
     layout.paths.clear()
     layout.edge_labels.clear()
-    layout.ports.clear()
+    assign_ports(layout)
     layout.route_kinds.clear()
+    attribute_edges = sorted(
+        (edge for edge in layout.edges if edge.class_name == "attribute-edge"),
+        key=lambda edge: (euclidean_between(layout.nodes[edge.source], layout.nodes[edge.target]), edge_key(edge)),
+    )
+    used = Occupied()
+    nodes = node_obstacles(layout)
+    for edge in attribute_edges:
+        path = route_attribute_edge(layout, edge, used, nodes)
+        layout.paths[edge_key(edge)] = path
+        layout.route_kinds[edge_key(edge)] = "attribute"
+        used.add(path)
     relationship_edges = sorted(
         [edge for edge in layout.edges if edge.class_name == "relationship-edge"],
         key=lambda edge: (euclidean_between(layout.nodes[edge.source], layout.nodes[edge.target]), edge_key(edge)),
     )
     obstacles = {edge_key(edge): relationship_obstacles(layout, edge) for edge in relationship_edges}
-    for index, edge in enumerate(relationship_edges):
-        used_segments = segments_for_edge(layout, edge, relationship_edges[:index])
-        candidate = route_relationship_edge(layout, edge, used_segments, obstacles[edge_key(edge)])
+    for edge in relationship_edges:
+        candidate = route_relationship_edge(layout, edge, used, obstacles[edge_key(edge)])
         commit_route(layout, edge, candidate)
+        used.add(candidate.path)
     optimize_relationship_routes(layout, relationship_edges, obstacles)
     for edge in relationship_edges:
+        key = edge_key(edge)
+        if layout.route_kinds[key] == "astar":
+            occupied = Occupied(path for other, path in layout.paths.items() if other != key)
+            layout.paths[key] = shortcut_astar_path(
+                layout.paths[key], layout.ports[(*key, edge.source)], layout.ports[(*key, edge.target)],
+                obstacles[key], occupied,
+            )
         label = edge_display_label(edge)
         if label:
             layout.edge_labels.append(
-                (label, *relationship_label_position(layout, edge, layout.paths[edge_key(edge)]))
+                (label, *relationship_label_position(layout, edge, layout.paths[key]))
             )
-    for edge in [edge for edge in layout.edges if edge.class_name == "attribute-edge"]:
-        path = route_attribute_edge(layout, edge)
-        key = edge_key(edge)
-        layout.paths[key] = path
-        layout.route_kinds[key] = "attribute"
 
 
 def route_relationship_edge(
     layout: Layout,
     edge: Edge,
-    used_segments: list[Segment],
+    used_segments: list[Segment] | Occupied,
     obstacles: list[Obstacle],
     *,
     exhaustive: bool = False,
 ) -> RouteCandidate:
     direct_path = direct_relationship_path(layout, edge)
     direct_score = route_score(direct_path, obstacles, used_segments)
-    if direct_score[:3] == (0, 0, 0) and not exhaustive:
+    if not any(direct_score[:4]):
         return RouteCandidate(direct_path, "direct")
     path, kind, source_port, target_port = solve_relationship_route(
         layout,
@@ -87,8 +102,12 @@ def route_relationship_edge(
 def direct_relationship_path(layout: Layout, edge: Edge) -> list[tuple[float, float]]:
     source = layout.nodes[edge.source]
     target = layout.nodes[edge.target]
-    target_anchor = relationship_cardinal_anchor(target, edge.target_side or dominant_side(target, source))
-    source_anchor = node_boundary(source, target_anchor[0] - source.x, target_anchor[1] - source.y)
+    source_port = layout.ports.get((*edge_key(edge), edge.source))
+    target_port = layout.ports.get((*edge_key(edge), edge.target))
+    target_anchor = (target_port.anchor if target_port and target_port.slot else
+                     relationship_cardinal_anchor(target, edge.target_side or dominant_side(target, source)))
+    source_anchor = (source_port.anchor if source_port and source_port.slot else
+                     node_boundary(source, target_anchor[0] - source.x, target_anchor[1] - source.y))
     return [source_anchor, target_anchor]
 
 
@@ -110,13 +129,15 @@ def commit_route(layout: Layout, edge: Edge, candidate: RouteCandidate) -> None:
     if candidate.source_port is not None and candidate.target_port is not None:
         remember_ports(layout, edge, candidate.source_port, candidate.target_port)
     else:
-        layout.ports.pop((*key, edge.source), None)
-        layout.ports.pop((*key, edge.target), None)
+        for node, anchor in ((edge.source, candidate.path[0]), (edge.target, candidate.path[-1])):
+            port = layout.ports.get((*key, node))
+            if port and port.anchor != anchor:
+                del layout.ports[(*key, node)]
 
 
 def segments_for_edge(layout: Layout, edge: Edge, other_edges: list[Edge]) -> list[Segment]:
     return [
-        segment for other in other_edges if not edges_share_node(edge, other)
+        segment for other in other_edges if edge_key(edge) != edge_key(other)
         for segment in path_segments(layout.paths[edge_key(other)])
     ]
 
@@ -127,16 +148,23 @@ def optimize_relationship_routes(
     obstacles: dict[tuple[str, str, str], list[Obstacle]],
 ) -> None:
     ranked = []
+    attributes = [e for e in layout.edges if e.class_name == "attribute-edge"]
+    all_edges = attributes + relationship_edges
+
+    def fixed_routes(edge: Edge) -> Occupied:
+        return Occupied(layout.paths[edge_key(other)] for other in all_edges if other is not edge)
+
+    initial = Occupied(layout.paths[edge_key(item)] for item in all_edges)
     for edge in relationship_edges:
         key = edge_key(edge)
-        score = route_score(layout.paths[key], obstacles[key], segments_for_edge(layout, edge, relationship_edges))
-        if any(score[:4]):
+        score = route_score(layout.paths[key], obstacles[key], initial.without(layout.paths[key]))
+        if any(score[:5]):
             ranked.append((score, edge))
-    ranked.sort(key=lambda item: (item[0][:4], edge_key(item[1])), reverse=True)
+    ranked.sort(key=lambda item: (item[0][:5], edge_key(item[1])), reverse=True)
 
     for _, edge in ranked[:SINGLE_REROUTE_BUDGET]:
         key = edge_key(edge)
-        used = segments_for_edge(layout, edge, relationship_edges)
+        used = fixed_routes(edge)
         candidate = route_relationship_edge(layout, edge, used, obstacles[key], exhaustive=True)
         if route_score(candidate.path, obstacles[key], used) < route_score(layout.paths[key], obstacles[key], used):
             commit_route(layout, edge, candidate)
@@ -151,14 +179,15 @@ def optimize_relationship_routes(
         for other in relationship_edges:
             other_key = edge_key(other)
             pair_key = frozenset((key, other_key))
-            if pair_key in attempted or edges_share_node(edge, other):
+            if pair_key in attempted or key == other_key:
                 continue
-            segments = path_segments(layout.paths[other_key])
-            hits = (crossing_count(path, segments), crossing_count(direct_path, segments))
+            other_path = layout.paths[other_key]
+            crossing, overlap = path_conflicts(path, other_path)
+            hits = (overlap, crossing, any(path_conflicts(direct_path, other_path)))
             if any(hits):
                 blockers.append((hits, other_key, other))
         for _, other_key, other in sorted(blockers, key=lambda item: item[:2], reverse=True):
-            try_reroute_pair(layout, edge, other, relationship_edges, obstacles)
+            try_reroute_pair(layout, edge, other, all_edges, obstacles)
             attempted.add(frozenset((key, other_key)))
             pair_budget -= 1
             if not pair_budget:
@@ -173,23 +202,38 @@ def try_reroute_pair(
     obstacles: dict[tuple[str, str, str], list[Obstacle]],
 ) -> None:
     key, other_key = edge_key(edge), edge_key(other)
-    fixed = [item for item in relationship_edges if item is not edge and item is not other]
-    used = segments_for_edge(layout, edge, fixed)
-    other_used = segments_for_edge(layout, other, fixed)
+    fixed = [layout.paths[edge_key(item)] for item in relationship_edges if item is not edge and item is not other]
+    used = Occupied(fixed)
 
-    def pair_score(path: list[Point], other_path: list[Point]) -> tuple[int, int, int, float, float, float, int]:
+    def pair_score(path: list[Point], other_path: list[Point]) -> tuple:
         left = route_score(path, obstacles[key], used)
-        right = route_score(other_path, obstacles[other_key], other_used + path_segments(path))
+        right = route_score(other_path, obstacles[other_key], used)
+        crossing, overlap = path_conflicts(path, other_path)
         return (
-            left[0] + right[0], left[1] + right[1], left[2] + right[2],
-            max(left[3], right[3]), left[3] + right[3], left[4] + right[4], left[5] + right[5],
+            left.nodes + right.nodes, left.territories + right.territories,
+            left.overlaps + right.overlaps + overlap, left.crossing_cost + right.crossing_cost + crossing,
+            max(left.detour, right.detour), left.detour + right.detour,
+            left.length + right.length, left.turns + right.turns,
         )
 
+    # Rip up both edges before choosing a priority. Let either one take the
+    # shortest channel, then compare the complete pair before committing.
+    best = pair_score(layout.paths[key], layout.paths[other_key])
+    winner = None
     first = route_relationship_edge(layout, edge, used, obstacles[key], exhaustive=True)
-    second = route_relationship_edge(layout, other, other_used + path_segments(first.path), obstacles[other_key], exhaustive=True)
-    if pair_score(first.path, second.path) < pair_score(layout.paths[key], layout.paths[other_key]):
-        commit_route(layout, edge, first)
-        commit_route(layout, other, second)
+    second = route_relationship_edge(layout, other, used, obstacles[other_key], exhaustive=True)
+    options = [(first, second)]
+    if any(path_conflicts(first.path, second.path)):
+        left = route_relationship_edge(layout, edge, Occupied([*fixed, second.path]), obstacles[key], exhaustive=True)
+        right = route_relationship_edge(layout, other, Occupied([*fixed, first.path]), obstacles[other_key], exhaustive=True)
+        options.extend(((first, right), (left, second), (left, right)))
+    for left, right in options:
+        score = pair_score(left.path, right.path)
+        if score < best:
+            best, winner = score, (left, right)
+    if winner:
+        commit_route(layout, edge, winner[0])
+        commit_route(layout, other, winner[1])
 
 
 def relationship_candidates(source: Port, target: Port) -> list[tuple[list[tuple[float, float]], str]]:
@@ -219,12 +263,28 @@ def relationship_candidates(source: Port, target: Port) -> list[tuple[list[tuple
     return candidates
 
 
-def route_attribute_edge(layout: Layout, edge: Edge) -> list[tuple[float, float]]:
+def route_attribute_edge(
+    layout: Layout, edge: Edge, used: Occupied | None = None, obstacles: list[Obstacle] | None = None,
+) -> list[Point]:
     source = layout.nodes[edge.source]
     target = layout.nodes[edge.target]
     dx = target.x - source.x
     dy = target.y - source.y
-    return [node_boundary(source, dx, dy), node_boundary(target, -dx, -dy)]
+    direct = [node_boundary(source, dx, dy), node_boundary(target, -dx, -dy)]
+    if used is None or obstacles is None or not any(route_score(direct, obstacles, used)[:4]):
+        return direct
+
+    def anchors(node: Node, preferred: Point) -> dict[Point, float]:
+        points = {preferred: 0.0}
+        for x, y in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            point = node_boundary(node, x * node.width, y * node.height)
+            points[point] = math.dist(preferred, point) * 0.25
+        return points
+
+    path = visible_path(anchors(source, direct[0]), anchors(target, direct[-1]), obstacles, used)
+    if path and len(path) >= 2 and route_score(path, obstacles, used) < route_score(direct, obstacles, used):
+        return path
+    return direct
 
 
 def node_boundary(node: Node, dx: float, dy: float) -> tuple[float, float]:
@@ -259,6 +319,30 @@ def diamond_boundary(node: Node, dx: float, dy: float) -> tuple[float, float]:
     rx, ry = node.width / 2, node.height / 2
     scale = 1 / ((abs(dx) / rx) + (abs(dy) / ry))
     return node.x + dx * scale, node.y + dy * scale
+
+
+def shortcut_astar_path(
+    path: list[Point], source: Port, target: Port, obstacles: list[Obstacle], occupied: Occupied,
+) -> list[Point]:
+    """Tighten a grid fallback with its original ports and no new conflict pairs."""
+    if len(path) <= 2:
+        return path
+    # Keep the grid's escape route available even if the local visibility graph
+    # missed a distant channel. Only paths already crossed may be crossed again.
+    crossed = {id(other) for other, crossing, _ in occupied.conflicts(path) if crossing}
+    fixed = Occupied(other for _, other in occupied.items if id(other) not in crossed)
+    candidate = visible_path(
+        {source.anchor: 0.0}, {target.anchor: 0.0}, obstacles, fixed, waypoints=tuple(path[1:-1][:64]),
+    )
+    if not candidate or len(candidate) < 2 or euclidean_path_length(candidate) >= euclidean_path_length(path):
+        return path
+    for port, point in ((source, candidate[1]), (target, candidate[-2])):
+        dx, dy = point[0] - port.anchor[0], point[1] - port.anchor[1]
+        if dx * port.direction[0] + dy * port.direction[1] <= 0:
+            return path
+    if any(overlap or id(other) not in crossed for other, _, overlap in occupied.conflicts(candidate)):
+        return path
+    return candidate
 
 
 def astar_route(source: Port, target: Port, obstacles: list[Obstacle], layout: Layout) -> list[Point] | None:

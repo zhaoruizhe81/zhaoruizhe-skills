@@ -99,7 +99,7 @@ class RelationshipLayoutHint:
 
 @dataclass
 class LayoutConfig:
-    mode: str = "greedy"
+    mode: str = "joint"
     center: str | None = None
     spacing_x: float = 420
     spacing_y: float = 360
@@ -291,7 +291,9 @@ def euclidean_path_length(path: list[tuple[float, float]]) -> float:
 def turn_count(path: list[tuple[float, float]]) -> int:
     turns = 0
     for a, b, c in zip(path, path[1:], path[2:]):
-        if (a[0] == b[0]) != (b[0] == c[0]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        sx, sy = c[0] - b[0], c[1] - b[1]
+        if abs(dx * sy - dy * sx) > 1e-8 or dx * sx + dy * sy < 0:
             turns += 1
     return turns
 

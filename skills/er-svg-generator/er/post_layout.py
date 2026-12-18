@@ -65,7 +65,7 @@ def arrange_relationship_midpoints(layout: Layout) -> None:
         rel_ids.sort()
         offset_mid = (len(rel_ids) - 1) / 2
         entities = rel_entities[rel_ids[0]]
-        if len(entities) < 2:
+        if len(entities) != 2 or entities[0] == entities[1]:
             continue
         a = layout.nodes[entities[0]]
         b = layout.nodes[entities[1]]

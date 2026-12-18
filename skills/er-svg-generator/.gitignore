@@ -3,3 +3,4 @@ __pycache__/
 output.svg
 output.png
 .DS_Store
+/artifacts/layout-comparison/

@@ -122,6 +122,17 @@ def rectangle_box(rect: Rect) -> Box:
     return rect.left, rect.top, rect.right, rect.bottom
 
 
+def node_obstacles(layout: Layout) -> list[Obstacle]:
+    result = []
+    for node in layout.nodes.values():
+        box = rectangle_box(node.rect)
+        if node.kind in {"relationship", "attribute"}:
+            result.append(Obstacle(node.kind, box, node.x, node.y, 2 / node.width, 2 / node.height))
+        else:
+            result.append(Obstacle(node.kind, box))
+    return result
+
+
 def relationship_obstacles(layout: Layout, edge: Edge) -> list[Obstacle]:
     allowed_territories = relationship_edge_territories(layout, edge)
     obstacles = [
@@ -129,14 +140,7 @@ def relationship_obstacles(layout: Layout, edge: Edge) -> list[Obstacle]:
         for entity_id, territory in layout.territories.items()
         if entity_id not in allowed_territories
     ]
-    for node in layout.nodes.values():
-        box = rectangle_box(node.rect)
-        if node.kind in {"relationship", "attribute"}:
-            # The second ellipse of a multivalued attribute is inside its outer ellipse.
-            obstacles.append(Obstacle(node.kind, box, node.x, node.y, 2 / node.width, 2 / node.height))
-        else:
-            obstacles.append(Obstacle(node.kind, box))
-    return obstacles
+    return obstacles + node_obstacles(layout)
 
 
 def enters_box(ax: float, ay: float, bx: float, by: float, box: Box) -> bool:
@@ -206,10 +210,40 @@ def edges_share_node(first: Edge, second: Edge) -> bool:
     return first.source in {second.source, second.target} or first.target in {second.source, second.target}
 
 
+def segment_conflict(first: Segment, second: Segment) -> str | None:
+    if not segments_intersect(first, second):
+        return None
+    a, b = first
+    c, d = second
+    if a == b or c == d:
+        return None
+    if orientation(a, b, c) == orientation(a, b, d) == 0:
+        axis = int(abs(a[1] - b[1]) > abs(a[0] - b[0]))
+        lo, hi = sorted((a[axis], b[axis]))
+        left, right = sorted((c[axis], d[axis]))
+        if min(right, hi) - max(left, lo) > 1e-8:
+            return "overlap"
+    return None if shares_endpoint(first, second) else "crossing"
+
+
+def path_conflicts(first: list[Point], second: list[Point]) -> tuple[bool, bool]:
+    """Count each conflicting edge pair once, even when they meet at a bend."""
+    crossing = overlap = False
+    endpoints = {first[0], first[-1]} & {second[0], second[-1]} if first and second else set()
+    for one in path_segments(first):
+        for two in path_segments(second):
+            conflict = segment_conflict(one, two)
+            overlap |= conflict == "overlap"
+            crossing |= conflict == "crossing"
+            if conflict is None and shares_endpoint(one, two):
+                crossing |= any(p in two and p not in endpoints for p in one)
+    return crossing, overlap
+
+
 def crossing_segments(path: list[Point], used_segments: list[Segment]) -> Iterator[Segment]:
     for segment in path_segments(path):
         for used in used_segments:
-            if not shares_endpoint(segment, used) and segments_intersect(segment, used):
+            if segment_conflict(segment, used):
                 yield used
 
 

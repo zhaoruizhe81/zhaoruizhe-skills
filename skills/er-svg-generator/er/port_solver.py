@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
-from itertools import islice
+from typing import NamedTuple
 
 from .geometry import (
-    CollisionCounts, Obstacle, Point, Segment, crossing_count, crossing_segments,
+    CollisionCounts, Obstacle, Point, Segment,
     path_collision_counts, simplify_path,
 )
 from .model import (
@@ -18,20 +19,37 @@ from .model import (
 )
 from .ports import DEFAULT_PORT_OFFSET, make_port
 from .score import detour_penalty
+from .visibility import Occupied, occupied_routes, visible_path
 
 RouteBuilder = Callable[[Port, Port], Iterable[tuple[list[Point], str]]]
-RouteScore = tuple[int, int, int, float, float, int]
+
+
+class RouteScore(NamedTuple):
+    nodes: int
+    territories: int
+    overlaps: int
+    crossing_cost: float
+    detour: float
+    length: float
+    turns: int
+
+
+def crossing_distance(chord: float) -> float:
+    # Avoid trading a single crossing for an excursion more than twice the
+    # direct length. Short connectors still have room to clear a whole node.
+    return max(180.0, chord)
 
 
 def solve_relationship_route(
     layout: Layout,
     edge: Edge,
-    used_segments: list[Segment],
+    used_segments: list[Segment] | Occupied,
     obstacles: list[Obstacle],
     route_builder: RouteBuilder,
     *,
     exhaustive: bool = False,
 ) -> tuple[list[Point], str, Port, Port]:
+    occupied = occupied_routes(used_segments)
     source_candidates = port_candidates(layout, edge, edge.source)
     target_candidates = port_candidates(layout, edge, edge.target)
     best: tuple[RouteScore, float, list[Point], str, Port, Port] | None = None
@@ -49,30 +67,35 @@ def solve_relationship_route(
         collisions = path_collision_counts(path, obstacles)
         if best is not None and (collisions.nodes, collisions.territories) > best[0][:2]:
             return
-        score = route_score(path, obstacles, used_segments, collisions=collisions)
+        score = route_score(path, obstacles, occupied, collisions=collisions)
         if best is None or (score, pair_cost) < best[:2]:
             best = score, pair_cost, path, kind, source_port, target_port
 
     for _, pair_cost, source_port, target_port in pair_order:
-        path = simplify_path([source_port.anchor, source_port.outside, target_port.outside, target_port.anchor])
-        consider(path, "straight", pair_cost, source_port, target_port)
-    if best is not None and best[0][:3] == (0, 0, 0) and not exhaustive:
-        return best[2:]
+        consider([source_port.anchor, target_port.anchor], "straight", pair_cost, source_port, target_port)
+        if best is not None and not any(best[0][:4]):
+            return best[2:]
 
-    pair_limit = 40 if len(source_candidates) > 10 or len(target_candidates) > 10 else 32
-    for _, pair_cost, source_port, target_port in pair_order[:pair_limit]:
+    sources = {port.anchor: port for port, _ in source_candidates}
+    targets = {port.anchor: port for port, _ in target_candidates}
+    visible = visible_path(
+        {p.anchor: cost * 0.08 for p, cost in source_candidates},
+        {p.anchor: cost * 0.08 for p, cost in target_candidates}, obstacles, occupied, direct_checked=True,
+        crossing_cost=crossing_distance(math.dist(source_candidates[0][0].anchor, target_candidates[0][0].anchor)),
+    )
+    if visible and len(visible) > 1:
+        consider(visible, "visibility", 0.0, sources[visible[0]], targets[visible[-1]])
+        if best is not None and not any(best[0][:4 if exhaustive else 3]):
+            return best[2:]
+
+    # If the local visibility graph is disconnected, keep the least harmful
+    # route available for the joint pass rather than discarding this edge.
+    for _, pair_cost, source_port, target_port in pair_order[:10 if exhaustive else 6]:
         for path, kind in route_builder(source_port, target_port):
-            if kind != "straight":
-                consider(path, kind, pair_cost, source_port, target_port)
+            consider(path, kind, pair_cost, source_port, target_port)
 
     if best is None:
         raise ValueError("No route candidates generated")
-
-    if best[0][2]:
-        blockers = list(islice(dict.fromkeys(crossing_segments(best[2], used_segments)), 8))
-        for _, pair_cost, source_port, target_port in pair_order[:24]:
-            for path in avoidance_candidates(source_port, target_port, blockers):
-                consider(path, "avoid", pair_cost, source_port, target_port)
 
     return best[2:]
 
@@ -81,9 +104,18 @@ def port_candidates(layout: Layout, edge: Edge, node_id: str) -> list[tuple[Port
     node = layout.nodes[node_id]
     sides = sorted(VALID_SIDES)
     candidates: list[tuple[Port, float]] = []
+    slots = expanded_slots(layout, node_id)
+    assigned = layout.ports.get((edge.source, edge.target, edge.label, node_id))
+    seen = set()
+    if assigned:
+        candidates.append((assigned, -24.0))
+        seen.add(assigned.anchor)
     for side in sides:
-        for slot in expanded_slots(layout, node_id):
+        for slot in sorted(slots, key=abs):
             port = make_port(node, side, slot, offset=DEFAULT_PORT_OFFSET)
+            if port.anchor in seen:
+                continue
+            seen.add(port.anchor)
             candidates.append((port, port_cost(layout, edge, node_id, port)))
     candidates.sort(key=lambda item: item[1])
     return prune_candidates(candidates, limit=12)
@@ -135,19 +167,24 @@ def remember_ports(layout: Layout, edge: Edge, source_port: Port, target_port: P
 def route_score(
     path: list[Point],
     obstacles: list[Obstacle],
-    used_segments: list[Segment],
+    used_segments: list[Segment] | Occupied,
     *,
     collisions: CollisionCounts | None = None,
 ) -> RouteScore:
     if collisions is None:
         collisions = path_collision_counts(path, obstacles)
-    return (
-        collisions.nodes,
-        collisions.territories,
-        crossing_count(path, used_segments),
-        round(detour_penalty(path), 6),
-        round(euclidean_path_length(path), 6),
-        turn_count(path),
+    crossings = overlaps = 0
+    for _, crossing, overlap in occupied_routes(used_segments).conflicts(path):
+        crossings += crossing
+        overlaps += overlap
+    length = euclidean_path_length(path)
+    chord = math.dist(path[0], path[-1]) if path else 0.0
+    allowance = crossing_distance(chord)
+    excess = (length - chord) / allowance
+    return RouteScore(
+        collisions.nodes, collisions.territories, overlaps,
+        crossings + (excess if excess > 1 else 0),
+        round(detour_penalty(path), 6), round(length, 6), turn_count(path),
     )
 
 

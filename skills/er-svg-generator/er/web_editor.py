@@ -634,6 +634,9 @@ function renderPaths(paths) {
 function renderStats(stats) {
   const hardKeys = new Set([
     "relationship_crossings",
+    "attribute_edge_crossings",
+    "attribute_edge_obstacle_hits",
+    "edge_overlaps",
     "relationship_obstacle_hits",
     "territory_overlaps",
     "attribute_out_of_territory",

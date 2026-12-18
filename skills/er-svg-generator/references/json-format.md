@@ -8,7 +8,7 @@ Use this reference when creating or checking input JSON for `er-svg-generator`.
 {
   "title": "图书借阅 ER 图",
   "layout": {
-    "mode": "greedy",
+    "mode": "joint",
     "center": "borrow_record",
     "postLayout": "arrange",
     "targetAspect": 1.6,
@@ -23,7 +23,7 @@ Use this reference when creating or checking input JSON for `er-svg-generator`.
 }
 ```
 
-`layout.mode` is accepted for compatibility, but the generator always uses greedy circle layout. `layout.center` is only a tie-breaker; the first entity is normally the highest-degree entity.
+`layout.mode` defaults to `joint`. Older `greedy` inputs also use the joint search. Set `legacy` for the previous placement strategy with current routing and statistics. `layout.center` breaks ties between entities of equal degree in the greedy seed.
 
 ## Entities
 
@@ -65,7 +65,9 @@ Attribute options:
 
 Attribute layout modes:
 
-- `radial`: default; spreads attributes around the entity.
+- `auto` (default) compares attribute groups and reserves space for incident edges.
+- `radial` spreads attributes around the entity.
+- `split` distributes attributes over two sides.
 - `compact`: puts attributes on one preferred side.
 - `keys_only`: renders only key attributes; use only for debugging or an explicitly requested compact variant, not final ER output.
 - `hidden`: hides attributes; use only for debugging or an explicitly requested attribute-suppressed variant, not final ER output.
@@ -89,8 +91,8 @@ Rules:
 - `id` must be unique.
 - `participants` must reference existing entity ids.
 - Binary relationships are preferred for clean Chen-style diagrams.
-- `role` and `cardinality` are combined into edge labels.
-- Participant `side` hints are accepted, but routing still prioritizes four-port shortest straight paths.
+- `role` distinguishes participants internally. The visible label contains only `cardinality`. Repeated participants retain independent paths even with identical metadata.
+- Participant `side` is a preference. Ports can move along the perimeter to avoid blocked or overlapping paths.
 
 ### Relationship Attributes
 
@@ -112,23 +114,12 @@ Relationships can carry their own `attributes` array. This is **required** for M
 ```
 
 - Attribute format is the same as entity attributes (`id`, `label`, `key`, `multivalued`, `derived`).
-- Placement is handled by `place_relationship_attr()` in `attributes.py` — attributes are positioned diagonally offset from the diamond.
+- `attribute_shapes.py` compares positions around the diamond while reserving space for relationship lines.
 - Derived / aggregated tables (e.g. materialized views, trigger-populated stats tables) should generally **not** be modeled as separate entities in the conceptual ER diagram.
 
 ## Layout Behavior
 
-Entity placement:
-
-- Choose the first entity by highest relationship degree.
-- Place later entities by already-placed neighbor count, total degree, topology score, priority, then JSON order.
-- Generate candidate centers from circle tangency, two-circle intersections, and multi-anchor projections.
-- Use a small beam search to keep several low-score partial layouts.
-
-Relationship placement:
-
-- Place binary relationship diamonds near the tangent gap between participant territory circles.
-- Relationship edges use four standard ports: top, right, bottom, left.
-- Straight collision-free edges are preferred over L/Z/U routes.
+Joint search combines a greedy seed with spring layouts of entities and diamonds. Each participant contributes a separate connection. The solver compares routed candidates after placing attributes. Position overrides, `zone` or `near` guides retain the guided placement strategy. `--auto-layout-clean` clears positions and entity attribute sides, preserving guides and explicit attribute modes. See [layout details](layout.md).
 
 Debug output:
 
@@ -141,6 +132,9 @@ Clean diagrams should have:
 
 ```text
 relationship_crossings: 0
+attribute_edge_crossings: 0
+edge_overlaps: 0
+attribute_edge_obstacle_hits: 0
 relationship_obstacle_hits: 0
 territory_overlaps: 0
 attribute_out_of_territory: 0
@@ -152,6 +146,7 @@ Useful secondary metrics:
 
 - `total_relationship_length`
 - `max_relationship_length`
+- `max_relationship_detour_ratio`
 - `relationship_bends`
 - `aspect_ratio_penalty`
 - `layout_score`

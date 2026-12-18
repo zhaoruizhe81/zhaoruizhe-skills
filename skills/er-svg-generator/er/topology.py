@@ -15,6 +15,66 @@ def entity_adjacency(spec: ERSpec) -> dict[str, set[str]]:
     return adjacency
 
 
+def bridge_chain(adjacency: dict[str, set[str]]) -> list[tuple[set[str], str | None, str | None]]:
+    """Return cyclic blocks in chain order with their incoming/outgoing vertices."""
+    if not adjacency:
+        return []
+    root = next(iter(adjacency))
+    parent = {root: None}
+    discovery = {root: 0}
+    low = dict(discovery)
+    bridges = set()
+    stack = [(root, iter(sorted(adjacency[root])))]
+    while stack:
+        key, neighbours = stack[-1]
+        other = next(neighbours, None)
+        if other is None:
+            stack.pop()
+            prev = parent[key]
+            if prev is not None:
+                if low[key] > discovery[prev]:
+                    bridges.update(((key, prev), (prev, key)))
+                low[prev] = min(low[prev], low[key])
+        elif other not in discovery:
+            parent[other] = key
+            discovery[other] = low[other] = len(discovery)
+            stack.append((other, iter(sorted(adjacency[other]))))
+        elif other != parent[key]:
+            low[key] = min(low[key], discovery[other])
+    if not bridges or len(discovery) != len(adjacency):
+        return []
+    blocks = []
+    owner = {}
+    for key in adjacency:
+        if key in owner:
+            continue
+        block = set()
+        queue = [key]
+        while queue:
+            vertex = queue.pop()
+            if vertex in block:
+                continue
+            owner[vertex] = len(blocks)
+            block.add(vertex)
+            queue.extend(n for n in adjacency[vertex] if (vertex, n) not in bridges)
+        if len(block) < 3:
+            return []
+        blocks.append(block)
+    ends = [{} for _ in blocks]
+    for a, b in bridges:
+        ends[owner[a]][owner[b]] = a
+    if any(len(neighbours) > 2 for neighbours in ends):
+        return []
+    current = next(i for i, neighbours in enumerate(ends) if len(neighbours) == 1)
+    previous = None
+    chain = []
+    while current is not None:
+        following = next((n for n in ends[current] if n != previous), None)
+        chain.append((blocks[current], ends[current].get(previous), ends[current].get(following)))
+        previous, current = current, following
+    return chain
+
+
 def relationship_degree(spec: ERSpec) -> dict[str, int]:
     degree = {entity_id: 0 for entity_id in spec.entities}
     for rel in spec.relationships:

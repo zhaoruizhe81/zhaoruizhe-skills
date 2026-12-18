@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from .geometry import segment_intersects_rect
+from .attribute_shapes import AttributeScene, COMPACT_STACK_GAP, clamp_to_attribute_rect
 from .model import (
     AttributeSpec,
     Edge,
@@ -18,10 +18,22 @@ from .model import (
 )
 
 COMPACT_SIDE_GAP = 36
-COMPACT_STACK_GAP = 14
 
 
 def place_attributes(spec, layout: Layout) -> None:
+    scene = AttributeScene(layout)
+
+    def add_group(owner: Node, prefix: str, attrs: list[AttributeSpec], positions: list[tuple[float, float]]) -> None:
+        for attr, (x, y) in zip(attrs, positions, strict=True):
+            node_id = f"attr:{prefix}.{attr.id}"
+            node = Node(
+                node_id, attr.label, "attribute", x, y, *attribute_size(attr.label),
+                owner=owner.id, key=attr.key, multivalued=attr.multivalued, derived=attr.derived,
+            )
+            layout.nodes[node_id] = node
+            layout.edges.append(Edge(owner.id, node_id, "", "attribute-edge"))
+            scene.add(node, owner)
+
     relationship_angles = relationship_angles_by_entity(layout)
     relationship_nodes = [node for node in layout.nodes.values() if node.kind == "relationship"]
     layout_center = entity_centroid(layout)
@@ -41,25 +53,9 @@ def place_attributes(spec, layout: Layout) -> None:
             layout_center,
             relationship_nodes,
             layout,
+            scene=scene,
         )
-        for attr, (x, y) in zip(attrs, positions):
-            width, height = attribute_size(attr.label)
-            node_id = f"attr:{entity_id}.{attr.id}"
-            node = Node(
-                node_id,
-                attr.label,
-                "attribute",
-                x,
-                y,
-                width,
-                height,
-                owner=entity_id,
-                key=attr.key,
-                multivalued=attr.multivalued,
-                derived=attr.derived,
-            )
-            layout.nodes[node_id] = node
-            layout.edges.append(Edge(entity_id, node_id, "", "attribute-edge"))
+        add_group(entity_node, entity_id, attrs, positions)
     for rel in spec.relationships:
         if not rel.attributes:
             continue
@@ -67,122 +63,27 @@ def place_attributes(spec, layout: Layout) -> None:
         rel_node = layout.nodes.get(rel_node_id)
         if rel_node is None:
             continue
-        for i, attr in enumerate(rel.attributes):
-            width, height = attribute_size(attr.label)
-            widths = [attribute_size(a.label)[0] for a in rel.attributes]
-            if len(rel.attributes) >= 3:
-                positions = relationship_attr_block_positions(rel_node, widths, layout)
-                placed = positions[i]
-            else:
-                placed = place_relationship_attr(rel_node, attr, i, len(rel.attributes), widths, layout)
-            node_id = f"attr:{rel.id}.{attr.id}"
-            node = Node(
-                node_id,
-                attr.label,
-                "attribute",
-                placed[0], placed[1],
-                width, height,
-                owner=rel_node_id,
-                key=attr.key,
-                multivalued=attr.multivalued,
-                derived=attr.derived,
-            )
-            layout.nodes[node_id] = node
-            layout.edges.append(Edge(rel_node_id, node_id, "", "attribute-edge"))
+        widths = [attribute_size(attr.label)[0] for attr in rel.attributes]
+        positions = relationship_attr_block_positions(rel_node, widths, layout, scene=scene)
+        add_group(rel_node, rel.id, rel.attributes, positions)
 
 
 def place_relationship_attr(rel_node: Node, attr: AttributeSpec, index: int, total: int,
-                            widths: list[int] | None = None,
+                            widths: list[float] | None = None,
                             layout: Layout | None = None) -> tuple[float, float]:
-    offset_y = 72
-    offset_x = -80
-    if total == 1:
-        positions = [(rel_node.x + offset_x, rel_node.y - offset_y)]
-    elif total == 2:
-        positions = [
-            (rel_node.x + offset_x, rel_node.y - offset_y),
-            (rel_node.x + offset_x, rel_node.y + offset_y),
-        ]
-    else:
-        positions = relationship_attr_block_positions(rel_node, widths or [90] * total, layout)
-    return positions[index]
+    sizes = widths or [attribute_size(attr.label)[0]] * total
+    return relationship_attr_block_positions(rel_node, sizes, layout)[index]
 
 
-def relationship_attr_block_positions(rel_node: Node, widths: list[int],
-                                      layout: Layout | None) -> list[tuple[float, float]]:
-    """Place 3+ relationship attributes as a block on the freest side of the diamond.
-
-    A fixed below-the-diamond grid blocks the participant edges whenever the two
-    participant entities sit above and below the diamond.  Score all four sides
-    against participant directions and already-placed nodes, then keep the best.
-    """
-    total = len(widths)
-    height = 42.0
-    col_gap = 14.0
-    row_gap = 18.0
-
-    def grid(vertical_sign: float) -> list[tuple[float, float]]:
-        positions: list[tuple[float, float]] = []
-        base_y = rel_node.y + vertical_sign * (rel_node.height / 2 + 24 + height / 2)
-        for i in range(total):
-            row = i // 2
-            col = i % 2
-            row_widths = widths[row * 2:(row + 1) * 2]
-            row_width = sum(row_widths) + col_gap * (len(row_widths) - 1)
-            x = rel_node.x - row_width / 2
-            for j in range(col):
-                x += row_widths[j] + col_gap
-            positions.append((x + widths[i] / 2, base_y + vertical_sign * row * (height + row_gap)))
-        return positions
-
-    def column(horizontal_sign: float) -> list[tuple[float, float]]:
-        max_half = max(widths) / 2
-        x = rel_node.x + horizontal_sign * (rel_node.width / 2 + 24 + max_half)
-        span = (total - 1) * (height + row_gap)
-        y0 = rel_node.y - span / 2
-        return [(x, y0 + i * (height + row_gap)) for i in range(total)]
-
-    candidates = {
-        "below": grid(1),
-        "right": column(1),
-        "left": column(-1),
-        "above": grid(-1),
-    }
-    bias = {"below": 0.0, "right": 60.0, "left": 90.0, "above": 140.0}
-
-    best_positions = candidates["below"]
-    best_score = math.inf
-    for name, positions in candidates.items():
-        score = bias[name]
-        rects = [
-            Rect(x - width / 2, y - height / 2, x + width / 2, y + height / 2)
-            for (x, y), width in zip(positions, widths)
-        ]
-        if layout is not None:
-            for edge in layout.edges:
-                if edge.class_name != "relationship-edge" or edge.target != rel_node.id:
-                    continue
-                participant = layout.nodes.get(edge.source)
-                if participant is None:
-                    continue
-                segment = ((rel_node.x, rel_node.y), (participant.x, participant.y))
-                for rect in rects:
-                    if segment_intersects_rect(segment, rect.inflate(2)):
-                        score += 20000.0
-            for node in layout.nodes.values():
-                if node.id == rel_node.id or node.owner == rel_node.id:
-                    continue
-                weight, pad = (6000.0, 6.0) if node.kind == "relationship" else (10000.0, 4.0)
-                for rect in rects:
-                    if rect.inflate(pad).intersects(node.rect):
-                        score += weight
-        center_x = sum(x for x, _ in positions) / total
-        center_y = sum(y for _, y in positions) / total
-        score += (abs(center_x - rel_node.x) + abs(center_y - rel_node.y)) * 0.05
-        if score < best_score:
-            best_score = score
-            best_positions = positions
-    return best_positions
+def relationship_attr_block_positions(rel_node: Node, widths: list[float], layout: Layout | None,
+                                      *, scene: AttributeScene | None = None) -> list[tuple[float, float]]:
+    angles = []
+    if layout is not None:
+        for edge in layout.edges:
+            if edge.class_name == "relationship-edge" and edge.target == rel_node.id:
+                source = layout.nodes[edge.source]
+                angles.append(math.atan2(source.y - rel_node.y, source.x - rel_node.x))
+    return (scene or AttributeScene(layout)).choose(rel_node, widths, None, angles, gap=24)
 
 
 def visible_attributes(entity: EntitySpec) -> list[AttributeSpec]:
@@ -217,8 +118,15 @@ def attribute_positions(
     layout_center: tuple[float, float],
     relationship_nodes: list[Node],
     layout: Layout,
+    *, scene: AttributeScene | None = None,
 ) -> list[tuple[float, float]]:
     mode = effective_attribute_mode(entity_count, len(attrs), entity.layout.attributes_mode)
+    if entity.layout.attributes_mode == "auto" and not entity.layout.attributes_side:
+        radial = radial_positions(entity_node, attrs, avoid_angles, None, attribute_rect) if mode == "radial" else None
+        return (scene or AttributeScene(layout)).choose(
+            entity_node, [attribute_size(attr.label)[0] for attr in attrs],
+            attribute_rect, avoid_angles, COMPACT_SIDE_GAP, radial,
+        )
     if mode == "compact":
         side = entity.layout.attributes_side or best_compact_side(
             entity_node,
@@ -371,30 +279,6 @@ def free_segments(avoid_angles: list[float], gap: float) -> list[tuple[float, fl
         if end > start:
             segments.append((start, end))
     return segments or [(0, total)]
-
-
-def clamp_to_attribute_rect(
-    x: float,
-    y: float,
-    width: float,
-    height: float,
-    attribute_rect: Rect | None,
-) -> tuple[float, float]:
-    if attribute_rect is None:
-        return x, y
-    min_x = attribute_rect.left + width / 2
-    max_x = attribute_rect.right - width / 2
-    min_y = attribute_rect.top + height / 2
-    max_y = attribute_rect.bottom - height / 2
-    if min_x > max_x:
-        cx = (attribute_rect.left + attribute_rect.right) / 2
-    else:
-        cx = max(min_x, min(max_x, x))
-    if min_y > max_y:
-        cy = (attribute_rect.top + attribute_rect.bottom) / 2
-    else:
-        cy = max(min_y, min(max_y, y))
-    return cx, cy
 
 
 def best_side_from_avoid(avoid_angles: list[float]) -> str:

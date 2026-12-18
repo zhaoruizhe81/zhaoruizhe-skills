@@ -10,8 +10,11 @@ HARD_METRICS = (
     "territory_overlaps",
     "attribute_out_of_territory",
     "relationship_obstacle_hits",
+    "attribute_edge_obstacle_hits",
     "relationship_crosses_territory",
+    "edge_overlaps",
     "relationship_crossings",
+    "attribute_edge_crossings",
 )
 
 
@@ -20,6 +23,9 @@ SCORE_WEIGHTS = {
     "attribute_out_of_territory": 100000,
     "relationship_crosses_territory": 80000,
     "relationship_obstacle_hits": 60000,
+    "attribute_edge_obstacle_hits": 60000,
+    "edge_overlaps": 50000,
+    "attribute_edge_crossings": 50000,
     "relationship_crossings": 50000,
     "node_overlaps": 40000,
     "max_relationship_length": 4,
@@ -54,12 +60,15 @@ def detour_penalty(path: list[tuple[float, float]]) -> float:
 
 
 def layout_quality(stats: dict[str, float | int]) -> tuple[float | int, ...]:
+    # Compare serious detours first. Below a few pixels, prefer a more compact
+    # drawing over eliminating the last fraction of a pixel of deviation.
+    extra = stats["max_relationship_detour_penalty"]
     return (
         *(stats[key] for key in HARD_METRICS),
-        stats["max_relationship_detour_penalty"],
-        stats["total_relationship_length"],
-        stats["relationship_bends"],
-        stats["aspect_ratio_penalty"],
+        max(0, extra - 8),
+        stats["total_relationship_length"] + 2 * stats["max_relationship_length"]
+        + 32 * stats["relationship_bends"] + 2 * extra
+        + math.sqrt(stats["layout_area"]) * (0.5 + 0.25 * stats["aspect_ratio_penalty"]),
     )
 
 

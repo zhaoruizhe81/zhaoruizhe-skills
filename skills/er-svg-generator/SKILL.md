@@ -7,7 +7,7 @@ description: Guide Chen-style ER diagram generation, rendering, debugging, and l
 
 ## Purpose
 
-Use this skill to generate, render, debug, and validate Chen-style ER diagrams end-to-end. The complete renderer ships with the skill as the `er/` package — pure Python standard library, no third-party dependencies (`model`, `parser`, `layout`, `attributes`, `ports`, `port_solver`, `router`, `post_layout`, `render_svg`, `export`, `png_export`, `stats`, `score`, `geometry`, `topology`, `cli`, plus a standalone `web_editor`).
+Use this skill to generate, render, debug, and validate Chen-style ER diagrams. The `er/` package includes a CLI and a standalone web editor. Both use the same Python standard-library renderer. See `references/layout.md` for layout selection, routing, and known limits.
 
 Renderer priority:
 
@@ -45,12 +45,12 @@ Use `--debug-territory` when diagnosing spacing, invisible territory size, or wh
 
 ## Attribute Placement
 
-Compact attributes are placed by the project-local `attributes.py` algorithm. In automatic mode, it scores each side using real candidate ellipse rectangles, available outward space, nearby entity/relationship obstacles, internal attribute overlaps, canvas growth, and clamp/alignment penalties.
+Use `layout.attributes.mode` set to `auto` or omit it for automatic grouping. `attribute_shapes.py` compares groups on one or more sides using actual ellipse sizes, connectors, nearby nodes and projected relationship ports. Explicit `compact`, `split` and `radial` modes preserve their own placement rules even with `--auto-layout-clean`.
 
 - Prefer `--auto-layout-clean` for final renders so stale `layout.attributes.side` hints do not force attributes onto cramped sides.
 - Preserve `layout.attributes.side` only when the user explicitly asks for a fixed attribute direction or hand-tuned layout.
 - If attributes overlap each other or sit on the cramped side of an entity, check whether the render used `--auto-layout-clean` before changing code.
-- Relationship attributes are placed diagonally offset from the diamond (upper-left and lower-left). If relationship attributes overlap with entity attributes or the diamond itself, the offset parameters in `place_relationship_attr()` (in `attributes.py`) may need adjustment — increase `offset_x` to push further left or `offset_y` to increase vertical spacing.
+- Relationship attributes use the same group search around their diamond. Inspect the ports and nearby ellipses together if their lines cross.
 
 ## Compact Layout Debugging
 
@@ -67,9 +67,8 @@ When the user complains that the diagram is too loose, hollow in the middle, or 
 
 When the user says relationship lines do not connect to the diamond correctly:
 
-- Route relationship edges from entity boundaries to diamond cardinal anchors.
-- Ensure diamond ports lie on the diamond edge, not on the bounding rectangle.
-- Exclude participant entities from their own relationship routing obstacles.
+- Prefer diamond tips for single edges. Multiple incident edges may use separate slots along the diamond perimeter.
+- Allow relationship edges to enter participant territories. Keep the actual entity, diamond and attribute interiors blocked.
 - Re-render small zoomed PNGs around the relationship if visual alignment is in doubt.
 
 ## Input Handling
@@ -88,6 +87,9 @@ Return the PNG/SVG paths and summarize the important `--stats` lines. Treat thes
 
 ```text
 relationship_crossings: 0
+attribute_edge_crossings: 0
+edge_overlaps: 0
+attribute_edge_obstacle_hits: 0
 relationship_obstacle_hits: 0
 territory_overlaps: 0
 attribute_out_of_territory: 0
@@ -95,7 +97,7 @@ relationship_crosses_territory: 0
 node_overlaps: 0
 ```
 
-If any hard metric is nonzero, report it clearly and preserve the generated debug output for inspection. Do not claim the layout is clean until these metrics are zero.
+Run `python3 -B -m benchmarks.svg_audit --strict er/output.svg` against the final file. It checks both types of paths after SVG rounding. Check the PNG separately for label visibility. Report any nonzero hard metric or SVG conflict and retain the diagnostic output. Record `max_relationship_detour_ratio` and `relationship_bends` when investigating long routes.
 
 When diagnosing excessive whitespace or cramped attributes, compare the fixed-hint render against an `--auto-layout-clean` render. Report the SVG `viewBox`, entity span, total relationship length, max relationship length, and whether `node_overlaps` comes from attributes when those explain the visible issue.
 

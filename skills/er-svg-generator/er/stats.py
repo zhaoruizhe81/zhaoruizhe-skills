@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from .geometry import crossing_count, edges_share_node, path_collision_counts, relationship_obstacles
+from .geometry import node_obstacles, path_collision_counts, path_conflicts, relationship_obstacles
 from .model import (
     Layout,
     compute_territory_circle_radius,
@@ -10,7 +10,26 @@ from .model import (
     path_segments,
     turn_count,
 )
-from .score import aspect_ratio_penalty, detour_distance, detour_penalty, detour_ratio, score_from_stats
+from .score import aspect_ratio_penalty, detour_distance, detour_penalty, detour_ratio, layout_bounds, score_from_stats
+
+
+def conflict_pairs(paths):
+    """Sweep on x before testing the segments of nearby paths."""
+    boxes = []
+    for i, path in enumerate(paths):
+        if len(path) >= 2:
+            xs, ys = zip(*path)
+            boxes.append((min(xs), max(xs), min(ys), max(ys), i))
+    active = []
+    for left, right, top, bottom, i in sorted(boxes):
+        active = [item for item in active if item[0] >= left]
+        for _, y0, y1, j in active:
+            if bottom < y0 or y1 < top:
+                continue
+            crossing, overlap = path_conflicts(paths[i], paths[j])
+            if crossing or overlap:
+                yield i, j, crossing, overlap
+        active.append((right, top, bottom, i))
 
 
 def route_stats(layout: Layout) -> dict[str, float | int]:
@@ -21,16 +40,19 @@ def route_stats(layout: Layout) -> dict[str, float | int]:
         path_collision_counts(path, relationship_obstacles(layout, edge))
         for edge, path in zip(relationship_edges, relationship_paths)
     ]
-    relationship_segments = [path_segments(path) for path in relationship_paths]
-    crossings = sum(
-        crossing_count(relationship_paths[index], relationship_segments[other_index])
-        for index, edge in enumerate(relationship_edges)
-        for other_index in range(index + 1, len(relationship_edges))
-        if not edges_share_node(edge, relationship_edges[other_index])
-    )
+    attr_paths = [layout.paths[(edge.source, edge.target, edge.label)] for edge in attribute_edges]
+    crossings = attr_crossings = overlaps = 0
+    for i, j, crossing, overlap in conflict_pairs(relationship_paths + attr_paths):
+        if max(i, j) < len(relationship_paths):
+            crossings += crossing
+        else:
+            attr_crossings += crossing
+        overlaps += overlap
+    obstacles = node_obstacles(layout)
+    bounds = layout_bounds(layout)
     relationship_lengths = [euclidean_path_length(path) for path in relationship_paths]
     relationship_bends = sum(turn_count(path) for path in relationship_paths)
-    attr_lengths = [euclidean_path_length(layout.paths[(edge.source, edge.target, edge.label)]) for edge in attribute_edges]
+    attr_lengths = [euclidean_path_length(path) for path in attr_paths]
     result = {
         "nodes": len(layout.nodes),
         "edges": len(layout.edges),
@@ -38,6 +60,9 @@ def route_stats(layout: Layout) -> dict[str, float | int]:
         "attribute_edges": len(attribute_edges),
         "segments": sum(len(path_segments(path)) for path in layout.paths.values()),
         "relationship_crossings": crossings,
+        "attribute_edge_crossings": attr_crossings,
+        "edge_overlaps": overlaps,
+        "attribute_edge_obstacle_hits": sum(path_collision_counts(path, obstacles).nodes for path in attr_paths),
         "relationship_obstacle_hits": sum(count.nodes for count in collisions),
         "relationship_attribute_hits": sum(count.attributes for count in collisions),
         "territory_overlaps": territory_overlap_count(layout),
@@ -50,6 +75,7 @@ def route_stats(layout: Layout) -> dict[str, float | int]:
         "max_relationship_detour_ratio": round(max(map(detour_ratio, relationship_paths), default=0), 4),
         "max_relationship_detour_penalty": round(max(map(detour_penalty, relationship_paths), default=0), 2),
         "relationship_bends": relationship_bends,
+        "layout_area": round(bounds.width * bounds.height, 2),
         "aspect_ratio_penalty": round(aspect_ratio_penalty(layout, layout.spec.layout.target_aspect), 4),
         "max_attribute_length": round(max(attr_lengths, default=0), 2),
         "avg_attribute_length": round(sum(attr_lengths) / len(attr_lengths), 2) if attr_lengths else 0,

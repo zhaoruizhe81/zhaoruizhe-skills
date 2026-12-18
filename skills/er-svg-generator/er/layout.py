@@ -6,6 +6,7 @@ from copy import deepcopy
 from itertools import islice
 
 from .attributes import place_attributes
+from .joint import joint_candidates
 from .model import (
     ERSpec,
     Edge,
@@ -39,25 +40,83 @@ LOCAL_LAYOUT_THRESHOLD = 16
 
 def build_layout(spec: ERSpec) -> Layout:
     clear_territory_cache()
-    layout = Layout(spec=spec)
     positions, placement_order = entity_positions(spec)
-    layout.placement_order = placement_order
-    for entity_id, (x, y) in positions.items():
-        entity = spec.entities[entity_id]
-        width, height = entity_size(entity.label)
-        layout.nodes[entity_id] = Node(entity_id, entity.label, "entity", x, y, width, height)
-    rebuild_territories(layout)
+    layout = Layout(spec=spec, placement_order=placement_order)
+    populate_layout_from_entity_positions(layout, positions)
+    if has_complete_manual_layout(spec):
+        return layout
 
-    add_relationships(spec, layout)
-    place_attributes(spec, layout)
-    resolve_relationship_node_overlaps(layout)
-    assign_ports(layout)
-    compact_layout(layout)
+    # Absolute positions and directional guides define the initial embedding.
+    # Local feedback below still works with partially pinned diagrams.
+    guided = (manual_entity_ids(spec)
+              or any(has_relationship_position_override(spec, r.id) for r in spec.relationships)
+              or any(e.layout.zone or e.layout.near for e in spec.entities.values()))
+    if spec.layout.mode == "legacy" or guided or not spec.relationships:
+        compact_layout(layout)
+    else:
+        select_embedding(layout, positions)
     return layout
 
 
 def entity_positions(spec: ERSpec) -> tuple[dict[str, tuple[float, float]], dict[str, int]]:
     return greedy_entity_positions(spec)
+
+
+def select_embedding(layout: Layout, initial: dict[str, tuple[float, float]]) -> None:
+    """Price actual ports and ellipses before paying for full path search."""
+    from .router import direct_relationship_path, edge_key, route_all_edges, route_attribute_edge
+    from .stats import route_stats
+
+    spec = layout.spec
+    radii = {key: territory_radius(spec, key) for key in initial}
+    candidates = [layout]
+    for placement in islice(joint_candidates(spec, radii, initial), 6):
+        candidate = Layout(spec=spec, placement_order=dict(layout.placement_order))
+        populate_layout_from_entity_positions(candidate, placement.entities, placement.diamonds)
+        candidates.append(candidate)
+
+    def preview(candidate: Layout) -> tuple:
+        for edge in candidate.edges:
+            route = direct_relationship_path if edge.class_name == "relationship-edge" else route_attribute_edge
+            candidate.paths[edge_key(edge)] = route(candidate, edge)
+        stats = route_stats(candidate)
+        # A direct line through an ellipse may be easy to reroute. Colliding
+        # nodes or crossing unrelated branches usually need a new embedding.
+        return (stats["node_overlaps"] + stats["territory_overlaps"] + stats["attribute_out_of_territory"],
+                stats["relationship_crossings"] + stats["edge_overlaps"] + stats["relationship_crosses_territory"],
+                sum(stats[key] for key in HARD_METRICS), layout_quality(stats))
+
+    best, best_stats = None, None
+    for candidate in sorted(candidates, key=preview)[:4]:
+        route_all_edges(candidate)
+        stats = route_stats(candidate)
+        if best_stats is None or layout_quality(stats) < layout_quality(best_stats):
+            best, best_stats = candidate, stats
+        if not any(stats[key] for key in HARD_METRICS) and stats["max_relationship_detour_ratio"] <= 1.02:
+            break
+    if best_stats["max_relationship_detour_ratio"] > 2:
+        best, best_stats = widen_routing_channels(best, best_stats)
+    if best is not layout:
+        copy_layout_contents(layout, best)
+    apply_route_feedback(layout, best_stats)
+
+
+def widen_routing_channels(layout: Layout, stats: dict[str, float | int]) -> tuple[Layout, dict[str, float | int]]:
+    """Try one axis at a time on an unpinned embedding with a severe detour."""
+    entities = entity_node_positions(layout)
+    diamonds = {r.id: layout.nodes[f"rel:{r.id}"].rect.center for r in layout.spec.relationships}
+    best = layout
+    for sx, sy in ((1.2, 1.0), (1.0, 1.2)):
+        candidate = Layout(spec=layout.spec, placement_order=dict(layout.placement_order))
+        populate_layout_from_entity_positions(
+            candidate,
+            scale_positions(entities, set(entities), (0, 0), sx, sy),
+            scale_positions(diamonds, set(diamonds), (0, 0), sx, sy),
+        )
+        result = improved_layout_stats(candidate, stats)
+        if result and result["max_relationship_detour_ratio"] < stats["max_relationship_detour_ratio"]:
+            best, stats = candidate, result
+    return best, stats
 
 
 def compact_layout(layout: Layout) -> None:
@@ -183,22 +242,22 @@ def apply_route_feedback(layout: Layout, stats: dict[str, float | int]) -> None:
 
 
 def ranked_problem_edges(layout: Layout) -> list[Edge]:
-    from .geometry import crossing_count, edges_share_node, path_collision_counts, relationship_obstacles
-    from .model import path_segments
+    from .geometry import path_collision_counts, relationship_obstacles
     from .router import edge_key
     from .score import detour_penalty
+    from .stats import conflict_pairs
 
     edges = [edge for edge in layout.edges if edge.class_name == "relationship-edge"]
     paths = [(edge, layout.paths[edge_key(edge)]) for edge in edges]
-    segments = [(edge, path_segments(path)) for edge, path in paths]
+    all_paths = [layout.paths[edge_key(e)] for e in layout.edges]
+    conflicts = {edge_key(e): 0 for e in layout.edges}
+    for i, j, _, _ in conflict_pairs(all_paths):
+        for index in (i, j):
+            conflicts[edge_key(layout.edges[index])] += 1
     ranked = []
     for edge, path in paths:
         collisions = path_collision_counts(path, relationship_obstacles(layout, edge))
-        other_segments = [
-            segment for other, other_segments in segments if not edges_share_node(edge, other)
-            for segment in other_segments
-        ]
-        quality = (collisions.nodes, collisions.territories, crossing_count(path, other_segments), detour_penalty(path))
+        quality = (collisions.nodes, collisions.territories, conflicts[edge_key(edge)], detour_penalty(path))
         if any(quality):
             ranked.append((quality, edge_key(edge), edge))
     ranked.sort(key=lambda item: item[:2], reverse=True)
@@ -336,7 +395,8 @@ def layout_from_entity_positions(source_layout: Layout, positions: dict[str, tup
     return candidate
 
 
-def populate_layout_from_entity_positions(layout: Layout, positions: dict[str, tuple[float, float]]) -> None:
+def populate_layout_from_entity_positions(layout: Layout, positions: dict[str, tuple[float, float]],
+                                          diamonds: dict[str, tuple[float, float]] | None = None) -> None:
     layout.nodes.clear()
     layout.edges.clear()
     layout.paths.clear()
@@ -349,7 +409,7 @@ def populate_layout_from_entity_positions(layout: Layout, positions: dict[str, t
         width, height = entity_size(entity.label)
         layout.nodes[entity_id] = Node(entity_id, entity.label, "entity", x, y, width, height)
     rebuild_territories(layout)
-    add_relationships(layout.spec, layout)
+    add_relationships(layout.spec, layout, diamonds)
     place_attributes(layout.spec, layout)
     resolve_relationship_node_overlaps(layout)
     assign_ports(layout)
@@ -357,8 +417,8 @@ def populate_layout_from_entity_positions(layout: Layout, positions: dict[str, t
 
 def rebuild_layout_details(layout: Layout, moved_node_id: str | None = None) -> None:
     participant_sides = {
-        (f"rel:{relationship.id}", participant.entity, participant_label(participant.role, participant.cardinality)): participant.side
-        for relationship in layout.spec.relationships for participant in relationship.participants
+        (f"rel:{relationship.id}", participant.entity, label): participant.side
+        for relationship in layout.spec.relationships for participant, label in participant_keys(relationship)
     }
     for edge in layout.edges:
         if edge.class_name != "relationship-edge":
@@ -1211,7 +1271,7 @@ def rebuild_territories(layout: Layout) -> None:
         )
 
 
-def add_relationships(spec: ERSpec, layout: Layout) -> None:
+def add_relationships(spec: ERSpec, layout: Layout, diamonds: dict[str, tuple[float, float]] | None = None) -> None:
     circle_obstacles = [
         (entity_id, territory.outer_rect.center, compute_territory_circle_radius(len(layout.spec.entities), territory.outer_rect.width, territory.outer_rect.height))
         for entity_id, territory in layout.territories.items()
@@ -1236,7 +1296,10 @@ def add_relationships(spec: ERSpec, layout: Layout) -> None:
 
     for relationship in sorted(spec.relationships, key=lambda rel: rel.layout.order if rel.layout.order is not None else 0):
         width, height = relationship_size(relationship.label)
-        x, y = relationship_position(spec, layout, relationship, pair_offsets.get(relationship.id, (0, 1))[0], side_offsets.get(relationship.id, (0, 0)))
+        if diamonds is not None:
+            x, y = diamonds[relationship.id]
+        else:
+            x, y = relationship_position(spec, layout, relationship, pair_offsets[relationship.id][0], side_offsets.get(relationship.id, (0, 0)))
         participant_ids = [participant.entity for participant in relationship.participants]
         manual_position = (
             relationship.id in spec.layout.relationship_positions
@@ -1256,12 +1319,11 @@ def add_relationships(spec: ERSpec, layout: Layout) -> None:
         node_id = f"rel:{relationship.id}"
         layout.nodes[node_id] = Node(node_id, relationship.label, "relationship", x, y, width, height)
         node_obstacles.append(layout.nodes[node_id].rect.inflate(20))
-        for participant in relationship.participants:
+        for participant, label in participant_keys(relationship):
             entity_node = layout.nodes[participant.entity]
             rel_node = layout.nodes[node_id]
             source_side = effective_participant_side(entity_node, rel_node, participant.side)
             target_side = dominant_side(rel_node, entity_node)
-            label = participant_label(participant.role, participant.cardinality)
             layout.edges.append(
                 Edge(
                     participant.entity,
@@ -1427,6 +1489,20 @@ def participant_label(role: str, cardinality: str) -> str:
     if role and cardinality:
         return f"{role} {cardinality}"
     return role or cardinality
+
+
+def participant_keys(relationship):
+    """Preserve distinct paths even for identical roles in a recursive relation."""
+    used = set()
+    for participant in relationship.participants:
+        base = participant_label(participant.role, participant.cardinality)
+        key = base
+        number = 1
+        while (participant.entity, key) in used:
+            number += 1
+            key = f"{base}#{number}"
+        used.add((participant.entity, key))
+        yield participant, key
 
 
 def find_free_position(

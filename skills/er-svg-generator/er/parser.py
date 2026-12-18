@@ -230,7 +230,7 @@ def parse_layout_config(data: dict[str, Any]) -> LayoutConfig:
     raw_layout = data.get("layout", {}) or {}
     if not isinstance(raw_layout, dict):
         raise ERError("layout must be an object when provided")
-    mode = raw_layout.get("mode", "greedy")
+    mode = raw_layout.get("mode", "joint")
     if not isinstance(mode, str) or not mode.strip():
         raise ERError("layout.mode must be a non-empty string when provided")
     center = raw_layout.get("center")

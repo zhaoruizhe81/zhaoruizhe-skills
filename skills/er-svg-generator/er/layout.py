@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
+from copy import deepcopy
+from itertools import islice
 
 from .attributes import place_attributes
 from .model import (
@@ -19,6 +22,7 @@ from .model import (
     relationship_size,
 )
 from .ports import assign_ports
+from .score import HARD_METRICS, layout_quality
 from .topology import choose_center, entity_adjacency, entity_weights
 
 
@@ -30,18 +34,11 @@ RELATIONSHIP_CENTER_PULL_MAX = 0.3
 RELATIONSHIP_CENTER_PULL_DEADZONE = 80.0
 RELATIONSHIP_CENTER_PULL_DISTANCE = 900.0
 COMPACTION_MAX_ROUNDS = 4
-COMPACTION_MIN_IMPROVEMENT = 0.996
-HARD_METRIC_WEIGHTS = {
-    "relationship_crossings": 50000,
-    "relationship_obstacle_hits": 60000,
-    "territory_overlaps": 100000,
-    "attribute_out_of_territory": 100000,
-    "relationship_crosses_territory": 80000,
-    "node_overlaps": 40000,
-}
+LOCAL_LAYOUT_THRESHOLD = 16
 
 
 def build_layout(spec: ERSpec) -> Layout:
+    clear_territory_cache()
     layout = Layout(spec=spec)
     positions, placement_order = entity_positions(spec)
     layout.placement_order = placement_order
@@ -64,46 +61,220 @@ def entity_positions(spec: ERSpec) -> tuple[dict[str, tuple[float, float]], dict
 
 
 def compact_layout(layout: Layout) -> None:
+    from .router import route_all_edges
+    from .stats import route_stats
+
     spec = layout.spec
     if has_complete_manual_layout(spec):
         return
-    if len(spec.entities) >= 16:
-        return
+
+    route_all_edges(layout)
+    stats = route_stats(layout)
+    initial_stats = stats
+    if any(stats[k] for k in HARD_METRICS) or stats["max_relationship_detour_ratio"] > 1.15:
+        stats = try_alternative_positions(layout, stats)
+    if 2 <= len(spec.entities) < LOCAL_LAYOUT_THRESHOLD and (
+        stats == initial_stats or any(stats[k] for k in HARD_METRICS)
+    ):
+        stats = compact_entity_positions(layout, stats)
+    apply_route_feedback(layout, stats)
+
+
+def try_alternative_positions(layout: Layout, stats: dict[str, float | int]) -> dict[str, float | int]:
+    from .spring import spring_candidates
+
+    spec = layout.spec
+    if (
+        manual_entity_ids(spec)
+        or any(has_relationship_position_override(spec, r.id) for r in spec.relationships)
+        or any(e.layout.zone or e.layout.near for e in spec.entities.values())
+    ):
+        return stats
+    adjacency = entity_adjacency(spec)
+    radii = {key: territory_radius(spec, key) for key in adjacency}
+    candidates = spring_candidates(adjacency, radii, spec.layout.target_aspect)
+    for points in islice(candidates, 6):
+        resolved = resolve_circle_territory_positions(spec, points)
+        candidate = layout_from_entity_positions(layout, resolved)
+        result = improved_layout_stats(candidate, stats)
+        if result is not None:
+            copy_layout_contents(layout, candidate)
+            stats = result
+            if not any(stats[k] for k in HARD_METRICS) and stats["max_relationship_detour_ratio"] <= 1.05:
+                break
+    return stats
+
+
+def compact_entity_positions(layout: Layout, stats: dict[str, float | int]) -> dict[str, float | int]:
+    spec = layout.spec
     movable = set(spec.entities) - manual_entity_ids(spec)
-    if not movable or len(spec.entities) < 2:
-        return
+    if not movable:
+        return stats
 
     adjacency = entity_adjacency(spec)
-    best = evaluate_compaction_layout(layout, entity_node_positions(layout))
-    if best is None:
-        return
-    best_layout = best[0]
-    best_score = best[1]
-    best_hard = best[2]
-    best_stats = best[3]
-    best_positions = entity_node_positions(best_layout)
-
-    for _ in range(compaction_round_limit(spec)):
+    best_positions = entity_node_positions(layout)
+    tried = {tuple(best_positions.items())}
+    for _ in range(COMPACTION_MAX_ROUNDS):
         improved = False
-        for positions in compaction_candidates(spec, best_positions, movable, adjacency):
+        for positions in compaction_candidates(best_positions, movable, adjacency):
             resolved = resolve_circle_territory_positions(spec, positions)
-            candidate = evaluate_compaction_layout(layout, resolved, max_pre_route_hard=best_hard)
-            if candidate is None:
+            key = tuple(resolved.items())
+            if key in tried:
                 continue
-            candidate_layout, candidate_score, candidate_hard, candidate_stats = candidate
-            if not accepts_compaction(spec, candidate_score, candidate_hard, candidate_stats, best_score, best_hard, best_stats):
-                continue
-            best_layout = candidate_layout
-            best_score = candidate_score
-            best_hard = candidate_hard
-            best_stats = candidate_stats
-            best_positions = entity_node_positions(best_layout)
-            improved = True
+            tried.add(key)
+            candidate = layout_from_entity_positions(layout, resolved)
+            candidate_stats = improved_layout_stats(candidate, stats)
+            if candidate_stats is not None:
+                copy_layout_contents(layout, candidate)
+                stats = candidate_stats
+                best_positions = resolved
+                improved = True
         if not improved:
             break
+    return stats
 
-    if best_layout is not layout and best_positions != entity_node_positions(layout):
-        copy_layout_contents(layout, best_layout)
+
+def apply_route_feedback(layout: Layout, stats: dict[str, float | int]) -> None:
+    large = len(layout.spec.entities) >= LOCAL_LAYOUT_THRESHOLD
+    problem_edges = ranked_problem_edges(layout)
+    fixed_relationships = {
+        f"rel:{relationship.id}" for relationship in layout.spec.relationships
+        if has_relationship_position_override(layout.spec, relationship.id)
+    }
+    # Try several directions on small diagrams, and cap full reroutes on large diagrams.
+    relationship_budget = 4 if large else 6
+    entity_budget = 1 if large else 2
+    tried_relationships: set[str] = set()
+    for edge in problem_edges[:8]:
+        if edge.target in fixed_relationships or edge.target in tried_relationships:
+            continue
+        tried_relationships.add(edge.target)
+        for point in relationship_feedback_points(layout, edge)[:3]:
+            candidate = layout_with_moved_node(layout, edge.target, point)
+            candidate_stats = routed_candidate_stats(candidate, stats)
+            if candidate_stats is None:
+                continue
+            relationship_budget -= 1
+            if is_layout_improvement(candidate_stats, stats):
+                copy_layout_contents(layout, candidate)
+                stats = candidate_stats
+                break
+            if relationship_budget <= 0:
+                break
+        if relationship_budget <= 0:
+            break
+
+    movable = set(layout.spec.entities) - manual_entity_ids(layout.spec)
+    if movable:
+        for edge in ranked_problem_edges(layout)[:8]:
+            for entity_id, point in islice(entity_feedback_points(layout, edge, movable), 2):
+                candidate = layout_with_moved_node(layout, entity_id, point)
+                candidate_stats = routed_candidate_stats(candidate, stats)
+                if candidate_stats is None:
+                    continue
+                entity_budget -= 1
+                if is_layout_improvement(candidate_stats, stats):
+                    copy_layout_contents(layout, candidate)
+                    return
+                if entity_budget <= 0:
+                    break
+            if entity_budget <= 0:
+                break
+
+
+def ranked_problem_edges(layout: Layout) -> list[Edge]:
+    from .geometry import crossing_count, edges_share_node, path_collision_counts, relationship_obstacles
+    from .model import path_segments
+    from .router import edge_key
+    from .score import detour_penalty
+
+    edges = [edge for edge in layout.edges if edge.class_name == "relationship-edge"]
+    paths = [(edge, layout.paths[edge_key(edge)]) for edge in edges]
+    segments = [(edge, path_segments(path)) for edge, path in paths]
+    ranked = []
+    for edge, path in paths:
+        collisions = path_collision_counts(path, relationship_obstacles(layout, edge))
+        other_segments = [
+            segment for other, other_segments in segments if not edges_share_node(edge, other)
+            for segment in other_segments
+        ]
+        quality = (collisions.nodes, collisions.territories, crossing_count(path, other_segments), detour_penalty(path))
+        if any(quality):
+            ranked.append((quality, edge_key(edge), edge))
+    ranked.sort(key=lambda item: item[:2], reverse=True)
+    return [edge for _, _, edge in ranked]
+
+
+def relationship_feedback_points(layout: Layout, edge: Edge) -> list[tuple[float, float]]:
+    from .geometry import path_collision_counts, rectangle_box, relationship_obstacles
+
+    node = layout.nodes[edge.target]
+    origin = (node.x, node.y)
+    incident = [other for other in layout.edges if other.class_name == "relationship-edge" and other.target == edge.target]
+    participant_ids = sorted({other.source for other in incident})
+    points = relationship_gap_candidates(layout, participant_ids)
+    u, v = unit_vector(node.x - layout.nodes[edge.source].x, node.y - layout.nodes[edge.source].y)
+    for distance in (56, 112):
+        points.extend([(node.x - v * distance, node.y + u * distance), (node.x + v * distance, node.y - u * distance)])
+
+    obstacles = []
+    for other in incident:
+        source = layout.nodes[other.source]
+        endpoints = {rectangle_box(source.rect), rectangle_box(node.rect)}
+        obstacles.append(((source.x, source.y), [
+            obstacle for obstacle in relationship_obstacles(layout, other) if obstacle.box not in endpoints
+        ]))
+    ranked = []
+    for x, y in unique_points(points):
+        if math.dist((x, y), origin) < 8:
+            continue
+        rect = Rect(x - node.width / 2, y - node.height / 2, x + node.width / 2, y + node.height / 2).inflate(2)
+        overlaps = sum(rect.intersects(other.rect.inflate(2)) for other in layout.nodes.values() if other.id != node.id)
+        collisions = [path_collision_counts([start, (x, y)], blocked) for start, blocked in obstacles]
+        distance = sum(math.dist(start, (x, y)) for start, _ in obstacles)
+        ranked.append(((overlaps, sum(hit.nodes for hit in collisions), sum(hit.territories for hit in collisions), distance), (x, y)))
+    return [point for _, point in sorted(ranked)]
+
+
+def entity_feedback_points(layout: Layout, edge: Edge, movable: set[str]) -> Iterator[tuple[str, tuple[float, float]]]:
+    source = layout.nodes[edge.source]
+    target = layout.nodes[edge.target]
+    dx, dy = target.x - source.x, target.y - source.y
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return
+    ux, uy = dx / length, dy / length
+    positions = entity_node_positions(layout)
+    nearby = []
+    for entity_id in sorted(movable):
+        x, y = positions[entity_id]
+        if entity_id == source.id:
+            nearby.append((1.0, entity_id, ux, uy))
+            continue
+        relative_x, relative_y = x - source.x, y - source.y
+        along = relative_x * ux + relative_y * uy
+        radius = layout_territory_circle_radius(layout, entity_id)
+        offset = relative_x * -uy + relative_y * ux
+        if 0 < along < length and abs(offset) <= radius:
+            sign = 1 if offset >= 0 else -1
+            nearby.append((abs(offset) / radius, entity_id, -uy * sign, ux * sign))
+    for _, entity_id, vx, vy in sorted(nearby):
+        x, y = positions[entity_id]
+        radius = layout_territory_circle_radius(layout, entity_id)
+        for distance in (radius * 0.45, radius * 0.22):
+            point = (x + vx * distance, y + vy * distance)
+            if all(
+                other_id == entity_id or math.dist(point, other_point) + TERRITORY_CLEARANCE_EPSILON >= radius + layout_territory_circle_radius(layout, other_id)
+                for other_id, other_point in positions.items()
+            ):
+                yield entity_id, point
+
+
+def layout_with_moved_node(layout: Layout, node_id: str, point: tuple[float, float]) -> Layout:
+    candidate = copy_layout(layout)
+    candidate.nodes[node_id].x, candidate.nodes[node_id].y = point
+    rebuild_layout_details(candidate, moved_node_id=node_id)
+    return candidate
 
 
 def has_complete_manual_layout(spec: ERSpec) -> bool:
@@ -134,33 +305,27 @@ def entity_node_positions(layout: Layout) -> dict[str, tuple[float, float]]:
     }
 
 
-def evaluate_compaction_layout(
-    source_layout: Layout,
-    positions: dict[str, tuple[float, float]],
-    max_pre_route_hard: float | None = None,
-) -> tuple[Layout, float, float, dict[str, float | int]] | None:
-    from .render_svg import tight_diagram_bounds
-    from .router import route_all_edges
-    from .stats import route_stats
+def improved_layout_stats(candidate: Layout, baseline: dict[str, float | int]) -> dict[str, float | int] | None:
+    stats = routed_candidate_stats(candidate, baseline)
+    return stats if stats is not None and is_layout_improvement(stats, baseline) else None
 
-    candidate = layout_from_entity_positions(source_layout, positions)
-    pre_route_hard = pre_route_hard_metric_penalty(candidate)
-    if max_pre_route_hard is not None and pre_route_hard > max_pre_route_hard:
+
+def is_layout_improvement(stats: dict[str, float | int], baseline: dict[str, float | int]) -> bool:
+    return all(stats[key] <= baseline[key] for key in HARD_METRICS) and layout_quality(stats) < layout_quality(baseline)
+
+
+def routed_candidate_stats(candidate: Layout, baseline: dict[str, float | int]) -> dict[str, float | int] | None:
+    from .router import route_all_edges
+    from .stats import attribute_out_of_territory_count, node_overlap_count, route_stats, territory_overlap_count
+
+    if (
+        node_overlap_count(candidate) > baseline["node_overlaps"]
+        or territory_overlap_count(candidate) > baseline["territory_overlaps"]
+        or attribute_out_of_territory_count(candidate) > baseline["attribute_out_of_territory"]
+    ):
         return None
     route_all_edges(candidate)
-    stats = route_stats(candidate)
-    bounds = tight_diagram_bounds(candidate, padding=0)
-    area = max(1.0, bounds.width * bounds.height)
-    hard = hard_metric_penalty(stats)
-    score = (
-        hard * 1_000_000
-        + area * 0.018
-        + float(stats["total_relationship_length"]) * 10
-        + float(stats["max_relationship_length"]) * 24
-        + float(stats["relationship_bends"]) * 180
-        + float(stats["aspect_ratio_penalty"]) * 350
-    )
-    return candidate, score, hard, stats
+    return route_stats(candidate)
 
 
 def layout_from_entity_positions(source_layout: Layout, positions: dict[str, tuple[float, float]]) -> Layout:
@@ -190,41 +355,37 @@ def populate_layout_from_entity_positions(layout: Layout, positions: dict[str, t
     assign_ports(layout)
 
 
-def hard_metric_penalty(stats: dict[str, float | int]) -> float:
-    return sum(float(stats[key]) * weight for key, weight in HARD_METRIC_WEIGHTS.items())
-
-
-def pre_route_hard_metric_penalty(layout: Layout) -> float:
-    from .stats import attribute_out_of_territory_count, node_overlap_count, territory_overlap_count
-
-    stats = {
-        "relationship_crossings": 0,
-        "relationship_obstacle_hits": 0,
-        "territory_overlaps": territory_overlap_count(layout),
-        "attribute_out_of_territory": attribute_out_of_territory_count(layout),
-        "relationship_crosses_territory": 0,
-        "node_overlaps": node_overlap_count(layout),
+def rebuild_layout_details(layout: Layout, moved_node_id: str | None = None) -> None:
+    participant_sides = {
+        (f"rel:{relationship.id}", participant.entity, participant_label(participant.role, participant.cardinality)): participant.side
+        for relationship in layout.spec.relationships for participant in relationship.participants
     }
-    return hard_metric_penalty(stats)
+    for edge in layout.edges:
+        if edge.class_name != "relationship-edge":
+            continue
+        if moved_node_id is not None and moved_node_id not in {edge.source, edge.target}:
+            continue
+        entity = layout.nodes[edge.source]
+        relationship = layout.nodes[edge.target]
+        edge.source_side = effective_participant_side(entity, relationship, participant_sides.get((edge.target, edge.source, edge.label)))
+        edge.target_side = dominant_side(relationship, entity)
+    rebuild_territories(layout)
+    if moved_node_id is None or any(node.owner == moved_node_id for node in layout.nodes.values()):
+        previous_attributes = {node_id: node for node_id, node in layout.nodes.items() if node.kind == "attribute"}
+        layout.nodes = {node_id: node for node_id, node in layout.nodes.items() if node.kind != "attribute"}
+        layout.edges = [edge for edge in layout.edges if edge.class_name != "attribute-edge"]
+        place_attributes(layout.spec, layout)
+        if moved_node_id is not None:
+            # Keep attribute positions of stationary nodes during local feedback.
+            layout.nodes.update({node_id: node for node_id, node in previous_attributes.items() if node.owner != moved_node_id})
+    layout.paths.clear()
+    layout.edge_labels.clear()
+    layout.route_kinds.clear()
+    assign_ports(layout)
 
 
-def accepts_compaction(
-    spec: ERSpec,
-    candidate_score: float,
-    candidate_hard: float,
-    candidate_stats: dict[str, float | int],
-    best_score: float,
-    best_hard: float,
-    best_stats: dict[str, float | int],
-) -> bool:
-    if candidate_hard > best_hard:
-        return False
-    if len(spec.entities) <= 8 and candidate_hard == best_hard == 0:
-        if candidate_stats["total_relationship_length"] > best_stats["total_relationship_length"] + 0.5:
-            return False
-    if candidate_hard < best_hard:
-        return True
-    return candidate_score < best_score * COMPACTION_MIN_IMPROVEMENT
+def copy_layout(layout: Layout) -> Layout:
+    return deepcopy(layout, {id(layout.spec): layout.spec})
 
 
 def copy_layout_contents(target: Layout, source: Layout) -> None:
@@ -240,32 +401,23 @@ def copy_layout_contents(target: Layout, source: Layout) -> None:
 
 
 def compaction_candidates(
-    spec: ERSpec,
     positions: dict[str, tuple[float, float]],
     movable: set[str],
     adjacency: dict[str, set[str]],
 ) -> list[dict[str, tuple[float, float]]]:
     center = compaction_center(positions, movable)
     candidates: list[dict[str, tuple[float, float]]] = []
-    scale_values = (0.9, 0.82) if len(spec.entities) >= 16 else (0.9, 0.82, 0.74)
-    axis_values = (0.86,) if len(spec.entities) >= 16 else (0.86, 0.76)
-    pull_values = (0.22,) if len(spec.entities) >= 16 else (0.18, 0.3)
-    neighbor_values = (0.28,) if len(spec.entities) >= 16 else (0.22, 0.36)
-    for scale in scale_values:
+    for scale in (0.9, 0.82, 0.74):
         candidates.append(scale_positions(positions, movable, center, scale, scale))
-    for scale in axis_values:
+    for scale in (0.86, 0.76):
         candidates.append(scale_positions(positions, movable, center, scale, 1.0))
         candidates.append(scale_positions(positions, movable, center, 1.0, scale))
-    for amount in pull_values:
+    for amount in (0.18, 0.3):
         candidates.append(pull_positions(positions, movable, center, amount))
-    for amount in neighbor_values:
+    for amount in (0.22, 0.36):
         candidates.append(pull_to_neighbor_centroids(positions, movable, adjacency, amount, leaves_only=False))
         candidates.append(pull_to_neighbor_centroids(positions, movable, adjacency, amount, leaves_only=True))
     return unique_position_maps(candidates)
-
-
-def compaction_round_limit(spec: ERSpec) -> int:
-    return 3 if len(spec.entities) >= 16 else COMPACTION_MAX_ROUNDS
 
 
 def compaction_center(positions: dict[str, tuple[float, float]], movable: set[str]) -> tuple[float, float]:
@@ -316,7 +468,7 @@ def pull_to_neighbor_centroids(
 ) -> dict[str, tuple[float, float]]:
     result = dict(positions)
     for entity_id in movable:
-        neighbors = [neighbor for neighbor in adjacency.get(entity_id, set()) if neighbor in positions]
+        neighbors = [neighbor for neighbor in sorted(adjacency.get(entity_id, set())) if neighbor in positions]
         if not neighbors or (leaves_only and len(neighbors) != 1):
             continue
         target = (
@@ -1002,10 +1154,13 @@ def estimate_territory_size(spec: ERSpec, entity_id: str) -> tuple[float, float]
     count = len(visible_attrs)
     mode = effective_attribute_mode(len(spec.entities), count, entity.layout.attributes_mode)
     if mode == "compact":
+        # Territory is centered on the entity, so BOTH sides must fit a full
+        # attribute column (gap 36 + attribute_rect inset 12), or clamp_to_
+        # attribute_rect pushes wide ellipses back onto the entity box.
         horizontal_w = max(width, count * (max_attr_w + 14))
-        horizontal_h = height + max_attr_h + port_lane + padding * 3 + 14
-        vertical_w = width + max_attr_w + port_lane + padding * 3 + 14
-        vertical_h = max(height, count * (max_attr_h + 14))
+        horizontal_h = height + 2 * (max_attr_h + 48)
+        vertical_w = width + 2 * (max_attr_w + 48)
+        vertical_h = max(height, count * (max_attr_h + 14)) + 24
         if entity.layout.attributes_side in {"left", "right"}:
             total_w, total_h = vertical_w, vertical_h
         elif entity.layout.attributes_side in {"top", "bottom"}:
@@ -1017,6 +1172,10 @@ def estimate_territory_size(spec: ERSpec, entity_id: str) -> tuple[float, float]
                 total_w, total_h = vertical_w, vertical_h
             else:
                 total_w, total_h = horizontal_w, horizontal_h
+    elif mode == "split":
+        per_side = math.ceil(count / 2)
+        total_w = width + 2 * (36 + max_attr_w + 12)
+        total_h = max(height, per_side * (max_attr_h + 14)) + 24
     else:
         per_side = max(1, math.ceil(count / 4))
         total_w = max(width + 2 * (max_attr_w + port_lane + padding), per_side * (max_attr_w + 20))
@@ -1040,7 +1199,7 @@ def rebuild_territories(layout: Layout) -> None:
         width, height = estimate_territory_size(layout.spec, entity_id)
         outer = Rect(entity_node.x - width / 2, entity_node.y - height / 2, entity_node.x + width / 2, entity_node.y + height / 2)
         port_lane = layout.spec.layout.territory_port_lane
-        attribute_inset = min(port_lane, 12) if attr_mode == "compact" else port_lane
+        attribute_inset = min(port_lane, 12) if attr_mode in {"compact", "split"} else port_lane
         attribute_rect = outer.inflate(-attribute_inset)
         layout.territories[entity_id] = Territory(
             entity_id=entity_id,

@@ -2,10 +2,26 @@ from __future__ import annotations
 
 import heapq
 import math
+from typing import NamedTuple
 
-from .geometry import crossing_count, path_obstacle_hits, simplify_path
-from .model import GRID, Edge, Layout, Node, Port, Rect, euclidean_path_length, manhattan_path_length, path_segments, turn_count
-from .port_solver import solve_relationship_route
+from .geometry import (
+    Obstacle, Point, Segment, crossing_count, edges_share_node, path_collision_counts,
+    relationship_obstacles, segment_obstacles, simplify_path,
+)
+from .model import GRID, Edge, Layout, Node, Port, Rect, dominant_side, path_segments
+from .port_solver import remember_ports, route_score, solve_relationship_route
+
+
+SINGLE_REROUTE_BUDGET = 8
+PAIR_REROUTE_BUDGET = 3
+ASTAR_STATE_BUDGET = 12000
+
+
+class RouteCandidate(NamedTuple):
+    path: list[Point]
+    kind: str
+    source_port: Port | None = None
+    target_port: Port | None = None
 
 
 def route_all_edges(layout: Layout) -> None:
@@ -13,20 +29,16 @@ def route_all_edges(layout: Layout) -> None:
     layout.edge_labels.clear()
     layout.ports.clear()
     layout.route_kinds.clear()
-    used_segments: list[tuple[tuple[float, float], tuple[float, float]]] = []
     relationship_edges = sorted(
         [edge for edge in layout.edges if edge.class_name == "relationship-edge"],
-        key=lambda edge: euclidean_between(layout.nodes[edge.source], layout.nodes[edge.target]),
-        reverse=False,
+        key=lambda edge: (euclidean_between(layout.nodes[edge.source], layout.nodes[edge.target]), edge_key(edge)),
     )
-    for edge in relationship_edges:
-        path, kind = route_relationship_edge(layout, edge, used_segments)
-        key = edge_key(edge)
-        layout.paths[key] = path
-        layout.route_kinds[key] = kind
-        used_segments.extend(path_segments(path))
-    if len(relationship_edges) <= 32:
-        optimize_relationship_routes(layout, relationship_edges)
+    obstacles = {edge_key(edge): relationship_obstacles(layout, edge) for edge in relationship_edges}
+    for index, edge in enumerate(relationship_edges):
+        used_segments = segments_for_edge(layout, edge, relationship_edges[:index])
+        candidate = route_relationship_edge(layout, edge, used_segments, obstacles[edge_key(edge)])
+        commit_route(layout, edge, candidate)
+    optimize_relationship_routes(layout, relationship_edges, obstacles)
     for edge in relationship_edges:
         label = edge_display_label(edge)
         if label:
@@ -43,37 +55,33 @@ def route_all_edges(layout: Layout) -> None:
 def route_relationship_edge(
     layout: Layout,
     edge: Edge,
-    used_segments: list[tuple[tuple[float, float], tuple[float, float]]],
-) -> tuple[list[tuple[float, float]], str]:
-    excluded = relationship_edge_exclusions(layout, edge)
-    obstacles = obstacle_rects(layout, excluded, margin=10)
+    used_segments: list[Segment],
+    obstacles: list[Obstacle],
+    *,
+    exhaustive: bool = False,
+) -> RouteCandidate:
     direct_path = direct_relationship_path(layout, edge)
-    if not path_obstacle_hits(direct_path, obstacles) and not crossing_count(direct_path, used_segments):
-        return direct_path, "direct"
+    direct_score = route_score(direct_path, obstacles, used_segments)
+    if direct_score[:3] == (0, 0, 0) and not exhaustive:
+        return RouteCandidate(direct_path, "direct")
     path, kind, source_port, target_port = solve_relationship_route(
         layout,
         edge,
         used_segments,
         obstacles,
         relationship_candidates,
-        lambda source_port, target_port: astar_route(source_port, target_port, obstacles, layout),
+        exhaustive=exhaustive,
     )
-    if path_obstacle_hits(path, obstacles):
+    score = route_score(path, obstacles, used_segments)
+    if min(score, direct_score)[:2] != (0, 0) and not exhaustive:
         astar_path = astar_route(source_port, target_port, obstacles, layout)
-        if astar_path and not path_obstacle_hits(astar_path, obstacles):
-            return astar_path, "astar"
-    return path, kind
-
-
-def relationship_edge_exclusions(layout: Layout, edge: Edge) -> set[str]:
-    excluded = {edge.source, edge.target}
-    if edge.class_name == "relationship-edge":
-        excluded.update(
-            other_edge.source
-            for other_edge in layout.edges
-            if other_edge.class_name == "relationship-edge" and other_edge.target == edge.target
-        )
-    return excluded
+        if astar_path:
+            astar_score = route_score(astar_path, obstacles, used_segments)
+            if astar_score < score:
+                path, kind, score = astar_path, "astar", astar_score
+    if direct_score <= score:
+        return RouteCandidate(direct_path, "direct")
+    return RouteCandidate(path, kind, source_port, target_port)
 
 
 def direct_relationship_path(layout: Layout, edge: Edge) -> list[tuple[float, float]]:
@@ -95,41 +103,93 @@ def relationship_cardinal_anchor(node: Node, side: str) -> tuple[float, float]:
     return rect.right, node.y
 
 
-def optimize_relationship_routes(layout: Layout, relationship_edges: list[Edge]) -> None:
-    for _ in range(1):
-        changed = False
-        for edge in relationship_edges:
-            key = edge_key(edge)
-            obstacles = obstacle_rects(layout, {edge.source, edge.target}, margin=10)
-            other_segments = [
-                segment
-                for other in relationship_edges
-                if other is not edge
-                for segment in path_segments(layout.paths.get(edge_key(other), []))
-            ]
-            current = layout.paths[key]
-            current_score = global_route_score(current, obstacles, other_segments)
-            best_path, best_kind = route_relationship_edge(layout, edge, other_segments)
-            best_score = global_route_score(best_path, obstacles, other_segments)
-            if best_score + 1e-6 < current_score:
-                layout.paths[key] = best_path
-                layout.route_kinds[key] = best_kind
-                changed = True
-        if not changed:
-            break
+def commit_route(layout: Layout, edge: Edge, candidate: RouteCandidate) -> None:
+    key = edge_key(edge)
+    layout.paths[key] = candidate.path
+    layout.route_kinds[key] = candidate.kind
+    if candidate.source_port is not None and candidate.target_port is not None:
+        remember_ports(layout, edge, candidate.source_port, candidate.target_port)
+    else:
+        layout.ports.pop((*key, edge.source), None)
+        layout.ports.pop((*key, edge.target), None)
 
 
-def global_route_score(
-    path: list[tuple[float, float]],
-    obstacles: list[Rect],
-    other_segments: list[tuple[tuple[float, float], tuple[float, float]]],
-) -> float:
-    return (
-        path_obstacle_hits(path, obstacles) * 1000
-        + crossing_count(path, other_segments) * 1000
-        + manhattan_path_length(path)
-        + turn_count(path) * 30
-    )
+def segments_for_edge(layout: Layout, edge: Edge, other_edges: list[Edge]) -> list[Segment]:
+    return [
+        segment for other in other_edges if not edges_share_node(edge, other)
+        for segment in path_segments(layout.paths[edge_key(other)])
+    ]
+
+
+def optimize_relationship_routes(
+    layout: Layout,
+    relationship_edges: list[Edge],
+    obstacles: dict[tuple[str, str, str], list[Obstacle]],
+) -> None:
+    ranked = []
+    for edge in relationship_edges:
+        key = edge_key(edge)
+        score = route_score(layout.paths[key], obstacles[key], segments_for_edge(layout, edge, relationship_edges))
+        if any(score[:4]):
+            ranked.append((score, edge))
+    ranked.sort(key=lambda item: (item[0][:4], edge_key(item[1])), reverse=True)
+
+    for _, edge in ranked[:SINGLE_REROUTE_BUDGET]:
+        key = edge_key(edge)
+        used = segments_for_edge(layout, edge, relationship_edges)
+        candidate = route_relationship_edge(layout, edge, used, obstacles[key], exhaustive=True)
+        if route_score(candidate.path, obstacles[key], used) < route_score(layout.paths[key], obstacles[key], used):
+            commit_route(layout, edge, candidate)
+
+    pair_budget = PAIR_REROUTE_BUDGET
+    attempted = set()
+    for _, edge in ranked[:SINGLE_REROUTE_BUDGET]:
+        key = edge_key(edge)
+        path = layout.paths[key]
+        direct_path = direct_relationship_path(layout, edge)
+        blockers = []
+        for other in relationship_edges:
+            other_key = edge_key(other)
+            pair_key = frozenset((key, other_key))
+            if pair_key in attempted or edges_share_node(edge, other):
+                continue
+            segments = path_segments(layout.paths[other_key])
+            hits = (crossing_count(path, segments), crossing_count(direct_path, segments))
+            if any(hits):
+                blockers.append((hits, other_key, other))
+        for _, other_key, other in sorted(blockers, key=lambda item: item[:2], reverse=True):
+            try_reroute_pair(layout, edge, other, relationship_edges, obstacles)
+            attempted.add(frozenset((key, other_key)))
+            pair_budget -= 1
+            if not pair_budget:
+                return
+
+
+def try_reroute_pair(
+    layout: Layout,
+    edge: Edge,
+    other: Edge,
+    relationship_edges: list[Edge],
+    obstacles: dict[tuple[str, str, str], list[Obstacle]],
+) -> None:
+    key, other_key = edge_key(edge), edge_key(other)
+    fixed = [item for item in relationship_edges if item is not edge and item is not other]
+    used = segments_for_edge(layout, edge, fixed)
+    other_used = segments_for_edge(layout, other, fixed)
+
+    def pair_score(path: list[Point], other_path: list[Point]) -> tuple[int, int, int, float, float, float, int]:
+        left = route_score(path, obstacles[key], used)
+        right = route_score(other_path, obstacles[other_key], other_used + path_segments(path))
+        return (
+            left[0] + right[0], left[1] + right[1], left[2] + right[2],
+            max(left[3], right[3]), left[3] + right[3], left[4] + right[4], left[5] + right[5],
+        )
+
+    first = route_relationship_edge(layout, edge, used, obstacles[key], exhaustive=True)
+    second = route_relationship_edge(layout, other, other_used + path_segments(first.path), obstacles[other_key], exhaustive=True)
+    if pair_score(first.path, second.path) < pair_score(layout.paths[key], layout.paths[other_key]):
+        commit_route(layout, edge, first)
+        commit_route(layout, other, second)
 
 
 def relationship_candidates(source: Port, target: Port) -> list[tuple[list[tuple[float, float]], str]]:
@@ -201,32 +261,46 @@ def diamond_boundary(node: Node, dx: float, dy: float) -> tuple[float, float]:
     return node.x + dx * scale, node.y + dy * scale
 
 
-def astar_route(source: Port, target: Port, obstacles: list[Rect], layout: Layout) -> list[tuple[float, float]] | None:
+def astar_route(source: Port, target: Port, obstacles: list[Obstacle], layout: Layout) -> list[Point] | None:
     start = snap_point(source.outside)
     end = snap_point(target.outside)
     bounds = routing_bounds(layout, [start, end])
-    if blocked(start, obstacles) or blocked(end, obstacles):
+    if any(
+        next(segment_obstacles(segment, obstacles), None) is not None
+        for segment in [(source.anchor, source.outside), (source.outside, start),
+                        (target.anchor, target.outside), (target.outside, end)]
+    ):
         return None
     directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
     start_state = (start[0], start[1], source.direction)
     heap = [(heuristic(start, end), 0, 0, start_state)]
     best = {start_state: 0}
     came: dict[tuple[int, int, tuple[int, int]], tuple[int, int, tuple[int, int]]] = {}
+    blocked_steps: dict[Segment, bool] = {}
     counter = 0
-    while heap and counter < 60000:
+    while heap and counter < ASTAR_STATE_BUDGET:
         _, _, cost, state = heapq.heappop(heap)
+        if cost != best[state]:
+            continue
         x, y, previous_direction = state
         if (x, y) == end:
             path = reconstruct(state, came)
-            return simplify_path([source.anchor, source.outside, *path[1:-1], target.outside, target.anchor])
+            return simplify_path([source.anchor, source.outside, *path, target.outside, target.anchor])
         for direction in directions:
             nx, ny = x + direction[0] * GRID, y + direction[1] * GRID
-            if not bounds.contains(nx, ny) or blocked((nx, ny), obstacles):
+            if not bounds.contains(nx, ny):
                 continue
             next_state = (nx, ny, direction)
             turn_penalty = 0 if direction == previous_direction else 24
             new_cost = cost + GRID + turn_penalty
             if new_cost >= best.get(next_state, float("inf")):
+                continue
+            segment = ((x, y), (nx, ny)) if direction[0] + direction[1] > 0 else ((nx, ny), (x, y))
+            blocked = blocked_steps.get(segment)
+            if blocked is None:
+                blocked = next(segment_obstacles(segment, obstacles), None) is not None
+                blocked_steps[segment] = blocked
+            if blocked:
                 continue
             best[next_state] = new_cost
             came[next_state] = state
@@ -257,25 +331,8 @@ def routing_bounds(layout: Layout, extra: list[tuple[float, float]]) -> Rect:
     return Rect(min_x, min_y, max_x, max_y)
 
 
-def blocked(point: tuple[int, int], obstacles: list[Rect]) -> bool:
-    return any(obstacle.contains(*point) for obstacle in obstacles)
-
-
 def heuristic(left: tuple[int, int], right: tuple[int, int]) -> float:
     return abs(left[0] - right[0]) + abs(left[1] - right[1])
-
-
-def obstacle_rects(layout: Layout, excluded: set[str], margin: float) -> list[Rect]:
-    obstacles: list[Rect] = []
-    for entity_id, territory in layout.territories.items():
-        if entity_id not in excluded:
-            obstacles.append(territory.outer_rect.inflate(margin))
-    for node_id, node in layout.nodes.items():
-        if node_id in excluded or node.kind in {"entity", "attribute"}:
-            continue
-        obstacles.append(node.rect.inflate(margin))
-    return obstacles
-
 
 
 def edge_display_label(edge: Edge) -> str:

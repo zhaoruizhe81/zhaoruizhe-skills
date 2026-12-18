@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 
+from .geometry import segment_intersects_rect
 from .model import (
     AttributeSpec,
     Edge,
@@ -69,7 +70,11 @@ def place_attributes(spec, layout: Layout) -> None:
         for i, attr in enumerate(rel.attributes):
             width, height = attribute_size(attr.label)
             widths = [attribute_size(a.label)[0] for a in rel.attributes]
-            placed = place_relationship_attr(rel_node, attr, i, len(rel.attributes), widths)
+            if len(rel.attributes) >= 3:
+                positions = relationship_attr_block_positions(rel_node, widths, layout)
+                placed = positions[i]
+            else:
+                placed = place_relationship_attr(rel_node, attr, i, len(rel.attributes), widths, layout)
             node_id = f"attr:{rel.id}.{attr.id}"
             node = Node(
                 node_id,
@@ -87,7 +92,8 @@ def place_attributes(spec, layout: Layout) -> None:
 
 
 def place_relationship_attr(rel_node: Node, attr: AttributeSpec, index: int, total: int,
-                            widths: list[int] | None = None) -> tuple[float, float]:
+                            widths: list[int] | None = None,
+                            layout: Layout | None = None) -> tuple[float, float]:
     offset_y = 72
     offset_x = -80
     if total == 1:
@@ -98,27 +104,85 @@ def place_relationship_attr(rel_node: Node, attr: AttributeSpec, index: int, tot
             (rel_node.x + offset_x, rel_node.y + offset_y),
         ]
     else:
-        # 3 个及以上联系属性分多行排布在菱形下方（每行最多 2 个）：
-        # 单行太宽会同时压到左右两侧实体的属性扇区
-        offset_y_row = 88
-        row_gap_y = 60
-        gap = 14
-        if widths is None:
-            widths = [90] * total
-        per_row = 2
-        positions = []
-        for i in range(total):
-            row = i // per_row
-            col = i % per_row
-            row_widths = widths[row * per_row:(row + 1) * per_row]
-            row_width = sum(row_widths) + gap * (len(row_widths) - 1)
-            # 行左端钳制：不越过菱形中心左侧太远，避免压到左侧实体的属性扇区
-            cursor = max(rel_node.x - row_width / 2 + 60, rel_node.x - 60)
-            for j in range(col):
-                cursor += row_widths[j] + gap
-            y = rel_node.y + offset_y_row + row * row_gap_y
-            positions.append((cursor + widths[i] / 2, y))
+        positions = relationship_attr_block_positions(rel_node, widths or [90] * total, layout)
     return positions[index]
+
+
+def relationship_attr_block_positions(rel_node: Node, widths: list[int],
+                                      layout: Layout | None) -> list[tuple[float, float]]:
+    """Place 3+ relationship attributes as a block on the freest side of the diamond.
+
+    A fixed below-the-diamond grid blocks the participant edges whenever the two
+    participant entities sit above and below the diamond.  Score all four sides
+    against participant directions and already-placed nodes, then keep the best.
+    """
+    total = len(widths)
+    height = 42.0
+    col_gap = 14.0
+    row_gap = 18.0
+
+    def grid(vertical_sign: float) -> list[tuple[float, float]]:
+        positions: list[tuple[float, float]] = []
+        base_y = rel_node.y + vertical_sign * (rel_node.height / 2 + 24 + height / 2)
+        for i in range(total):
+            row = i // 2
+            col = i % 2
+            row_widths = widths[row * 2:(row + 1) * 2]
+            row_width = sum(row_widths) + col_gap * (len(row_widths) - 1)
+            x = rel_node.x - row_width / 2
+            for j in range(col):
+                x += row_widths[j] + col_gap
+            positions.append((x + widths[i] / 2, base_y + vertical_sign * row * (height + row_gap)))
+        return positions
+
+    def column(horizontal_sign: float) -> list[tuple[float, float]]:
+        max_half = max(widths) / 2
+        x = rel_node.x + horizontal_sign * (rel_node.width / 2 + 24 + max_half)
+        span = (total - 1) * (height + row_gap)
+        y0 = rel_node.y - span / 2
+        return [(x, y0 + i * (height + row_gap)) for i in range(total)]
+
+    candidates = {
+        "below": grid(1),
+        "right": column(1),
+        "left": column(-1),
+        "above": grid(-1),
+    }
+    bias = {"below": 0.0, "right": 60.0, "left": 90.0, "above": 140.0}
+
+    best_positions = candidates["below"]
+    best_score = math.inf
+    for name, positions in candidates.items():
+        score = bias[name]
+        rects = [
+            Rect(x - width / 2, y - height / 2, x + width / 2, y + height / 2)
+            for (x, y), width in zip(positions, widths)
+        ]
+        if layout is not None:
+            for edge in layout.edges:
+                if edge.class_name != "relationship-edge" or edge.target != rel_node.id:
+                    continue
+                participant = layout.nodes.get(edge.source)
+                if participant is None:
+                    continue
+                segment = ((rel_node.x, rel_node.y), (participant.x, participant.y))
+                for rect in rects:
+                    if segment_intersects_rect(segment, rect.inflate(2)):
+                        score += 20000.0
+            for node in layout.nodes.values():
+                if node.id == rel_node.id or node.owner == rel_node.id:
+                    continue
+                weight, pad = (6000.0, 6.0) if node.kind == "relationship" else (10000.0, 4.0)
+                for rect in rects:
+                    if rect.inflate(pad).intersects(node.rect):
+                        score += weight
+        center_x = sum(x for x, _ in positions) / total
+        center_y = sum(y for _, y in positions) / total
+        score += (abs(center_x - rel_node.x) + abs(center_y - rel_node.y)) * 0.05
+        if score < best_score:
+            best_score = score
+            best_positions = positions
+    return best_positions
 
 
 def visible_attributes(entity: EntitySpec) -> list[AttributeSpec]:
@@ -166,6 +230,8 @@ def attribute_positions(
             layout,
         )
         return compact_positions(entity_node, attrs, side, attribute_rect)
+    if mode == "split":
+        return split_positions(entity_node, attrs, attribute_rect)
     return radial_positions(entity_node, attrs, avoid_angles, entity.layout.attributes_side, attribute_rect)
 
 
@@ -204,6 +270,35 @@ def compact_positions(
         else:
             x = entity_node.rect.right + COMPACT_SIDE_GAP + width / 2
             y = entity_node.y + slot * vertical_gap
+        positions.append(clamp_to_attribute_rect(x, y, width, height, attribute_rect))
+    return positions
+
+
+def split_positions(
+    entity_node: Node,
+    attrs: list[AttributeSpec],
+    attribute_rect: Rect | None,
+) -> list[tuple[float, float]]:
+    """Balance attributes on the left and right sides instead of one long column."""
+    count = len(attrs)
+    if count <= 2:
+        return compact_positions(entity_node, attrs, "right", attribute_rect)
+    sizes = [attribute_size(attr.label) for attr in attrs]
+    vertical_gap = max(size[1] for size in sizes) + 14
+    left_count = math.ceil(count / 2)
+    right_count = count - left_count
+    column_count = max(left_count, right_count)
+    positions: list[tuple[float, float]] = []
+    for index, (attr, (width, height)) in enumerate(zip(attrs, sizes)):
+        side_left = index < left_count
+        slot_index = index if side_left else index - left_count
+        slot_total = left_count if side_left else right_count
+        x = (
+            entity_node.rect.left - COMPACT_SIDE_GAP - width / 2
+            if side_left
+            else entity_node.rect.right + COMPACT_SIDE_GAP + width / 2
+        )
+        y = entity_node.y + centered_slot(slot_index, slot_total) * vertical_gap
         positions.append(clamp_to_attribute_rect(x, y, width, height, attribute_rect))
     return positions
 

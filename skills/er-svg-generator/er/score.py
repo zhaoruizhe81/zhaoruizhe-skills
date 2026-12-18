@@ -1,6 +1,18 @@
 from __future__ import annotations
 
-from .model import Layout, Rect
+import math
+
+from .model import Layout, Rect, euclidean_path_length
+
+
+HARD_METRICS = (
+    "node_overlaps",
+    "territory_overlaps",
+    "attribute_out_of_territory",
+    "relationship_obstacle_hits",
+    "relationship_crosses_territory",
+    "relationship_crossings",
+)
 
 
 SCORE_WEIGHTS = {
@@ -19,6 +31,36 @@ SCORE_WEIGHTS = {
 
 def score_from_stats(stats: dict[str, float | int]) -> float:
     return sum(float(stats.get(key, 0)) * weight for key, weight in SCORE_WEIGHTS.items())
+
+
+def detour_distance(path: list[tuple[float, float]]) -> float:
+    if len(path) < 2:
+        return 0.0
+    return max(0.0, euclidean_path_length(path) - math.dist(path[0], path[-1]))
+
+
+def detour_ratio(path: list[tuple[float, float]]) -> float:
+    if len(path) < 2:
+        return 1.0
+    direct_distance = math.dist(path[0], path[-1])
+    return 1.0 + detour_distance(path) / direct_distance if direct_distance else 1.0
+
+
+def detour_penalty(path: list[tuple[float, float]]) -> float:
+    extra = detour_distance(path)
+    if not extra:
+        return 0.0
+    return extra * (1.0 + extra / max(100.0, math.dist(path[0], path[-1])))
+
+
+def layout_quality(stats: dict[str, float | int]) -> tuple[float | int, ...]:
+    return (
+        *(stats[key] for key in HARD_METRICS),
+        stats["max_relationship_detour_penalty"],
+        stats["total_relationship_length"],
+        stats["relationship_bends"],
+        stats["aspect_ratio_penalty"],
+    )
 
 
 def aspect_ratio_penalty(layout: Layout, target_aspect: float) -> float:

@@ -1,6 +1,29 @@
 from __future__ import annotations
 
-from .model import Rect, path_segments
+from collections.abc import Iterator
+from typing import NamedTuple
+
+from .model import Edge, Layout, Rect, path_segments
+
+
+Point = tuple[float, float]
+Segment = tuple[Point, Point]
+Box = tuple[float, float, float, float]
+
+
+class Obstacle(NamedTuple):
+    kind: str
+    box: Box
+    x: float = 0
+    y: float = 0
+    inverse_rx: float = 0
+    inverse_ry: float = 0
+
+
+class CollisionCounts(NamedTuple):
+    nodes: int
+    territories: int
+    attributes: int
 
 
 def orientation(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
@@ -21,6 +44,13 @@ def segments_intersect(
 ) -> bool:
     a, b = first
     c, d = second
+    if (
+        max(a[0], b[0]) < min(c[0], d[0]) - 1e-9
+        or max(c[0], d[0]) < min(a[0], b[0]) - 1e-9
+        or max(a[1], b[1]) < min(c[1], d[1]) - 1e-9
+        or max(c[1], d[1]) < min(a[1], b[1]) - 1e-9
+    ):
+        return False
     o1 = orientation(a, b, c)
     o2 = orientation(a, b, d)
     o3 = orientation(c, d, a)
@@ -64,7 +94,10 @@ def simplify_path(points: list[tuple[float, float]]) -> list[tuple[float, float]
     for index, point in enumerate(deduped[1:-1], start=1):
         previous = simplified[-1]
         next_point = deduped[index + 1]
-        if previous[0] == point[0] == next_point[0] or previous[1] == point[1] == next_point[1]:
+        if (
+            (previous[0] == point[0] == next_point[0] or previous[1] == point[1] == next_point[1])
+            and point_on_segment(point, previous, next_point)
+        ):
             continue
         simplified.append(point)
     simplified.append(deduped[-1])
@@ -78,24 +111,110 @@ def shares_endpoint(
     return first[0] in second or first[1] in second
 
 
-def path_obstacle_hits(path: list[tuple[float, float]], obstacles: list[Rect]) -> int:
-    hits = 0
+def relationship_edge_territories(layout: Layout, edge: Edge) -> set[str]:
+    return {
+        other.source for other in layout.edges
+        if other.class_name == "relationship-edge" and other.target == edge.target
+    } | {edge.source}
+
+
+def rectangle_box(rect: Rect) -> Box:
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def relationship_obstacles(layout: Layout, edge: Edge) -> list[Obstacle]:
+    allowed_territories = relationship_edge_territories(layout, edge)
+    obstacles = [
+        Obstacle("territory", rectangle_box(territory.outer_rect))
+        for entity_id, territory in layout.territories.items()
+        if entity_id not in allowed_territories
+    ]
+    for node in layout.nodes.values():
+        box = rectangle_box(node.rect)
+        if node.kind in {"relationship", "attribute"}:
+            # The second ellipse of a multivalued attribute is inside its outer ellipse.
+            obstacles.append(Obstacle(node.kind, box, node.x, node.y, 2 / node.width, 2 / node.height))
+        else:
+            obstacles.append(Obstacle(node.kind, box))
+    return obstacles
+
+
+def enters_box(ax: float, ay: float, bx: float, by: float, box: Box) -> bool:
+    left, top, right, bottom = box
+    start, end = 0.0, 1.0
+    for a, b, low, high in ((ax, bx, left, right), (ay, by, top, bottom)):
+        delta = b - a
+        if abs(delta) < 1e-9:
+            if not low + 1e-9 < a < high - 1e-9:
+                return False
+            continue
+        if delta > 0:
+            start = max(start, (low + 1e-9 - a) / delta)
+            end = min(end, (high - 1e-9 - a) / delta)
+        else:
+            start = max(start, (high - 1e-9 - a) / delta)
+            end = min(end, (low + 1e-9 - a) / delta)
+        if start >= end:
+            return False
+    return True
+
+
+def enters_obstacle(segment: Segment, obstacle: Obstacle) -> bool:
+    (ax, ay), (bx, by) = segment
+    if obstacle.kind not in {"attribute", "relationship"}:
+        return enters_box(ax, ay, bx, by, obstacle.box)
+    ax = (ax - obstacle.x) * obstacle.inverse_rx
+    ay = (ay - obstacle.y) * obstacle.inverse_ry
+    bx = (bx - obstacle.x) * obstacle.inverse_rx
+    by = (by - obstacle.y) * obstacle.inverse_ry
+    if obstacle.kind == "relationship":
+        return enters_box(ax + ay, ax - ay, bx + by, bx - by, (-1, -1, 1, 1))
+    dx, dy = bx - ax, by - ay
+    length_squared = dx * dx + dy * dy
+    if length_squared:
+        closest = max(0.0, min(1.0, -(ax * dx + ay * dy) / length_squared))
+        ax += dx * closest
+        ay += dy * closest
+    return ax * ax + ay * ay < 1 - 1e-9
+
+
+def segment_obstacles(segment: Segment, obstacles: list[Obstacle]) -> Iterator[str]:
+    (ax, ay), (bx, by) = segment
+    left, right = (ax, bx) if ax <= bx else (bx, ax)
+    top, bottom = (ay, by) if ay <= by else (by, ay)
+    for obstacle in obstacles:
+        oleft, otop, oright, obottom = obstacle.box
+        if right <= oleft or left >= oright or bottom <= otop or top >= obottom:
+            continue
+        if enters_obstacle(segment, obstacle):
+            yield obstacle.kind
+
+
+def path_collision_counts(path: list[Point], obstacles: list[Obstacle]) -> CollisionCounts:
+    nodes = territories = attributes = 0
     for segment in path_segments(path):
-        for obstacle in obstacles:
-            if segment_intersects_rect(segment, obstacle):
-                hits += 1
-    return hits
+        for kind in segment_obstacles(segment, obstacles):
+            if kind == "territory":
+                territories += 1
+            else:
+                nodes += 1
+                attributes += kind == "attribute"
+    return CollisionCounts(nodes, territories, attributes)
+
+
+def edges_share_node(first: Edge, second: Edge) -> bool:
+    return first.source in {second.source, second.target} or first.target in {second.source, second.target}
+
+
+def crossing_segments(path: list[Point], used_segments: list[Segment]) -> Iterator[Segment]:
+    for segment in path_segments(path):
+        for used in used_segments:
+            if not shares_endpoint(segment, used) and segments_intersect(segment, used):
+                yield used
 
 
 def crossing_count(
     path: list[tuple[float, float]],
     used_segments: list[tuple[tuple[float, float], tuple[float, float]]],
 ) -> int:
-    count = 0
-    for segment in path_segments(path):
-        for used in used_segments:
-            if shares_endpoint(segment, used):
-                continue
-            if segments_intersect(segment, used):
-                count += 1
-    return count
+    return sum(1 for _ in crossing_segments(path, used_segments))

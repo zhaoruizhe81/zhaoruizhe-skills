@@ -2,28 +2,39 @@ from __future__ import annotations
 
 import math
 
-from .attributes import place_attributes
-from .layout import compact_layout, rebuild_territories
+from .layout import (
+    copy_layout,
+    copy_layout_contents,
+    has_complete_manual_layout,
+    has_entity_position_override,
+    has_relationship_position_override,
+    improved_layout_stats,
+    rebuild_layout_details,
+    rebuild_territories,
+)
 from .model import Layout, node_radius
-from .ports import assign_ports
+from .render_svg import routes_available
+from .router import route_all_edges
+from .stats import route_stats
 
 
 def apply_post_layout(layout: Layout, mode: str) -> None:
-    if mode == "none":
+    if mode not in {"align", "arrange", "align-arrange"} or has_complete_manual_layout(layout.spec):
         return
+    candidate = copy_layout(layout)
     if mode in {"align", "align-arrange"}:
-        align_core(layout)
-        rebuild_territories(layout)
-    if mode in {"arrange", "align-arrange"}:
-        arrange_relationship_midpoints(layout)
-        remove_attributes(layout)
-        rebuild_territories(layout)
-        place_attributes(layout.spec, layout)
-    layout.paths.clear()
-    layout.edge_labels.clear()
-    layout.route_kinds.clear()
-    assign_ports(layout)
-    compact_layout(layout)
+        align_core(candidate)
+        rebuild_territories(candidate)
+    arrange_relationship_midpoints(candidate)
+    if all((node.x, node.y) == (layout.nodes[node_id].x, layout.nodes[node_id].y) for node_id, node in candidate.nodes.items()):
+        return
+    rebuild_layout_details(candidate)
+    baseline = layout
+    if not routes_available(layout):
+        baseline = copy_layout(layout)
+        route_all_edges(baseline)
+    if improved_layout_stats(candidate, route_stats(baseline)) is not None:
+        copy_layout_contents(layout, candidate)
 
 
 def align_core(layout: Layout) -> None:
@@ -34,9 +45,10 @@ def align_core(layout: Layout) -> None:
     start_x = min(node.x for node in entities)
     y = sum(node.y for node in entities) / len(entities)
     for index, node in enumerate(entities):
+        if has_entity_position_override(layout.spec, node.id):
+            continue
         node.x = start_x + index * 190
         node.y = y
-    arrange_relationship_midpoints(layout)
 
 
 def arrange_relationship_midpoints(layout: Layout) -> None:
@@ -61,6 +73,8 @@ def arrange_relationship_midpoints(layout: Layout) -> None:
         dist = math.hypot(dx, dy) or 1
         px, py = -dy / dist, dx / dist
         for index, rel_id in enumerate(rel_ids):
+            if has_relationship_position_override(layout.spec, rel_id.removeprefix("rel:")):
+                continue
             rel = layout.nodes[rel_id]
             old_mid_x = (a.x + b.x) / 2
             old_mid_y = (a.y + b.y) / 2
@@ -70,13 +84,6 @@ def arrange_relationship_midpoints(layout: Layout) -> None:
             rel.x = old_mid_x + px * offset
             rel.y = old_mid_y + py * offset
             push_relationship_out_of_territories(layout, rel, set(rel_entities[rel_id]), (px, py))
-
-
-def remove_attributes(layout: Layout) -> None:
-    attr_ids = {node_id for node_id, node in layout.nodes.items() if node.kind == "attribute"}
-    for node_id in attr_ids:
-        del layout.nodes[node_id]
-    layout.edges = [edge for edge in layout.edges if edge.source not in attr_ids and edge.target not in attr_ids and edge.class_name != "attribute-edge"]
 
 
 def push_relationship_out_of_territories(layout: Layout, rel, participants: set[str], normal: tuple[float, float]) -> None:

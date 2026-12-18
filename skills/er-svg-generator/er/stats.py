@@ -2,56 +2,34 @@ from __future__ import annotations
 
 import math
 
-from .geometry import segment_intersects_rect, segments_intersect, shares_endpoint
+from .geometry import crossing_count, edges_share_node, path_collision_counts, relationship_obstacles
 from .model import (
-    Edge,
     Layout,
     compute_territory_circle_radius,
     euclidean_path_length,
     path_segments,
     turn_count,
 )
-from .score import aspect_ratio_penalty, score_from_stats
+from .score import aspect_ratio_penalty, detour_distance, detour_penalty, detour_ratio, score_from_stats
 
 
 def route_stats(layout: Layout) -> dict[str, float | int]:
     relationship_edges = [edge for edge in layout.edges if edge.class_name == "relationship-edge"]
     attribute_edges = [edge for edge in layout.edges if edge.class_name == "attribute-edge"]
-    relationship_hits = 0
-    relationship_territory_hits = 0
-    relationship_segments = []
-    for edge_index, edge in enumerate(relationship_edges):
-        path = layout.paths[(edge.source, edge.target, edge.label)]
-        allowed_territories = relationship_edge_territories(layout, edge)
-        for segment in path_segments(path):
-            relationship_segments.append((edge_index, segment))
-        obstacles = [
-            node.rect.inflate(1)
-            for node_id, node in layout.nodes.items()
-            if node_id not in {edge.source, edge.target} and node.kind != "attribute"
-        ]
-        for segment in path_segments(path):
-            for obstacle in obstacles:
-                if segment_intersects_rect(segment, obstacle):
-                    relationship_hits += 1
-            for entity_id, territory in layout.territories.items():
-                if entity_id in allowed_territories:
-                    continue
-                if segment_intersects_rect(segment, territory.outer_rect):
-                    relationship_territory_hits += 1
-    crossings = 0
-    for index, (edge_index, segment) in enumerate(relationship_segments):
-        for other_edge_index, other_segment in relationship_segments[index + 1 :]:
-            if edge_index == other_edge_index:
-                continue
-            if edges_share_node(relationship_edges[edge_index], relationship_edges[other_edge_index]):
-                continue
-            if shares_endpoint(segment, other_segment):
-                continue
-            if segments_intersect(segment, other_segment):
-                crossings += 1
-    relationship_lengths = [euclidean_path_length(layout.paths[(edge.source, edge.target, edge.label)]) for edge in relationship_edges]
-    relationship_bends = sum(turn_count(layout.paths[(edge.source, edge.target, edge.label)]) for edge in relationship_edges)
+    relationship_paths = [layout.paths[(edge.source, edge.target, edge.label)] for edge in relationship_edges]
+    collisions = [
+        path_collision_counts(path, relationship_obstacles(layout, edge))
+        for edge, path in zip(relationship_edges, relationship_paths)
+    ]
+    relationship_segments = [path_segments(path) for path in relationship_paths]
+    crossings = sum(
+        crossing_count(relationship_paths[index], relationship_segments[other_index])
+        for index, edge in enumerate(relationship_edges)
+        for other_index in range(index + 1, len(relationship_edges))
+        if not edges_share_node(edge, relationship_edges[other_index])
+    )
+    relationship_lengths = [euclidean_path_length(path) for path in relationship_paths]
+    relationship_bends = sum(turn_count(path) for path in relationship_paths)
     attr_lengths = [euclidean_path_length(layout.paths[(edge.source, edge.target, edge.label)]) for edge in attribute_edges]
     result = {
         "nodes": len(layout.nodes),
@@ -60,13 +38,17 @@ def route_stats(layout: Layout) -> dict[str, float | int]:
         "attribute_edges": len(attribute_edges),
         "segments": sum(len(path_segments(path)) for path in layout.paths.values()),
         "relationship_crossings": crossings,
-        "relationship_obstacle_hits": relationship_hits,
+        "relationship_obstacle_hits": sum(count.nodes for count in collisions),
+        "relationship_attribute_hits": sum(count.attributes for count in collisions),
         "territory_overlaps": territory_overlap_count(layout),
         "attribute_out_of_territory": attribute_out_of_territory_count(layout),
-        "relationship_crosses_territory": relationship_territory_hits,
+        "relationship_crosses_territory": sum(count.territories for count in collisions),
         "node_overlaps": node_overlap_count(layout),
         "total_relationship_length": round(sum(relationship_lengths), 2),
         "max_relationship_length": round(max(relationship_lengths, default=0), 2),
+        "max_relationship_detour": round(max(map(detour_distance, relationship_paths), default=0), 2),
+        "max_relationship_detour_ratio": round(max(map(detour_ratio, relationship_paths), default=0), 4),
+        "max_relationship_detour_penalty": round(max(map(detour_penalty, relationship_paths), default=0), 2),
         "relationship_bends": relationship_bends,
         "aspect_ratio_penalty": round(aspect_ratio_penalty(layout, layout.spec.layout.target_aspect), 4),
         "max_attribute_length": round(max(attr_lengths, default=0), 2),
@@ -116,18 +98,3 @@ def attribute_out_of_territory_count(layout: Layout) -> int:
         ):
             count += 1
     return count
-
-
-def edges_share_node(first: Edge, second: Edge) -> bool:
-    return first.source in {second.source, second.target} or first.target in {second.source, second.target}
-
-
-def relationship_edge_territories(layout: Layout, edge: Edge) -> set[str]:
-    allowed = {edge.source}
-    if edge.class_name == "relationship-edge":
-        allowed.update(
-            other_edge.source
-            for other_edge in layout.edges
-            if other_edge.class_name == "relationship-edge" and other_edge.target == edge.target
-        )
-    return allowed

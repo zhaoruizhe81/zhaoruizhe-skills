@@ -1,90 +1,80 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from itertools import islice
 
-from .geometry import crossing_count, path_obstacle_hits, simplify_path
+from .geometry import (
+    CollisionCounts, Obstacle, Point, Segment, crossing_count, crossing_segments,
+    path_collision_counts, simplify_path,
+)
 from .model import (
     Edge,
     Layout,
     Port,
-    Rect,
     VALID_SIDES,
     dominant_side,
-    manhattan_path_length,
-    path_segments,
+    euclidean_path_length,
     turn_count,
 )
 from .ports import DEFAULT_PORT_OFFSET, make_port
+from .score import detour_penalty
 
-RouteBuilder = Callable[[Port, Port], Iterable[tuple[list[tuple[float, float]], str]]]
-AStarBuilder = Callable[[Port, Port], list[tuple[float, float]] | None]
-# Dynamic port search usually finds clean orthogonal routes; per-port A* remains available but is expensive.
-ENABLE_ASTAR_FALLBACK = False
+RouteBuilder = Callable[[Port, Port], Iterable[tuple[list[Point], str]]]
+RouteScore = tuple[int, int, int, float, float, int]
 
 
 def solve_relationship_route(
     layout: Layout,
     edge: Edge,
-    used_segments: list[tuple[tuple[float, float], tuple[float, float]]],
-    obstacles: list[Rect],
+    used_segments: list[Segment],
+    obstacles: list[Obstacle],
     route_builder: RouteBuilder,
-    astar_builder: AStarBuilder,
-) -> tuple[list[tuple[float, float]], str, Port, Port]:
+    *,
+    exhaustive: bool = False,
+) -> tuple[list[Point], str, Port, Port]:
     source_candidates = port_candidates(layout, edge, edge.source)
     target_candidates = port_candidates(layout, edge, edge.target)
-    best: tuple[float, list[tuple[float, float]], str, Port, Port] | None = None
-    pair_order: list[tuple[float, Port, Port]] = []
+    best: tuple[RouteScore, float, list[Point], str, Port, Port] | None = None
+    pair_order: list[tuple[float, float, Port, Port]] = []
 
     for source_port, source_cost in source_candidates:
         for target_port, target_cost in target_candidates:
             pair_cost = source_cost + target_cost
-            pair_order.append((pair_cost + manhattan_between(source_port.outside, target_port.outside) * 0.08, source_port, target_port))
+            bound = pair_cost + manhattan_between(source_port.outside, target_port.outside) * 0.08
+            pair_order.append((bound, pair_cost, source_port, target_port))
+    pair_order.sort(key=lambda item: item[0])
 
-    straight_best: tuple[float, list[tuple[float, float]], Port, Port] | None = None
-    for _, source_port, target_port in sorted(pair_order, key=lambda item: item[0]):
-        pair_cost = port_cost(layout, edge, edge.source, source_port) + port_cost(layout, edge, edge.target, target_port)
+    def consider(path: list[Point], kind: str, pair_cost: float, source_port: Port, target_port: Port) -> None:
+        nonlocal best
+        collisions = path_collision_counts(path, obstacles)
+        if best is not None and (collisions.nodes, collisions.territories) > best[0][:2]:
+            return
+        score = route_score(path, obstacles, used_segments, collisions=collisions)
+        if best is None or (score, pair_cost) < best[:2]:
+            best = score, pair_cost, path, kind, source_port, target_port
+
+    for _, pair_cost, source_port, target_port in pair_order:
         path = simplify_path([source_port.anchor, source_port.outside, target_port.outside, target_port.anchor])
-        if path_obstacle_hits(path, obstacles) or crossing_count(path, used_segments):
-            continue
-        score = route_score(path, obstacles, used_segments, pair_cost)
-        if straight_best is None or score < straight_best[0]:
-            straight_best = (score, path, source_port, target_port)
-    if straight_best is not None:
-        _, path, source_port, target_port = straight_best
-        remember_ports(layout, edge, source_port, target_port)
-        return path, "straight", source_port, target_port
+        consider(path, "straight", pair_cost, source_port, target_port)
+    if best is not None and best[0][:3] == (0, 0, 0) and not exhaustive:
+        return best[2:]
 
     pair_limit = 40 if len(source_candidates) > 10 or len(target_candidates) > 10 else 32
-    for _, source_port, target_port in sorted(pair_order, key=lambda item: item[0])[:pair_limit]:
-        pair_cost = port_cost(layout, edge, edge.source, source_port) + port_cost(layout, edge, edge.target, target_port)
+    for _, pair_cost, source_port, target_port in pair_order[:pair_limit]:
         for path, kind in route_builder(source_port, target_port):
-            score = route_score(path, obstacles, used_segments, pair_cost)
-            if best is None or score < best[0]:
-                best = (score, path, kind, source_port, target_port)
+            if kind != "straight":
+                consider(path, kind, pair_cost, source_port, target_port)
 
     if best is None:
         raise ValueError("No route candidates generated")
 
-    if crossing_count(best[1], used_segments):
-        for _, source_port, target_port in sorted(pair_order, key=lambda item: item[0])[: min(24, len(pair_order))]:
-            pair_cost = port_cost(layout, edge, edge.source, source_port) + port_cost(layout, edge, edge.target, target_port)
-            for path in avoidance_candidates(source_port, target_port, used_segments):
-                score = route_score(path, obstacles, used_segments, pair_cost)
-                if score < best[0]:
-                    best = (score, path, "avoid", source_port, target_port)
+    if best[0][2]:
+        blockers = list(islice(dict.fromkeys(crossing_segments(best[2], used_segments)), 8))
+        for _, pair_cost, source_port, target_port in pair_order[:24]:
+            for path in avoidance_candidates(source_port, target_port, blockers):
+                consider(path, "avoid", pair_cost, source_port, target_port)
 
-    if ENABLE_ASTAR_FALLBACK and path_obstacle_hits(best[1], obstacles):
-        for _, source_port, target_port in sorted(pair_order, key=lambda item: item[0])[:6]:
-            path = astar_builder(source_port, target_port)
-            if not path:
-                continue
-            score = route_score(path, obstacles, used_segments, port_cost(layout, edge, edge.source, source_port) + port_cost(layout, edge, edge.target, target_port))
-            if score < best[0]:
-                best = (score, path, "astar", source_port, target_port)
-
-    _, path, kind, source_port, target_port = best
-    remember_ports(layout, edge, source_port, target_port)
-    return path, kind, source_port, target_port
+    return best[2:]
 
 
 def port_candidates(layout: Layout, edge: Edge, node_id: str) -> list[tuple[Port, float]]:
@@ -143,17 +133,21 @@ def remember_ports(layout: Layout, edge: Edge, source_port: Port, target_port: P
 
 
 def route_score(
-    path: list[tuple[float, float]],
-    obstacles: list[Rect],
-    used_segments: list[tuple[tuple[float, float], tuple[float, float]]],
-    port_pair_cost: float,
-) -> float:
+    path: list[Point],
+    obstacles: list[Obstacle],
+    used_segments: list[Segment],
+    *,
+    collisions: CollisionCounts | None = None,
+) -> RouteScore:
+    if collisions is None:
+        collisions = path_collision_counts(path, obstacles)
     return (
-        path_obstacle_hits(path, obstacles) * 80000
-        + crossing_count(path, used_segments) * 50000
-        + manhattan_path_length(path)
-        + turn_count(path) * 30
-        + port_pair_cost
+        collisions.nodes,
+        collisions.territories,
+        crossing_count(path, used_segments),
+        round(detour_penalty(path), 6),
+        round(euclidean_path_length(path), 6),
+        turn_count(path),
     )
 
 

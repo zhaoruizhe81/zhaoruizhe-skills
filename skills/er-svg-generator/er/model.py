@@ -26,7 +26,7 @@ VALID_ZONES = {
     "lower_left",
     "lower_right",
 }
-VALID_ATTRIBUTE_MODES = {"auto", "radial", "compact", "hidden", "keys_only"}
+VALID_ATTRIBUTE_MODES = {"auto", "radial", "compact", "split", "hidden", "keys_only"}
 VALID_POST_LAYOUTS = {"none", "align", "arrange", "align-arrange"}
 
 

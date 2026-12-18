@@ -1,0 +1,11 @@
+task: clustering
+dataset: builtin:iris
+nodes:
+  - {id: input, type: CSVFileImport}
+  - {id: clusters, type: KMeans, params: {k: 3, normalize: true}}
+  - {id: plot, type: ScatterPlot}
+  - {id: centers, type: DataTable, title: Centroids}
+links:
+  - [input.data, clusters.data]
+  - [clusters.annotated_data, plot.data]
+  - [clusters.centroids, centers.data]

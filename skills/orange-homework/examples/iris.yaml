@@ -1,0 +1,5 @@
+dataset: builtin:iris
+target: species
+folds: 5
+max_depth: 3
+n_estimators: 10

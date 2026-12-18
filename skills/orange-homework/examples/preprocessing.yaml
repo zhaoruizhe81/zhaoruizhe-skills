@@ -1,0 +1,18 @@
+task: preprocessing
+dataset: builtin:iris
+target: species
+nodes:
+  - {id: input, type: CSVFileImport}
+  - {id: select, type: SelectColumns}
+  - {id: impute, type: Impute}
+  - {id: scale, type: Normalize}
+  - {id: rank, type: Rank}
+  - {id: pca, type: PCA, params: {ncomponents: 2, normalize: false}}
+  - {id: table, type: DataTable}
+links:
+  - [input.data, select.data]
+  - [select.data, impute.data]
+  - [impute.data, scale.data]
+  - [scale.preprocessed_data, rank.data]
+  - [scale.preprocessed_data, pca.data]
+  - [pca.transformed_data, table.data]

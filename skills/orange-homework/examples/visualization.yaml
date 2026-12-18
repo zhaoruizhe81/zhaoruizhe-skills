@@ -1,0 +1,11 @@
+task: visualization
+dataset: builtin:iris
+nodes:
+  - {id: input, type: CSVFileImport, position: [120, 300]}
+  - {id: scatter, type: ScatterPlot, position: [420, 100]}
+  - {id: box, type: BoxPlot, position: [420, 300]}
+  - {id: distribution, type: Distributions, position: [420, 500]}
+links:
+  - [input.data, scatter.data]
+  - [input.data, box.data]
+  - [input.data, distribution.data]

@@ -1,0 +1,11 @@
+# Tested with Python 3.11.18 and the Qt offscreen platform.
+Orange3==3.41.0
+orange-canvas-core==0.2.10
+orange-widget-base==4.29.0
+AnyQt==0.2.2
+PyQt5==5.15.11
+PyYAML==6.0.4
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+scipy==1.17.1

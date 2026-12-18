@@ -1,0 +1,32 @@
+task: classification
+dataset: builtin:iris
+target: species
+folds: 5
+layout: auto
+nodes:
+  # 中间留出直达评价器的数据线。
+  - {id: input, type: CSVFileImport, position: [100, 420]}
+  - {id: select, type: SelectColumns, position: [350, 420]}
+  - {id: table, type: DataTable, position: [600, 810]}
+  - {id: tree, type: Tree, position: [600, 680], params: {max_depth: 4}}
+  - {id: forest, type: RandomForest, position: [600, 60], params: {n_estimators: 20}}
+  - {id: svm, type: SVM, position: [600, 180]}
+  - {id: knn, type: KNN, position: [600, 300], params: {n_neighbors: 5}}
+  - {id: bayes, type: NaiveBayes, position: [600, 550]}
+  - {id: score, type: TestAndScore, position: [850, 420]}
+  - {id: matrix, type: ConfusionMatrix}
+  - {id: roc, type: ROCAnalysis}
+  - {id: view, type: TreeViewer, position: [850, 680]}
+links:
+  - [input.data, select.data]
+  - [select.data, table.data]
+  - [select.data, tree.data]
+  - [tree.model, view.tree]
+  - [select.data, score.train_data]
+  - [tree.learner, score.learner]
+  - [forest.learner, score.learner]
+  - [svm.learner, score.learner]
+  - [knn.learner, score.learner]
+  - [bayes.learner, score.learner]
+  - [score.evaluations_results, matrix.evaluation_results]
+  - [score.evaluations_results, roc.evaluation_results]

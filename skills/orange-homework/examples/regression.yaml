@@ -1,0 +1,17 @@
+task: regression
+dataset: builtin:housing
+target: MEDV
+folds: 5
+nodes:
+  - {id: input, type: CSVFileImport}
+  - {id: select, type: SelectColumns}
+  - {id: linear, type: LinearRegression}
+  - {id: forest, type: RandomForest, params: {n_estimators: 20}}
+  - {id: score, type: TestAndScore}
+  - {id: table, type: DataTable}
+links:
+  - [input.data, select.data]
+  - [select.data, score.train_data]
+  - [linear.learner, score.learner]
+  - [forest.learner, score.learner]
+  - [score.predictions, table.data]

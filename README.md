@@ -83,6 +83,7 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [pe-dynamic](skills/pe-dynamic/) | Windows PE 动态逆向工作流（三线行为监控/Frida API探针/反反调试/trace找OEP脱壳，与 winpe-static 配对） |
 | [powerbi-pbip](skills/powerbi-pbip/) | 用 JSON spec 代码生成 Power BI 报表工程（TMDL 模型 + PBIR 画布）：多表关系/计算列/DAX/层次/M 参数/多页/30+ 原生视觉；含生成前校验、pbix 反解与格式补丁、pbip→pbix 导出自动化；并支持用 powerbi-modeling-mcp 直连 Desktop 改造已有 pbix（加表/加度量值/改 DAX）与陌生模型的数据口径校验 |
 | [ppt-master](skills/ppt-master/) | AI 驱动的可编辑 PPTX 生成工作流（含模板库，~120M） |
+| [psd-compose](skills/psd-compose/) | 将 JSON 清单与素材装配为分层 PSD，支持活字、蒙版、智能对象、图层样式、回读校验与 Photopea 复验 |
 | [qq-mail](skills/qq-mail/) | QQ 邮箱发信（支持中文附件名）/收发件查询 |
 | [redteam-ops](skills/redteam-ops/) | 红队渗透八段链路编排、隧道与突破选型、成果验收判据（技能正文源自 dsh-purge v1.1.40，MIT） |
 | [skill-creator](skills/skill-creator/) | 创建高质量 skill 的指南与脚手架 |

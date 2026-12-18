@@ -1,0 +1,16 @@
+{
+  "name": "psq",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "manifest -> layered PSD assembler",
+  "bin": {
+    "psq": "./psq.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "ag-psd": "^34.2.6"
+  }
+}

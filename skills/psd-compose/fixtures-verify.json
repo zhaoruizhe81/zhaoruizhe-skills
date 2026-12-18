@@ -1,0 +1,16 @@
+{
+  "width": 800, "height": 600,
+  "layers": [
+    { "name": "photo", "src": "photo.jpg", "fit": "exact" },
+    { "name": "title", "type": "text", "text": "验证文字层", "fontSize": 64, "left": 60, "top": 80,
+      "effects": {
+        "stroke": [ { "enabled": true, "present": true, "position": "outside",
+          "opacity": 1, "fillType": "color", "blendMode": "normal",
+          "size": { "units": "Pixels", "value": 8 }, "color": { "r": 255, "g": 255, "b": 255 } } ],
+        "dropShadow": [ { "enabled": true, "present": true,
+          "opacity": 0.85, "blendMode": "multiply", "useGlobalLight": false,
+          "size": { "units": "Pixels", "value": 16 }, "angle": 120,
+          "distance": { "units": "Pixels", "value": 10 }, "color": { "r": 0, "g": 0, "b": 0 } } ]
+      } }
+  ]
+}

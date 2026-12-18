@@ -1,18 +1,17 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
+import { detect } from './detection.js';
 
 const mediaSelector = 'video,audio:not(#auditionAudio):not(#audio1_html5_white)';
 
-function inspect(selector) {
+function inspect({selector,code}) {
   const titles = new Set([...document.querySelectorAll('.catalog_name')].map(el => el.innerText.trim()));
   const text = (document.body?.innerText || '').split('\n').filter(line => !titles.has(line.trim())).join('\n').trim();
   const path = location.pathname;
-  const visible = selector => [...document.querySelectorAll(selector)].some(el => el.checkVisibility());
-  const auth = /^passport\d*\.chaoxing\.com$/.test(location.hostname) || /\/login(?:[./]|$)/i.test(path) ||
-    /重新登录|扫码登录|请先登录|登录(?:已)?(?:失效|过期|超时)|未登录/.test(text) || visible('input[type=password]');
+  const visible = selector => [...document.querySelectorAll(selector)].some(globalThis.__xxtVisible);
+  const auth = code==='AUTH';
   let manual;
-  const verification = /验证码|人机验证|安全验证|滑块验证|滑动验证|拖动滑块|人脸识别|人脸验证|请完成验证/.test(text) ||
-      /captcha/i.test(path) || visible('#captcha,.captcha,.geetest_panel,input[name*=captcha i]');
+  const verification = code==='MANUAL';
   const quiz = /\/modules\/(work|quiz|exam)\b/i.test(path) || /章节测验|随堂测验|提交作业|^(测验|作业|考试)$/.test(text);
   if (verification)
     manual = '请在原网页完成验证码或安全验证';
@@ -47,7 +46,9 @@ function retry(message) {
 
 async function readFrame(frame) {
   try {
-    return { frame, ...await frame.evaluate(inspect, mediaSelector) };
+    const signal=await detect(frame);
+    if (!signal) return {videos:[],empty:true};
+    return { frame, ...await frame.evaluate(inspect, {selector:mediaSelector,code:signal.code}) };
   } catch (error) {
     if (!frame.isDetached() && !/Execution context was destroyed/.test(error.message)) throw error;
     return { videos: [], loading: true, empty: true };
@@ -82,7 +83,7 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
       signal?.throwIfAborted();
       const states = await Promise.all(page.frames().map(readFrame));
       signal?.throwIfAborted();
-      if (states.some(s => s.auth)) throw Object.assign(new Error('登录已失效，请重新登录'), { code: 'AUTH' });
+      if (!states.some(s=>s.verification) && states.some(s => s.auth)) throw Object.assign(new Error('登录已失效，请重新登录'), { code: 'AUTH' });
       const prompt = states.find(s => s.verification) || states.find(s => s.manual);
       if (prompt) {
         progress(prompt.verification ? 'verification' : prompt.quiz ? 'quiz' : 'unknown', null);

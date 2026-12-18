@@ -246,6 +246,88 @@ test('添加附件按钮隐式提交表单时不点击', async t => {
   assert.deepEqual(await actions(page), []);
 });
 
+test('隐藏题目、透明编辑器与附件模板不占题号，也不提供提交依据', async t => {
+  const page = await workPage(t);
+  await page.locator('#ueditor_2').contentFrame().locator('iframe.attach-iframe').contentFrame()
+    .locator('.attach').waitFor({ state: 'visible', timeout: 3000 });
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', `<section hidden class=questionLi></section>
+      <div style="opacity:0"><section class=questionLi>模板</section><button>提交</button>
+      <p>提交失败</p><p>已提交</p><div class=modal>提示</div></div>`);
+    ueditor_2.insertAdjacentHTML('beforebegin', '<iframe id=ueditor_template style="opacity:0"></iframe>');
+    const doc = ueditor_2.contentDocument;
+    doc.body.insertAdjacentHTML('afterbegin', '<iframe class=attach-iframe style="opacity:0"></iframe>');
+    doc.querySelector('iframe:last-child').contentDocument.body.insertAdjacentHTML('afterbegin',
+      '<div style="opacity:0"><div class=attach>透明.pdf<br>1 KB</div></div>');
+  });
+  const options = { existing: ['透明.pdf'], question: 2, submit: true };
+  await assert.rejects(uploadWork(page, options), { code: 'MANUAL', message: /不一致/ });
+  await uploadWork(page, { ...options, existing: ['旧附件.pdf'] });
+  assert.deepEqual(await actions(page), ['send']);
+});
+
+test('透明上传 iframe 不接收文件', async t => {
+  const page = await workPage(t);
+  await page.evaluate(() => { picker.style.opacity = '0'; });
+  await assert.rejects(uploadWork(page, { files, question: 2 }), { code: 'MANUAL' });
+  assert.deepEqual(await actions(page), ['q2']);
+});
+
+test('旧保存提示仍在时识别新增回执，忽略透明失败和暂存按钮', async t => {
+  const page = await workPage(t);
+  await page.evaluate(() => document.body.insertAdjacentHTML('afterbegin',
+    '<p>已保存</p><div style="opacity:0"><button>暂时保存</button><p>保存失败</p></div>'));
+  await uploadWork(page, { files, question: 2 });
+  assert.deepEqual(await actions(page), ['q2', ...files, 'save']);
+});
+
+test('旧保存回执短暂隐藏后恢复，透明新回执也不算成功', async t => {
+  const page = await workPage(t, 'stale');
+  await page.evaluate(() => {
+    save.onclick = () => {
+      result.hidden = true;
+      setTimeout(() => {
+        result.hidden = false;
+        document.body.insertAdjacentHTML('beforeend', '<p style="opacity:0">暂存成功</p>');
+      }, 300);
+    };
+  });
+  await assert.rejects(uploadWork(page, { files, question: 2 }), { code: 'MANUAL', message: /未见新的保存成功/ });
+  assert.deepEqual(await actions(page), ['q2', ...files, 'save']);
+});
+
+test('隐藏容器的文件框与透明上传成功文字均无效', async t => {
+  const page = await fixture(t, `<div hidden>${input}</div><div style="opacity:0">${input}</div>
+    <input type=file hidden onchange="row.hidden=false; setTimeout(()=>row.dataset.status='failed',350)">
+    <li id=row hidden>README.md <span style="opacity:0">上传成功</span></li><button id=send>提交</button>`);
+  await assert.rejects(uploadWork(page, { files: [files[0]], submit: true }), { code: 'MANUAL', message: /上传失败/ });
+  assert.deepEqual(await actions(page), []);
+});
+
+test('弹窗中的透明确认文案与透明成功提示均不触发确认', async t => {
+  const page = await fixture(t, input + `<button id=send onclick="box.showModal()">提交</button>
+    <dialog id=box><p>删除附件？</p><div style="opacity:0"><p>确认提交作业？</p><p>提交成功</p></div>
+    <button id=bad>确定</button></dialog>`);
+  await assert.rejects(uploadWork(page, { files, submit: true }), { code: 'MANUAL', message: /弹窗/ });
+  assert.deepEqual(await actions(page), [...files, 'send']);
+});
+
+test('提交跳转后从新文档读取可见回执', async t => {
+  const page = await fixture(t, input + '<button id=send onclick="location.href=\'/result\'">提交</button>',
+    '上传成功', 'https://work.invalid/edit');
+  await page.route('**/result', route => route.fulfill({ contentType: 'text/html; charset=utf-8',
+    body: '<div style="opacity:0"><p>提交失败</p></div><p>提交成功</p>' }));
+  assert.deepEqual(await uploadWork(page, { files, submit: true }), { files, submitted: true });
+  assert.equal(page.url(), 'https://work.invalid/result');
+});
+
+test('打开上传弹窗才显示的旧同名记录阻止交付文件', async t => {
+  const page = await fixture(t, `<button id=add onclick="box.showModal()">添加附件</button>
+    <dialog id=box>添加附件${input}<li>README.md 上传成功</li></dialog>`);
+  await assert.rejects(uploadWork(page, { files }), { code: 'MANUAL', message: /同名/ });
+  assert.deepEqual(await actions(page), ['add']);
+});
+
 for (const handler of ["if(confirm('确定删除作业？')) actions.push('bad')", 'box.showModal()', "result.textContent='提交失败'"]) {
   test(`提交异常时停止并阻止重试 ${handler}`, async t => {
     const page = await fixture(t, input + `<button id=send onclick="${handler}">提交</button><p id=result></p>

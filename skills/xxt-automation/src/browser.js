@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { signIn } from './signin.js';
 import { inspect, listCourses } from './catalog.js';
 import * as vault from './vault.js';
@@ -13,12 +14,67 @@ export async function launch(headless = false, managed = false) {
   return chromium.launch({channel:'chromium', headless, handleSIGINT:!managed, handleSIGTERM:!managed});
 }
 
+function spaceReady() {
+  if (!/(^|\.)chaoxing\.com$/.test(location.hostname)) return false;
+  const visible = globalThis.__xxtVisible;
+  if (!visible) return false;
+  for (const el of document.querySelectorAll('a[href],[data-url],[data-courseid],[courseid]')) {
+    const url = el.dataset.url || el.getAttribute('href') || '';
+    if ((el.dataset.courseid || el.getAttribute('courseid') || /[?&]courseid=\d+/i.test(url)) &&
+        (el.dataset.clazzid || el.getAttribute('clazzid') || /[?&](clazz|class)id=\d+/i.test(url)) && visible(el)) return true;
+  }
+  const walker = document.createTreeWalker(document.body ?? document,NodeFilter.SHOW_TEXT);
+  const labels = new Set();
+  for (let node; (node=walker.nextNode());) {
+    const text = node.data.trim();
+    if (!/课程|收件箱/.test(text) || !visible(node.parentElement)) continue;
+    if (/暂无课程|暂无加入的课程|还没有课程|^我的课程$/.test(text)) return true;
+    labels.add(text);
+  }
+  return labels.has('课程') && labels.has('收件箱');
+}
+
+async function checkSpace(ctx,account,timeoutMs) {
+  const page = await ctx.newPage();
+  try {
+    const response = await page.goto('https://i.mooc.chaoxing.com/space/index',{waitUntil:'load',timeout:timeoutMs});
+    if (!response?.ok()) throw new Error('会话检查失败');
+    // 初始页面可能先显示缓存课程，再异步提示登录失效。
+    const start = Date.now();
+    for (;;) {
+      const elapsed = Date.now()-start;
+      const frames = await inspect(page,spaceReady);
+      if (elapsed>=1000 && /^https:\/\/i\.mooc\.chaoxing\.com\/space\//.test(page.url()) && frames.some(f=>f.data)) break;
+      if (elapsed>=Math.min(timeoutMs,5000)) throw Object.assign(new Error('未能确认个人空间'),{code:'STRUCTURE'});
+      await sleep(200);
+    }
+    const state = await ctx.storageState();
+    if (identity(state)!==account) throw Object.assign(new Error('个人空间身份不匹配'),{code:'AUTH'});
+    return state;
+  } finally { await page.close().catch(()=>{}); }
+}
+
+async function verifiedSignIn(browser,options,expected) {
+  const ctx = await browser.newContext();
+  let next;
+  try { next = await signIn(ctx,identity,options); }
+  finally { await ctx.close().catch(()=>{}); }
+  if (expected && next.account!==expected) throw Object.assign(new Error('重登身份不匹配，保留原会话'),{code:'LOGIN'});
+  const restored = await browser.newContext({storageState:next.state});
+  try {
+    next.state = await checkSpace(restored,next.account,options.timeoutMs);
+    return next;
+  } catch(e) {
+    if (e.code==='AUTH') throw Object.assign(new Error('登录后会话无效，保留原会话'),{code:'LOGIN'});
+    throw e;
+  } finally { await restored.close().catch(()=>{}); }
+}
+
 export async function login(db, notify = console.log, options = {}, keyring = vault) {
   const old = db.read('session');
   const browser = await launch();
   try {
-    const context = await browser.newContext();
-    const next = await signIn(context,identity,{...options,notify,timeoutMs:db.config().timeoutMs});
+    const next = await verifiedSignIn(browser,{...options,notify,timeoutMs:db.config().timeoutMs});
     if (options.remember) {
       next.ref = randomUUID();
       await keyring.put(db,next.ref,options.credentials);
@@ -71,16 +127,14 @@ export function session(db) {
 async function refresh(db,browser,saved,keyring,timeoutMs) {
   const credentials = await keyring.get(db,saved.ref);
   if (!credentials) throw Object.assign(new Error('未找到已保存的凭据，请重新登录'),{code:'LOGIN'});
-  const ctx = await browser.newContext();
   try {
-    const next = await signIn(ctx,identity,{credentials,timeoutMs});
-    if (next.account!==saved.account) throw Object.assign(new Error('重登身份不匹配，保留原会话'),{code:'LOGIN'});
+    const next = await verifiedSignIn(browser,{credentials,timeoutMs},saved.account);
     Object.assign(saved,next);
     db.write('session',saved);
   } catch(e) {
     if (['LOGIN','MANUAL'].includes(e.code)) db.write('session',{...saved,disabled:true});
     throw e;
-  } finally { await ctx.close().catch(()=>{}); }
+  }
 }
 
 export async function withPage(db, signal, fn, managed = false, {probe=false,keyring=vault}={}) {
@@ -94,17 +148,13 @@ export async function withPage(db, signal, fn, managed = false, {probe=false,key
     const {timeoutMs} = db.config();
     let ctx = await browser.newContext({storageState:saved.state});
     // 在业务回调之前检查会话，避免重放上传、暂存或提交。
-    if (!probe && saved.ref && !saved.disabled) {
-      const check = await ctx.newPage();
+    if (probe || saved.ref) {
       try {
-        const response = await check.goto('https://i.mooc.chaoxing.com/space/index',{waitUntil:'load',timeout:timeoutMs});
-        if (!response?.ok()) throw new Error('会话检查失败');
+        await checkSpace(ctx,saved.account,timeoutMs);
+      } catch(e) {
+        if (probe || e.code!=='AUTH') throw e;
         const current = identity(await ctx.storageState());
         if (current && current!==saved.account) throw Object.assign(new Error('账号变更'),{code:'LOGIN'});
-        await inspect(check);
-        await check.close();
-      } catch(e) {
-        if (e.code!=='AUTH') throw e;
         await ctx.close();
         await refresh(db,browser,saved,keyring,timeoutMs);
         ctx = await browser.newContext({storageState:saved.state});

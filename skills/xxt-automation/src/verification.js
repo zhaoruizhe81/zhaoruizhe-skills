@@ -1,20 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { inspect } from './catalog.js';
+import { signals } from './detection.js';
 
 export async function classify(page) {
-  for (const frame of page.frames()) {
-    const type=await frame.evaluate(()=>{
-      const text=document.body?.innerText ?? '';
-      const visible=selector=>[...document.querySelectorAll(selector)].some(el=>el.getClientRects().length);
-      if (/人脸验证|请完成人脸识别/.test(text)) return 'face';
-      if (/短信验证码|短信验证/.test(text)) return 'sms';
-      if (/拖动滑块|滑动验证|拖动.*拼图/.test(text) || visible('.geetest_slider_button,.captcha-slider')) return 'slider';
-      if (/依次点击|请点选|按顺序点击/.test(text)) return 'click';
-      if (visible('input[placeholder*="验证码"],input[name*=captcha i]') && visible('img[src*=captcha i],img[id*=code i],canvas')) return 'image';
-    }).catch(()=>null);
-    if (type) return type;
-  }
-  return 'unknown';
+  return (await signals(page)).find(s=>s.code==='MANUAL' && s.type!=='unknown')?.type ?? 'unknown';
 }
 
 // 只观察当前页面。验证期间不刷新、不提交，也不向平台探测状态。

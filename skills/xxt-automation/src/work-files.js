@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { stat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { install, visibleFrame, visibleQuestions } from './detection.js';
 
 const busy = new WeakSet();
 const attempted = new WeakSet();
@@ -11,6 +12,56 @@ const confirmWork = /^(?:是否|确定|确认|您确定要|您是否确认)(?:�
 class ManualError extends Error { code = 'MANUAL'; }
 function fail(message) { throw new ManualError(message); }
 
+async function prepare(frame) {
+  await install(frame);
+  await frame.evaluate(() => {
+    // innerText 仍包含透明子树。按可见文本节点读取，保留附件卡片的行界。
+    globalThis.__xxtWorkText = root => {
+      function read(el) {
+        if (!globalThis.__xxtVisible(el)) return '';
+        return [...el.childNodes].map(node => {
+          if (node.nodeType === 3) return node.data;
+          if (!(node instanceof HTMLElement)) return '';
+          if (node.tagName === 'BR') return getComputedStyle(node).display === 'none' ? '' : '\n';
+          const value = read(node);
+          return value && /^(block|flex|grid|list-item|table-row)$/.test(getComputedStyle(node).display) ? `\n${value}\n` : value;
+        }).join('');
+      }
+      return read(root).trim();
+    };
+    // 文件框本身常由上传组件隐藏，仍须排除隐藏容器中的模板。
+    globalThis.__xxtWorkInput = el => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const css = getComputedStyle(p);
+        if (p.matches('[hidden],[inert],[aria-hidden=true]') || css.display === 'none' ||
+            css.visibility !== 'visible' || css.opacity === '0' || css.contentVisibility === 'hidden') return false;
+      }
+      return el.isConnected;
+    };
+  });
+}
+
+async function visible(locator, input = false) {
+  const indices = await locator.evaluateAll((nodes, input) => nodes.flatMap((el, i) =>
+    (input ? globalThis.__xxtWorkInput(el) : globalThis.__xxtVisible(el)) ? [i] : []), input);
+  return indices.map(i => locator.nth(i));
+}
+
+async function childFrame(locator) {
+  const handle = await locator.elementHandle({ timeout: 3000 });
+  try {
+    const frame = await handle.contentFrame();
+    if (!frame || !await visibleFrame(frame)) fail('附件或编辑器窗口不可见');
+    await prepare(frame);
+    return frame;
+  } finally { await handle.dispose(); }
+}
+
+async function inspectPage(page, scope, names, snapshot = false) {
+  await prepare(page);
+  return scope.evaluate(inspect, { names, snapshot }, { timeout: 3000 });
+}
+
 function buttons(scope, name) {
   return scope.getByRole('button', { name }).or(scope.getByRole('link', { name }))
     .or(scope.locator('a:not([href]):visible').filter({ hasText: name }));
@@ -20,8 +71,10 @@ function workAction(page, name) {
   return buttons(page, name).and(page.locator(':not(.questionLi *, .edui-dialog *)'));
 }
 
-async function click(control, label, formSubmit = false) {
-  if (await control.count() !== 1) fail(`找不到唯一的${label}按钮`);
+async function click(controls, label, formSubmit = false) {
+  const candidates = await visible(controls);
+  if (candidates.length !== 1) fail(`找不到唯一的${label}按钮`);
+  const [control] = candidates;
   if (!formSubmit && await control.evaluate(el => !!el.form && el.type === 'submit')) {
     fail(`${label}按钮可能直接提交表单`);
   }
@@ -29,14 +82,21 @@ async function click(control, label, formSubmit = false) {
 }
 
 // 只关联同一附件行中的文件名和状态，忽略隐藏模板、文件选择框和其他行的成功提示。
-function inspect(root, names) {
-  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+function inspect(root, { names, snapshot }) {
+  const visible = globalThis.__xxtVisible;
   const elements = [...root.querySelectorAll('*')].filter(el => el instanceof HTMLElement && visible(el));
-  const text = el => el.innerText.trim();
-  const lines = elements.filter(el => !el.childElementCount && !el.closest('button,a,[role=button],select,.questionLi')).map(text);
+  const text = globalThis.__xxtWorkText;
+  const receipts = elements.filter(el => !el.closest('button,a,[role=button],select,.questionLi,.file-item,.attachment,.upload-item') &&
+    [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim()));
+  const lines = receipts.map(text);
   const submitted = lines.some(s => /^(?:作业)?(?:已提交|提交成功|已交|已批阅)[！!。]?$/.test(s));
   const error = lines.map(s => s.match(/^(?:作业)?(?:提交失败|提交出错|上传失败|文件过大|格式不支持|暂存失败|(?:暂时)?保存失败)/)?.[0]).find(Boolean);
-  const saved = lines.some(s => /^(?:作业)?(?:暂存成功|(?:暂时)?保存成功|已保存)[！!。]?$/.test(s));
+  if (snapshot) globalThis.__xxtOldSaves = new WeakMap();
+  const saved = lines.some((s, i) => {
+    if (!/^(?:作业)?(?:暂存成功|(?:暂时)?保存成功|已保存)[！!。]?$/.test(s)) return false;
+    if (snapshot) globalThis.__xxtOldSaves.set(receipts[i], s);
+    return globalThis.__xxtOldSaves?.get(receipts[i]) !== s;
+  });
   const files = names.map(name => {
     const hasName = value => value === name || (value.startsWith(name) &&
       /^\s+(?:上传成功|上传完成|已上传|上传中|上传失败|等待上传|排队中)/.test(value.slice(name.length)));
@@ -58,10 +118,10 @@ function inspect(root, names) {
   return { submitted, saved, error, files };
 }
 
-async function verify(scope, names) {
+async function verify(page, scope, names) {
   const until = Date.now() + 30000;
   while (true) {
-    const state = await scope.evaluate(inspect, names, { timeout: 3000 });
+    const state = await inspectPage(page, scope, names);
     if (state.error) fail(`附件上传异常：${state.error}`);
     for (const [i, status] of state.files.entries()) {
       if (status === 'failed') fail(`${names[i]} 上传失败`);
@@ -76,40 +136,63 @@ async function verify(scope, names) {
 
 async function attach(page, files, names) {
   const body = page.locator('body');
-  const modal = page.locator(dialogs);
-  const initial = await body.evaluate(inspect, names);
+  const initial = await inspectPage(page, body, names);
   const existing = names.filter((_, i) => initial.files[i] !== 'missing');
   if (existing.length) fail(`已有同名附件，避免重复上传：${existing.join('、')}`);
   let scope = body;
   const add = buttons(page, /^添加附件$/);
-  if (await add.count()) {
+  if ((await visible(add)).length) {
     await click(add, '添加附件');
-    await modal.or(body.locator(fileInput)).first().waitFor({ state: 'attached', timeout: 4000 });
-    if (await modal.count()) {
-      if (await modal.count() !== 1 || !/添加附件|上传附件|本地上传/.test(await modal.innerText())) fail('附件弹窗不明确');
-      scope = modal;
+    const until = Date.now() + 4000;
+    while (Date.now() < until) {
+      await prepare(page);
+      const modals = await visible(page.locator(dialogs));
+      if (modals.length) {
+        if (modals.length !== 1 || !/添加附件|上传附件|本地上传/.test(await modals[0].evaluate(el => globalThis.__xxtWorkText(el)))) fail('附件弹窗不明确');
+        scope = modals[0];
+        break;
+      }
+      if ((await visible(body.locator(fileInput), true)).length) break;
+      await delay(100);
     }
   }
-  const input = scope.locator(fileInput);
-  if (await input.count() !== 1) fail('未找到唯一可用的附件文件输入框');
+  const inputs = await visible(scope.locator(fileInput), true);
+  if (inputs.length !== 1) fail('未找到唯一可用的附件文件输入框');
+  const [input] = inputs;
+  if (scope !== body && (await inspectPage(page, scope, names)).files.some(s => s !== 'missing')) fail('附件弹窗已有同名记录');
   const multiple = await input.evaluate(el => el.multiple);
   for (let i = 0; i < files.length; i += multiple ? files.length : 1) {
-    await input.setInputFiles(multiple ? files : files[i], { timeout: 5000 });
-    await verify(scope, multiple ? names : names.slice(0, i + 1));
+    const element = await input.elementHandle({ timeout: 3000 });
+    try {
+      if (!await element.evaluate(el => globalThis.__xxtWorkInput(el))) fail('附件输入框所在容器已隐藏');
+      await element.setInputFiles(multiple ? files : files[i], { timeout: 5000 });
+    } finally { await element.dispose(); }
+    await verify(page, scope, multiple ? names : names.slice(0, i + 1));
   }
-  if (scope === modal) {
-    await click(buttons(modal, /^(确定|完成|添加附件|插入附件)$/), '附件确认');
-    await modal.waitFor({ state: 'hidden', timeout: 4000 });
-    await verify(body, names);
+  if (scope !== body) {
+    await click(buttons(scope, /^(确定|完成|添加附件|插入附件)$/), '附件确认');
+    const until = Date.now() + 4000;
+    while ((await visible(page.locator(dialogs))).length) {
+      if (Date.now() >= until) fail('附件弹窗仍未关闭');
+      await delay(100);
+    }
+    await verify(page, body, names);
   }
 }
 
 export async function editorNames(editor) {
-  const frames = editor.locator('iframe.attach-iframe');
-  const count = await frames.count();
-  return Promise.all(Array.from({ length: count }, async (_, i) => {
-    const card = frames.nth(i).contentFrame().locator('.attach:visible');
-    const text = await card.innerText({ timeout: 3000 });
+  if (editor.owner) editor = await childFrame(editor.owner());
+  if (!await visibleFrame(editor)) fail('指定题目的编辑器不可见');
+  await install(editor);
+  const frames = await visible(editor.locator('iframe.attach-iframe'));
+  return Promise.all(frames.map(async locator => {
+    const frame = await childFrame(locator);
+    const cards = frame.locator('.attach:visible');
+    await cards.first().waitFor({ state: 'attached', timeout: 3000 });
+    await prepare(frame);
+    const matches = await visible(cards);
+    if (matches.length !== 1) fail('题内附件缺少唯一可见的文件卡片');
+    const text = await matches[0].evaluate(el => globalThis.__xxtWorkText(el));
     const [name, size] = text.trim().split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (!name || !/^\d+(?:\.\d+)?\s*(?:[kmgt]i?b?|b|字节)$/i.test(size || '')) {
       fail('题内附件缺少明确的文件名或大小');
@@ -119,9 +202,9 @@ export async function editorNames(editor) {
 }
 
 async function questionEditor(target) {
-  const frame = target.locator('iframe[id^="ueditor_"]');
-  if (await frame.count() !== 1) fail('指定题目没有唯一的作答编辑器');
-  const editor = frame.contentFrame();
+  const frames = await visible(target.locator('iframe[id^="ueditor_"]'));
+  if (frames.length !== 1) fail('指定题目没有唯一的作答编辑器');
+  const editor = await childFrame(frames[0]);
   await editor.locator('body').waitFor({ state: 'attached', timeout: 4000 });
   return editor;
 }
@@ -142,16 +225,24 @@ async function attachEditor(page, target, files, names) {
   if (names.some(name => before.includes(name))) fail('指定题目已有同名附件，避免重复上传');
   await click(target.locator('.edui-for-attachment_new .edui-button-body:visible'), '题内添加附件');
   const modal = page.locator('.edui-dialog:visible');
-  const picker = modal.locator('iframe[src*="/dialogs/attachment_new/attachment.html"]').contentFrame();
-  const input = picker.locator(`#pickfiles ${fileInput}[multiple]`);
-  await input.waitFor({ state: 'attached', timeout: 5000 });
-  if (await modal.count() !== 1 || await input.count() !== 1) fail('本地附件上传入口不唯一');
+  const pickers = modal.locator('iframe[src*="/dialogs/attachment_new/attachment.html"]');
+  await pickers.first().waitFor({ state: 'attached', timeout: 5000 });
+  await prepare(page);
+  const windows = await visible(pickers);
+  if ((await visible(modal)).length !== 1 || windows.length !== 1) fail('本地附件上传入口不唯一');
+  const picker = await childFrame(windows[0]);
+  const inputs = picker.locator(`#pickfiles ${fileInput}[multiple]`);
+  await inputs.first().waitFor({ state: 'attached', timeout: 5000 });
+  await prepare(picker);
+  const candidates = await visible(inputs, true);
+  if (candidates.length !== 1 || !await visibleFrame(picker)) fail('本地附件上传入口不唯一');
+  const [input] = candidates;
   // 固定已校验的输入节点，避免弹窗跳转后定位器重新匹配到别的文档。
   const element = await input.elementHandle({ timeout: 3000 });
   try {
     const sameOrigin = await element.evaluate((node, origin) => {
       const view = node.ownerDocument.defaultView;
-      return node.isConnected && view.origin === origin && view.location.origin === origin &&
+      return globalThis.__xxtWorkInput(node) && view.origin === origin && view.location.origin === origin &&
         view.location.protocol === 'https:' && view.top.origin === origin;
     }, work.origin);
     if (!sameOrigin) fail('本地上传窗口与 HTTPS 作业页不同源，已停止上传');
@@ -164,10 +255,10 @@ async function attachEditor(page, target, files, names) {
   let closedAt;
   const progress = picker.locator('#popUpload_scroll');
   while (Date.now() < until) {
-    const open = await modal.count();
+    const open = (await visible(modal)).length;
     if (open) {
-      const status = await progress.allInnerTexts().catch(async error => {
-        if (await modal.count()) throw error;
+      const status = await progress.evaluateAll(nodes => nodes.map(el => globalThis.__xxtWorkText(el))).catch(async error => {
+        if ((await visible(modal)).length) throw error;
         return [];
       });
       if (status.some(s => /失败|出错|错误|过大|超出|超过|不支持|已取消/.test(names.reduce((text, name) => text.replaceAll(name, ''), s)))) {
@@ -196,16 +287,14 @@ async function attachEditor(page, target, files, names) {
 
 async function saveDraft(page) {
   const body = page.locator('body');
-  const initial = await body.evaluate(inspect, []);
-  if (initial.submitted || initial.error || await page.locator(dialogs).count()) fail('暂存前页面状态异常');
+  const initial = await inspectPage(page, body, [], true);
+  if (initial.submitted || initial.error || (await visible(page.locator(dialogs))).length) fail('暂存前页面状态异常');
   await click(workAction(page, /^暂时保存$/), '暂时保存');
-  let stale = initial.saved;
   const until = Date.now() + 5000;
   while (Date.now() < until) {
-    const state = await body.evaluate(inspect, []);
+    const state = await inspectPage(page, body, []);
     if (state.error || state.submitted) fail('暂时保存失败或作业状态异常');
-    if (!state.saved) stale = false;
-    if (state.saved && !stale) return;
+    if (state.saved) return;
     await delay(100);
   }
   fail('已点击暂时保存，未见新的保存成功回执，请人工核对');
@@ -214,7 +303,8 @@ async function saveDraft(page) {
 async function submitOnce(page) {
   const modal = page.locator(dialogs);
   const body = page.locator('body');
-  if (await modal.count() || (await body.evaluate(inspect, [])).submitted) fail('提交前页面状态已变化，请人工核对');
+  const initial = await inspectPage(page, body, []);
+  if (initial.error || initial.submitted || (await visible(modal)).length) fail('提交前页面状态已变化，请人工核对');
   let confirmed = false, unexpected = false;
   const onDialog = async dialog => {
     const accept = !confirmed && !unexpected && dialog.type() === 'confirm' && confirmWork.test(dialog.message().trim());
@@ -229,15 +319,16 @@ async function submitOnce(page) {
     const until = Date.now() + 10000;
     while (Date.now() < until) {
       if (unexpected) fail('出现非预期的提交对话框');
-      const state = await body.evaluate(inspect, []);
+      const state = await inspectPage(page, body, []);
       if (state.error) fail(`提交异常：${state.error}`);
-      if (state.submitted) return;
-      if (!confirmed && await modal.count()) {
-        if (await modal.count() !== 1 || !(await modal.innerText()).split('\n').some(s => confirmWork.test(s.trim()))) {
+      const open = await visible(modal);
+      if (state.submitted && !open.length) return;
+      if (!confirmed && open.length) {
+        if (open.length !== 1 || !(await open[0].evaluate(el => globalThis.__xxtWorkText(el))).split('\n').some(s => confirmWork.test(s.trim()))) {
           fail('弹窗缺少明确的作业提交确认信息');
         }
         confirmed = true;
-        await click(buttons(modal, /^(确定|确认|确认提交|确定提交)$/), '确认提交', true);
+        await click(buttons(open[0], /^(确定|确认|确认提交|确定提交)$/), '确认提交', true);
       }
       await delay(150);
     }
@@ -268,18 +359,18 @@ export async function uploadWork(page, { files, existing, submit = false, questi
       if (info.size > 500 * 1024 * 1024) fail('单个附件超过 500 MB');
     }
     stage = '检查作业编辑页面';
-    const initial = await page.locator('body').evaluate(inspect, []);
+    const initial = await inspectPage(page, page.locator('body'), []);
     if (initial.submitted) fail('页面已有提交记录，请人工核对');
     if (initial.error) fail(`页面已有异常：${initial.error}`);
-    if (await page.locator(dialogs).count()) fail('页面已有未处理的弹窗');
-    const questions = page.locator('.questionLi');
-    const count = await questions.count();
+    if ((await visible(page.locator(dialogs))).length) fail('页面已有未处理的弹窗');
+    const questions = await visibleQuestions(page);
+    const count = questions.length;
     if (draft && !count) fail('仅支持在题目编辑器中提交已暂存附件');
     if (count || question !== undefined || page.url().includes('/mooc-ans/mooc2/work/dowork')) {
       if (question === undefined && count === 1) question = 1;
       if (!Number.isInteger(question) || question < 1 || question > count) fail(`请指定有效题号（从 1 起，当前共 ${count} 题）`);
       stage = `第 ${question} 题本地上传或附件核验`;
-      const target = questions.nth(question - 1);
+      const target = questions[question - 1];
       if (draft) await verifyExisting(target, names);
       else await attachEditor(page, target, files, names);
       if (submit !== true) {

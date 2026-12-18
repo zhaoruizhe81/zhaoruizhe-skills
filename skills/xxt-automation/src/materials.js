@@ -1,5 +1,6 @@
 import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
+import { visibleQuestions } from './detection.js';
 
 const limit = 64 * 1024 ** 2;
 const timeout = 5000;
@@ -162,7 +163,7 @@ async function image(page, img, question, index) {
 export async function downloadMaterials(page, dir) {
   const root = resolve(dir);
   const results = [];
-  for (const [i, item] of (await page.locator('.questionLi').all()).entries()) {
+  for (const [i, item] of (await visibleQuestions(page)).entries()) {
     const question = i + 1;
     async function collect(kind, load) {
       try {

@@ -9,6 +9,8 @@ description: 用 xxt CLI 登录学习通（超星）、检查会话和管理多�
 
 ## 登录
 
+以 `login` 返回成功为准。程序会在独立浏览器上下文中重新打开个人空间确认身份。仅跳转、出现账号 Cookie 或短暂显示课程列表都不足以确认登录。复核返回 7 时保留原账号和队列，先核对页面加载情况，不要反复提交密码。
+
 用 `xxt auth status --json` 在线检查空闲账号，不触发重登。`authenticated` 为 true 表示有效，false 表示缺失或失效，null 表示未知。`remembered` 表示有钥匙串引用，`autoLogin` 为 true 时下次业务命令开始前会检查会话，失效时尝试同身份重登一次。业务中途失效先核对操作结果，尤其不要重放提交。
 
 用户已提供可安全传入的凭据时，用参数数组执行 `xxt login --username <账号> --password-stdin --json`，把密码写入子进程 stdin 后关闭管道。不要将密码放入参数、命令文本、脚本文件、日志或回复。仅在明确要求记住密码时加 `--remember`，使用系统钥匙串。`xxt auth forget --json` 删除凭据并保留会话。重新登录不带 `--remember` 会移除旧凭据。多账号命令均加 `--account <别名>`。
@@ -67,6 +69,8 @@ description: 用 xxt CLI 登录学习通（超星）、检查会话和管理多�
 断网或浏览器意外关闭时，运行中的任务默认每门课最多重试 2 次。查看 `xxt logs --tail 20 --json` 中的重连记录。进程仍在且心跳正常时等待重试。若任务结束为 `incomplete`，同时检查 `taskErrorCode` 和 `courses[].errorCode`，重试耗尽可能返回 6。登录失效或人工验证按对应状态处理。
 
 ## 退出码
+
+作业题号按可见题目顺序计算，使用最新 `work` 返回的 `questions[].number`。上传后旧回执或按钮消失均不足以证明成功。若显示需要人工核实，先查平台记录，禁止自动重复写入。
 
 `ok` 和 `code` 描述本次命令。查询成功为 0，即使任务异常也要检查 `state`、`requiresHuman` 与 `taskErrorCode`。
 

@@ -15,7 +15,7 @@
     "SKILL.md"
   ],
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-concurrency=3",
     "start": "node bin/xxt.js"
   },
   "dependencies": {

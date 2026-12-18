@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chapters, inspect } from './catalog.js';
 import { identity } from './browser.js';
+import { visibleQuestions } from './detection.js';
 import { uploadWork, editorNames } from './work-files.js';
 import { requirements } from './planner.js';
 import { exitCode, message } from './store.js';
@@ -26,9 +27,9 @@ function verifyUrl(raw, course, id) {
 function readRows() {
   if (!location.pathname.endsWith('/work/list') || document.readyState==='loading' || !document.body) return null;
   const text = document.body?.innerText || '';
-  const rows = [...document.querySelectorAll('li[data]')].map(el => ({
+  const rows = [...document.querySelectorAll('li[data]')].filter(globalThis.__xxtVisible).map(el => ({
     url:el.getAttribute('data'), title:el.querySelector('.right-content .overHidden2')?.innerText.trim(),
-    status:el.querySelector('.status')?.innerText.trim(),
+    status:[...el.querySelectorAll('.status')].find(globalThis.__xxtVisible)?.innerText.trim(),
     time:el.innerText.split('\n').find(s=>/剩余|截止|已结束/.test(s))?.trim() ?? null,
   }));
   return {rows, empty:/暂无作业/.test(text), total:text.match(/(?:^|\n)\s*\d+\s*\/\s*(\d+)\s*(?:\n|$)/)?.[1]};
@@ -112,23 +113,27 @@ async function openDetail(page,course,work) {
   verifyUrl(page.url(),course,id);
   const mode = new URL(page.url()).pathname.split('/').at(-1);
   if (!['preview','view','dowork'].includes(mode)) fail('请本人确认作业入口或计时提示','MANUAL');
-  await page.locator('.questionLi .mark_name').first().waitFor({timeout:8000});
+  try { await page.locator('.questionLi .mark_name:visible').first().waitFor({timeout:8000}); }
+  catch(e) { await inspect(page); throw e; }
+  await inspect(page);
   const title = await page.locator('.mark_title').innerText();
   if (sanitize(title)!==work.title) fail('作业标题发生变化');
   const header = await page.locator('.detailsHead').innerText();
-  const questions = await page.locator('.questionLi').evaluateAll(nodes=>nodes.map((el,i)=>({
+  const items=await visibleQuestions(page);
+  if (!items.length) fail('未找到可见题目');
+  const questions = await Promise.all(items.map((item,i)=>item.evaluate((el,i)=>({
     number:i+1,text:el.querySelector('.mark_name')?.innerText.trim() || '',
     options:[...el.querySelectorAll('.answerBg .answer_p,.mark_letter li,.stem_answer .answer_p')].map(e=>e.innerText.trim()),
     images:el.querySelectorAll('.mark_name img').length, attachments:[],
-  })));
+  }),i)));
   const count = Number(header.match(/题量\s*[:：]\s*(\d+)/)?.[1]);
   if (count && count!==questions.length) fail('题目未加载完整');
-  const editable = mode==='dowork' && work.pending && await page.locator('.completeBtn:visible').count()===1;
+  const editable = mode==='dowork' && work.pending && await page.locator('.completeBtn').evaluateAll(els=>els.filter(globalThis.__xxtVisible).length===1);
   if (editable) await page.locator('.questionLi .edui-for-attachment_new').first().waitFor({timeout:4000}).catch(()=>{});
-  const editors = await page.locator('.questionLi').evaluateAll(nodes=>nodes.map(el=>!!el.querySelector('.edui-for-attachment_new')));
+  const editors = await Promise.all(items.map(item=>item.locator('.edui-for-attachment_new').evaluateAll(nodes=>nodes.some(globalThis.__xxtVisible))));
   for (const [i,q] of questions.entries()) {
     q.text=sanitize(q.text); q.options=q.options.map(sanitize); q.canAttach=editable && editors[i];
-    const frames = page.locator('.questionLi').nth(i).locator('.mark_name iframe.attach-iframe');
+    const frames = items[i].locator('.mark_name iframe.attach-iframe');
     for (const frame of await frames.all()) {
       const name = await frame.contentFrame().locator('.attach').innerText({timeout:3000}).catch(()=>null);
       q.attachments.push(name ? sanitize(name.split('\n')[0]) : null);
@@ -165,7 +170,7 @@ export async function confirmWork(page,course,work,question,result,account) {
     } else {
       const detail=await openDetail(check,course,fresh);
       if (!detail.questions[question-1]?.canAttach) fail('暂存题目不可读');
-      const editor=check.locator('.questionLi').nth(question-1).locator('iframe[id^="ueditor_"]').contentFrame();
+      const editor=(await visibleQuestions(check))[question-1].locator('iframe[id^="ueditor_"]').contentFrame();
       await editor.locator('iframe.attach-iframe').first().waitFor({state:'attached',timeout:6000});
       const names=await editorNames(editor);
       if (!result.files.every(name=>names.filter(n=>n===name).length===1)) fail('暂存附件不一致');

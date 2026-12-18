@@ -35,11 +35,20 @@ chromium.launch = async options => {
         const value = process.argv.includes('--account') ? '456' : '123';
         await ctx.addCookies([{name:'_uid',value,domain:'.chaoxing.com',path:'/'}]);
         body = '<script>location.href="https://i.mooc.chaoxing.com/space/index"</script>';
-      } else if (url.pathname === '/space/index' && existsSync(marker('expired')) && !route.request().headers().cookie?.includes('fresh=yes')) {
-        body='<div id="captcha"></div><input type="password">';
       } else if (url.pathname === '/space/index') {
+        const fresh = route.request().headers().cookie?.includes('fresh=yes');
         body = '<a href="/course?courseid=1&clazzid=2">测试课程</a>';
         if (verifyScan) body += '<a href="/course?courseid=3&clazzid=4">第二门课程</a>';
+        if (existsSync(marker('false-landing'))) body='<p>请先登录</p>';
+        else if (options?.storageState && fresh && existsSync(marker('fake-login'))) body='<input type="password">';
+        else if (options?.storageState && fresh && existsSync(marker('transparent-space'))) {
+          body=`<div style="opacity:0">${body}<p>我的课程</p><p>暂无课程</p></div>`;
+        } else if (options?.storageState && fresh && existsSync(marker('switch-user'))) {
+          await ctx.addCookies([{name:'_uid',value:'789',domain:'.chaoxing.com',path:'/'}]);
+        } else if (!fresh && existsSync(marker('expired'))) body='<div id="captcha"></div><input type="password">';
+        else if (!fresh && existsSync(marker('late-expiry'))) body+=`<script>
+          setTimeout(()=>document.body.innerHTML='<input type="password">',800);
+        </script>`;
       } else if (url.pathname === '/course') {
         if (existsSync(join(process.env.XXT_HOME,'works'))) {
           let target='/mooc2/work/list';

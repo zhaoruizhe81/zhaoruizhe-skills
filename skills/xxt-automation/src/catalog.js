@@ -1,3 +1,4 @@
+import { detect } from './detection.js'
 const space = 'https://i.mooc.chaoxing.com/space/index'
 const pause = () => new Promise(resolve => setTimeout(resolve, 100))
 
@@ -5,18 +6,9 @@ export async function inspect(page, read = () => null) {
   const frames = []
   for (const frame of page.frames()) {
     try {
-      const code = await frame.evaluate(() => {
-        if (/\/antispiderShowVerify\.ac$/i.test(location.pathname)) return 'MANUAL'
-        const titles = new Set([...document.querySelectorAll('.catalog_name')].map(el => el.innerText.trim()))
-        const text = (document.body?.innerText || '').split('\n').filter(line => !titles.has(line.trim())).join('\n')
-        if (/人脸识别|人脸验证|安全验证|滑动验证|拖动滑块|请输入验证码|请完成验证|人工验证|手动验证/.test(text) ||
-            [...document.querySelectorAll('#captcha,.captcha,.geetest_panel')].some(el=>{
-              const rect=el.getBoundingClientRect()
-              return rect.width>0 && rect.height>0 && getComputedStyle(el).visibility==='visible'
-            })) return 'MANUAL'
-        if (/^passport\d*\.chaoxing\.com$/.test(location.hostname) || /\/login(?:[./?]|$)/i.test(location.pathname) ||
-            /请先登录|登录已失效|重新登录|扫码登录/.test(text) || document.querySelector('input[type=password]')?.getClientRects().length) return 'AUTH'
-      })
+      const signal = await detect(frame)
+      if (!signal) continue
+      const { code } = signal
       const data = code ? null : await frame.evaluate(read)
       frames.push({ frame, code, data })
     } catch (error) {
@@ -165,10 +157,10 @@ export async function openChapter(page, course, chapter) {
       const target = popup || page
       if (target.url() !== 'about:blank') {
         await target.waitForLoadState('domcontentloaded')
-        await inspect(target)
+        const visible = await inspect(target)
         if (popup && popup !== target) continue
         if (popup || page.url() !== top || frame.url() !== before ||
-            page.frames().some(f => !existing.has(f) && /study|knowledge|studentstudy/i.test(f.url()))) return target
+            visible.some(({frame:f}) => !existing.has(f) && /study|knowledge|studentstudy/i.test(f.url()))) return target
       }
       await pause()
     }

@@ -5,7 +5,8 @@ import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { downloadMaterials } from '../src/materials.js';
+import { downloadDocument, downloadMaterials } from '../src/materials.js';
+import { inspectContent } from '../src/content.js';
 
 let browser, server, origin;
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -16,6 +17,7 @@ before(async () => {
     if (path === '/') return res.writeHead(200, { 'Set-Cookie': 'id=local; HttpOnly' }).end('<body></body>');
     if (path === '/jump') return res.writeHead(302, { location: '/file?sign=SECRET' }).end();
     if (path === '/file' && req.headers.cookie === 'id=local') return res.end('local file');
+    if (req.url === '/%E8%AF%BE.pdf?sign=SECRET' && req.headers.cookie === 'id=local') return res.end('%PDF-1.5');
     if (path === '/large') return res.writeHead(200, { 'content-length': 70000000 }).flushHeaders();
     if (path === '/login') return res.end('\ufeff <html><form>SECRET</form></html>');
     res.writeHead(403).end('denied');
@@ -38,6 +40,19 @@ async function fixture(t, body) {
   await page.setContent(body);
   return { dir, page };
 }
+
+test('课件直链只从可见页面取签名，清单不保存签名，地址不匹配时不下载',async t=>{
+  const {page,dir}=await fixture(t,`<iframe hidden srcdoc='<a href="/课.pdf?sign=OLD">旧版</a>'></iframe>
+    <iframe srcdoc='<a href="/课.pdf?sign=SECRET">讲义</a>'></iframe>`);
+  const docs=await inspectContent(page);
+  assert.equal(docs.length,1);
+  assert.equal(docs[0].type,'pdf');
+  assert.deepEqual(await downloadDocument(page,dir,[origin+'/other.pdf']),[]);
+  const [file]=await downloadDocument(page,dir,docs[0].links);
+  assert.equal(file.name,'课.pdf');
+  assert.equal(await readFile(file.path,'utf8'),'%PDF-1.5');
+  assert.doesNotMatch(JSON.stringify({docs,file}),/SECRET|OLD/);
+});
 
 test('只取题干，保留题号，带 Cookie 跟随直链，跳过既有文件及符号链接', async t => {
   const { page, dir } = await fixture(t, `

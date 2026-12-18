@@ -1,6 +1,6 @@
 import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
-import { visibleQuestions } from './detection.js';
+import { detect, visibleQuestions } from './detection.js';
 
 const limit = 64 * 1024 ** 2;
 const timeout = 5000;
@@ -158,6 +158,30 @@ async function image(page, img, question, index) {
   const format = type.match(/^image\/(png|jpe?g|gif|webp|bmp|avif|svg\+xml|x-icon)/i)?.[1];
   const ext = format?.toLowerCase().replace('jpeg', 'jpg').replace('svg+xml', 'svg').replace('x-icon', 'ico') || 'img';
   return { name: `第${question}题-图${index}.${ext}`, data };
+}
+
+// Resolve the original signed link only in its live frame, never in the saved manifest.
+export async function downloadDocument(page,dir,links) {
+  for (const frame of page.frames()) {
+    const signal=await detect(frame);
+    if (!signal) continue;
+    if (signal.code) throw Object.assign(new Error('请确认登录及验证状态'),{code:signal.code});
+    const href=await frame.evaluate(links=>{
+      const urls=[location.href,...[...document.querySelectorAll('a[href],object[data],embed[src],iframe[src]')]
+        .filter(el=>globalThis.__xxtVisible?.(el)).map(el=>el.href||el.data||el.src)];
+      return urls.find(raw=>{
+        const u=URL.parse(raw,document.baseURI);
+        return u && /\.(pdf|pptx?)$/i.test(u.pathname) && links.includes(u.origin+u.pathname);
+      });
+    },links);
+    if (!href) continue;
+    try {
+      const {data}=await direct(page,href,frame.url());
+      const name=basename(new URL(href).pathname);
+      return [await save(dir,filename(decodeURIComponent(name),`document${extname(name)}`),data)];
+    } catch(e) { return [{error:e instanceof MaterialError?e.message:'课件下载失败'}]; }
+  }
+  return [];
 }
 
 export async function downloadMaterials(page, dir) {

@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { createHash } from 'node:crypto';
 import { detect } from './detection.js';
+import { identifyMedia, mediaItems, nextMedia, samePlayer } from './media.js';
 
 const mediaSelector = 'video,audio:not(#auditionAudio):not(#audio1_html5_white)';
 
@@ -12,9 +12,20 @@ function inspect({selector,code}) {
   const auth = code==='AUTH';
   let manual;
   const verification = code==='MANUAL';
-  const quiz = /\/modules\/(work|quiz|exam)\b/i.test(path) || /章节测验|随堂测验|提交作业|^(测验|作业|考试)$/.test(text);
+  // 学习页的侧栏包含整门课的测验标题，不能据此推断当前章节。
+  const headings = [...document.querySelectorAll('p,h1,h2,h3,h4')].filter(el=>globalThis.__xxtVisible(el) &&
+    !el.closest('nav,aside,.catalog_name,.catalog,.catalog_list')).map(el=>el.innerText.trim());
+  const questions = visible('.TiMu,.questionLi');
+  const exam = /\/(?:exam(?:\b|_|online|test|paper|work|answer)|testpaper)/i.test(path) || [text, document.title, ...headings].some(s=>
+    /^(?:期末|期中|在线|课程|正在)?考试$|考试时间|正在考试/.test(s)) ||
+    (questions && /^(?:期末|期中|在线|课程)?考试$/m.test(text));
+  const quiz = !exam && (/\/modules\/(work|quiz)\b|\/work\/doHomeWorkNew\b/i.test(path) ||
+    questions || /^(章节测验|随堂测验|提交作业|测验|作业)$/.test(text) ||
+    headings.some(s=>/^(章节测验|随堂测验|提交作业)$/.test(s)));
   if (verification)
     manual = '请在原网页完成验证码或安全验证';
+  else if (exam)
+    manual = '请在原网页手动处理考试';
   else if (quiz)
     manual = '请在原网页手动完成测验或作业';
   else if (/\/modules\/insertlink\b/i.test(path)) manual = '请手动打开并处理外链任务';
@@ -29,7 +40,7 @@ function inspect({selector,code}) {
     }
     return {
       source:v.currentSrc, elementId:v.id, frameUrl:location.href, position, preload:v.preload,
-      kind: v.tagName === 'AUDIO' ? '音频' : '视频',
+      type: v.localName, kind: v.tagName === 'AUDIO' ? '音频' : '视频',
       duration: Number.isFinite(v.duration) ? v.duration : null,
       playing: !v.paused && !v.ended && v.readyState >= 3,
       index, time: v.currentTime, ended: v.ended, error: v.error?.message, ready: v.readyState > 0,
@@ -37,7 +48,7 @@ function inspect({selector,code}) {
     };
   });
   const loading = !videos.length && (/\/modules\/(video|audio)\b/i.test(path) || /加载中|正在加载/.test(text));
-  return { auth, manual, verification, quiz, doc, discussion, videos, loading, empty: !text };
+  return { auth, manual, verification, exam, quiz, doc, discussion, videos, loading, empty: !text };
 }
 
 function retry(message) {
@@ -55,9 +66,19 @@ async function readFrame(frame) {
   }
 }
 
+function playersIn(states, checkpoints) {
+  return identifyMedia(states.flatMap(s => s.videos.map(v => ({ ...v, frame:s.frame }))), checkpoints);
+}
+
+export async function inspectMedia(page) {
+  const states = await Promise.all(page.frames().map(readFrame));
+  return mediaItems(playersIn(states));
+}
+
 function startMedia({index, selector, source, elementId, duration, resumeAt}) {
   const video = document.querySelectorAll(selector)[index];
   if (!video || video.ended || video.currentSrc !== source || video.id !== elementId) return false;
+  const initialTime = video.currentTime;
   video.playbackRate = 1;
   if (resumeAt > 0 && resumeAt < duration && duration === video.duration &&
       video.paused && !video.seeking && video.currentTime === 0 && !video.played.length) {
@@ -70,13 +91,13 @@ function startMedia({index, selector, source, elementId, duration, resumeAt}) {
     }
   }
   if (video.paused) video.play().catch(() => {});
-  return true;
+  return { initialTime };
 }
 
 export async function study(page, { signal, stallMs = 30000, report = () => {}, progress = () => {},
-  checkpoints = [], checkpoint = () => {}, onResume = () => {} } = {}) {
+  checkpoints = [], checkpoint = () => {}, onResume = () => {}, onMedia = () => {} } = {}) {
   let active, lastTime, lastProgress = Date.now();
-  const finished = new Set();
+  let inventory = '[]';
   const skipped = new Set();
   try {
     for (;;) {
@@ -84,32 +105,30 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
       const states = await Promise.all(page.frames().map(readFrame));
       signal?.throwIfAborted();
       if (!states.some(s=>s.verification) && states.some(s => s.auth)) throw Object.assign(new Error('登录已失效，请重新登录'), { code: 'AUTH' });
-      const prompt = states.find(s => s.verification) || states.find(s => s.manual);
+      const prompt = states.find(s => s.verification) || states.find(s => s.exam);
       if (prompt) {
-        progress(prompt.verification ? 'verification' : prompt.quiz ? 'quiz' : 'unknown', null);
+        progress(prompt.verification ? 'verification' : 'unknown', null);
         return { manual: prompt.manual, verification: prompt.verification };
       }
 
-      const videos = states.flatMap(s => s.videos.map(v => ({ ...v, frame: s.frame })));
-      for (const v of videos) {
-        v.type = v.kind === '音频' ? 'audio' : 'video';
-        if (v.source) v.mediaId = createHash('sha256').update(JSON.stringify([
-          v.type, v.frameUrl, v.elementId, v.index, v.source,
-        ])).digest('hex');
+      const videos = playersIn(states, checkpoints);
+      const signature = JSON.stringify(videos.map(v => [v.type, v.mediaId, v.duration]));
+      if (signature !== inventory) {
+        inventory = signature;
+        await onMedia(mediaItems(videos));
+        signal?.throwIfAborted();
       }
       for (const v of videos) {
-        // 相同地址且无法区分的重复 iframe 不使用本地断点。
-        if (!v.mediaId || !v.duration || videos.some(other => other !== v && other.mediaId === v.mediaId)) continue;
-        v.point = checkpoints.find(p => p.mediaId === v.mediaId && p.type === v.type && p.duration === v.duration);
-        if (v.frame === active?.frame && v.mediaId === active.mediaId && v.position > 0 && !finished.has(v.mediaId)) {
-          if (active.resumeAt && v.playing && !active.checked) {
+        if (!v.mediaId || !v.duration || !samePlayer(v, active)) continue;
+        if (v.position > 0 && !active.finished) {
+          const ended = v.ended && v.position >= v.duration - 0.05;
+          if (active.resumeAt && (v.playing || ended) && !active.checked) {
             active.checked = true;
             const fallback = v.position < active.resumeAt;
             onResume({state:fallback?'fallback':'resumed',target:active.resumeAt,observed:v.position});
-            if (fallback) report(`播放器未保留断点 ${active.resumeAt.toFixed(2)} 秒，按页面位置继续播放`);
+            if (fallback) report(`播放器未保留断点 ${active.resumeAt.toFixed(2)} 秒，按页面位置 ${v.position.toFixed(2)} 秒继续播放`);
           }
-          const ended = v.ended && v.position >= v.duration - 0.05;
-          if (ended) finished.add(v.mediaId);
+          if (ended) active.finished = true;
           if (ended || (v.playing && v.position < v.duration)) checkpoint({type:v.type, mediaId:v.mediaId,
             duration:v.duration, currentTime:ended ? v.duration : v.position, ended});
         }
@@ -121,13 +140,14 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
             if (media && !media.readyState && media.preload === 'none') media.preload = 'metadata';
           },{selector:mediaSelector,index:v.index});
         }
-        if (videos.some(v => v.point && !v.point.ended && !v.ended)) {
-          for (const v of videos) if (v.point?.ended && !v.time && !v.playing) skipped.add(v.mediaId);
+        if (!active && videos.some(v => v.hasSource && !v.ready && !v.error) && Date.now()-lastProgress < stallMs/2) {
+          await delay(150, undefined, { signal });
+          continue;
         }
       }
-      const next = videos.find(v => !v.ended && !(skipped.has(v.mediaId) && v.point?.ended && !v.time && !v.playing));
+      const next = nextMedia(videos, active, skipped);
       if (next) {
-        progress(next.kind === '音频' ? 'audio' : 'video', {
+        progress(next.type, {
           currentTime:next.time, duration:next.duration, playing:next.playing,
         });
         // 播放器先插入空媒体元素，再异步设置地址。
@@ -137,33 +157,50 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           continue;
         }
         if (next.error) throw retry(`${next.kind}加载失败：${next.error}`);
-        if (active?.frame !== next.frame || active.index !== next.index || active.mediaId !== next.mediaId) {
-          if (checkpoints.length && (!next.ready || (next.point?.ended && !active &&
-              checkpoints.some(p => !p.ended) && videos.some(v => !v.ready) && Date.now()-lastProgress < stallMs/2))) {
+        if (!samePlayer(next, active)) {
+          if (checkpoints.length && !next.ready) {
             if (Date.now() - lastProgress >= stallMs) throw retry(`${next.kind}加载超时`);
             await delay(150, undefined, { signal });
             continue;
           }
+          const target = next.point?.ended ? undefined : next.point?.currentTime;
           const started = await next.frame.evaluate(startMedia, {index:next.index, selector:mediaSelector,
-            source:next.source, elementId:next.elementId, duration:next.duration, resumeAt:next.point?.currentTime});
+            source:next.source, elementId:next.elementId, duration:next.duration, resumeAt:target});
           if (!started) {
             if (Date.now() - lastProgress >= stallMs) throw retry(`${next.kind}加载超时`);
             await delay(150, undefined, {signal});
             continue;
           }
           active = next;
-          if (!next.time && !next.playing && next.point && !next.point.ended) active.resumeAt = next.point.currentTime;
-          lastTime = next.time;
+          if (!started.initialTime && !next.playing) active.resumeAt = target;
+          lastTime = started.initialTime;
           lastProgress = Date.now();
           signal?.throwIfAborted();
           report(`播放${next.kind} ${videos.indexOf(next) + 1}/${videos.length}`);
+          if (started.initialTime > 0) {
+            const relation = started.initialTime < target ? '低于' : started.initialTime > target ? '高于' : '等于';
+            const comparison = target ? `，${relation}本地断点 ${target.toFixed(2)} 秒` : '';
+            report(`沿用平台位置 ${started.initialTime.toFixed(2)} 秒${comparison}`);
+          }
         } else if (next.time > lastTime) {
           lastTime = next.time;
           lastProgress = Date.now();
+        } else if (next.time < lastTime) {
+          report(`播放器从 ${lastTime.toFixed(2)} 秒回退至 ${next.time.toFixed(2)} 秒，按页面位置继续播放`);
+          lastTime = next.time;
         } else if (Date.now() - lastProgress >= stallMs) {
           throw retry(next.kind + (next.ready ? '播放卡顿' : '加载超时'));
         }
       } else if (!states.some(s => s.loading)) {
+        const manual = states.find(s => s.quiz) || states.find(s => s.manual);
+        if (manual) {
+          if (!videos.length && Date.now()-lastProgress < Math.min(1200,stallMs/2)) {
+            await delay(120,undefined,{signal});
+            continue;
+          }
+          progress(manual.quiz ? 'quiz' : 'unknown', null);
+          return manual.quiz ? {quiz:true,manual:manual.manual} : {manual:manual.manual,verification:false};
+        }
         const doc = states.find(s => s.doc);
         if (doc) {
           progress('document', null);
@@ -179,7 +216,7 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           return {manual:'请在原网页查看讨论任务'};
         }
         if (videos.length) {
-          progress(videos.at(-1).kind === '音频' ? 'audio' : 'video', null);
+          progress(videos.at(-1).type, null);
           return {};
         }
         if (!active && Date.now() - lastProgress >= Math.min(stallMs, 2000) && states.some(s => !s.empty)) {

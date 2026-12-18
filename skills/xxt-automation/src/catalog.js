@@ -138,7 +138,7 @@ export async function chapters(page, course) {
   return (await collect(page, chapterRows, /^章节$/)).rows
 }
 
-export async function openChapter(page, course, chapter) {
+export async function openChapter(page, course, chapter, inspectTarget=inspect) {
   const frames = await inspect(page, chapterRows)
   const match = frames.find(f => f.data.rows.some(row => row.id === chapter.id))
   if (!match) throw Object.assign(new Error(`${course.name} 未找到章节 ${chapter.id}`), {code:'STRUCTURE'})
@@ -157,7 +157,7 @@ export async function openChapter(page, course, chapter) {
       const target = popup || page
       if (target.url() !== 'about:blank') {
         await target.waitForLoadState('domcontentloaded')
-        const visible = await inspect(target)
+        const visible = await inspectTarget(target)
         if (popup && popup !== target) continue
         if (popup || page.url() !== top || frame.url() !== before ||
             visible.some(({frame:f}) => !existing.has(f) && /study|knowledge|studentstudy/i.test(f.url()))) return target

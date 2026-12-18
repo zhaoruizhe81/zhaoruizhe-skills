@@ -1,0 +1,165 @@
+import { before, after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { chromium } from 'playwright';
+import { inspectMedia, study } from '../src/lesson.js';
+import { identifyMedia, mediaItems } from '../src/media.js';
+
+const frameUrl = 'https://fixture.invalid/modules/video/index.html?job=1&token=old';
+const source = 'https://cdn.invalid/play?file=1&sign=old&expires=123#track';
+const video = { type:'video', frameUrl, source, elementId:'player', index:0, duration:1 };
+const legacyId = createHash('sha256').update(JSON.stringify(['video', frameUrl, 'player', 0, source])).digest('hex');
+
+test('签名轮换保留断点，旧完整哈希只匹配原地址，不合并不同来源、参数或片段', () => {
+  const old = { type:'video', mediaId:legacyId, duration:1, currentTime:0.4, ended:false };
+  const [player] = identifyMedia([video], [old]);
+  assert.equal(player.point, old);
+  assert.equal(player.legacyId, legacyId);
+  assert.notEqual(player.mediaId, legacyId);
+  const point = { ...old, mediaId:player.mediaId };
+  const renewed = { ...video, frameUrl:frameUrl.replace('old', 'new'),
+    source:'https://cdn.invalid/play?expires=456&file=1&sign=new#track' };
+  assert.equal(identifyMedia([renewed], [old, point])[0].point, point);
+  for (const change of [
+    { source:source.replace('cdn.', 'cdn2.') }, { source:source.replace('https:', 'http:') },
+    { frameUrl:frameUrl.replace('fixture.', 'other.') }, { frameUrl:frameUrl.replace('job=1', 'job=2') },
+    { source:source.replace('file=1', 'file=2') }, { source:source.replace('file=1', 'file=1&file=2') },
+    { source:source.replace('#track', '#other') }, { source:source.replace('sign=', 'key=') },
+    { elementId:'second' }, { type:'audio' }, { index:1 }, { duration:2 },
+  ]) assert.equal(identifyMedia([{ ...video, ...change }], [old, point])[0].point, undefined);
+});
+
+test('重复 iframe、空源与临时 blob 参与清单，均不读写断点身份', () => {
+  const players = identifyMedia([video, { ...video, source:source.replace('old','new') },
+    { ...video, source:'' }, { ...video, source:'blob:https://fixture.invalid/once' }],
+  [{ type:'video', mediaId:legacyId, currentTime:0.4, duration:1, ended:false }]);
+  assert.ok(players.every(v => !v.point));
+  assert.deepEqual(mediaItems(players), [1,2,3,4].map(index=>({ type:'video', mediaId:null, duration:1, index })));
+});
+
+// 一秒静音 PCM。所有请求在隔离页面内响应，使用真实媒体时钟与事件。
+const wav = Buffer.alloc(8044, 128);
+wav.write('RIFF');
+wav.write('WAVEfmt ', 8);
+wav.write('data', 36);
+for (const [offset, value] of [[4,8036],[16,16],[24,8000],[28,8000],[40,8000]]) wav.writeUInt32LE(value,offset);
+for (const [offset, value] of [[20,1],[22,1],[32,1],[34,8]]) wav.writeUInt16LE(value,offset);
+
+let browser;
+before(async () => { browser = await chromium.launch({ channel:'chromium', headless:true }); });
+after(() => browser?.close());
+
+async function fixture(t, body, url = frameUrl) {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.route('**/*', route => {
+    if (!route.request().url().startsWith('https://cdn.invalid/'))
+      return route.fulfill({ contentType:'text/html; charset=utf-8', body });
+    const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = Number(range?.[1] || 0), end = Math.min(Number(range?.[2] || wav.length-1), wav.length-1);
+    const headers = { 'Accept-Ranges':'bytes' };
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${wav.length}`;
+    return route.fulfill({ status:range ? 206 : 200, headers, contentType:'audio/wav', body:wav.subarray(start,end+1) });
+  });
+  await page.goto(url);
+  await page.evaluate(async () => {
+    window.events = [];
+    await Promise.all([...document.querySelectorAll('video,audio')].map(async (v, i) => {
+      v.onplaying = () => events.push([i, 'play', v.playbackRate]);
+      v.onseeking = () => events.push([i, 'seek']);
+      v.onended = () => events.push([i, 'end']);
+      if (v.src && v.readyState < 3 && v.preload !== 'none') await new Promise((resolve, reject) => {
+        const failed = () => reject(new Error(v.error?.message || `媒体加载超时，readyState=${v.readyState}`));
+        if (v.error) return failed();
+        const timer = setTimeout(failed, 5000);
+        v.onerror = failed;
+        v.oncanplay = () => { clearTimeout(timer); resolve(); };
+      });
+    }));
+  });
+  return page;
+}
+
+const player = `<video id="player" muted preload="auto" src="${source}"></video>`;
+const two = `${player}<video muted preload="auto" src="${source.replace('file=1','file=2')}"></video>`;
+
+test('探测不播放，清单以 1 编号且无地址，双视频独立续播，结束后才提示外链', async t => {
+  const page = await fixture(t, two + '<iframe src="about:blank"></iframe>');
+  const items = await inspectMedia(page);
+  assert.deepEqual(items.map(v=>[v.index,v.type,v.duration]), [[1,'video',1],[2,'video',1]]);
+  assert.equal(items[0].legacyId, legacyId);
+  assert.notEqual(items[0].mediaId, items[1].mediaId);
+  assert.doesNotMatch(JSON.stringify(items), /https|token|sign|file=|invalid/);
+  assert.deepEqual(await page.evaluate(()=>events), []);
+  await page.route('**/modules/insertlink/**', r => r.fulfill({ contentType:'text/html', body:'link' }));
+  await page.evaluate(()=>new Promise(resolve=>{
+    const frame = document.querySelector('iframe');
+    frame.onload = () => resolve();
+    frame.src = 'https://link.invalid/modules/insertlink/index.html';
+  }));
+  const changes = [], points = new Map(), resumes = [];
+  const result = await study(page, { stallMs:1000, onMedia:items=>changes.push(items),
+    checkpoints:items.map(({type,mediaId,duration},i)=>({ type, mediaId:i ? mediaId : legacyId,
+      duration, currentTime:i ? 0.3 : 0.4, ended:false })),
+    checkpoint:p=>points.set(p.mediaId,p), onResume:r=>resumes.push([r.state,r.target]) });
+  assert.match(result.manual, /外链/);
+  assert.deepEqual(changes, [items]);
+  assert.deepEqual(resumes, [['resumed',0.4],['resumed',0.3]]);
+  assert.deepEqual(items.map(v=>points.get(v.mediaId)?.ended), [true,true]);
+  assert.deepEqual(await page.evaluate(()=>events), [0,1].flatMap(i=>[[i,'seek'],[i,'play',1],[i,'end']]));
+});
+
+test('有断点的后项优先，未播放过的首项仍播放，全部本地 ended 时重新尝试', async t => {
+  for (const allEnded of [false, true]) {
+    const page = await fixture(t, two);
+    const items = await inspectMedia(page);
+    const checkpoints = allEnded ? items.map(v=>({...v,currentTime:1,ended:true}))
+      : [{...items[1],currentTime:0.4,ended:false}];
+    const result = await study(page,{stallMs:1000, checkpoints});
+    assert.deepEqual(result, {});
+    assert.deepEqual(await page.evaluate(()=>events.filter(e=>e[1]==='end').map(e=>e[0])), allEnded ? [0,1] : [1,0]);
+  }
+});
+
+test('平台位置低于或高于断点均不干预，位置回退留下记录', async t => {
+  for (const time of [0.15,0.55]) {
+    const page = await fixture(t, player);
+    await page.evaluate(async time => {
+      const v = document.querySelector('video');
+      v.currentTime = time;
+      await new Promise(resolve => v.onseeked = resolve);
+      events.length = 0;
+      if (time > 0.4) v.addEventListener('playing',()=>{ v.currentTime=0; },{once:true});
+    },time);
+    const reports = [], resumes = [];
+    await study(page, {stallMs:1000, report:s=>reports.push(s), onResume:r=>resumes.push(r),
+      checkpoints:[{type:'video', mediaId:legacyId, duration:1, currentTime:0.4, ended:false}]});
+    assert.deepEqual(resumes, []);
+    assert.match(reports.join('\n'), time < 0.4 ? /低于本地断点/ : /高于本地断点[\s\S]*回退/);
+    assert.equal(await page.evaluate(()=>events.filter(e=>e[1]==='seek').length), time < 0.4 ? 0 : 1);
+  }
+});
+
+test('加载中更新时长和身份，进度变化不重复发送清单', async t => {
+  const page = await fixture(t, '<audio muted></audio>');
+  const changes = [];
+  await study(page, {stallMs:2000, async onMedia(items) {
+    changes.push(items);
+    if (changes.length === 1) await page.evaluate(src => { document.querySelector('audio').src=src; }, source);
+    if (items[0].duration === 1) await page.evaluate(()=>{
+      Object.defineProperty(document.querySelector('audio'),'duration',{value:2});
+    });
+  }});
+  assert.deepEqual(changes[0],[{type:'audio',index:1,mediaId:null,duration:null}]);
+  assert.deepEqual(changes.filter(([v])=>v.duration).map(([v])=>v.duration),[1,2]);
+  assert.deepEqual(changes.at(-1), await inspectMedia(page));
+});
+
+test('考试路径与考试标题优先于页面题目，均不进入测验', async t => {
+  for (const [path, heading] of [['exam',''],['work','<h2>期末考试</h2>']]) {
+    const page = await fixture(t, `${heading}<div class="TiMu">题目</div>`, `https://fixture.invalid/modules/${path}/`);
+    const result = await study(page, {stallMs:500});
+    assert.match(result.manual,/考试/);
+    assert.ok(!result.quiz);
+  }
+});

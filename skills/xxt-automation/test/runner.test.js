@@ -6,6 +6,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { storage } from '../src/store.js';
 import { run, select, control } from '../src/runner.js';
+import { learning } from '../src/learning.js';
 
 const courses = ['英语','英语二','数学'].map((name,i)=>({name,cid:String(i),clz:'1'}));
 const api = {
@@ -15,6 +16,30 @@ const api = {
   study: async ()=>({})
 };
 const point={type:'audio',mediaId:'a'.repeat(64),duration:60,currentTime:12.5,ended:false};
+
+test('混合章节播完音频仍保留讲义和测验，限时考试不打开，复核目录后才完成',async t=>{
+  const db=setup(t);
+  db.write('config',{settleMs:0});
+  const index=learning(db,'b'.repeat(64));
+  t.after(()=>index.close());
+  const rows=[{id:'1',name:'课程',points:3,done:false},{id:'2',name:'限时考试',points:1,done:false}];
+  const opened=[];
+  const task=await run(db,[courses[0]],{...api,index,mediaOnly:true,chapters:async()=>rows,
+    openChapter:async(page,c,row)=>{opened.push(row.id);return page;},
+    content:async()=>[{type:'pdf',title:'讲义'},{type:'quiz',title:'练习'}],
+    study:async(page,{onMedia,checkpoint})=>{
+      onMedia([{...point,index:1}]);
+      checkpoint({...point,currentTime:60,ended:true});
+      return {};
+    }});
+  assert.deepEqual(opened,['1']);
+  assert.equal(task.state,'incomplete');
+  assert.equal(task.results['0:1'].items['1'].state,'quiz');
+  assert.deepEqual(Object.fromEntries(index.tasks().map(r=>[r.type,r.state])),
+    {audio:'unconfirmed',pdf:'pending',quiz:'pending',exam:'manual'});
+  index.catalog(courses[0],[{...rows[0],done:true},rows[1]]);
+  assert.deepEqual(index.tasks({pending:true}).map(r=>r.type),['exam']);
+});
 
 test('仅显式恢复读取旧任务，精确匹配班级、课程和章节，平台确认后清除',async t=>{
   const db=setup(t);
@@ -114,6 +139,38 @@ function setup(t) {
   db.write('config',{settleMs:0,retries:1});
   return db;
 }
+test('连续测验采集后继续播放，目录未确认时保持未完成',async t=>{
+  const db=setup(t), seen=[],collected=[];
+  const task=await run(db,[courses[0]],{...api,
+    chapters:async()=>['1','2','3'].map(id=>({id,name:id,done:false})),
+    openChapter:async(page,c,r)=>Object.assign(page,r),
+    collectQuiz:async r=>{collected.push(r.id);if(r.id==='2')throw new Error('无选项');},
+    study:async r=>{seen.push(r.id);return r.id==='3'?{}:{quiz:true,manual:'测验'};}});
+  assert.deepEqual(seen,['1','2','3']);
+  assert.deepEqual(collected,['1','2']);
+  assert.equal(task.state,'incomplete');
+  assert.equal(task.results['0:1'].items['2'].state,'quiz');
+});
+test('wait 下仅跳过当前测验',async t=>{
+  const db=setup(t);
+  const result=run(db,[courses[0]],{...api,quizMode:'wait',openChapter:async page=>Object.assign(page,{isClosed:()=>false}),
+    study:async()=>({quiz:true,manual:'测验'})});
+  await sleep(50);
+  await control(db,'skip');
+  assert.equal((await result).results['0:1'].items['1'].state,'quiz');
+});
+test('仅播放模式保留文档，验证仍等待且禁止 skip',async t=>{
+  const db=setup(t);
+  const task=await run(db,[courses[0]],{...api,mediaOnly:true,study:async()=>({manual:'文档'})});
+  assert.equal(task.results['0:1'].items['1'].state,'manual');
+  const result=run(db,task.queue,{...api,resume:true,openChapter:async page=>Object.assign(page,{isClosed:()=>false}),
+    study:async()=>({manual:'验证码',verification:true})});
+  await sleep(50);
+  assert.equal(db.read('tasks').state,'manual');
+  await assert.rejects(control(db,'skip'),{code:'ARGS'});
+  await control(db,'stop');
+  assert.equal((await result).mediaOnly,true);
+});
 test('选择、去重与歧义处理',()=>{
   assert.deepEqual(select(courses,'数学,1,3'),[courses[2],courses[0]]);
   for (const input of ['英语','0',null,'1,',true]) assert.throws(()=>select(courses,input),{code:'ARGS'});

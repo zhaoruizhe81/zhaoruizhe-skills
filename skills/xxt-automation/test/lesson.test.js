@@ -34,9 +34,17 @@ async function fixture(t, body, module = 'video') {
   return { page, frame: page.frames()[1] };
 }
 
+test('目录测验标题不阻塞视频，同页真测验在视频结束后返回',async t=>{
+  const {page,frame}=await fixture(t,`<video muted src="${clip}"></video><div class="TiMu">题目</div>`);
+  await page.evaluate(()=>document.body.prepend('2.5 视频 2.6 章节测验'));
+  const outcome=await study(page,{signal:AbortSignal.timeout(12000),stallMs:8000,report:()=>{}});
+  assert.equal(await frame.evaluate(()=>document.querySelector('video').ended),true);
+  assert.equal(outcome.quiz,true);
+});
 test('iframe 内两个视频依次以正常速度自然结束', async t => {
   const { page, frame } = await fixture(t, `<video muted src="${clip}"></video>`.repeat(2));
   await page.evaluate(()=>document.body.insertAdjacentHTML('afterbegin','<audio id="auditionAudio" hidden src=""></audio>'));
+  await page.evaluate(()=>document.body.prepend('2.5 视频 2.6 章节测验'));
   await frame.evaluate(() => {
     window.events = [];
     document.querySelectorAll('video').forEach((v, i) => {

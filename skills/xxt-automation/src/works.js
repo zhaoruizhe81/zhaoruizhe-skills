@@ -69,6 +69,10 @@ async function assignments(page, course) {
   return [...items.values()];
 }
 
+export async function workList(page,course) {
+  return (await assignments(page,course)).map(({url,...entry})=>entry);
+}
+
 export async function listWorks(page, course, pending=false, details=false, pace=async()=>{}) {
   const result = {works:null,labs:null};
   try {

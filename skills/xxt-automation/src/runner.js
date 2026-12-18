@@ -40,6 +40,10 @@ export async function control(db, action) {
   });
   try {
     const task = db.read('tasks');
+    if (action==='skip' && (task?.run!==initial.run || task.state!=='manual' || task.chapterType!=='quiz' ||
+        task.chapterId!==initial.chapterId || task.ack!==initial.ack || !task.quizMode)) {
+      throw Object.assign(new Error('只能跳过新版队列正在等待的测验'),{code:'ARGS'});
+    }
     if (task?.run !== initial.run || !active(task)) {
       if (action === 'stop' || (task?.run === initial.run && task.ack !== initial.ack)) return;
       throw new Error('当前没有运行中的任务');
@@ -60,8 +64,14 @@ export async function control(db, action) {
 
 export async function run(db, queue, api) {
   const cfg = db.config();
+  const index=api.index;
   const previous = api.resume === true ? db.read('tasks') : null;
   const saved = Array.isArray(previous?.checkpoints) ? previous.checkpoints : [previous?.checkpoint];
+  if (previous && index) for (const point of index.checkpoints(previous.run)) {
+    const i=saved.findIndex(p=>p?.courseKey===point.courseKey && p.chapterId===point.chapterId && p.mediaId===point.mediaId);
+    if (i<0) saved.push(point);
+    else if (saved[i].duration===point.duration && saved[i].currentTime<point.currentTime) saved[i]=point;
+  }
   const checkpoints = saved.filter(p => p && queue.some(c => key(c) === p.courseKey) &&
     p.chapterId != null && ['video','audio'].includes(p.type) && typeof p.mediaId === 'string' && p.mediaId &&
     Number.isFinite(p.duration) && Number.isFinite(p.currentTime) && p.currentTime > 0 &&
@@ -69,7 +79,11 @@ export async function run(db, queue, api) {
   const task = {run:randomUUID(), pid:process.pid, state:'running', queue, results:{},
     checkpoints, heartbeatAt:new Date().toISOString(),
     startedAt:new Date().toISOString(), courseKey:queue.length ? key(queue[0]) : null,
+    mediaOnly:api.mediaOnly ?? previous?.mediaOnly ?? false,
+    quizMode:api.quizMode ?? previous?.quizMode ?? 'defer',
     chapterId:null, chapterType:'unknown', media:null, errorCode:null};
+  if (task.mediaOnly) task.quizMode='defer';
+  index?.begin(task);
   const save = () => {
     task.checkpoint = checkpoints.findLast(p => !p.ended) ?? null;
     task.updatedAt = new Date().toISOString();
@@ -85,10 +99,12 @@ export async function run(db, queue, api) {
     if (task.state === 'stopped') return;
     if (action === 'stop' || (action === 'pause' && task.state === 'running')) {
       task.state = action === 'stop' ? 'stopped' : 'paused';
+      index?.activity(task.courseKey,task.chapterId,'paused');
       if (task.media) task.media.playing = false;
       if (action === 'pause' && playback) playback.abort();
       else controller?.abort();
     } else if (action === 'resume' && task.state === expected) task.state = 'running';
+    else if (action==='skip' && task.state==='manual' && task.chapterType==='quiz') task.state='running';
     save();
   }
   const stop = () => change('stop');
@@ -125,6 +141,7 @@ export async function run(db, queue, api) {
     const catalog = async () => {
       const rows = await api.chapters(page, course);
       if (!rows.length) throw new Error('未读取到章节');
+      index?.catalog(course,rows);
       result.total = rows.length;
       result.done = rows.filter(r => r.done).length;
       const done = new Set(rows.filter(r => r.done).map(r => r.id));
@@ -132,7 +149,7 @@ export async function run(db, queue, api) {
         const p = checkpoints[i];
         if (p.courseKey === task.courseKey && done.has(p.chapterId)) checkpoints.splice(i,1);
       }
-      result.items = Object.fromEntries(rows.map(r => [r.id, {name:r.name, state:r.done ? 'done' : 'pending'}]));
+      result.items = Object.fromEntries(rows.map(r => [r.id, {name:r.name,points:r.points??null, state:r.done ? 'done' : visited.get(r.id) ?? 'pending'}]));
       save();
       return rows;
     };
@@ -147,7 +164,14 @@ export async function run(db, queue, api) {
       task.chapterType = 'unknown';
       task.media = null;
       report(`${course.name} ${result.done}/${result.total} · ${chapter.name}`);
+      if (/限时|考试/.test(chapter.name)) {
+        visited.set(chapter.id,'manual');
+        result.items[chapter.id].state='manual';
+        report('考试留待本人处理');
+        continue;
+      }
       const lesson = await api.openChapter(page, course, chapter);
+      let mediaIds=[];
       let outcome;
       while (true) {
         while (task.state === 'paused') await sleep(200, null, {signal});
@@ -156,8 +180,21 @@ export async function run(db, queue, api) {
         try {
           const studySignal = AbortSignal.any([signal,playback.signal]);
           const matches = p => p.courseKey === task.courseKey && p.chapterId === chapter.id;
+          if (api.content) {
+            const items=await api.content(lesson);
+            studySignal.throwIfAborted();
+            index.discover(task.courseKey,chapter.id,items);
+          }
           outcome = await api.study(lesson, {signal:studySignal, stallMs:cfg.stallMs, report,
             checkpoints:checkpoints.filter(matches),
+            onMedia(items) {
+              if (studySignal.aborted || !items.length) return;
+              mediaIds=index?.media(task.courseKey,chapter.id,items)??[];
+              for (const item of items) {
+                const old=checkpoints.find(p=>matches(p) && p.type===item.type && p.mediaId===item.legacyId);
+                if (old && item.mediaId && old.duration===item.duration) old.mediaId=item.mediaId;
+              }
+            },
             onResume(info) { if (!studySignal.aborted) task.mediaResume = info; },
             checkpoint(point) {
               if (studySignal.aborted) return;
@@ -166,6 +203,7 @@ export async function run(db, queue, api) {
                   checkpoints[i].currentTime > point.currentTime) return;
               if (i >= 0) checkpoints.splice(i,1);
               checkpoints.push({...point,courseKey:task.courseKey,chapterId:chapter.id});
+              index?.point(task.courseKey,chapter.id,point);
               save();
             },
             progress(chapterType, media = null) {
@@ -181,13 +219,45 @@ export async function run(db, queue, api) {
         } finally { playback = undefined; }
         signal.throwIfAborted();
         task.media = null;
+        if (api.content) {
+          const items=await api.content(lesson);
+          signal.throwIfAborted();
+          if (items.some(i=>i.type==='verification')) outcome={verification:true,manual:'请在原网页完成安全验证'};
+          if (items.some(i=>i.type==='exam')) outcome={manual:'考试请本人处理'};
+          if (!outcome.verification && !items.some(i=>i.type==='exam') && items.some(i=>i.type==='quiz'))
+            outcome={quiz:true,manual:'请在原网页手动完成测验'};
+          if (!items.length && outcome.manual) items.push({type:outcome.verification?'verification':outcome.quiz?'quiz':'unknown',title:chapter.name});
+          const ids=index.discover(task.courseKey,chapter.id,items);
+          if (!outcome.verification) index.reconcile(task.courseKey,chapter.id,[...mediaIds,...ids]);
+        }
         if (outcome.verification) task.chapterType = 'verification';
+        if (outcome.quiz && !outcome.verification) {
+          task.chapterType='quiz';
+          if (api.collectQuiz) {
+            try { await api.collectQuiz(lesson,course,chapter); }
+            catch(e) {
+              if (e.code==='AUTH' || e.verification || /请手动完成验证/.test(e.message) || signal.aborted) throw e;
+              report('测验题目未能完整读取，已保留章节编号');
+            }
+          }
+          signal.throwIfAborted();
+          if (task.quizMode==='defer') {
+            visited.set(chapter.id,'quiz');
+            result.items[chapter.id].state='quiz';
+            report(`测验 ${chapter.id} 留待 Agent 作答，继续下一章`);
+            break;
+          }
+        }
+        if (task.mediaOnly && outcome.manual && !outcome.verification && task.chapterType!=='verification') {
+          report('非音视频任务，保留待处理');
+          break;
+        }
         if (outcome.manual) await manual(lesson, outcome.manual, signal);
         else save();
         if (!outcome.verification) break;
       }
       // 回查目录时断线也保留本轮已经处理过的章节，下一次显式恢复再重试。
-      visited.set(chapter.id, outcome.manual ? 'manual' : 'pending');
+      visited.set(chapter.id, outcome.quiz ? 'quiz' : outcome.manual ? 'manual' : 'pending');
       await sleep(cfg.settleMs, null, {signal});
       if (lesson !== page && !lesson.isClosed()) await lesson.close();
       rows = await catalog();
@@ -244,11 +314,13 @@ export async function run(db, queue, api) {
             result.state = 'error';
             result.error = message(e);
             task.errorCode = result.errorCode = !human && transient ? 6 : exitCode(e);
+            index?.failure(task.courseKey,task.chapterId,task.errorCode,failures,false);
             if (human) throw e;
             report(`${course.name} 异常 · ${result.error}`);
             break;
           }
           const seconds = Math.min(8, 2 ** (failures-1));
+          index?.failure(task.courseKey,task.chapterId,6,failures,true);
           report(`${message(e)}，${seconds} 秒后重连 ${failures}/${cfg.retries}`);
           await sleep(seconds * 1000, null, {signal}).catch(() => {});
         }
@@ -271,5 +343,6 @@ export async function run(db, queue, api) {
     delete task.pid;
     task.media = null;
     save();
+    index?.finish(task);
   }
 }

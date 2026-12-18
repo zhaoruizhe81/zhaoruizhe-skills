@@ -55,6 +55,7 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   await call(0,'login');
   assert.equal((await call(0,'list')).courses[0].completed,0);
   assert.equal((await call(0,'inspect','1')).course.chapters[0].name,'阅读');
+  assert.equal((await call(0,'tasks','--pending')).tasks[0].type,'unknown');
   await call(8,'start','2','--background');
   const started = await call(0,'start','1','--background');
   assert.ok(started.active && started.runId && started.pid);
@@ -64,6 +65,7 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   assert.equal(manual.runId,started.runId);
   assert.equal(manual.requiresHuman,true);
   assert.equal(manual.chapter.type,'document');
+  assert.equal((await call(0,'next','--queue','agent')).task.type,'pdf');
   assert.equal((await call(0,'logs','--tail','1')).lines.length,1);
   await call(0,'stop');
   await wait('stopped');
@@ -86,7 +88,7 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   assert.ok(point?.currentTime>=2 && point.type==='audio');
   assert.ok(!fs.existsSync(path.join(home,'seek')));
   for (const fault of ['disconnect-once','close-once']) fs.writeFileSync(path.join(home,fault),'');
-  const restart = await call(0,'resume','--background');
+  const restart = await call(0,'resume','--all','--background');
   assert.notEqual(restart.runId,audio.runId);
   for (let i=0;i<300 && !(db.read('tasks').media?.currentTime>point.currentTime);i++) {
     if (!db.read('tasks').pid) break;

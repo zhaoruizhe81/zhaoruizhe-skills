@@ -2,7 +2,7 @@
 
 Agent 调用约定见 [SKILL.md](SKILL.md)。使用 `xxt start 1 --background --json` 启动后台进程，使用 `xxt status --json` 查询，`xxt report --json` 获取章节明细，`xxt logs --tail 20 --json` 查看日志。后台启动会等待会话锁和首次任务写入，浏览器仍需要图形桌面。终端无需交互。
 
-Node.js 22 及以上版本，使用 Playwright 控制可见的 Chromium 浏览器。首次安装使用 `npm ci`、`npx playwright install chromium`、`npm link`。不做全局链接时可用 `node bin/xxt.js` 替代 `xxt`。
+需要 Node.js 22.13.0 或更新版本，使用内置 SQLite 和 Playwright 控制的 Chromium。首次安装使用 `npm ci`、`npx playwright install chromium`、`npm link`。不做全局链接时可用 `node bin/xxt.js` 替代 `xxt`。
 
 ```sh
 xxt init
@@ -37,6 +37,50 @@ Agent 用子进程的 stdin 管道传入密码并关闭输入流。用户名会�
 
 `xxt list 英语` 按名称过滤，保留全局编号。`xxt start 英语` 需要唯一匹配。编号对应最近一次列表，换课或链接失效后先运行 `xxt list`。`xxt start --all` 会重新获取课程。新启动的队列会替换上一次任务记录。
 
+## 按任务点处理一门课
+
+账号空闲时先扫描。只查已有进度用 `status` 或 `report`，不需要另开浏览器。以下示例先扫描第 1 门课，再从本地索引中挑出一份课件。
+
+```sh
+xxt scan 1 --json
+xxt tasks --pending --queue agent --json
+xxt next --type pdf --json
+```
+
+`next` 返回 `task` 或 `null`，只查看，不锁定任务。按返回的 `task.id` 设置下文的 `id`。这个标识绑定平台身份、课程、班级和具体内容，与选课编号、章节 ID、作业 ID 分开使用。
+
+```sh
+xxt task "$id" --json
+xxt fetch "$id" --json
+printf '%s\n' '{"text":"需复核第三页的推导"}' | xxt draft "$id" --stdin --json
+xxt verify "$id" --json
+xxt report --diff --json
+```
+
+| 命令 | 数据来源及结果 |
+|---|---|
+| `scan 1,3` 或 `scan --all` | 在线读作业列表和章节目录，逐个打开未完成章节，包括零标记章节。跳过标题含“限时”或“考试”的章节。打开页面可能产生浏览记录。 |
+| `tasks`、`next` | 本地筛选，可组合 `--course 123:456`、`--type quiz`、`--queue agent` 和 `--pending`。`--pending` 包含所有未确认完成的状态。`next` 按记录顺序取首个 `pending`、`retry`、`paused` 或 `manual` 项。 |
+| `task <id>` | 本地读取内容、断点、草稿和最近 20 次状态变化。 |
+| `fetch <id>` | 在线重新定位，取回可见内容、测验题目或作业详情和附件。`changed=true` 时按 `ids` 重查任务再继续。已完成章节仅回查目录。打开作答页前先核对计时要求。 |
+| `draft <id> --stdin` | 只写本地。接受非空 JSON 对象，最多 100000 个字符。仅限可编辑的 `agent` 项。测验沿用下文的答案格式，须匹配已缓存的题目指纹、题数及选项。 |
+| `verify <id>` | 在线回查。`scope=chapter` 依据整章完成图标，`scope=work` 依据同一作业的提交或批阅状态。`confirmed=false` 表示尚未确认。 |
+| `report --diff` | 在当前播放快照外附加本地 `learning`。`courses` 汇总已读目录，`counts`、`byCourse` 按任务统计，`differences` 列出待确认、待复核、失败、受阻项，`runs` 和 `errors` 分别保留最近 20 条供查询。 |
+
+仅同步目录和独立作业可加 `--catalog-only`。跳过独立作业用 `--chapters-only`。两项同时使用只查目录。`scan` 默认两次主要导航间隔至少 5 秒，可用 `--interval 2` 至 `--interval 300` 调整。验证时用 `--wait-verification` 等待本人。`finished` 表示扫描是否完整，`issues` 记录缺项，`scanned` 是已记录的扫描步骤数。`scan --all --resume` 仅续接相同账号、课程顺序及两项范围开关的未完成扫描。已完成部分沿用快照，未完成的课程会重读目录再按章节 ID 继续。去掉 `--resume` 从头同步。
+
+### 三个队列与完成依据
+
+| 队列 | 内容类型 | 处理方式 |
+|---|---|---|
+| `playback` | `video`、`audio` | 由 `start` 或 `resume` 串行播放，同一章可有多个断点。 |
+| `agent` | `pdf`、`ppt`、`article`、`quiz`、`homework`、`experiment`、`discussion` | 提取材料，供 Agent 阅读或写草稿。独立作业有 `workId`，章节内任务有 `chapterId`。 |
+| `manual` | `external`、`exam`、`verification`、`unknown` | 外链、考试、验证及未识别内容交由本人核对。仅扫目录时的占位项会在识别出具体内容后被替换。 |
+
+队列是同一索引的三个视图。同一账号的在线操作共用会话锁，播放时可离线查任务、读题或存草稿。`scan` 不启动播放，`fetch` 和 `draft` 不提交答案。PDF、PPT 仅下载页面中可见、可信且能定位的直链，单文件上限 64 MiB。`materials=[]` 可能表示平台仅提供预览。正文每项最多保留 4000 个字符，不从图片或二进制课件自动提取全文。
+
+任务可能处于 `pending`、`running`、`paused`、`retry`、`manual`、`drafted`、`review`、`blocked`、`unconfirmed`、`failed` 或 `done`。播放结束、题目填答和本地草稿均不增加完成章节数。章节内各项共用目录的完成依据，无法单独证明每份材料均已阅读。已完成章节重新变为未完成，或已起草的测验指纹变化时，先复核 `review` 项。目录统计与任务统计不要相加。只同步过部分课程时，报告也只覆盖本地已知范围。
+
 ## 作业、实验和附件
 
 ```sh
@@ -62,7 +106,7 @@ xxt todo --interval 10 --wait-verification --json
 xxt todo --resume --interval 10 --wait-verification --json
 ```
 
-第二条用于恢复中断扫描。请保留原账号、相同选课范围和 `--details` 设置。若课程标识或顺序变化，恢复会停止。已扫描的课程沿用上次快照，重新扫描时去掉 `--resume`。只有 `todo` 支持断点恢复。上传和提交不参与自动重试。
+第二条用于恢复中断扫描。请保留原账号、相同选课范围和 `--details` 设置。若课程标识或顺序变化，恢复会停止。已扫描的课程沿用上次快照，重新扫描时去掉 `--resume`。`todo` 与 `scan` 独立保存扫描进度。上传和提交不参与自动重试。
 
 ```sh
 xxt todo --json
@@ -113,11 +157,29 @@ xxt stop --account student01 --json
 
 `xxt list` 同时显示叶章节完成数和目录中的数字标记。正数按章节数和标记合计分别展示。明确标为 0 的章节默认不自动打开，也不计入已完成。若只剩这类章节，任务仍显示未全部完成，请在课程页面核实。没有数字标记且未显示完成的章节仍会尝试打开。
 
-音视频按正常速度播放。若浏览器要求用户手势，请在原网页点击播放。文档使用网页阅读、翻页控件，作业、测验和验证由本人操作，处理完执行 `xxt resume`。验证后重新检测当前页面。文档或作业处理后返回目录核对，平台尚未确认的章节保留待处理状态。
+音视频按正常速度播放。若浏览器要求用户手势，请在原网页点击播放。默认遇到文档、讨论和验证等待本人操作，处理后执行 `xxt resume`。验证后重新检测当前页面。
+
+### 章节测验和连续播放
+
+已有部分课程队列时，用 `xxt stop --json` 停止，确认 `active=false` 后执行 `xxt resume --all --media-only --background --json`。它会重新同步课程，按课程和班级匹配旧队列、保留顺序与断点，再追加其余课程。旧课程缺失时退出并保留原任务。实际续播位置取决于平台播放器。
+
+`xxt start 3 --background --media-only --json` 连续播放，文档、讨论、外链和未识别的普通任务保留在 `courses[].manual`。登录或安全验证仍需本人处理。已停止的队列用 `xxt resume --background --media-only --json`，再次重启时 `--no-media-only` 退出该模式。
+
+默认 `--quiz-mode defer` 先播放同页媒体，再尝试采集可见测验，保留到 `courses[].quizzes` 后继续。采集失败仍记录章节 ID。`--quiz-mode wait` 会停在测验，`xxt skip --json` 只放行当前等待的测验。跳过不计完成，队列结束时可能是 `incomplete`。更改模式需要先停止工作进程。
+
+```sh
+xxt quiz 123:456 789 --cached --json
+xxt quiz 123:456 789 --answers-stdin --draft --json < answers.json
+xxt quiz 123:456 789 --answers-stdin --json < answers.json
+```
+
+这里 `123:456` 是 `courses[].id`，`789` 是章节 ID。去掉 `--cached` 在线读取，在线操作需账号空闲。`visual=true` 时按 `image` 查看本地截图。答案输入示例为 `{"courseId":"123:456","chapterId":"789","fingerprint":"读取结果中的指纹","answers":[["A"],["B","C"]]}`。按题号顺序填入所有选项，判断题也按实际键值。`--draft` 只保存本地，返回 `draft` 文件路径。题目和草稿位于账号工作目录，退出登录后仍保留。
+
+在线填答会点击页面并核对选中状态，网站可能自动保存，也可能在关闭窗口后丢失。`verified=true` 仅指当次操作核对成功。正式提交需额外指定 `--submit 789`，会重新核对题目和答案。考试、限时、控件不明确或无可靠回执时交给本人检查，避免重复提交。CLI 不内置模型，由调用它的 Agent 阅读和判断答案。
 
 ### 如何判断是否续播成功
 
-新进程恢复时重新扫描原队列，跳过平台确认完成的章节。平台已有播放位置优先。只有课程、章节、媒体标识和时长匹配，且播放器从零开始并允许定位时，才尝试使用本地断点。媒体地址变化可能导致匹配失败。
+新进程恢复时重新扫描原队列，跳过平台确认完成的章节。平台已有播放位置优先。只有课程、班级、章节、媒体类型、标识和时长匹配，且播放器从零开始并允许定位时，才尝试使用本地断点。标识会忽略部分临时签名参数，来源不明、标识冲突或时长变化时放弃定位。同章有多个媒体时，先恢复未播完的项目。所有媒体都在本地播完但整章未确认时，仍可能重播。
 
 用 `xxt status --json` 或 `xxt report --json` 对照以下字段，时间单位均为秒。
 
@@ -142,6 +204,10 @@ xxt stop --account student01 --json
 该播放器曾定位到 10.328 秒，随即回到 0。修复断点覆盖问题后再次测试，程序保留了 3.082 秒的目标断点，首次实播采样为 0.459 秒，正确报告 `fallback`。**这门课的音频跨进程精确续播仍未通过。** 此结果仅覆盖该播放器。同期离线回归 47 项全部通过。
 
 ## 本地数据
+
+每个账号按登录身份在 `workspace/<身份摘要>/learning.db` 建立 SQLite 索引，创建权限为 `0600`。八张表保存课程、章节、任务、断点、运行记录、草稿、事件和错误。`scan.json` 记录本次扫描进度。`tasks.json` 继续负责当前进程的控制和恢复。旧版进程运行时不会热更新，结束后首次访问索引会按运行 ID 导入可用的旧队列、章节和断点，保留原文件。历史题目和答案文件仍可用，未采集的内容需另行扫描。
+
+`logout` 清除会话、凭据、当前队列和课程缓存，保留工作区、数据库、下载内容和草稿。工作区含个人学习记录，切勿公开分发。
 
 默认目录 `~/.xxt/`，可通过 `XXT_HOME` 设置独立目录。`session.json` 包含登录凭据，`courses.json` 和 `tasks.json` 包含课程链接，均须保密。`run.log` 记录章节与操作信息，退出后仍保留。原始脚本放在 `legacy/`，可能含历史账号信息，禁止随项目公开分发。运行时不会载入这些脚本。
 

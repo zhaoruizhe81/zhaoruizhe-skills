@@ -1,0 +1,11 @@
+{
+  "defaults": {
+    "preset": "idea", "scale": 2, "username": "student", "command": "java Main",
+    "text": "请输入学生姓名：张三\n\u001b[92m录入成功！\u001b[0m"
+  },
+  "items": [
+    {"os": "windows", "cwd": "D:\\JavaProject\\demo", "output": "windows.png"},
+    {"os": "linux", "cwd": "/home/student/JavaProject/demo", "output": "linux.png"},
+    {"os": "macos", "cwd": "/Users/student/JavaProject/demo", "output": "macos.png"}
+  ]
+}

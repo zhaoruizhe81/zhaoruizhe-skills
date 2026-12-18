@@ -1,0 +1,5 @@
+Pillow>=10
+Pygments>=2.15
+rich>=13
+fonttools>=4
+wcwidth>=0.9.5

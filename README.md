@@ -88,7 +88,7 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [redteam-ops](skills/redteam-ops/) | 红队渗透八段链路编排、隧道与突破选型、成果验收判据（技能正文源自 dsh-purge v1.1.40，MIT） |
 | [skill-creator](skills/skill-creator/) | 创建高质量 skill 的指南与脚手架 |
 | [skill-installer](skills/skill-installer/) | 从 GitHub 仓库安装 skill（含私有仓库支持） |
-| [snippet-to-image](skills/snippet-to-image/) | 代码片段/终端输出渲染为 PNG 图片 |
+| [snippet-to-image](skills/snippet-to-image/) | 将代码、中文文本和 ANSI 终端输出渲染为无标题栏、零边距 PNG，支持 Windows、Linux、macOS 风格、8 种软件预设、批量生成和分页。查看[三种系统样图](skills/snippet-to-image/examples/) |
 | [springboot2-crud-codegen](skills/springboot2-crud-codegen/) | SpringBoot2 CRUD 代码生成器（黑盒 CLI） |
 | [ssh-skill](skills/ssh-skill/) | SSH / SCP / SFTP 远程服务器操作 |
 | [unsplash-download](skills/unsplash-download/) | 搜索并下载 Unsplash 图片 |

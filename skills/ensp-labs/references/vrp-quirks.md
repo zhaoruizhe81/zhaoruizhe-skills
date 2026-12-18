@@ -9,7 +9,7 @@ eNSP 自带的 VRP 是裁剪版，比真机少命令、语法更死。下面全�
 | 看 VLAN | `display vlan brief` | S5700 报 `Wrong parameter`；用 `display vlan` 或 `display port vlan` |
 | 看文件 | `dir` | 交换机、AC 都报 `Unrecognized command`；只能信 `display saved-configuration` |
 | 看 NAT | `display nat outbound all` | 不能加 `all`（Too many parameters）；`display nat outbound` 输出 `GigabitEthernet0/0/1  2000  100.1.1.2  easyip` |
-| 看 ACL 应用 | `display traffic-filter applied-record` | S5700 没有；`display current-configuration \| include traffic-filter`，输出**不带接口名** |
+| 看 ACL 应用 | `display traffic-filter applied-record` | S5700 用 `display current-configuration interface GigabitEthernet0/0/1` 核对实际接口及方向。全局过滤看不到归属，Vlanif 下绑定可能全局生效 |
 | ping | `ping 1.1.1.1 -c 3` | **选项必须在目标前**：`ping -c 5 -a 192.168.10.254 192.168.20.254`；否则 `Too many parameters` |
 | AC 保存 | `save flash:/vrpcfg.zip` | 只接受无参 `save`；`save <file>` 报 Unrecognized |
 | AC 重定向 | `cmd 2>/dev/null` | 不支持（Too many parameters） |

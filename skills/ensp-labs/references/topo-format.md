@@ -42,13 +42,13 @@ eNSP 1.3.00.200T 实测。`.topo` 是 UTF-8 文本 XML（声明写的却是 `enc
 | 设备 | 载体 | 写盘时机 |
 |---|---|---|
 | AR / AC / AP | `<UUID>/vrpcfg.zip`（标准 deflate，单条目 `vrpcfg.cfg`，首行版本头如 `[V200R007C10SPC300]`） | 设备内 `save` + eNSP **前台 Ctrl+S** |
-| 交换机 S5700/S3700 | `<UUID>/flash.efz`（`eNSP` 魔数的私有容器，不可手编） | 设备内 `save` + Ctrl+S |
+| 交换机 S5700/S3700 | `<UUID>/flash.efz`（`eNSP` 魔数的私有容器） | 设备内 `save` + Ctrl+S。两种机型均支持 [离线生成和更新](zip-probe.md) |
 | Server | `<UUID>/PC.xml` | 对话框 Save + Ctrl+S |
 | PC | `.topo` 里该设备的 `settings` | 对话框 Apply + Ctrl+S |
 
 - Ctrl+S 必须在 eNSP 窗口前台（`scripts/win/ensp_keys.ps1 -Action save`，内部 SetForegroundWindow + MinimizeAll），等 6 秒再操作文件。
 - 打开工程时 eNSP 从这些文件加载配置——所以「打开即已配置」= 交付整个工程目录（`.topo` + 所有 `<UUID>/` 子目录）。
-- **AC6005 的坑**：AP 在线时 `save` 永远 `System is busy`，flash 为空，Ctrl+S 会把工程目录里的 AC `vrpcfg.zip` 重写成空配置，重开后 AC 出厂默认。处理：最后一次 Ctrl+S 之后，用 `tools/capture_vrpcfg.py --port 2004 --out <UUID>/vrpcfg.zip` 覆盖（详见 provisioning.md）。
+- **AC6005** 的 `save` 有时返回 `System is busy`。Ctrl+S 后检查工程内的实际启动包，文件缺失或损坏时才恢复，见 [持久化](provisioning.md)。
 - 改完规划想保留已下发的配置：用 `forge patch plan.json existing.topo -o out.topo`，只替换终端/AP 的 `settings`，其它字节原样。**不要**用重新 build 的 .topo 覆盖。
 - eNSP 没有「关闭工程」菜单：Menu → File → Exit，弹「是否保存」选 Yes，然后重开 `eNSP_Client.exe` 从 Recent 打开。
 

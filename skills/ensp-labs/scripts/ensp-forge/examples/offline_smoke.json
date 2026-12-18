@@ -1,0 +1,195 @@
+{
+  "name": "OfflineQA",
+  "static_exit": true,
+  "vlans": [
+    {
+      "id": 10,
+      "name": "TestA"
+    },
+    {
+      "id": 20,
+      "name": "TestB"
+    }
+  ],
+  "sites": [
+    {
+      "code": "LAB",
+      "name": "Lab",
+      "ipv6_prefix": "2001:db8:77::/48",
+      "gateway_host": 254,
+      "vlans": {
+        "10": "10.77.10.0/24",
+        "20": "10.77.20.0/24"
+      }
+    }
+  ],
+  "devices": [
+    {
+      "name": "LabSW",
+      "model": "S5700",
+      "site": "LAB",
+      "pos": [
+        520,
+        300
+      ],
+      "vlans": [
+        10,
+        20
+      ],
+      "dhcp_enable": true,
+      "telnet": true,
+      "ipv6": true,
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "access",
+          "vlan": 10
+        },
+        {
+          "port": "GigabitEthernet0/0/2",
+          "type": "access",
+          "vlan": 20
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 10,
+          "site": "LAB",
+          "dhcp": true
+        },
+        {
+          "vlan": 20,
+          "site": "LAB"
+        }
+      ],
+      "acls": [
+        {
+          "number": 3000,
+          "rules": [
+            "rule 5 deny ip source 10.77.10.0 0.0.0.255 destination 10.77.20.10 0",
+            "rule 100 permit ip"
+          ]
+        }
+      ],
+      "acl_applies": [
+        {
+          "acl": 3000,
+          "interface": "GigabitEthernet0/0/1",
+          "direction": "inbound"
+        }
+      ]
+    },
+    {
+      "name": "LabA",
+      "model": "PC",
+      "site": "LAB",
+      "pos": [
+        200,
+        300
+      ],
+      "terminal": {
+        "dhcp": true,
+        "ipv6": "2001:db8:77:a::10/64",
+        "ipv6_gateway": "2001:db8:77:a::1"
+      }
+    },
+    {
+      "name": "LabB",
+      "model": "PC",
+      "site": "LAB",
+      "pos": [
+        850,
+        300
+      ],
+      "terminal": {
+        "dhcp": false,
+        "ip": "10.77.20.10/24",
+        "gateway": "10.77.20.254",
+        "ipv6": "2001:db8:77:14::10/64",
+        "ipv6_gateway": "2001:db8:77:14::1"
+      }
+    },
+    {
+      "name": "LabR1",
+      "model": "AR2220",
+      "site": "LAB",
+      "pos": [
+        520,
+        540
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "10.77.0.1/30"
+        },
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "10.77.1.1/24"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "1.1.1.1",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.77.0.0/30",
+              "10.77.1.0/24"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "LabR2",
+      "model": "AR2220",
+      "site": "LAB",
+      "pos": [
+        850,
+        540
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "10.77.0.2/30"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "2.2.2.2",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.77.0.0/30"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "links": [
+    {
+      "a": "LabSW",
+      "a_port": "GigabitEthernet0/0/1",
+      "b": "LabA",
+      "b_port": "Ethernet0/0/1"
+    },
+    {
+      "a": "LabSW",
+      "a_port": "GigabitEthernet0/0/2",
+      "b": "LabB",
+      "b_port": "Ethernet0/0/1"
+    },
+    {
+      "a": "LabR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "LabR2",
+      "b_port": "GigabitEthernet0/0/0"
+    }
+  ]
+}

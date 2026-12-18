@@ -6,53 +6,54 @@
 cd scripts/ensp-forge
 python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.1.142 --jobs 4 --json out/acceptance.json
 ```
-- 退出码 0 全过，6 = 有失败。`--json` 落每条用例的设备原始输出，写测试记录直接引用。
-- 结果结构：`{passed, total, all_ok, cases:[{id, status, manual, device, title, command, expect, output}]}`。
+- 退出码 0 表示至少有一条自动项且全部通过。自动项为空或有失败时返回 6。缺设备、无控制台或映射重复会记录失败。`MANUAL` 单列，需另附证据。
+- `--json` 保存 `{passed, total, auto_total, manual, all_ok, cases:[{id, status, manual, device, title, command, expect, output}]}`。通过率用 `passed / auto_total`，分母为零时报告未验收。`output` 记录设备回显或失败原因。
 - 执行方式：按设备分组、每组一个 console 会话顺序执行，不同设备并行（同设备并发会互相读到回显）。
 
 ## 2. 用例模型（`driver/acceptance.py`）
 
 ```python
-Check(name, device, command, kind="ping" | "contains" | "contains_ci" | "absent" | "gt0", expect, manual=False)
+Check('检查出口连通性', 'HQ-AR1', 'ping -c 5 200.1.2.2', kind='ping')
 ```
 
 | kind | 判定 |
 |---|---|
-| `ping` | 收到 ≥1 个回包即通过（首包常因 ARP 丢）；命令必须 `ping -c 5 [-a 源] 目标` |
+| `ping` | 收包计数 > 0，缺计数时只接受独立的零丢包统计。100% 丢包失败。命令写作 `ping -c 5 [-a 源] 目标` |
 | `contains` | 输出含 `expect` 子串 |
 | `contains_ci` | 忽略大小写（IPv6 地址、Enable 等显示大小写不稳定） |
 | `absent` | 输出不含 |
 | `gt0` | 正则 `expect` 的 group(1) > 0（DHCP Offer 计数） |
 
-`derive_checks(plan)` 自动生成的覆盖（示例 76 条 = 74 自动 + 2 手工）：
+`derive_checks(plan)` 从 A1 示例推导出 298 条用例，含 295 条自动和 3 条手工。同一设备同轮复用相同的有效 `display` 回显，逐项判定。每次 ping 独立执行。连续两次控制台通信失败后，该设备剩余项目标为失败并注明未执行，避免为同一张 ACL 重复等待几十次。恢复连接后重新验收。
 
 | 类别 | 条数（a1） | 典型命令 |
 |---|---|---|
-| 跨 VLAN 路由 | 15 | 核心以各网关为源 `ping -c 5 -a 192.168.10.254 192.168.20.254` |
+| 本机网关 | 15 | 核心以各网关为源 `ping -c 5 -a 192.168.10.254 192.168.20.254`，跨 VLAN 转发另用 PC 验证 |
 | 站点互通 | 3 | HQ-Core ping 分店网关 |
-| NAT | 8 | 4 台出口 AR `ping 200.1.2.2` + `display nat outbound` 含接口 + `display acl 2000` 含汇总规则 |
-| DHCP | 5 | `display dhcp server statistics` 的 `Dhcp Offer` > 0 |
-| OSPF | 7 | `display ospf peer brief` 含 Full |
-| ACL | 4 | `display acl 3000` 三条 rule + `display current-configuration \| include traffic-filter` |
-| Telnet | 12 | `display telnet server status` 含 Enable |
-| WLAN | 2 | `display ap all` 含 nor、`display vap all` 含 SSID |
-| IPv6 | 5 | `display ipv6 interface brief` 含 `2001:DB8` |
-| 配置保存 | 13 | `display saved-configuration \| include sysname` |
-| 手工 | 2 | ACL 拦截效果、终端 ping 截图（GUI 做） |
+| NAT | 200 | 4 台出口各查外网服务器、出口绑定、24 条内部目的豁免和 24 条业务源规则。实际转换需抓包 |
+| DHCP | 5 | `display dhcp server statistics` 的 Offer 与 ACK 均大于零。设备累计计数不能证明每个地址池都成功租出 |
+| OSPF | 7 | 从链路、VLAN 和网段推导邻居，核对区域、接口、Router ID 和状态。广播网允许 DROTHER 间 2-Way，要求与 DR、BDR 全邻接 |
+| ACL | 4 | `display acl 3000` 核对三条完整规则，`display current-configuration interface GigabitEthernet0/0/2` 核对接口块内方向与 ACL 编号 |
+| Telnet | 12 | `display telnet server status` 核对 IPv4 服务启用状态，登录另测 |
+| WLAN | 3 | 5 台 AP 均 `nor`，每台至少 1 个 `ON` 且 SSID 匹配的 VAP。核对 STA 的 MAC、AP、VLAN、地址、SSID 和 AC 反向 ping |
+| IPv6 ACL | 4 | HQ-AR1 上检查 ACL 3001 的三条规则和 GE0/0/0.30 入方向绑定。放行和拒绝另从办公终端验证 |
+| IPv6 | 29 | 5 份 `display ipv6 interface brief` 按接口核对地址，另查 24 个接口的配置和前缀长度 |
+| 配置保存 | 13 | `display saved-configuration \| include sysname` 核对完整设备名 |
+| 手工 | 3 | IPv4 与 IPv6 ACL 拦截效果、终端 ping 截图 |
 
-自定义用例：从 `acceptance.derive_checks` 的返回列表里追加 `Check(...)`，再 `run_checks(topo_path, checks, host=, timeout=25, jobs=4)` → `AcceptanceReport(results)`，`.text()` 打印、`.to_dict()` 落盘。
+自定义用例可在 `derive_checks(plan)` 返回列表中追加 `Check(...)`。调用 `report = run_checks(topo_path, checks, host=host, timeout=25, jobs=4)`，用 `report.text()` 查看结果，用 `report.to_dict()` 导出数据。
 
 ## 3. 写正则前先看真实输出
 
-eNSP 输出与真机有差异（IPv6 大写、`vlanif50` 无空格、traffic-filter 行不带接口名）。先用 console `run(cmd, check=False)` 看一眼再写 `expect`，宁可 `contains` 短子串，不要长正则。
+先用 console `run(cmd, check=False)` 留存实际输出。写匹配条件时要排除回显、表头、相似设备名和其它接口的配置。给正确与错误输出各写一条回归测试。
 
-交换机 CPU 自发的 ping（`ping -a 192.168.30.254 192.168.40.254`）不经过 Vlanif30 入方向，**不能**用它判 ACL 失效；ACL 拦截必须用终端 PC 实测。
+交换机自身发出的 ping 不经过终端接入口。用同一台源 PC 测试绑定前后的同一目标，再测一个应放行的地址。S5700 的 `traffic-filter` 要绑定物理口，在 Vlanif 视图下发可能意外全局生效。
 
 ## 4. 证据清单（交作业/答辩）
 
 | 证据 | 怎么拿 | 放哪 |
 |---|---|---|
-| 76 条用例 + 原始输出 | `accept --json` | 测试记录附录 |
+| 用例状态和原始输出 | `accept --json` | 测试记录附录 |
 | PC 截图：双栈 ipconfig、跨 VLAN、跨站 NAT（ttl）、ACL 拦/放同屏、IPv6 ping、重开工程后再 ipconfig | GUI Command 页 + `shot_upload.ps1` | 测试记录「终端测试」 |
 | Wireshark 三张：DHCP DORA、OSPF Hello、NAT 地址转换 | `tshark_capture.ps1` + `unwrap_pcap.py` + wireshark.exe 截图 | 测试记录「抓包分析」 |
 | `display ap all` / `vap all` 全量输出 | console 抓到文本 | WLAN 小节 |

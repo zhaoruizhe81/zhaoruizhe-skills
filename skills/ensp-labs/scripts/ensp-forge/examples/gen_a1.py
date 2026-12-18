@@ -11,7 +11,7 @@
 import json
 from pathlib import Path
 
-AC_IP = "192.168.50.254"          # HQ-AC Vlanif50，分店 AP 的 Option 43 指向它
+AC_IP = "192.168.99.5"          # CAPWAP 管理地址，业务走 VLAN 50
 
 VLAN_DEFS = [
     (10, "收银", "前台收银", "POS 收银机与扫码枪", True),
@@ -45,17 +45,20 @@ def site_vlans(code):
     return out
 
 
+def v6_subnet(code, vlan):
+    return f'{V6[code].split("::")[0]}:{vlan:x}::'
+
+
 def pc_terminal(code, vlan):
     """终端 IPv4 走 DHCP；IPv6 静态，与 `_v6_gateway` 的 `<站点>:<vlan>::1/64` 同网段。
 
     `_v6_gateway` 用整数运算拼地址，第 4 段是 VLAN 号的**十六进制**（99 → 63），
     这里必须保持一致，否则 PC 的网关指向一个不存在的地址。
     """
-    base = V6[code].split(":")[2]
-    seg = format(vlan, "x")
+    prefix = v6_subnet(code, vlan)
     return {"dhcp": True,
-            "ipv6": f"2001:db8:{base}:{seg}::100/64",
-            "ipv6_gateway": f"2001:db8:{base}:{seg}::1"}
+            "ipv6": f"{prefix}100/64",
+            "ipv6_gateway": f"{prefix}1"}
 
 
 def sites():
@@ -84,6 +87,15 @@ def hq_devices():
                  "areas": [{"area": "0.0.0.0",
                             "networks": ["10.1.0.0/30", "100.1.1.0/30"]}]},
         "nat": [{"interface": "GigabitEthernet0/0/1", "kind": "easy-ip"}],
+        "ipv6": True,
+        "subinterfaces": [{"port": "GigabitEthernet0/0/0", "vlan": v, "site": "HQ",
+                           "ipv6_only": True} for v in (10, 20, 30, 40, 99)],
+        "ipv6_acls": [{"number": 3001, "rules": [
+            f"rule 5 deny ipv6 source {v6_subnet('HQ', 30)} 64 destination {v6_subnet('HQ', 10)} 64",
+            f"rule 10 deny ipv6 source {v6_subnet('HQ', 30)} 64 destination {v6_subnet('HQ', 40)} 64",
+            "rule 100 permit ipv6",
+        ]}],
+        "ipv6_acl_applies": [{"acl": 3001, "interface": "GigabitEthernet0/0/0.30", "direction": "inbound"}],
         "telnet": True,
     })
 
@@ -97,7 +109,7 @@ def hq_devices():
             {"port": "GigabitEthernet0/0/2", "type": "trunk", "allow": [10, 20, 30, 40, 50, 99],
              "pvid": 99, "desc": "to HQ-Acc2"},
             # S5700 是纯二层：物理口不能配 IP，必须划进 VLAN 再用 SVI 承载互联地址
-            {"port": "GigabitEthernet0/0/24", "type": "access", "vlan": 100,
+            {"port": "GigabitEthernet0/0/24", "type": "trunk", "pvid": 100, "allow": [10,20,30,40,99,100],
              "desc": "to HQ-AR1"},
         ],
         "svis": [
@@ -105,7 +117,8 @@ def hq_devices():
             {"vlan": 20, "site": "HQ", "dhcp": True},
             {"vlan": 30, "site": "HQ", "dhcp": True},
             {"vlan": 40, "site": "HQ", "dhcp": True},
-            {"vlan": 99, "site": "HQ", "dhcp": True},
+            {"vlan": 99, "site": "HQ", "dhcp": True,
+             "dhcp_exclude": ["192.168.99.5", "192.168.99.11", "192.168.99.12"]},
             {"vlan": 100, "ip": "10.1.0.2/30"},
         ],
         "ospf": {"process": 1, "router_id": "1.1.1.1",
@@ -118,8 +131,9 @@ def hq_devices():
             "rule 10 deny ip source 192.168.30.0 0.0.0.255 destination 192.168.40.0 0.0.0.255",
             "rule 100 permit ip",
         ]}],
-        "acl_applies": [{"acl": 3000, "interface": "Vlanif30", "direction": "inbound"}],
-        "dhcp_enable": True, "telnet": True, "ipv6": True,
+        # 办公网经 HQ-Acc2 进入核心。此版 S5700 在 Vlanif 下会把规则挂到全局。
+        "acl_applies": [{"acl": 3000, "interface": "GigabitEthernet0/0/2", "direction": "inbound"}],
+        "dhcp_enable": True, "telnet": True, "ipv6": False,
     })
 
     devs.append({
@@ -131,7 +145,7 @@ def hq_devices():
              "pvid": 99, "desc": "to HQ-Core"},
             {"port": "Ethernet0/0/2", "type": "access", "vlan": 10, "desc": "POS"},
             {"port": "Ethernet0/0/3", "type": "access", "vlan": 20, "desc": "kitchen screen"},
-            {"port": "Ethernet0/0/4", "type": "access", "vlan": 50, "desc": "AP1"},
+            {"port": "Ethernet0/0/4", "type": "trunk", "pvid": 99, "allow": [50, 99], "desc": "AP1"},
             {"port": "Ethernet0/0/5", "type": "access", "vlan": 40, "desc": "NVR"},
         ],
         "svis": [{"vlan": 99, "ip": "192.168.99.11/24"}],
@@ -149,7 +163,7 @@ def hq_devices():
             {"port": "Ethernet0/0/2", "type": "access", "vlan": 30, "desc": "office"},
             {"port": "Ethernet0/0/3", "type": "trunk", "allow": [50, 99],
              "pvid": 99, "desc": "to HQ-AC"},
-            {"port": "Ethernet0/0/4", "type": "access", "vlan": 50, "desc": "AP2"},
+            {"port": "Ethernet0/0/4", "type": "trunk", "pvid": 99, "allow": [50, 99], "desc": "AP2"},
         ],
         "svis": [{"vlan": 99, "ip": "192.168.99.12/24"}],
         "routes": [{"dest": "0.0.0.0/0", "next_hop": "192.168.99.254"}],
@@ -175,8 +189,9 @@ def hq_devices():
         # （`set authentication password cipher X` 报 Too many parameters），
         # 实际工程中 AC 也常走独立管理通道，这里不配 telnet。
         "dhcp_enable": True, "telnet": False, "ipv6": True,
-        "wlan": {"ssid": "KFC-WiFi", "vlan": 50, "security": "wpa2-psk",
-                 "password": "Kfc@2026", "ap_group": "kfc"},
+        "wlan": {"ssid": "KFC-WiFi", "vlan": 50, "capwap_source_vlan": 99, "security": "wpa2-psk",
+                 "password": "Kfc@2026", "ap_group": "kfc",
+                 "aps": ["HQ-AP1", "HQ-AP2", "BR1-AP", "BR2-AP", "BR3-AP"]},
     })
 
     for name, x, vlan in [
@@ -190,6 +205,8 @@ def hq_devices():
                  "pos": [230, 640]})
     devs.append({"name": "HQ-AP2", "model": "AP6050", "role": "无线 AP", "site": "HQ",
                  "pos": [540, 640]})
+    devs.append({"name": "HQ-STA", "model": "STA", "role": "无线终端", "site": "HQ",
+                 "pos": [305, 620], "terminal": {"dhcp": True}})
     return devs
 
 
@@ -200,10 +217,10 @@ def branch_devices(code, ar_name, sw_name, x, wan_ip, router_id):
 
     # VLAN_DEFS 已包含 99，这里不能再 append 一次 —— 重复会让 _ipv6 给同一个
     # 子接口写两遍地址，第二条报 "The address has already existed"
-    # VLAN 50 子接口的 DHCP 带 Option 43 指向 HQ-AC（192.168.50.254），分店 AP 才知道去哪找 AC
+    # 管理 VLAN 99 给 AP 分配地址，保留交换机静态地址。
     subs = [{"port": "GigabitEthernet0/0/0", "vlan": v, "site": code,
-             "dhcp": v in (10, 20, 30, 40, 50),
-             **({"option43": AC_IP} if v == 50 else {})}
+             "dhcp": v in (10, 20, 30, 40, 50, 99),
+             **({"option43": AC_IP, "dhcp_exclude": [f"192.168.{nets['99']}.11"]} if v == 99 else {})}
             for v, *_ in VLAN_DEFS]
 
     devs.append({
@@ -231,7 +248,7 @@ def branch_devices(code, ar_name, sw_name, x, wan_ip, router_id):
             {"port": "Ethernet0/0/2", "type": "access", "vlan": 10, "desc": "POS"},
             {"port": "Ethernet0/0/3", "type": "access", "vlan": 30, "desc": "office"},
             {"port": "Ethernet0/0/4", "type": "access", "vlan": 40, "desc": "CCTV"},
-            {"port": "Ethernet0/0/5", "type": "access", "vlan": 50, "desc": "AP"},
+            {"port": "Ethernet0/0/5", "type": "trunk", "pvid": 99, "allow": [50, 99], "desc": "AP"},
         ],
         "svis": [{"vlan": 99, "ip": f"192.168.{nets['99']}.11/24"}],
         # 网关是 AR 子接口 .99 的地址（gateway_host=254），不是 .1

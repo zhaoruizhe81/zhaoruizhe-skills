@@ -8,7 +8,7 @@ python3 -m ensp_forge.cli validate plan.json        # 退出码 2 解析失败 /
 python3 -m ensp_forge.cli build plan.json -o out/lab
 ```
 
-示例：`examples/a1_chain_restaurant.json`（29 台、4 站点、7 VLAN，生成器 `examples/gen_a1.py` 展示如何用代码拼 JSON）。
+示例 `examples/a1_chain_restaurant.json` 含 30 台设备、4 站点、7 VLAN。生成器见 `examples/gen_a1.py`。
 
 ## 1. 根结构
 
@@ -16,6 +16,7 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 {
   "name": "A1_连锁餐饮企业园区网",       // 必填，用于文件名与 README
   "scenario": "A1",                      // 可选
+  "static_exit": false,                  // 小型静态路由教学场景可设 true
   "description": "……",
   "vlans":  [ VlanSpec, … ],
   "sites":  [ SiteSpec, … ],
@@ -33,14 +34,14 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 | `name` | str，必填 | |
 | `dept` / `purpose` | str | 规划表用 |
 | `isolated` | bool | 仅规划表标注（生成器**不**下发端口隔离，别在报告里声称有） |
-| `transit` | bool | 三层互联 VLAN。标了它 `_internal_nets` 才会跳过，NAT ACL 才能汇总成一条 |
+| `transit` | bool | 三层互联 VLAN，自动 NAT ACL 排除该网段，仅合并能精确覆盖的相邻业务段 |
 
 ### SiteSpec
 | 字段 | 说明 |
 |---|---|
 | `code` | 必填，如 `HQ` / `BR1`，设备用 `site` 引用 |
 | `name` | 展示名 |
-| `vlans` | `{"10": "192.168.10.0/24", …}` 站点内 VLAN → 网段 |
+| `vlans` | `{"10": "192.168.10.0/24", …}` 站点内 VLAN → 网段。除默认 VLAN 1 外须在顶层声明。`transit` 互联段在规划表中不列终端网关 |
 | `gateway_host` | 默认 254，网关主机位 |
 | `ipv6_prefix` | 如 `2001:db8:1::/48`；第 4 段 = VLAN 号十六进制（10→a，20→14，99→63） |
 
@@ -59,7 +60,9 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 | `routes[]` | `{dest, next_hop | interface, preference}` 静态路由 |
 | `acls[]` | `{number 2000-3999, rules:["rule 5 permit source …"]}`，2000-2999 basic，否则 advanced |
 | `acl_applies[]` | `{acl, interface, direction:"inbound"}` |
-| `nat[]` | `{interface, kind:"easy-ip" | "outbound", acl}`。easy-ip 自动生成 ACL 2000 `permit 192.168.0.0/16` 一条（transit 标对才会汇总） |
+| `nat[]` | `easy-ip` 省略 `acl` 时生成高级 ACL 3999，先排除内部目的网段，再匹配业务源网段。`outbound` 必填 `acl`。自定义 ACL 需在本设备定义并自行维护豁免规则。 |
+| `ipv6_acls[]`、`ipv6_acl_applies[]` | 高级编号 3000–3999，规则使用 `rule 5 deny ipv6 source 2001:db8:1:1e:: 64 destination 2001:db8:1:a:: 64`。A1 在 AR2240 终结子接口绑定。实测 S5700 物理口可回读规则但前缀过滤未生效。 |
+| `subinterfaces[].ipv6_only` | 仅配置 IPv6，排斥 IPv4、DHCP、地址排除和 Option 43。AR2240 子接口启用 `ipv6 nd ns multicast-enable`。A1 总部核心承载 IPv4，AR 父口接无标签 VLAN 100，带标签的子接口承载 IPv6。 |
 | `dhcp_enable` / `telnet` / `ipv6` | bool，总开关。Telnet 生成 vty 0-4 密码 `Huawei@123` level 15 |
 | `wlan` | `WlanSpec`：`ssid`、`vlan`、`security`（wpa2-psk）、`password`、`ap_group`（默认 default）、`auth_mode`（no-auth）、`capwap_source_vlan`、`aps[]`（不写 = 同站点全部 AP） |
 | `terminal` | `TerminalSpec`，仅 PC/Server：`dhcp`（默认 true）、`ip`（dhcp=false 必填，`a.b.c.d/nn`）、`gateway`、`dns`、`ipv6`、`ipv6_gateway`、`dhcpv6` |
@@ -94,7 +97,7 @@ Server（必须静态）：
    "rule 5 deny ip source 192.168.30.0 0.0.0.255 destination 192.168.10.0 0.0.0.255",
    "rule 10 deny ip source 192.168.30.0 0.0.0.255 destination 192.168.40.0 0.0.0.255",
    "rule 100 permit ip"]}],
- "acl_applies": [{"acl": 3000, "interface": "Vlanif30", "direction": "inbound"}]}
+ "acl_applies": [{"acl": 3000, "interface": "GigabitEthernet0/0/2", "direction": "inbound"}]}
 ```
 分店路由器（单臂 + DHCP + NAT + OSPF + Option 43）：
 ```json
@@ -113,9 +116,9 @@ AC（WLAN）：
  "ports": [{"port": "GigabitEthernet0/0/1", "type": "trunk", "allow": [50, 99], "pvid": 99, "desc": "to HQ-Acc2"}],
  "svis": [{"vlan": 50, "site": "HQ", "dhcp": true}, {"vlan": 99, "ip": "192.168.99.5/24"}],
  "ospf": {"process": 1, "router_id": "7.7.7.7", "areas": [{"area": "0.0.0.0", "networks": ["192.168.50.0/24", "192.168.99.0/24"]}]},
- "wlan": {"ssid": "KFC-WiFi", "vlan": 50, "security": "wpa2-psk", "password": "Kfc@2026", "ap_group": "kfc"}}
+ "wlan": {"ssid": "KFC-WiFi", "vlan": 50, "capwap_source_vlan": 99, "security": "wpa2-psk", "password": "Kfc@2026", "ap_group": "kfc"}}
 ```
-AC 自己给 AP 发地址时，`_wlan` 看到它有 VLAN 50 的 SVI 就会生成 `capwap source interface vlanif 50`；分店 AP 跨三层靠分店 AR 子接口的 `option43`。
+`capwap_source_vlan` 指定管理 VLAN 99，分店 AR 管理子接口的 `option43` 指向 192.168.99.5。集中管理时在 `wlan.aps` 显式列全总部和分店 AP，A1 使用 `["HQ-AP1", "HQ-AP2", "BR1-AP", "BR2-AP", "BR3-AP"]`。省略名单时只登记同站点 AP，分店 AP 可能显示 `nor` 却没有 VAP。`lint` 对遗漏发出提示，对名称错误、重复分配报错。
 
 ## 4. 设计模式（按题型套）
 
@@ -124,21 +127,21 @@ AC 自己给 AP 发地址时，`_wlan` 看到它有 VLAN 50 的 SVI 就会生成
 | 单园区 | S5700 做核心（SVI 网关 + `dhcp select interface`），S3700 接入，AR2220 出口 NAT | 接入上联 Trunk，两端 pvid 都 99（管理） |
 | 多分支互联 | 出口 AR 之间走 ISP（AR2220）+ WAN 交换机，全网单区域 OSPF area 0，HQ-AR `default_route_advertise` | ISP 也跑 OSPF 是课程题常见简化，答辩要主动说 |
 | 分店网关 | 分店只有一台 AR：物理口 `GE0/0/0` 不配 IP，子接口 `GE0/0/0.<vid>` dot1q | 分店交换机上联 Trunk 全带标签、不带 pvid；交换机默认路由指 AR 子接口 `.254` |
-| 出口 NAT | `nat: [{interface, kind: "easy-ip"}]`，ACL 2000 一条 `192.168.0.0/16` | 分店互访源地址也会被改写，ping 不受影响，报告里说明 |
-| ACL | 高级 ACL 挂在网关 SVI inbound（如 Vlanif30） | 只保护挂载方向的流量；跨站流量不经过它 |
-| WLAN | AC6005 接接入交换机 Trunk（allow 业务 VLAN + 管理 VLAN，pvid 管理）；AP 接 access 业务 VLAN；AC 的业务 VLAN SVI 开 DHCP 给 AP 发地址 | AP 管理与业务同一 VLAN 是简化做法 |
+| 出口 NAT | `nat: [{interface, kind: "easy-ip"}]`，A1 每台 ACL 3999 有 48 条规则 | 24 条内部目的豁免，24 条源网段转换 |
+| ACL | S5700 在实际物理入口挂 inbound，A1 办公网从 HQ-Acc2 进入 HQ-Core 的 GE0/0/2 | 本版 Vlanif 下执行可能全局生效。先核对接线，多个入口分别配置 |
+| WLAN | AC、AP 接 Trunk，PVID 99，允许 50 和 99。AC 的业务 VLAN 50 给 STA 发地址 | 管理 VLAN 99 给 AP 发地址，STA 不接网线 |
 | IPv6 双栈 | 设备 `ipv6: true`，SVI/子接口配 `2001:db8:<站点>::/48`，第 4 段 VLAN 十六进制，网关 `::1/64`，PC 静态 `::100/64` | eNSP 精简 VRP 不通告 OSPFv3，IPv6 只做本地链路 |
 | Telnet | 设备 `telnet: true`（AC6005 除外） | 密码 `Huawei@123`，level 15 |
 
 ## 5. 校验器帮你拦什么
 
-`spec/validate.py`：设备名唯一、VLAN 已定义、端口属于机型（`check_port`）、SVI 的 VLAN 在 `vlans` 里、NAT 接口存在、Server 必须 `dhcp=false` 且有 `ip`、链路两端设备与端口存在、`pos` 不重叠、必做项（DHCP ≥2 网段、有 OSPF / NAT / ACL / Trunk / SVI）。校验通过只说明规划自洽，**不说明 eNSP 跑得通**——那要靠 `accept` 和终端实测。
+布尔字段填写 JSON 的 `true` 或 `false`。`acls[].rules` 每项是一行 `rule` 命令。`validate` 核对设备名、端口、VLAN、ACL、地址族、重复地址、静态网关和链路。Server 需指定静态 IP。坐标过近会提示。教学要求按 `static_exit` 区分，最终连通性仍需 `accept` 和终端实测。
 
 ## 6. 12 个设计坑（都是实际踩出来的）
 
 | # | 现象 | 根因 | 正确做法 |
 |---|---|---|---|
-| 1 | NAT ACL 生成 25 条 | 互联 VLAN 混进 `_internal_nets`，跨度太大算不出 /16 | 互联 VLAN 标 `transit: true` |
+| 1 | NAT ACL 含非业务网段 | 互联 VLAN 混进 `_internal_nets` | 互联 VLAN 标 `transit: true` |
 | 2 | PC 全 0.0.0.0 | `.topo` 没写 settings | PC 都给 `terminal`，`dhcp: true` |
 | 3 | Server 没地址 | 只写了名字 | `terminal: {dhcp: false, ip, gateway}` |
 | 4 | 其它站点学不到缺省路由 | 出口 AR 没通告缺省 | HQ-AR `ospf.default_route_advertise: true` |

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..lib.serializer import RenderOptions
+from ..lib.serializer import RenderOptions, stable_dev_id
+from ..lib.models import get_spec
 from ..spec.model import Planning
+from ..spec.validate import errors, validate
 from . import drawio as drawio_mod
 from . import xlsx as xlsx_mod
-from .config import ManualNote, compile_all
+from .config import ManualNote, compile_all, gateway_label
 from .topo import write_topo
 
 
@@ -23,39 +24,89 @@ class BuildResult:
     readme: Path
     xlsx: Path | None = None
     drawio: Path | None = None
+    startup_files: tuple[Path, ...] = ()
 
 
-def build(p: Planning, outdir: str | Path, opt: RenderOptions | None = None) -> BuildResult:
-    root = Path(outdir)
-    cfgdir = root / "configs"
-    if root.exists():
-        # 只清自己产出的子目录，不动用户的其它文件
-        for sub in (cfgdir,):
-            if sub.exists():
-                shutil.rmtree(sub)
+def check_outputs(root: Path, paths: list[Path]) -> None:
+    if any(any(root.glob(pattern))
+           for pattern in ('*/vrpcfg.zip', '*/flash.efz', '*/PC.xml')):
+        raise ValueError('目录含已保存的 eNSP 工程，请另选输出目录。补终端参数请用 patch')
+    _check_files(paths)
+
+
+def _check_files(paths: list[Path]) -> None:
+    for path in paths:
+        if path.is_symlink() or path.parent.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f'输出路径不是普通文件：{path}')
+
+
+def write_configs(cfgdir: Path, cfgs) -> list[Path]:
+    # 仅覆盖本次生成的同名文件，保留既有手工配置和备份。
+    paths = [cfgdir / c.filename for c in cfgs]
+    _check_files(paths)
     cfgdir.mkdir(parents=True, exist_ok=True)
+    for path, c in zip(paths, cfgs):
+        path.write_text(c.text, encoding='utf-8')
+    return paths
 
+
+def _images(p, root):
+    from .startup import compile_startup, pack_startup, SUPPORTED_MODELS, SWITCH_MODELS
+    from .topo import server_xml
+    from .efz import encode_efz
+    images = {}
+    for d in p.devices:
+        if d.model in ('PC', 'STA') or get_spec(d.model).category in ('ap', 'infra'):
+            continue
+        folder = root / stable_dev_id(p.name, d.name)
+        if d.model == 'Server':
+            images[folder / 'PC.xml'] = server_xml(p, d)
+            continue
+        if d.model not in SUPPORTED_MODELS:
+            raise ValueError(f'{d.name} 的机型 {d.model} 暂不支持离线预置，请使用普通 build')
+        try:
+            archive = pack_startup(compile_startup(p, d))
+            if d.model in SWITCH_MODELS:
+                images[folder / 'flash.efz'] = encode_efz(archive)
+            else:
+                images[folder / 'vrpcfg.zip'] = archive
+        except ValueError as exc:
+            raise ValueError(f'{d.name} 启动配置失败，{exc}') from exc
+    return images
+
+
+def build(p: Planning, outdir: str | Path, opt: RenderOptions | None = None,
+          *, offline: bool = False) -> BuildResult:
+    issues = errors(validate(p))
+    if issues:
+        raise ValueError('\n'.join(map(str, issues)))
+    root = Path(outdir)
+    if offline and (root.is_symlink() or (root.exists() and any(root.iterdir()))):
+        raise ValueError('离线预置请指定新目录或空目录')
+    if offline and opt and opt.bootmode != 0:
+        raise ValueError('离线预置要求 bootmode=0')
+    images = _images(p, root) if offline else {}
     topo_path = root / f"{_slug(p.name)}.topo"
-    topo_path = Path(write_topo(p, str(topo_path), opt))
+    readme = root / "README.md"
+    xlsx_path = root / f"{_slug(p.name)}-规划表.xlsx"
+    drawio_path = root / f"{_slug(p.name)}-拓扑图.drawio"
+    check_outputs(root, [topo_path, readme, xlsx_path, drawio_path])
 
     cfgs, notes = compile_all(p)
-    written: list[Path] = []
-    for c in cfgs:
-        path = cfgdir / c.filename
-        path.write_text(c.text, encoding="utf-8")
-        written.append(path)
+    written = write_configs(root / 'configs', cfgs)
+    topo_path = Path(write_topo(p, str(topo_path), opt))
+    readme.write_text(_readme(p, cfgs, notes, offline), encoding="utf-8")
 
-    readme = root / "README.md"
-    readme.write_text(_readme(p, cfgs, notes), encoding="utf-8")
-
-    xlsx_path = root / f"{_slug(p.name)}-规划表.xlsx"
     xlsx_mod.write(p, xlsx_path)
 
-    drawio_path = root / f"{_slug(p.name)}-拓扑图.drawio"
     drawio_mod.write(p, drawio_path)
+    for path, content in images.items():
+        path.parent.mkdir()
+        with path.open('xb') as dest:
+            dest.write(content)
 
     return BuildResult(root=root, topo=topo_path, configs=written, notes=notes,
-                       readme=readme, xlsx=xlsx_path, drawio=drawio_path)
+                       readme=readme, xlsx=xlsx_path, drawio=drawio_path, startup_files=tuple(images))
 
 
 def _slug(name: str) -> str:
@@ -63,7 +114,7 @@ def _slug(name: str) -> str:
     return "".join(keep).strip("_") or "topology"
 
 
-def _readme(p: Planning, cfgs, notes: list[ManualNote]) -> str:
+def _readme(p: Planning, cfgs, notes: list[ManualNote], offline=False) -> str:
     lines = [
         f"# {p.name}",
         "",
@@ -75,7 +126,9 @@ def _readme(p: Planning, cfgs, notes: list[ManualNote]) -> str:
         "",
         f"1. 用 eNSP 打开 `{_slug(p.name)}.topo`",
         "2. 逐台启动设备",
-        "3. 按 `configs/` 下的文件逐个下发（或用 `ensp-forge push` 自动下发）",
+        ("3. 已预置启动配置，跳过 provision。用 display current-configuration 和 forge accept 核验，configs 下的脚本仅作备用。"
+         if offline else f"3. 在工程目录运行 `forge provision {_slug(p.name)}.topo --dry-run`，检查后去掉 `--dry-run` 下发。跨机时加 `--host <Windows-IP>`。"),
+        "4. 核对保存结果，回到 eNSP 按 Ctrl+S，交付时保留所有设备子目录。",
         "",
         "## 设备清单",
         "",
@@ -96,15 +149,13 @@ def _readme(p: Planning, cfgs, notes: list[ManualNote]) -> str:
         lines.append("| VLAN | 网段 | 网关 |")
         lines.append("|---|---|---|")
         for vid, cidr in sorted(s.vlans.items(), key=lambda kv: int(kv[0])):
-            import ipaddress
-            net = ipaddress.ip_network(cidr, strict=False)
-            gw = ipaddress.ip_address(int(net.network_address) + s.gateway_host)
+            gw = gateway_label(p, s.code, int(vid))
             lines.append(f"| {vid} | {cidr} | {gw} |")
         lines.append("")
 
     if notes:
-        lines += ["## 需要手工配置的设备", "",
-                  "这些设备在 eNSP 里没有命令行，双击打开图形界面填写：", ""]
+        lines += ["## 终端参数核对", "",
+                  "启动后在终端界面核对地址、网关和连通性。", ""]
         for n in notes:
             lines.append(f"### {n.device}（{n.model}）")
             for ln in n.lines:

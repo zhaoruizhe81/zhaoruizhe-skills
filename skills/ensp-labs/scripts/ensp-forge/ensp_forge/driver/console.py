@@ -11,6 +11,7 @@ eNSP 给每台设备开一个 TCP 端口（.topo 里的 `com_port`），后面�
 
 from __future__ import annotations
 
+import codecs
 import re
 import socket
 import time
@@ -21,15 +22,18 @@ WILL, WONT, DO, DONT = 0xFB, 0xFC, 0xFD, 0xFE
 SB, SE = 0xFA, 0xF0
 
 MORE_PATTERN = re.compile(r"----\s*More\s*----", re.IGNORECASE)
-CONFIRM_ASK = re.compile(r"\[Y/N\]|\(y/n\)|Continue\?", re.IGNORECASE)
+CONFIRM_ASK = re.compile(r"(?:\[Y/N\]|\(y/n\)|Continue\?)\s*(?:\[[yn]\])?\s*:?\s*$", re.I)
 PROMPT_USER = re.compile(r"<([\w\-\.]+)>\s*$")
 # 提示符内部**允许**含 `/` —— 接口视图的提示符长这样：
 #   [BR1-AR1-GigabitEthernet0/0/0.50]
 # 早先为了排除 `[Y/N]` 把斜杠也排掉了，结果所有接口视图的命令都等不到
 # 提示符，每条硬等满 timeout，AR 的百来条配置能拖二十分钟。
-# 正确做法：放行斜杠，只把「短且全是 y/n/o/e/s」的方括号内容当交互提问排除。
+# 只排除具体的交互询问，保留单字符主机名。
 PROMPT_ANY = re.compile(
-    r"([<\[](?![yYnNoOeEsS/\s]{1,8}[>\]])[^<>\[\]]{2,}[>\]])[\s]*$")
+    r"(<[^<>\[\]\r\n]+>|\[(?!(?:y/n|yes/no)\])[^<>\[\]\r\n]+\])\s*$", re.I)
+COMMAND_END = re.compile(f"{CONFIRM_ASK.pattern}|{PROMPT_ANY.pattern}", re.I)
+FILE_ASK = re.compile(r"(?:file ?name)[^\r\n]*:\s*$", re.I)
+SAVE_END = re.compile(f"{COMMAND_END.pattern}|{FILE_ASK.pattern}", re.I)
 ERROR_MARKERS = ("Error:", "Wrong parameter", "Unrecognized command",
                  "Incomplete command", "Too many parameters", "Ambiguous command")
 
@@ -39,7 +43,10 @@ BENIGN = re.compile(
     r"has been configured|has been configed|already configured|"
     r"route already exists|ACL rule already exists|already in this vlan|"
     r"has been enabled|has been created|is already enabled|"
-    r"has been deleted|does not exist|already existed|already a L2 interface",
+    r"already existed|already a L2 interface|"
+    # AC 的 security 命令会弹 [Y/N] 确认，回完 y 后设备仍会回一句
+    # "Please choose 'YES' or 'NO' first"，这是确认流程的正常回声，不是失败
+    r"Please choose 'YES' or 'NO'",
     re.IGNORECASE,
 )
 
@@ -79,12 +86,18 @@ class ConsoleSession:
         self.cfg = cfg
         self.sock: socket.socket | None = None
         self._buf = ""
+        self._iac_tail = b""
+        self._decoder = codecs.getincrementaldecoder('utf-8')('replace')
         # read_until 命中提示符后会把 _buf 清空，视图判断得靠这份快照，
         # 否则每次命令结束 prompt() 都是空的、view 恒为 unknown
         self._last_prompt = ""
 
     def __enter__(self) -> ConsoleSession:
-        self.open()
+        try:
+            self.open()
+        except Exception:
+            self.close()
+            raise
         return self
 
     def __exit__(self, *exc) -> None:
@@ -106,7 +119,7 @@ class ConsoleSession:
         else:
             # 有时只有 "Press ENTER to get started"，敲一下催出提示符
             self.send_line("")
-            self.read_until(PROMPT_ANY, timeout=8)
+            self.read_until(PROMPT_ANY, timeout=8, partial=True)
 
     def close(self) -> None:
         if self.sock:
@@ -117,6 +130,7 @@ class ConsoleSession:
 
     # ── 收发 ──
     def _strip_iac(self, data: bytes) -> bytes:
+        data = self._iac_tail + data
         out = bytearray()
         i = 0
         n = len(data)
@@ -129,21 +143,26 @@ class ConsoleSession:
             if i + 1 >= n:
                 break
             cmd = data[i + 1]
+            if cmd in (WILL, DO, WONT, DONT) and i + 2 >= n:
+                break
             if cmd in (WILL, DO):
                 # 一律拒绝：我们不需要回显协商、终端类型协商之类的任何选项
-                opt = data[i + 2] if i + 2 < n else 0
+                opt = data[i + 2]
                 self.sock.sendall(bytes([IAC, DONT if cmd == WILL else WONT, opt]))
                 i += 3
             elif cmd in (WONT, DONT):
                 i += 3
             elif cmd == SB:
                 end = data.find(bytes([IAC, SE]), i)
-                i = end + 2 if end != -1 else n
+                if end == -1:
+                    break
+                i = end + 2
             elif cmd == IAC:
                 out.append(IAC)
                 i += 2
             else:
                 i += 2
+        self._iac_tail = data[i:]
         return bytes(out)
 
     def _recv_once(self) -> str:
@@ -151,27 +170,20 @@ class ConsoleSession:
         chunk = self.sock.recv(4096)
         if not chunk:
             raise ConsoleError("连接被设备关闭")
-        self._buf += self._strip_iac(chunk).decode("utf-8", "replace")
+        self._buf += self._decoder.decode(self._strip_iac(chunk))
         return self._buf
 
     def _drain(self, seconds: float) -> str:
         """读掉积压数据但保留在 _buf 里 —— 开机横幅往往已经带着提示符，
         丢掉它就得再敲一次回车才能重新拿到。"""
         assert self.sock is not None
-        self.sock.settimeout(seconds)
-        try:
-            while True:
-                self._recv_once()
-        except (socket.timeout, TimeoutError):
-            pass
-        finally:
-            self.sock.settimeout(self.cfg.timeout)
+        self._settle(seconds, time.monotonic() + seconds)
         # 只留尾部，避免长时间空闲堆积
         if len(self._buf) > 8192:
             self._buf = self._buf[-8192:]
         return self._buf
 
-    def _settle(self, seconds: float) -> None:
+    def _settle(self, seconds: float, deadline: float) -> None:
         """读到静默为止，把尾巴一起收进 _buf。
 
         eNSP 的 console 代理对每条命令都回**两个**提示符
@@ -179,47 +191,46 @@ class ConsoleSession:
         socket 里，下一条命令的 read_until 立刻命中它、误以为自己执行完了。
         """
         assert self.sock is not None
-        self.sock.settimeout(seconds)
         try:
-            while True:
+            while (remaining := deadline - time.monotonic()) > 0:
+                self.sock.settimeout(min(seconds, remaining))
                 self._recv_once()
         except (socket.timeout, TimeoutError):
             pass
         finally:
             self.sock.settimeout(self.cfg.timeout)
 
-    def read_until(self, pattern: re.Pattern, timeout: float | None = None) -> str:
-        """读到匹配为止，自动翻页。
-
-        空闲超时不算错误：设备不主动说话，缓冲区里可能已经有提示符了。
-        先查缓冲、再收数据、收不到就交出现有内容。
-        """
+    def read_until(self, pattern: re.Pattern, timeout: float | None = None,
+                   *, partial: bool = False) -> str:
+        """按单次命令的总时限读到匹配，只有启动探测可接收不完整回显。"""
         assert self.sock is not None
-        deadline = time.monotonic() + (timeout or self.cfg.timeout)
+        deadline = time.monotonic() + (self.cfg.timeout if timeout is None else timeout)
         while True:
-            m = pattern.search(self._buf)
-            if m:
-                self._last_prompt = m.group(0).strip()
-                self._settle(0.15)   # 吞掉重复提示符
-                text = self._buf
-                self._buf = ""
-                return text
+            if pattern.search(self._buf):
+                self._settle(0.15, deadline)
+                if pattern.search(self._buf):
+                    text, self._buf = self._buf, ""
+                    m = PROMPT_ANY.search(text)
+                    self._last_prompt = m[1] if m and not CONFIRM_ASK.search(text) else ""
+                    return text
             if MORE_PATTERN.search(self._buf):
                 self._buf = MORE_PATTERN.sub("", self._buf)
                 self.sock.sendall(b" ")
                 continue
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 break
             try:
+                self.sock.settimeout(remaining)
                 self._recv_once()
             except (socket.timeout, TimeoutError):
                 break
-        m = pattern.search(self._buf)
-        if m:
-            self._last_prompt = m.group(0).strip()
-        text = self._buf
-        self._buf = ""
-        return text
+            finally:
+                self.sock.settimeout(self.cfg.timeout)
+        text, self._buf, self._last_prompt = self._buf, "", ""
+        if partial:
+            return text
+        raise ConsoleError(f"等待控制台响应超时，末尾：{text[-120:]!r}")
 
     def send_line(self, text: str) -> None:
         assert self.sock is not None
@@ -288,18 +299,18 @@ class ConsoleSession:
         `check=True` 时，输出里出现错误标记就抛 CommandFailed ——
         但"已存在"类错误放行，那是重复下发，不是失败。
         """
-        if self.view in ("user", "unknown"):
+        if not command.lstrip().lower().startswith("display ") and self.view in ("user", "unknown"):
             self.ensure_system_view()
-        self.send_line(command)
-        out = self.read_until(PROMPT_ANY, timeout=timeout)
+        assert self.sock is not None
+        self.sock.sendall(command.encode('utf-8') + b'\r')
+        out = self.read_until(COMMAND_END, timeout=timeout)
         # 有些命令会追问 Y/N（AC 的 security、STP 模式切换等）。
         # 不回应的话，下一个 read_until 会读到 "Please choose 'YES' or 'NO'"。
         if CONFIRM_ASK.search(out):
-            self.send_line("y")
+            self.sock.sendall(b"y\r")
             out += self.read_until(PROMPT_ANY, timeout=timeout)
-        if check and _looks_like_error(out) and not BENIGN.search(out):
-            if command.strip() not in ("save",):
-                raise CommandFailed(command, out)
+        if check and _looks_like_error(out, command):
+            raise CommandFailed(command, out)
         if self.cfg.inter_command_delay:
             time.sleep(self.cfg.inter_command_delay)
         return out
@@ -315,17 +326,31 @@ class ConsoleSession:
         self.ensure_user_view()
         assert self.sock is not None
         self.sock.sendall(b"save\r")
-        out = self.read_until(re.compile(r"\(y/n\)|\[Y/N\]", re.IGNORECASE), timeout=20)
-        if re.search(r"\(y/n\)|\[Y/N\]", out, re.IGNORECASE):
+        out = self.read_until(SAVE_END, timeout=20)
+        if CONFIRM_ASK.search(out):
             self.sock.sendall(b"y\r")
+            out += self.read_until(SAVE_END, timeout=90)
+        if FILE_ASK.search(out):
+            self.sock.sendall(b"\r")
             out += self.read_until(PROMPT_ANY, timeout=90)
-            if re.search(r"file name|filename", out, re.IGNORECASE):
-                self.sock.sendall(b"\r")
-                out += self.read_until(PROMPT_ANY, timeout=90)
         return out
 
 
-def _looks_like_error(out: str) -> bool:
-    # 去掉回显本身，避免命令里含 "Error:" 字样造成误判
-    body = "\n".join(out.strip().splitlines()[1:])
-    return any(marker in body for marker in ERROR_MARKERS)
+def saved_name_matches(out: str, expected: str) -> bool:
+    # 首启导入的短配置有时紧跟在命令回显之后，没有换行。
+    echo = 'display saved-configuration | include sysname '
+    return any(' '.join(line.split()).removeprefix(echo) == expected
+               for line in out.splitlines())
+
+
+def _looks_like_error(out: str, command: str = "") -> bool:
+    for line in out.splitlines():
+        if line.strip() == command or not any(m in line for m in ERROR_MARKERS):
+            continue
+        if re.search(r'does not exist|has been deleted', line, re.I):
+            if command.lower().startswith('undo '):
+                continue
+            return True
+        if not BENIGN.search(line):
+            return True
+    return False

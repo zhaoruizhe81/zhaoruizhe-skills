@@ -4,17 +4,19 @@
     python3 scripts/selfcheck.py --fast     # 跳过单测与构建
 
 检查项：SKILL.md frontmatter 与目录名、SKILL.md 引用的 references 是否存在、
-Python 依赖（openpyxl 必需，matplotlib 可选）、内置 ensp-forge 的 57 个单测、
-示例规划 validate + build（.topo / 13 份 cfg / xlsx / drawio / png）。
+Python 依赖（openpyxl 必需，matplotlib 可选）、单测、示例规划 validate + build、
+下发预演、表格和图纸回读，已安装 matplotlib 时另测 PNG。
 """
 
 from __future__ import annotations
 
 import importlib.util
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,7 +75,8 @@ def check_skill_md() -> None:
             bad(f"SKILL.md 引用的 references/{r} 不存在")
     for need in ("scripts/selfcheck.py", "agents/openai.yaml", "scripts/bridge.py",
                  "scripts/win/ensp_keys.ps1", "scripts/win/shot_upload.ps1",
-                 "scripts/win/tshark_capture.ps1", "scripts/win/status.ps1", "scripts/ensp-forge/tools/capture_vrpcfg.py"):
+                 "scripts/win/tshark_capture.ps1", "scripts/win/status.ps1", "scripts/win/sta.ps1",
+                 "scripts/ensp-forge/tools/capture_vrpcfg.py"):
         if (ROOT / need).is_file():
             ok(need)
         else:
@@ -90,12 +93,16 @@ def check_deps() -> None:
         else:
             print(f"  WARN 缺 {mod}：拓扑图 PNG 需要它（pip install matplotlib）")
     for tool in ("soffice", "tshark"):
-        found = subprocess.run(["which", tool], capture_output=True).returncode == 0
+        found = shutil.which(tool) is not None
         print(f"  INFO {tool}: {'found' if found else 'not on PATH（eNSP 在 Windows 上时不需要）'}")
 
 
 def run(cmd: list[str], cwd: Path, ok_msg: str, timeout: int = 300) -> str | None:
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        bad(f"{ok_msg}：{exc}")
+        return None
     out = r.stdout + r.stderr
     if r.returncode != 0:
         bad(f"{' '.join(cmd)} 退出码 {r.returncode}\n{out[-800:]}")
@@ -111,10 +118,12 @@ def check_forge(fast: bool) -> None:
     if not fast:
         out = run([py, "-m", "unittest", "discover", "-s", "tests", "-q"], FORGE, "单测")
         if out:
-            m = re.search(r"Ran (\d+) tests", out)
-            if m:
+            m = re.search(r"Ran (\d+) tests?\b", out)
+            if m and int(m.group(1)):
                 print(f"       {m.group(0)}")
-    run([py, "-m", "ensp_forge.cli", "validate", plan], FORGE, "validate 示例规划")
+            else:
+                bad("未发现单测")
+    run([py, "-m", "ensp_forge.cli", "lint", plan, "--strict"], FORGE, "lint 严格校验示例规划")
     if fast:
         return
     with tempfile.TemporaryDirectory() as td:
@@ -124,15 +133,47 @@ def check_forge(fast: bool) -> None:
         cfgs = list((root / "configs").glob("*.cfg")) if (root / "configs").is_dir() else []
         if len(topos) != 1:
             bad(f"build 应产出 1 个 .topo，实际 {len(topos)}")
+        else:
+            run([py, '-m', 'ensp_forge.cli', 'provision', str(topos[0]), '--dry-run'],
+                FORGE, '拓扑回读与下发预演')
         if len(cfgs) != 13:
             bad(f"configs 应有 13 份 cfg（13 台网络设备，AP/终端不生成），实际 {len(cfgs)}")
         else:
             ok("configs 13 份")
-        for pat in ("*.xlsx", "*.drawio"):
-            if list(root.glob(pat)):
-                ok(pat)
-            else:
-                bad(f"build 缺 {pat}")
+        if out is not None:
+            try:
+                from openpyxl import load_workbook
+                book = load_workbook(next(root.glob('*.xlsx')))
+                if not any(sheet.max_row > 1 for sheet in book):
+                    bad('规划表内容为空')
+                else:
+                    ok(f'规划表回读 {len(book.sheetnames)} 张表')
+                book.close()
+                if ET.parse(next(root.glob('*.drawio'))).find('.//diagram') is None:
+                    bad('drawio 缺 diagram')
+                else:
+                    ok('drawio 回读')
+            except Exception as exc:
+                bad(f'规划表或拓扑图回读失败：{exc!r}')
+        if importlib.util.find_spec('matplotlib'):
+            png = root / 'topology.png'
+            result = run([py, '-m', 'ensp_forge.compiler.topo_png', plan, str(png)],
+                         FORGE, 'PNG 渲染')
+            if result is not None:
+                try:
+                    from PIL import Image
+                    with Image.open(png) as image:
+                        if image.format != 'PNG':
+                            bad('拓扑图格式错误')
+                        image.verify()
+                    if 'missing from font' in result:
+                        bad('PNG 渲染缺字，请安装中文字体')
+                    else:
+                        ok(f'PNG 回读 {image.width}×{image.height}')
+                except (OSError, SyntaxError) as exc:
+                    bad(f'PNG 回读失败：{exc}')
+        else:
+            print('  SKIP PNG（缺 matplotlib）')
 
 
 def main() -> int:

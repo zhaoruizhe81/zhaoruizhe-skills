@@ -39,8 +39,8 @@ class VlanSpec:
             name=_req_str(d, "name", path),
             dept=d.get("dept", ""),
             purpose=d.get("purpose", ""),
-            isolated=bool(d.get("isolated", False)),
-            transit=bool(d.get("transit", False)),
+            isolated=_bool(d, 'isolated', path),
+            transit=_bool(d, 'transit', path),
         )
 
 
@@ -61,11 +61,18 @@ class SiteSpec:
         vlans = d.get("vlans", {})
         if not isinstance(vlans, dict):
             raise SpecError(f"{path}.vlans 必须是 {{\"10\": \"192.168.10.0/24\"}} 形式")
+        host = d.get("gateway_host", 254)
+        try:
+            if isinstance(host, bool) or not isinstance(host, (str, int)):
+                raise ValueError
+            host = int(host)
+        except ValueError as e:
+            raise SpecError(f"{path}.gateway_host 必须是整数") from e
         return cls(
             code=_req_str(d, "code", path),
             name=d.get("name", ""),
             vlans={str(k): str(v) for k, v in vlans.items()},
-            gateway_host=int(d.get("gateway_host", 254)),
+            gateway_host=host,
             ipv6_prefix=d.get("ipv6_prefix", ""),
         )
 
@@ -119,7 +126,7 @@ class SviSpec:
             vlan=_int(d, "vlan", path),
             ip=d.get("ip"),
             site=d.get("site"),
-            dhcp=bool(d.get("dhcp", False)),
+            dhcp=_bool(d, 'dhcp', path),
             dhcp_exclude=list(d.get("dhcp_exclude", [])),
             ipv6=d.get("ipv6"),
         )
@@ -132,8 +139,7 @@ class SviSpec:
 class SubIfSpec:
     """单臂路由子接口。AR 系列的二层子接口靠 dot1q 终结承载 VLAN 网关。
 
-    与 `SviSpec` 二选一：三层交换机用 SVI，路由器用子接口。
-    作业两种都认，这里两种都实现。
+    ipv6_only 时可由另一台交换机的 SVI 承担同 VLAN 的 IPv4 网关。
     """
 
     port: str                     # 物理口，如 GigabitEthernet0/0/0
@@ -144,15 +150,26 @@ class SubIfSpec:
     ipv6: str | None = None
     # DHCP Option 43 里写给 AP 的 AC 地址（仅 dhcp=True 时有意义）
     option43: str | None = None
+    dhcp_exclude: list[str] = field(default_factory=list)
+    ipv6_only: bool = False
+
+    def check_mode(self, path: str) -> None:
+        if self.ipv6_only:
+            if self.ip is not None or self.dhcp or self.option43 is not None or self.dhcp_exclude:
+                raise SpecError(f"{path} ipv6_only 与 ip、dhcp、option43、dhcp_exclude 冲突")
+            if not self.ipv6 and not self.site:
+                raise SpecError(f"{path} ipv6_only 需要 ipv6 或 site")
+        elif not self.ip and not self.site:
+            raise SpecError(f"{path} 既没给 ip 也没给 site")
 
     @classmethod
     def parse(cls, d: dict, path: str) -> SubIfSpec:
-        _expect(d, {"port", "vlan", "ip", "site", "dhcp", "ipv6", "option43"}, path)
+        _expect(d, {"port", "vlan", "ip", "site", "dhcp", "ipv6", "ipv6_only", "option43", "dhcp_exclude"}, path)
         s = cls(port=_req_str(d, "port", path), vlan=_int(d, "vlan", path),
-                ip=d.get("ip"), site=d.get("site"), dhcp=bool(d.get("dhcp", False)),
-                ipv6=d.get("ipv6"), option43=d.get("option43"))
-        if not s.ip and not s.site:
-            raise SpecError(f"{path} 既没给 ip 也没给 site")
+                ip=d.get("ip"), site=d.get("site"), dhcp=_bool(d, 'dhcp', path),
+                ipv6=d.get("ipv6"), ipv6_only=_bool(d, 'ipv6_only', path),
+                option43=d.get("option43"), dhcp_exclude=_list(d, 'dhcp_exclude', path))
+        s.check_mode(path)
         return s
 
 
@@ -178,7 +195,7 @@ class OspfSpec:
             areas=[OspfAreaSpec(area=a.get("area", "0.0.0.0"),
                                 networks=list(a.get("networks", [])))
                    for a in _list(d, "areas", path)],
-            default_route_advertise=bool(d.get("default_route_advertise", False)),
+            default_route_advertise=_bool(d, 'default_route_advertise', path),
         )
 
 
@@ -214,7 +231,12 @@ class AclSpec:
         n = _int(d, "number", path)
         if not (2000 <= n <= 3999):
             raise SpecError(f"{path}.number={n} 必须落在 2000-3999")
-        return cls(number=n, rules=list(d.get("rules", [])))
+        rules = _list(d, 'rules', path)
+        for i, rule in enumerate(rules):
+            if (not isinstance(rule, str) or len(rule.splitlines()) != 1
+                    or not rule.strip().lower().startswith('rule ')):
+                raise SpecError(f'{path}.rules[{i}] 必须是单行 rule 命令')
+        return cls(number=n, rules=list(rules))
 
 
 @dataclass
@@ -230,6 +252,9 @@ class AclApplySpec:
                    direction=str(d.get("direction", "inbound")).lower())
 
 
+NAT_ACL_BASE = 3999  # 高级 ACL，先按目的网段豁免内网，再按源网段转换
+
+
 @dataclass
 class NatSpec:
     interface: str
@@ -239,8 +264,11 @@ class NatSpec:
     @classmethod
     def parse(cls, d: dict, path: str) -> NatSpec:
         _expect(d, {"interface", "kind", "acl"}, path)
-        return cls(interface=_req_str(d, "interface", path),
-                   kind=str(d.get("kind", "easy-ip")).lower(), acl=d.get("acl"))
+        kind = str(d.get('kind', 'easy-ip')).lower()
+        if kind not in ('easy-ip', 'outbound'):
+            raise SpecError(f'{path}.kind 必须是 easy-ip 或 outbound')
+        acl = _int(d, 'acl', path) if d.get('acl') is not None else None
+        return cls(interface=_req_str(d, 'interface', path), kind=kind, acl=acl)
 
 
 # ───────────────────────────── 无线 ─────────────────────────────
@@ -308,13 +336,13 @@ class TerminalSpec:
     def parse(cls, d: dict, path: str) -> TerminalSpec:
         _expect(d, {"dhcp", "ip", "gateway", "dns", "ipv6", "ipv6_gateway", "dhcpv6"}, path)
         t = cls(
-            dhcp=bool(d.get("dhcp", True)),
+            dhcp=_bool(d, 'dhcp', path, True),
             ip=d.get("ip"),
             gateway=d.get("gateway"),
             dns=d.get("dns"),
             ipv6=d.get("ipv6"),
             ipv6_gateway=d.get("ipv6_gateway"),
-            dhcpv6=bool(d.get("dhcpv6", False)),
+            dhcpv6=_bool(d, 'dhcpv6', path),
         )
         if not t.dhcp and not t.ip:
             raise SpecError(f"{path} 关了 DHCP 却没给静态 ip")
@@ -338,6 +366,8 @@ class DeviceSpec:
     routes: list[RouteSpec] = field(default_factory=list)
     acls: list[AclSpec] = field(default_factory=list)
     acl_applies: list[AclApplySpec] = field(default_factory=list)
+    ipv6_acls: list[AclSpec] = field(default_factory=list)
+    ipv6_acl_applies: list[AclApplySpec] = field(default_factory=list)
     nat: list[NatSpec] = field(default_factory=list)
     dhcp_enable: bool = False
     telnet: bool = False
@@ -353,7 +383,7 @@ class DeviceSpec:
     def parse(cls, d: dict, path: str) -> DeviceSpec:
         keys = {"name", "model", "role", "site", "pos", "vlans", "ports", "svis",
                 "subinterfaces", "loopback", "ospf", "routes", "acls",
-                "acl_applies", "nat", "dhcp_enable", "telnet", "ipv6", "wlan",
+                "acl_applies", "ipv6_acls", "ipv6_acl_applies", "nat", "dhcp_enable", "telnet", "ipv6", "wlan",
                 "terminal"}
         _expect(d, keys, path)
         name = _req_str(d, "name", path)
@@ -386,11 +416,15 @@ class DeviceSpec:
                   for i, a in enumerate(_list(d, "acls", path))],
             acl_applies=[AclApplySpec.parse(a, f"{path}.acl_applies[{i}]")
                          for i, a in enumerate(_list(d, "acl_applies", path))],
+            ipv6_acls=[AclSpec.parse(a, f"{path}.ipv6_acls[{i}]")
+                       for i, a in enumerate(_list(d, "ipv6_acls", path))],
+            ipv6_acl_applies=[AclApplySpec.parse(a, f"{path}.ipv6_acl_applies[{i}]")
+                              for i, a in enumerate(_list(d, "ipv6_acl_applies", path))],
             nat=[NatSpec.parse(n, f"{path}.nat[{i}]")
                  for i, n in enumerate(_list(d, "nat", path))],
-            dhcp_enable=bool(d.get("dhcp_enable", False)),
-            telnet=bool(d.get("telnet", False)),
-            ipv6=bool(d.get("ipv6", False)),
+            dhcp_enable=_bool(d, 'dhcp_enable', path),
+            telnet=_bool(d, 'telnet', path),
+            ipv6=_bool(d, 'ipv6', path),
             wlan=WlanSpec.parse(d["wlan"], f"{path}.wlan") if d.get("wlan") else None,
             terminal=TerminalSpec.parse(d["terminal"], f"{path}.terminal")
             if d.get("terminal") else None,
@@ -419,6 +453,7 @@ class Planning:
     name: str
     scenario: str = ""
     description: str = ""
+    static_exit: bool = False   # 出口为静态/缺省路由的教学题：豁免 OSPF/NAT/ACL 作业必做项
     vlans: list[VlanSpec] = field(default_factory=list)
     sites: list[SiteSpec] = field(default_factory=list)
     devices: list[DeviceSpec] = field(default_factory=list)
@@ -426,12 +461,14 @@ class Planning:
 
     @classmethod
     def parse(cls, data: dict) -> Planning:
-        _expect(data, {"name", "scenario", "description", "vlans", "sites",
+        _expect(data, {"name", "scenario", "description", "static_exit", "vlans", "sites",
                        "devices", "links"}, "根")
+        static_exit = _bool(data, 'static_exit', '根')
         p = cls(
             name=_req_str(data, "name", "根"),
             scenario=data.get("scenario", ""),
             description=data.get("description", ""),
+            static_exit=static_exit,
             vlans=[VlanSpec.parse(v, f"vlans[{i}]")
                    for i, v in enumerate(_list(data, "vlans", "根"))],
             sites=[SiteSpec.parse(s, f"sites[{i}]")
@@ -488,6 +525,13 @@ def _req_str(d: dict, key: str, path: str) -> str:
     if not isinstance(v, str) or not v.strip():
         raise SpecError(f"{path}.{key} 必须是非空字符串")
     return v
+
+
+def _bool(d: dict, key: str, path: str, default: bool = False) -> bool:
+    value = d.get(key, default)
+    if not isinstance(value, bool):
+        raise SpecError(f'{path}.{key} 必须是布尔值（true 或 false）')
+    return value
 
 
 def _int(d: dict, key: str, path: str) -> int:

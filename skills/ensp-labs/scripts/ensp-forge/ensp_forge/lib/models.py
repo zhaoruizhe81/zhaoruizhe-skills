@@ -103,8 +103,8 @@ _SPECS: list[ModelSpec] = [
               base=1, verified=False),
 
     # ── 防火墙：文件存 GE，CLI 是 GigabitEthernet1/0/x ──
-    ModelSpec("USG5500", "firewall", (_g("Ethernet", "GE", 9, 0, "GigabitEthernet1/0/"),), base=0),
-    ModelSpec("USG6000V", "firewall", (_g("Ethernet", "GE", 9, 0, "GigabitEthernet1/0/"),), base=0),
+    ModelSpec("USG5500", "firewall", (_g("Ethernet", "GE", 9, 0, "GigabitEthernet0/0/"),), base=0),
+    ModelSpec("USG6000V", "firewall", (_g("Ethernet", "GE", 9, 0, "GigabitEthernet0/0/"),), base=0),
 
     # ── 无线 ──
     ModelSpec("AC6005", "ac", (_g("Ethernet", "GE", 8, 1),), base=1),

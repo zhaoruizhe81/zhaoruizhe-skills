@@ -117,7 +117,7 @@ class TestSerializer(unittest.TestCase):
 class TestSpec(unittest.TestCase):
     def test_示例可解析(self):
         p = loader.load(EXAMPLE)
-        self.assertEqual(len(p.devices), 29)
+        self.assertEqual(len(p.devices), 30)
         self.assertEqual(len(p.links), 28)
         self.assertEqual(len(p.vlans), 7)
 
@@ -189,11 +189,13 @@ class TestConfig(unittest.TestCase):
         self.assertIn("ip address 192.168.110.254 255.255.255.0", cfg)
         self.assertIn("arp broadcast enable", cfg)
 
-    def test_nat用一条超网(self):
+    def test_nat只覆盖业务网段(self):
         cfg = compile_device(self.plan, self.plan.device("HQ-AR1")).text
-        self.assertIn("nat outbound 2000", cfg)
-        self.assertEqual(cfg.count("permit source"), 1, "应汇总成一条 192.168.0.0/16")
-        self.assertIn("permit source 192.168.0.0 0.0.255.255", cfg)
+        self.assertIn("nat outbound 3999", cfg)
+        self.assertEqual(cfg.count("permit ip source"), 24)
+        self.assertIn("permit ip source 192.168.10.0 0.0.0.255", cfg)
+        self.assertNotIn("permit ip source 192.168.0.0 0.0.255.255", cfg)
+        self.assertNotIn("permit ip source 10.1.0.0", cfg)
 
     def test_acl应用在办公网关(self):
         cfg = compile_device(self.plan, self.plan.device("HQ-Core")).text
@@ -214,11 +216,12 @@ class TestConfig(unittest.TestCase):
 
 
 class TestSupernet(unittest.TestCase):
-    def test_汇总成16位(self):
+    def test_完整相邻网段合并但保留空洞和排除互联段(self):
         p = loader.load(EXAMPLE)
-        nets = _internal_nets(p)
-        self.assertEqual(len(nets), 1)
-        self.assertEqual(str(nets[0]), "192.168.0.0/16")
+        p.sites = p.sites[:1]
+        p.sites[0].vlans = {'10': '192.168.0.0/24', '20': '192.168.1.0/24',
+                            '30': '192.168.3.0/24', '100': '192.168.2.0/24'}
+        self.assertEqual(list(map(str, _internal_nets(p))), ['192.168.0.0/23', '192.168.3.0/24'])
 
 
 class TestProject(unittest.TestCase):
@@ -227,10 +230,10 @@ class TestProject(unittest.TestCase):
         out = ROOT / "out" / "_test_build"
         res = project.build(p, out)
         self.assertTrue(res.topo.exists())
-        self.assertEqual(len(res.configs), 13)   # 29 台：13 网络设备 + 10 终端 + 5 AP + 1 Server
+        self.assertEqual(len(res.configs), 13)
         self.assertTrue(res.readme.exists())
         topo_text = res.topo.read_text(encoding="utf-8")
-        self.assertEqual(topo_text.count("<dev "), 29)
+        self.assertEqual(topo_text.count("<dev "), 30)
         import shutil
         shutil.rmtree(out, ignore_errors=True)
 
@@ -280,7 +283,7 @@ class TestSettings(unittest.TestCase):
         a = build(self.plan)
         b = build(self.plan)
         self.assertEqual([d.dev_id for d in a.devices], [d.dev_id for d in b.devices])
-        self.assertEqual(len({d.dev_id for d in a.devices}), 29)
+        self.assertEqual(len({d.dev_id for d in a.devices}), 30)
 
     def test_AP不生成cfg(self):
         from ensp_forge.compiler.config import compile_all
@@ -328,9 +331,12 @@ class TestSettings(unittest.TestCase):
                       compile_device(self.plan, self.plan.device("BR1-AR1")).text)
 
     def test_核心与接入两侧pvid一致(self):
-        for name, n in (("HQ-Core", 2), ("HQ-Acc1", 1), ("HQ-Acc2", 2)):
+        for name, ports in (("HQ-Core", (1, 2)), ("HQ-Acc1", (1, 4)), ("HQ-Acc2", (1, 3, 4))):
             cfg = compile_device(self.plan, self.plan.device(name)).text
-            self.assertEqual(cfg.count("port trunk pvid vlan 99"), n, name)
+            prefix = 'GigabitEthernet' if name == 'HQ-Core' else 'Ethernet'
+            for port in ports:
+                section = cfg.split(f'interface {prefix}0/0/{port}\n')[1].split('quit')[0]
+                self.assertIn('port trunk pvid vlan 99', section, (name, port))
 
 
 if __name__ == "__main__":

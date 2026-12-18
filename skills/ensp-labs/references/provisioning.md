@@ -13,8 +13,8 @@ with ConsoleSession(ConsoleConfig(host="192.168.1.142", port=2007, timeout=25)) 
 ```
 
 - `ConsoleConfig(host, port, timeout=15, inter_command_delay=0.05)`；`open()` 时吞横幅、拒绝所有 telnet 协商、必要时敲回车催提示符。
-- `read_until(pattern, timeout)` 空闲超时不算错误，返回缓冲并清空；遇 `---- More ----` 自动发空格翻页。
-- `run()`：用户视图自动先 `system-view`；`check=True` 时输出含 `ERROR_MARKERS`（`Error:` / `Wrong parameter` / `Unrecognized command` / `Incomplete command` / `Too many parameters` / `Ambiguous command`）且不匹配 `BENIGN`（`already exists` 类幂等报错）就抛 `CommandFailed`。
+- `read_until(pattern, timeout)` 按总时限等待，自动翻页，超时抛 `ConsoleError`。仅启动探测使用 `partial=True` 取部分回显。
+- `run()` 保留 `display` 当前视图，其余命令从用户视图自动进入系统视图。`check=True` 逐行检查报错，首行也生效。目标不存在只在 `undo` 时放行。
 - `view` 属性：user / system / sub / unknown；`prompt()` 返回最近一次提示符。
 
 ## 2. 整批下发
@@ -23,15 +23,17 @@ with ConsoleSession(ConsoleConfig(host="192.168.1.142", port=2007, timeout=25)) 
 python3 -m ensp_forge.cli provision out/lab/X.topo --host 192.168.1.142 --jobs 4 [--dry-run] [--no-save]
 ```
 - 等价 API：`provision_all(topo_path, cfg_dir, host=, jobs=, save=, dry_run=) -> list[DeviceResult]`；单台 `provision_device(entry, text, host, timeout, save)`。`DeviceResult` 有 `.ok .saved .steps .error .failed_step`。
-- `--dry-run` 只解析脚本不发；退出码 5 = 至少一台失败。单台 fail-fast，多台并行（不同设备可并行，**同一设备不要并行**）。
-- `_wait_ready` 启动等待 20 次 × 1.5 秒；设备刚启动时连得上但「假成功」。
+- `--dry-run` 离线核对配置归属和脚本。优先精确同名，忽略标点和大小写后必须唯一。AP 标 `SKIP`。空拓扑、缺配置、空脚本或设备失败退出 5。目录多拓扑、重复端口和无效并发数退出 2。
+- `_wait_ready` 最多探测 20 次，每次最多读 3 秒，间隔 1.5 秒。单台设备遇错即停，不同设备可以并行。
 
 ### 假成功：下发后必核对
 ```python
 out = c.run("display saved-configuration | include sysname", check=False, timeout=30)
-assert "sysname HQ-Core" in out
+assert any(line.split() == ["sysname", "HQ-Core"] for line in out.splitlines())
 ```
-`saved=True` 只代表 `save` 命令没报错。设备启动后 1 分钟内下发，配置可能根本没落地，flash 为空。处理：等 1 分钟，整份 cfg 重发（provision 不 undo，重复下发幂等），再核对。交换机的 `flash.efz` 是私有格式无法离线核对，只能靠这条命令与重开后验证。
+`saved=True` 要求 save 成功且回读完整的 `sysname` 行。刚启动时 flash 可能为空，等设备就绪后重试。重开工程后再次验收协议和转发，确认配置完整。`--no-save` 跳过保存和回读。
+
+S5700 已引用的 ACL 可能拒绝重发。只有遇到已知的重复规则或绑定报错，且 `display this` 在同一 ACL 或同一接口中找到完整命令时才继续。更改规则需先解除旧绑定，再配置和验证。
 
 ## 3. 改配置 = 手写 delta
 
@@ -71,13 +73,13 @@ ip route-static 0.0.0.0 0.0.0.0 192.168.199.254
 
 ## 5. AC6005 save busy 的绕过
 
-AP 在线时 AC `save` 一直 `Error: System is busy`，`display saved-configuration` 永远空；Ctrl+S 会把工程目录的 AC `vrpcfg.zip` 写成空配置。
+AC6005 的 `save` 可能返回 `Error: System is busy`，`display saved-configuration` 也可能只有提示符。先保留原包，Ctrl+S 后取回实际工程中的 `<UUID>/vrpcfg.zip`，保留相对路径。给 `forge accept` 追加 `--saved-project 回收目录`，核验当前和下次启动路径、运行设备名、ZIP 唯一条目、配置结尾、SSID、业务 VLAN、AP 组和显式 AP 名单。只记录配置摘要。未指定时仍按控制台回显判定。不要用本地预生成包替代实际保存结果。
 
 ```bash
 python3 tools/capture_vrpcfg.py --host 192.168.1.142 --port 2004 \
     --out D:/ensp/a1pack/FC160D45-674F-4ED0-819A-6E69EE631E57/vrpcfg.zip --cfg ac.cfg
 ```
-流程：**先最后一次 Ctrl+S** → 再覆盖 zip → PowerShell 读回 zip 条目确认含 `sysname HQ-AC`、`capwap source interface`、`ap-name`。之后再 Ctrl+S 会再次覆盖，要重做。AP 未入线时 AC 的 `save` 是正常的——要省事就在 AP 上线前先 save 一次基线。
+原包缺失、损坏或仍是旧配置时使用上面的恢复命令。实测 Ctrl+S 后 ZIP 内有完整 AP 名单，但漏掉了新增接口描述。`--saved-project` 也会比对运行和存档的 description 行集合，仍需单独核对本次具体修改及所属接口。脚本清理分页控制符、拒绝截断回显，替换前回读 ZIP 并备份旧包。配置含凭据，留在受控目录。先捕获到独立暂存目录，关闭工程后将修复包放入工程副本，再打开核对修改、AP 和 VAP。再次 Ctrl+S 后重新核对。
 
 ## 6. 单台设备无响应
 

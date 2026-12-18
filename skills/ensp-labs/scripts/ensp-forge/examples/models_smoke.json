@@ -1,0 +1,23 @@
+{
+  "name":"ModelQA", "static_exit":true,
+  "sites":[{"code":"LAB","vlans":{"10":"10.81.10.0/24"}}],
+  "vlans":[{"id":10,"name":"LAN"}],
+  "devices":[
+    {"name":"EdgeSW","model":"S3700","site":"LAB","pos":[520,300],"vlans":[10],
+     "ports":[{"port":"Ethernet0/0/1","type":"access","vlan":10},{"port":"Ethernet0/0/2","type":"access","vlan":10}],
+     "svis":[{"vlan":10,"ip":"10.81.10.2/24"}]},
+    {"name":"LabAC","model":"AC6005","site":"LAB","pos":[840,300],"vlans":[10],
+     "ports":[{"port":"GigabitEthernet0/0/1","type":"access","vlan":10}],
+     "svis":[{"vlan":10,"ip":"10.81.10.1/24"}]},
+    {"name":"LabServer","model":"Server","site":"LAB","pos":[200,300],
+     "terminal":{"dhcp":false,"ip":"10.81.10.20/24","gateway":"10.81.10.1"}},
+    {"name":"Lab2240","model":"AR2240","site":"LAB","pos":[200,520],"loopback":"10.81.20.1/32"},
+    {"name":"Lab1220","model":"AR1220","site":"LAB","pos":[450,520],"loopback":"10.81.20.2/32"},
+    {"name":"Lab3260","model":"AR3260","site":"LAB","pos":[700,520],"loopback":"10.81.20.3/32"},
+    {"name":"Lab201","model":"AR201","site":"LAB","pos":[950,520],"loopback":"10.81.20.4/32"}
+  ],
+  "links":[
+    {"a":"EdgeSW","a_port":"Ethernet0/0/1","b":"LabServer","b_port":"Ethernet0/0/1"},
+    {"a":"EdgeSW","a_port":"Ethernet0/0/2","b":"LabAC","b_port":"GigabitEthernet0/0/1"}
+  ]
+}

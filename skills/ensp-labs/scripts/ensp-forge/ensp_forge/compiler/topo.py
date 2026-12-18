@@ -5,30 +5,32 @@
 - `com_port` 分配：eNSP 用它分配 console 的 TCP 端口，从 2000 起递增；
   PC / Server / Cloud 没有 console，必须保持 0。重复的 com_port 会让第二台
   设备的 console 连到第一台上。
-- `settings`：PC / Server / AP 没有配置文件，地址方式只能写在这里。
+- `settings`：PC / Server / AP 地址参数。离线 Server 另写 PC.xml。
   不写就是 eNSP 的出厂值（PC 静态 0.0.0.0），打开工程终端全是 0.0.0.0。
 """
 
 from __future__ import annotations
 
 import ipaddress
+import os
 import re
-from xml.sax.saxutils import quoteattr
+import shutil
+import tempfile
+from pathlib import Path
+from xml.parsers import expat
+from xml.sax.saxutils import escape, quoteattr
 
 from ..lib.models import get_spec
 from ..lib.serializer import RenderOptions, Topo, TopoDevice, TopoLink, render, save, stable_dev_id
 from ..lib.settings import (MAC_OUI_AP, ap_settings, pc_settings, server_settings,
                             stable_mac, stable_sn)
 from ..lib.vrp import gateway_ip, split_cidr
-from ..spec.model import DeviceSpec, Planning, SpecError, TerminalSpec
+from ..spec.model import DeviceSpec, Planning, TerminalSpec
 
 CONSOLE_PORT_BASE = 2000
 
-_DEV_TAG = re.compile(r"<dev\b[^>]*>")
-
-
-def _attr(key: str) -> re.Pattern:
-    return re.compile(rf'\b{key}="([^"]*)"')
+_ATTR = re.compile(rb'''\s+([^\s=/>]+)\s*=\s*(["'])(.*?)\2''', re.DOTALL)
+_OPTION = re.compile(r"(?<!\S)-(\w+)\s+([^\s-]\S*)")
 
 
 def build(p: Planning, opt: RenderOptions | None = None,
@@ -64,17 +66,25 @@ def build(p: Planning, opt: RenderOptions | None = None,
     return topo
 
 
-def terminal_settings(p: Planning, d: DeviceSpec, mac: str = "") -> str:
+def terminal_settings(p: Planning, d: DeviceSpec, mac: str = "", *, previous: str = "") -> str:
     """终端 / AP 的 settings；其它设备返回空串。
 
-    mac 留空时按机型挑 OUI：AP 用华为 00-E0-FC，PC/Server 用 54-89-98。
+    优先沿用现场 settings 的网卡地址和 AP 序列号，缺失时按机型生成。
     """
     spec = get_spec(d.model)
+    saved = dict(_OPTION.findall(previous))
     if spec.category == "ap":
-        return ap_settings(mac or stable_mac(d.name, MAC_OUI_AP), stable_sn(d.name))
+        return ap_settings(mac or saved.get("apMac") or stable_mac(d.name, MAC_OUI_AP),
+                           saved.get("apSN") or stable_sn(d.name))
     if spec.category != "terminal":
         return ""
-    mac = mac or stable_mac(d.name)
+    if d.model == 'STA':
+        mac = mac or saved.get('simsta_mac') or stable_mac(d.name)
+        if d.terminal and (not d.terminal.dhcp or d.terminal.ipv6 or d.terminal.ip):
+            raise ValueError(f'{d.name} STA 仅支持 IPv4 DHCP')
+        return (f' -simsta_ip 0.0.0.0  -simsta_mask 0.0.0.0  -simsta_gateway 0.0.0.0 '
+                f' -simsta_mac {mac}  -simsta_check 0 ')
+    mac = mac or saved.get("eth" if d.model == "Server" else "simpc_mac") or stable_mac(d.name)
 
     t = d.terminal or TerminalSpec()
     if d.model == "Server":
@@ -82,13 +92,21 @@ def terminal_settings(p: Planning, d: DeviceSpec, mac: str = "") -> str:
         if t.dhcp or not t.ip:
             raise ValueError(f"{d.name} 是 Server，必须在 terminal.ip 给静态地址")
         ip, mask = split_cidr(t.ip or "")
-        return server_settings(mac, str(ip), mask, t.gateway or "0.0.0.0", t.dns or "0.0.0.0")
+        if t.dhcpv6:
+            raise ValueError(f'{d.name} Server 不支持 DHCPv6')
+        v6 = ipaddress.IPv6Interface(t.ipv6 or '2000::2/64')
+        return server_settings(mac, str(ip), mask, t.gateway or "0.0.0.0", t.dns or "0.0.0.0",
+                               str(v6.ip), t.ipv6_gateway or ('::' if t.ipv6 else '2000::1'),
+                               v6.network.prefixlen)
 
     if not t.dhcp and not t.ip:
         raise ValueError(f"{d.name} 关了 DHCP 却没给 terminal.ip")
     if t.ip:
         ip, mask = split_cidr(t.ip)
-        gw = t.gateway or _gateway_for(p, d.site, ipaddress.ip_interface(t.ip)) or "0.0.0.0"
+        gw = t.gateway or _gateway_for(p, d.site, ipaddress.ip_interface(t.ip))
+    elif saved.get("simpc_dhcp_state") == "1":
+        # eNSP 保存时会把已租到的地址写回这三个字段。
+        ip, mask, gw = (saved.get(f"simpc_{key}", "0.0.0.0") for key in ("ip", "mask", "gateway"))
     else:
         ip, mask, gw = "0.0.0.0", "0.0.0.0", "0.0.0.0"
     if t.ipv6:
@@ -104,6 +122,24 @@ def terminal_settings(p: Planning, d: DeviceSpec, mac: str = "") -> str:
     )
 
 
+def server_xml(p: Planning, d: DeviceSpec) -> bytes:
+    """按 eNSP Server 原生格式写网卡参数，IPv6 前缀仅在拓扑中保存。"""
+    import xml.etree.ElementTree as ET
+    settings = dict(_OPTION.findall(terminal_settings(p, d)))
+    root = ET.Element('PC')
+    frame = ET.SubElement(root, 'FrameCfg')
+    card = ET.SubElement(frame, 'NetCardNode')
+    for key in ('domain', 'eth', 'ipaddr', 'ipmask', 'gateway', 'ipv6addr',
+                'ipv6gateway', 'ipv4dns', 'ipv6dns'):
+        ET.SubElement(card, key).text = settings[key]
+    ping = ET.SubElement(frame, 'Ping')
+    for key, value in [('pingipv4', '0.0.0.0'), ('pingipv6', '2000::1'), ('pingtimes', '0')]:
+        ET.SubElement(ping, key).text = value
+    ET.indent(root)
+    xml = '<?xml version="1.0" ?>\n' + ET.tostring(root, encoding='unicode') + '\n'
+    return b'\xff\xfe' + xml.encode('utf-16le')
+
+
 def patch_settings(topo_text: str, p: Planning) -> tuple[str, int]:
     """把规划里的终端 / AP settings 原地写进**既有** .topo，其它字节一律不动。
 
@@ -114,43 +150,109 @@ def patch_settings(topo_text: str, p: Planning) -> tuple[str, int]:
 
     返回 (新文本, 改动的设备数)。
     """
-    changed = 0
-
-    def repl(m: re.Match) -> str:
-        nonlocal changed
-        tag = m.group(0)
-        name = _attr("name").search(tag)
-        if not name:
-            return tag
-        try:
-            d = p.device(name.group(1))
-        except SpecError:
-            return tag
-        if get_spec(d.model).category not in ("terminal", "ap"):
-            return tag
-
-        old = _attr("settings").search(tag)
-        old_val = old.group(1) if old else ""
-        mac_m = _attr("-simpc_mac").search(old_val)
-        new_val = terminal_settings(p, d, mac_m.group(1)) if mac_m else terminal_settings(p, d)
-        if new_val == old_val:
-            return tag
+    raw = topo_text.encode("utf-8")
+    targets = {d.name: d for d in p.devices if d.spec.category in ("terminal", "ap")}
+    pieces = []
+    cursor = changed = 0
+    for offset, attrs in _read_devices(raw):
+        d = targets.get(attrs.get("name"))
+        if d is None or attrs.get("model", d.model) != d.model:
+            continue
+        old = attrs.get("settings", "")
+        new = terminal_settings(p, d, previous=old)
+        if old == new:
+            continue
+        start, end, replacement = _settings_edit(raw, offset, new)
+        pieces.extend((raw[cursor:start], replacement))
+        cursor = end
         changed += 1
-        return _set_attr(tag, new_val)
-
-    return _DEV_TAG.sub(repl, topo_text), changed
-
-
-def _set_attr(tag: str, value: str) -> str:
-    """替换（或追加）settings 属性，属性内按 XML 规则转义引号。"""
-    m = _attr("settings").search(tag)
-    if m:
-        return tag[:m.start(1)] + _escape_attr(value) + tag[m.end(1):]
-    return tag[:-1] + f" settings={quoteattr(value)}>"
+    pieces.append(raw[cursor:])
+    return b"".join(pieces).decode("utf-8"), changed
 
 
-def _escape_attr(value: str) -> str:
-    return value.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+def _read_devices(raw: bytes) -> list[tuple[int, dict[str, str]]]:
+    """按真实 UTF-8 解析，保留原始 UNICODE 声明和每个设备的字节偏移。"""
+    parser = expat.ParserCreate("UTF-8")
+    devices = []
+    stack = []
+
+    def start(tag, attrs):
+        if tag == "dev" and (not stack or stack[-1] in ("devices", "topo")):
+            devices.append((parser.CurrentByteIndex, attrs))
+        stack.append(tag)
+
+    parser.StartElementHandler = start
+    parser.EndElementHandler = lambda tag: stack.pop()
+    try:
+        parser.Parse(raw, True)
+    except expat.ExpatError as exc:
+        raise ValueError(f"拓扑 XML 格式错误：{exc}") from exc
+    return devices
+
+
+def _settings_edit(raw: bytes, offset: int, value: str) -> tuple[int, int, bytes]:
+    """只定位真实 dev 的属性值，缺失时插在最后一个属性之后，保留原样的 />。"""
+    if not raw.startswith(b"<dev", offset):
+        raise ValueError("拓扑 XML 中的 dev 没有对应的起始标签")
+    pos = offset + len(b"<dev")
+    while attr := _ATTR.match(raw, pos):
+        if attr[1] == b"settings":
+            encoded = escape(value, {'"': "&quot;", "'": "&apos;"})
+            return attr.start(3), attr.end(3), encoded.encode("utf-8")
+        pos = attr.end()
+    return pos, pos, f" settings={quoteattr(value)}".encode("utf-8")
+
+
+def _backup(path: Path, original: bytes) -> Path:
+    base = path.with_name(path.name + ".bak")
+    backup = base
+    index = 0
+    while True:
+        try:
+            stream = backup.open("xb")
+            break
+        except FileExistsError:
+            index += 1
+            backup = base.with_name(f"{base.name}.{index}")
+    try:
+        with stream:
+            shutil.copymode(path, backup)
+            stream.write(original)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except OSError:
+        backup.unlink(missing_ok=True)
+        raise
+    return backup
+
+
+def patch_topo_file(src: str | Path, p: Planning,
+                    out: str | Path | None = None) -> tuple[int, Path | None]:
+    """验证后原子写入；原地修改前独占创建备份。返回改动数和备份路径。"""
+    source = Path(src).resolve()
+    dst = Path(out).resolve() if out else source
+    inplace = dst == source or (dst.exists() and dst.samefile(source))
+    original = source.read_bytes()
+    text, changed = patch_settings(original.decode("utf-8"), p)
+    if inplace and not changed:
+        return 0, None
+    data = text.encode("utf-8")
+    _read_devices(data)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tempfile.NamedTemporaryFile(dir=dst.parent, delete=False)
+    try:
+        with tmp:
+            tmp.write(data)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        shutil.copymode(dst if dst.exists() else source, tmp.name)
+        backup = _backup(dst, original) if inplace else None
+        if inplace and dst.read_bytes() != original:
+            raise OSError(f"{dst} 已被其他程序修改，已停止写回")
+        os.replace(tmp.name, dst)
+        return changed, backup
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 def render_topo(p: Planning, opt: RenderOptions | None = None) -> str:
@@ -161,9 +263,10 @@ def write_topo(p: Planning, path: str, opt: RenderOptions | None = None) -> str:
     return save(build(p, opt), path, opt)
 
 
-def _gateway_for(p: Planning, site: str, iface: ipaddress.IPv4Interface) -> str | None:
-    for cidr in p.site(site).vlans.values():
-        net = ipaddress.ip_network(cidr, strict=False)
-        if iface.ip in net:
-            return gateway_ip(cidr, p.site(site).gateway_host)
-    return None
+def _gateway_for(p: Planning, site: str, iface: ipaddress.IPv4Interface) -> str:
+    if site:
+        site_spec = p.site(site)
+        for cidr in site_spec.vlans.values():
+            if iface.ip in ipaddress.ip_network(cidr, strict=False):
+                return gateway_ip(cidr, site_spec.gateway_host)
+    return "0.0.0.0"

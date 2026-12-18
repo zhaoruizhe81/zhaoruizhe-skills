@@ -11,7 +11,7 @@ description: 用代码驱动华为 eNSP 完成园区网/校园网/企业网仿�
 
 | 你手里有什么 | 路线 | 第一步 |
 |---|---|---|
-| 只有题目/需求，从零做 | A 全自动 | 写 `plan.json` → `validate` → `build` → eNSP 启动 → `provision` → `accept` |
+| 只有题目/需求，从零做 | A 全自动 | 写 `plan.json` → `lint` → `build --offline` → eNSP 启动 → `accept`。不支持预置的机型用下方在线流程 |
 | 已有别人给的或改过的 `.topo` | B 原地补配置 | `read_topo` 取端口映射 → 手写 delta 下发，或 build 后只 `patch` 终端 settings |
 | 设备已在线，只要交文档/截图 | C 取证 | `accept --json` → PC 命令行截图 → tshark 抓包 |
 | 配置下了但不通 | D 排错 | console 跑 `display` 看现状 → 对照第 5 节故障表，一次只改一个变量 |
@@ -34,7 +34,8 @@ python3 -m ensp_forge.compiler.topo_png plan.json out/lab/topology.png
 python3 -m ensp_forge.cli models && python3 -m ensp_forge.cli ports S5700   # 查机型与端口名
 # 2 out/lab 整目录传到 Windows（bridge），eNSP 打开 .topo → Ctrl+A → Ctrl+Alt+A 启动，等 2-3 分钟
 # 3 下发：--host 是 Windows IP；console 端口映射来自 .topo 的 com_port
-python3 -m ensp_forge.cli provision out/lab/X.topo --host 192.168.1.142 --jobs 4   # 退出码 5 = 有设备失败
+python3 -m ensp_forge.cli provision out/lab/X.topo --dry-run  # 缺配置或空拓扑退出 5
+python3 -m ensp_forge.cli provision out/lab/X.topo --host 192.168.1.142 --jobs 4
 # 4 核对 + 验收：accept 含「配置保存」用例，防设备刚启动的假成功
 python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.1.142 --json out/acceptance.json
 # 5 eNSP 前台 Ctrl+S（scripts/win/ensp_keys.ps1 -Action save），整个工程目录打包即交付
@@ -45,19 +46,20 @@ python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.
 
 1. 规划先过 `validate`。字段是严格模式，未知字段直接报错——这是保护，不是麻烦。
 2. 改规划只改 JSON 再 `build`；手改的 cfg 下次 build 就没了。
-3. 下发后必核对 `display saved-configuration | include sysname`。设备启动后 1 分钟内下发会「假成功」：`saved=True` 但 flash 是空的。
+3. `provision` 默认在 save 后执行 `display saved-configuration | include sysname`，设备名完全一致才标 `saved`。这一步只核对名称，完整持久性靠保存工程、重开后再次验收。
 4. 关键配置落地立即 `save` + eNSP 前台 Ctrl+S。16GB 机器跑 11 台 VM 很挤，eNSP_Client 崩过，重启后配置可能丢。
 5. 同一设备不要并发两条 telnet：eNSP console 是广播模式，两条会互相读到对方回显。
-6. 配置载体：AR/AC/AP → `<UUID>/vrpcfg.zip`；交换机 → `<UUID>/flash.efz`（私有格式不可手编）；PC → `.topo` 的 `settings` 字符串；Server → `<UUID>/PC.xml`。交付工程 = 整个工程目录。
-7. 已配置的工程要补终端参数用 `forge patch`（只改 settings，UUID 与其余字节原样）。**绝不用重新 build 的 `.topo` 覆盖已配置工程**，UUID 一变已保存配置就对不上。
+6. 配置载体：AR/AC/AP → `<UUID>/vrpcfg.zip`；交换机 → `<UUID>/flash.efz`；PC → `.topo` 的 `settings` 字符串；Server → `<UUID>/PC.xml`。交付工程 = 整个工程目录。
+   - `forge lint plan.json --strict --json` 可拦截跨设备风险和教学提示。AR 系列、S3700、S5700、AC6005、Server 和 PC 可用 `forge build plan.json --offline -o out/new`，启动后直接 `accept`。机型清单、多块 EFZ 和 `--base` 返修见 [离线预置](references/zip-probe.md)。
+7. 已配置工程用 `forge patch` 补终端参数，只改 settings，原地更新前自动备份。`build` 和 `topo` 遇到已保存设备文件会中止，请另选空目录生成。
 8. AP 不下发配置（由 AC 通过 CAPWAP 下发）；AC6005 不配 Telnet；交换机物理口先 `portswitch`；S5700 物理口不能直接配 IP。
 
 ## 4. 验收分层
 
 | 层 | 看什么 | 工具 | 产出 |
 |---|---|---|---|
-| L1 配置在 | saved-configuration 含 sysname；`display vlan` / `display ip interface brief` | `accept` | acceptance.json |
-| L2 协议通 | OSPF Full、DHCP Offer>0、NAT 绑定、AP nor、IPv6 地址 | `accept --json` | 示例 76 条用例 |
+| L1 配置在 | 自动核对已保存的完整 `sysname`，另查 `display vlan` 和 `display ip interface brief` | `accept --json` 和控制台 | 验收 JSON 与手工回显 |
+| L2 协议通 | OSPF 邻居、DHCP、NAT 豁免、AP、STA 关联与反向 ping、IPv6 前缀与 ACL | `accept --json` | A1 共 295 项自动、3 项 MANUAL |
 | L3 终端通 | PC 命令行 ipconfig / ping（跨 VLAN、跨站、NAT 后 ttl、ACL 拦/放同图） | GUI + `shot_upload.ps1` | png |
 | L4 抓包 | DHCP DORA、OSPF Hello、NAT 地址转换 | `tshark_capture.ps1` + `unwrap_pcap.py` | pcap + Wireshark 截图 |
 
@@ -67,13 +69,15 @@ python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.
 |---|---|---|
 | PC 全是 0.0.0.0 | `.topo` 没 settings 或 `-simpc_dhcp_state 0` | plan 给 PC `terminal: {dhcp: true}`，已有工程用 patch 回写 |
 | 下发极慢，每条等满超时 | 提示符正则把接口视图的 `/` 排除了 | 已修（PROMPT_ANY 允许斜杠）；自写脚本别再排除 |
-| `saved=True` 但 saved-configuration 空 | 设备刚启动假成功 | 等 1 分钟重发，再核对 |
+| save 提示成功但保存核验失败 | 设备刚启动，flash 可能为空 | 等 1 分钟重发，再核对 |
+| S5700 的 ACL 出现在全局 | Vlanif 下执行 traffic-filter 可能退回系统视图 | 改绑实际物理入口，核对接口配置，再从终端测拦截和放行 |
 | AP 拿到 IP 但 `display ap all` 为空 | AC 缺 `ap auth-mode no-auth` + `capwap source interface vlanif N` | 补两条，约 45 秒入线 |
 | AP nor 但没有 SSID | no-auth 的 AP 落在 default 组，没绑 VAP | `ap-id N / ap-name X / ap-group kfc` |
 | 分店 AP 不上线 | 广播 CAPWAP 到不了 AC | 分店 AR 子接口 `dhcp server option 43 sub-option 3 ascii <AC IP>`，重启 AP |
-| AC `save` 一直 System is busy | AP 在线时 AC6005 不让 save，Ctrl+S 会写空配置 | `tools/capture_vrpcfg.py` 抓 current 打包，Ctrl+S 之后覆盖 |
+| AC `save` 一直 System is busy | 控制台可能读不到保存配置 | Ctrl+S 后用 `accept --saved-project 工程目录` 查实物，详见 [下发与恢复](references/provisioning.md) |
+| STA 未关联 | 启动拓扑不等于已连接无线 | 等 AP 上线后用 `scripts/win/sta.ps1`，见 [Windows 自动化](references/windows-automation.md) |
 | 某台 console 无回显 | VM 卡住 | GUI 选中单台 Stop → Start，AR 约 2 分钟才起 |
-| NAT ACL 25 条而不是 1 条 | transit VLAN 混进内网集合 | 该 VLAN 标 `transit: true` |
+| NAT ACL 含互联段 | 互联 VLAN 混进业务网段 | 该 VLAN 标 `transit: true`，A1 每台出口保留 24 条精确规则 |
 | 管理 VLAN 不通 | Trunk 两端 pvid 不对称（99 对 1） | 两端 pvid 对称；连 AR 物理口的上联不带 pvid |
 | IPv6 网段 `:63:` 看不懂 | 第 4 段是 VLAN 号的十六进制 | 规划表写明 99 → 63 |
 | ping 报 Too many parameters | 选项放在目标后面 | `ping -c 5 -a <源> <目标>` |

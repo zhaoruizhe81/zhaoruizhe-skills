@@ -13,7 +13,9 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from ..lib.models import get_spec
 from ..spec.model import Planning
+from .config import _svi_cidr, _v6_gateway, gateway_label
 
 HEAD_FILL = PatternFill("solid", fgColor="1F3864")
 HEAD_FONT = Font(color="FFFFFF", bold=True, size=11)
@@ -60,14 +62,8 @@ def _sheet_plan(wb: Workbook, p: Planning) -> None:
         for vid, cidr in sorted(site.vlans.items(), key=lambda kv: int(kv[0])):
             net = ipaddress.ip_network(cidr, strict=False)
             vlan = next((v for v in p.vlans if v.id == int(vid)), None)
-            gw = ipaddress.ip_address(int(net.network_address) + site.gateway_host)
-            dhcp_on = _has_dhcp(p, site.code, int(vid))
-
-            first_host = int(net.network_address) + 1
-            last_host = min(int(net.broadcast_address) - 1,
-                            int(net.network_address) + 200)
-            dhcp_range = (f"{ipaddress.ip_address(first_host)} – "
-                          f"{ipaddress.ip_address(last_host)}") if dhcp_on else "—"
+            gw = gateway_label(p, site.code, int(vid))
+            dhcp_range = _dhcp_pool(p, site.code, int(vid))
 
             values = [
                 f"{site.code}（{site.name}）" if site.name else site.code,
@@ -77,15 +73,18 @@ def _sheet_plan(wb: Workbook, p: Planning) -> None:
                 str(net.network_address),
                 str(net.netmask),
                 str(gw),
-                dhcp_range,
-                "是" if dhcp_on else "否",
+                dhcp_range or '—',
+                "是" if dhcp_range else "否",
                 vlan.purpose if vlan else "",
             ]
             _write_row(ws, row, values, band)
+            if dhcp_range:
+                ws.cell(row, 8).alignment = Alignment(wrap_text=True, vertical='center')
+                ws.row_dimensions[row].height = 18 * (1 + (len(dhcp_range.splitlines()[1]) + 35) // 36)
             band = not band
             row += 1
 
-    widths = [22, 7, 9, 14, 16, 16, 16, 28, 7, 42]
+    widths = [22, 7, 9, 14, 16, 16, 16, 46, 7, 42]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A5"
@@ -107,23 +106,29 @@ def _sheet_plan(wb: Workbook, p: Planning) -> None:
 
 def _sheet_devices(wb: Workbook, p: Planning) -> None:
     ws = wb.create_sheet("设备清单")
-    _write_header(ws, 1, ["设备名", "机型", "角色", "站点", "管理/互联地址", "已生成配置"])
+    _write_header(ws, 1, ["设备名", "机型", "角色", "站点", "管理/互联地址", "配置方式"])
     row, band = 2, False
     for d in p.devices:
         addrs = []
         for svi in d.svis:
-            if svi.ip:
-                addrs.append(f"Vlanif{svi.vlan} {svi.ip}")
+            cidr = svi.ip or _svi_cidr(p, svi.site, svi.vlan)
+            addrs.append(f"Vlanif{svi.vlan} {cidr}")
         for pt in d.ports:
             if pt.ip:
                 addrs.append(f"{pt.port} {pt.ip}")
         for si in d.subinterfaces:
-            if si.ip:
-                addrs.append(f"{si.port}.{si.vlan} {si.ip}")
+            if si.ipv6_only:
+                cidr = si.ipv6 or _v6_gateway(p, si.site, si.vlan)
+            else:
+                cidr = si.ip or _svi_cidr(p, si.site, si.vlan)
+            addrs.append(f"{si.port}.{si.vlan} {cidr}")
+        category = get_spec(d.model).category
+        method = {'ap': 'AC 下发', 'terminal': '终端参数' if d.terminal else '终端默认值'}.get(category, 'VRP 脚本')
         _write_row(ws, row, [d.name, d.model, d.role, d.site or "—",
-                             "；".join(addrs) or "—",
-                             "否（图形界面手配）" if d.model in ("PC", "Server") else "是"],
+                             "\n".join(addrs) or "—", method],
                    band)
+        ws.cell(row, 5).alignment = Alignment(wrap_text=True, vertical='center')
+        ws.row_dimensions[row].height = 18 * max(1, len(addrs))
         band = not band
         row += 1
     for i, w in enumerate([20, 10, 26, 8, 46, 20], start=1):
@@ -192,32 +197,39 @@ def _write_row(ws, row: int, values: list, band: bool) -> None:
 
 
 # ───────────────────────────── 查询 ─────────────────────────────
-def _has_dhcp(p: Planning, site: str, vid: int) -> bool:
+def _dhcp_pool(p: Planning, site: str, vid: int) -> str:
+    """按 VRP 的接口地址池展示可用主机范围及排除项。"""
     for d in p.devices:
-        if d.site != site:
+        if not d.dhcp_enable:
             continue
-        for svi in d.svis:
-            if svi.vlan == vid and svi.dhcp:
-                return True
-        for si in d.subinterfaces:
-            if si.vlan == vid and si.dhcp and si.site == site:
-                return True
-    return False
+        for iface in (*d.svis, *d.subinterfaces):
+            if not iface.dhcp or iface.vlan != vid or (iface.site or d.site) != site:
+                continue
+            addr = ipaddress.IPv4Interface(iface.ip or _svi_cidr(p, site, vid))
+            net = addr.network
+            excluded = [str(addr.ip), *getattr(iface, 'dhcp_exclude', [])]
+            return f'{net[1]} – {net[-2]}\n排除 ' + '、'.join(excluded)
+    return ''
 
 
 def _extra_nets(p: Planning) -> list[tuple[str, str, str]]:
     """站点表之外的网段：VLAN 互联、WAN、DMZ。"""
     out = []
+    planned = {ipaddress.ip_network(cidr, strict=False) for s in p.sites for cidr in s.vlans.values()}
     seen = set()
     for d in p.devices:
         for svi in d.svis:
             if svi.ip and svi.ip not in seen:
                 net = ipaddress.ip_interface(svi.ip).network
+                if net in planned:
+                    continue
                 out.append((f"VLAN {svi.vlan}", str(net), f"{d.name} Vlanif{svi.vlan}"))
                 seen.add(svi.ip)
         for pt in d.ports:
             if pt.type == "routed" and pt.ip and pt.ip not in seen:
                 net = ipaddress.ip_interface(pt.ip).network
+                if net in planned:
+                    continue
                 out.append((pt.desc or pt.port, str(net), f"{d.name} {pt.port}"))
                 seen.add(pt.ip)
     return out

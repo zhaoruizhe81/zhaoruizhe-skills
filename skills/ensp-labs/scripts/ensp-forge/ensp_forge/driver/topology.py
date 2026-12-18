@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..lib.models import MODELS
+
 # eNSP 在 XML 声明里写 encoding="UNICODE"，这不是合法编码名。
 # 标准解析器读到会直接抛 LookupError —— 必须先改成实际编码再解析。
 _ENC_DECL = re.compile(r'encoding="[^"]*"')
@@ -47,3 +49,26 @@ def read_topo(path: str) -> list[TopoEntry]:
 
 def reachable_devices(path: str) -> list[TopoEntry]:
     return [d for d in read_topo(path) if d.reachable]
+
+
+def checked_devices(path: str) -> list[TopoEntry]:
+    """下发前整批检查映射。验收则按用例记录缺失、重复的设备。"""
+    entries = []
+    names = set()
+    ports = {}
+    for d in read_topo(path):
+        if not 0 <= d.com_port <= 65535:
+            raise ValueError(f"{d.name} 控制台端口超出范围：{d.com_port}")
+        if not d.reachable:
+            spec = MODELS.get(d.model)
+            if spec and spec.console and spec.category != 'ap':
+                raise ValueError(f'{d.name} 缺少控制台端口 com_port')
+            continue
+        if not d.name.strip() or d.name.casefold() in names:
+            raise ValueError(f"控制台设备名称为空或重复：{d.name!r}")
+        if d.com_port in ports:
+            raise ValueError(f"{ports[d.com_port]} 和 {d.name} 共用控制台端口 {d.com_port}")
+        names.add(d.name.casefold())
+        ports[d.com_port] = d.name
+        entries.append(d)
+    return entries

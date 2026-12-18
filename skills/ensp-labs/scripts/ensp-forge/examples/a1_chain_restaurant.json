@@ -157,6 +157,56 @@
           "kind": "easy-ip"
         }
       ],
+      "ipv6": true,
+      "subinterfaces": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 10,
+          "site": "HQ",
+          "ipv6_only": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 20,
+          "site": "HQ",
+          "ipv6_only": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 30,
+          "site": "HQ",
+          "ipv6_only": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 40,
+          "site": "HQ",
+          "ipv6_only": true
+        },
+        {
+          "port": "GigabitEthernet0/0/0",
+          "vlan": 99,
+          "site": "HQ",
+          "ipv6_only": true
+        }
+      ],
+      "ipv6_acls": [
+        {
+          "number": 3001,
+          "rules": [
+            "rule 5 deny ipv6 source 2001:db8:1:1e:: 64 destination 2001:db8:1:a:: 64",
+            "rule 10 deny ipv6 source 2001:db8:1:1e:: 64 destination 2001:db8:1:28:: 64",
+            "rule 100 permit ipv6"
+          ]
+        }
+      ],
+      "ipv6_acl_applies": [
+        {
+          "acl": 3001,
+          "interface": "GigabitEthernet0/0/0.30",
+          "direction": "inbound"
+        }
+      ],
       "telnet": true
     },
     {
@@ -208,8 +258,16 @@
         },
         {
           "port": "GigabitEthernet0/0/24",
-          "type": "access",
-          "vlan": 100,
+          "type": "trunk",
+          "pvid": 100,
+          "allow": [
+            10,
+            20,
+            30,
+            40,
+            99,
+            100
+          ],
           "desc": "to HQ-AR1"
         }
       ],
@@ -237,7 +295,12 @@
         {
           "vlan": 99,
           "site": "HQ",
-          "dhcp": true
+          "dhcp": true,
+          "dhcp_exclude": [
+            "192.168.99.5",
+            "192.168.99.11",
+            "192.168.99.12"
+          ]
         },
         {
           "vlan": 100,
@@ -274,13 +337,13 @@
       "acl_applies": [
         {
           "acl": 3000,
-          "interface": "Vlanif30",
+          "interface": "GigabitEthernet0/0/2",
           "direction": "inbound"
         }
       ],
       "dhcp_enable": true,
       "telnet": true,
-      "ipv6": true
+      "ipv6": false
     },
     {
       "name": "HQ-Acc1",
@@ -328,8 +391,12 @@
         },
         {
           "port": "Ethernet0/0/4",
-          "type": "access",
-          "vlan": 50,
+          "type": "trunk",
+          "pvid": 99,
+          "allow": [
+            50,
+            99
+          ],
           "desc": "AP1"
         },
         {
@@ -403,8 +470,12 @@
         },
         {
           "port": "Ethernet0/0/4",
-          "type": "access",
-          "vlan": 50,
+          "type": "trunk",
+          "pvid": 99,
+          "allow": [
+            50,
+            99
+          ],
           "desc": "AP2"
         }
       ],
@@ -477,9 +548,17 @@
       "wlan": {
         "ssid": "KFC-WiFi",
         "vlan": 50,
+        "capwap_source_vlan": 99,
         "security": "wpa2-psk",
         "password": "Kfc@2026",
-        "ap_group": "kfc"
+        "ap_group": "kfc",
+        "aps": [
+          "HQ-AP1",
+          "HQ-AP2",
+          "BR1-AP",
+          "BR2-AP",
+          "BR3-AP"
+        ]
       }
     },
     {
@@ -563,6 +642,19 @@
       ]
     },
     {
+      "name": "HQ-STA",
+      "model": "STA",
+      "role": "无线终端",
+      "site": "HQ",
+      "pos": [
+        305,
+        620
+      ],
+      "terminal": {
+        "dhcp": true
+      }
+    },
+    {
       "name": "BR1-AR1",
       "model": "AR2220",
       "role": "中央大街分店出口路由器",
@@ -608,14 +700,17 @@
           "port": "GigabitEthernet0/0/0",
           "vlan": 50,
           "site": "BR1",
-          "dhcp": true,
-          "option43": "192.168.50.254"
+          "dhcp": true
         },
         {
           "port": "GigabitEthernet0/0/0",
           "vlan": 99,
           "site": "BR1",
-          "dhcp": false
+          "dhcp": true,
+          "option43": "192.168.99.5",
+          "dhcp_exclude": [
+            "192.168.199.11"
+          ]
         }
       ],
       "ospf": {
@@ -697,8 +792,12 @@
         },
         {
           "port": "Ethernet0/0/5",
-          "type": "access",
-          "vlan": 50,
+          "type": "trunk",
+          "pvid": 99,
+          "allow": [
+            50,
+            99
+          ],
           "desc": "AP"
         }
       ],
@@ -802,14 +901,17 @@
           "port": "GigabitEthernet0/0/0",
           "vlan": 50,
           "site": "BR2",
-          "dhcp": true,
-          "option43": "192.168.50.254"
+          "dhcp": true
         },
         {
           "port": "GigabitEthernet0/0/0",
           "vlan": 99,
           "site": "BR2",
-          "dhcp": false
+          "dhcp": true,
+          "option43": "192.168.99.5",
+          "dhcp_exclude": [
+            "192.168.196.11"
+          ]
         }
       ],
       "ospf": {
@@ -891,8 +993,12 @@
         },
         {
           "port": "Ethernet0/0/5",
-          "type": "access",
-          "vlan": 50,
+          "type": "trunk",
+          "pvid": 99,
+          "allow": [
+            50,
+            99
+          ],
           "desc": "AP"
         }
       ],
@@ -996,14 +1102,17 @@
           "port": "GigabitEthernet0/0/0",
           "vlan": 50,
           "site": "BR3",
-          "dhcp": true,
-          "option43": "192.168.50.254"
+          "dhcp": true
         },
         {
           "port": "GigabitEthernet0/0/0",
           "vlan": 99,
           "site": "BR3",
-          "dhcp": false
+          "dhcp": true,
+          "option43": "192.168.99.5",
+          "dhcp_exclude": [
+            "192.168.209.11"
+          ]
         }
       ],
       "ospf": {
@@ -1085,8 +1194,12 @@
         },
         {
           "port": "Ethernet0/0/5",
-          "type": "access",
-          "vlan": 50,
+          "type": "trunk",
+          "pvid": 99,
+          "allow": [
+            50,
+            99
+          ],
           "desc": "AP"
         }
       ],

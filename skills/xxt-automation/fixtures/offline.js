@@ -1,0 +1,81 @@
+import { chromium } from 'playwright';
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// 测试进程拦截所有浏览器请求，模拟登录和课程页面。
+const launch = chromium.launch.bind(chromium);
+chromium.launch = async options => {
+  const browser = await launch({...options,headless:true});
+  const create = browser.newContext.bind(browser);
+  browser.newContext = async options => {
+    const ctx = await create({...options, serviceWorkers:'block'});
+    const audio = existsSync(join(process.env.XXT_HOME,'audio'));
+    const marker = name => join(process.env.XXT_HOME,name);
+    const verifyScan = existsSync(marker('verify-scan'));
+    if (audio) await ctx.exposeFunction('recordSeek',seconds=>writeFileSync(join(process.env.XXT_HOME,'seek'),String(seconds)));
+    await ctx.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      let body;
+      if (url.pathname === '/login') {
+        const value = process.argv.includes('--account') ? '456' : '123';
+        await ctx.addCookies([{name:'_uid',value,domain:'.chaoxing.com',path:'/'}]);
+        body = '<script>location.href="https://i.mooc.chaoxing.com/space/index"</script>';
+      } else if (url.pathname === '/space/index') {
+        body = '<a href="/course?courseid=1&clazzid=2">测试课程</a>';
+        if (verifyScan) body += '<a href="/course?courseid=3&clazzid=4">第二门课程</a>';
+      } else if (url.pathname === '/course') {
+        if (existsSync(join(process.env.XXT_HOME,'works'))) {
+          let target='/mooc2/work/list';
+          if (verifyScan && url.searchParams.get('courseid')==='3') {
+            target=existsSync(marker('verified')) ? '/mooc2/work/list?courseid=3' : '/antispiderShowVerify.ac';
+          } else if (verifyScan) writeFileSync(marker('visited-first'),'');
+          body = `<span class="nav_content" onclick="location.href='${target}'">作业</span>
+            <div class="chapter_item" id="cur10"><span class="catalog_name">上机实验一</span></div>`;
+          return route.fulfill({contentType:'text/html; charset=utf-8',body});
+        }
+        const offline = join(process.env.XXT_HOME,'disconnect-once');
+        const closed = join(process.env.XXT_HOME,'close-once');
+        if (existsSync(offline)) {
+          unlinkSync(offline);
+          return route.abort('internetdisconnected');
+        }
+        if (existsSync(closed)) {
+          unlinkSync(closed);
+          return browser.close();
+        }
+        const done = existsSync(join(process.env.XXT_HOME,'complete'));
+        body = `<div class="chapter_item" id="cur101" onclick="location.href='/modules/${audio?'audio':'pdf'}/index.html'"><span class="catalog_name">阅读</span><i class="catalog_state ${done?'icon_yiwanc':''}"></i></div>`;
+      } else if (verifyScan && url.pathname === '/antispiderShowVerify.ac') {
+        writeFileSync(marker('slider-shown'),'');
+        body='<p>请拖动滑块</p>';
+        if (existsSync(marker('auto-return'))) body+=`<script>
+          setTimeout(()=>location.replace('/mooc2/work/list?courseid=3&returned=1'),1500);
+        </script>`;
+      } else if (url.pathname === '/mooc2/work/list') {
+        const second=verifyScan && url.searchParams.get('courseid')==='3';
+        if (second && url.searchParams.has('returned')) writeFileSync(marker('verified'),'');
+        const cid=second?'3':'1';
+        const clz=second?'4':existsSync(marker('mismatch'))?'3':'2';
+        const submitted=existsSync(join(process.env.XXT_HOME,'submitted'));
+        body='<div>1/3</div>'+[submitted?'已提交':'未交','已完成','待重做'].map((status,i)=>`<li data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/${['dowork','view','preview'][i]}?courseId=${cid}&classId=${clz}&workId=${i+1}&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告${i}</p><p class="status">${status}</p></div></li>`).join('');
+      } else if (url.pathname.includes('/mooc-ans/mooc2/work/')) {
+        const id=Number(url.searchParams.get('workId'));
+        body=`<div class="detailsHead"><h2 class="mark_title">实验报告${id-1}</h2>题量: 2<p>作答时间:周五</p></div>
+        <a class="completeBtn">提交</a>`+'<div class="questionLi"><h3 class="mark_name">请上传1份PDF实验报告<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="></h3><div class="edui-for-attachment_new">附件</div><iframe id="ueditor_1" srcdoc="<iframe class=attach-iframe srcdoc=\'&lt;div class=attach&gt;报告.pdf&lt;br&gt;1.5 KB&lt;/div&gt;\'></iframe>"></iframe></div>'.repeat(2);
+      } else if (url.pathname === '/modules/audio/index.html') {
+        const length = 8000*30;
+        const wav = Buffer.alloc(44+length,128);
+        wav.write('RIFF');
+        wav.write('WAVEfmt ',8);
+        wav.write('data',36);
+        for (const [i,n] of [[4,length+36],[16,16],[24,8000],[28,8000],[40,length]]) wav.writeUInt32LE(n,i);
+        for (const [i,n] of [[20,1],[22,1],[32,1],[34,8]]) wav.writeUInt16LE(n,i);
+        body = `<audio muted onseeked="recordSeek(this.currentTime)" src="data:audio/wav;base64,${wav.toString('base64')}"></audio>`;
+      } else if (url.pathname === '/modules/pdf/index.html') body = '阅读文档';
+      else return route.abort();
+      return route.fulfill({contentType:'text/html; charset=utf-8',body});
+    });
+    return ctx;
+  };
+  return browser;
+};

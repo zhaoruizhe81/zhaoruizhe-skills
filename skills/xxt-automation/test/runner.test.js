@@ -1,0 +1,251 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { storage } from '../src/store.js';
+import { run, select, control } from '../src/runner.js';
+
+const courses = ['英语','英语二','数学'].map((name,i)=>({name,cid:String(i),clz:'1'}));
+const api = {
+  withPage: (_,signal,fn)=>fn({}),
+  chapters: async ()=>[{id:'1',name:'第一章',done:false}],
+  openChapter: async page=>page,
+  study: async ()=>({})
+};
+const point={type:'audio',mediaId:'a'.repeat(64),duration:60,currentTime:12.5,ended:false};
+
+test('仅显式恢复读取旧任务，精确匹配班级、课程和章节，平台确认后清除',async t=>{
+  const db=setup(t);
+  const first=await run(db,[courses[0]],{...api,study:async(_,{checkpoint})=>{
+    checkpoint(point);
+    process.emit('SIGINT');
+    return {};
+  }});
+  const saved={...point,courseKey:'0:1',chapterId:'1'};
+  assert.deepEqual(db.read('tasks').checkpoint,saved);
+  const seen=[];
+  const resumed=await run(db,[courses[1],{...courses[0],clz:'2'},courses[0]],{...api,resume:true,
+    chapters:async()=>['2','1'].map(id=>({id,name:'同名章节',done:false})),
+    study:async(_,{checkpoints,checkpoint})=>{seen.push(checkpoints);if(checkpoints.length)checkpoint({...point,currentTime:0.5});return {};}
+  });
+  assert.notEqual(resumed.run,first.run);
+  assert.equal(resumed.checkpoint.currentTime,point.currentTime);
+  assert.deepEqual(seen,[[],[],[],[],[],[saved]]);
+  const done=await run(db,[courses[0]],{...api,resume:true,chapters:async()=>[{id:'1',done:true}]});
+  assert.equal(done.checkpoint,null);
+  db.write('tasks',first);
+  const fresh=await run(db,[courses[0]],{...api,study:async(_,{checkpoints})=>{assert.deepEqual(checkpoints,[]);return {};}});
+  assert.deepEqual(fresh.checkpoints,[]);
+  assert.equal(fresh.errorCode,null);
+});
+
+test('断网和浏览器崩溃后按 1、2 秒退避重建页面并恢复，耗尽后退出',async t=>{
+  const db=setup(t), times=[],seen=[];
+  db.write('config',{retries:2,settleMs:0});
+  const result=await run(db,[courses[0]],{...api,
+    withPage:(_,signal,fn)=>{ times.push(Date.now());return fn({}); },
+    study:async(_,{checkpoint,checkpoints})=>{
+      seen.push(checkpoints.map(p=>p.currentTime));
+      if (times.length===1) {checkpoint(point);throw new Error('net::ERR_INTERNET_DISCONNECTED');}
+      throw new Error('Page crashed');
+    }
+  });
+  assert.deepEqual(seen,[[],[12.5],[12.5]]);
+  assert.ok(times[1]-times[0]>=950 && times[2]-times[1]>=1950);
+  assert.equal(result.errorCode,6);
+  assert.equal(result.checkpoint.currentTime,12.5);
+});
+
+test('章节回查时掉线，本轮重连不重播，显式恢复重新尝试未确认章节',async t=>{
+  const db=setup(t);
+  let scans=0,plays=0;
+  const options={...api,chapters:async()=>{
+    if (++scans===2) throw Object.assign(new Error('掉线'),{code:'ECONNRESET'});
+    return [{id:'1',name:'第一章',done:false}];
+  },study:async()=>{plays++;return {};}};
+  const task=await run(db,[courses[0]],options);
+  assert.equal(task.state,'incomplete');
+  assert.equal(scans,3);
+  assert.equal(plays,1);
+  await run(db,task.queue,{...options,resume:true});
+  assert.equal(plays,2);
+});
+
+test('验证窗口关闭时保留人工错误，不自动重新打开',async t=>{
+  const db=setup(t);
+  let calls=0;
+  await assert.rejects(run(db,[courses[0]],{...api,openChapter:async()=>({isClosed:()=>true}),
+    study:async()=>{calls++;return {manual:'验证',verification:true};}
+  }),{code:'MANUAL'});
+  assert.equal(calls,1);
+  assert.equal(db.read('tasks').errorCode,4);
+});
+
+test('暂停和人工等待时五秒心跳持续写入，退出后停止',async t=>{
+  await Promise.all(['paused','manual'].map(async state=>{
+    const db=setup(t);
+    const running=run(db,[courses[0]],{...api,openChapter:async()=>({isClosed:()=>false}),
+      study:async(_,{signal})=>{
+        if (state==='manual') return {manual:'验证',verification:true};
+        await sleep(15000,null,{signal});
+        return {};
+      }
+    });
+    try {
+      const initial=db.read('tasks').heartbeatAt;
+      assert.equal(new Date(initial).toISOString(),initial);
+      if (state==='paused') await control(db,'pause');
+      await sleep(5200);
+      const task=db.read('tasks');
+      assert.equal(task.state,state);
+      assert.ok(Date.parse(task.heartbeatAt)-Date.parse(initial)>=4900);
+    } finally {await control(db,'stop');await running;}
+    const stopped=db.read('tasks');
+    await sleep(5000);
+    assert.deepEqual(db.read('tasks'),stopped);
+  }));
+});
+function setup(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(),'xxt-'));
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
+  const db = storage(home);
+  db.write('config',{settleMs:0,retries:1});
+  return db;
+}
+test('选择、去重与歧义处理',()=>{
+  assert.deepEqual(select(courses,'数学,1,3'),[courses[2],courses[0]]);
+  for (const input of ['英语','0',null,'1,',true]) assert.throws(()=>select(courses,input),{code:'ARGS'});
+  assert.throws(()=>select(courses,'1',true),{code:'ARGS'});
+  assert.deepEqual(select(courses,null,true),courses);
+});
+test('关闭后重建、已完成跳过、播放结束不代表平台完成',async t=>{
+  const db = setup(t);
+  let attempts=0, plays=0;
+  const task = await run(db,courses,{...api,
+    chapters: async (_,c)=>{
+      if (!attempts++) throw new Error('浏览器已关闭');
+      return [{id:'1',name:'章节',done:c.cid!=='2'}];
+    },study:async()=>{ plays++; return {}; }
+  });
+  assert.equal(plays,1);
+  assert.equal(task.state,'incomplete');
+  assert.equal(task.results['2:1'].state,'pending');
+});
+test('暂停、继续、停止后恢复队列并重新同步',async t=>{
+  const db = setup(t);
+  let plays=0,opens=0;
+  const running=run(db,courses,{...api,openChapter:async page=>{opens++;return page;},study:async (_, {signal})=>{plays++;await sleep(5000,null,{signal});return {};}});
+  await Promise.all([control(db,'pause'),control(db,'pause')]);
+  assert.equal(db.read('tasks').state,'paused');
+  const paused = db.read('tasks');
+  await control(db,'pause');
+  assert.deepEqual(db.read('tasks'),paused);
+  await Promise.all([control(db,'resume'),control(db,'resume')]);
+  await sleep(300);
+  await Promise.all([control(db,'stop'),control(db,'stop')]);
+  assert.equal((await running).state,'stopped');
+  await control(db,'stop');
+  assert.equal(plays,2);
+  assert.equal(opens,1);
+  const task=await run(db,db.read('tasks').queue,{...api,chapters:async()=>[{id:'1',name:'章节',done:true}]});
+  assert.equal(task.state,'done');
+});
+test('目录数字为零的章节不自动打开也不标记为完成',async t=>{
+  const db=setup(t);
+  const opened=[];
+  const task=await run(db,[courses[0]],{...api,
+    chapters:async()=>[{id:'1',name:'说明',points:0,done:false},{id:'2',name:'视频',points:1,done:false}],
+    openChapter:async(p,c,r)=>{opened.push(r.id);return p;}
+  });
+  assert.deepEqual(opened,['2']);
+  assert.equal(task.results['0:1'].items['1'].state,'pending');
+  assert.equal(task.state,'incomplete');
+});
+test('登录失效中断，重试耗尽保留异常',async t=>{
+  const db=setup(t);
+  await assert.rejects(run(db,courses,{...api,study:async()=>{throw Object.assign(new Error('失效'),{code:'AUTH'});}}),{code:'AUTH'});
+  assert.equal(db.read('tasks').errorCode,3);
+  assert.equal(db.read('tasks').results['0:1'].errorCode,3);
+  let count=0;
+  const task=await run(db,[courses[0]],{...api,study:async()=>{count++; throw new Error('播放卡顿');}});
+  assert.equal(count,2);
+  assert.equal(task.results['0:1'].state,'error');
+  assert.equal(task.results['0:1'].errorCode,6);
+  assert.equal(task.errorCode,6);
+});
+test('验证后继续同一章节，Ctrl+C 保存队列',async t=>{
+  const db=setup(t);
+  let calls=0;
+  const running=run(db,courses,{...api,openChapter:async()=>({isClosed:()=>false}),study:async()=>{
+    if (++calls===1) return {manual:'安全验证',verification:true};
+    process.emit('SIGINT');
+    return {};
+  }});
+  await sleep(50);
+  assert.equal(db.read('tasks').state,'manual');
+  const manual = db.read('tasks');
+  assert.equal(manual.chapterType,'verification');
+  assert.equal(manual.media,null);
+  await control(db,'pause');
+  assert.deepEqual(db.read('tasks'),manual);
+  await control(db,'resume');
+  assert.equal((await running).state,'stopped');
+  assert.equal(calls,2);
+  assert.deepEqual(db.read('tasks').queue,courses);
+});
+
+test('同一轮并发恢复只确认当前人工提示',async t=>{
+  const db=setup(t);
+  let calls=0;
+  const running=run(db,[courses[0]],{...api,openChapter:async()=>({isClosed:()=>false}),study:async()=>{
+    calls++;
+    return {manual:`验证 ${calls}`,verification:true};
+  }});
+  try {
+    await sleep(50);
+    assert.equal(db.read('tasks').state,'manual');
+    await Promise.all([control(db,'resume'),control(db,'resume')]);
+    await sleep(550);
+    assert.equal(calls,2);
+    assert.equal(db.read('tasks').state,'manual');
+  } finally {
+    await control(db,'stop');
+    await running;
+  }
+});
+
+test('首次持久化握手，进度静默刷新，暂停保留秒数，停止清空媒体',async t=>{
+  const db=setup(t), logs=[];
+  db.log=text=>logs.push(text);
+  let ready=0;
+  const running=run(db,[courses[0]],{...api,onReady(task){
+    ready++;
+    assert.deepEqual(db.read('tasks'),task);
+    assert.equal(task.startedAt,new Date(task.startedAt).toISOString());
+    assert.equal(task.media,null);
+  },study:async(_,{progress,signal})=>{
+    progress('video',{currentTime:1,duration:90,playing:true});
+    progress('video',{currentTime:1.5,duration:90,playing:true});
+    await sleep(5000,null,{signal});
+    return {};
+  }});
+  t.after(()=>control(db,'stop'));
+  await sleep(50);
+  const current=db.read('tasks');
+  assert.equal(ready,1);
+  assert.equal(current.courseKey,'0:1');
+  assert.equal(current.chapterId,'1');
+  assert.equal(current.chapterType,'video');
+  assert.deepEqual(current.media,{currentTime:1.5,duration:90,playing:true});
+  assert.equal(logs.length,1);
+  await control(db,'resume');
+  assert.deepEqual(db.read('tasks'),current);
+  await control(db,'pause');
+  const paused=db.read('tasks');
+  assert.deepEqual(paused.media,{...current.media,playing:false});
+  assert.ok(Date.parse(paused.updatedAt)>Date.parse(current.updatedAt));
+  await control(db,'stop');
+  assert.equal((await running).media,null);
+});

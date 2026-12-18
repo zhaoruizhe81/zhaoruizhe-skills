@@ -1,0 +1,26 @@
+{
+  "name": "xxt-automation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "xxt": "bin/xxt.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "SKILL.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/xxt.js"
+  },
+  "dependencies": {
+    "commander": "^14.0.0",
+    "playwright": "1.65.2",
+    "proper-lockfile": "^4.1.2"
+  }
+}

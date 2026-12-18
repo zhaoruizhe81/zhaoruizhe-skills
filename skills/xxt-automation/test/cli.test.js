@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { storage, exitCode } from '../src/store.js';
+
+test('错误分类区分网络、页面、人工和未知故障',()=>{
+  assert.equal(exitCode(new Error('net::ERR_CONNECTION_RESET')),6);
+  assert.equal(exitCode({code:'STRUCTURE'}),7);
+  assert.equal(exitCode({code:'MANUAL'}),4);
+  assert.equal(exitCode(new Error('other')),1);
+});
+
+test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeout:120000}, async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(),'xxt-agent-'));
+  const db = storage(home);
+  db.write('config',{settleMs:0});
+  const call = async (expected,...args) => {
+    const {stdout,code=0} = await promisify(execFile)(process.execPath,
+      ['--import','./fixtures/offline.js','bin/xxt.js',...args,'--json'],
+      {env:{...process.env,XXT_HOME:home},timeout:25000}).catch(e=>e);
+    assert.equal(code,expected,stdout);
+    assert.equal(stdout.trim().split('\n').length,1);
+    assert.doesNotMatch(stdout,/https?:|_uid|storageState|cookies/);
+    const result = JSON.parse(stdout);
+    assert.equal(result.code,expected);
+    assert.equal(result.ok,expected===0);
+    return result;
+  };
+  const wait = async state => {
+    for (let i=0;i<100;i++) {
+      if (db.read('tasks')?.state===state && (state==='manual'||!fs.existsSync(path.join(home,'active.lock')))) return;
+      await sleep(100);
+    }
+    assert.fail(`未进入 ${state}`);
+  };
+  t.after(async()=>{
+    if (db.read('tasks')?.pid) {
+      await call(0,'stop');
+      for (let i=0;i<100 && fs.existsSync(path.join(home,'active.lock'));i++) await sleep(100);
+    }
+    fs.rmSync(home,{recursive:true,force:true});
+  });
+  await call(0,'init');
+  assert.equal((await call(0,'doctor')).hasSession,false);
+  assert.equal((await call(0,'status')).state,'idle');
+  await call(8,'bad-command');
+  await call(8,'logs','--tail','0');
+  await call(8,'inspect');
+  await call(3,'start','1','--background');
+  await call(0,'login');
+  assert.equal((await call(0,'list')).courses[0].completed,0);
+  assert.equal((await call(0,'inspect','1')).course.chapters[0].name,'阅读');
+  await call(8,'start','2','--background');
+  const started = await call(0,'start','1','--background');
+  assert.ok(started.active && started.runId && started.pid);
+  await call(5,'start','1','--background');
+  await wait('manual');
+  const manual = await call(0,'status');
+  assert.equal(manual.runId,started.runId);
+  assert.equal(manual.requiresHuman,true);
+  assert.equal(manual.chapter.type,'document');
+  assert.equal((await call(0,'logs','--tail','1')).lines.length,1);
+  await call(0,'stop');
+  await wait('stopped');
+  await call(0,'stop');
+  fs.writeFileSync(path.join(home,'complete'),'');
+  const resumed = await call(0,'resume','--background');
+  assert.notEqual(resumed.runId,started.runId);
+  await wait('done');
+  const report = await call(0,'report');
+  assert.equal(report.courses[0].chapters[0].state,'done');
+  assert.equal((await call(0,'resume','--background')).runId,resumed.runId);
+  await call(0,'start','1');
+  fs.unlinkSync(path.join(home,'complete'));
+  fs.writeFileSync(path.join(home,'audio'),'');
+  const audio = await call(0,'start','1','--background');
+  for (let i=0;i<150 && !(db.read('tasks').checkpoint?.currentTime>=2);i++) await sleep(100);
+  await call(0,'stop');
+  await wait('stopped');
+  const point = (await call(0,'status')).checkpoint;
+  assert.ok(point?.currentTime>=2 && point.type==='audio');
+  assert.ok(!fs.existsSync(path.join(home,'seek')));
+  for (const fault of ['disconnect-once','close-once']) fs.writeFileSync(path.join(home,fault),'');
+  const restart = await call(0,'resume','--background');
+  assert.notEqual(restart.runId,audio.runId);
+  for (let i=0;i<300 && !(db.read('tasks').media?.currentTime>point.currentTime);i++) {
+    if (!db.read('tasks').pid) break;
+    await sleep(100);
+  }
+  const logs = (await call(0,'logs')).lines;
+  assert.equal(logs.filter(line=>line.includes('秒后重连')).length,2,logs.join('\n'));
+  const position = Number(fs.readFileSync(path.join(home,'seek'),'utf8'));
+  assert.ok(Math.abs(position-point.currentTime)<0.5,`${position} vs ${point.currentTime}`);
+  assert.ok((await call(0,'status')).media.currentTime>point.currentTime);
+  t.diagnostic(`断点 ${point.currentTime}s，新进程 seeked ${position}s`);
+  await call(0,'stop');
+  await wait('stopped');
+  await call(0,'logout');
+});
+
+test('隔离 CLI 登录、列表、独占、人工处理、重读进度和退出', {timeout:60000}, async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(),'xxt-test-'));
+  const db = storage(home);
+  db.write('config',{settleMs:0});
+  const cli = (...args) => promisify(execFile)(process.execPath,['--import','./fixtures/offline.js','bin/xxt.js',...args],{
+    env:{...process.env,XXT_HOME:home},timeout:35000
+  });
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
+  await cli('login');
+  assert.match((await cli('list')).stdout,/测试课程  章节 0\/1/);
+  const running = cli('start','1');
+  t.after(()=>running.child.kill());
+  running.catch(()=>{});
+  for (let i=0;i<150 && db.read('tasks')?.state!=='manual';i++) await sleep(100);
+  assert.match((await cli('status')).stdout,/待人工处理/);
+  await assert.rejects(cli('start','1'), /占用会话/);
+  fs.writeFileSync(path.join(home,'complete'),'');
+  await cli('resume');
+  assert.match((await running).stdout,/平台已确认全部完成/);
+  assert.equal(db.read('tasks').state,'done');
+  await cli('logout');
+  assert.equal(db.read('session'),undefined);
+});

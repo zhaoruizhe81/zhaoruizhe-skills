@@ -16,10 +16,27 @@ chromium.launch = async options => {
     await ctx.route('**/*', async route => {
       const url = new URL(route.request().url());
       let body;
-      if (url.pathname === '/login') {
+      if (url.pathname === '/login' && existsSync(marker('scan-qr'))) {
+        body='<div id="quickCode">扫码</div><script>setTimeout(()=>{document.cookie="_uid=123;domain=.chaoxing.com;path=/";location.href="https://i.mooc.chaoxing.com/space/index"},800)</script>';
+      } else if (url.pathname === '/login' && existsSync(marker('form'))) {
+        body = `<div id="captcha"></div><input id="phone"><input type="password" id="pwd"><p id="err-txt"></p>
+          <button id="loginBtn" onclick="submitLogin()">登录</button>
+          <script>function submitLogin(){
+            if (pwd.value!==' mock-pass ') document.getElementById('err-txt').textContent='密码错误'+pwd.value;
+            else if(phone.value==='challenge') document.body.innerHTML='<p>请拖动滑块</p>';
+            else location.href='/success?other='+(phone.value==='other');
+          }</script>`;
+      } else if (url.pathname === '/success') {
+        const value=url.searchParams.get('other')==='true'?'456':'123';
+        await ctx.addCookies([{name:'fresh',value:'yes',domain:'.chaoxing.com',path:'/'}]);
+        await ctx.addCookies([{name:'_uid',value,domain:'.chaoxing.com',path:'/'}]);
+        body='<script>location.href="https://i.mooc.chaoxing.com/space/index"</script>';
+      } else if (url.pathname === '/login') {
         const value = process.argv.includes('--account') ? '456' : '123';
         await ctx.addCookies([{name:'_uid',value,domain:'.chaoxing.com',path:'/'}]);
         body = '<script>location.href="https://i.mooc.chaoxing.com/space/index"</script>';
+      } else if (url.pathname === '/space/index' && existsSync(marker('expired')) && !route.request().headers().cookie?.includes('fresh=yes')) {
+        body='<div id="captcha"></div><input type="password">';
       } else if (url.pathname === '/space/index') {
         body = '<a href="/course?courseid=1&clazzid=2">测试课程</a>';
         if (verifyScan) body += '<a href="/course?courseid=3&clazzid=4">第二门课程</a>';

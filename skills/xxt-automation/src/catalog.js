@@ -10,7 +10,10 @@ export async function inspect(page, read = () => null) {
         const titles = new Set([...document.querySelectorAll('.catalog_name')].map(el => el.innerText.trim()))
         const text = (document.body?.innerText || '').split('\n').filter(line => !titles.has(line.trim())).join('\n')
         if (/人脸识别|人脸验证|安全验证|滑动验证|拖动滑块|请输入验证码|请完成验证|人工验证|手动验证/.test(text) ||
-            document.querySelector('#captcha,.captcha,.geetest_panel')?.getClientRects().length) return 'MANUAL'
+            [...document.querySelectorAll('#captcha,.captcha,.geetest_panel')].some(el=>{
+              const rect=el.getBoundingClientRect()
+              return rect.width>0 && rect.height>0 && getComputedStyle(el).visibility==='visible'
+            })) return 'MANUAL'
         if (/^passport\d*\.chaoxing\.com$/.test(location.hostname) || /\/login(?:[./?]|$)/i.test(location.pathname) ||
             /请先登录|登录已失效|重新登录|扫码登录/.test(text) || document.querySelector('input[type=password]')?.getClientRects().length) return 'AUTH'
       })

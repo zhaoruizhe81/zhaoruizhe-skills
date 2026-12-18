@@ -237,7 +237,7 @@ export async function run(db, queue, api) {
         } catch (e) {
           if (signal.aborted) continue;
           task.media = null;
-          const human = e.code === 'AUTH' || e.code === 'MANUAL';
+          const human = ['AUTH','LOGIN','MANUAL'].includes(e.code);
           const transient = e.retryable || exitCode(e) === 6 || ['ENETUNREACH','EHOSTUNREACH','ENETDOWN','EPIPE'].includes(e.code) ||
             /crashed|has been closed|(?:target|browser|page) closed|disconnected|浏览器.*(?:关闭|崩溃)|断网|网络断开/i.test(e.message);
           if (human || !transient || ++failures > cfg.retries) {

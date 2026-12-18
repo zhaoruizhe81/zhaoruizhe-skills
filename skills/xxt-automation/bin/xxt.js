@@ -3,7 +3,8 @@ import { Command } from 'commander';
 import { tailLogs } from '../src/logs.js';
 import { limits } from '../src/capacity.js';
 import { storage, clean, message, exitCode } from '../src/store.js';
-import { identity, login, launch, withPage } from '../src/browser.js';
+import { identity, login, launch, withPage, authStatus, forget } from '../src/browser.js';
+import { readPassword } from '../src/signin.js';
 import { listCourses, chapters } from '../src/catalog.js';
 import { active, control, key, select } from '../src/runner.js';
 import { background, execute, snapshot } from '../src/jobs.js';
@@ -87,12 +88,31 @@ cli.command('doctor').description('检查配置和浏览器').action(async () =>
   notify(hasSession ? '本地有会话，使用 xxt list 检查在线状态' : '尚未登录，请运行 xxt login');
   output({node:process.version,home:db.home,chromium,hasSession});
 });
-cli.command('login').description('在浏览器扫码或手动登录').action(async () => {
-  await db.exclusive(() => login(db,notify));
-  output({hasSession:true});
+cli.command('login').description('登录学习通，默认手动登录')
+  .option('--qr','显示扫码登录入口').option('--username <name>','登录账号')
+  .option('--password-stdin','从标准输入读取密码').option('--remember','用系统钥匙串保存凭据并启用重登')
+  .option('--wait-verification','遇到验证等待本人操作').action(async ({qr,username,passwordStdin,remember,waitVerification}) => {
+  if (qr && (username!==undefined || passwordStdin || remember)) invalid('扫码与密码登录选项冲突');
+  if ((username!==undefined)!==!!passwordStdin || (remember && !passwordStdin) || (passwordStdin && !username?.trim()))
+    invalid('密码登录需同时指定 --username 和 --password-stdin');
+  const credentials = passwordStdin ? {username:username.trim(),password:await readPassword(process.stdin)} : undefined;
+  await db.exclusive(() => login(db,notify,{qr,credentials,remember,waitVerification}));
+  output({hasSession:true,remembered:!!remember,method:qr?'qr':credentials?'password':'manual'});
+});
+const auth = cli.command('auth').description('管理登录凭据');
+auth.command('status').description('在线检查登录状态，不触发重登').action(async()=>{
+  const data = await db.exclusive(()=>authStatus(db));
+  notify('当前会话有效');
+  output(data);
+});
+auth.command('forget').description('删除保存的密码，保留会话').action(async()=>{
+  await db.exclusive(()=>forget(db));
+  notify('已关闭自动重登');
+  output({remembered:false,autoLogin:false});
 });
 cli.command('logout').description('清除本地会话、课程和任务记录').action(async () => {
-  await db.exclusive(() => {
+  await db.exclusive(async () => {
+    await forget(db);
     for (const name of ['session','courses','tasks','control']) db.remove(name);
   });
   notify('已清除本地登录状态');
@@ -300,5 +320,5 @@ try {
   if (e.code?.startsWith('commander.')) {
     if (json) output(e.exitCode ? {} : {help:help.trim()},e.exitCode ? 8 : 0,e.exitCode ? message(e) : null);
     else process.exitCode = e.exitCode ? 8 : 0;
-  } else output(e.verification?{verification:e.verification}:{},exitCode(e),message(e));
+  } else output({...e.authStatus,verification:e.verification},exitCode(e),message(e));
 }

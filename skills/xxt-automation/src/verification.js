@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { inspect } from './catalog.js';
 
-async function classify(page) {
+export async function classify(page) {
   for (const frame of page.frames()) {
     const type=await frame.evaluate(()=>{
       const text=document.body?.innerText ?? '';

@@ -91,7 +91,7 @@ export function message(e) {
 }
 
 export function exitCode(e) {
-  const code = {AUTH:3, MANUAL:4, ELOCKED:5, STRUCTURE:7, ARGS:8}[e.code];
+  const code = {AUTH:3, LOGIN:3, MANUAL:4, ELOCKED:5, STRUCTURE:7, ARGS:8}[e.code];
   if (Number.isInteger(code)) return code;
   if (e.name === 'TimeoutError' || /net::ERR_|加载超时|播放卡顿/.test(e.message) ||
       /^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)$/.test(e.code)) return 6;

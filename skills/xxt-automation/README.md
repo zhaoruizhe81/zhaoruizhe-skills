@@ -12,7 +12,26 @@ xxt list
 xxt start 1,3
 ```
 
-登录时在浏览器选择扫码或手动登录，登录成功后自动保存会话。`xxt list 英语` 按名称过滤，保留全局编号。`xxt start 英语` 需要唯一匹配。编号对应最近一次列表，换课或链接失效后先运行 `xxt list`。`xxt start --all` 会重新获取课程。新启动的队列会替换上一次任务记录。
+## 登录与在线检查
+
+`xxt login` 打开官方页面等待手动登录。`xxt login --qr` 将二维码滚动到可见区域。密码登录使用单行标准输入，保留前后空格。下面的 Bash 示例隐藏键盘输入，子 shell 退出时清除变量。
+
+```bash
+(
+  read -r -p '账号 ' username
+  IFS= read -rs -p '密码 ' secret
+  printf '%s\n' "$secret" | xxt login --username "$username" --password-stdin --wait-verification --json
+)
+xxt auth status --json
+```
+
+Agent 用子进程的 stdin 管道传入密码并关闭输入流。用户名会出现在进程参数中。密码登录默认遇验证返回 4，加 `--wait-verification` 后保留窗口等本人完成，登录等待上限 5 分钟。密码错误或平台限制返回 3，参数错误返回 8。使用 `--account` 时，所有命令都指定同一别名。
+
+默认仅保存浏览器会话。密码登录时显式加 `--remember`，才将凭据写入系统钥匙串并开启自动重登。已有安装先运行 `npm ci` 安装新依赖。系统凭据服务不可用时会报错，无明文回退。每次启动业务浏览器前额外检查个人空间，识别到过期时尝试重登一次，身份必须与原会话一致。密码错误、身份不符或需验证时暂停自动重登。操作中途失效不会自动重放，尤其要先核对作业保存或提交结果。
+
+`xxt auth status --json` 在线读取课程列表并核对身份，不触发重登。`authenticated` 为 `true` 表示已确认，`false` 表示缺少会话或认证失效，`null` 表示验证或网络等原因导致状态未知。`remembered` 表示本地有钥匙串引用，`autoLogin` 表示自动重登已启用。`xxt auth forget` 删除该引用和对应凭据，保留会话及任务。成功登录时未加 `--remember` 也会清除旧凭据。`xxt logout` 同时移除凭据和本地会话。迁移或删除数据目录前先执行 `auth forget`。
+
+`xxt list 英语` 按名称过滤，保留全局编号。`xxt start 英语` 需要唯一匹配。编号对应最近一次列表，换课或链接失效后先运行 `xxt list`。`xxt start --all` 会重新获取课程。新启动的队列会替换上一次任务记录。
 
 ## 作业、实验和附件
 

@@ -27,6 +27,8 @@ const cli = new Command().name('xxt').version('1.0.0').description('学习通课
     if (previous !== undefined) invalid('只能指定一个账号');
     return name;
   })
+  .option('--headed','显示浏览器窗口，默认无头运行')
+  .option('--sound','开启浏览器声音，默认静音')
   .option('--json','输出单个 JSON 对象').exitOverride();
 if (json) cli.configureOutput({writeOut:s => { help += s; },writeErr:()=>{}});
 
@@ -46,6 +48,7 @@ cli.hook('preAction',(_,cmd)=>{
   }
   account = selected ?? 'default';
   db = registry.open(account);
+  db.browserMode = {headless:!(cli.opts().headed || cmd.opts().waitVerification), muted:!cli.opts().sound};
 });
 management.command('add <alias>').description('创建空账号，重复添加保留原数据').action(name=>{
   const created = registry.add(name);
@@ -84,13 +87,13 @@ cli.command('init').description('初始化配置，保留已有设置').action((
 });
 cli.command('doctor').description('检查配置和浏览器').action(async () => {
   db.config();
-  const browser = await launch(true);
+  const browser = await launch(db.browserMode);
   const chromium = browser.version();
   await browser.close();
   const hasSession = !!db.read('session');
   notify(`Node ${process.version} · ${db.home} · Chromium ${chromium} 启动正常`);
   notify(hasSession ? '本地有会话，使用 xxt list 检查在线状态' : '尚未登录，请运行 xxt login');
-  output({node:process.version,home:db.home,chromium,hasSession});
+  output({node:process.version,home:db.home,chromium,hasSession,...db.browserMode});
 });
 cli.command('login').description('登录学习通，默认手动登录')
   .option('--qr','显示扫码登录入口').option('--username <name>','登录账号')
@@ -372,7 +375,7 @@ async function start(options) {
   if (options.quizMode && !['wait','defer'].includes(options.quizMode)) invalid('quiz-mode 仅支持 wait 或 defer');
   options.root = root.home;
   if (options.background) {
-    const {data,code,error} = await background(db,options);
+    const {data,code,error} = await background(db,{...options,browserMode:db.browserMode});
     if (data) notify(`任务 ${data.runId} · ${data.state}`);
     return output(data,code,error);
   }
@@ -392,7 +395,8 @@ for (const [action,desc] of [['skip','跳过当前等待的测验'],['pause','�
   if (action === 'resume') cmd.option('--background','后台恢复').option('--all','保留原队列顺序和断点，追加全部课程').option('--quiz-mode <mode>','重启时指定 defer 或 wait').option('--media-only','只播放音视频').option('--no-media-only','恢复普通模式');
   cmd.action(async opts => {
     if (action === 'resume' && !active(db.read('tasks'))) return start({resume:true,...opts});
-    if (opts.all || opts.quizMode || opts.mediaOnly!==undefined) invalid('变更队列或播放模式前请先停止队列');
+    if (opts.all || opts.quizMode || opts.mediaOnly!==undefined || (action==='resume' && (cli.opts().headed || cli.opts().sound)))
+      invalid('变更队列、浏览器或播放模式前请先停止队列');
     await control(db,action);
     notify(`任务已接收 ${action}`);
     output(snapshot(db.read('tasks')));

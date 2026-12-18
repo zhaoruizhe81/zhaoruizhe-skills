@@ -5,6 +5,11 @@ import { join } from 'node:path';
 // 测试进程拦截所有浏览器请求，模拟登录和课程页面。
 const launch = chromium.launch.bind(chromium);
 chromium.launch = async options => {
+  if (process.env.XXT_HOME) {
+    const trace=join(process.env.XXT_HOME,'launch-mode');
+    if (existsSync(trace)) writeFileSync(trace,JSON.stringify({headless:options.headless,
+      muted:options.headless ? !options.ignoreDefaultArgs?.includes('--mute-audio') : !!options.args?.includes('--mute-audio')}));
+  }
   const browser = await launch({...options,headless:true});
   const create = browser.newContext.bind(browser);
   browser.newContext = async options => {

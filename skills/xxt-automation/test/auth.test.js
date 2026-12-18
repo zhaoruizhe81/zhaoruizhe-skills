@@ -18,6 +18,9 @@ function setup(t) {
 const password=' mock-pass ';
 test('CLI 密码登录、状态、验证码、参数校验和失败保留原身份',t=>{
   const db=setup(t);
+  const trace=path.join(db.home,'launch-mode');
+  fs.writeFileSync(trace,'');
+  const launched=()=>JSON.parse(fs.readFileSync(trace,'utf8'));
   function call(code,args,input='') {
     const proc=spawnSync(process.execPath,['--import','./fixtures/offline.js','bin/xxt.js',...args,'--json'],{input,encoding:'utf8',timeout:15000});
     assert.doesNotMatch(proc.stdout+proc.stderr,/mock-pass|bad-pass|_uid/);
@@ -30,6 +33,7 @@ test('CLI 密码登录、状态、验证码、参数校验和失败保留原身�
   call(8,[...args,'--qr'],password);
   call(8,['login','--remember']);
   assert.equal(call(0,args,password+'\r\n').method,'password');
+  assert.deepEqual(launched(),{headless:true,muted:true});
   assert.equal(call(0,['auth','status']).authenticated,true);
   const saved=db.read('session');
   assert.doesNotMatch(JSON.stringify(saved),/mock-pass/);
@@ -38,6 +42,7 @@ test('CLI 密码登录、状态、验证码、参数校验和失败保留原身�
   assert.deepEqual(db.read('session'),saved);
   fs.writeFileSync(path.join(db.home,'scan-qr'),'');
   assert.equal(call(0,['login','--qr']).method,'qr');
+  assert.deepEqual(launched(),{headless:false,muted:true});
   fs.writeFileSync(path.join(db.home,'late-expiry'),'');
   assert.equal(call(3,['auth','status']).authenticated,false);
 });

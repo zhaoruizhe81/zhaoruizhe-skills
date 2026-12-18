@@ -77,6 +77,7 @@ export async function run(db, queue, api) {
     Number.isFinite(p.duration) && Number.isFinite(p.currentTime) && p.currentTime > 0 &&
     (p.ended === true ? p.currentTime === p.duration : p.currentTime < p.duration));
   const task = {run:randomUUID(), pid:process.pid, state:'running', queue, results:{},
+    headless:db.browserMode?.headless ?? true, muted:db.browserMode?.muted ?? true,
     checkpoints, heartbeatAt:new Date().toISOString(),
     startedAt:new Date().toISOString(), courseKey:queue.length ? key(queue[0]) : null,
     mediaOnly:api.mediaOnly ?? previous?.mediaOnly ?? false,
@@ -126,7 +127,8 @@ export async function run(db, queue, api) {
   async function manual(page, reason, signal) {
     task.media = null;
     task.state = 'manual';
-    report(`${reason}。请在浏览器处理后，另开终端执行 xxt resume`);
+    report(task.headless ? `${reason}。当前无头运行，需窗口时执行 xxt stop，待 active=false 后执行 xxt resume --headed` :
+      `${reason}。请在浏览器处理后，另开终端执行 xxt resume`);
     while (task.state === 'manual') {
       if (page.isClosed()) {
         task.state = 'running';

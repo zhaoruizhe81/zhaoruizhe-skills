@@ -1,8 +1,21 @@
 # xxt-automation
 
-Agent 调用约定见 [SKILL.md](SKILL.md)。使用 `xxt start 1 --background --json` 启动后台进程，使用 `xxt status --json` 查询，`xxt report --json` 获取章节明细，`xxt logs --tail 20 --json` 查看日志。后台启动会等待会话锁和首次任务写入，浏览器仍需要图形桌面。终端无需交互。
+Agent 调用约定见 [SKILL.md](SKILL.md)。使用 `xxt start 1 --background --json` 启动后台进程，使用 `xxt status --json` 查询，`xxt report --json` 获取章节明细，`xxt logs --tail 20 --json` 查看日志。后台启动会等待会话锁和首次任务写入。终端无需交互。
 
 需要 Node.js 22.13.0 或更新版本，使用内置 SQLite 和 Playwright 控制的 Chromium。首次安装使用 `npm ci`、`npx playwright install chromium`、`npm link`。不做全局链接时可用 `node bin/xxt.js` 替代 `xxt`。
+
+## 浏览器和声音
+
+默认使用**无头浏览器并静音**，适用于密码登录、查询、扫描、播放、重连和新进程恢复。静音作用于本次启动的 Chromium，覆盖新页面及嵌入播放器，不影响系统音量。手动登录、扫码登录和 `--wait-verification` 需要本人操作，会打开静音窗口。
+
+| 目的 | 命令 |
+|---|---|
+| 默认后台播放 | `xxt start 1 --background --json` |
+| 显示窗口，保持静音 | `xxt start 1 --background --headed --json` |
+| 无头播放并允许声音 | `xxt start 1 --background --sound --json` |
+| 显示窗口并允许声音 | `xxt start 1 --background --headed --sound --json` |
+
+`--headed` 和 `--sound` 独立生效，仅用于本次启动。`--background` 只控制进程是否留在后台。`doctor --json` 显示本次检查的 `headless` 和 `muted`，`status --json` 显示任务启动时的设置，旧记录或没有任务时为 `null`。允许声音后，网页播放器本身仍可能静音。
 
 ```sh
 xxt init
@@ -157,7 +170,7 @@ xxt stop --account student01 --json
 
 `xxt list` 同时显示叶章节完成数和目录中的数字标记。正数按章节数和标记合计分别展示。明确标为 0 的章节默认不自动打开，也不计入已完成。若只剩这类章节，任务仍显示未全部完成，请在课程页面核实。没有数字标记且未显示完成的章节仍会尝试打开。
 
-音视频按正常速度播放。若浏览器要求用户手势，请在原网页点击播放。默认遇到文档、讨论和验证等待本人操作，处理后执行 `xxt resume`。验证后重新检测当前页面。
+音视频按正常速度播放。普通模式遇到文档、讨论和验证时会等待本人操作。需要现场操作时可在启动前加 `--headed`。已有窗口时处理后执行 `xxt resume`，验证后程序重新检测当前页面。无头任务没有可点击的窗口，需要切换时执行 `xxt stop --json`，确认 `active=false` 后执行 `xxt resume --background --headed --json`。新进程会重读目录，平台可能重新生成验证或重置播放位置。暂停后直接继续会沿用原有浏览器设置。
 
 ### 章节测验和连续播放
 

@@ -35,6 +35,7 @@ function setup(t) {
   const state={cookies:[{name:'_uid',value:'123',domain:'.chaoxing.com',path:'/'}],origins:[]};
   storage(dir).write('session',{state,account:identity(state)});
   const marker=name=>path.join(dir,name);
+  fs.writeFileSync(marker('launch-mode'),'');
   fs.writeFileSync(marker('works'),'');
   fs.writeFileSync(marker('verify-scan'),'');
   async function run(expected,...args) {
@@ -46,6 +47,8 @@ function setup(t) {
       });
     assert.equal(result.code??0,expected,result.stderr || result.stdout);
     const data=JSON.parse(result.stdout);
+    assert.deepEqual(JSON.parse(fs.readFileSync(marker('launch-mode'),'utf8')),
+      {headless:!args.includes('--wait-verification'),muted:true});
     assert.equal(data.code,expected);
     if (!args.includes('--resume')) {
       const visits=fs.readFileSync(marker('visits'),'utf8').trim().split('\n').map(line=>JSON.parse(line));

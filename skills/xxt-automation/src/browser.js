@@ -10,8 +10,11 @@ export function identity(state) {
   return user && createHash('sha256').update(user.value).digest('hex');
 }
 
-export async function launch(headless = false, managed = false) {
-  return chromium.launch({channel:'chromium', headless, handleSIGINT:!managed, handleSIGTERM:!managed});
+export async function launch({headless=true, muted=true, managed=false} = {}) {
+  // Playwright 默认仅在无头模式添加 --mute-audio。
+  return chromium.launch({channel:'chromium', headless, handleSIGINT:!managed, handleSIGTERM:!managed,
+    ...(!headless && muted && {args:['--mute-audio']}),
+    ...(headless && !muted && {ignoreDefaultArgs:['--mute-audio']})});
 }
 
 function spaceReady() {
@@ -72,7 +75,8 @@ async function verifiedSignIn(browser,options,expected) {
 
 export async function login(db, notify = console.log, options = {}, keyring = vault) {
   const old = db.read('session');
-  const browser = await launch();
+  const interactive = !options.credentials || options.qr || options.waitVerification;
+  const browser = await launch({...db.browserMode, ...(interactive && {headless:false})});
   try {
     const next = await verifiedSignIn(browser,{...options,notify,timeoutMs:db.config().timeoutMs});
     if (options.remember) {
@@ -140,7 +144,7 @@ async function refresh(db,browser,saved,keyring,timeoutMs) {
 export async function withPage(db, signal, fn, managed = false, {probe=false,keyring=vault}={}) {
   const saved = session(db);
   if (!probe && saved.disabled) throw Object.assign(new Error('自动重登已暂停，请重新登录或执行 xxt auth forget'),{code:'LOGIN'});
-  const browser = await launch(false, managed);
+  const browser = await launch({...db.browserMode, managed});
   const close = () => browser.close().catch(() => {});
   signal.addEventListener('abort', close, {once:true});
   try {

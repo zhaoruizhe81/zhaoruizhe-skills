@@ -10,7 +10,10 @@ function send(data) {
 
 try {
   const ready = task => send({data:snapshot(task)});
-  const task = await execute(storage(undefined,()=>{}),JSON.parse(process.argv[2]),ready);
+  const options = JSON.parse(process.argv[2]);
+  const db = storage(undefined,()=>{});
+  db.browserMode = options.browserMode;
+  const task = await execute(db,options,ready);
   ready(task);
 } catch (e) {
   send({code:exitCode(e),error:message(e)});

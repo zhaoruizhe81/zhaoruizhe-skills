@@ -25,6 +25,7 @@ export function snapshot(task, detailed = false) {
   });
   const course = courses.find(c => c.id === task?.courseKey) ?? courses.find(c => c.name === task?.course) ?? null;
   return {state, active:live, pid:live ? task.pid : null, runId:task?.run ?? null,
+    headless:task?.headless ?? null, muted:task?.muted ?? null,
     heartbeatAt,heartbeatAgeMs,stale,quizMode:task?.quizMode??null,mediaOnly:!!task?.mediaOnly,
     mediaResume:task?.mediaResume ?? null,
     checkpoint:point ? {courseId:point.courseKey,chapterId:point.chapterId,type:point.type,currentTime:point.currentTime,duration:point.duration} : null,

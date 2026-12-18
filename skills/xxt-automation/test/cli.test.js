@@ -19,6 +19,9 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   const home = fs.mkdtempSync(path.join(os.tmpdir(),'xxt-agent-'));
   const db = storage(home);
   db.write('config',{settleMs:0});
+  const trace=path.join(home,'launch-mode');
+  fs.writeFileSync(trace,'');
+  const launched=()=>JSON.parse(fs.readFileSync(trace,'utf8'));
   const call = async (expected,...args) => {
     const {stdout,code=0} = await promisify(execFile)(process.execPath,
       ['--import','./fixtures/offline.js','bin/xxt.js',...args,'--json'],
@@ -46,14 +49,19 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
     fs.rmSync(home,{recursive:true,force:true});
   });
   await call(0,'init');
-  assert.equal((await call(0,'doctor')).hasSession,false);
+  const doctor=await call(0,'doctor');
+  assert.equal(doctor.hasSession,false);
+  assert.equal(doctor.headless,true);
+  assert.equal(doctor.muted,true);
   assert.equal((await call(0,'status')).state,'idle');
   await call(8,'bad-command');
   await call(8,'logs','--tail','0');
   await call(8,'inspect');
   await call(3,'start','1','--background');
   await call(0,'login');
+  assert.deepEqual(launched(),{headless:false,muted:true});
   assert.equal((await call(0,'list')).courses[0].completed,0);
+  assert.deepEqual(launched(),{headless:true,muted:true});
   assert.equal((await call(0,'inspect','1')).course.chapters[0].name,'阅读');
   assert.equal((await call(0,'tasks','--pending')).tasks[0].type,'unknown');
   await call(8,'start','2','--background');
@@ -62,6 +70,10 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   await call(5,'start','1','--background');
   await wait('manual');
   const manual = await call(0,'status');
+  assert.equal(manual.headless,true);
+  assert.equal(manual.muted,true);
+  assert.match(manual.detail,/resume --headed/);
+  await call(8,'resume','--headed');
   assert.equal(manual.runId,started.runId);
   assert.equal(manual.requiresHuman,true);
   assert.equal(manual.chapter.type,'document');
@@ -71,9 +83,12 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   await wait('stopped');
   await call(0,'stop');
   fs.writeFileSync(path.join(home,'complete'),'');
-  const resumed = await call(0,'resume','--background');
+  const resumed = await call(0,'resume','--background','--headed','--sound');
+  assert.equal(resumed.headless,false);
+  assert.equal(resumed.muted,false);
   assert.notEqual(resumed.runId,started.runId);
   await wait('done');
+  assert.deepEqual(launched(),{headless:false,muted:false});
   const report = await call(0,'report');
   assert.equal(report.courses[0].chapters[0].state,'done');
   assert.equal((await call(0,'resume','--background')).runId,resumed.runId);
@@ -81,6 +96,8 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   fs.unlinkSync(path.join(home,'complete'));
   fs.writeFileSync(path.join(home,'audio'),'');
   const audio = await call(0,'start','1','--background');
+  assert.equal(audio.headless,true);
+  assert.equal(audio.muted,true);
   for (let i=0;i<150 && !(db.read('tasks').checkpoint?.currentTime>=2);i++) await sleep(100);
   await call(0,'stop');
   await wait('stopped');
@@ -97,6 +114,7 @@ test('Agent 单条 JSON、后台握手、独占、停止恢复与报告', {timeo
   const logs = (await call(0,'logs')).lines;
   assert.equal(logs.filter(line=>line.includes('秒后重连')).length,2,logs.join('\n'));
   const position = Number(fs.readFileSync(path.join(home,'seek'),'utf8'));
+  assert.deepEqual(launched(),{headless:true,muted:true});
   assert.ok(Math.abs(position-point.currentTime)<0.5,`${position} vs ${point.currentTime}`);
   assert.ok((await call(0,'status')).media.currentTime>point.currentTime);
   t.diagnostic(`断点 ${point.currentTime}s，新进程 seeked ${position}s`);

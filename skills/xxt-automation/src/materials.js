@@ -197,11 +197,10 @@ export async function downloadMaterials(page, dir) {
         results.push({ question, kind, error: error instanceof MaterialError ? error.message : '下载或保存失败' });
       }
     }
-    const stem = item.locator('.mark_name');
-    for (const [j, img] of (await stem.locator('img').all()).entries()) {
+    for (const [j, img] of (await item.locator('.mark_name img,.fillBlanksChoose img').all()).entries()) {
       await collect('image', () => image(page, img, question, j + 1));
     }
-    for (const frame of await stem.locator('iframe.attach-iframe').all()) {
+    for (const frame of await item.locator('.mark_name iframe.attach-iframe,.fillBlanksChoose iframe.attach-iframe').all()) {
       const rows = frame.contentFrame().locator('.attach');
       try {
         await rows.first().waitFor({ state: 'attached', timeout });

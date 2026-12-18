@@ -65,6 +65,16 @@ test('过期心跳不报告正在播放，旧快照兼容，断点不暴露媒�
   assert.ok(data.stale && data.active && !data.media.playing);
   assert.equal(data.checkpoint.currentTime,42);
   assert.ok(!JSON.stringify(data).includes('private'));
+  assert.ok(!('checkpoints' in data));
+  assert.equal(snapshot(task,true).checkpoints[0].currentTime,42);
+  task.checkpoints=[task.checkpoint,{mediaId:'private',duration:50,currentTime:50,ended:true}];
+  task.queue=[{name:'课程',cid:'1',clz:'2'}];
+  task.results={'1:2':{items:{a:{name:'外链',state:'manual'}}}};
+  const report=snapshot(task,true);
+  assert.deepEqual(report.checkpoints.map(p=>[p.currentTime,p.ended]),[[42,false],[50,true]]);
+  assert.ok(!JSON.stringify(report).includes('private'));
+  assert.ok(report.requiresHuman && !report.waitingForHuman);
+  assert.equal(snapshot({...task,state:'manual'}).waitingForHuman,true);
   task.heartbeatAt = new Date().toISOString();
   assert.equal(snapshot(task).stale,false);
 });

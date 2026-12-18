@@ -1,67 +1,142 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { workspace } from './workspace.js';
-import { quiz } from './quiz.js';
-import { inspect } from './catalog.js';
+import { storage } from './store.js';
+import { checkQuizzes, readQuizzes } from './quiz-read.js';
 import { identity } from './browser.js';
 
-export function quizStore(db,owner,courseId,chapterId) {
-  return workspace(db,owner,{id:courseId},chapterId);
+const fail = (message,code='MANUAL') => { throw Object.assign(new Error(message),{code}); };
+
+export function quizStore(db,owner,courseId,chapterId,quizId='quiz') {
+  if (typeof quizId!=='string' || !/^[a-z0-9_-]{1,128}$/.test(quizId)) fail('测验标识无效','ARGS');
+  const chapter=workspace(db,owner,{id:courseId},chapterId);
+  let store=chapter;
+  if (quizId!=='quiz') {
+    const dir=path.join(chapter.home,`quiz-${quizId}`);
+    try { fs.mkdirSync(dir,{mode:0o700}); }
+    catch(e) { if (e.code!=='EEXIST') throw e; }
+    if (!fs.lstatSync(dir).isDirectory()) fail('测验目录异常或为符号链接','STRUCTURE');
+    store=storage(dir);
+  }
+  // 从单份变为多份或反向变化时保留原文件，隐藏已不属于本次采集的缓存。
+  return {...store,quizId,read(key,fallback) {
+    if (['quiz','answers'].includes(key) && chapter.read('quiz-index')?.ids.includes(quizId)===false) return fallback;
+    return store.read(key,fallback);
+  }};
 }
 
-export function draftQuiz(store,answers) {
+export function validQuizImage(folder,image) {
+  if (typeof folder!=='string' || !folder || typeof image!=='string' || !path.isAbsolute(image) ||
+      image.split(path.sep).includes('..')) return false;
+  const relative=path.relative(folder,image);
+  const parts=relative.split(path.sep);
+  if (!relative || path.isAbsolute(relative) || parts[0]==='..') return false;
+  try {
+    // 逐级 lstat，防止截图子目录本身是指向别处的链接。
+    let dir=path.resolve(folder);
+    if (!fs.lstatSync(dir).isDirectory()) return false;
+    for (const part of parts.slice(0,-1)) {
+      dir=path.join(dir,part);
+      if (!fs.lstatSync(dir).isDirectory()) return false;
+    }
+    const file=fs.lstatSync(image);
+    return file.isFile() && file.size>0;
+  } catch { return false; }
+}
+
+export function draftQuiz(store,answers,validateAnswer) {
   const data=store.read('quiz');
-  if (!data || data.submitted || !Array.isArray(answers?.answers) || data.courseId!==answers.courseId || data.chapterId!==answers.chapterId ||
+  const quizId=data?.quizId ?? 'quiz';
+  if (!data || data.submitted || data.complete===false || quizId!==(store.quizId ?? 'quiz') ||
+    !Array.isArray(data.questions) || !data.questions.length || data.issues?.length ||
+    (answers?.quizId!==undefined && quizId!==answers.quizId) || !Array.isArray(answers?.answers) || data.courseId!==answers.courseId || data.chapterId!==answers.chapterId ||
     data.fingerprint!==answers.fingerprint || data.questions.length!==answers.answers.length ||
     data.questions.some((q,i)=>{
+      if (!q || (q.visual && !validQuizImage(store.home,q.image))) return true;
       const picks=answers.answers[i];
+      if (!['single','multiple','judgment'].includes(q.type)) return validateAnswer?.(q,picks)!==true;
       return !Array.isArray(picks) || !picks.length || (q.type!=='multiple' && picks.length!==1) ||
         q.options.filter(o=>picks.includes(o.key)).length!==picks.length;
     })) throw Object.assign(new Error('请核对缓存题目、指纹和每题选项'),{code:'ARGS'});
   const {courseId,chapterId,fingerprint}=data;
-  store.write('answers',{courseId,chapterId,fingerprint,answers:answers.answers});
-  return {courseId,chapterId,count:data.questions.length,draft:path.join(store.home,'answers.json'),submitted:false};
+  const ref={courseId,chapterId,...(quizId!=='quiz' || answers.quizId ? {quizId} : {})};
+  store.write('answers',{...ref,fingerprint,answers:answers.answers});
+  return {...ref,count:data.questions.length,draft:path.join(store.home,'answers.json'),submitted:false};
 }
 
 export async function waitQuiz(page) {
   const end=Date.now()+7000;
+  let last, since;
   do {
-    const frames=await inspect(page,()=>document.readyState!=='loading' &&
-      [...document.querySelectorAll('.TiMu,.questionLi')].some(globalThis.__xxtVisible));
-    if (frames.some(f=>f.data)) return;
-    await page.waitForTimeout(300);
+    const state=await checkQuizzes(page);
+    if (state.result.length || state.blocked) {
+      const signature=JSON.stringify(state.result.map(({key,rows})=>[key,rows.map(({question:q})=>[q.type,q.text,q.options.length])]));
+      if (last!==signature) { last=signature; since=Date.now(); }
+      const pending=state.result.some(({group,rows})=>group.expected>rows.length || rows.some(r=>r.info.pending));
+      if (Date.now()-since>=(pending ? 1500 : 300) || Date.now()>=end) return state;
+    } else last=undefined;
+    await page.waitForTimeout(160);
   } while (Date.now()<end);
-  throw Object.assign(new Error('未加载可见章节测验'),{code:'MANUAL'});
+  fail('未加载可见章节测验');
+}
+
+async function capture(store,{quiz,rows,frame,data},dirs) {
+  if (!quiz.questions.some(q=>q.visual)) return;
+  const cached=store.read('quiz');
+  const reuse=cached?.complete!==false && cached?.fingerprint===quiz.fingerprint;
+  const roots=frame.locator(data.selector);
+  let dir;
+  for (const [i,q] of quiz.questions.entries()) {
+    if (!q.visual) continue;
+    const image=reuse && cached.questions?.[i]?.image;
+    if (!rows[i].info.graphics.length && validQuizImage(store.home,image)) { q.image=image; continue; }
+    if (!dir) {
+      dir=fs.mkdtempSync(path.join(store.home,'quiz-'));
+      dirs.push(dir);
+    }
+    const png=await roots.nth(rows[i].info.capture).screenshot({timeout:4000}).catch(()=>null);
+    if (!png) {
+      quiz.issues.push(`第 ${q.number} 题截图失败`);
+      quiz.complete=false;
+      continue;
+    }
+    q.image=path.join(dir,`${q.number}.png`);
+    fs.writeFileSync(q.image,png,{mode:0o600,flag:'wx'});
+  }
+}
+
+export async function collectQuizzes(db,owner,page,courseId,chapterId) {
+  async function checkOwner() {
+    if (identity(await page.context().storageState())!==owner) fail('登录身份发生变化','AUTH');
+  }
+  const state=await waitQuiz(page);
+  await checkOwner();
+  const items=await readQuizzes(page,state);
+  const stores=items.map(({quiz})=>quizStore(db,owner,courseId,chapterId,quiz.quizId));
+  const dirs=[];
+  try {
+    for (const [i,item] of items.entries()) await capture(stores[i],item,dirs);
+    if (dirs.length || items.some(item=>item.quiz.questions.some(q=>q.type==='word-fill'))) {
+      const current=await readQuizzes(page,await checkQuizzes(page));
+      if (current.length!==items.length || current.some(({frame,quiz},i)=>frame!==items[i].frame ||
+          quiz.fingerprint!==items[i].quiz.fingerprint || quiz.submitted!==items[i].quiz.submitted)) {
+        fail('采集期间测验发生变化，请重新读取','STRUCTURE');
+      }
+    }
+    await checkOwner();
+  } catch(e) {
+    for (const dir of dirs) fs.rmSync(dir,{recursive:true,force:true});
+    throw e;
+  }
+  const collectedAt=new Date().toISOString();
+  const results=items.map(({quiz})=>({courseId,chapterId,...quiz,collectedAt}));
+  for (const [i,data] of results.entries()) stores[i].write('quiz',data);
+  quizStore(db,owner,courseId,chapterId).write('quiz-index',{ids:results.map(q=>q.quizId)});
+  return results;
 }
 
 export async function collectQuiz(db,owner,page,courseId,chapterId) {
-  const store=quizStore(db,owner,courseId,chapterId);
-  await waitQuiz(page);
-  const result=await quiz(page);
-  if (identity(await page.context().storageState())!==owner) throw Object.assign(new Error('登录身份发生变化'),{code:'AUTH'});
-  const cached=store.read('quiz');
-  const reuse=cached?.fingerprint===result.fingerprint && result.questions.every((q,i)=>!q.visual ||
-    (cached.questions[i]?.image && fs.existsSync(cached.questions[i].image)));
-  if (reuse) for (const q of result.questions) if (q.visual) q.image=cached.questions[q.number-1].image;
-  if (!reuse && result.questions.some(q=>q.visual)) {
-    const frames=await inspect(page,()=>[...document.querySelectorAll('.TiMu,.questionLi')].filter(globalThis.__xxtVisible).length);
-    const frame=frames.find(f=>f.data===result.questions.length)?.frame;
-    if (!frame) throw Object.assign(new Error('测验截图定位失败'),{code:'STRUCTURE'});
-    await frame.evaluate(()=>document.fonts.ready.then(()=>true));
-    const roots=frame.locator('.TiMu:visible,.questionLi:visible');
-    if (await roots.count()!==result.questions.length) throw Object.assign(new Error('测验截图数量不一致'),{code:'STRUCTURE'});
-    const dir=fs.mkdtempSync(path.join(store.home,'quiz-'));
-    try {
-      for (const q of result.questions) {
-        if (!q.visual) continue;
-        const png=await roots.nth(q.number-1).screenshot({timeout:4000});
-        q.image=path.join(dir,`${q.number}.png`);
-        fs.writeFileSync(q.image,png,{mode:0o600,flag:'wx'});
-      }
-      if ((await quiz(page)).fingerprint!==result.fingerprint) throw new Error('截图期间题目发生变化');
-    } catch(e) { fs.rmSync(dir,{recursive:true,force:true}); throw e; }
-  }
-  const data={courseId,chapterId,...result,collectedAt:new Date().toISOString()};
-  store.write('quiz',data);
-  return data;
+  const results=await collectQuizzes(db,owner,page,courseId,chapterId);
+  if (results.length!==1) fail(results.length ? '未找到唯一可见的章节测验' : '考试或限时任务请手动处理');
+  return results[0];
 }

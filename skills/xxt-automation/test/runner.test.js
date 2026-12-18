@@ -17,6 +17,29 @@ const api = {
 };
 const point={type:'audio',mediaId:'a'.repeat(64),duration:60,currentTime:12.5,ended:false};
 
+test('离开混合章节时保留未播完断点，下一章期间不再显示上一章播放中',async t=>{
+  const db=setup(t);
+  db.write('config',{settleMs:0});
+  const index=learning(db,'b'.repeat(64));
+  t.after(()=>index.close());
+  let during;
+  const task=await run(db,[courses[0]],{...api,index,mediaOnly:true,
+    chapters:async()=>['1','2'].map(id=>({id,name:id,done:false})),
+    openChapter:async(page,c,row)=>Object.assign(page,{id:row.id}),
+    study:async(row,{onMedia,checkpoint})=>{
+      if (row.id==='1') {
+        onMedia([{...point,index:1}]);
+        checkpoint(point);
+        return {manual:'阅读课件'};
+      }
+      during=index.tasks({queue:'playback'}).map(r=>[r.state,r.currentTime]);
+      return {};
+    }});
+  assert.deepEqual(during,[['paused',12.5]]);
+  assert.equal(task.checkpoint.chapterId,'1');
+  assert.equal(task.state,'incomplete');
+});
+
 test('混合章节播完音频仍保留讲义和测验，限时考试不打开，复核目录后才完成',async t=>{
   const db=setup(t);
   db.write('config',{settleMs:0});
@@ -64,6 +87,34 @@ test('仅显式恢复读取旧任务，精确匹配班级、课程和章节，�
   const fresh=await run(db,[courses[0]],{...api,study:async(_,{checkpoints})=>{assert.deepEqual(checkpoints,[]);return {};}});
   assert.deepEqual(fresh.checkpoints,[]);
   assert.equal(fresh.errorCode,null);
+});
+
+test('播放器被替换后重新核对原章，携带未结束片段的断点，确认后再进入下一章',async t=>{
+  const db=setup(t);
+  db.write('config',{retries:1,settleMs:0});
+  const index=learning(db,'f'.repeat(64));
+  t.after(()=>index.close());
+  const seen=[];
+  let done=false;
+  const result=await run(db,[courses[0]],{...api,index,mediaOnly:true,
+    chapters:async()=>[{id:'1',name:'混合',done},{id:'2',name:'下一章',done:false}],
+    openChapter:async(page,c,row)=>Object.assign(page,{id:row.id}),
+    study:async(row,{onMedia,checkpoint,checkpoints})=>{
+      seen.push([row.id,checkpoints.map(p=>p.currentTime)]);
+      if (row.id==='2') return {manual:'附件'};
+      onMedia([{...point,index:1}]);
+      if (!checkpoints.length) {
+        checkpoint(point);
+        throw Object.assign(new Error('播放器被替换'),{retryable:true});
+      }
+      checkpoint({...point,currentTime:point.duration,ended:true});
+      done=true;
+      return {};
+    }});
+  assert.deepEqual(seen,[['1',[]],['1',[12.5]],['2',[]]]);
+  assert.equal(result.checkpoint,null);
+  assert.equal(result.results['0:1'].done,1);
+  assert.equal(index.tasks({queue:'playback'})[0].state,'done');
 });
 
 test('断网和浏览器崩溃后按 1、2 秒退避重建页面并恢复，耗尽后退出',async t=>{

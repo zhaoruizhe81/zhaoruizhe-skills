@@ -1,13 +1,17 @@
 import { basename } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { install, visibleFrame, visibleQuestions } from './detection.js';
 
 const busy = new WeakSet();
 const attempted = new WeakSet();
-const dialogs = ':is(dialog,[role=dialog],[role=alertdialog],.modal,.layui-layer,.dialog,.edui-dialog):visible';
+const dialogRoots = 'dialog,[role=dialog],[role=alertdialog],.modal,.layui-layer,.dialog,.edui-dialog';
+const dialogs = `:is(${dialogRoots}):visible`;
+const submitDialogs = `${dialogRoots},.popDiv,.popWin,.popWindow,.popBox,.popbox,.popAlert,.alertDiv,.confirmBox,.layui-layer-dialog`;
 const fileInput = 'input[type=file]:enabled:not([webkitdirectory])';
-const confirmWork = /^(?:是否|确定|确认|您确定要|您是否确认)(?:要)?提交(?:本次|该|此)?作业[?？!！。]?$/;
+const confirmWork = /^(?:您)?(?:是否确认|是否|确定|确认)(?:要)?提交(?:(?:本次|该|此)?作业)?[?？!！。]?$/;
+const submitReceipt = /^(?:作业)?(?:已提交|提交成功|已交|已批阅)[！!。]?$/;
 
 class ManualError extends Error { code = 'MANUAL'; }
 function fail(message) { throw new ManualError(message); }
@@ -16,9 +20,9 @@ async function prepare(frame) {
   await install(frame);
   await frame.evaluate(() => {
     // innerText 仍包含透明子树。按可见文本节点读取，保留附件卡片的行界。
-    globalThis.__xxtWorkText = root => {
+    globalThis.__xxtWorkText = (root, ignore) => {
       function read(el) {
-        if (!globalThis.__xxtVisible(el)) return '';
+        if (!globalThis.__xxtVisible(el) || (ignore && el.matches(ignore))) return '';
         return [...el.childNodes].map(node => {
           if (node.nodeType === 3) return node.data;
           if (!(node instanceof HTMLElement)) return '';
@@ -57,9 +61,9 @@ async function childFrame(locator) {
   } finally { await handle.dispose(); }
 }
 
-async function inspectPage(page, scope, names, snapshot = false) {
+async function inspectPage(page, scope, names, { snapshot = false, submitting = false } = {}) {
   await prepare(page);
-  return scope.evaluate(inspect, { names, snapshot }, { timeout: 3000 });
+  return scope.evaluate(inspect, { names, snapshot, receipt: submitReceipt.source, dialogs: submitting && submitDialogs }, { timeout: 3000 });
 }
 
 function buttons(scope, name) {
@@ -71,26 +75,38 @@ function workAction(page, name) {
   return buttons(page, name).and(page.locator(':not(.questionLi *, .edui-dialog *)'));
 }
 
-async function click(controls, label, formSubmit = false) {
+async function click(controls, label) {
   const candidates = await visible(controls);
   if (candidates.length !== 1) fail(`找不到唯一的${label}按钮`);
   const [control] = candidates;
-  if (!formSubmit && await control.evaluate(el => !!el.form && el.type === 'submit')) {
+  if (await control.evaluate(el => !!el.form && el.type === 'submit')) {
     fail(`${label}按钮可能直接提交表单`);
   }
   await control.click({ timeout: 3500 });
 }
 
 // 只关联同一附件行中的文件名和状态，忽略隐藏模板、文件选择框和其他行的成功提示。
-function inspect(root, { names, snapshot }) {
+function inspect(root, { names, snapshot, receipt, dialogs }) {
   const visible = globalThis.__xxtVisible;
   const elements = [...root.querySelectorAll('*')].filter(el => el instanceof HTMLElement && visible(el));
   const text = globalThis.__xxtWorkText;
   const receipts = elements.filter(el => !el.closest('button,a,[role=button],select,.questionLi,.file-item,.attachment,.upload-item') &&
     [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim()));
-  const lines = receipts.map(text);
-  const submitted = lines.some(s => /^(?:作业)?(?:已提交|提交成功|已交|已批阅)[！!。]?$/.test(s));
+  const lines = receipts.map(el => text(el));
+  const success = new RegExp(receipt);
+  const submitted = lines.some(s => success.test(s));
   const error = lines.map(s => s.match(/^(?:作业)?(?:提交失败|提交出错|上传失败|文件过大|格式不支持|暂存失败|(?:暂时)?保存失败)/)?.[0]).find(Boolean);
+  if (dialogs) {
+    const open = elements.filter(el => el.matches(dialogs));
+    const modalReceipt = open.length === 1 && !open[0].closest('.questionLi,.edui-dialog') && success.test(text(open[0]));
+    const failure = lines.map(s => s.match(/提交(?:失败|出错|异常|超时)/)?.[0]).find(Boolean);
+    const zero = /(?<!\d)0\s*道?题目?\s*未(?:作?答|做|完成)|未(?:作?答|做)题目?\s*[:：]?\s*0(?!\d)/g;
+    const warning = /(?:尚有|还有|存在|剩余|题|\d+).{0,16}(?:未(?:作?答|做|完成)|没(?:有)?(?:作?答|做))|^未(?:作?答|做)(?:题目?|完)/;
+    const unanswered = lines.some(s => warning.test(s.replace(zero, '')));
+    // 点击时重读同一文档，挡住检查后才出现的旧回执、失败提示或未答警告。
+    globalThis.__xxtSubmitStatus = () => inspect(root, { receipt, dialogs });
+    return { submitted, error: error || failure, unanswered, open: open.length, modalReceipt };
+  }
   if (snapshot) globalThis.__xxtOldSaves = new WeakMap();
   const saved = lines.some((s, i) => {
     if (!/^(?:作业)?(?:暂存成功|(?:暂时)?保存成功|已保存)[！!。]?$/.test(s)) return false;
@@ -287,7 +303,7 @@ async function attachEditor(page, target, files, names) {
 
 async function saveDraft(page) {
   const body = page.locator('body');
-  const initial = await inspectPage(page, body, [], true);
+  const initial = await inspectPage(page, body, [], { snapshot: true });
   if (initial.submitted || initial.error || (await visible(page.locator(dialogs))).length) fail('暂存前页面状态异常');
   await click(workAction(page, /^暂时保存$/), '暂时保存');
   const until = Date.now() + 5000;
@@ -300,47 +316,139 @@ async function saveDraft(page) {
   fail('已点击暂时保存，未见新的保存成功回执，请人工核对');
 }
 
-async function submitOnce(page) {
-  const modal = page.locator(dialogs);
+// 在浏览器里固定实际节点，点击时再核对一次，防止悬停或聚焦时出现另一个弹窗。
+function submissionControl({ dialogs, prompt, signal, token }) {
+  const visible = globalThis.__xxtVisible;
+  const text = globalThis.__xxtWorkText;
+  const controls = 'button,a,input[type=button],input[type=submit],[role=button],[role=link]';
+  const label = el => (el instanceof HTMLInputElement ? el.value : text(el)).trim();
+  const all = (root, selector) => [...root.querySelectorAll(selector)].filter(visible);
+  function find() {
+    const state = globalThis.__xxtSubmitStatus();
+    if (state.submitted || state.error || state.unanswered) return;
+    const modals = all(document, dialogs);
+    let matches;
+    if (prompt) {
+      if (modals.length !== 1 || modals[0].closest('.questionLi,.edui-dialog')) return;
+      const [box] = modals;
+      const message = text(box, controls).replace(/^(?:温馨提示|系统提示|提示|信息|提交作业)\s*\n/, '').trim();
+      if (!new RegExp(prompt).test(message)) return;
+      matches = all(box, controls).filter(el => !/^(取消|返回|关闭|×|)$/.test(label(el)));
+      if (!matches.every(el => /^(确定|确认|确认提交|确定提交|提交)$/.test(label(el)))) return;
+    } else {
+      if (modals.length) return;
+      const outside = el => !el.closest('.questionLi,.edui-dialog');
+      const submit = el => /^(提交作业|提交)$/.test(label(el));
+      matches = all(document, '.completeBtn').filter(outside);
+      if (!matches.length) matches = all(document, controls).filter(el => outside(el) && submit(el));
+      if (!matches.every(submit)) return;
+    }
+    if (matches.length === 1 && !matches[0].closest(':disabled,[disabled],[aria-disabled=true],.disabled,[inert]')) return matches[0];
+  }
+  const button = find();
+  if (!button) return null;
+  button.addEventListener('click', event => {
+    if (!event.isTrusted || find() !== button) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    globalThis[signal](token);
+  }, { capture: true, once: true });
+  return button;
+}
+
+async function submitOnce(page, allowMissingReceipt = false) {
   const body = page.locator('body');
-  const initial = await inspectPage(page, body, []);
-  if (initial.error || initial.submitted || (await visible(modal)).length) fail('提交前页面状态已变化，请人工核对');
-  let confirmed = false, unexpected = false;
+  const status = () => inspectPage(page, body, [], { submitting: true });
+  let phase = 'before', unexpected = false, receipt = false;
+  // 原生 confirm 会阻塞页面，必须在可信 click 捕获阶段发信号，不能在定位按钮时放行。
+  const signal = `__xxtClick_${randomUUID()}`;
+  const submitToken = randomUUID(), confirmToken = randomUUID();
+  async function press(confirm) {
+    if (confirm) phase = 'confirming';
+    const handle = await page.evaluateHandle(submissionControl, {
+      dialogs: submitDialogs, prompt: confirm && confirmWork.source, signal, token: confirm ? confirmToken : submitToken,
+    });
+    try {
+      const button = handle.asElement();
+      if (!button) fail(confirm ? '弹窗缺少明确的作业提交确认信息或唯一确认按钮' : '找不到唯一的提交作业按钮');
+      if (!confirm) {
+        await page.exposeFunction(signal, token => {
+          if (phase === 'before' && token === submitToken) phase = 'submitted';
+          else if (phase === 'confirming' && token === confirmToken) phase = 'confirmed';
+          else unexpected = true;
+        });
+      }
+      if (unexpected) fail('出现非预期的提交对话框');
+      attempted.add(page);
+      await button.click({ timeout: 3500 });
+      if (phase === 'before' || phase === 'confirming') fail('未核实提交按钮的点击，请人工核对，勿重复提交');
+    } finally { await handle.dispose(); }
+  }
   const onDialog = async dialog => {
-    const accept = !confirmed && !unexpected && dialog.type() === 'confirm' && confirmWork.test(dialog.message().trim());
-    if (accept) confirmed = true;
+    const message = dialog.message().trim();
+    const expected = (phase === 'submitted' || phase === 'confirmed') && !unexpected && !receipt;
+    const accept = expected && phase === 'submitted' && dialog.type() === 'confirm' && confirmWork.test(message);
+    if (accept) phase = 'confirmed';
+    else if (expected && dialog.type() === 'alert' && submitReceipt.test(message)) receipt = true;
     else unexpected = true;
     await (accept ? dialog.accept() : dialog.dismiss()).catch(() => { unexpected = true; });
   };
   page.on('dialog', onDialog);
   try {
-    attempted.add(page);
-    await click(workAction(page, /^(提交作业|提交)$/), '提交作业', true);
+    const initial = await status();
+    if (initial.error || initial.submitted || initial.unanswered || initial.open) fail('提交前页面状态已变化，请人工核对');
+    await press(false);
     const until = Date.now() + 10000;
-    while (Date.now() < until) {
+    while (true) {
+      let state;
+      try {
+        state = await status();
+      } catch (error) {
+        // 跳转可能跨过一次采样，只在新文档继续读取回执。
+        if (Date.now() >= until || !/Execution context was destroyed|navigation|__xxtVisible is not a function/.test(error.message)) throw error;
+        await delay(150);
+        continue;
+      }
       if (unexpected) fail('出现非预期的提交对话框');
-      const state = await inspectPage(page, body, []);
       if (state.error) fail(`提交异常：${state.error}`);
-      const open = await visible(modal);
-      if (state.submitted && !open.length) return;
-      if (!confirmed && open.length) {
-        if (open.length !== 1 || !(await open[0].evaluate(el => globalThis.__xxtWorkText(el))).split('\n').some(s => confirmWork.test(s.trim()))) {
-          fail('弹窗缺少明确的作业提交确认信息');
-        }
-        confirmed = true;
-        await click(buttons(open[0], /^(确定|确认|确认提交|确定提交)$/), '确认提交', true);
+      if (state.unanswered) fail('出现未答题警告，请人工核对');
+      if (state.open && !state.modalReceipt) {
+        if (phase !== 'submitted' || receipt || state.submitted) fail('提交后出现非预期弹窗，请人工核对');
+        await press(true);
+      } else if (state.submitted || state.modalReceipt || receipt) {
+        return { submitted: true, receipt: true };
+      } else if (Date.now() >= until) {
+        if (allowMissingReceipt && phase === 'confirmed') return { submitted: true, receipt: false };
+        fail('已尝试提交，未见明确成功提示，请人工核对，勿重复提交');
       }
       await delay(150);
     }
-    fail('已尝试提交，未见明确成功提示，请人工核对，勿重复提交');
   } finally {
     page.off('dialog', onDialog);
   }
 }
 
-export async function uploadWork(page, { files, existing, submit = false, question } = {}) {
+function begin(page) {
   if (busy.has(page) || attempted.has(page)) fail('该页面正在处理或已尝试提交，请勿重复操作');
   busy.add(page);
+}
+
+export async function submitSavedWork(page) {
+  begin(page);
+  try {
+    return await submitOnce(page, true);
+  } catch (error) {
+    if (error instanceof ManualError) throw error;
+    fail('提交及回执核验失败，请人工核对，勿重复提交');
+  } finally {
+    busy.delete(page);
+  }
+}
+
+export async function uploadWork(page, { files, existing, submit = false, question } = {}) {
+  begin(page);
   let stage = '读取作业附件';
   try {
     const draft = existing !== undefined;

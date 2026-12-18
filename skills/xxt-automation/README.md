@@ -90,9 +90,37 @@ xxt report --diff --json
 | `agent` | `pdf`、`ppt`、`article`、`quiz`、`homework`、`experiment`、`discussion` | 提取材料，供 Agent 阅读或写草稿。独立作业有 `workId`，章节内任务有 `chapterId`。 |
 | `manual` | `external`、`exam`、`verification`、`unknown` | 外链、考试、验证及未识别内容交由本人核对。仅扫目录时的占位项会在识别出具体内容后被替换。 |
 
-队列是同一索引的三个视图。同一账号的在线操作共用会话锁，播放时可离线查任务、读题或存草稿。`scan` 不启动播放，`fetch` 和 `draft` 不提交答案。PDF、PPT 仅下载页面中可见、可信且能定位的直链，单文件上限 64 MiB。`materials=[]` 可能表示平台仅提供预览。正文每项最多保留 4000 个字符，不从图片或二进制课件自动提取全文。
+队列是同一索引的三个视图。同一账号的在线操作共用会话锁，播放时可离线查任务、读题或存草稿。`scan` 不启动播放，`fetch` 和 `draft` 不提交答案。PDF、PPT 仅下载页面中可见、可信且能定位的直链，单文件上限 64 MiB。`materials=[]` 可能表示平台仅提供预览。图文正文每项最多保留 4000 个字符。
 
 任务可能处于 `pending`、`running`、`paused`、`retry`、`manual`、`drafted`、`review`、`blocked`、`unconfirmed`、`failed` 或 `done`。播放结束、题目填答和本地草稿均不增加完成章节数。章节内各项共用目录的完成依据，无法单独证明每份材料均已阅读。已完成章节重新变为未完成，或已起草的测验指纹变化时，先复核 `review` 项。目录统计与任务统计不要相加。只同步过部分课程时，报告也只覆盖本地已知范围。
+
+### 从人工待办定位到具体任务
+
+```sh
+xxt report --summary --blockers --quiz --json
+xxt diagnose --manual --json
+xxt diagnose --failed --json
+xxt backlog --type quiz --course 123:456 --json
+xxt retry --plan --failed --json
+```
+
+以上命令离线读取队列和现有索引，可在播放期间使用。`diagnose` 和 `backlog` 默认列出所有未确认项。`--manual` 包括原队列标注人工处理的章节及需要本人处理的项目。`chapters` 按章去重，`count` 按任务计数。一章可能同时有未播音频、PDF 和测验。查 `reason`、`reasonText`、`evidence`、`confidence` 和 `nextAction`，结合 `retryable` 与 `requiresHuman` 决定下一步。旧队列还没有索引的条目可能是 `id=null`。
+
+`report --summary` 按课程、原因和队列汇总。`--blockers` 列出需本人操作、失败、未确认、待复核及未识别的具体项。`--quiz` 只列索引中的待处理测验。`--coverage` 可单独使用，`coverage.chapters` 的分母仅包含目录已知的课程，`unknownCourses` 和 `zero` 分别统计未知课程和无完成图标的零标记章节。`coverage.tasks.processed` 统计索引中已完成、已起草、待复核、待确认或本地已播完的任务。两种 `rate` 都按 0 到 1 计算，分母为零时返回 `null`。缺少平台任务点总数时 `taskPointRate` 保持 `null`。
+
+账号空闲时可用 `xxt diagnose --manual --online --json` 重读相关页面。`xxt verify --pending --json` 按课程合并目录及作业列表请求，按章或作业回查，无需逐条打开答题页。检查 `results`、`skipped` 和 `issues`。这些批量操作及测验采集支持 `--course 123:456` 和 `--interval 2` 至 `--interval 300`，默认间隔 5 秒。
+
+### 多个 Agent 分工
+
+`xxt next --queue agent --claim --by reader1 --ttl 900 --json` 原子认领一项，返回 `task` 和 `lease`。认领者名称限 1 至 64 个字母、数字、下划线或短横线。租期 30 至 86400 秒，默认 900 秒。`task=null` 表示当前没有符合条件的可领项。正常查看省略 `--claim`。
+
+将 `lease.token` 私下交给同一进程的 `xxt draft <id> --stdin --token <token> --json`，保存后自动释放。中途放弃用 `xxt release <id> --token <token> --json`。到期后其他 Agent 可以认领，旧凭证失效。认领只协调本地任务，不占浏览器。
+
+### 离线提取课件
+
+`xxt materials --pending --course 123:456 --json` 列出课件和图文。用 `xxt extract <id> --json` 读取本地材料。没有文件时，等账号空闲后用 `xxt fetch <id> --json` 下载，再执行提取。PDF、PPT、PPTX 分别依赖 `PyMuPDF`、`olefile`、`defusedxml`。可在已激活的虚拟环境中执行 `python3 -m pip install PyMuPDF olefile defusedxml`，确保调用 CLI 的 `python3 -I` 能导入这些包。单纯阅读图文无需安装。
+
+`pages` 提供页号、标题、文字和图片数量，PPTX 还可包含表格和备注。`summary` 为正文摘录。每份最多 500 页，解析超时 15 秒。检查 `truncated` 和 `diagnostics`。`parser-unavailable` 表示缺少解析环境，`possible-scan` 表示疑似扫描版，需读图。文件缺失或疑似扫描版返回退出码 2，不自动 OCR，不会因为提取成功就标记章节完成。
 
 ## 作业、实验和附件
 
@@ -100,13 +128,24 @@ xxt report --diff --json
 xxt works 1,3 --pending --json
 xxt works --all --json
 xxt work 1 12345 --json
+xxt work 1 12345 --submit 12345 --json
 xxt work 1 12345 --question 2 --file ./报告.pdf ./源码.zip --json
 xxt work 1 12345 --question 2 --existing 报告.pdf 源码.zip --submit 12345 --json
 ```
 
 示例中的 `12345` 是 `courses[].works[].id`。每次重新查询在线课程，确认课程名、班级和作业 ID。同一账号的播放任务占用会话时需先结束该任务。`works` 只扫描列表和章节。`--pending` 包括未交和待重做等状态，可能包含已经截止的作业。`works[].lab` 按作业标题识别，`labs` 按章节名中的实验、实训、上机、实践报告、实操筛选，保留章节完成标记。它们是候选项，未覆盖独立实验平台。`labs=null` 表示目录读取失败。
 
-`work` 默认查看题干、作答时间、图片数量、可识别的参考附件名和逐题附件入口。`preview` 和 `view` 仅供查看。`dowork` 会打开作答页，限时任务需先核对平台规则。`--file` 在指定题目上传并暂存，多题必须指定题号。单个文件上限 500 MB。`--existing` 对照该题已暂存的全部附件名，名称一致不代表内容一致。`--submit` 后重复作业 ID 会正式提交**整份作业**，可与 `--existing` 或 `--file` 二选一使用。未见确认回执时返回 4，先在网页核对，避免重复上传或提交。
+`works`、`todo`、`scan` 和 `work` 共用列表读取逻辑。`eval-list` 互评入口参与分页计数，结果只保留普通作业。即使互评与原作业同名或共用 ID，也按普通作业地址打开和回查。仅有互评时 `works` 为空数组。
+
+`work` 默认查看题干、作答时间、图片数量、可识别的参考附件名和逐题附件入口。`preview` 和 `view` 仅供查看。`dowork` 会打开作答页，限时任务需先核对平台规则。
+
+选词填空题的 `questions[].type` 为 `word-fill`。`text` 包含题头和题干，`stem` 保留代码换行并按题内顺序标记 `【空1】` 等位置。`wordBank` 给出候选词的 `label` 和 `text`，`blanks` 给出每空的 `number` 和已选标签 `selected`。空白或未核实的选择为 `null`。`work.blankCount` 和 `work.filledCount` 汇总全卷选词填空的空数与已核实数。题干、词库或空位缺失时退出 7。
+
+**`--submit` 后重复作业 ID 会正式提交整份作业。** 示例中的各条写入命令是独立用法，按需选择。
+
+- 已在平台暂存纯答案时，单独用 `--submit 12345`，不指定题号。命令重新打开作答页，逐题核对可见答题状态，既不填答也不上传。有空缺、控件不明或状态变化时停止。`answered=true` 表示检测到已填写，答案正确性需另行核实。
+- `--file` 在指定题目上传并暂存，多题必须指定题号。单文件上限 500 MB。`--existing` 对照该题已暂存的全部附件名，名称一致不代表内容一致。正式提交附件时 `--submit` 可与这两项中的一项组合。
+- 提交后新开页面回查同一作业。以 `submitted=true` 且 `verified=true` 为准。结果不确定时退出 4，先在网页核对，避免重复上传或提交。
 
 ### 截止时间、文件要求和素材
 
@@ -188,7 +227,18 @@ xxt quiz 123:456 789 --answers-stdin --json < answers.json
 
 这里 `123:456` 是 `courses[].id`，`789` 是章节 ID。去掉 `--cached` 在线读取，在线操作需账号空闲。`visual=true` 时按 `image` 查看本地截图。答案输入示例为 `{"courseId":"123:456","chapterId":"789","fingerprint":"读取结果中的指纹","answers":[["A"],["B","C"]]}`。按题号顺序填入所有选项，判断题也按实际键值。`--draft` 只保存本地，返回 `draft` 文件路径。题目和草稿位于账号工作目录，退出登录后仍保留。
 
-在线填答会点击页面并核对选中状态，网站可能自动保存，也可能在关闭窗口后丢失。`verified=true` 仅指当次操作核对成功。正式提交需额外指定 `--submit 789`，会重新核对题目和答案。考试、限时、控件不明确或无可靠回执时交给本人检查，避免重复提交。CLI 不内置模型，由调用它的 Agent 阅读和判断答案。
+```sh
+xxt quizzes check --pending --json
+xxt quizzes collect --missing --json
+xxt quizzes next --json
+xxt quizzes --review --json
+```
+
+只有 `collect` 联网，按章补采，先检查 `refresh.results` 和 `issues`。带 `--missing` 时，返回的列表仍按缺失项过滤。`check` 检查缓存、题数、指纹和必需截图。`next` 读取首份未认领且 `ready` 的测验，`next --review` 读首份 `review` 测验。两者都不认领。多份测验按 `quizId` 独立保存，使用 `xxt task <id> --json` 逐份查看，草稿带对应的 `quizId`，通过 `xxt draft <id> --stdin --json` 保存。填空按空位顺序提供字符串数组，选词填空用词库标签，简答用单个字符串组成的数组。阅读材料查看 `passage` 和 `subNumber`。缺题或截图缺失时先补采。
+
+保存草稿时会再次检查题目和必要截图。截图丢失、文件为空或路径指向缓存目录外时，先重新采集。草稿可附 `analysis` 数组，每题对应一条，例如 `{"explanation":"由定义可知","source":"课件第 3 页","confidence":"medium","needsReview":false}`。`confidence` 取 `high`、`medium` 或 `low`。低置信度、标注 `needsReview` 或题目指纹变化都会转入复核。CLI 不内置模型，由调用它的 Agent 阅读和判断答案。
+
+`stage` 区分发现与采集（`discovered`、`collecting`、`partial`、`ready`）、草稿（`drafted`、`review`）、页面操作（`filling`、`filled`、`saved`、`submitted`、`unconfirmed`）及 `failed`、`blocked`、`done`。仅对唯一、完整、控件可核实的单选、多选和判断测验在线填答。`verified` 只表示当次核对，程序会重开页面检查 `saved`。保存未核实返回 2。仅在本人明确要求提交该份时加 `--submit 789`。点击前先持久化待确认状态，提交后重读目录。目录未完成时保留 `unconfirmed` 并返回 4，先核对平台，不重放提交。多份、考试、限时和控件不明确的题目由本人处理。
 
 ### 如何判断是否续播成功
 
@@ -199,14 +249,21 @@ xxt quiz 123:456 789 --answers-stdin --json < answers.json
 | 字段 | 含义 |
 |---|---|
 | `checkpoint` | 最近保留的未播完断点。先核对 `courseId` 和 `chapterId`，它可能属于之前的章节。 |
+| `report` 的 `checkpoints[]` | 队列中保留的各条媒体断点，`ended` 只表示本地播到结尾。不同来源可能时长相同，不按时长合并。 |
+| `waitingForHuman` | 当前任务是否停在人工步骤。`requiresHuman` 也包含之前章节遗留的人工待办，可能在正常播放时为真。 |
+| `media.seekable` | 浏览器当前可定位的秒数区间，形如 `[[0,120]]`。空数组表示此刻没有可用区间，旧进程没有该字段。网页还可能单独限制拖动。 |
 | `media.currentTime` | 当前播放器的位置。播放器回退时，这个值可能小于 `checkpoint.currentTime`。 |
 | `mediaResume` | 本地续播的首次有效播放采样。`target` 是目标位置，`observed` 是实播位置。切换课程或进入章节时清空。 |
 
 `mediaResume.state` 为 `resumed` 表示采样已达到目标，为 `fallback` 表示采样低于目标。回退时程序从页面当前位置继续播放，保留较远的本地断点。`mediaResume` 为 `null` 时尚无本地续播采样，平台自行恢复时也可能如此。要确认播放仍在推进，请间隔一段时间再次查看 `media.currentTime`。
 
+`mediaResume.reason` 区分断点超出当前范围（`outside-range`）、播放器拒绝赋值（`rejected`）、定位后回退（`reset`）、定位达到目标（`applied`）和未尝试（`not-attempted`）。仅在正常续播时观察结果，不拖动进度条测试权限。未播完的播放器消失或被替换时，最多等待 3 秒，仍未恢复则按重连预算重新检查该章。已保存的断点会保留，章节完成以平台目录为准。
+
 ### 故障恢复与心跳
 
-任务运行中遇到临时断网、播放卡顿或浏览器崩溃时，按课程重建浏览器并重读目录。重试间隔从 1 秒开始翻倍，最长 8 秒。登录失效、验证和页面结构异常需单独处理。工作进程每 5 秒更新 `heartbeatAt`，包括暂停和等待人工期间。`status` 和 `report` 返回 `heartbeatAgeMs`，进程仍在且心跳超过 20 秒时 `stale=true`。进程已退出且任务残留 PID 时显示 `interrupted`。
+内嵌页面在读取中切换时，先重新获取页面。持续异常、临时断网、播放卡顿或浏览器崩溃时，重建浏览器并重读目录。每章独立计数，目录读取另计。重试间隔从 1 秒开始翻倍，最长 8 秒。单章重试耗尽后记录失败并继续其他可处理章节。登录失效和验证单独处理。工作进程每 5 秒更新 `heartbeatAt`，包括暂停和等待人工期间。`status` 和 `report` 返回 `heartbeatAgeMs`，进程仍在且心跳超过 20 秒时 `stale=true`。进程已退出且任务残留 PID 时显示 `interrupted`。
+
+`xxt retry --plan --json` 预览原队列可重试章节。加 `--failed` 限失败章，加 `--media` 限可重试媒体，两者互斥。核实 `sourceRun`、`targets` 和 `count` 后，账号空闲时按需执行 `xxt retry --failed --background --json` 或 `xxt retry --media --background --json`。按章去重，保留原队列其他章节记录，按仅播放模式运行。零标记、考试、外链、验证及登录阻塞不自动补跑。
 
 `xxt status` 显示最近一次任务快照。目录叶章节统计与平台任务点计数可能不同。查询成功退出码为 0，任务结果看 `state`，完整退出码表见 [SKILL.md](SKILL.md)。登录过期后使用同一账号 `xxt login` 再 `xxt resume`。同一别名下登录另一身份会清除该别名的队列和课程缓存。
 
@@ -218,16 +275,16 @@ xxt quiz 123:456 789 --answers-stdin --json < answers.json
 
 ## 本地数据
 
-每个账号按登录身份在 `workspace/<身份摘要>/learning.db` 建立 SQLite 索引，创建权限为 `0600`。八张表保存课程、章节、任务、断点、运行记录、草稿、事件和错误。`scan.json` 记录本次扫描进度。`tasks.json` 继续负责当前进程的控制和恢复。旧版进程运行时不会热更新，结束后首次访问索引会按运行 ID 导入可用的旧队列、章节和断点，保留原文件。历史题目和答案文件仍可用，未采集的内容需另行扫描。
+每个账号按登录身份在 `workspace/<身份摘要>/learning.db` 建立 SQLite 索引，创建权限为 `0600`。十张表保存课程、章节、任务、断点、运行记录、草稿、事件、错误、认领信息和测验阶段。`scan.json` 记录本次扫描进度。`tasks.json` 继续负责当前进程的控制和恢复。旧版进程运行时不会热更新，结束后首次以可写方式访问索引会按运行 ID 导入可用的旧队列、章节和断点，保留原文件。历史题目和答案文件仍可用，未采集的内容需另行扫描。
 
 `logout` 清除会话、凭据、当前队列和课程缓存，保留工作区、数据库、下载内容和草稿。工作区含个人学习记录，切勿公开分发。
 
 默认目录 `~/.xxt/`，可通过 `XXT_HOME` 设置独立目录。`session.json` 包含登录凭据，`courses.json` 和 `tasks.json` 包含课程链接，均须保密。`run.log` 记录章节与操作信息，退出后仍保留。原始脚本放在 `legacy/`，可能含历史账号信息，禁止随项目公开分发。运行时不会载入这些脚本。
 
-`config.json` 支持页面超时 `timeoutMs`、播放卡顿阈值 `stallMs`、每门课的重试上限 `retries`、回查前等待 `settleMs`，默认分别为 30000、60000、2、5000。时间单位为毫秒。
+`config.json` 支持页面超时 `timeoutMs`、播放卡顿阈值 `stallMs`、单章或目录的重试上限 `retries`、回查前等待 `settleMs`，默认分别为 30000、60000、2、5000。时间单位为毫秒。
 
 每个账号可在配置中设置 `logMaxBytes`（默认 5242880，范围 1024 至 104857600）和 `logBackups`（默认 3，范围 0 至 10）。写入将超限时轮转，`run.log.1` 是最近的备份。设为 0 时下次轮转清除备份。`logs --tail` 跨文件按时间顺序读取，遇到历史超长行可能少于请求行数。
 
 `npm test` 使用隔离的浏览器页面和模拟账号。实际学校登录跳转、课程卡片和播放器可能因平台版本而异。首次使用建议先核对 `xxt list` 和一门课程的章节进度。
 
-P9 真实联调覆盖密码登录、恢复会话、在线身份检查、课程列表和多题作业详情。上传、暂存和提交只在隔离页面验证。上传结果按文件核对，暂存需要新的成功回执，提交需明确成功并在新页面回读状态。旧提示、透明文字、题干中的示例和按钮消失都不足以确认成功。
+P9 真实联调覆盖密码登录、恢复会话、在线身份检查、课程列表和多题作业详情。上传、暂存和提交只在隔离页面验证。上传结果按文件核对，暂存需要新的成功回执，提交需在新页面回读状态。旧提示、透明文字、题干中的示例和按钮消失都不足以确认成功。

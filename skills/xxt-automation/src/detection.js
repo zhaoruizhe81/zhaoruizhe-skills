@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 // 在页面内执行。滚动区域外仍算可见，零尺寸、透明祖先与隐藏模板不算。
 function visible(el) {
   if (!el) {
@@ -27,6 +29,7 @@ export async function visibleQuestions(page) {
 }
 
 export async function visibleFrame(frame) {
+  if (frame.isDetached()) return false;
   for (let f=frame; f.parentFrame(); f=f.parentFrame()) {
     const element=await f.frameElement();
     try { if (!await element.evaluate(visible)) return false; }
@@ -40,7 +43,7 @@ export async function detect(frame) {
   await install(frame);
   return frame.evaluate(()=>{
     const visible = globalThis.__xxtVisible;
-    if (!visible) return null;
+    if (!visible) throw new Error('页面文档已切换');
     const any = selector => [...document.querySelectorAll(selector)].some(visible);
     const error = [...document.querySelectorAll('#phoneMsg,#pwdMsg,#err-txt,#show_error')]
       .filter(visible).map(el=>el.innerText.trim()).join('');
@@ -76,12 +79,36 @@ export async function detect(frame) {
   });
 }
 
-export async function signals(page) {
-  const results=await Promise.all(page.frames().map(async frame=>{
-    try { return await detect(frame); }
-    catch(e) {
-      if (!frame.isDetached() && !/Execution context was destroyed|Frame has been detached/.test(e.message)) throw e;
-    }
-  }));
-  return results.filter(Boolean);
+export function frameChanged(error) {
+  if (error?.code || error?.verification || error?.name==='AbortError') return false;
+  return /Unable to adopt element handle from a different document|Execution context was destroyed|Cannot find context with specified id|Frame (?:has been |was |is )?detached|detached frame|Element is not attached to the DOM|__xxtVisible is not a function|页面文档已切换/i.test(error?.message);
+}
+
+export function unstableFrame(cause) {
+  return Object.assign(new Error('页面框架持续变化，内容加载超时', {cause}), {retryable:true});
+}
+
+// 只重读整批快照，禁止在 read 中点击、提交或启动播放。保留同批已识别的验证和登录信号。
+export async function readFrames(page, read, signal) {
+  for (let attempt=0; ; attempt++) {
+    signal?.throwIfAborted();
+    const frames=page.frames();
+    const urls=frames.map(f=>f.url());
+    const results=await Promise.allSettled(frames.map(async frame=>read(frame)));
+    signal?.throwIfAborted();
+    const rows=results.filter(r=>r.status==='fulfilled' && r.value).map(r=>r.value);
+    const errors=results.filter(r=>r.status==='rejected').map(r=>r.reason);
+    const blocked=errors.find(e=>['AUTH','LOGIN','MANUAL'].includes(e?.code) || e?.verification);
+    if (blocked) throw blocked;
+    if (rows.some(r=>r.code==='MANUAL' || r.code==='AUTH')) return rows;
+    for (const error of errors) if (!frameChanged(error)) throw error;
+    if (!errors.length && frames.length && frames.every((f,i)=>!f.isDetached() && f.url()===urls[i]) &&
+        page.frames().length===frames.length) return rows;
+    if (attempt>=2) throw unstableFrame(errors[0]);
+    await delay(60*(attempt+1),undefined,{signal});
+  }
+}
+
+export function signals(page) {
+  return readFrames(page,detect);
 }

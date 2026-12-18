@@ -88,6 +88,110 @@ test('媒体结束、位置回退、时长变更和任务失败分别记录',t=>
   assert.deepEqual(index.checkpoints('old'),[]);
 });
 
+test('同章换组和只剩测验时保留实播断点，清理未播放项，整章确认后停止续播',t=>{
+  const {index,open}=setup(t);
+  index.begin(course);
+  index.catalog(c,[chapter]);
+  const [quiz]=index.discover(cid,id,[{type:'quiz',title:'测验'}]);
+  index.draft(quiz,{answers:['A']});
+  const video={type:'video',index:1,duration:60,mediaId:'a'};
+  const [a,unused]=index.media(cid,id,[video,{...video,mediaId:'unused',index:2}]);
+  index.point(cid,id,{...video,currentTime:15});
+  const next={...video,mediaId:'b'};
+  const [b]=index.media(cid,id,[next]);
+  assert.equal(index.task(a).state,'paused');
+  assert.equal(index.task(b).currentTime,null);
+  assert.throws(()=>index.task(unused),{code:'ARGS'});
+  index.point(cid,id,{...next,currentTime:60,ended:true});
+  index.point(cid,id,{...video,currentTime:20});
+  index.reconcile(cid,id,[quiz]);
+  const other=open();
+  assert.deepEqual(other.tasks({queue:'playback'}).map(r=>[r.id,r.state,r.currentTime]),
+    [[a,'paused',20],[b,'unconfirmed',60]]);
+  assert.deepEqual(other.checkpoints(course.run).map(p=>p.mediaId).sort(),['a','b']);
+  assert.equal(other.task(quiz).state,'drafted');
+  assert.deepEqual(other.task(quiz).draft,{answers:['A']});
+  index.catalog(c,[{...chapter,done:true}]);
+  assert.deepEqual(other.checkpoints(course.run),[]);
+  assert.deepEqual(other.tasks({queue:'playback'}).map(r=>r.state),['done','done']);
+  index.reconcile(cid,id,[quiz]);
+  assert.deepEqual(other.tasks({queue:'playback'}),[]);
+});
+
+test('同页切换只暂停同章上一片段，回退采样保留较远断点，离章后无运行项',t=>{
+  const {index}=setup(t);
+  index.begin(course);
+  index.catalog(c,[chapter,{...chapter,id:'6'}]);
+  const [a,b]=['a','b'].map((mediaId,i)=>({type:'video',index:i+1,duration:60,mediaId}));
+  const ids=index.media(cid,id,[a,b]);
+  const states=()=>ids.map(key=>index.task(key).state);
+  index.point(cid,'6',{...a,currentTime:1});
+  index.point(cid,id,{...a,currentTime:30});
+  index.point(cid,id,{...b,currentTime:10});
+  assert.deepEqual(states(),['paused','running']);
+  index.point(cid,id,{...a,currentTime:5});
+  assert.deepEqual(states(),['running','paused']);
+  assert.equal(index.task(ids[0]).currentTime,30);
+  index.activity(cid,id,'paused');
+  assert.deepEqual(states(),['paused','paused']);
+  assert.equal(index.tasks().find(r=>r.chapterId==='6').state,'running');
+});
+
+test('旧签名仅迁移对应媒体，时长变化后旧断点不再参与续播或保留任务',t=>{
+  const {index}=setup(t);
+  const old={type:'video',mediaId:'signed',duration:60,index:1};
+  index.migrate({...course,checkpoint:{...old,courseKey:cid,chapterId:id,currentTime:20}});
+  const stable={...old,mediaId:'stable',legacyId:old.mediaId};
+  const [audio]=index.media(cid,id,[{...stable,type:'audio'}]);
+  assert.equal(index.task(audio).currentTime,null);
+  assert.deepEqual(index.checkpoints(course.run).map(p=>p.mediaId),['signed']);
+  const [current]=index.media(cid,id,[stable]);
+  assert.deepEqual(index.tasks({queue:'playback'}).map(r=>[r.id,r.state,r.currentTime]),[[current,'paused',20]]);
+  assert.deepEqual(index.checkpoints(course.run).map(p=>p.mediaId),['stable']);
+  index.media(cid,id,[{...stable,duration:70}]);
+  assert.equal(index.task(current).state,'pending');
+  assert.equal(index.task(current).currentTime,null);
+  assert.deepEqual(index.checkpoints(course.run),[]);
+  index.media(cid,id,[stable]);
+  assert.equal(index.task(current).currentTime,null);
+  index.media(cid,id,[{...old,mediaId:'other'}]);
+  assert.throws(()=>index.task(current),{code:'ARGS'});
+});
+
+test('新播放器身份未明时暂停旧片段，旧签名时长不符时不迁移',t=>{
+  const {index}=setup(t);
+  index.begin(course);
+  index.catalog(c,[chapter]);
+  const old={type:'video',mediaId:'signed',duration:60,index:1};
+  const [a]=index.media(cid,id,[old]);
+  index.point(cid,id,{...old,currentTime:10});
+  const loading={...old,mediaId:null,legacyId:'signed',duration:null};
+  const [slot]=index.media(cid,id,[loading]);
+  assert.equal(index.task(a).state,'paused');
+  assert.equal(index.task(slot).currentTime,null);
+  const [b]=index.media(cid,id,[{...loading,mediaId:'stable',duration:70}]);
+  assert.deepEqual(index.tasks({queue:'playback'}).map(r=>[r.id,r.currentTime]),[[b,null]]);
+  assert.deepEqual(index.checkpoints(course.run),[]);
+});
+
+test('新运行清理同一身份各章遗留的运行项，保留断点和其他身份的运行状态',t=>{
+  const {index,open}=setup(t);
+  const other=open('b'.repeat(64));
+  const video={type:'video',mediaId:'v',duration:60,currentTime:12};
+  for (const worker of [index,other]) {
+    worker.begin({...course,state:'running'});
+    worker.catalog(c,[chapter,{...chapter,id:'6'}]);
+    worker.point(cid,id,video);
+    worker.point(cid,'6',{...video,type:'audio',currentTime:30});
+  }
+  const next=open();
+  next.begin({run:'new',state:'running',queue:[{...c,clz:'99'}]});
+  assert.deepEqual(next.tasks({queue:'playback'}).map(r=>[r.state,r.currentTime]),[['paused',12],['paused',30]]);
+  assert.deepEqual(next.checkpoints(course.run).map(p=>p.currentTime).sort(),[12,30]);
+  assert.deepEqual(next.checkpoints('new'),[]);
+  assert.deepEqual(other.tasks({queue:'playback'}).map(r=>r.state),['running','running']);
+});
+
 test('章节测验草稿需要匹配题目指纹，独立作业按作业状态回读',t=>{
   const {db,index}=setup(t);
   index.migrate(course);

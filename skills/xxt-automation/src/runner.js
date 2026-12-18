@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import path from 'node:path';
 import lockfile from 'proper-lockfile';
 import { clean, message, exitCode } from './store.js';
+import { frameChanged } from './detection.js';
 
 export const key = course => `${course.cid}:${course.clz}`;
 
@@ -76,7 +77,9 @@ export async function run(db, queue, api) {
     p.chapterId != null && ['video','audio'].includes(p.type) && typeof p.mediaId === 'string' && p.mediaId &&
     Number.isFinite(p.duration) && Number.isFinite(p.currentTime) && p.currentTime > 0 &&
     (p.ended === true ? p.currentTime === p.duration : p.currentTime < p.duration));
-  const task = {run:randomUUID(), pid:process.pid, state:'running', queue, results:{},
+  const targets=api.targets??(!api.all && ['stopped','interrupted','running','paused','manual'].includes(previous?.state) ? previous.targets : undefined);
+  const task = {run:randomUUID(), pid:process.pid, state:'running', queue, results:targets?previous?.results??{}:{},
+    ...(targets && {targets}),
     headless:db.browserMode?.headless ?? true, muted:db.browserMode?.muted ?? true,
     checkpoints, heartbeatAt:new Date().toISOString(),
     startedAt:new Date().toISOString(), courseKey:queue.length ? key(queue[0]) : null,
@@ -141,6 +144,7 @@ export async function run(db, queue, api) {
 
   async function visit(page, course, result, signal, visited) {
     const catalog = async () => {
+      result.readingCatalog=true;
       const rows = await api.chapters(page, course);
       if (!rows.length) throw new Error('未读取到章节');
       index?.catalog(course,rows);
@@ -151,14 +155,19 @@ export async function run(db, queue, api) {
         const p = checkpoints[i];
         if (p.courseKey === task.courseKey && done.has(p.chapterId)) checkpoints.splice(i,1);
       }
-      result.items = Object.fromEntries(rows.map(r => [r.id, {name:r.name,points:r.points??null, state:r.done ? 'done' : visited.get(r.id) ?? 'pending'}]));
+      result.items = Object.fromEntries(rows.map(r => [r.id, {
+        ...(!r.done && (visited.has(r.id) || (targets && !targets[task.courseKey]?.includes(r.id))) && result.items?.[r.id]),
+        name:r.name,points:r.points??null, state:r.done ? 'done' : visited.get(r.id) ??
+          (targets && !targets[task.courseKey]?.includes(r.id) && result.items?.[r.id]?.state!=='done' ? result.items?.[r.id]?.state : null) ?? 'pending'}]));
+      result.readingCatalog=false;
       save();
       return rows;
     };
     let rows = await catalog();
     while (true) {
       signal.throwIfAborted();
-      const chapter = rows.find(r => !r.done && r.points !== 0 && !visited.has(r.id));
+      const chapter = rows.find(r => !r.done && r.points !== 0 && !visited.has(r.id) &&
+        (!targets || targets[task.courseKey]?.includes(r.id)));
       if (!chapter) break;
       task.chapter = chapter.name;
       task.chapterId = chapter.id;
@@ -168,12 +177,13 @@ export async function run(db, queue, api) {
       report(`${course.name} ${result.done}/${result.total} · ${chapter.name}`);
       if (/限时|考试/.test(chapter.name)) {
         visited.set(chapter.id,'manual');
-        result.items[chapter.id].state='manual';
+        Object.assign(result.items[chapter.id],{state:'manual',reason:'exam',types:['exam']});
         report('考试留待本人处理');
         continue;
       }
       const lesson = await api.openChapter(page, course, chapter);
-      let mediaIds=[];
+      const mediaIds=new Set(), observed=new Map();
+      const record=result.items[chapter.id];
       let outcome;
       while (true) {
         while (task.state === 'paused') await sleep(200, null, {signal});
@@ -185,13 +195,16 @@ export async function run(db, queue, api) {
           if (api.content) {
             const items=await api.content(lesson);
             studySignal.throwIfAborted();
+            for (const item of items) if (item.type!=='verification') observed.set(`${item.type}/${item.key??''}`,item);
             index.discover(task.courseKey,chapter.id,items);
           }
           outcome = await api.study(lesson, {signal:studySignal, stallMs:cfg.stallMs, report,
             checkpoints:checkpoints.filter(matches),
+            onStart() { if (!studySignal.aborted) task.mediaResume = null; },
             onMedia(items) {
               if (studySignal.aborted || !items.length) return;
-              mediaIds=index?.media(task.courseKey,chapter.id,items)??[];
+              for (const id of index?.media(task.courseKey,chapter.id,items)??[]) mediaIds.add(id);
+              record.types=[...new Set([...(record.types??[]),...items.map(m=>m.type)])];
               for (const item of items) {
                 const old=checkpoints.find(p=>matches(p) && p.type===item.type && p.mediaId===item.legacyId);
                 if (old && item.mediaId && old.duration===item.duration) old.mediaId=item.mediaId;
@@ -221,24 +234,34 @@ export async function run(db, queue, api) {
         } finally { playback = undefined; }
         signal.throwIfAborted();
         task.media = null;
+        index?.activity(task.courseKey,chapter.id,'paused');
         if (api.content) {
-          const items=await api.content(lesson);
+          const found=await api.content(lesson);
+          for (const item of found) if (item.type!=='verification') observed.set(`${item.type}/${item.key??''}`,item);
+          const items=found.some(i=>i.type==='verification')?found:[...observed.values()];
           signal.throwIfAborted();
           if (items.some(i=>i.type==='verification')) outcome={verification:true,manual:'请在原网页完成安全验证'};
-          if (items.some(i=>i.type==='exam')) outcome={manual:'考试请本人处理'};
+          if (!outcome.verification && items.some(i=>i.type==='exam')) outcome={reason:'exam',manual:'考试请本人处理'};
           if (!outcome.verification && !items.some(i=>i.type==='exam') && items.some(i=>i.type==='quiz'))
             outcome={quiz:true,manual:'请在原网页手动完成测验'};
           if (!items.length && outcome.manual) items.push({type:outcome.verification?'verification':outcome.quiz?'quiz':'unknown',title:chapter.name});
           const ids=index.discover(task.courseKey,chapter.id,items);
+          record.types=[...new Set([...(record.types??[]).filter(t=>t!=='verification'),...items.map(i=>i.type)])];
           if (!outcome.verification) index.reconcile(task.courseKey,chapter.id,[...mediaIds,...ids]);
         }
         if (outcome.verification) task.chapterType = 'verification';
+        record.reason=outcome.verification?'verification':outcome.quiz?'quiz':outcome.reason??
+          record.types?.find(t=>!['audio','video','verification'].includes(t))??(outcome.manual?'unknown':'unconfirmed');
         if (outcome.quiz && !outcome.verification) {
           task.chapterType='quiz';
           if (api.collectQuiz) {
-            try { await api.collectQuiz(lesson,course,chapter); }
+            try {
+              const records=await api.collectQuiz(lesson,course,chapter);
+              if (Array.isArray(records)) record.collection=records.length && records.every(r=>r.complete!==false)?'ready':'partial';
+            }
             catch(e) {
               if (e.code==='AUTH' || e.verification || /请手动完成验证/.test(e.message) || signal.aborted) throw e;
+              record.collection='failed';
               report('测验题目未能完整读取，已保留章节编号');
             }
           }
@@ -270,7 +293,8 @@ export async function run(db, queue, api) {
     for (const [id,state] of visited) {
       if (result.items[id]?.state === 'pending') result.items[id].state = state;
     }
-    result.state = result.done === result.total ? 'done' : Object.values(result.items).some(i => i.state === 'manual') ? 'manual' : 'pending';
+    result.state = result.done === result.total ? 'done' : Object.values(result.items).some(i=>i.state==='failed')?'error':
+      Object.values(result.items).some(i => i.state === 'manual') ? 'manual' : 'pending';
     report(`${course.name} 已完成 ${result.done}/${result.total}`);
   }
 
@@ -278,8 +302,9 @@ export async function run(db, queue, api) {
     save();
     await api.onReady?.(task);
     for (const course of queue) {
+      if (targets && !targets[key(course)]?.length) continue;
       task.courseKey = key(course);
-      const result = task.results[task.courseKey] = {state:'pending',errorCode:null};
+      const result = task.results[task.courseKey] = {state:'pending',errorCode:null,items:task.results[task.courseKey]?.items};
       task.course = course.name;
       task.chapter = '';
       task.chapterId = null;
@@ -287,7 +312,7 @@ export async function run(db, queue, api) {
       task.chapterType = 'unknown';
       task.media = null;
       save();
-      let failures = 0;
+      const attempts=new Map();
       const visited = new Map();
       while (true) {
         while (task.state === 'paused') await sleep(200);
@@ -310,25 +335,36 @@ export async function run(db, queue, api) {
           if (signal.aborted) continue;
           task.media = null;
           const human = ['AUTH','LOGIN','MANUAL'].includes(e.code);
-          const transient = e.retryable || exitCode(e) === 6 || ['ENETUNREACH','EHOSTUNREACH','ENETDOWN','EPIPE'].includes(e.code) ||
+          const transient = e.retryable || frameChanged(e) || exitCode(e) === 6 || ['ENETUNREACH','EHOSTUNREACH','ENETDOWN','EPIPE'].includes(e.code) ||
             /crashed|has been closed|(?:target|browser|page) closed|disconnected|浏览器.*(?:关闭|崩溃)|断网|网络断开/i.test(e.message);
-          if (human || !transient || ++failures > cfg.retries) {
+          const chapterId=result.readingCatalog?null:task.chapterId;
+          const failures=(attempts.get(chapterId)??0)+1;
+          attempts.set(chapterId,failures);
+          if (human || !transient || failures > cfg.retries) {
             result.state = 'error';
             result.error = message(e);
             task.errorCode = result.errorCode = !human && transient ? 6 : exitCode(e);
-            index?.failure(task.courseKey,task.chapterId,task.errorCode,failures,false);
+            index?.failure(task.courseKey,chapterId,task.errorCode,failures,false);
             if (human) throw e;
             report(`${course.name} 异常 · ${result.error}`);
+            if (chapterId && result.items?.[chapterId] && !visited.has(chapterId)) {
+              const reason=/frame|框架|document/i.test(e.message)?'frame_error':transient?'media_error':'read_error';
+              visited.set(chapterId,'failed');
+              Object.assign(result.items[chapterId],{state:'failed',reason,errorCode:result.errorCode});
+              save();
+              if ((transient || e.code==='STRUCTURE') && Object.entries(result.items).some(([id,item])=>
+                item.state!=='done' && item.points!==0 && !visited.has(id) && (!targets || targets[task.courseKey]?.includes(id)))) continue;
+            }
             break;
           }
           const seconds = Math.min(8, 2 ** (failures-1));
-          index?.failure(task.courseKey,task.chapterId,6,failures,true);
+          index?.failure(task.courseKey,chapterId,6,failures,true);
           report(`${message(e)}，${seconds} 秒后重连 ${failures}/${cfg.retries}`);
           await sleep(seconds * 1000, null, {signal}).catch(() => {});
         }
       }
     }
-    task.state = Object.values(task.results).every(r => r.state === 'done') ? 'done' : 'incomplete';
+    task.state = queue.every(c=>task.results[key(c)]?.state==='done') ? 'done' : 'incomplete';
     report(task.state === 'done' ? '平台已确认全部完成' : '仍有未完成任务，请查看 xxt status');
     return task;
   } catch (e) {

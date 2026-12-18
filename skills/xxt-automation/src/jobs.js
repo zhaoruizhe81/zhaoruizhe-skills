@@ -5,9 +5,13 @@ import { study } from './lesson.js';
 import { active, key, run, select } from './runner.js';
 import { clean } from './store.js';
 import { withCapacity } from './capacity.js';
-import { collectQuiz } from './quiz-store.js';
+import * as collector from './quiz-store.js';
 import { indexed, contentEntries } from './task-service.js';
 import { inspectContent } from './content.js';
+
+function publicPoint(p) {
+  return {courseId:p.courseKey,chapterId:p.chapterId,type:p.type,currentTime:p.currentTime,duration:p.duration};
+}
 
 export function snapshot(task, detailed = false) {
   const live = active(task);
@@ -28,12 +32,14 @@ export function snapshot(task, detailed = false) {
     headless:task?.headless ?? null, muted:task?.muted ?? null,
     heartbeatAt,heartbeatAgeMs,stale,quizMode:task?.quizMode??null,mediaOnly:!!task?.mediaOnly,
     mediaResume:task?.mediaResume ?? null,
-    checkpoint:point ? {courseId:point.courseKey,chapterId:point.chapterId,type:point.type,currentTime:point.currentTime,duration:point.duration} : null,
+    checkpoint:point ? publicPoint(point) : null,
+    ...(detailed && {checkpoints:(task?.checkpoints ?? [point]).filter(Boolean).map(p=>({...publicPoint(p),ended:!!p.ended}))}),
     startedAt:task?.startedAt ?? null, updatedAt:task?.updatedAt ?? null,
     course:course && {id:course.id,name:course.name,completed:course.completed,total:course.total}, courses,
     chapter:task?.chapter ? {id:task.chapterId ?? null,name:clean(task.chapter),type:task.chapterType ?? 'unknown'} : null,
     media:task?.media ? {...task.media,playing:!stale && state === 'running' && task.media.playing} : null,
     requiresHuman:state === 'manual' || [3,4].includes(task?.errorCode) || courses.some(c => c.manual.length),
+    waitingForHuman:state === 'manual',
     taskErrorCode:task?.errorCode ?? null, detail:task?.detail ? clean(task.detail) : null};
 }
 
@@ -48,9 +54,10 @@ export function expandQueue(previous,rows) {
   return [...ordered,...remaining.values()];
 }
 
-export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.home}, onReady) {
+export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.home,targets,sourceRun}, onReady) {
   return db.exclusive(async () => {
     const task = resume && db.read('tasks');
+    if (targets && (!sourceRun || task?.run!==sourceRun || active(task))) throw Object.assign(new Error('原队列已发生变化，请重新规划'),{code:'ELOCKED'});
     if (resume && !task?.queue?.length) throw Object.assign(new Error('没有可恢复的任务'), {code:'ARGS'});
     if (task?.state === 'done' && !all) return task;
     const owner=session(db).account;
@@ -69,12 +76,13 @@ export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.h
         if (identity(await page.context().storageState())!==owner) throw Object.assign(new Error('账号变更'),{code:'AUTH'});
         return value;
       }
-      return indexed(db,index=>run(db,queue,{index,withPage,openChapter,study,onReady,resume,quizMode,mediaOnly,
+      return indexed(db,index=>run(db,queue,{index,withPage,openChapter,study,onReady,resume,quizMode,mediaOnly,targets,all,
         chapters:(page,c)=>checked(page,()=>chapters(page,c)),
         content:async page=>contentEntries(await checked(page,()=>inspectContent(page))),
         collectQuiz:async(page,course,chapter)=>{
-          const data=await collectQuiz(db,owner,page,key(course),chapter.id);
-          index.quizObserved(key(course),chapter.id,data);
+          const data=await collector.collectQuizzes(db,owner,page,key(course),chapter.id);
+          if (data.length) index.quizzes(key(course),chapter.id,data);
+          return data;
         }}));
     });
   });

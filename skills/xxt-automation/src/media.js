@@ -55,6 +55,17 @@ export function samePlayer(v, active) {
     v.type === active.type && (v.mediaId ? v.mediaId === active.mediaId : v.source === active.source);
 }
 
+// 平台可能拒绝续播或调回开头。未追上本片段的有效断点前，只更新界面上的实播位置。
+export function advanceCheckpoint(active, sample) {
+  const {type,mediaId,duration,position,playing}=sample;
+  if (!mediaId || !duration || !(position>0)) return;
+  const ended=sample.ended && position>=duration-0.05;
+  if (!ended && (!playing || position>=duration)) return;
+  const previous=active.point;
+  if (previous && !previous.ended && previous.duration===duration && position<previous.currentTime && !ended) return;
+  return {type,mediaId,duration,currentTime:ended?duration:position,ended};
+}
+
 export function nextMedia(players, active, skipped) {
   const pending = players.filter(v => !v.ended);
   const current = pending.find(v => samePlayer(v, active));

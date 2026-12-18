@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // 测试进程拦截所有浏览器请求，模拟登录和课程页面。
@@ -17,6 +17,15 @@ chromium.launch = async options => {
     const audio = existsSync(join(process.env.XXT_HOME,'audio'));
     const marker = name => join(process.env.XXT_HOME,name);
     const verifyScan = existsSync(marker('verify-scan'));
+    const wordFill = existsSync(marker('word-fill'));
+    if (existsSync(marker('chapter-quiz'))) await ctx.exposeFunction('sendQuiz',()=>{
+      appendFileSync(marker('attempts'),'1');
+      if (!existsSync(marker('no-update'))) writeFileSync(marker('complete'),'');
+    });
+    if (wordFill) await ctx.exposeFunction('recordSubmission',()=>{
+      appendFileSync(marker('attempts'),'1');
+      if (!existsSync(marker('no-update'))) writeFileSync(marker('submitted'),'');
+    });
     if (audio) await ctx.exposeFunction('recordSeek',seconds=>writeFileSync(join(process.env.XXT_HOME,'seek'),String(seconds)));
     await ctx.route('**/*', async route => {
       const url = new URL(route.request().url());
@@ -75,7 +84,13 @@ chromium.launch = async options => {
           return browser.close();
         }
         const done = existsSync(join(process.env.XXT_HOME,'complete'));
-        body = `<div class="chapter_item" id="cur101" onclick="location.href='/modules/${audio?'audio':'pdf'}/index.html'"><span class="catalog_name">阅读</span><i class="catalog_state ${done?'icon_yiwanc':''}"></i></div>`;
+        const module=existsSync(marker('chapter-quiz'))?'work':audio?'audio':'pdf';
+        body = `<div class="chapter_item" id="cur101" onclick="location.href='/modules/${module}/index.html'"><span class="catalog_name">阅读</span><i class="catalog_state ${done?'icon_yiwanc':''}"></i></div>`;
+      } else if (url.pathname==='/modules/work/index.html') {
+        body=`<div class="TiMu"><div class="Zy_TItle">单选题 数字</div>
+          <label><input type=radio name=n ${existsSync(marker('saved'))?'checked':''}>A. 一</label>
+          <label><input type=radio name=n>B. 二</label></div>
+          <button onclick="sendQuiz().then(()=>document.querySelector('output').textContent='提交成功')">提交</button><output></output>`;
       } else if (verifyScan && url.pathname === '/antispiderShowVerify.ac') {
         writeFileSync(marker('slider-shown'),'');
         body='<p>请拖动滑块</p>';
@@ -88,7 +103,18 @@ chromium.launch = async options => {
         const cid=second?'3':'1';
         const clz=second?'4':existsSync(marker('mismatch'))?'3':'2';
         const submitted=existsSync(join(process.env.XXT_HOME,'submitted'));
-        body='<div>1/3</div>'+[submitted?'已提交':'未交','已完成','待重做'].map((status,i)=>`<li data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/${['dowork','view','preview'][i]}?courseId=${cid}&classId=${clz}&workId=${i+1}&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告${i}</p><p class="status">${status}</p></div></li>`).join('');
+        const review=`<li data="/mooc-ans/mooc2/work/eval-list?courseId=${cid}&classId=${clz}&workId=1&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告0</p><p class="status">未交</p></div></li>`;
+        body='<div>1/4</div>'+review+[submitted?'已提交':'未交','已完成','待重做'].map((status,i)=>`<li data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/${['dowork','view','preview'][i]}?courseId=${cid}&classId=${clz}&workId=${i+1}&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告${i}</p><p class="status">${status}</p></div></li>`).join('');
+      } else if (wordFill && url.pathname.endsWith('/work/dowork')) {
+        const empty=existsSync(marker('empty-blank'));
+        const bank=existsSync(marker('missing-bank'))?'':`<div class="blanksBox"><span data-choose-name="A">const</span><span data-choose-name="B">let</span></div>`;
+        body=`<div class="detailsHead"><h2 class="mark_title">实验报告0</h2>题量: 5</div>
+          <a class="completeBtn" onclick="send()">提交</a><div id="receipt"></div>
+          <script>async function send(){if(confirm('确认提交？')){await recordSubmission();receipt.textContent='提交成功';}}</script>`+
+          [8,9,8,9,8].map((count,i)=>`<div class="questionLi"><h3 class="mark_name">${i+1}.【选词填空】</h3>
+            <div class="fillBlanksChoose"><div class="textContent"><pre>function test() {<br>${Array.from({length:count},(_,j)=>
+              `  ${empty && i===4 && j===7 ? '<span class="textTarget">__</span>' : '<span class="textTarget hasFill" data-choose-name="A">const</span>'} x${j}=0;`).join('\n')}\n}</pre></div>
+            <div style="opacity:0"><span class="textTarget">SECRET</span></div>${bank}</div></div>`).join('');
       } else if (url.pathname.includes('/mooc-ans/mooc2/work/')) {
         const id=Number(url.searchParams.get('workId'));
         body=`<div class="detailsHead"><h2 class="mark_title">实验报告${id-1}</h2>题量: 2<p>作答时间:周五</p></div>

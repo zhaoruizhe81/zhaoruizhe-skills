@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { detect } from './detection.js';
+import { detect, readFrames } from './detection.js';
 
 const excluded = [
   'nav,aside,footer,[role=navigation],[role=complementary],.sidebar,.sideBar,#sidebar,.menu,.breadcrumb',
@@ -19,6 +19,7 @@ function readContent({ excluded, owner }) {
   function link(raw) {
     if (!raw?.trim() || /^[?#]/.test(raw.trim())) return '';
     const url = URL.parse(raw, document.baseURI);
+    if (url && /(^|\.)chaoxing\.com$/i.test(url.hostname) && /^\/mooc2-ans\/mycourse\/stu\/?$/.test(url.pathname)) return '';
     if (!url || !/^https?:$/.test(url.protocol) || /^passport\d*\./i.test(url.hostname) ||
         /\/(?:login|logout|passport|sso)(?:[./]|$)|(?:token|sessionid)=/i.test(url.pathname)) return '';
     return url.origin + url.pathname;
@@ -124,9 +125,9 @@ function readContent({ excluded, owner }) {
 }
 
 async function readFrame(frame) {
-  try {
     const signal = await detect(frame);
     if (!signal) return;
+    if (signal.code) return {code:signal.code};
     let owner = {};
     // 跨域子页面看不到宿主的侧栏和嵌入标题，逐层检查宿主元素。
     for (let current = frame; current.parentFrame(); current = current.parentFrame()) {
@@ -138,14 +139,11 @@ async function readFrame(frame) {
         if (current === frame) owner = info;
       } finally { await element.dispose(); }
     }
-    return signal.code ? { code: signal.code } : { items: await frame.evaluate(readContent, { excluded, owner }) };
-  } catch (error) {
-    if (!frame.isDetached() && !/Execution context was destroyed|Frame has been detached/.test(error.message)) throw error;
-  }
+    return { items: await frame.evaluate(readContent, { excluded, owner }) };
 }
 
 export async function inspectContent(page) {
-  const frames = (await Promise.all(page.frames().map(readFrame))).filter(Boolean);
+  const frames = await readFrames(page,readFrame);
   if (frames.some(frame => frame.code === 'MANUAL')) {
     return [{ type: 'verification', key: 'verification', title: '安全验证', text: '', links: [] }];
   }

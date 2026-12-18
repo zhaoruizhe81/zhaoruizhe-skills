@@ -8,7 +8,7 @@ before(async () => { browser = await chromium.launch({ channel: 'chromium', head
 after(() => browser?.close());
 
 test('重开页面忽略时间戳和外层目录，章节变化使指纹失效', async t => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({offline:true});
   t.after(() => page.close());
   await page.route('**/*', route => route.fulfill({ contentType:'text/html; charset=utf-8',
     body: `<div class="chapter_item">期末考试</div><iframe srcdoc="${single.replaceAll('"','&quot;')}"></iframe>` }));
@@ -27,7 +27,7 @@ const multi = `<li class="questionLi"><div class="mark_name">多选题 数字</d
   ${['一','二','三'].map((s,i) => `<label><input type=checkbox ${i ? '' : 'checked'}>${s}</label>`).join('')}</li>`;
 const send = `<button onclick="window.sent++;document.querySelector('output').textContent='提交成功'">提交</button><output></output>`;
 async function fixture(t, body = single + multi + send) {
-  const page = await browser.newPage();
+  const page = await browser.newPage({offline:true});
   t.after(() => page.close());
   await page.setContent(`<iframe hidden srcdoc="请登录"></iframe><iframe></iframe>`);
   const frame = page.frames().at(-1);
@@ -87,6 +87,40 @@ test('题干成功字样不作回执，提交失败不重试', async t => {
   const { fingerprint } = await quiz(page);
   await assert.rejects(quiz(page, { answers:{ fingerprint, answers:[['B']] }, submit:true }), { code:'MANUAL' });
   assert.equal(await frame.evaluate(() => window.sent), 1);
+});
+
+test('提交钩子只在全卷回读正确后等待一次，持久化失败时零提交',async t=>{
+  const {page,frame}=await fixture(t);
+  const {fingerprint}=await quiz(page);
+  const answers={fingerprint,answers:[['A'],['B']]};
+  let calls=0;
+  const beforeSubmit=async()=>{
+    calls++;
+    assert.deepEqual((await quiz(page)).questions.map(q=>q.selected),answers.answers);
+    assert.equal(await frame.evaluate(()=>window.sent),0);
+  };
+  await assert.rejects(quiz(page,{answers:{...answers,answers:[]},submit:true,beforeSubmit}),{code:'ARGS'});
+  await quiz(page,{answers,beforeSubmit});
+  assert.equal(calls,0);
+  const error=Object.assign(new Error('写入失败'),{code:'EIO'});
+  await assert.rejects(quiz(page,{answers,submit:true,beforeSubmit:async()=>{await beforeSubmit();throw error;}}),error);
+  assert.equal(calls,1);
+  assert.equal(await frame.evaluate(()=>window.sent),0);
+  await quiz(page,{answers,submit:true,beforeSubmit});
+  assert.equal(calls,2);
+  assert.equal(await frame.evaluate(()=>window.sent),1);
+});
+
+test('同页多个可见测验容器禁止填答，即使答案来自旧单份也不触发钩子',async t=>{
+  const {page,frame}=await fixture(t,`<div class="quiz">${single}${multi}</div>${send}`);
+  const {fingerprint}=await quiz(page);
+  await frame.setContent(`<div class="quiz">${single}</div><div class="quiz">${multi}</div>${send}`);
+  await frame.evaluate(()=>{window.clicks=0;document.onclick=()=>window.clicks++;});
+  let calls=0;
+  const answers={fingerprint,answers:[['A'],['B']]};
+  await assert.rejects(quiz(page,{answers,submit:true,beforeSubmit:()=>calls++}),{code:'MANUAL'});
+  assert.equal(calls,0);
+  assert.equal(await frame.evaluate(()=>window.clicks),0);
 });
 
 test('newTiMu 密文字体标记、独立字母与正文、单选判断及多选回读', async t => {

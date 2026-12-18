@@ -1,20 +1,15 @@
-import { detect } from './detection.js'
+import { detect, readFrames } from './detection.js'
 const space = 'https://i.mooc.chaoxing.com/space/index'
 const pause = () => new Promise(resolve => setTimeout(resolve, 100))
 
 export async function inspect(page, read = () => null) {
-  const frames = []
-  for (const frame of page.frames()) {
-    try {
-      const signal = await detect(frame)
-      if (!signal) continue
-      const { code } = signal
-      const data = code ? null : await frame.evaluate(read)
-      frames.push({ frame, code, data })
-    } catch (error) {
-      if (!frame.isDetached() && !/Execution context was destroyed/.test(error.message)) throw error
-    }
-  }
+  const frames = await readFrames(page, async frame => {
+    const signal = await detect(frame)
+    if (!signal) return
+    const { code } = signal
+    const data = code ? null : await frame.evaluate(read)
+    return { frame, code, data }
+  })
   for (const code of ['MANUAL', 'AUTH']) {
     if (frames.some(f => f.code === code)) {
       throw Object.assign(new Error(code === 'AUTH' ? '请重新登录学习通' : '请手动完成验证'), { code })

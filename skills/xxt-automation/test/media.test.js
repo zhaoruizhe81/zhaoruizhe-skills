@@ -83,6 +83,51 @@ async function fixture(t, body, url = frameUrl) {
 const player = `<video id="player" muted preload="auto" src="${source}"></video>`;
 const two = `${player}<video muted preload="auto" src="${source.replace('file=1','file=2')}"></video>`;
 
+test('播放中换成另一段或只剩外链时不跳章，保留原片段并交给有界重连',async t=>{
+  for (const replace of [false,true]) {
+    const page=await fixture(t,player+'<iframe src="about:blank"></iframe>');
+    await page.route('**/modules/insertlink/**', r=>r.fulfill({contentType:'text/html',body:'link'}));
+    await page.frames()[1].goto('https://link.invalid/modules/insertlink/index.html');
+    const [original]=await inspectMedia(page);
+    await page.evaluate(replace=>{
+      const v=document.querySelector('video');
+      v.addEventListener('playing',()=>{
+        v.pause();
+        if (replace) v.src=v.src.replace('file=1','file=2');
+        else v.remove();
+      },{once:true});
+    },replace);
+    const items=[],reports=[];
+    await assert.rejects(study(page,{stallMs:500,signal:AbortSignal.timeout(5000),
+      onMedia:rows=>items.push(rows),report:text=>reports.push(text)}),{retryable:true,message:/播放器消失或被替换/});
+    assert.deepEqual(items,[[original]]);
+    assert.deepEqual(reports,['播放视频 1/1']);
+  }
+});
+
+test('定位范围不足、赋值被拒绝和播放器回退分别报告，均按实播位置继续',async t=>{
+  for (const reason of ['outside-range','rejected','reset','applied']) {
+    const page=await fixture(t,player);
+    const [item]=await inspectMedia(page);
+    await page.evaluate(reason=>{
+      const v=document.querySelector('video');
+      if (reason==='outside-range') Object.defineProperty(v,'seekable',{value:{length:1,start:()=>0,end:()=>0.25}});
+      if (reason==='rejected') Object.defineProperty(v,'currentTime',{
+        get:Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime').get,
+        set:()=>{throw new Error('禁止定位');}
+      });
+      if (reason==='reset') v.addEventListener('playing',()=>{v.currentTime=0;},{once:true});
+    },reason);
+    const resumes=[],samples=[];
+    await study(page,{stallMs:1000,signal:AbortSignal.timeout(15000),checkpoints:[{...item,currentTime:0.75,ended:false}],
+      onResume:r=>resumes.push(r),progress:(_,m)=>{if(m)samples.push(m);}});
+    assert.equal(resumes[0].reason,reason);
+    assert.equal(resumes[0].state,reason==='applied'?'resumed':'fallback');
+    if (reason==='outside-range') assert.deepEqual(samples[0].seekable,[[0,0.25]]);
+    assert.equal(await page.evaluate(()=>document.querySelector('video').ended),true);
+  }
+});
+
 test('探测不播放，清单以 1 编号且无地址，双视频独立续播，结束后才提示外链', async t => {
   const page = await fixture(t, two + '<iframe src="about:blank"></iframe>');
   const items = await inspectMedia(page);
@@ -103,6 +148,7 @@ test('探测不播放，清单以 1 编号且无地址，双视频独立续播�
       duration, currentTime:i ? 0.3 : 0.4, ended:false })),
     checkpoint:p=>points.set(p.mediaId,p), onResume:r=>resumes.push([r.state,r.target]) });
   assert.match(result.manual, /外链/);
+  assert.equal(result.reason,'external');
   assert.deepEqual(changes, [items]);
   assert.deepEqual(resumes, [['resumed',0.4],['resumed',0.3]]);
   assert.deepEqual(items.map(v=>points.get(v.mediaId)?.ended), [true,true]);
@@ -160,6 +206,74 @@ test('考试路径与考试标题优先于页面题目，均不进入测验', as
     const page = await fixture(t, `${heading}<div class="TiMu">题目</div>`, `https://fixture.invalid/modules/${path}/`);
     const result = await study(page, {stallMs:500});
     assert.match(result.manual,/考试/);
+    assert.equal(result.reason,'exam');
     assert.ok(!result.quiz);
   }
+});
+
+test('人工结果区分文档、讨论、测验和普通未知任务',async t=>{
+  for (const [path,reason] of [['pdf','document'],['insertbbs','discussion'],['work','quiz'],['other','unknown']]) {
+    const page=await fixture(t,'内容',`https://fixture.invalid/modules/${path}/`);
+    const result=await study(page,{stallMs:120});
+    assert.equal(result.reason,reason);
+    assert.ok(result.manual);
+    assert.equal(!!result.quiz,reason==='quiz');
+  }
+});
+
+test('同一播放器自然结束后立即换源，分别记录两段的真实结束位置',async t=>{
+  const page=await fixture(t,player);
+  const [first]=await inspectMedia(page);
+  await page.evaluate(()=>{
+    const v=document.querySelector('video');
+    v.addEventListener('ended',()=>{v.src=v.src.replace('file=1','file=2');},{once:true});
+  });
+  const ended=[], changes=[];
+  await study(page,{stallMs:1200,signal:AbortSignal.timeout(25000),
+    checkpoint:p=>{if(p.ended)ended.push(p.mediaId);},onMedia:items=>changes.push(items)});
+  const [second]=await inspectMedia(page);
+  assert.notEqual(first.mediaId,second.mediaId);
+  assert.deepEqual(ended,[first.mediaId,second.mediaId]);
+  assert.deepEqual(changes.filter(items=>items[0]?.duration),[[first],[second]]);
+  assert.deepEqual(await page.evaluate(()=>events),[[0,'play',1],[0,'end'],[0,'play',1],[0,'end']]);
+});
+
+test('未播完时换源保留两个已有断点，回退采样和伪造结束事件均不覆盖原位置',async t=>{
+  const page=await fixture(t,two);
+  const items=await inspectMedia(page);
+  const checkpoints=items.map((item,i)=>({...item,currentTime:i?0.6:0.85,ended:false}));
+  const saved=structuredClone(checkpoints);
+  await page.evaluate(()=>{
+    const v=document.querySelector('video');
+    Object.defineProperty(v,'seekable',{value:{length:0}});
+    v.addEventListener('playing',()=>setTimeout(()=>{
+      v.pause();
+      v.dispatchEvent(new Event('ended'));
+      v.src=v.src.replace('file=1','file=3');
+    },350),{once:true});
+  });
+  const updates=[],changes=[];
+  await assert.rejects(study(page,{stallMs:700,signal:AbortSignal.timeout(5000),checkpoints,
+    checkpoint:p=>updates.push(p),onMedia:items=>changes.push(items)}),{retryable:true,message:/播放器消失或被替换/});
+  assert.deepEqual(changes,[items]);
+  assert.deepEqual(updates,[]);
+  assert.deepEqual(checkpoints,saved);
+});
+
+test('启动播放后回执丢失时不在帧读取重试中重放',async t=>{
+  const page=await fixture(t,player);
+  const frame=page.mainFrame(), evaluate=frame.evaluate.bind(frame);
+  const failure=new Error('Execution context was destroyed');
+  let starts=0;
+  frame.evaluate=async(fn,arg)=>{
+    const result=await evaluate(fn,arg);
+    if (fn.name==='startMedia') {
+      starts++;
+      throw failure;
+    }
+    return result;
+  };
+  await assert.rejects(study(page,{stallMs:1000}),e=>e===failure);
+  assert.equal(starts,1);
+  assert.equal(await evaluate(()=>document.querySelector('video').paused),true);
 });

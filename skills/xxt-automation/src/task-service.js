@@ -9,7 +9,7 @@ import { workList,workDetail } from './works.js';
 import { downloadMaterials,downloadDocument } from './materials.js';
 import { workspace } from './workspace.js';
 import { readWithVerification } from './verification.js';
-import { collectQuiz,quizStore,draftQuiz } from './quiz-store.js';
+import { collectQuizzes,quizStore,draftQuiz } from './quiz-store.js';
 import { clean,exitCode,message } from './store.js';
 
 function fail(text,code='ARGS') { throw Object.assign(new Error(text),{code}); }
@@ -28,17 +28,29 @@ export async function indexed(db,fn) {
   } finally { index.close(); }
 }
 
-export function saveDraft(db,owner,index,id,body) {
+export function saveDraft(db,owner,index,id,body,token) {
   return index.draft(id,body,(row,data)=>{
-    if (row.type==='quiz') draftQuiz(quizStore(db,owner,row.courseId,row.chapterId),data);
-  });
+    if (row.type!=='quiz') return;
+    if (data.needsReview!==undefined && typeof data.needsReview!=='boolean') fail('needsReview 必须是布尔值');
+    if (data.analysis!==undefined && (!Array.isArray(data.analysis) || data.analysis.length!==data.answers?.length ||
+      data.analysis.some(q=>!q || typeof q.explanation!=='string' || typeof q.source!=='string' ||
+        !['high','medium','low'].includes(q.confidence) || typeof q.needsReview!=='boolean'))) fail('逐题提供 explanation、source、confidence 和 needsReview');
+    if (row.fingerprint && row.fingerprint!==data.fingerprint) fail('测验指纹已更改，请重新读取');
+    const store=quizStore(db,owner,row.courseId,row.chapterId,row.quizId??'quiz');
+    draftQuiz(store,data,(q,picks)=>{
+      if (!Array.isArray(picks) || !picks.length || !picks.every(s=>typeof s==='string' && s.trim())) return false;
+      if (q.type==='short-answer') return picks.length===1;
+      if (picks.length!==q.blanks?.length) return false;
+      return q.type==='fill' || q.type==='word-fill' && picks.every(s=>q.wordBank.some(w=>w.label===s));
+    });
+  },token);
 }
 
 export function contentEntries(items) {
   return items.map(({type,key,title,text,links})=>({type,key,title,content:{text,links}}));
 }
 
-async function readLesson(db,owner,index,lesson,c,row,fetchId) {
+export async function readLesson(db,owner,index,lesson,c,row,fetchId) {
   const cid=key(c);
   await lesson.waitForLoadState('load',{timeout:5000}).catch(()=>{});
   await delay(800);
@@ -60,8 +72,11 @@ async function readLesson(db,owner,index,lesson,c,row,fetchId) {
   const store=workspace(db,owner,{id:cid},row.id);
   let questions,materials=[];
   if (task.type==='quiz' && !items.some(i=>i.type==='exam')) {
-    questions=await collectQuiz(db,owner,lesson,cid,row.id);
-    index.quizObserved(cid,row.id,questions);
+    const records=await collectQuizzes(db,owner,lesson,cid,row.id);
+    if (!records.length) fail('考试或限时任务请本人处理','MANUAL');
+    const current=index.quizzes(cid,row.id,records);
+    if (!current.includes(target)) return {ids:index.tasks({course:cid}).filter(t=>t.chapterId===row.id).map(t=>t.id),changed:true};
+    questions=records[current.indexOf(target)];
   } else if (['pdf','ppt'].includes(task.type)) {
     materials=await downloadDocument(lesson,workspace(db,owner,{id:cid},row.id,true).home,task.content.links);
   }

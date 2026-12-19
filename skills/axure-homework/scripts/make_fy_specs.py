@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 # 生成学生乙的 4 个变体 spec：奶茶商城 / 文具购物车 / 山居酒店官网 / 骏达云仓后台
 # 策略：json 载入 -> 字符串值按映射替换(最长优先) -> 表达式数值替换 -> 颜色替换 -> 落盘
-import json, re, sys
+import argparse
+import json
+import re
+from pathlib import Path
 
 def walk_strings(node, fn):
     if isinstance(node, dict):
         for k, v in node.items():
+            if k in ('src', 'path', 'url', 'href'):
+                continue
             if isinstance(v, str):
                 node[k] = fn(v)
             else:
@@ -20,36 +25,37 @@ def walk_strings(node, fn):
 def walk_expr_numbers(node, num_map):
     """把 {"op":"*","left":..,"right":29.9} 里的数值按映射替换"""
     if isinstance(node, dict):
-        if 'op' in node and 'right' in node and isinstance(node.get('right'), (int, float)):
-            r = node['right']
-            if r in num_map:
-                node['right'] = num_map[r]
+        if 'op' in node:
+            for side in ('left', 'right'):
+                value = node.get(side)
+                if type(value) in (int, float) and value in num_map:
+                    node[side] = num_map[value]
         for v in node.values():
             walk_expr_numbers(v, num_map)
     elif isinstance(node, list):
         for v in node:
             walk_expr_numbers(v, num_map)
 
-def apply(src, dst, repl=None, colors=None, nums=None, regex=None):
-    s = json.load(open(src, encoding='utf-8'))
-    # 最长优先，避免子串抢先
+def transform(src, repl=None, colors=None, nums=None, regex=None):
+    with src.open(encoding='utf-8') as stream:
+        s = json.load(stream)
+    if not isinstance(s, dict):
+        raise ValueError(f'{src} 顶层必须为 JSON 对象')
+    # 单次匹配，避免新文案再次被当成旧文案替换。
     repl = repl or {}
-    items = sorted(repl.items(), key=lambda kv: -len(kv[0]))
+    keys = sorted(repl, key=len, reverse=True)
+    pattern = re.compile('|'.join(re.escape(k) for k in keys)) if keys else None
     def rep(t):
-        for a, b in items:
-            if a in t:
-                t = t.replace(a, b)
+        if pattern:
+            t = pattern.sub(lambda m: repl[m[0]], t)
         if regex:
             for pat, b in regex:
-                t = re.sub(pat, b, t)
-        return t
+                t = re.sub(pat, b, t, flags=re.DOTALL)
+        return colors.get(t.upper(), t) if colors else t
     walk_strings(s, rep)
-    if colors:
-        walk_strings(s, lambda t: colors.get(t, t))
     if nums:
         walk_expr_numbers(s, nums)
-    json.dump(s, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print('written', dst)
+    return s
 
 # ============ 1. 商城：鲜果到家 -> 茶小满（奶茶） ============
 MALL = {
@@ -90,11 +96,11 @@ MALL = {
     '学生甲': '学生乙',
     '已售 2.1万 · 好评率 98%': '已售 1.8万 · 好评率 99%',
 }
-apply('mall_spec.json', 'fy_mall_spec.json', MALL, colors={
+MALL_OPTIONS = dict(repl=MALL, colors={
     '#FF6B35': '#8A4B2F', '#FFF1E8': '#F7EFE6', '#FFD9C4': '#EBDCC9',
     '#8A2E00': '#4A2A17', '#B45309': '#8A5A2B', '#FFE3EA': '#EFE7DC',
     '#E8F7DC': '#EAF3E6', '#E8F1FF': '#EFF2F7',
-})
+}, nums={29.9: 14, 45: 15, 19.9: 9.9, 59.9: 33.9, 74.9: 29, 59: 39})
 
 # ============ 2. 购物车：鲜果 -> 屿集文创（文具） ============
 CART = {
@@ -113,10 +119,10 @@ CART = {
     '鲜果到家自营旗舰店': '屿集文创自营旗舰店',
     '赣南脐橙 5斤装': '莫兰迪索引贴 6卷',
 }
-apply('cart_spec.json', 'fy_cart_spec.json', CART, colors={
+CART_OPTIONS = dict(repl=CART, colors={
     '#07C160': '#7C3AED', '#EAF9F0': '#F1EBFD', '#166534': '#5B21B6',
     '#9D174D': '#9D174D', '#B45309': '#B45309',
-}, nums={29.9: 9.9, 19.9: 12.9, 45: 28})
+}, nums={29.9: 9.9, 19.9: 12.9, 45: 28, 15.9: 16.9, 22.9: 18.9, 26.9: 23.9, 25.1: 23.3})
 
 # ============ 3. 企业官网：人间烟火 -> 栖云山居（文旅酒店） ============
 SITE = {
@@ -189,7 +195,7 @@ SITE = {
     '人间烟火': '栖云山居',
     '烟火': '山居',
 }
-apply('site_spec.json', 'fy_site_spec.json', SITE, colors={
+SITE_OPTIONS = dict(repl=SITE, colors={
     '#C2453A': '#1F5F8B', '#A03E32': '#194F72', '#7A2E20': '#143C57',
     '#9D5348': '#3E7CA6', '#7A5C3A': '#4A6B85', '#6B5D50': '#5E7080',
     '#A08D79': '#8FA6B8', '#C9B8A3': '#B5C9D9', '#F9E0DC': '#E3EDF5',
@@ -220,23 +226,64 @@ ADMIN = {
     '¥8.20': '¥9.20', '¥8.30': '¥9.80', '¥8.50': '¥10.50',
     '象': '骏',
 }
-apply('admin_spec_v3.json', 'fy_admin_spec.json', ADMIN, colors={
+ADMIN_OPTIONS = dict(repl=ADMIN, colors={
     '#3D7EFF': '#4F46E5', '#EBF1FF': '#EEF0FF', '#FDE9C8': '#E9E7FD',
     '#B45309': '#5B4FC0',
 })
 
 # 修复：data-add 的 id 字段巨型 concat 表达式树会触发 Axure 加载崩溃（finalizer AV），换成字面量
-_fy = json.load(open('fy_admin_spec.json', encoding='utf-8'))
-def _fix_add_id(o):
-    if isinstance(o, dict):
-        if o.get('type') == 'data-add' and isinstance(o.get('rows'), list):
-            for r in o['rows']:
-                if isinstance(r, dict) and not isinstance(r.get('id'), str):
-                    r['id'] = 'JD9999'
-        for v in o.values(): _fix_add_id(v)
-    elif isinstance(o, list):
-        for v in o: _fix_add_id(v)
-_fix_add_id(_fy)
-json.dump(_fy, open('fy_admin_spec.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print('admin add-id fixed to literal')
-print('ALL DONE')
+def _fix_add_id(spec):
+    def objects(node):
+        if isinstance(node, dict):
+            yield node
+            for value in node.values():
+                yield from objects(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from objects(value)
+
+    used = {obj['id'] for obj in objects(spec) if isinstance(obj.get('id'), str)}
+    number = 9999
+    for obj in objects(spec):
+        if obj.get('type') != 'data-add' or not isinstance(obj.get('rows'), list):
+            continue
+        for row in obj['rows']:
+            if not isinstance(row, dict) or not isinstance(row.get('id'), dict):
+                continue
+            while f'JD{number}' in used:
+                number += 1
+            row['id'] = f'JD{number}'
+            number += 1
+
+
+VARIANTS = {'mall': MALL_OPTIONS, 'cart': CART_OPTIONS, 'site': SITE_OPTIONS, 'admin': ADMIN_OPTIONS}
+
+
+def main():
+    parser = argparse.ArgumentParser(description='从现有商城、购物车、官网、后台 spec 生成对应 FY 变体。')
+    parser.add_argument('source', type=Path, nargs='?', default=Path('.'), help='源 spec 目录')
+    parser.add_argument('output', type=Path, nargs='?', default=Path('.'), help='输出目录')
+    parser.add_argument('--only', choices=VARIANTS, help='仅生成一种变体')
+    args = parser.parse_args()
+    results = {}
+    try:
+        for key in ([args.only] if args.only else VARIANTS):
+            src = args.source / ('admin_spec_v3.json' if key == 'admin' else f'{key}_spec.json')
+            dst = args.output / f'fy_{key}_spec.json'
+            if dst.exists() or dst.is_symlink():
+                raise ValueError(f'文件已存在：{dst}')
+            spec = transform(src, **VARIANTS[key])
+            if key == 'admin':
+                _fix_add_id(spec)
+            results[dst] = json.dumps(spec, ensure_ascii=False, indent=1, allow_nan=False)
+        args.output.mkdir(parents=True, exist_ok=True)
+        for dst, text in results.items():
+            with dst.open('x', encoding='utf-8') as stream:
+                stream.write(text)
+            print('written', dst)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == '__main__':
+    main()

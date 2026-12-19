@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+outputs/
+templates/*.rp
+!templates/blank_rp9_p1.rp
+!templates/blank_rp11_p1.rp
+scripts/mcp_last_result.json
+*.tmp

@@ -1,113 +1,78 @@
 ---
 name: axure-homework
-description: 快速批量完成「Axure 原型设计」类作业。不手画、不用 GUI：用开源引擎 zee-rp 以 RP/1 JSON 程序化生成原生 .rp 高保真原型，Axure 实开验证，防查重变体，产出可提交的 .rp 源文件与原型说明文档 docx。覆盖：多页面商城/企业官网/购物车动效/后台中继器/元件绘制（矢量图标）/原型说明文档。当用户提到 Axure 作业、.rp 文件、原型图、中继器、元件绘制、学习通作业等关键词时使用。
+description: 生成、修改和排查 Axure RP9、RP11 原型及其说明文档。用于 .rp 文件、RP/1、商城与购物车交互、中继器、元件绘制、版本兼容、打开崩溃、Report Error、发布失败、悬空引用、圆角和金额联动问题。默认新建 RP9，修改既有工程时保留原件和原格式。
 ---
 
-# Axure 类作业速通（程序化生成 + 交付）
+# Axure 原型制作与修复
 
-实测：两名学生 7 份作业全流程（生成→验证→防查重→交付）约 2 小时/人。本技能配 `scripts/` 目录，全部脚本开箱即用。
+在本技能根目录运行命令。环境、可执行示例和全部 CLI 参数见 [README.md](README.md)。使用随附的 `scripts/zee-rp/` 和根目录依赖。首次安装执行 `npm ci`，为 Python 环境安装 `scripts/zee-rp/requirements.txt` 中的依赖。
 
-## 0. 核心认知（先读，避免走弯路）
+## 选择工作方式
 
-- **.rp（RP9+）不是 ZIP+XML**。是二进制容器：magic `AC EF 09 00`(RP9)/`AC EF 0B 00`(RP11)，gzip 压缩记录 + token 化对象图（tag 1=map, 2=array, 8=字符串引用, 9=对象, 6=double, 5=varint…）。别尝试解压改 XML——那条路不存在。
-- **不要手画**。Axure 试用过期只剩 View-only（能开不能存），GUI 拖控件对 agent 不可行。正路：程序化生成 → Axure 实开验证 → 交付 .rp。
-- **核心开源项目：[zee-rp](https://github.com/LilZeeCN/zee-rp)**（RP/1 JSON 语言 → 原生 RP9 .rp，自带布局引擎、审计、MCP server、页面预览渲染）。这一个项目解决了 90% 的问题。
-- 曾经考虑过、**实际没用的**路线：refscn/rplibs、duzyn/material-axure-library、ant-design/antd-library（.rplib 只是导入 Axure 的元件库，无法程序化产出 .rp）；pluwen/axure-cn（只是界面中文包）。
+| 用户要做什么 | 操作 |
+|---|---|
+| 从零生成可编辑源文件 | 写 RP/1，生成独立新文件。默认 `target: 9`，明确需要 11 时用 `target: 11` |
+| 在已有工程上增删改页面 | 只在副本中使用 Axure 原生 Duplicate、重命名、画布复制和交互编辑。禁止向已有工程注入生成页 |
+| 文件打不开、某页报错、发布中断 | 先审计原件，再对副本做单变量排查和有证据的修复，见下文“修复已有工程” |
+| 文件需要兼容旧版本 | 核对文件头和目标软件。优先从原始 spec 重新生成目标版本，保留现有工程。改文件名、改文件头、剥离未知字段都不能保证降级可用 |
 
-## 1. 一次性环境搭建
+RP9 文件头为 `ac ef 09 00`，RP11 为 `ac ef 0b 00`。RP11 打开 RP9 可能要求升级，另存后要再次核验版本。面向 RP9 交付时，验收也必须用 RP9。
 
-`git clone https://github.com/LilZeeCN/zee-rp`（依赖 node + python3 + Pillow），然后三件事（`scripts/` 里全部有现成脚本）：
+## 生成新工程
 
-1. **空白 RP9 模板**（zee-rp 需要 `AXURE_BLANK_TEMPLATE_RP9` 种子）：本机没装 RP9 时，从课程平台的草稿/样例下载任意真实 .rp 作底 → `scripts/make_blank.mjs` 二进制度手术剥空页面（widget 是 root 级 tag-9 节点，`graph.roots.filter(n => !(n.tag===9 && isWidget(n)))` + diagram-objects 的 `items` 清空）→ `scripts/rename_blank_page.mjs` 把页面名改成 **Page 1**（生成管线硬编码目标页名），改的是 DesignDocument 里 PackageInfo 的 `package-name` 字符串引用。
-2. **假 RP9 资源树**（zee-rp 会找 RP9 安装目录的库）：本机只有 RP11 时，`scripts/patch_rplib.mjs` 复制 RP11 的 `Default.rplib` 到 `fake_rp9/Contents/Resources/DefaultSettings/Libraries/`，并把 PackageInfo 页名改成 RP9 命名（`Text field→Text Field`、`Radio button→Radio Button`、`List box→List Box`）；Training 面板文件同样复制，运行时 `AXURE_PANEL_TEMPLATE_NAME="Hours Panel"`。
-3. **MCP 驱动** `scripts/mcp_call.mjs`：stdio JSON-RPC 起 `zee-rp/bin/mcp.mjs`，调 `generate_prototype`。
+1. 运行 `npm run doctor` 或 `npm run doctor -- 11`。模板须在目标版本中新建、保存并重新打开。保留名为 `Page 1` 的唯一空白页。仅需要复制已验证模板时用 `make_blank.mjs`。不要用裁剪客户文件、改名后的示例或跨版本资源制作模板。
+2. 从 `scripts/zee-rp/examples/rp-language/booking.json` 了解组件、列表、面板、变量、校验和复位的组合方式。按本次内容设计页面与交互。运行 `node scripts/check_ui_quality.mjs /abs/spec.json`，逐条处理错误并核实警告。
+3. 取全新输出目录。在 `args.json` 写入 `{"source":"/abs/spec.json","output":"/abs/out.rp"}`。调用 `node scripts/mcp_call.mjs generate_prototype /abs/args.json --result /abs/result.json`。缺省版本为 9，RP9 面板名默认 `*`。优先检查遗留的 `AXURE_BLANK_TEMPLATE` 是否覆盖了版本模板。
+4. 核实退出码、当次结果 `status=completed`、`output` 和预览。再执行 `node scripts/audit_rp.mjs /abs/out.rp --json` 及 `node scripts/check_ui_quality.mjs /abs/spec.json --rp /abs/out.rp`。比较页名、数量、面板状态和关键交互。完成文末实机验收。
 
-生成命令模板：
+### RP/1 编写要点
 
-```bash
-cat > /tmp/gen_input.json <<EOF
-{"source":"<spec绝对路径>.json","output":"<输出>.rp","template":"<blank_rp9_p1.rp绝对路径>","overwrite":true}
-EOF
-AXURE_APP_RP9="$PWD/fake_rp9" AXURE_PANEL_TEMPLATE_NAME="Hours Panel" \
-  node scripts/mcp_call.mjs generate_prototype /tmp/gen_input.json
+- 顶层使用 `language: "rp/1"`、`target`、`name`、`pages`。页面有唯一 `id`、`name`、`canvas` 和 `root`。跨页导航引用页面 `id`。区分页面、组件实例和面板状态的作用域。
+- 在绝对定位的 `stack` 中核对生成后的坐标，避免重复加入父偏移。背景和文字用父子关系。需要内边距的文字外包 `box`。遇到 `no_missing_glyphs` 先检查实际字体和字符覆盖。
+- 变量在顶层声明。数值显示用 `{"fn":"text","args":[...]}`。条件分支写非空 `actions`。更新后同步检查所有依赖的文字、面板、显隐和跳转目标。
+- 中继器优先直接绑定 `{"item":"字段"}`。复杂显示文本在数据层预先算好。遇到加载阶段崩溃，先用最小中继器和少量记录复现，再分别加入数据动作、面板动作和行内表达式。检查新增行的 ID 是否唯一。
+- 复位用例要同时验证输入、状态文案、选中项、全局变量和面板。成功页返回表单后重新提交一遍。
+
+### 视觉和交互质量
+
+- 用 `node scripts/verify_interactions.mjs spec.json scenario.json` 检查交互。场景独立写操作、预期和每步不变量，参考 `examples/verification/` 的订单与预约。静态界面检查默认兼容原有商城提示，其他业务可选 `--profile generic`。不要把具体业务的变量名、金额或文案写入通用运行器。
+- 图片和图标用真实素材。缺图时可用 `python3 scripts/make_icons.py /abs/icons` 生成透明 PNG。检查选中、未选中、禁用三种状态。非本地图片需另查发布后的可用性。
+- 遮罩后保留真实页面。半透明效果有差异时，使用透明 PNG 叠在场景和弹层之间。检查模态关闭与遮罩下的误触。
+- 圆角检查会读取 `VectorShape.MyStyle`、半径 `3221225543`、几何模式 `3221225552` 和曲线手柄。旧样本存在半径为正、实际渲染为直角的情况。必须在目标版本画布和本地发布页对照检查。
+- 数量控件成对提供加减动作，操作同一份数量，减到零后继续点击也要保持零。减法分支应校验当前数量足够本次扣减。中继器的动作和条件要落在同一行。
+- 购物车、结算、支付和结果页从同一份数量与单价计算应付额。明确配送费、优惠门槛和舍入规则。手算空车、单件、多件、门槛上下及退回修改后的金额。静态检查只覆盖常见结构。
+
+## 修复已有工程
+
+原件只读。工作副本、实验副本和交付副本分别命名。先记下原文件版本、页名、元件数、故障页面和重现步骤。每轮只改变一个因素，保留前后审计报告。
+
+```sh
+node scripts/audit_rp.mjs /abs/work.rp --json
 ```
 
-生成结果里 `status=completed`、`errors=[]`，且 `previews` 有每页 `@2x.png` 离线渲染图（**不开 Axure 也能先目检**）。
-
-## 2. 写 RP/1 spec（结构与雷区）
-
-顶层：`{language:'rp/1', target:9, name, domain:'web'|mobile, theme, palette:{brand,brand-soft}, variables, pages:[{id,name,device:'iphone-17',root:{type:'box',...}}]}`。
-
-- 常用节点：`label/box/card/button/badge/input/combobox/dynamic-panel/repeater/paragraph`；布局 `stack/row/column`，尺寸 `hug/fill/固定`。
-- 透明热区：`fill:"#FFFFFF00"` + `on.click link/navigate`。
-- 变量与联动：`{"fn":"concat"/"text"/"number", args:[...]}`、`{"op":"+","left":..,"right":..}`、`{"variable":"q1"}`、`{"widget":{"ref":"id"}}`、`{"item":"字段"}`。
-- 交互：`on.click` 下 `cases:[{when:{...},actions:[...]},{else:true,actions:[...]}]`；数据动作 `data-filter/clear-filter/page/add/update`。
-
-**雷区清单**（全部踩过）：
-- emoji → `E_LAYOUT no_missing_glyphs`，全部换汉字（🍊→橙、🛒→购物车）；
-- label 不支持 padding → 外面包一层 box，box 高 = 子高 + 2×pad，否则 padding-overflow；
-- 跨面板引用要带路径前缀（`modal_panel/form/xxx`）；
-- `{"caller":...}` 只能在 `data-update` 的 `where/set` 里用，set-variable 里不认；
-- **repeater 行内绑定禁用 concat/fn 表达式树**（见 §4 崩溃地雷），行单元格用纯 `{"item":"字段"}`，价格字段直接存文本（`"¥7.90"`）。
-
-## 3. 防查重变体（第二个学生/多账号必做）
-
-平台有相似度检测，教师也会肉眼比对——**绝不能交同名同内容文件**。做法（`scripts/make_fy_specs.py`，内置完整示例映射）：
-
-1. `json.load` → 递归遍历，**字符串值按映射替换（最长键优先）**：品牌名、商品名、规格、文案、收货人（姓名电话地址全部换人）；
-2. **颜色映射**：整套 palette 换色系（橙→奶茶棕/紫/湖蓝/靛蓝），软色深浅变体一起换；
-3. **表达式数值映射**（`walk_expr_numbers`）：单价改了，合计 `q1*p1+...` 与免运费门槛提示必须一起改，保持自洽；
-4. 结构不动（页面集合、交互骨架是作业要求本身）；
-5. 落盘前 grep 残留检查：原姓名/原品牌/旧价格 → 必须 CLEAN。
-
-## 4. Axure 崩溃地雷（血泪 #1）
-
-- **症状**：.rp 打开数秒即死，`~/Library/Logs/DiagnosticReports/Axure RP 11-*.ips` 里 `EXC_CRASH SIGABRT`，栈在 `libcoreclr FinalizerThread::FinalizeAllObjects`（.NET finalizer 硬件异常）。
-- **毒源**：`data-add` 的 `rows` 里出现巨型 `{"fn":"concat","args":["u",{"fn":"text","args":[{"op":"+","left":100,"right":{"op":"*"...}}]}]}` 表达式树 → 加载时 Axure 预编译交互即触发，且**有时序性**（同一文件昨天能开今天必崩，别被迷惑）。
-- **修复**：新增行的 id 改字面量（`"id":"JD9999"`，见 `make_fy_specs.py` 末尾的 `_fix_add_id`）；行内绑定零表达式；价格用文本字段。
-- **定位方法**：生成「去交互 / 只留数据动作 / 只留面板动作」等变体二分 + 用最简中继器文件做对照（排除了环境问题才锁定内容）。
-- 注意：`.ips` 的 faulting thread 指向 finalizer 只是死法，真因在内容——二分才是唯一可靠手段。
-
-## 5. 元件绘制（图标类作业）→ VectorShape 二进制度手术（血泪 #2）
-
-zee-rp 的 `icon` 类型是**渲染成 PNG 贴图**，不是原生可编辑图形，交「元件绘制」会露馅。方案：拿一份含原生 VectorShape 的 .rp（如同课程样例件）当容器做手术（`scripts/make_fy_icons.mjs`）：
-
-- 用 `parsePayload` 解析 Page 记录 → N 个 `Axure:DiagramObject:VectorShape` + 同数 `Axure:Style`（`MyStyle` tag-3 引用配对）；
-- **ControlPoints 真值**：子路径数组→点数组，每点 `{Path:{X,Y}, LowerHandle:{X,Y}, HigherHandle:{X,Y}, HigherSegmentExists:bool}`；坐标**归一化 0-1**（y 向下）；手柄是**绝对坐标**；直线段手柄写 NaN（hex `000000000000f8ff`）；tag-6 float 直接改 `.value`；
-- **关键绕向规则**（对照库文件实测得出）：闭合路径必须**逆时针**（屏幕 y 向下：底→右→顶→左），`LowerHandle=入边手柄、HigherHandle=出边手柄`；圆用 4 锚点贝塞尔 `k=0.5523r`；孔洞（圆环/月牙咬口/气泡文字点）**反向绕**；顺时针画出来的圆会变成凹花形/花瓣——三次翻车才换来这条；
-- **Style PropList DOA 编号**：`3221225577`=Size、`3221225573`=Location、`3221225522`=旋转（记得归零）、`3221225479`=填充（ARGB int，如 `4278190080+0x1F8A70`）、`3221225480`=线条；
-- 页名改名：在 DesignDocument 的 **PackageInfo `package-name`** 里改，且 walk 必须下钻 tag-9 的 body（否则找不到节点）；不要重建字符串表（classIndex 也指向它，重排会把类名全搞坏），只做追加+重定向；
-- 改完 `encodeRecord`+`replaceRecord` 逐记录回写，用 zee-rp 的 `readRp` 校验 pages/widgets。
-
-## 6. 原型说明文档（docx）
-
-题目通常要求：`1.1 业务流程图 / 1.2 功能架构图 / 1.3 线框流程图` + `2.1~2.5 五个页面说明`。
-
-- 配图用 `scripts/make_diagrams.py`（PIL 手绘；中文字体 `/System/Library/Fonts/Hiragino Sans GB.ttc`，PingFang 部分系统读不到）：流程图蛇形两行、架构图树状、线框流程图画 5 个迷你手机线框+跳转箭头；页面截图用 Axure 画布截图按坐标裁剪；
-- docx 用 docx skill（node `docx` 包，`npm install docx image-size`）：heading 用 HeadingLevel、行距 `line:312`、表格 `tableHeader+cantSplit+margins`、图片只传宽按比例算高、无封面就不用 cover recipe；生成后跑 postcheck（0 错误再交），有 LibreOffice 就转 PDF 目检。参考实现 `scripts/generate_fy_doc.js`。
-
-## 7. 交付前验证清单
-
-- [ ] `readRp`：pages 名称正确、widgets 数量、`problems=0`
-- [ ] 生成器 `status=completed`、`errors=[]`、看 `previews` 渲染图
-- [ ] Axure 实开：页面画布/图标渲染截图；元件绘制类逐个图标目检（贝塞尔造型对不对）
-- [ ] 数值自洽：单价 × 数量 = 合计、免运费门槛提示一致
-- [ ] 防查重 grep：原姓名/原品牌/旧价格无残留
-
-## 8. scripts/ 索引
-
-| 脚本 | 用途 |
+| 证据 | 下一步 |
 |---|---|
-| `mcp_call.mjs` | 驱动 zee-rp MCP `generate_prototype` |
-| `make_blank.mjs` / `rename_blank_page.mjs` | 空白 RP9 模板制作 + 页名改 Page 1 |
-| `patch_rplib.mjs` | RP11 库 → 假 RP9 资源树 |
-| `make_fy_specs.py` | spec 防查重变体批量变换（字符串/颜色/数值映射） |
-| `make_fy_icons.mjs` | VectorShape 二进制度手术（图标绘制） |
-| `make_diagrams.py` | 说明文档配图（业务流程/架构/线框流程图，PIL） |
-| `generate_fy_doc.js` | 原型说明文档 docx 生成（docx-js） |
-| `dblclick.js` | CGEvent 真双击（System Events 点不动的 Qt 界面，如 Axure 页面列表；`osascript -l JavaScript dblclick.js x y`） |
+| `parseErrors`、`coverageIssues` | 停止二进制修改。检查文件截断、记录缺失、解析器版本和备份 |
+| `danglingObjref` | 按记录内 ID 查询所属对象和字段，核实图层、对象表与共享依赖 |
+| `danglingExtref` | 沿 `sources` 查交互和 GUID 表。只在确认业务目标后用 `fix_paths3.mjs` 的显式映射，或在 GUI 重建交互 |
+| `crossRecordRefs` | 已经解析到其他记录的实际元件。保留合法的跨页、面板和中继器引用 |
+| `synthPages` | RP9 元件含 `Error` 特征。结合来源、逐页复现和对照副本判断，确需排查时只移除布尔假值 |
+| `styleIssues`、`orphanPaths` 或 RP11 原生 `errorFields` | 结合界面症状核实。不要只凭提示批量删字段 |
 
-## 9. 新任务速查（照抄两步）
+`.rp` 是二进制容器。tag 3 表示记录内对象编号，tag `0x16` 通过源记录的 GUID 表解析。`OwnerId`、`diagram-id` 和交互目标有不同语义。禁止用首个控件代替未知引用。开发修复脚本时先收集反向引用，多条记录通过 `replaceRecords` 一次提交，走 `transformFile` 保护原件和输出。
 
-1. **抄环境**：clone zee-rp + 复制本技能 `scripts/`，按 §1 备好 blank 模板与 fake_rp9；
-2. **写 spec → 变体 → 生成**：改 brand/内容/配色 → `make_fy_specs.py` 换皮 → generate → 看 previews → readRp + Axure 开验，产出 `xx_*.rp` / 说明文档 docx 即最终交付物。
+若具体页面可重复触发异常，分别在独立副本隔离页面级 `interactionmap`、控件 `InteractionMap`、动态面板、文本框或图片。`strip_dp.mjs` 等脚本会删内容及相关动作，定位后从保留内容的副本重建。遇到未知入边或重名页先核实对象归属。Duplicate 可能继续携带旧控件的损坏交互，复制后复查。保存升级不会自动修好引用。
+
+## 图标和说明文档
+
+- 要求原生元件绘制时，检查对象类型确为 `VectorShape`。`make_fy_icons.mjs` 适用含九个目标矢量的指定页面。控制点坐标归一化，Y 轴向下，手柄为绝对坐标。圆用四段贝塞尔，控制距离约 `0.5523r`，孔洞与外轮廓反向绕行。检查填充、孔洞和旋转。
+- `make_fy_specs.py` 是商城、购物车、官网与后台的专用变体脚本。每次核对名称、价格、优惠和表达式的一致性。
+- `make_diagrams.py` 可生成流程、架构、线框图，并处理 `mall_home.png`、`mall_login.png`、`mall_detail.png`、`mall_cart.png`、`mall_mine.png`。已裁剪的图使用 `--no-crop`。`generate_fy_doc.js` 接收配图目录、输出文档、`--name` 与 `--class`。先核实正文与当前项目相符，再检查实际分页、图像比例和按钮边界。
+
+## 实机验收与交付
+
+1. 打开本次副本，确认文件名、页树与画布。逐页打开发生过故障、改过交互、包含面板和重建过的页面，抽查未改动页面。检查圆角、字体、图片、图层和弹窗。
+2. 操作前核实前台文档与对话框。未确认归属的恢复、保存、升级提示保留给用户。系统抢走焦点时暂停点击。页面树可尝试单击后回车。中文搜索可用剪贴板粘贴并确认过滤结果。
+3. 在 macOS 上优先用 `node scripts/axure_open.mjs /abs/work.rp --publish-local` 在独立实例发布。遇到旧实例的恢复提示保留原样。检查返回的 `status`、`publication.ok` 和逐页清单。自动确认受阻时用 `axure_publish.mjs watch` 配合手动本地发布，或 `verify` 复核本次结果，命令见 README。
+4. 用 `node scripts/verify_interactions.mjs spec.json scenario.json --html /abs/html` 重放同一场景，目录取自本次 `output`。核对 `browser` 的实际结果。无 spec 的已有工程在浏览器实测主要流程、失败分支、返回和复位。修复后重新发布并重测失败分支。
+5. 交付说明写明文件路径、版本、静态检查结果、实开与发布范围、已验证的交互和未完成项。预览和解析结果都不能替代目标软件验收。

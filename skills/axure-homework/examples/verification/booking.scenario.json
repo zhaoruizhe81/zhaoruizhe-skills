@@ -1,0 +1,26 @@
+{
+  "name":"预约第二个场地、空值校验、提交与复位",
+  "browser":{
+    "start":"browse", "pages":{"browse":"场地预约.html","detail":"场地详情.html","form":"提交预约.html"},
+    "widgets":{
+      "browse/rooms[1]/instance/open":"[data-label^='grp-rooms-'] > [data-label^='grp-card-']:last-child [data-label^='btn-open-']",
+      "title":"[data-label^='txt-title-']", "category":"[data-label^='txt-category-']",
+      "reserve":"[data-label^='btn-reserve-']", "submit":"[data-label^='btn-submit-']",
+      "reset":"[data-label^='btn-reset-']", "field":"[data-label^='inp-field-'] input",
+      "editor":"[data-label^='panel-editor-']", "status":"[data-label^='txt-status-']"
+    }
+  },
+  "observe":{
+    "page":{"page":true},"title":{"widget":"title","property":"text"},"category":{"widget":"category","property":"text"},
+    "status":{"widget":"status","property":"text"},"value":{"widget":"field","property":"value"},"panel":{"widget":"editor","property":"state"}
+  },
+  "steps":[
+    {"expect":{"page":"browse"}},
+    {"event":"click","target":"browse/rooms[1]/instance/open","expect":{"page":"detail","title":"创新楼会议室 B","category":"八人间"}},
+    {"event":"click","target":"reserve","expect":{"page":"form","panel":"editing","status":"等待填写"}},
+    {"event":"click","target":"submit","expect":{"status":"请输入预约说明","panel":"editing"}},
+    {"event":"input","target":"field","value":"项目评审","expect":{"value":"项目评审"}},
+    {"event":"click","target":"submit","expect":{"status":"预约已提交","panel":"complete"}},
+    {"event":"click","target":"reset","expect":{"panel":"editing","status":"等待填写","value":""}}
+  ]
+}

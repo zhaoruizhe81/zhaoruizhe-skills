@@ -1,0 +1,43 @@
+{
+  "language":"rp/1", "target":9, "name":"两件商品与优惠券", "domain":"test", "theme":"mobile-lowfi",
+  "variables":{
+    "alpha":{"type":"number","value":0},
+    "beta":{"type":"number","value":0},
+    "rebate":{"type":"number","value":0}
+  },
+  "pages":[
+    {"id":"pick","name":"选购","canvas":[440,620],"root":{
+      "type":"box","id":"root","layout":"column","padding":24,"gap":16,"fill":"$surface","children":[
+        {"type":"label","id":"title","text":"今日烘焙","w":"fill","h":36,"fontSize":22,"fontWeight":700},
+        {"type":"label","id":"first","text":"海盐面包 · 12.5 元","w":"fill","h":28},
+        {"type":"box","id":"bread","layout":"row","gap":16,"w":"fill","h":40,"children":[
+          {"type":"button","id":"lessA","text":"−","w":80,"h":40,"on":{"click":{"cases":[{"when":{"op":">","left":{"variable":"alpha"},"right":0},"actions":[{"type":"set-variable","variable":"alpha","value":{"op":"-","left":{"variable":"alpha"},"right":1}},{"type":"set-variable","variable":"rebate","value":0}]}]}}},
+          {"type":"label","id":"unitsA","text":{"fn":"text","args":[{"variable":"alpha"}]},"w":60,"h":40},
+          {"type":"button","id":"moreA","text":"+","w":80,"h":40,"on":{"click":[{"type":"set-variable","variable":"alpha","value":{"op":"+","left":{"variable":"alpha"},"right":1}}]}}
+        ]},
+        {"type":"label","id":"second","text":"燕麦饼干 · 7.5 元","w":"fill","h":28},
+        {"type":"box","id":"cookie","layout":"row","gap":16,"w":"fill","h":40,"children":[
+          {"type":"button","id":"lessB","text":"−","w":80,"h":40,"on":{"click":{"cases":[{"when":{"op":">","left":{"variable":"beta"},"right":0},"actions":[{"type":"set-variable","variable":"beta","value":{"op":"-","left":{"variable":"beta"},"right":1}},{"type":"set-variable","variable":"rebate","value":0}]}]}}},
+          {"type":"label","id":"unitsB","text":{"fn":"text","args":[{"variable":"beta"}]},"w":60,"h":40},
+          {"type":"button","id":"moreB","text":"+","w":80,"h":40,"on":{"click":[{"type":"set-variable","variable":"beta","value":{"op":"+","left":{"variable":"beta"},"right":1}}]}}
+        ]},
+        {"type":"button","id":"coupon","text":"满 20 元减 3 元","w":"fill","h":40,"on":{"click":{"cases":[{"when":{"op":">=","left":{"op":"+","left":{"op":"*","left":{"variable":"alpha"},"right":12.5},"right":{"op":"*","left":{"variable":"beta"},"right":7.5}},"right":20},"actions":[{"type":"set-variable","variable":"rebate","value":3}]}]}}},
+        {"type":"label","id":"tip","text":"减少商品后请重新领券","w":"fill","h":24},
+        {"type":"label","id":"due","text":"=text(var.alpha * 12.5 + var.beta * 7.5 - var.rebate)","w":"fill","h":32,"fontSize":20},
+        {"type":"button","id":"next","text":"去结算","w":"fill","h":40,"on":{"click":[{"type":"link","page":"bill"}]}}
+      ]
+    }},
+    {"id":"bill","name":"结算明细","canvas":[440,620],"root":{
+      "type":"box","id":"root","layout":"column","padding":24,"gap":16,"fill":"$surface","children":[
+        {"type":"label","id":"heading","text":"结算明细","fontSize":22,"fontWeight":700,"w":"fill","h":36},
+        {"type":"label","id":"subtotalLabel","text":"商品小计（元）","w":"fill","h":24},
+        {"type":"label","id":"subtotal","text":"=text(var.alpha * 12.5 + var.beta * 7.5)","w":"fill","h":28},
+        {"type":"label","id":"discountLabel","text":"优惠（元）","w":"fill","h":24},
+        {"type":"label","id":"discount","text":"=text(var.rebate)","w":"fill","h":28},
+        {"type":"label","id":"payLabel","text":"应付（元）","w":"fill","h":24},
+        {"type":"label","id":"pay","text":"=text(var.alpha * 12.5 + var.beta * 7.5 - var.rebate)","w":"fill","h":32,"fontSize":20},
+        {"type":"button","id":"back","text":"返回修改","w":"fill","h":40,"on":{"click":[{"type":"link","page":"pick"}]}}
+      ]
+    }}
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name":"双商品、优惠、结算与返回改量",
+  "browser":{
+    "start":"pick","pages":{"pick":"选购.html","bill":"结算明细.html"},
+    "widgets":{
+      "moreA":"[data-label^='btn-moreA-']", "lessA":"[data-label^='btn-lessA-']",
+      "moreB":"[data-label^='btn-moreB-']", "lessB":"[data-label^='btn-lessB-']",
+      "unitsA":"[data-label^='txt-unitsA-']", "unitsB":"[data-label^='txt-unitsB-']",
+      "due":"[data-label^='txt-due-']", "next":"[data-label^='btn-next-']",
+      "coupon":"[data-label^='btn-coupon-']", "back":"[data-label^='btn-back-']",
+      "pay":"[data-label^='txt-pay-']", "subtotal":"[data-label^='txt-subtotal-']",
+      "discount":"[data-label^='txt-discount-']"
+    }
+  },
+  "observe":{
+    "page":{"page":true},
+    "a":{"widget":"unitsA","property":"text","number":true},
+    "b":{"widget":"unitsB","property":"text","number":true},
+    "due":{"widget":"due","property":"text","number":true},
+    "subtotal":{"widget":"subtotal","property":"text","number":true},
+    "discount":{"widget":"discount","property":"text","number":true},
+    "pay":{"widget":"pay","property":"text","number":true}
+  },
+  "steps":[
+    {"expect":{"page":"pick","a":0,"b":0,"due":0}},
+    {"event":"click","target":"lessA","expect":{"a":0,"due":0}},
+    {"event":"click","target":"moreA","expect":{"a":1,"due":12.5}},
+    {"event":"click","target":"coupon","expect":{"due":12.5}},
+    {"event":"click","target":"moreB","expect":{"a":1,"b":1,"due":20}},
+    {"event":"click","target":"coupon","expect":{"due":17}},
+    {"event":"click","target":"coupon","expect":{"due":17}},
+    {"event":"click","target":"moreA","expect":{"a":2,"due":29.5}},
+    {"event":"click","target":"next","expect":{"page":"bill","subtotal":32.5,"discount":3,"pay":["-",{"ref":"subtotal"},{"ref":"discount"}]}},
+    {"event":"click","target":"back","expect":{"page":"pick","a":2,"b":1,"due":29.5}},
+    {"event":"click","target":"lessB","expect":{"a":2,"b":0,"due":25}},
+    {"event":"click","target":"lessB","expect":{"b":0,"due":25}},
+    {"event":"click","target":"lessA","expect":{"a":1,"due":12.5}},
+    {"event":"click","target":"next","expect":{"page":"bill","subtotal":12.5,"discount":0,"pay":12.5}},
+    {"event":"click","target":"back","expect":{"a":1,"b":0}},
+    {"event":"click","target":"lessA","expect":{"a":0,"b":0,"due":0}}
+  ]
+}

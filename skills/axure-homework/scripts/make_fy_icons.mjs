@@ -1,27 +1,31 @@
 // 学生乙 元件绘制：把 submitted.rp 的 9 个 VectorShape 重画为新图标组
-// 页名: Page 1 -> 元件绘制, 学生甲 -> 学生乙；字符串表重建去除原姓名
-import { readFileSync, writeFileSync } from 'node:fs';
-import { readRecords, encodeRecord, replaceRecord } from './zee-rp/scripts/rp-records.mjs';
+// 页名: Page 1 -> 元件绘制, 学生甲 -> 学生乙。只追加字符串并重定向引用。
+import { parseArgs } from 'node:util';
+import { transformFile } from '../src/core/io.mjs';
+import { readRecords, encodeRecord, replaceRecords } from './zee-rp/scripts/rp-records.mjs';
 import { parsePayload, encodePayload, field } from './zee-rp/scripts/parse-payload.mjs';
-
-const SRC = 'submitted.rp';
-const OUT = '学生乙_元件绘制.rp';
-
-let file = readFileSync(SRC);
+import { readRp } from './zee-rp/scripts/rp-read.mjs';
 
 // ---------- 几何定义（归一化 0-1, y 向下, in/out = 手柄绝对坐标） ----------
 const K = 0.5523;
-function circlePts(cx, cy, r, hole = false) {
+function circlePts(cx, cy, r) {
   const k = K * r;
   // 逆时针（屏幕坐标 y 向下）：底 → 右 → 顶 → 左，与 Axure 原生 Flow 圆绕向一致
-  let pts = [
+  return [
     [cx, cy + r, [cx - k, cy + r], [cx + k, cy + r]],
     [cx + r, cy, [cx + r, cy + k], [cx + r, cy - k]],
     [cx, cy - r, [cx + k, cy - r], [cx - k, cy - r]],
     [cx - r, cy, [cx - r, cy - k], [cx - r, cy + k]],
   ];
-  if (hole) { pts = pts.slice().reverse(); for (const p of pts) { const t = p[2]; p[2] = p[3]; p[3] = t; } }
-  return pts;
+}
+
+// 屏幕坐标系中外轮廓有向面积为负，孔洞为正。反转锚点时同时交换入、出手柄。
+function oriented({ pts, hole = false }) {
+  const area = pts.reduce((sum, [x, y], i) => {
+    const [nx, ny] = pts[(i + 1) % pts.length];
+    return sum + x * ny - nx * y;
+  }, 0);
+  return (area > 0) === hole ? pts : pts.slice().reverse().map(([x, y, low, high]) => [x, y, high, low]);
 }
 function starPts() {
   const cx = 0.5, cy = 0.55, R = 0.48, r = 0.20;
@@ -36,7 +40,7 @@ function starPts() {
 const ICONS = [
   { name: '放大镜', x: 170, y: 170, subpaths: [
     { pts: circlePts(0.42, 0.42, 0.38) },
-    { pts: circlePts(0.42, 0.42, 0.24, true) },
+    { pts: circlePts(0.42, 0.42, 0.24), hole: true },
     { pts: [[0.663, 0.577], [0.983, 0.897], [0.897, 0.983], [0.577, 0.663]] },
   ]},
   { name: '心形', x: 460, y: 170, subpaths: [
@@ -63,17 +67,23 @@ const ICONS = [
   ]},
   { name: '对话气泡', x: 750, y: 400, subpaths: [
     { pts: [[0.06, 0.12], [0.94, 0.12], [0.94, 0.62], [0.42, 0.62], [0.28, 0.90], [0.28, 0.62], [0.06, 0.62]] },
-    { pts: circlePts(0.26, 0.37, 0.055, true) },
-    { pts: circlePts(0.50, 0.37, 0.055, true) },
-    { pts: circlePts(0.74, 0.37, 0.055, true) },
+    { pts: circlePts(0.26, 0.37, 0.055), hole: true },
+    { pts: circlePts(0.50, 0.37, 0.055), hole: true },
+    { pts: circlePts(0.74, 0.37, 0.055), hole: true },
   ]},
   { name: '电池', x: 170, y: 630, subpaths: [
     { pts: [[0.04, 0.34], [0.86, 0.34], [0.86, 0.66], [0.04, 0.66]] },
     { pts: [[0.86, 0.42], [0.97, 0.42], [0.97, 0.58], [0.86, 0.58]] },
   ]},
   { name: '月亮', x: 460, y: 630, subpaths: [
-    { pts: circlePts(0.50, 0.52, 0.46) },
-    { pts: circlePts(0.74, 0.30, 0.38, true) },
+    // 相交的两个圆会把月牙外部也填上颜色，沿内外弧构造单一闭合路径。
+    { pts: [
+      [0.54, 0.04, [0.36, 0.16], [0.24, 0.02]],
+      [0.04, 0.50, [0.04, 0.24], [0.04, 0.75]],
+      [0.50, 0.96, [0.25, 0.96], [0.74, 0.96]],
+      [0.96, 0.56, [0.93, 0.78], [0.78, 0.69]],
+      [0.44, 0.50, [0.58, 0.64], [0.31, 0.37]],
+    ] },
   ]},
   { name: '旗帜', x: 750, y: 630, subpaths: [
     { pts: [[0.16, 0.04], [0.28, 0.04], [0.28, 0.96], [0.16, 0.96]] },
@@ -83,52 +93,16 @@ const ICONS = [
 const TEAL_FILL = 4278190080 + 0x1F8A70; // #FF1F8A70
 
 // ---------- payload 图操作 ----------
-function walk(node, fn) {
-  fn(node);
-  if (node.tag === 1) for (const [k, v] of node.entries || []) { fn(k); walk(v, fn); }
-  else if (node.tag === 2) for (const it of node.items || []) walk(it, fn);
-  else if (node.tag === 9 && node.body) walk(node.body, fn);
-}
-function findEntry(body, key) {
-  if (!body || body.tag !== 1) return null;
-  for (const [k, v] of body.entries || []) if (k.text === key) return [k, v];
-  return null;
-}
-function setString(rec, node, text) {
+function str(rec, text) {
   let idx = rec.strings.indexOf(text);
   if (idx < 0) { idx = rec.strings.length; rec.strings.push(text); }
-  node.value = idx + 1; node.text = text;
-}
-function rebuildStrings(rec, graph) {
-  const refs = [];
-  for (const root of graph.roots) walk(root, n => { if (n.tag === 8 && n.text != null) refs.push(n); });
-  const seen = new Map();
-  const next = [];
-  for (const n of refs) {
-    if (!seen.has(n.text)) { seen.set(n.text, next.length); next.push(n.text); }
-    n.value = seen.get(n.text) + 1;
-  }
-  rec.strings.length = 0;
-  for (const t of next) rec.strings.push(t);
-}
-function setMapV(mapNode, key, v) {
-  for (const [k, vv] of mapNode.entries || []) if (k.text === key) { vv.value = v; return; }
-  throw new Error('map key missing: ' + key);
+  return { tag: 8, value: idx + 1, text };
 }
 
-// ---------- 阶段 A：图标手术（最后一个 Page 记录） ----------
-{
-  const recs = readRecords(file);
-  const pages = recs.filter(r => r.className === 'Axure:Page');
-  const rec = pages[pages.length - 1];
-  const graph = parsePayload(rec);
-  const objects = [...graph.objects.values()];
-  const shapes = objects.filter(o => o.className === 'Axure:DiagramObject:VectorShape').sort((a, b) => a.id - b.id);
-  const styles = objects.filter(o => o.className === 'Axure:Style');
-  const styleById = new Map(styles.map(s => [s.id, s]));
-  if (shapes.length !== ICONS.length) throw new Error(`shape 数不匹配: ${shapes.length}`);
-  const S = t => { let i = rec.strings.indexOf(t); if (i < 0) { i = rec.strings.length; rec.strings.push(t); } return i + 1; };
-  const k8 = t => ({ tag: 8, value: S(t), text: t });
+function drawIcons(rec, graph, widgets) {
+  const shapes = widgets.map(w => graph.objects.get(w.id)).sort((a, b) => a.id - b.id);
+  const k8 = t => str(rec, t);
+  const int = value => ({ tag: 5, value });
   const f6 = v => ({ tag: 6, value: v });
   const b25 = v => ({ tag: 25, value: v });
   const m1 = entries => ({ tag: 1, entries });
@@ -142,58 +116,85 @@ function setMapV(mapNode, key, v) {
       [k8('HigherSegmentExists'), b25(true)],
     ]);
   };
+  const usedStyles = new Set();
   for (const [i, sh] of shapes.entries()) {
     const spec = ICONS[i];
-    const [, cpNode] = findEntry(sh.body, 'ControlPoints');
-    cpNode.items = spec.subpaths.map(sp => ({ tag: 2, items: sp.pts.map(pt) }));
-    const msNode = findEntry(sh.body, 'MyStyle')[1];
-    const st = styleById.get(msNode.value);
-    if (!st) throw new Error('style 未找到: ' + msNode.value);
-    const [, pl] = findEntry(st.body, 'PropList');
-    for (const item of pl.items) {
-      const [, nm] = findEntry(item, 'DOAName');
-      if (!nm) continue;
-      const [, val] = findEntry(item, 'Value');
-      if (nm.value === 3221225577) { setMapV(val, 'Width', 170); setMapV(val, 'Height', 170); }       // Size
-      else if (nm.value === 3221225573) { setMapV(val, 'X', spec.x); setMapV(val, 'Y', spec.y); }     // Location
-      else if (nm.value === 3221225522) { val.value = 0; }                                            // rotation
-      else if (nm.value === 3221225479) { const [, fc] = findEntry(val, 'fill-color'); fc.value = TEAL_FILL; } // Fill
+    const cp = field(sh.body, 'ControlPoints');
+    const label = field(field(sh.body, 'name-block') ?? {}, 'text');
+    const style = graph.objects.get(field(sh.body, 'MyStyle')?.value);
+    if (cp?.tag !== 2 || label?.tag !== 8 || style?.className !== 'Axure:Style' || usedStyles.has(style.id)) {
+      throw new Error(`图形 #${sh.id} 缺少路径、名称或独立样式`);
     }
-    const [, nb] = findEntry(sh.body, 'name-block');
-    const tEntry = findEntry(nb, 'text');
-    if (tEntry) setString(rec, tEntry[1], spec.name);
+    usedStyles.add(style.id);
+    Object.assign(label, k8(spec.name));
+    cp.items = spec.subpaths.map(sp => ({ tag: 2, items: oriented(sp).map(pt) }));
+    const props = field(style.body, 'PropList')?.items;
+    if (!props) throw new Error(`图形 #${sh.id} 缺少 PropList`);
+    // RP11 的稀疏样式可能未显式指定填充、位置等属性。
+    function put(key, value) {
+      const prop = m1([[k8('DOAName'), int(0xc0000000 + key)], [k8('Value'), value]]);
+      const idx = props.findIndex(item => (field(item, 'DOAName')?.value & 0x3fffffff) === key);
+      if (idx < 0) props.push(prop);
+      else props[idx] = prop;
+    }
+    put(105, m1([[k8('Width'), f6(170)], [k8('Height'), f6(170)]]));
+    put(101, xyMap(spec.x, spec.y));
+    put(50, f6(0));
+    put(7, m1([[k8('fill-type'), k8('solid')], [k8('fill-color'), int(TEAL_FILL)]]));
+    put(15, f6(0));
   }
-  file = replaceRecord(file, rec, encodeRecord(rec, rec.strings, encodePayload(graph.roots)));
-  console.log('阶段A完成: 9 图标已重画');
 }
 
-// ---------- 阶段 B：改名扫荡（逐 record，改动即重启循环防对象失效） ----------
-for (;;) {
-  let changed = false;
-  const recs = readRecords(file);
-  for (const rec of recs) {
-    if (!rec.raw) continue;
-    if (rec.className && rec.className.startsWith('xml:')) continue;
-    let graph;
-    try { graph = parsePayload(rec); } catch { continue; }
-    let touched = false;
-    for (const root of [...graph.roots, ...graph.objects.values()]) walk(root, n => {
-      if (n.tag === 8 && n.text === '学生甲') { setString(rec, n, '学生乙'); touched = true; }
-      else if (n.tag === 8 && n.text === 'Page 1') { setString(rec, n, '元件绘制'); touched = true; }
-    });
-    if (touched) {
-          file = replaceRecord(file, rec, encodeRecord(rec, rec.strings, encodePayload(graph.roots)));
-      console.log('阶段B改写:', rec.className);
+function redraw(file, pageName) {
+  const summary = readRp(file);
+  const vectors = page => page.widgets.filter(w => w.type === 'VectorShape');
+  const pages = summary.pages.filter(page => (!pageName || page.name === pageName) && vectors(page).length === ICONS.length);
+  if (pages.length !== 1) throw new Error(`需要唯一包含 9 个 VectorShape 的页面，匹配 ${pages.length} 页，可用 --page 指定`);
+  const page = pages[0];
+  const guidIndex = summary.sitemap.pages[summary.pages.indexOf(page)].guidIndex;
+  const replacements = [];
+  for (const record of readRecords(file)) {
+    const target = record.index === page.record;
+    const rename = page.name === 'Page 1' && record.className === 'Axure:DesignDocument';
+    if (!target && !rename && !record.strings?.includes('学生甲')) continue;
+    const graph = parsePayload(record);
+    let changed = false;
+    for (const node of graph.nodes) {
+      if (node.tag === 8 && node.text === '学生甲') {
+        Object.assign(node, str(record, '学生乙'));
+        changed = true;
+      }
+    }
+    if (rename) {
+      const info = [...graph.objects.values()].find(o => o.className === 'Axure:PackageInfo' &&
+        field(o.body, 'package-id')?.values?.[1] === guidIndex);
+      const name = field(info?.body ?? {}, 'package-name');
+      if (name?.text !== page.name) throw new Error('找不到目标页 PackageInfo');
+      Object.assign(name, str(record, '元件绘制'));
       changed = true;
-      break;
     }
+    if (target) {
+      drawIcons(record, graph, vectors(page));
+      changed = true;
+    }
+    if (changed) replacements.push({ record, raw: encodeRecord(record, record.strings, encodePayload(graph.roots)) });
   }
-  if (!changed) break;
+  return replaceRecords(file, replacements);
 }
 
-writeFileSync(OUT, file);
-console.log('written', OUT, file.length, 'bytes');
-
-const { readRp } = await import('./zee-rp/scripts/rp-read.mjs');
-const summary = readRp(file, { path: OUT });
-console.log('pages:', summary.pages.map(p => p.name).join(' | '), '| widgets:', summary.counts.widgets);
+try {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    page: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  } });
+  const usage = '用法 node make_fy_icons.mjs [submitted.rp] [学生乙_元件绘制.rp] [--page 页名]';
+  if (positionals.length > 2) throw new Error(usage);
+  if (values.help) console.log(usage);
+  else {
+    const [src = 'submitted.rp', dst = '学生乙_元件绘制.rp'] = positionals;
+    const output = transformFile(src, dst, file => redraw(file, values.page));
+    console.log('已重绘 9 个图标', output);
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

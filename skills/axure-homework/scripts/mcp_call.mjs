@@ -1,58 +1,82 @@
-// 通过 stdio 驱动 zee-rp MCP 服务器调用工具
-// 用法: node mcp_call.mjs <toolName> <input.json>
-import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+// node scripts/mcp_call.mjs <tool> <input.json> [--result <新文件.json>] [--timeout-ms <毫秒>]
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { writeExclusive } from '../src/core/io.mjs';
+import { newDestination, prepareGeneration, verifyGeneration } from '../src/generate/prototype.mjs';
+import { callMcp } from '../src/generate/stdio.mjs';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ZEE = join(HERE, 'zee-rp');
-const toolName = process.argv[2];
-const input = JSON.parse(readFileSync(resolve(HERE, process.argv[3]), 'utf8'));
+const scripts = dirname(fileURLToPath(import.meta.url));
+const engine = join(scripts, 'zee-rp');
+const temporaryResult = () => join(mkdtempSync(join(tmpdir(), 'mcp-')), 'result.json');
 
-const child = spawn('node', [join(ZEE, 'bin', 'mcp.mjs')], { stdio: ['pipe', 'pipe', 'pipe'], cwd: ZEE });
-let buf = '';
-const send = obj => child.stdin.write(JSON.stringify(obj) + '\n');
-const pending = new Map();
-let nextId = 1;
-
-child.stdout.on('data', d => {
-  buf += d.toString();
-  let idx;
-  while ((idx = buf.indexOf('\n')) >= 0) {
-    const line = buf.slice(0, idx).trim();
-    buf = buf.slice(idx + 1);
-    if (!line) continue;
-    let msg;
-    try { msg = JSON.parse(line); } catch { continue; }
-    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+function toolValue(result) {
+  if (result.structuredContent != null) return result.structuredContent;
+  if (!Array.isArray(result.content)) throw new Error('MCP 工具响应缺少 content 或 structuredContent');
+  if (result.content.length === 1 && result.content[0].type === 'text') {
+    try { return JSON.parse(result.content[0].text); } catch { /* 普通文本保留原响应 */ }
   }
-});
-child.stderr.on('data', d => process.stderr.write('[mcp-err] ' + d.toString()));
+  return result;
+}
 
-const request = (method, params) => new Promise(res => {
-  const id = nextId++;
-  pending.set(id, res);
-  send({ jsonrpc: '2.0', id, method, params });
-});
+let resultFile, response, value;
+try {
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+    result: { type: 'string' }, 'timeout-ms': { type: 'string', default: '120000' },
+  } });
+  const [tool, input] = positionals;
+  if (positionals.length !== 2 || !tool || !input) {
+    throw new Error('用法 node scripts/mcp_call.mjs <tool> <input.json> [--result <新文件.json>] [--timeout-ms <毫秒>]');
+  }
+  const args = JSON.parse(readFileSync(resolve(scripts, input), 'utf8'));
+  if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('工具参数必须是 JSON 对象');
+  if (values.result !== undefined) {
+    const requested = newDestination(engine, values.result);
+    if (!/\.json$/i.test(requested) || /\.rp\.baseline\.json$/i.test(requested) ||
+        (dirname(requested) === realpathSync.native(scripts) && basename(requested).toLowerCase() === 'mcp_last_result.json') ||
+        [args.source, args.sourcePath, args.spec, args.output].some(path => typeof path === 'string' && resolve(path) === requested)) {
+      throw new Error('--result 需要独立的新 .json 文件路径');
+    }
+    resultFile = requested;
+  }
+  const timeoutMs = Number(values['timeout-ms']);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2 ** 31 - 1) {
+    throw new Error('--timeout-ms 需要 1 至 2147483647 之间的整数');
+  }
+  let request = { args, env: { ...process.env } };
+  if (tool === 'generate_prototype') {
+    const { prepareTemplate } = await import('../src/core/templates.mjs');
+    request = prepareGeneration(engine, args, prepareTemplate, timeoutMs);
+  }
+  request.env.PYTHONDONTWRITEBYTECODE = '1';
+  response = await callMcp(engine, tool, request.args, { env: request.env, timeoutMs });
+  value = toolValue(response);
+  if (response.isError || value?.ok === false || ['failed', 'error', 'conflict'].includes(value?.status)) {
+    throw new Error(value?.message || value?.diagnostics?.[0]?.message || `${tool} 调用失败`);
+  }
+  if (tool === 'generate_prototype') verifyGeneration(value, request.args.output);
+} catch (error) {
+  process.exitCode = 1;
+  console.error(`[mcp] ${error.message}`);
+  value = { status: 'failed', message: error.message, diagnostics: value?.diagnostics, response: error.reply ?? response };
+}
 
-const initRes = await request('initialize', {
-  protocolVersion: '2024-11-05',
-  capabilities: {},
-  clientInfo: { name: 'driver', version: '0.0.1' },
-});
-send({ jsonrpc: '2.0', method: 'notifications/initialized' });
-console.log('server:', initRes.result?.serverInfo?.name, initRes.result?.serverInfo?.version);
-
-const t0 = Date.now();
-const res = await request('tools/call', { name: toolName, arguments: input });
-const secs = ((Date.now() - t0) / 1000).toFixed(1);
-console.error(`[tool ${toolName} took ${secs}s]`);
-const value = res.result?.structuredContent ?? res.result;
-const text = typeof value === 'string' ? value : JSON.stringify(value, null, 1);
-// 大结果截断输出，保留完整到文件
-const full = resolve(HERE, 'mcp_last_result.json');
-await import('node:fs').then(fs => fs.writeFileSync(full, text));
-console.log(text.length > 4000 ? text.slice(0, 4000) + `\n...[truncated, full at ${full}]` : text);
-child.kill();
-process.exit(0);
+// 保留完整 MCP 内容（含图片和文本），终端只展示业务结果摘要。
+function save(file, record) {
+  writeExclusive(file, JSON.stringify(record, null, 2) + '\n');
+  console.error(`[mcp] result=${file}`);
+}
+try {
+  const record = process.exitCode || response === value ? value
+    : value && typeof value === 'object' && !Array.isArray(value) ? { ...value, response } : { value, response };
+  save(resultFile ?? temporaryResult(), record);
+} catch (error) {
+  process.exitCode = 1;
+  console.error(`[mcp] 结果写入失败 ${error.message}`);
+  value = { status: 'failed', message: error.message, response: response ?? value };
+  try { save(temporaryResult(), value); } catch { console.error(JSON.stringify(value)); }
+}
+const text = JSON.stringify(value, null, 2);
+console.log(text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text);

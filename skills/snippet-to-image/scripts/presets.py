@@ -23,6 +23,7 @@ class Preset:
     line_gap: int
     fonts: tuple[str, ...]
     code_style: type[Style]
+    default_lexer: str | None = None
 
 
 class VSCodeDarkStyle(Style):
@@ -55,6 +56,26 @@ class DarculaStyle(Style):
         Token: "#a9b7c6", Comment: "#808080", Keyword: "#cc7832",
         Operator.Word: "#cc7832", Name.Function: "#ffc66d", String: "#6a8759",
         Number: "#6897bb", Error: "#ff6b68",
+    }
+
+
+class NavicatStyle(Style):
+    background_color = "#ffffff"
+    styles = {
+        Token: "#000000", Keyword: "#0000ff", Keyword.Type: "#006699",
+        Operator.Word: "#0000ff", Name.Function: "#800080", Name.Builtin: "#800080",
+        Name.Quoted: "#004e75", String: "#a31515", Number: "#005f80",
+        Comment: "#008000", Error: "#cc0000",
+    }
+
+
+class NavicatDarkStyle(Style):
+    background_color = "#252526"
+    styles = {
+        Token: "#e0e0e0", Keyword: "#70b7ff", Keyword.Type: "#54c8bb",
+        Operator.Word: "#70b7ff", Name.Function: "#d6a6ff", Name.Builtin: "#d6a6ff",
+        Name.Quoted: "#9cdcfe", String: "#f1af84", Number: "#b5cea8",
+        Comment: "#83b76b", Error: "#ff7676",
     }
 
 
@@ -111,14 +132,18 @@ def font_candidates(system, preset):
 
 def _preset(background: str, foreground: str, line_number: str, ansi: str,
             font_size: int, line_gap: int, fonts: tuple[str, ...],
-            code_style: type[Style] = MonokaiStyle) -> Preset:
+            code_style: type[Style] = MonokaiStyle, default_lexer: str | None = None) -> Preset:
     bg, fg, gutter = (tuple(bytes.fromhex(s)) for s in (background, foreground, line_number))
     colors = [tuple(bytes.fromhex(s)) for s in ansi.split()]
     palette = TerminalTheme(bg, fg, colors[:8], colors[8:])
-    return Preset(bg, fg, gutter, palette, font_size, line_gap, fonts, code_style)
+    return Preset(bg, fg, gutter, palette, font_size, line_gap, fonts, code_style, default_lexer)
 
 
 PRESETS = {
+    "navicat": _preset("ffffff", "000000", "808080", _LIGHT, 14, 2, _EDITOR,
+                       NavicatStyle, default_lexer="mysql"),
+    "navicat-dark": _preset("252526", "e0e0e0", "929292", _DARK, 14, 2, _EDITOR,
+                            NavicatDarkStyle, default_lexer="mysql"),
     "idea": _preset("2b2b2b", "bbbbbb", "606366", _DARCULA, 14, 2,
                     ("JetBrains Mono", *_EDITOR), DarculaStyle),
     "vscode-dark": _preset("1e1e1e", "d4d4d4", "858585", _DARK, 14, 3, _EDITOR, VSCodeDarkStyle),

@@ -118,6 +118,26 @@ class Workflows(unittest.TestCase):
             with self.subTest(args=args), self.assertRaises(SystemExit):
                 self.image(*args)
 
+    def test_navicat_sql(self):
+        sql = "-- 统计\nSELECT COUNT(*), `姓名`, '张三', 42 FROM students;"
+        path = self.root / 'query.sql'
+        path.write_text(sql, encoding='utf-8')
+        for preset, background, keyword, function in [
+            ('navicat', 'ffffff', '0000ff', '800080'),
+            ('navicat-dark', '252526', '70b7ff', 'd6a6ff'),
+        ]:
+            with self.subTest(preset=preset):
+                opts = ['--preset', preset, '--scale', '2']
+                image = self.image(*opts, '--text', sql)
+                colors = {color for count, color in image.getcolors(100000)}
+                for color in (background, keyword, function):
+                    self.assertIn(tuple(bytes.fromhex(color)), colors)
+                self.assertEqual(image.tobytes(), self.image(*opts, '--input', str(path)).tobytes())
+                self.assertEqual(image.tobytes(), self.image(*opts, '--text', sql, '--lexer', 'mysql').tobytes())
+                plain = self.image(*opts, '--text', sql, '--plain-text')
+                self.assertNotEqual(image.tobytes(), plain.tobytes())
+                self.assertEqual(plain.tobytes(), self.image(*opts, '--text', sql, '--lexer', 'text').tobytes())
+
     def test_presets_and_gap(self):
         for name, preset in PRESETS.items():
             img = self.image('--text', 'print(42)\nprint(43)', '--lexer', 'python', '--preset', name)

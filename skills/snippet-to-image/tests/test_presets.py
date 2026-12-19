@@ -11,6 +11,7 @@ from scripts.presets import PRESETS
 class PresetTests(unittest.TestCase):
     def test_render_defaults(self):
         self.assertEqual(set(PRESETS), {
+            "navicat", "navicat-dark",
             "vscode-dark", "vscode-light", "cmd", "powershell", "ubuntu", "mysql", "python-idle", "idea",
         })
         for name, preset in PRESETS.items():

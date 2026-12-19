@@ -13,6 +13,8 @@ from pygments.util import ClassNotFound
 
 if __package__:
     from .fonts import FontSet
+    from .grid import GRIDS, Grid, grid_fonts
+    from .grid_data import parse_grid
     from .parsers import THEMES, parse_lines
     from .renderer import render_png
     from .pages import pages, wrap_line
@@ -20,6 +22,8 @@ if __package__:
     from .prompts import make_prompt, resolve_os
 else:
     from fonts import FontSet
+    from grid import GRIDS, Grid, grid_fonts
+    from grid_data import parse_grid
     from parsers import THEMES, parse_lines
     from renderer import render_png
     from pages import pages, wrap_line
@@ -60,8 +64,9 @@ def choose_lexer(args, text):
         return None
     options = dict(stripnl=False, ensurenl=False, tabsize=0)
     try:
-        if args.lexer:
-            return get_lexer_by_name(args.lexer, **options)
+        lexer = args.lexer or (PRESETS[args.preset].default_lexer if args.preset else None)
+        if lexer:
+            return get_lexer_by_name(lexer, **options)
         if args.input:
             return get_lexer_for_filename(args.input.name, text, **options)
     except ClassNotFound:
@@ -81,6 +86,8 @@ def make_parser():
     mode.add_argument('--lexer', help='Pygments lexer (default: infer from filename)')
     mode.add_argument('--ansi', action='store_true')
     mode.add_argument('--plain-text', action='store_true')
+    mode.add_argument('--grid', action='store_true', help='Render CSV, TSV or JSON as a Navicat result grid')
+    parser.add_argument('--select-cell', metavar='ROW,COL', help='Highlight one grid cell (1-based)')
     colors = parser.add_mutually_exclusive_group()
     colors.add_argument('--theme', choices=THEMES)
     colors.add_argument('--preset', choices=PRESETS)
@@ -105,6 +112,32 @@ def make_parser():
     return parser
 
 
+def resolve_fonts(visible, args, families):
+    size = max(1, round(args.font_size * args.scale))
+    if args.font is None:
+        for family in families:
+            try:
+                return FontSet(visible, family, size)
+            except ValueError:
+                continue
+    return FontSet(visible, args.font, size)
+
+
+def prepare_grid(args, raw, preset):
+    headers, rows, numeric = parse_grid(raw, args.input.suffix if args.input else '')
+    selected = None
+    if args.select_cell is not None:
+        if not re.fullmatch(r'[1-9][0-9]*,[1-9][0-9]*', args.select_cell):
+            raise ValueError('--select-cell expects ROW,COL starting at 1')
+        selected = tuple(map(int, args.select_cell.split(',')))
+        if selected[0] > len(rows) or selected[1] > len(headers):
+            raise ValueError('--select-cell outside the result grid')
+    fonts = resolve_fonts(raw, args, grid_fonts(args.os))
+    return Grid(headers, rows, numeric, fonts, GRIDS[preset], scale=args.scale,
+                line_gap=args.line_gap, tab_size=args.tab_size, max_columns=args.max_columns,
+                selected=selected)
+
+
 def render(args, written):
     if args.output is None:
         raise ValueError('--output is required')
@@ -119,6 +152,14 @@ def render(args, written):
     elif args.text is None and args.input is None:
         raise ValueError('supply --text, --input, --command or --batch')
     preset = args.preset
+    if args.grid:
+        preset = preset or 'navicat'
+        if args.theme or preset not in GRIDS:
+            raise ValueError('--grid supports --preset navicat or navicat-dark')
+        if prompt is not None or args.decode_escapes:
+            raise ValueError('--grid does not accept --command or --decode-escapes')
+    elif args.select_cell is not None:
+        raise ValueError('--select-cell requires --grid')
     if system and not (args.theme or preset):
         if system == 'windows':
             preset = 'cmd' if args.shell == 'cmd' else 'powershell'
@@ -143,6 +184,28 @@ def render(args, written):
     if output.suffix.lower() != '.png':
         raise ValueError('output path must end with .png')
     raw = read_source_text(args.input) if args.input else args.text or ''
+    grid = None
+    if args.grid:
+        grid = prepare_grid(args, raw, preset)
+        lines = grid.rows
+    else:
+        lines, fonts = prepare_lines(args, raw, prompt, system, preset, theme)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    for start, path, rows in pages(lines, output, args.split_lines):
+        key = path.resolve()
+        if key in written:
+            raise ValueError(f'duplicate batch output: {path}')
+        written.add(key)
+        if grid is not None:
+            grid.save(rows, start, path, args.dpi)
+        else:
+            render_png(rows, fonts, theme, path, args.dpi, tab_size=args.tab_size,
+                       line_numbers=args.line_numbers, scale=args.scale, line_gap=args.line_gap,
+                       start_line=start, number_digits=len(str(len(lines))))
+        print(f'Rendered {path}')
+
+
+def prepare_lines(args, raw, prompt, system, preset, theme):
     text = prepare_text(raw, ansi=args.ansi, decode=args.decode_escapes)
     lexer = choose_lexer(args, text)
     if not (args.lexer or args.plain_text or args.ansi):
@@ -156,29 +219,10 @@ def render(args, written):
     if prompt is not None:
         lines = parse_lines(prompt, theme) + (lines if text else [])
     visible = ''.join(span.text for line in lines for span in line)
-    size = max(1, round(args.font_size * args.scale))
-    fonts = None
-    if args.font is None:
-        for family in font_candidates(system, preset):
-            try:
-                fonts = FontSet(visible, family, size)
-                break
-            except ValueError:
-                continue
-    if fonts is None:
-        fonts = FontSet(visible, args.font, size)
+    fonts = resolve_fonts(visible, args, font_candidates(system, preset))
     if args.max_columns:
         lines = [row for line in lines for row in wrap_line(line, args.max_columns, args.tab_size)]
-    output.parent.mkdir(parents=True, exist_ok=True)
-    for start, path, rows in pages(lines, output, args.split_lines):
-        key = path.resolve()
-        if key in written:
-            raise ValueError(f'duplicate batch output: {path}')
-        written.add(key)
-        render_png(rows, fonts, theme, path, args.dpi, tab_size=args.tab_size,
-                   line_numbers=args.line_numbers, scale=args.scale, line_gap=args.line_gap,
-                   start_line=start, number_digits=len(str(len(lines))))
-        print(f'Rendered {path}')
+    return lines, fonts
 
 
 def batch_args(manifest):
@@ -192,28 +236,31 @@ def batch_args(manifest):
         if not isinstance(item, dict):
             raise ValueError(f'item {index} must be an object')
         options = {**defaults, **item}
-        if {'mode', 'lexer', 'plain_text', 'ansi'} & item.keys():
-            for key in {'mode', 'lexer', 'plain_text', 'ansi'} - item.keys():
+        modes = {'mode', 'lexer', 'plain_text', 'ansi', 'grid'}
+        if modes & item.keys():
+            for key in modes - item.keys():
                 options.pop(key, None)
         if 'mode' in options:
             mode = options.pop('mode')
-            if mode not in ('auto', 'plain', 'ansi', 'code'):
+            if mode not in ('auto', 'plain', 'ansi', 'code', 'grid'):
                 raise ValueError(f'item {index}: invalid mode')
-            if mode in ('plain', 'ansi'):
-                options['plain_text' if mode == 'plain' else 'ansi'] = True
+            if mode in ('plain', 'ansi', 'grid'):
+                options['plain_text' if mode == 'plain' else mode] = True
+        if not options.get('grid') and 'select_cell' not in item:
+            options.pop('select_cell', None)
         if 'preset' in item and 'theme' not in item:
             options.pop('theme', None)
         if 'theme' in item and 'preset' not in item:
             options.pop('preset', None)
         args = []
         for key, value in options.items():
-            if key in ('line_numbers', 'decode_escapes', 'plain_text', 'ansi'):
+            if key in ('line_numbers', 'decode_escapes', 'plain_text', 'ansi', 'grid'):
                 if not isinstance(value, bool):
                     raise ValueError(f'item {index}: {key} requires a boolean')
                 if value:
                     args.append('--' + key.replace('_', '-'))
                 continue
-            if key in ('os', 'shell', 'username', 'hostname', 'cwd', 'command'):
+            if key in ('os', 'shell', 'username', 'hostname', 'cwd', 'command', 'select_cell'):
                 if not isinstance(value, str):
                     raise ValueError(f'item {index}: {key} requires a string')
             elif key not in ('input', 'text', 'output', 'lexer', 'theme', 'preset', 'font',

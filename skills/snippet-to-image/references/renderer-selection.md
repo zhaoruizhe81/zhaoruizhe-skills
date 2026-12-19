@@ -29,6 +29,18 @@ python3 scripts/render_snippet.py --os linux --preset mysql --username dev --hos
 python3 scripts/render_snippet.py --os macos --preset idea --shell zsh --command './gradlew test' --text 'BUILD SUCCESSFUL' --output mac.png
 ```
 
+## 结果网格
+
+```sh
+python3 scripts/render_snippet.py --grid --input result.tsv --preset navicat-dark --select-cell 2,3 --output result.png
+python3 scripts/render_snippet.py --grid --text '[{"姓名":"李明","成绩":87.00,"备注":null}]' --output row.png
+```
+
+- CSV 和 TSV 的第一行是字段名。值恰为 `NULL` 或 `\N` 时显示灰色 `(NULL)`，空串保留为空白。需显示字面 `NULL` 时使用 JSON 字符串。
+- JSON 支持对象数组和 `{"columns":["id","姓名"],"rows":[[1,"张三"]]}`。对象按字段首次出现的顺序排列，缺失字段与 `null` 均为空值。查询无记录时传表头或 `columns` 和空 `rows`。
+- 表头与行号固定显示。数值列右对齐，其他列左对齐。`--select-cell 行,列` 从 1 开始，跳过表头和行号栏。`--max-columns` 限制单元格每行的显示列数，`--split-lines` 按记录数分页，每页重复表头，列宽一致，行号连续。
+- 只用 `navicat` 或 `navicat-dark`。内联数据用真实换行或 JSON 自身的转义，网格模式不使用 `--decode-escapes`。单页超过 6400 万像素时请分页或降低缩放倍数。
+
 ## 批量
 
 ```json
@@ -37,9 +49,10 @@ python3 scripts/render_snippet.py --os macos --preset idea --shell zsh --command
   "items": [
     {"input": "main.py", "preset": "vscode-dark", "line_numbers": true, "output": "out/code.png"},
     {"input": "run.log", "preset": "cmd", "split_lines": 40, "output": "out/run.png"},
+    {"input": "result.csv", "mode": "grid", "preset": "navicat", "output": "out/grid.png"},
     {"text": "实验结束", "mode": "plain", "output": "out/note.png"}
   ]
 }
 ```
 
-路径相对清单目录。选项名用下划线，开关用布尔值。每项覆盖 `defaults`，用 `lexer` 指定代码语言。默认自动识别，也可指定 `mode` 为 `plain` 或 `ansi`。批次按顺序执行，出错停止，已生成的文件保留。同一批次重复输出路径报错。
+路径相对清单目录。选项名用下划线，开关用布尔值。每项覆盖 `defaults`，用 `lexer` 指定代码语言。默认自动识别文本模式，结果表格显式使用 `"mode": "grid"` 或 `"grid": true`。批次按顺序执行，出错停止，已生成的文件保留。同一批次重复输出路径报错。

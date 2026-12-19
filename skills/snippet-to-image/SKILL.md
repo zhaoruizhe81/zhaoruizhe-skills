@@ -1,6 +1,6 @@
 ---
 name: snippet-to-image
-description: 将代码、配置、中文文本、日志或 ANSI 彩色终端输出渲染为无标题栏、零边距 PNG。支持 Windows、Linux、macOS 终端风格及 IDEA、VS Code 等软件预设。适用于代码转图片、终端输出截图、实验报告和 Word/PDF 插图。
+description: 将代码、中文文本、ANSI 终端日志、SQL 或 CSV、TSV、JSON 查询结果渲染为无标题栏、零边距 PNG。支持 Navicat 查询编辑区和结果表格、IDEA、VS Code、Windows、Linux、macOS 终端风格。适用于代码转图片、数据库截图、实验报告和 Word/PDF 插图。
 ---
 
 # 文本转图片
@@ -14,11 +14,14 @@ python3 scripts/render_snippet.py --input main.py --scale 2 --output code.png
 python3 scripts/render_snippet.py --text 'print("你好")' --lexer python --output hello.png
 python3 scripts/render_snippet.py --input log.txt --plain-text --theme dark --output log.png
 python3 scripts/render_snippet.py --text '\033[32mOK\033[0m done' --ansi --theme dark --output terminal.png
+python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --scale 2 --output result.png
 ```
 
 - 源文件按文件名推断语言。自动识别真实 ANSI 颜色、清行、回车覆盖和退格。内联代码用 `--lexer`，原样显示转义示例用 `--plain-text`，强制终端解析用 `--ansi`。
 - 文件和内联输入默认保留路径中的反斜杠。只有需要把字面 `\n`、`\t` 等转换为控制字符时才加 `--decode-escapes`。混合输入见 [选择示例](references/renderer-selection.md)。
-- `--theme` 支持 `light`（默认）、`dark`、`ubuntu`、`bw`、`navy`、`paper`、`graphite`。也可单独用 `--preset vscode-dark|vscode-light|cmd|powershell|ubuntu|mysql|python-idle|idea` 近似常用软件的配色、字体和间距。
+- `--theme` 支持 `light`（默认）、`dark`、`ubuntu`、`bw`、`navy`、`paper`、`graphite`。也可单独用 `--preset vscode-dark|vscode-light|cmd|powershell|ubuntu|mysql|python-idle|idea|navicat|navicat-dark` 近似常用软件的配色、字体和间距。
+- Navicat 查询编辑区用 `--preset navicat`（经典白底）或 `--preset navicat-dark`（深色）。两者默认按 MySQL 高亮文件和内联 SQL，可用 `--lexer` 指定其他方言。MySQL 命令行仍用 `--preset mysql`。
+- Navicat 查询结果表格加 `--grid`，使用已导出的 CSV、TSV 或 JSON 数据，不执行 SQL。默认白底，自带行号。可加 `--select-cell 2,5` 选中第 2 条记录的第 5 列。见[结果网格](references/renderer-selection.md#结果网格)。
 - IntelliJ IDEA 深色终端用 `--preset idea --ansi`，采用经典 Darcula 配色，优先使用 JetBrains Mono。普通日志保留原色，彩色输出需带 ANSI 色码。
 - `--font`、`--font-size`、`--line-gap` 可覆盖预设。默认字号 18、额外行距 4 像素、`--tab-size 4`。报告建议 `--scale 2`，`--dpi` 默认 300，仅写入元数据。
 - 长日志用 `--max-columns 100 --split-lines 35 --line-numbers` 按显示列折行，每 35 个显示行输出一张 `名称-001.png`、`名称-002.png`，行号跨图连续。按需单独使用任一参数。

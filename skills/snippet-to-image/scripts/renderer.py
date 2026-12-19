@@ -47,7 +47,7 @@ def _styled_cells(line, tab_size):
         column += width
 
 
-def _raster(fonts, glyph, width, bold, italic):
+def raster_glyph(fonts, glyph, width, bold=False, italic=False):
     face = fonts.for_cluster(glyph)
     color = fonts.is_color(face)
     size = fonts.primary.size
@@ -78,6 +78,15 @@ def _raster(fonts, glyph, width, bold, italic):
     return bitmap, offset, y0
 
 
+def paste_glyph(image, ink, x, baseline, color):
+    bitmap, dx, dy = ink
+    pos = x + dx, baseline + dy
+    if bitmap.mode == 'L':
+        image.paste(color, (*pos, pos[0] + bitmap.width, pos[1] + bitmap.height), bitmap)
+    else:
+        image.paste(bitmap, pos, bitmap)
+
+
 def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
                 line_gap=4, start_line=1, number_digits=None):
     primary = fonts.primary
@@ -90,7 +99,7 @@ def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
 
     @lru_cache(maxsize=max(16, min(4096, 4_000_000 // primary.size ** 2)))
     def raster(glyph, width, bold, italic):
-        return _raster(fonts, glyph, width * cell, bold, italic)
+        return raster_glyph(fonts, glyph, width * cell, bold, italic)
 
     def layout(line):
         for col, width, glyph, span in _styled_cells(line, tab_size):
@@ -135,12 +144,7 @@ def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
                     draw.rectangle((offset + x, top, offset + end - 1, top + height - 1), span.bg)
         for x, end, span, ink in layout(line):
             if ink:
-                bitmap, dx, dy = ink
-                pos = offset + x + dx, baseline + dy
-                if bitmap.mode == 'L':
-                    image.paste(span.fg, (*pos, pos[0] + bitmap.width, pos[1] + bitmap.height), bitmap)
-                else:
-                    image.paste(bitmap, pos, bitmap)
+                paste_glyph(image, ink, offset + x, baseline, span.fg)
             if span.underline:
                 y = baseline + thickness
                 draw.rectangle((offset + x, y, offset + end - 1, y + thickness - 1), span.fg)

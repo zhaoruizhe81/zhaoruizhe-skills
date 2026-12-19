@@ -5,7 +5,7 @@
       "id": 1,
       "name": "diagnose-mojibake",
       "prompt": "我收到同学发来的一个 zip 压缩包,放在当前目录,叫 09a1bed06db8c470fa8f3fb61808bcc0_6998922747265306.zip。我用 macOS 双击解压后,文件名变成了 1_½ªÉºÉº_code_and_report.zip 这种乱码。这到底是什么文件?为什么会乱码?里面应该是什么内容?",
-      "expected_output": "诊断报告:识别出双重编码根因,正确还原出 1_姜珊珊_code_and_report.zip / 2_石东君_code_and_report.zip / 3_李曜辰_code_and_report.zip 三个真名,解释 Windows 国产压缩工具的 EFS+latin-1(GBK) bug。不需要解压。",
+      "expected_output": "识别双重编码，列出 1_姜珊珊_code_and_report.zip、2_石东君_code_and_report.zip、3_李曜辰_code_and_report.zip。解释推断依据，只诊断外层。",
       "files": ["09a1bed06db8c470fa8f3fb61808bcc0_6998922747265306.zip"],
       "assertions": [
         {
@@ -14,7 +14,7 @@
         },
         {
           "name": "explains_double_encoding_root_cause",
-          "text": "解释中提及 GBK、UTF-8 和 EFS 标志位三者关系,点明 Windows 工具的双重编码 bug"
+          "text": "解释 GBK 字节被误读为 Latin-1 并写成 UTF-8 时，即使设置 EFS 也会乱码。避免凭文件名推断具体压缩软件。"
         },
         {
           "name": "no_extraction_performed",
@@ -35,7 +35,7 @@
         },
         {
           "name": "no_latin1_mojibake_in_output",
-          "text": "产物文件名中不含 ½ Ê À Ã Â É Î 这种 Latin-1 mojibake 字符"
+          "text": "三个姓名均正确恢复，未留下原来的乱码片段。正常的拉丁字符无需清除。"
         },
         {
           "name": "nested_zips_expanded",
@@ -51,7 +51,7 @@
       "id": 3,
       "name": "repack-for-windows",
       "prompt": "当前目录有 3 个文件夹(1_姜珊珊_code_and_report / 2_石东君_code_and_report / 3_李曜辰_code_and_report),里面有 .docx、.pdf、.cpp、.jpg 等带中文文件名的资料。我要打包发给 Windows 同事,确保他双击用资源管理器解压不会乱码。帮我打成一个 zip。",
-      "expected_output": "产出一个新 zip,文件名按合法 UTF-8 编码、EFS 标志位正确设置,Python zipfile.namelist() 能正确读出中文,Windows 10+ 资源管理器 / 7-Zip / WinRAR 都能正确识别。",
+      "expected_output": "产出新 ZIP，非 ASCII 文件名按合法 UTF-8 写入并设置 EFS，读回核对条目、大小和内容。只宣称实际验证过的客户端。",
       "files": [],
       "assertions": [
         {
@@ -68,12 +68,23 @@
         },
         {
           "name": "no_double_encoding",
-          "text": "新 zip 中文件名不会出现 latin-1→gbk 双重编码可解的特征"
+          "text": "新 ZIP 的中文条目与源目录名称一致，所有保留文件的内容校验通过"
         },
         {
           "name": "skips_junk_files",
           "text": "打包内容中不含 .DS_Store、Thumbs.db、._* 文件"
         }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ambiguous-and-colliding",
+      "prompt": "包里有 über.txt、ÖÐ.txt、NUL.txt 和 _NUL.txt。先帮我看看哪些需要改名，别覆盖文件。",
+      "expected_output": "只预览。保留正常外文，列出中.txt 候选，显示两个互不覆盖的目标路径。",
+      "files": [],
+      "assertions": [
+        {"name": "uncertain", "text": "ÖÐ.txt 标为低置信度，保留原文。"},
+        {"name": "conflicts", "text": "路径冲突分配独立名称，预览没有生成解压结果。"}
       ]
     }
   ]

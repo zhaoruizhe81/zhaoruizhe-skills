@@ -1,86 +1,100 @@
 # zhaoruizhe-skills
 
-个人 ZCode / Claude Code skill 合集。每个 `skills/` 下的子目录就是一个独立的 skill，包含必需的 `SKILL.md` 和可选的脚本/资源。
+个人维护的 ZCode 与 Claude Code 技能合集，涵盖原型设计、文档与制图、数据分析和实验工具。每项技能都放在 `skills/` 下的独立目录里，入口是 `SKILL.md`，可按需安装。
 
-## 结构
+## 安装
 
-```
-zhaoruizhe-skills/
-└── skills/
-    ├── <skill-name>/      ← 一个 skill = 一个目录
-    │   ├── SKILL.md        ← 唯一必需文件（frontmatter: name + description）
-    │   └── scripts/        ← 可选：辅助脚本
-    └── ...
-```
+以下以渲染 UML 用例图的 `usecase-diagram` 为例。若要安装其他技能，把 `skill` 的值换成下方目录中的名称。
 
-## 安装方式
-
-### 方式一：整个 clone 后手动拷贝
-
-```bash
-git clone https://github.com/zhaoruizhe81/zhaoruizhe-skills.git
-cp -r zhaoruizhe-skills/skills/<skill-name> ~/.zcode/skills/
-```
-
-### 方式二：sparse-checkout 只取想要的 skill
-
-```bash
-git clone --filter=blob:none --no-checkout https://github.com/zhaoruizhe81/zhaoruizhe-skills.git
+```sh
+skill=usecase-diagram
+git clone --depth=1 --filter=blob:none --no-checkout https://github.com/zhaoruizhe81/zhaoruizhe-skills.git
 cd zhaoruizhe-skills
-git sparse-checkout init --cone
-git sparse-checkout set skills/<skill-name>
-git checkout
-cp -r skills/<skill-name> ~/.zcode/skills/
+git sparse-checkout set --cone "skills/$skill"
+git checkout main
 ```
 
-安装后重启 ZCode 即可在 skill 列表中看到新 skill。
+选定安装位置后，复制整个技能目录，保留脚本和示例文件。
 
-## 如何新增 skill
+| 客户端 | 安装位置 |
+| --- | --- |
+| ZCode | `~/.zcode/skills/` |
+| Claude Code（个人） | `~/.claude/skills/` |
+| Claude Code（项目） | 目标项目根目录下的 `.claude/skills/` |
 
-1. 在 `skills/` 下新建目录，目录名 = skill 名
-2. 写一个 `SKILL.md`，头部必须包含 YAML frontmatter：
+```sh
+skill_dir="$HOME/.zcode/skills"
+mkdir -p "$skill_dir"
+cp -R "skills/$skill" "$skill_dir/"
+```
+
+使用前查看对应的 `SKILL.md`，按需安装依赖并配置外部服务。ZCode 可重启后查看技能列表，Claude Code 可用 `/skills` 检查加载情况。 [Claude Code 技能文档](https://code.claude.com/docs/en/skills)
+
+## 技能目录
+
+### 制图与可视化
+
+| 技能 | 用途 |
+| --- | --- |
+| [er-svg-generator](skills/er-svg-generator/SKILL.md) | 生成带实体属性的 Chen 风格 ER 图，支持自动布局与 SVG、PNG 导出。 |
+| [flowchart-json-renderer](skills/flowchart-json-renderer/SKILL.md) | 从 JSON 生成黑白流程图。 |
+| [graphviz-diagrams](skills/graphviz-diagrams/SKILL.md) | 编写、校验和渲染 Graphviz DOT 图。 |
+| [module-diagram](skills/module-diagram/SKILL.md) | 生成论文用的功能模块图和 WBS 树状图。 |
+| [usecase-diagram](skills/usecase-diagram/SKILL.md) | 从 JSON 渲染 UML 用例图，支持系统边界、参与者和包含、扩展关系。 |
+| [xmind-md-to-mindmap](skills/xmind-md-to-mindmap/SKILL.md) | 将 Markdown 转成 XMind 风格的思维导图，可导出 PNG 和 `.xmind`。 |
+
+### 原型、文档与设计交付
+
+| 技能 | 用途 |
+| --- | --- |
+| [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
+| [docx](skills/docx/SKILL.md) | 创建、编辑和分析 Word 文档。 [许可文件](skills/docx/LICENSE.txt) |
+| [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
+| [psd-compose](skills/psd-compose/SKILL.md) | 将素材组装成分层 PSD，支持可编辑文字、蒙版与智能对象。 |
+| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端输出和 SQL 查询结果渲染成图片。 [样图](skills/snippet-to-image/examples/) |
+
+### 数据分析与报表
+
+| 技能 | 用途 |
+| --- | --- |
+| [jupyter-notebook](skills/jupyter-notebook/SKILL.md) | 创建和编辑用于实验或教程的 Jupyter Notebook。 |
+| [kaggle](skills/kaggle/SKILL.md) | 管理 Kaggle 竞赛、数据集与 Notebook。 |
+| [orange-homework](skills/orange-homework/SKILL.md) | 创建和验证 Orange `.ows` 工作流，导出组件图和模型评估指标。 |
+| [powerbi-pbip](skills/powerbi-pbip/SKILL.md) | 从 JSON 生成 Power BI 报表工程，支持数据模型、DAX 度量值和多页报表。 |
+
+### 网络实验与安全分析
+
+| 技能 | 用途 |
+| --- | --- |
+| [ensp-labs](skills/ensp-labs/SKILL.md) | 从网络规划生成华为 eNSP 拓扑、VRP 配置与规划表，并验证仿真结果。 |
+| [packet-tracer-labs](skills/packet-tracer-labs/SKILL.md) | 生成、修改和验证 Cisco Packet Tracer `.pkt` 实验拓扑。 |
+| [pe-dynamic](skills/pe-dynamic/SKILL.md) | 在 Windows 上观察 PE 文件运行时行为。 |
+| `redteam-ops` | 红队行动流程参考。 |
+| [winpe-static](skills/winpe-static/SKILL.md) | 静态分析 Windows PE 文件，检查文件结构、导入表和可疑指标。 |
+
+### 开发与日常工具
+
+| 技能 | 用途 |
+| --- | --- |
+| [qq-mail](skills/qq-mail/SKILL.md) | 查询 QQ 邮箱收发件，发送带中文附件名的邮件。 |
+| [springboot2-crud-codegen](skills/springboot2-crud-codegen/SKILL.md) | 生成 Spring Boot 2 的 CRUD 代码。 |
+| [writing-skills](skills/writing-skills/SKILL.md) | 编写、测试和维护技能。 |
+| [xxt-automation](skills/xxt-automation/SKILL.md) | 管理学习通课程进度、作业待办、课件和音视频任务。 |
+| [zip-mojibake](skills/zip-mojibake/SKILL.md) | 诊断中文 ZIP 文件名乱码，并按正确编码解压或重新打包。 |
+
+## 新增技能
+
+在 `skills/<skill-name>/` 下创建 `SKILL.md`。YAML 头部的 `name` 与目录名一致，`description` 写清用途与触发场景。
 
 ```markdown
 ---
 name: my-skill
-description: 一句话说清这个 skill 做什么、什么时候该用它（agent 靠这段决定是否加载）
+description: 说明这个技能能完成什么任务，以及何时使用。
 ---
 
 # My Skill
 
-这里写给 agent 的操作说明…
+说明所需依赖、操作步骤和验证方式。
 ```
 
-3. 可选：把辅助脚本放进同目录的 `scripts/`，在 SKILL.md 里写明用法
-4. 提交并推送：`git add . && git commit -m "add my-skill" && git push`
-
-## Skill 列表
-
-| Skill | 说明 |
-|---|---|
-| [docx](skills/docx/) | Word 文档创建、编辑与分析（来自官方 documents 插件，转载请注明原许可） |
-| [ensp-labs](skills/ensp-labs/) | 华为 eNSP 实验自动化。用一份 JSON 校验网络规划，生成 .topo 工程、VRP 配置、规划表与拓扑图。支持离线启动预置、多块 EFZ 更新、控制台批量下发、AC 配置恢复、NAT 内网豁免、双栈 ACL、无线终端关联及抓包取证。附 A1 连锁园区示例和自动验收工具。 |
-| [er-svg-generator](skills/er-svg-generator/) | 陈氏 ER 图的生成、渲染与布局优化（内置完整渲染器 `er/` 包，纯标准库；PNG 导出需 librsvg） |
-| [flowchart-json-renderer](skills/flowchart-json-renderer/) | 从 JSON 生成黑白流程图（内置 Python 渲染器） |
-| [graphviz-diagrams](skills/graphviz-diagrams/) | 创建、校验、渲染 Graphviz DOT/GV 图 |
-| [html-to-sketch](skills/html-to-sketch/) | HTML 页面转分层 .sketch：文字层可编辑、背景单独渲染，可导入 Figma / Sketch / 即时设计（多页一文件，自动处理竖排与 CJK 大字重叠） |
-| [jupyter-notebook](skills/jupyter-notebook/) | 创建/编辑 Jupyter 笔记本（.ipynb） |
-| [kaggle](skills/kaggle/) | Kaggle 竞赛、数据集与 notebook 工作流 |
-| [module-diagram](skills/module-diagram/) | 论文风格功能模块图 / WBS 树状图 |
-| [orange-homework](skills/orange-homework/) | 生成、编辑、比较和验收 Orange Data Mining `.ows` 工作流。提供分类、回归、聚类、预处理和可视化示例，支持离屏导出画布、八种组件图和模型评价指标。 |
-| [packet-tracer-labs](skills/packet-tracer-labs/) | Cisco Packet Tracer .pkt 实验文件工程：解密容器、手术式改写拓扑与配置；`pkt_lint` 读回 running-config 与结构化 IR，做四级验收（结构自检/加载准入/语义读回/运行时），覆盖 6.x–9.x 引用形态与四类 bring-up 缺陷 |
-| [pe-dynamic](skills/pe-dynamic/) | Windows PE 动态逆向工作流（三线行为监控/Frida API探针/反反调试/trace找OEP脱壳，与 winpe-static 配对） |
-| [powerbi-pbip](skills/powerbi-pbip/) | 用 JSON spec 代码生成 Power BI 报表工程（TMDL 模型 + PBIR 画布）：多表关系/计算列/DAX/层次/M 参数/多页/30+ 原生视觉；含生成前校验、pbix 反解与格式补丁、pbip→pbix 导出自动化；并支持用 powerbi-modeling-mcp 直连 Desktop 改造已有 pbix（加表/加度量值/改 DAX）与陌生模型的数据口径校验 |
-| [psd-compose](skills/psd-compose/) | 将 JSON 清单与素材装配为分层 PSD，支持活字、蒙版、智能对象、图层样式、回读校验与 Photopea 复验 |
-| [qq-mail](skills/qq-mail/) | QQ 邮箱发信（支持中文附件名）/收发件查询 |
-| [redteam-ops](skills/redteam-ops/) | 红队渗透八段链路编排、隧道与突破选型、成果验收判据（技能正文源自 dsh-purge v1.1.40，MIT） |
-| [snippet-to-image](skills/snippet-to-image/) | 将代码、中文文本、ANSI 终端输出和查询结果渲染为无标题栏、零边距 PNG。支持 Windows、Linux、macOS 终端风格和 10 种软件预设，可批量生成和分页。查看[终端样图](skills/snippet-to-image/examples/)、[Navicat SQL 高亮](skills/snippet-to-image/examples/navicat.png)和[结果表格](skills/snippet-to-image/examples/grid-light.png) |
-| [springboot2-crud-codegen](skills/springboot2-crud-codegen/) | SpringBoot2 CRUD 代码生成器（黑盒 CLI） |
-| [usecase-diagram](skills/usecase-diagram/) | UML 用例图渲染：JSON → SVG/高清 PNG（内置渲染器，支持图标/系统边界/include-extend） |
-| [winpe-static](skills/winpe-static/) | Windows PE 静态逆向七阶段工作流（壳检测/导入表威胁分类/IOC提取，含实测脚本；方法论提取自 binary-mcp、masriyan skill、REA） |
-| [writing-skills](skills/writing-skills/) | 如何写好/验证 skill 的方法论 |
-| [xmind-md-to-mindmap](skills/xmind-md-to-mindmap/) | 用 XMind 官网转换器+官方渲染引擎把 Markdown 转成思维导图 PNG（命令行，免登录） |
-| [xxt-automation](skills/xxt-automation/) | 学习通多账号课程进度、作业待办、素材下载、附件暂存与提交、音视频续播（Node.js CLI） |
-| [zip-mojibake](skills/zip-mojibake/) | 诊断与修复中文 ZIP 文件名乱码 |
-
-> 注：`zip-mojibake` 在本地是通过符号链接安装的，本仓库存的是真实文件拷贝；含密钥的 `.env` 已全部剔除，使用前需按各自 `.env.example` / SKILL.md 说明自行配置。
+可将脚本、示例和参考资料放在技能目录内，并从 `SKILL.md` 使用相对路径引用。新增技能后，在上方对应分类补一行。外部服务的配置示例可放在 `.env.example` 中，实际凭据保存在本地。引用第三方内容时，保留原作者、来源与许可证信息。

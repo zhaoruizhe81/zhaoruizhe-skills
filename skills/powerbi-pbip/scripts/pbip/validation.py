@@ -4,8 +4,8 @@ import csv
 import math
 import re
 
-from .model import build_index, m_expression, tmdl_table
-from .relationships import check_relationships, csv_rows
+from .model import TMDL_TYPE, build_index, m_expression, tmdl_table
+from .relationships import _keys, check_relationships, csv_rows
 from .spec import page_name
 from .visuals import filters_payload, visual_json
 
@@ -36,6 +36,20 @@ def _unique(seen, name, label):
     if name.casefold() in seen:
         raise ValueError(f'{label}重复 {name}')
     seen.add(name.casefold())
+
+
+def _check_key(t, column):
+    kind = TMDL_TYPE[column.get('type', 'text').lower()]
+    keys = _keys(t, column['name'], kind)
+    if keys is None:
+        return
+    seen = set()
+    for key in keys:
+        if key is None or key == '':
+            raise ValueError(f"主键 {t['name']}[{column['name']}] 存在空值")
+        if key in seen:
+            raise ValueError(f"主键 {t['name']}[{column['name']}] 存在重复键 {key!r}")
+        seen.add(key)
 
 
 def _table(t, warnings):
@@ -81,6 +95,13 @@ def _table(t, warnings):
     if 'csv' in sources:
         for _ in csv_rows(t):
             pass
+    key_cols = [c for c in t.get('columns', []) if c.get('isKey')]
+    if t.get('dataCategory') == 'Time':
+        for column in key_cols:
+            if str(column.get('type', 'text')).lower() not in ('date', 'datetime'):
+                raise ValueError(f"Time 表 {tn} 的主键 {column['name']} 必须为 date/datetime 类型")
+    for column in key_cols:
+        _check_key(t, column)
 
 
 def _dimensions(obj, keys):

@@ -39,14 +39,16 @@ python3 scripts/pbipgen.py gen spec.json --validate-only --strict
 python3 scripts/pbipgen.py gen spec.json --out build/Demo
 # -> build/Demo/Demo.pbip  build/Demo/Demo.Report  build/Demo/Demo.SemanticModel
 
-# 3. 导出后用 spec 把标题补回 pbix（Desktop 会丢弃 title）
-python3 scripts/pbipgen.py title out.pbix spec.json final.pbix
+# 3. 用 Desktop 刷新、另存为 out.pbix 后，先核对标题和字段
+python3 scripts/pbipgen.py inspect out.pbix
 
-# 4. 抽查导出结果
-python3 scripts/pbipgen.py inspect final.pbix
+# 4. 仅在标题确有差异时，在 Windows 交互桌面执行
+python scripts/pbipgen.py title out.pbix spec.json final.pbix
 ```
 
-生成的 `.pbip` 用 Power BI Desktop 打开，第一次是空图 + 黄条，点一次「立即刷新」即加载数据。
+首次打开 `.pbip`，只点「某些表包含不完整数据或没有数据」旁的「立即刷新」一次。若还有计算对象提示，先等数据刷新结束。加载中不要重复点击。若加载已因循环引用失败，按 `references/export-pipeline.md` 关闭错误窗口后最多重试一次。超时、其他错误或再次失败时停止导出。核对行数和关键指标后再另存。
+
+原生 PBIX 有实际改动时，`patch` 和 `title` 需要 Windows、PowerShell 7 和 Power BI Desktop。运行时保留桌面焦点，脚本在临时副本上操作，另存为 PBIP 后修改视觉，再由 Desktop 导出并重开。原件与输出路径须分开。无变化时逐字节复制。详见 `references/export-pipeline.md`。
 
 ## 2. spec 最小骨架
 
@@ -80,7 +82,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 ## 3. 五条最容易踩的硬约束
 
 1. **页面 `name` 必须 ASCII**（`p1`），中文只放 `display`。否则导出报「找不到 ActivePageN」，保存静默失败。
-2. **标题写 `visualContainerObjects.title`**，生成器已处理；Desktop 导出会丢，必须 `title` 子命令补回。
+2. **标题写 `visualContainerObjects.title`**。Desktop 2.155.756.0 实测保留了三份示例的全部 18 个标题。先检查再决定是否修改。
 3. **切片器直接绑定列**。数值列也会保留为 `Column`。表格等视觉可用 `"agg": "none"` 取消默认求和。
 4. **多级日期使用真实列**。在日期表中建立年、季度、月份，再依次绑定。`_qrefs` 只覆盖投影名称。
 5. **核对活动筛选路径**。同一起点到终点存在多条路径时，按业务选择一条保留，其他关系加 `"inactive": true`。
@@ -111,7 +113,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 
 // 日期表 + 时间智能
 { "name": "日期表", "dataCategory": "Time",
-  "columns": [{ "name": "日期", "type": "date" }] }
+  "columns": [{ "name": "日期", "type": "date", "isKey": true }] }
 ```
 
 ## 5. 改造别人给的 pbix（活模型路线）
@@ -171,7 +173,7 @@ Start-Sleep -Milliseconds 900
 1. `gen --validate-only --strict` 零 error。
 2. Desktop 打开无「你的报表存在无法解决的问题」浮窗。
 3. 刷新后 `inspect` 里各视觉的 `queryRef` 与预期字段一致，标题非空。
-4. 若交付 pbix：`DataModel` 大小与数据量匹配（几万行应在 100KB 量级）。
+4. 交付 PBIX 前重开，在刷新前查询行数、关键度量值和分组结果。`DataModel` 字节数不代表行数。检查表格明细、卡片标题和数值是否完整。
 5. 视觉顺序（`tabOrder`）与要求清单顺序一致。
 6. **数据口径三项勾稽全部通过**（见 §6），关键数字与手算一致。
 

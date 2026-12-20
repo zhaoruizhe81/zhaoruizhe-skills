@@ -208,13 +208,23 @@ def tmdl_table(t: dict) -> str:
         lines.append(f"\t\tlineageTag: {tag()}")
         lines.append("")
 
+    key_count = 0
     for c in cols:
         dt = _column_type(c)
         column = qid(c.get('name'))
+        is_key = c.get('isKey', False)
+        if not isinstance(is_key, bool):
+            raise ValueError(f"{c.get('name')!r} 的 isKey 必须是布尔值")
+        if is_key:
+            key_count += 1
+            if key_count > 1:
+                raise ValueError(f"{t.get('name')} 每表至多一个 isKey: true 的列")
         lines.append(f"\tcolumn {column}")
         lines.append(f"\t\tdataType: {dt}")
         if c.get("format"):
             lines.append(f"\t\tformatString: {c['format']}")
+        if is_key:
+            lines.append("\t\tisKey: true")
         lines.append(f"\t\tsummarizeBy: {c.get('summarize', 'sum' if dt in ('int64', 'double', 'decimal') else 'none')}")
         lines.append(f"\t\tsourceColumn: {column}")
         lines.append(f"\t\tlineageTag: {tag()}")

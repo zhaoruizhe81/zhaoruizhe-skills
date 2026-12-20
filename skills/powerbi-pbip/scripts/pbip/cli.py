@@ -12,6 +12,12 @@ from .spec import _load_spec
 from .validation import validate
 
 
+def _check_config_output(config: str, output: str) -> None:
+    out = Path(output)
+    if out.exists() and out.samefile(config):
+        raise ValueError(f'输出 PBIX 与配置文件指向同一文件，请另选输出路径：{output}')
+
+
 def main() -> None:
     try:
         _run()
@@ -39,6 +45,7 @@ def _run() -> None:
         ap.add_argument("out")
         ap.add_argument("patch")
         a = ap.parse_args(argv)
+        _check_config_output(a.patch, a.out)
         patch = json.loads(Path(a.patch).read_text(encoding="utf-8"))
         patch_pbix(a.pbix, a.out, patch)
         print(f"patched -> {a.out}")
@@ -50,9 +57,10 @@ def _run() -> None:
         ap.add_argument("spec")
         ap.add_argument("out")
         a = ap.parse_args(argv)
+        _check_config_output(a.spec, a.out)
         _, spec = _load_spec(a.spec)
         done = patch_titles(a.pbix, spec, a.out)
-        print("patched: " + (",".join(done) if done else "(no matching visual)"))
+        print("patched: " + (",".join(done) if done else "0 (already matched)"))
         print(f"out: {a.out}")
         return
 

@@ -28,7 +28,7 @@
 ```jsonc
 {
   "name": "销售订单表",              // 必填。TMDL 表名，也是字段引用的前缀
-  "dataCategory": "Time",           // 可选。日期表必须写 Time，否则时间智能函数报错
+  "dataCategory": "Time",           // 可选。日期表可配合 isKey 标记日期列
   "csv": "data/orders.csv",         // 三选一：CSV 导入
   "m": "let ... in ...",            // 三选一：自定义 M 代码，可用 {DATA} 占位
   "rows": [["列1", "列2"], ["A", 1], ["B", 2]],  // 三选一：内联行
@@ -48,6 +48,7 @@
 - `type` 支持 `text`、`int64`、`double`、`decimal`、`date`、`datetime`、`bool`。别名有 `string`、`int`、`number`、`boolean`。CSV 中的 `datetime` 保留时间部分。
 - `format`：模型的 formatString，如 `"0.00"`、`"0.00%"`、`"#,0"`
 - `summarize` 常用 `sum`、`average`、`min`、`max`、`count`、`none`。普通数值列默认 `sum`，其他列和计算列默认 `none`。视觉查询的聚合由 `agg` 控制。
+- 物理列可设 `"isKey": true`，每表至多一列。`Time` 表的键须为 `date` 或 `datetime`。CSV 和内联行检查空值及重复键，自定义 M 的结果在 Desktop 刷新后核对。日期表另需保证日期连续并覆盖事实数据。
 - 列名含空格、点号、NBSP 等非 `[A-Za-z0-9_]` 字符时，生成器自动加单引号；
   **不要自己加**，否则会变成双重引号。
 
@@ -176,11 +177,11 @@
   "type": "clustered_column",      // 必填，见类型别名表
   "x": 10, "y": 70, "w": 600, "h": 300,
   "title": "按地区销量",            // 写进 visualContainerObjects.title
-  "titleSize": 20,                 // 默认 20，单位 D
+  "titleSize": 20,                 // 默认 20 磅，经典卡片按空间估算
   "titleBold": true,               // 默认 true
   "titleAlign": "center",          // left / center / right
   "titleColor": "#1A1A1A",         // 可选
-  "fontSize": 15,                  // 表/矩阵：values+columnHeaders+rowHeaders 字号
+  "fontSize": 15,                  // 表和矩阵的值及行列标题字号，或经典卡片的数字字号
   "agg": "sum",                    // 数值列的聚合方式，默认 sum
   "filters": [ ... ]               // 视觉级筛选器
 }
@@ -226,12 +227,27 @@
 | `kpi` / `gauge` / `slicer` / `waterfall` / `ribbon` / `scatter` | 同名 |
 | `textbox` / `shape` | textbox / shape |
 
+### table
+
+`table` 和 `table_visual` 生成 `tableEx`。生成器对 `Values` 中每一列都写入 `active: true`，包括原始列、聚合列和度量值。否则 Desktop 可能只显示第一列表头。
+
+### card
+
+```jsonc
+{ "name": "c1", "type": "card", "w": 380, "h": 112,
+  "values": "订单表[总金额]", "title": "总金额", "titleAlign": "center",
+  "titleSize": 16, "fontSize": 32, "showCategoryLabel": false }
+```
+
+经典卡片有标题时默认隐藏底部字段名，无标题时默认显示。`showCategoryLabel` 可显式指定显示或隐藏。省略 `titleSize` 或 `fontSize` 时，生成器根据卡片宽高、标题长度和标签所占空间估算对应字号。显式字号优先，长标题或位数较多的数字可加宽卡片。`card_new` 使用独立的格式设置。
+
 ### textbox
 
 ```jsonc
-{ "name": "t1", "type": "textbox", "text": "销售分析", "fontsize": 24, "bold": true, "align": "center" }
+{ "name": "t1", "type": "textbox", "text": "销售分析", "fontsize": 24, "bold": true, "align": "center", "color": "#FFFFFF" }
 ```
 
+`color` 设置文本框正文颜色，默认 `#262626`。上例用白字搭配深色背景。`titleColor` 单独控制容器标题。
 文本框是唯一「内容即字符串」的视觉。如果题面/验收方给了确定文案，
 **必须逐字照抄**（多一个字、换一种说法都可能不算）。
 

@@ -22,6 +22,21 @@ def projections(node, role="Values"):
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_table_activates_every_value_including_aggregates_and_measures(self):
+        for kind in ("table", "table_visual", "tableEx"):
+            with self.subTest(kind=kind):
+                items = projections(render(kind, values=["T[Region]", "T[Price]", "T[Total]"],
+                                           values_qrefs=["Region", "Price", "Total"]))
+                self.assertEqual([list(p["field"]) for p in items], [["Column"], ["Aggregation"], ["Measure"]])
+                for item in items:
+                    self.assertIs(item.get("active"), True)
+
+    def test_other_values_roles_keep_aggregate_and_measure_defaults(self):
+        for kind in ("matrix", "card", "card_new", "treemap"):
+            for ref in ("T[Price]", "T[Total]"):
+                with self.subTest(kind=kind, ref=ref):
+                    self.assertNotIn("active", projections(render(kind, values=ref))[0])
+
     def test_none_disables_only_implicit_sum(self):
         for col in ("Year", "Price", "Amount"):
             with self.subTest(col=col):
@@ -91,6 +106,50 @@ class ProjectionTests(unittest.TestCase):
             props = node["visual"]["visualContainerObjects"]["title"][0]["properties"]
             self.assertEqual(props["fontSize"]["expr"]["Literal"]["Value"], expected)
             self.assertEqual(props["text"]["expr"]["Literal"]["Value"], "'Title'")
+
+
+class FormattingTests(unittest.TestCase):
+    def test_card_category_label_defaults_and_overrides(self):
+        for opts, expected in (({}, "true"), ({"title": "Total"}, "false"),
+                               ({"showCategoryLabel": False}, "false"),
+                               ({"title": "Total", "showCategoryLabel": True}, "true")):
+            with self.subTest(opts=opts):
+                obj = render("card", values="T[Total]", **opts)["visual"]["objects"]
+                show = obj["categoryLabels"][0]["properties"]["show"]
+                self.assertEqual(show["expr"]["Literal"]["Value"], expected)
+        with self.assertRaisesRegex(ValueError, "showCategoryLabel"):
+            render("card", values="T[Total]", showCategoryLabel="false")
+
+    def test_card_sizes_follow_available_space_and_explicit_options(self):
+        title = "所选最新年份资产负债率"
+
+        def sizes(w, h, **opts):
+            vis = render("card", values="T[Total]", w=w, h=h, title=title, **opts)["visual"]
+            props = vis["visualContainerObjects"]["title"][0]["properties"]
+            self.assertEqual(props["text"]["expr"]["Literal"]["Value"], f"'{title}'")
+            label = vis["objects"]["labels"][0]["properties"]
+            return tuple(float(p["fontSize"]["expr"]["Literal"]["Value"][:-1]) for p in (props, label))
+
+        wide_title, wide_value = sizes(380, 112)
+        narrow_title, narrow_value = sizes(200, 105)
+        self.assertLess(narrow_title, wide_title)
+        self.assertLess(narrow_value, wide_value)
+        self.assertLess(sizes(380, 80)[1], wide_value)
+        self.assertLess(sizes(200, 105, titleSize=16)[1], narrow_value)
+        self.assertEqual(sizes(200, 105, titleSize=13.5, fontSize=24.5), (13.5, 24.5))
+
+    def test_card_formatting_is_scoped_to_classic_cards(self):
+        self.assertNotIn("objects", render("card_new", values="T[Total]", title="Total")["visual"])
+        for kind in ("table", "matrix"):
+            obj = render(kind, values="T[Total]", fontSize=15)["visual"]["objects"]
+            self.assertEqual(set(obj), {"values", "columnHeaders", "rowHeaders"})
+
+    def test_textbox_color_is_independent_of_container_title(self):
+        vis = render("textbox", text="Sales", color="#FFFFFF", title="Header", titleColor="#CCCCCC")["visual"]
+        runs = vis["objects"]["general"][0]["properties"]["paragraphs"][0]["textRuns"]
+        self.assertEqual(runs[0]["textStyle"]["color"], "#FFFFFF")
+        title = vis["visualContainerObjects"]["title"][0]["properties"]
+        self.assertEqual(title["fontColor"]["solid"]["color"]["expr"]["Literal"]["Value"], "'#CCCCCC'")
 
 
 class FilterTests(unittest.TestCase):

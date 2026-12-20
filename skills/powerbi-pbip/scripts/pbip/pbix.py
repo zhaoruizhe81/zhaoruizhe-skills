@@ -7,9 +7,10 @@ import shutil
 import tempfile
 import zipfile
 from collections import Counter, defaultdict
-from copy import copy
+from copy import copy, deepcopy
 from pathlib import Path
 
+from .desktop import run_desktop
 from .visuals import lit, vco_title_props
 
 
@@ -47,7 +48,8 @@ def _inspect_archive(path, z):
     dm = z.getinfo("DataModel").file_size if "DataModel" in names else 0
     print(f"file      : {path}")
     print(f"size      : {os.path.getsize(path)}")
-    print(f"DataModel : {dm}  ({'空表/极小' if dm < 20000 else '含数据'})")
+    print('DataModel : ' + (f'{dm} bytes' if 'DataModel' in names else '缺失'))
+    print('模型行数请在 Desktop 中查询，文件大小仅供参考。')
     print(f"entries   : {len(names)}")
 
     pages_meta = {}
@@ -156,7 +158,7 @@ def _resolve_targets(z, targets, fallback):
                 raise ValueError(f"{info.filename} 缺少视觉 name")
             by_name[data["name"]].append((_page_name(info.filename), info))
 
-    resolved = {}
+    resolved, seen = {}, set()
     for (page, name), node in targets.items():
         label = f"{page}/{name}" if page else name
         candidates = by_name[name]
@@ -168,16 +170,19 @@ def _resolve_targets(z, targets, fallback):
         if len(matches) != 1:
             raise ValueError(f"视觉 {label!r} 有歧义，请用 page/visual 唯一指定")
         info = matches[0]
-        if info in resolved:
+        if info in seen:
             raise ValueError(f"重复指定视觉 {label!r}")
+        seen.add(info)
         data = json.loads(z.read(info))
         if not isinstance(data.get("visual"), dict):
             raise ValueError(f"{info.filename} 缺少 visual 对象")
+        before = deepcopy(data['visual'])
         try:
             _apply_patch_node(data["visual"], node)
         except ValueError as exc:
             raise ValueError(f"{info.filename} {exc}") from exc
-        resolved[info] = (name, json.dumps(data, ensure_ascii=False, indent=2))
+        if before != data['visual']:
+            resolved[info] = (name, node)
     return resolved
 
 
@@ -188,8 +193,10 @@ def _write_archive(src, dst, changes):
         # 写入会修改 ZipInfo，源条目仍需用于读取和校验。
         entry = copy(info)
         if info in changes:
-            name, data = changes[info]
-            dst.writestr(entry, data)
+            name, node = changes[info]
+            data = json.loads(src.read(info))
+            _apply_patch_node(data['visual'], node)
+            dst.writestr(entry, json.dumps(data, ensure_ascii=False, indent=2))
             done.append(name)
         else:
             with src.open(info) as reader, dst.open(entry, "w") as writer:
@@ -208,6 +215,42 @@ def _verify_archive(src, check, changes):
         raise zipfile.BadZipFile(f"输出 PBIX 校验失败 {bad}")
 
 
+def _edit_project(report, edits):
+    pending = edits.copy()
+    for path in report.glob('definition/pages/*/visuals/*/visual.json'):
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+        key = (path.parents[2].name, data.get('name'))
+        if key in pending:
+            _apply_patch_node(data['visual'], pending.pop(key))
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    if pending:
+        raise ValueError(f'Desktop 工程缺少视觉 {list(pending)}')
+
+
+def _native_patch(src, tmp, changes):
+    edits = {(_page_name(info.filename), name): node for info, (name, node) in changes.items()}
+    project = tmp.with_suffix('.pbip')
+    shutil.copyfile(src.filename, tmp)
+    run_desktop(tmp, 'pbip')
+    if 'DataModel' in src.namelist():
+        cache = tmp.with_suffix('.SemanticModel') / '.pbi/cache.abf'
+        if not cache.is_file() or not cache.stat().st_size:
+            raise ValueError('Desktop 未保留模型缓存，已停止导出')
+    _edit_project(tmp.with_suffix('.Report'), edits)
+    tmp.unlink()
+    run_desktop(project, 'pbix')
+    with _zip_open(tmp) as check:
+        if check.testzip() is not None:
+            raise zipfile.BadZipFile('Desktop 导出的文件校验失败')
+        if 'DataModel' in src.namelist() and (
+                'DataModel' not in check.namelist() or not check.getinfo('DataModel').file_size):
+            raise ValueError('Desktop 导出后缺少模型')
+        if _resolve_targets(check, edits, ()):
+            raise ValueError('Desktop 导出后未保留全部补丁')
+    run_desktop(tmp, 'verify')
+    return [name for name, _ in changes.values()]
+
+
 def _rewrite(in_pbix, out_pbix, targets, fallback=()):
     out = Path(out_pbix)
     if out.exists() and out.samefile(in_pbix):
@@ -215,22 +258,25 @@ def _rewrite(in_pbix, out_pbix, targets, fallback=()):
     if not targets:
         raise ValueError("未指定任何要修改的视觉")
 
-    tmp = None
-    try:
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix='pbip-') as folder:
+        tmp = Path(folder).resolve() / (Path(folder).name + '.pbix')
         with _zip_open(in_pbix) as src:
             changes = _resolve_targets(src, targets, fallback)
-            with tempfile.NamedTemporaryFile(dir=out.parent, delete=False) as f:
-                tmp = Path(f.name)
-                with zipfile.ZipFile(f, "w") as dst:
+            if not changes:
+                shutil.copyfile(in_pbix, tmp)
+                with _zip_open(tmp) as check:
+                    _verify_archive(src, check, {})
+                done = []
+            elif {'Version', 'SecurityBindings', '[Content_Types].xml'} & set(src.namelist()):
+                done = _native_patch(src, tmp, changes)
+            else:
+                # 仅供没有 Desktop 容器元数据的普通 PBIR 归档使用。
+                with zipfile.ZipFile(tmp, 'w') as dst:
                     done = _write_archive(src, dst, changes)
-            with _zip_open(tmp) as check:
-                _verify_archive(src, check, changes)
+                with _zip_open(tmp) as check:
+                    _verify_archive(src, check, changes)
         os.replace(tmp, out)
-        tmp = None
         return done
-    finally:
-        if tmp is not None:
-            tmp.unlink(missing_ok=True)
 
 
 def patch_pbix(in_pbix: str, out_pbix: str, patch: dict) -> None:
@@ -287,7 +333,7 @@ def title_from_spec(spec: dict) -> dict:
 
 
 def patch_titles(in_pbix: str, spec: dict, out_pbix: str) -> list[str]:
-    """把 spec 里的 title 重新注入导出后的 pbix（Desktop 导出会丢 title）。"""
+    """按 spec 校准标题，返回实际发生变化的视觉名。"""
     titles, counts = _titles(spec)
     targets = {key: {"vco": {"title": [{"properties": props}]}} for key, props in titles.items()}
     return _rewrite(in_pbix, out_pbix, targets, {name for name, count in counts.items() if count == 1})

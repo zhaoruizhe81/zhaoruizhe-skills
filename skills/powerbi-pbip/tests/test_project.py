@@ -94,6 +94,34 @@ class ProjectTest(unittest.TestCase):
         build(self.spec, self.out)
         self.assertEqual(check(str(self.base))[0], [])
 
+    def test_date_table_emits_is_key(self):
+        build(self.spec, self.out)
+        text = (self.tables / '日期表.tmdl').read_text(encoding='utf-8')
+        self.assertEqual(text.count('\t\tisKey: true\n'), 1)
+        self.assertEqual(check(str(self.base))[0], [])
+
+    def test_checker_requires_active_table_projections(self):
+        self.spec['pages'][0]['visuals'].append({
+            'name': 'tbl', 'type': 'table', 'title': '明细',
+            'values': ['销售订单表[订单ID]', '销售订单表[总销售额]']})
+        build(self.spec, self.out)
+        self.assertEqual(check(str(self.base))[0], [])
+        file = self.page / 'visuals/tbl/visual.json'
+        data = json.loads(file.read_text(encoding='utf-8'))
+        projections = data['visual']['query']['queryState']['Values']['projections']
+        self.assertEqual(len(projections), 2)
+        self.assertTrue(all(item.get('active') is True for item in projections))
+
+        projections[0]['active'] = False
+        file.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        self.assertIn('active', str(check(str(self.base))[0]))
+        projections[0].pop('active')
+        file.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        self.assertIn('active', str(check(str(self.base))[0]))
+        data['visual']['query']['queryState']['Values']['projections'] = []
+        file.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        self.assertIn('Values.projections', str(check(str(self.base))[0]))
+
     def test_cli_out_and_pbix_commands(self):
         spec = self.out / 'spec.json'
         spec.write_text(json.dumps(dict(self.spec, out='project')), encoding='utf-8')
@@ -112,6 +140,37 @@ class ProjectTest(unittest.TestCase):
             {'properties': {'text': 'Test'}}]}}}), encoding='utf-8')
         self.cli('patch', 'b.pbix', 'c.pbix', changes)
         self.assertIn("title='Test'", self.cli('inspect', 'c.pbix').stdout)
+
+    def test_cli_rejects_config_as_pbix_output(self):
+        archive = self.out / 'input.pbix'
+        with zipfile.ZipFile(archive, 'w') as z:
+            z.writestr('Report/definition/pages/p1/visuals/card/visual.json',
+                       json.dumps({'name': 'card', 'visual': {}}))
+        configs = {
+            'title': {'visuals': [{'name': 'card', 'title': 'Test'}]},
+            'patch': {'card': {'vco': {'title': [{'properties': {'text': 'Test'}}]}}},
+        }
+        for cmd, data in configs.items():
+            config = self.out / f'{cmd}.json'
+            config.write_text(json.dumps(data), encoding='utf-8')
+            hard = self.out / f'{cmd}-hard.pbix'
+            hard.hardlink_to(config)
+            outputs = [config, config.name, hard]
+            link = self.out / f'{cmd}-link.pbix'
+            try:
+                link.symlink_to(config)
+            except OSError:  # Windows 可能禁用符号链接。
+                pass
+            else:
+                outputs.append(link)
+            before = self.snapshot()
+            for out in outputs:
+                with self.subTest(cmd=cmd, output=str(out)):
+                    args = (config, out) if cmd == 'title' else (out, config)
+                    result = self.cli(cmd, archive, *args, code=1)
+                    self.assertIn('配置文件指向同一文件', result.stderr)
+                    self.assertEqual(self.snapshot(), before)
+                    self.assertTrue((self.out / out).samefile(config))
 
     def test_validate_only_reports_real_error_and_no_files(self):
         self.spec['pages'][0]['visuals'][1]['values'] = '客户表[missing]'

@@ -178,3 +178,73 @@ class PbixTests(unittest.TestCase):
                 else:
                     pbix.inspect_pbix(self.src)
             self.assertIsNone(archive.fp)
+
+    def test_inspect_reports_size_without_guessing_row_count(self):
+        for size in (None, 0, 15165, 15820, 31174):
+            with self.subTest(size=size), zipfile.ZipFile(self.out, 'w') as z:
+                if size is not None:
+                    z.writestr('DataModel', bytes(size))
+            with redirect_stdout(io.StringIO()) as text:
+                pbix.inspect_pbix(self.out)
+            self.assertIn('缺失' if size is None else f'{size} bytes', text.getvalue())
+            self.assertNotRegex(text.getvalue(), '空表|极小|含数据')
+
+    def test_native_noop_preserves_exact_bytes(self):
+        with zipfile.ZipFile(self.src, 'a') as z:
+            z.writestr('Version', 'fixture')
+        with patch.object(pbix, 'run_desktop') as run:
+            pbix.patch_pbix(self.src, self.out, {'chart': {'sort': {'old': True}}})
+            run.assert_not_called()
+        self.assertEqual(self.src.read_bytes(), self.out.read_bytes())
+
+    def test_native_patch_requires_desktop_and_preserves_previous_output(self):
+        with zipfile.ZipFile(self.src, 'a') as z:
+            z.writestr('[Content_Types].xml', 'fixture')
+        self.out.write_bytes(b'previous')
+        before = self.src.read_bytes()
+        with patch('shutil.which', return_value=None), self.assertRaisesRegex(ValueError, 'Desktop'):
+            pbix.patch_pbix(self.src, self.out, {'chart': SORT})
+        self.assertEqual(self.src.read_bytes(), before)
+        self.assertEqual(self.out.read_bytes(), b'previous')
+        self.assertEqual(set(self.root.iterdir()), {self.src, self.out})
+
+    def test_native_roundtrip_checks_cache_patch_and_reopen_before_publish(self):
+        with zipfile.ZipFile(self.src, 'a') as z:
+            z.writestr('Version', 'fixture')
+        before = self.src.read_bytes()
+        entry = visual_path('p2', 'chart')
+
+        def desktop(path, action):
+            self.assertEqual(self.out.read_bytes(), b'previous')
+            visual = path.with_suffix('.Report') / entry.split('/', 1)[1]
+            if action == 'pbip':
+                path.with_suffix('.pbip').touch()
+                if failure != 'cache':
+                    cache = path.with_suffix('.SemanticModel') / '.pbi/cache.abf'
+                    cache.parent.mkdir(parents=True)
+                    cache.write_bytes(b'cache')
+                visual.parent.mkdir(parents=True)
+                with zipfile.ZipFile(path) as z:
+                    visual.write_bytes(z.read(entry))
+            elif action == 'pbix':
+                with zipfile.ZipFile(path.with_suffix('.pbix'), 'x') as dst, zipfile.ZipFile(self.src) as src:
+                    for key in src.namelist():
+                        if key == 'DataModel' and failure == 'model':
+                            continue
+                        dst.writestr(key, visual.read_bytes() if key == entry and failure != 'patch' else src.read(key))
+            elif action == 'verify' and failure == 'verify':
+                raise ValueError('打开失败')
+
+        for failure in ('cache', 'model', 'patch', 'verify', None):
+            self.out.write_bytes(b'previous')
+            with self.subTest(failure=failure), patch.object(pbix, 'run_desktop', side_effect=desktop) as run:
+                if failure:
+                    with self.assertRaises(ValueError):
+                        pbix.patch_pbix(self.src, self.out, {'chart': SORT})
+                    self.assertEqual(self.out.read_bytes(), b'previous')
+                else:
+                    pbix.patch_pbix(self.src, self.out, {'chart': SORT})
+                    self.assertEqual([c.args[1] for c in run.call_args_list], ['pbip', 'pbix', 'verify'])
+                    self.assertEqual(self.visual('p2', 'chart')['query']['sortDefinition'], SORT['sort'])
+                self.assertEqual(self.src.read_bytes(), before)
+                self.assertEqual(set(self.root.iterdir()), {self.src, self.out})

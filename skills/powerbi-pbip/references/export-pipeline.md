@@ -1,206 +1,63 @@
-# pbip → pbix 导出流水线
+# Power BI Desktop 导出与补丁
 
-PBIR 是文本，pbix 是编译产物，两者之间**没有纯代码通道**（见 `opensource.md`）。
-唯一出口是 Power BI Desktop 的「另存为」对话框。本文把这条人肉路径固化成可重复的自动化序列。
+## Windows 环境
 
----
+`gen`、`inspect` 和静态检查只需要 Python 3.10+。原生另存使用 PowerShell 7、已解锁的 Windows 交互桌面和安装在 `%ProgramFiles%\Microsoft Power BI Desktop\bin` 的 Desktop。实测环境为中文 Desktop 2.155.756.0。其他语言、商店安装和不同版本的对话框需要单独验证。
 
-## 为什么必须过 Desktop
+确保 Desktop 已启用 PBIP、PBIR，能够手工打开并另存这份报表。脚本会短暂占用前台键盘焦点。每次只运行一份，期间不要切换窗口。脚本启动独立进程并按 PID 检查焦点。运行结束只关闭本次启动的实例。
 
-| 环节 | 能否纯代码做 |
-|---|---|
-| 写模型（TMDL） | ✅ pbipgen |
-| 写画布（PBIR） | ✅ pbipgen |
-| 把 M/CSV 的数据真正算进模型 | ❌ 需要 AS 引擎执行刷新 |
-| 打包成 pbix（ABF + Report） | ❌ 打包 API 不公开，pbi-tools compile 已死 |
+## 新工程首次刷新
 
-刷新是分水岭：**不刷新**，pbix 里的 `DataModel` 是空表，图表全空、数据类校验全灭；
-**刷新**，数据被物化进 ABF，之后才能在别的机器上离线打开。
-
-判断依据（`pbipgen.py inspect x.pbix` 会打印）：
-
-| DataModel 大小 | 含义 |
-|---|---|
-| < 20 KB | 空表 / 几乎没数据 |
-| 与数据量同量级（万行 ≈ 100 KB+） | 数据已物化 |
-
----
-
-## 完整时序
-
-```
-[1] pbipgen.py gen spec.json --out jobs/<job>        # 生成 PBIP
-[2] 打开 <job>.pbip                                   # Desktop
-[3] 点「立即刷新」，等数据加载完                        # 45~240 s
-[4] Esc → 文件 → 另存为 → 浏览此设备                    # 进 Backstage
-[5] 对话框：tab → alt+down → ↑×N → enter → alt+s      # 关键一步
-[6] 校验 out/<job>.pbix 的 DataModel 大小
-[7] pbipgen.py title out.pbix spec.json final.pbix    # 补回被丢弃的 title
-[8] pbipgen.py inspect final.pbix                     # 抽查结构
-```
-
----
-
-## 步骤 [3]：触发刷新
-
-Desktop 打开 pbip 后不会自动加载数据，左上角有黄条提示。用 UIA 找「立即刷新」：
+在 Windows 上从 spec 生成工程，避免将 Mac 的绝对数据路径写入 Windows 分区。换机器后先检查各表 TMDL 的 `File.Contents`。以下命令在技能目录的 PowerShell 中执行。
 
 ```powershell
-$root = [System.Windows.Automation.AutomationElement]::FromHandle($hwnd)
-$cond = New-Object System.Windows.Automation.PropertyCondition(
-  [System.Windows.Automation.AutomationElement]::NameProperty, '立即刷新')
-$el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-if ($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+python scripts/pbipgen.py gen examples/sales/spec.json --strict --out build/sales
+python scripts/check.py build/sales/SalesDemo
+pwsh -NoProfile -MTA -File scripts/pbip/desktop.ps1 build/sales/SalesDemo.pbip export
+python scripts/pbipgen.py inspect build/sales/SalesDemo.pbix
 ```
 
-刷新完成的判定：**不要死等 loading 计数归零**。大数据集时计数可能一直停在 5，
-只要状态栏没有「某些数据不完整」类错误，到时限（建议 240 s 上限）就可以进下一步。
-强行中断不会回滚已加载的数据。
+`export` 用于尚未加载数据的新工程，在工程旁另存同名 `.pbix`。目标已存在会停止。只刷新你信任的数据源。已有数据缓存的工程不要走首次刷新流程。脚本导出后仍需执行下方的重开验收。
 
----
+手工操作时也遵循同样顺序。
 
-## 步骤 [4]：进入另存为
+1. 等待窗口标题显示目标文件名，检查是否有文档错误。
+2. 定位「某些表包含不完整数据或没有数据」提示栏，点其内部的「立即刷新」一次。若同时显示「需要手动刷新一个或多个计算对象」，先加载数据。不要按按钮名称取第一个匹配项。
+3. 等待加载结束和保存按钮恢复可用。加载过程中不要重复点击。多表工程即使只点一次也偶发「在计算过程中遇到了循环引用。」。仅当加载窗口已报告此错误并出现「关闭」时，`export` 会关闭错误窗口，等待数据不完整提示恢复，再试一次。第二次仍报错、出现其他错误或等待超时都停止导出。保留错误信息，核对 CSV 路径、日期键、活动关系和计算列依赖。
+4. 按 F12。若出现「保存此文件」，选择「在文件菜单中查找更多位置以保存文件」和「浏览此设备」。从文件名框按 Tab 到类型，Alt+↓ 展开，选「Power BI 文件 (*.pbix)」。Enter 确认，Shift+Tab 回看文件名与扩展名，Alt+S 保存。对话框关闭后确认文件已落盘。
 
-菜单路径：`文件 → 另存为 → 浏览此设备`。
-自动化时用 UIA：
-- 「另存为」条目用 `SelectionItemPattern.Select()`
-- 「浏览此设备」用 `InvokePattern.Invoke()`
+## 重开验收
 
-Backstage 状态会被 `%LOCALAPPDATA%\Microsoft\Power BI Desktop\User.zip` 记住。
-如果反复操作把 Backstage 点乱（点不进去），删掉 `User.zip` 可重置（先备份）。
+关闭导出的报表，再打开 PBIX。**刷新前**查询行数与关键度量值，才能验证数据是否已随文件保存。例如在 DAX 查询视图执行以下查询。
 
----
-
-## 步骤 [5]：对话框纯键盘序列（最关键）
-
-对话框打开时**焦点在文件名框**，此时 `alt+down` 展开的是文件名历史，不是类型列表。
-
-```
-tab            → 焦点移到「保存类型」下拉
-alt+down       → 展开类型列表（个别环境要按两次）
-↑ / ↓          → 移到「Power BI 文件 (*.pbix)」
-enter          → 确认；文件名自动从 .pbip 改成 .pbix
-alt+s          → 保存（鼠标点按钮在部分环境无效）
+```dax
+EVALUATE ROW("行数", COUNTROWS(Sales), "销售额", [销售额合计], "销量", [销量合计])
 ```
 
-类型列表顺序固定（4 项）：
+| 示例 | 预期行数 | 还需核对 |
+|---|---:|---|
+| FinanceDemo | Fin 5 行 | 营业收入 192.92，最新期资产负债率 65.33% |
+| SalesDemo | Sales 72 行 | 销售额 5,966.1，销量 1,813，产品明细有三行及总计 |
+| MultiTableDemo | 销售订单表 36 行 | 销售额 78,460，数量 351，日期表 365 天，无未匹配日期 |
 
-```
-0  Power BI 项目文件 (*.pbip)   ← 打开 pbip 时的默认项
-1  Power BI 文件 (*.pbix)        ← 目标
-2  Power BI 模板文件 (*.pbit)
-3  Power BI 项目文件 (*.pbip)
-```
+检查标题、卡片文字、表格列及切片器联动。原生导出的三份示例共 18 个配置标题均保留。`inspect` 展示容器条目与视觉绑定。实测 15,165 字节和 15,820 字节的 `DataModel` 都有数据，字节数不能代替模型查询。跨机传输时用 SHA-256 核对文件完整性。
 
-蓝高亮初始位置等于「当前类型」，所以从 pbip 打开时通常是第 0 或第 3 项，
-**每次都要先截图确认高亮行，再决定按几次 ↑**。
+## 已有 PBIX 修改标题、格式或排序
 
-坐标参考（1920×1080，仅用于截图定位，不要用它替代键盘）：
-
-| 元素 | 大致位置 |
-|---|---|
-| 对话框标题 | y ≈ 440~490 |
-| 文件名框 | y ≈ 850~900 |
-| 保存类型行 | y ≈ 890~930 |
-| 保存按钮 | (1550, 990) 附近 |
-
-**常见陷阱**
-
-- 点下拉箭头会「展开并立即选中鼠标落点那一项」，常误选 pbit → 用键盘。
-- 弹出「xxx.pbip 已存在，要替换它吗」= 类型没切成，取消后重来。
-- 保存后对话框关闭但没文件 → 看有没有「你的报表存在无法解决的问题」浮窗：
-  `esc` 取消对话框后浮窗才可交互，读出完整错误再修 spec。
-
----
-
-## 步骤 [6]：落盘校验
+优先在源 spec 或 PBIP 中修改后重新导出。只有 PBIR 格式的 PBIX 时，按需使用以下命令，输入输出路径分开。
 
 ```powershell
-$p = "jobs\$job\out\$job.pbix"
-if (Test-Path $p) {
-  Add-Type -AssemblyName System.IO.Compression.FileSystem
-  $z = [IO.Compression.ZipFile]::OpenRead($p)
-  $dm = ($z.Entries | Where-Object { $_.FullName -eq 'DataModel' }).Length
-  $z.Dispose()
-  "{0} bytes, DataModel={1}" -f (Get-Item $p).Length, $dm
-}
+python scripts/pbipgen.py inspect input.pbix
+python scripts/pbipgen.py title input.pbix spec.json titled.pbix
+python scripts/pbipgen.py patch titled.pbix final.pbix patch.json
 ```
 
----
+`patch.json` 示例只改一张卡片的标题。
 
-## 步骤 [7]：补回标题
-
-Desktop 导出会丢弃生成器写进 PBIR 的 `visualContainerObjects.title`。
-所以导出后必须补一次：
-
-```bash
-python3 scripts/pbipgen.py title out.pbix spec.json final.pbix
-# patched: v1,v3,t2
-# out: final.pbix
+```json
+{"p1/c3":{"vco":{"title":[{"properties":{"text":"最新年份资产负债率"}}]}}}
 ```
 
-补丁是纯 zip 文本替换，不依赖 Desktop，单次约 1~2 秒。
+命令先按页和视觉解析目标。没有变化时复制原始字节。有变化时，Desktop 把临时副本另存为 PBIP，脚本只编辑对应的 `visual.json`，随后由 Desktop 从项目缓存导出并重开，全程不触发数据刷新。校验模型缓存、输出容器和补丁回读后才替换目标文件。Desktop 可能重写内部元数据，请按上节核对实际数据。
 
----
-
-## 自动化骨架（反例：不要用 `pwsh -File` 常驻）
-
-实测最容易踩的坑不是代码，是**进程模型**：
-
-- `Start-Process pwsh -File x.ps1` 在部分 Windows 环境会**静默挂死**（进程在、零日志）。
-- 用 MCP/远程 shell 同进程 `& x.ps1` 会占住通道，超时被打断就等于杀链路。
-- 可靠做法：**Windows 计划任务**。
-
-```powershell
-schtasks /create /f /tn PbiExport `
-  /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\work\export.ps1" `
-  /sc once /st 23:59 /it /rl LIMITED
-schtasks /end /tn PbiExport      # 清掉可能残留的实例
-Start-Sleep 2
-schtasks /run /tn PbiExport      # 秒级返回，不占通道
-```
-
-**换输入包前必须先 `/end` 再 `/run`**，否则新实例不会起，继续跑旧包（实测浪费过多轮）。
-
-脚本内部结构建议：
-
-```
-gen（下载/解压 job 包 → pbipgen） 
-→ 打开 Desktop（带一次冷启动重试）
-→ 刷新（240 s 上限）
-→ Esc → Backstage → 另存为 → 浏览此设备
-→ 挂起等待外部 flag（或直接执行键盘序列）
-→ 收割 pbix → 回传
-```
-
-把「生成」和「等对话框」分开，是为了让视觉操作能在人/Agent 手里接手，
-而不是把键盘序列硬编码进脚本（对话框位置、高亮行每次都可能变）。
-
----
-
-## 回传与产物转移
-
-Windows → 另一台机器，若用自建 HTTP 收集端，注意：
-
-- `WebClient.UploadFile` 发的是 multipart，简易服务端常解析不了；
-  用 `UploadData(url, bytes)` 直接 POST 原始字节。
-- 回传后校验文件大小与 `DataModel` 大小，避免拿到半截文件。
-
-```powershell
-$b = [IO.File]::ReadAllBytes($p)
-(New-Object Net.WebClient).UploadData('http://<collector>:<port>/' + $job + '.pbix', 'POST', $b)
-```
-
----
-
-## 故障速查
-
-| 现象 | 原因 | 处置 |
-|---|---|---|
-| 卡在启动画面 nodes=5 | Desktop 冷启动偶发失败（约 40%） | 杀进程，等 15 s，重开（脚本应自带一次重试） |
-| 刷新计数一直不归零 | 正常现象 | 到 240 s 上限继续 |
-| 另存为点不进去 | Backstage 状态被点乱 | 删 `User.zip` 后重开 |
-| 对话框不弹 | 「浏览此设备」没点到 | 用 UIA Invoke，不要靠坐标 |
-| 保存后无文件 | 页面名非 ASCII / 关系歧义 / 文件名为空 | Esc 取消后读浮窗错误 |
-| 导出 pbix 里数据为空 | 计算列太慢，刷新没算完 | 预计算进 CSV，改用普通列 |
-| 补丁后标题仍不显示 | 补的是 `objects.title` | 必须补 `visualContainerObjects.title` |
+如果没有 Desktop、文件格式不支持、保存超时或目标无法回读，保留原件和已有输出。先看具体错误。不要改写原生包里的 JSON 再直接重打 ZIP，实测有文件通过 CRC 检查仍被 Desktop 判为损坏。改表结构、DAX 和度量值见 `modeling-mcp.md`。

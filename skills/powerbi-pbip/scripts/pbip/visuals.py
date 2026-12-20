@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from math import ceil
+
 AGG = {"sum": 0, "average": 1, "avg": 1, "distinctcount": 2, "distinct-count": 2,
        "min": 3, "max": 4, "count": 5, "median": 6,
        "standarddeviation": 7, "stdev": 7, "variance": 8, "var": 8}
@@ -145,7 +147,7 @@ def textbox_objects(v: dict) -> dict:
     bold = v.get("bold", True)
     align = v.get("align", "center")
     style = {"fontSize": f"{size}pt", "fontFamily": "Microsoft YaHei",
-             "color": "#262626"}
+             "color": v.get("color", "#262626")}
     if bold:
         style["fontWeight"] = "bold"
     return {"general": [{"properties": {
@@ -200,6 +202,34 @@ def filters_payload(flt, prefix, idx=None):
     return nodes
 
 
+def _title_size(v):
+    if "titleSize" in v:
+        return v["titleSize"]
+    if str(v.get("type", "")).lower() != "card":
+        return 20
+    # 中文标题按每字约 1.4 像素/磅估算，给内边距留出空间。
+    width = max(1, v.get("w", 400) - 20)
+    return max(8, min(16, int(v.get("h", 200) / 6), int(width / (1.4 * len(str(v["title"]))))))
+
+
+def _card_objects(v):
+    title = v.get("title")
+    show = v.get("showCategoryLabel", not title)
+    if not isinstance(show, bool):
+        raise ValueError("showCategoryLabel 必须是布尔值")
+    size = v.get("fontSize")
+    if size is None:
+        # 预留标题、底部标签和内边距，宽度按约九位数字估算。
+        width = max(1, v.get("w", 400) - 20)
+        height = v.get("h", 200) - 16 - (24 if show else 0)
+        if title:
+            pt = _title_size(v)
+            height -= ceil(1.4 * len(str(title)) * pt / width) * pt * 2
+        size = max(8, min(32, int(width / 7), int(height / 1.8)))
+    return {"categoryLabels": [{"properties": {"show": lit("true" if show else "false")}}],
+            "labels": [{"properties": {"fontSize": lit(f"{size}D")}}]}
+
+
 def vco_title_props(v: dict) -> dict:
     """构造 visualContainerObjects.title 的 properties。
 
@@ -213,7 +243,7 @@ def vco_title_props(v: dict) -> dict:
     props = {
         "show": lit("true"),
         "text": lit("'" + str(title).replace("'", "''") + "'"),
-        "fontSize": lit(str(v.get("titleSize", 20)) + "D"),
+        "fontSize": lit(str(_title_size(v)) + "D"),
     }
     props["bold"] = lit("true" if v.get("titleBold", True) else "false")
     if v.get("titleAlign"):
@@ -249,6 +279,9 @@ def _query_state(v, vtype, idx):
             proj = make_projection(ref, agg, allow, idx)
             if vtype == "slicer" and "Column" not in proj["field"]:
                 raise ValueError(f"切片器字段必须是列: {ref}")
+            # Desktop 会隐藏表格里未显式激活的聚合列和度量值。
+            if vtype == "tableEx" and role == "Values":
+                proj["active"] = True
             projs.append(proj)
 
         override = key + "_qrefs"
@@ -302,6 +335,8 @@ def visual_json(v: dict, z: int, idx: dict) -> dict:
     fs = v.get("fontSize")
     if vtype == "textbox":
         obj = textbox_objects(v)
+    elif vtype == "card":
+        obj = _card_objects(v)
     elif vtype == "shape":
         kind = v.get("shapeType", "line")
         obj = {"shape": [{"properties": {"tileShape": lit("'" + kind + "'")}}]}

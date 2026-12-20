@@ -76,10 +76,72 @@ class ValidationTest(unittest.TestCase):
         rels[-1]['inactive'] = True
         self.assertEqual(validate(self.spec), ([], []))
 
+    def test_is_key_boolean_single_and_time_type(self):
+        spec = deepcopy(self.spec)
+        spec['tables'][0]['columns'][0]['isKey'] = 'yes'
+        self.assertIn('isKey', str(validate(spec)[0]))
+
+        spec = deepcopy(self.spec)
+        spec['tables'][0]['columns'] = [
+            {'name': 'id', 'type': 'int64', 'isKey': True},
+            {'name': 'other', 'type': 'int64', 'isKey': True}]
+        self.assertIn('至多一个', str(validate(spec)[0]))
+
+        spec = deepcopy(self.spec)
+        table = spec['tables'][0]
+        table['dataCategory'] = 'Time'
+        table['columns'][0]['isKey'] = True
+        self.assertIn('date/datetime', str(validate(spec)[0]))
+
+        table['columns'][0]['type'] = 'datetime'
+        candidate = spec['tables'][1]['columns'][0]
+        candidate['type'] = 'datetime'
+        table['rows'] = [['id'], ['2021-01-01'], ['2021-01-02']]
+        spec['tables'][1]['rows'] = [['id'], ['2021-01-01'], ['2021-01-02']]
+        self.assertEqual(validate(spec), ([], []))
+
+    def test_is_key_checks_rows_and_csv_values(self):
+        for kind, rows, message in (
+                ('int64', [['id'], [None]], '空值'),
+                ('int64', [['id'], [1], [1]], '重复键'),
+                ('text', [['id'], [''], ['a']], '空值'),
+                ('text', [['id'], [' '], ['a']], '空值'),
+                ('text', [['id'], ['A'], ['a ']], '重复键')):
+            spec = deepcopy(self.spec)
+            spec.pop('relationships')
+            table = spec['tables'][0]
+            table['columns'][0].update(type=kind, isKey=True)
+            table['rows'] = rows
+            with self.subTest(kind=kind, rows=rows):
+                self.assertIn(message, str(validate(spec)[0]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'keys.csv'
+            for text, message in (('id\n1\n1\n', '重复键'), ('id\n1\n""\n', '空值')):
+                path.write_text(text, encoding='utf-8')
+                spec = deepcopy(self.spec)
+                spec.pop('relationships')
+                table = spec['tables'][0]
+                table.pop('rows')
+                table['csv'] = str(path)
+                table['columns'][0]['isKey'] = True
+                with self.subTest(csv=text):
+                    self.assertIn(message, str(validate(spec)[0]))
+
+    def test_is_key_skips_data_inference_for_custom_m(self):
+        spec = deepcopy(self.spec)
+        spec.pop('relationships')
+        table = spec['tables'][0]
+        table.pop('rows')
+        table['m'] = '#table({"id"}, {{"dup"}, {"dup"}})'
+        table['columns'][0].update(type='text', isKey=True)
+        self.assertEqual(validate(spec), ([], []))
+
     def test_calendar_covers_all_orders_and_detects_original_defect(self):
         _, spec = _load_spec(EXAMPLES / 'multitable/spec.json')
         self.assertEqual(validate(spec), ([], []))
         calendar = spec['tables'][-1]
+        self.assertIs(calendar['columns'][0]['isKey'], True)
         with open(calendar['csv'], encoding='utf-8-sig') as f:
             days = list(csv.DictReader(f))
         dates = [date(2021, 1, 1) + timedelta(days=i) for i in range(365)]

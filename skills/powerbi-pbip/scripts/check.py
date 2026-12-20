@@ -103,6 +103,14 @@ def check(project: str) -> tuple[list[str], int]:
             if not values or any('Column' not in item.get('field', {}) for item in values):
                 fail.append(f'{name}: 切片器必须绑定纯列')
 
+        if vtype == 'tableEx':
+            container = qs.get('Values')
+            values = container.get('projections') if isinstance(container, dict) else None
+            if not isinstance(values, list) or not values:
+                fail.append(f'{name}: tableEx 的 Values.projections 不能为空')
+            elif any(not isinstance(item, dict) or item.get('active') is not True for item in values):
+                fail.append(f'{name}: tableEx 的 Values.projections 每项 active 必须为 true')
+
         obj_title = (v.get("objects") or {}).get("title")
         if obj_title:
             fail.append(f"{name}: title 写在 visual.objects 里（不会被采纳，应写 visualContainerObjects）")

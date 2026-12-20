@@ -26,16 +26,14 @@ M 参数与表同名。参数名、表名、列名在同一个 TMDL 命名空间
 改用 `MIN('X'[X])` 或 `MAX('X'[X])`（单行表等价）。
 
 ### A5. `SAMEPERIODLASTYEAR` 报错
-它要求参数是**标记为日期表**的表的日期列。给表加：
+使用专用日期表时标记表和日期键，示例如下。
 ```json
-{ "name": "财务报表", "dataCategory": "Time", "columns": [{ "name": "年份", "type": "date" }] }
+{ "name": "日期表", "dataCategory": "Time", "columns": [{ "name": "日期", "type": "date", "isKey": true }] }
 ```
-生成器输出 `dataCategory: Time`。标记后同比/环比类 DAX 才可用。
+日期列应连续、唯一、无空值并覆盖事实日期。涉及同比时还要检查上一年的数据覆盖。
 
 ### A6. 刷新很久、最后存出来的 pbix 里数据是空的
-计算列逐行求值太慢。实测 1.2 万行 + 2 个 DAX 计算列，240 秒都没算完，
-导出时模型仍是空表（`DataModel` 只有 12KB，正常应 130KB+）。
-把逻辑预计算进 CSV，spec 里用普通列；或用 M 里 `Table.AddColumn` 提前算好。
+先检查数据源路径、错误对话框和刷新进度。等待刷新完成，再用 `COUNTROWS` 和具体指标验证。若瓶颈确实在计算列，可将计算移到 CSV 或 Power Query。压缩后的模型大小不能用于判断行数。
 
 ### A7. 表没有数据源
 `csv` / `m` / `rows` 一个都没给，生成器会写一张 `#table({"占位"},{{1}})`。
@@ -70,10 +68,10 @@ PBIR/TMDL 支持 `fromCardinality: many` + `toCardinality: many`，但需要桥�
 `visual.visualContainerObjects.title`。`objects` 是「数据格式」区，
 schema 里是 `additionalProperties: {}`，写什么都不报错，但渲染器不认。
 
-### C2. 导出后标题全部消失
-Desktop 导出（另存为 .pbix）会丢弃 pbig 直接写进 PBIR 的 title。
-流程必须是：**生成 → 导出 → `pbipgen.py title in.pbix spec.json out.pbix` 补回**。
-补丁走 zip 文本替换，1.5 分钟一轮，不用重开 Desktop。
+### C2. 导出后标题或数值显示异常
+Desktop 2.155.756.0 的三份示例共 18 个标题都保留了。用 `inspect` 对照文本，标题存在但显示不全时先检查宽高、字号和背景对比度。经典卡片有标题时默认隐藏重复分类标签。确实要同步标题才运行 `title`。
+
+表格只有表头时检查 `tableEx` 的 `Values.projections`。每列都显式设置 `active: true`，包括聚合列和度量值。重新生成后运行 `scripts/check.py`。
 
 ### C3. 切片器字段显示成「Sum of 数量」
 `slicer` 的投影被套了聚合。切片器必须是纯 `Column`：
@@ -135,12 +133,10 @@ Desktop 导出（另存为 .pbix）会丢弃 pbig 直接写进 PBIR 的 title。
 ## E. Desktop 行为
 
 ### E1. 第一次打开是空图 + 黄条
-属正常。点一次「立即刷新」（或 `Home → 刷新`）等 45~240 秒。
-大数据集刷新时状态栏的 loading 计数可能一直不归零，只要没有错误提示就可以继续。
+在「某些表包含不完整数据或没有数据」状态栏内点一次「立即刷新」。同名按钮也可能出现在计算对象提示里。加载期间不要重复触发。若首次加载已失败，窗口明确显示「在计算过程中遇到了循环引用。」且可关闭，关掉错误窗口后可再试一次。实测报错可能指向日期表或销售订单表，重试成功也不足以确定根因。错误持续、等待超时或一直显示「正在计算」时停止导出，检查依赖并在独立副本中复测。
 
 ### E2. 冷启动卡在启动画面
-约 40% 概率停在 `nodes=5` 的启动画面，105 秒后进程自己退出。
-自动化脚本应带一次「杀进程 → 等 15 秒 → 重启」。
+等待目标文件名和保存按钮都出现。超时后只检查本次启动的进程与错误对话框，不要结束其他 Desktop 会话。
 
 ### E3. 另存为对话框的类型下拉点不开
 焦点默认在文件名框，`alt+down` 展开的是**文件名历史**，不是类型列表。
@@ -171,8 +167,7 @@ alt+s          # 保存
 类型 / 标题 / 各角色 queryRef。比开 Desktop 快 100 倍。
 
 ### F2. 只想改一处格式
-pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
-改完重新打包即可。`pbipgen.py patch in.pbix out.pbix patch.json` 封装了这件事：
+使用 `pbipgen.py patch in.pbix out.pbix patch.json`。下面的补丁给 d1 添加边框。
 ```json
 { "d1": { "vco": { "border": [{ "properties": { "show": true, "radius": "10D" } }] } } }
 ```
@@ -180,7 +175,7 @@ pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
 
 补丁键支持 `objects`、`vco` 和 `sort`。`sort` 整体替换 `query.sortDefinition`。
 跨页同名视觉用 `p1/d1` 指定。`title` 按页面和视觉内部名匹配，页名变化时仅在两边视觉名都全局唯一时回退。
-输入与输出须分开。两条命令先校验目标，再写临时 ZIP，验证通过后替换输出。目标有歧义或未命中时保留原文件。
+输入与输出须分开。修改原生文件需要在 Windows 交互桌面运行，依赖 PowerShell 7 和 Power BI Desktop。通过 PBIP 另存、修改、导出并重开，成功后替换输出。ZIP 校验通过的文件仍可能被 Desktop 判为损坏。
 
 ### F3. 想拿到完整模型定义
 `pbi-tools extract x.pbix -extractFolder out -modelSerialization Raw`
@@ -204,5 +199,5 @@ pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
 6. 切片器字段无聚合。
 7. 多级日期绑定真实字段，日期键覆盖所有事实日期。
 8. 导出后立刻 `pbipgen.py inspect` 抽查：title 是否还在（不在就 `title` 子命令补）。
-9. `DataModel` 大小与数据量匹配（几万行应在 100KB 量级）。
+9. 重开 PBIX，刷新前核对模型行数、度量值和分组结果。
 10. 视觉顺序 / `tabOrder` 与验收清单顺序一致。

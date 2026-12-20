@@ -16,7 +16,7 @@ PBIP 是纯文本工程：**TMDL** 描述模型（表/列/关系/度量值），
 |---|---|---|
 | 从零做一份报表（数据是 CSV / 内联 / 自定义 M） | **生成** | `pbipgen.py gen` |
 | **已有别人给的 pbix，要往里加表、加度量值、改 DAX** | **改造活模型** | `references/modeling-mcp.md` |
-| 已有 pbix，只改字段 / 标题 / 格式，不动模型结构 | **补丁** | `pbipgen.py patch` |
+| 已有 PBIR 格式的 pbix，只改标题、格式或排序 | **补丁** | `pbipgen.py patch` |
 | 导出后标题丢了 | **补回** | `pbipgen.py title` |
 | 想知道 pbix 里到底有什么 | **反解** | `pbipgen.py inspect` |
 | 拿到一份陌生模型，不确定数字能不能用 | **先验口径** | `references/data-integrity.md` |
@@ -27,6 +27,9 @@ PBIP 是纯文本工程：**TMDL** 描述模型（表/列/关系/度量值），
 所以要「保留原模型 + 加东西」，唯一可行的是连上 Desktop 的活实例改内存模型（见 §5）。
 
 ## 1. 快速上手（生成产线）
+
+使用 Python 3.10 或更新版本。分发时将 `scripts/pbip/` 与入口 `scripts/pbipgen.py` 一起保留。
+`gen` 使用 `--out`、spec 中的 `out` 或项目名作为输出目录，按此顺序取首个有效值。重建会替换同名工程的生成文件并清理旧页面、视觉和表。手工维护的模型请放在独立目录。
 
 ```bash
 # 1. 校验（不生成文件）
@@ -78,9 +81,9 @@ python3 scripts/pbipgen.py inspect final.pbix
 
 1. **页面 `name` 必须 ASCII**（`p1`），中文只放 `display`。否则导出报「找不到 ActivePageN」，保存静默失败。
 2. **标题写 `visualContainerObjects.title`**，生成器已处理；Desktop 导出会丢，必须 `title` 子命令补回。
-3. **切片器字段不能带聚合**：用文本列，或 `"values_qrefs": ["表.列"]`。
-4. **矩阵多级日期列**用 `_qrefs` 写三段（`表.列.变体.日期层次结构.年|季度|月份`），不要用真实 hierarchy。
-5. **关系不能成菱形**：同一对表只能有一条活动路径，多余的加 `"inactive": true`。
+3. **切片器直接绑定列**。数值列也会保留为 `Column`。表格等视觉可用 `"agg": "none"` 取消默认求和。
+4. **多级日期使用真实列**。在日期表中建立年、季度、月份，再依次绑定。`_qrefs` 只覆盖投影名称。
+5. **核对活动筛选路径**。同一起点到终点存在多条路径时，按业务选择一条保留，其他关系加 `"inactive": true`。
 
 其余 40+ 条实测坑见 `references/pbip-quirks.md`。
 
@@ -97,10 +100,7 @@ python3 scripts/pbipgen.py inspect final.pbix
 // 矩阵：行/列/值
 { "type": "matrix",
   "rows": ["科目余额表[一级科目]", "科目余额表[二级科目]"],
-  "columns": ["时间表[日期]", "时间表[日期]", "时间表[日期]"],
-  "columns_qrefs": ["时间表.日期.变体.日期层次结构.年",
-                    "时间表.日期.变体.日期层次结构.季度",
-                    "时间表.日期.变体.日期层次结构.月份"],
+  "columns": ["时间表[年份]", "时间表[季度]", "时间表[月份]"],
   "values": ["科目余额表[本期借方发生额]"] }
 
 // 文本框（文案逐字照抄要求）

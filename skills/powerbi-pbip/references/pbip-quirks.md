@@ -48,7 +48,7 @@ M 参数与表同名。参数名、表名、列名在同一个 TMDL 命名空间
 ### B1. 报表打不开：「'A' 和 'B' 之间存在不明确的路径」
 图里有菱形：`A→B` 与 `A→C→B` 同时存在。Power BI 不允许。
 给其中一条关系加 `"inactive": true`（TMDL `isActive: false`）。
-生成器 `validate` 用「删边后是否仍连通」检测，会在生成前报警。
+生成器按活动关系从一端到多端追踪筛选路径。多个事实表共享维表时，允许没有重复筛选路径的无向环。
 
 ### B2. 关系方向搞反
 固定 `from = many 端`（事实表），`to = one 端`（维度表）。
@@ -78,15 +78,14 @@ Desktop 导出（另存为 .pbix）会丢弃 pbig 直接写进 PBIR 的 title。
 ### C3. 切片器字段显示成「Sum of 数量」
 `slicer` 的投影被套了聚合。切片器必须是纯 `Column`：
 ```jsonc
-{ "type": "slicer", "values_qrefs": ["表.列"] }
+{ "name": "s1", "type": "slicer", "values": "表[数量]" }
 ```
-必要时 `field` 也要改成纯 Column（`pbipgen.py patch` 可做）。
+`gen` 为数值切片器直接输出 `Column`。已有 PBIX 需要在 Desktop 中调整字段绑定，`patch` 只处理格式和排序。
 
 ### C4. 矩阵的多级日期列对不上
-用真实 `hierarchy` 时 `queryRef` 是 `表.层次名`（一段）。
-要「年/季度/月份」三段，得投影同一个日期列 3 次并覆盖 `columns_qrefs`：
+`_qrefs` 只改引用名。先在日期表中建立相应的列，并确保日期键覆盖每个订单日，再依次绑定。
 ```jsonc
-"columns_qrefs": ["时间表.日期.变体.日期层次结构.年", "…季度", "…月份"]
+"columns": ["时间表[年份]", "时间表[季度]", "时间表[月份]"]
 ```
 
 ### C5. 组合图的折线不出现
@@ -179,6 +178,10 @@ pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
 ```
 裸值会被自动包成 Literal：`true` → `true`、`"10D"` → 不加引号、`"Minimal"` → 加单引号。
 
+补丁键支持 `objects`、`vco` 和 `sort`。`sort` 整体替换 `query.sortDefinition`。
+跨页同名视觉用 `p1/d1` 指定。`title` 按页面和视觉内部名匹配，页名变化时仅在两边视觉名都全局唯一时回退。
+输入与输出须分开。两条命令先校验目标，再写临时 ZIP，验证通过后替换输出。目标有歧义或未命中时保留原文件。
+
 ### F3. 想拿到完整模型定义
 `pbi-tools extract x.pbix -extractFolder out -modelSerialization Raw`
 产出 `Model/database.json`（TMSL 全文）。注意 `extract` 的位置参数解析有问题，
@@ -199,7 +202,7 @@ pbix 是 zip：解出 `Report/definition/pages/<p>/visuals/<v>/visual.json`，
 4. 日期表已标 `dataCategory: Time`（用了时间智能函数时）。
 5. 每个视觉的 `title` 与要求逐字一致。
 6. 切片器字段无聚合。
-7. 多级日期列用 `_qrefs` 而非 hierarchy。
+7. 多级日期绑定真实字段，日期键覆盖所有事实日期。
 8. 导出后立刻 `pbipgen.py inspect` 抽查：title 是否还在（不在就 `title` 子命令补）。
 9. `DataModel` 大小与数据量匹配（几万行应在 100KB 量级）。
 10. 视觉顺序 / `tabOrder` 与验收清单顺序一致。

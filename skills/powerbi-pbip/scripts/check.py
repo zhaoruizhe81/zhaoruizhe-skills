@@ -11,7 +11,6 @@
 """
 from __future__ import annotations
 
-import glob
 import json
 import pathlib
 import re
@@ -24,7 +23,7 @@ def check(project: str) -> tuple[list[str], int]:
     p = pathlib.Path(project)
     fail: list[str] = []
 
-    if not p.with_suffix(".pbip").exists():
+    if not p.with_name(p.name + '.pbip').is_file():
         fail.append(f"{project}: 缺少 .pbip 入口文件")
 
     rep = p.with_name(p.name + ".Report")
@@ -44,11 +43,17 @@ def check(project: str) -> tuple[list[str], int]:
     order = pages.get("pageOrder") or []
     if not order:
         fail.append(f"{project}: pages.json 的 pageOrder 为空（Desktop 会显示空白）")
-    if not pages.get("activePageName"):
-        fail.append(f"{project}: pages.json 缺 activePageName")
+    if pages.get('activePageName') not in order:
+        fail.append(f"{project}: activePageName 不在 pageOrder 中")
+    if len(set(order)) != len(order):
+        fail.append(f'{project}: pageOrder 有重复页')
+    for extra in pages_file.parent.glob('*/page.json'):
+        if extra.parent.name not in order:
+            fail.append(f'{project}: 存在未登记页面 {extra.parent.name}')
     for name in order:
-        if not IDENT.match(str(name)):
+        if not isinstance(name, str) or not IDENT.fullmatch(name) or len(name) > 50:
             fail.append(f"{project}: 页面内部名非 ASCII: {name!r}（导出会报 ActivePageN）")
+            continue
         if not (rep / "definition" / "pages" / name / "page.json").exists():
             fail.append(f"{project}: 页面 {name!r} 有 pageOrder 但没有 page.json")
 
@@ -58,12 +63,21 @@ def check(project: str) -> tuple[list[str], int]:
         fail.append(f"{project}: 没有任何表 tmdl")
     for tf in tmdl_files:
         txt = tf.read_text(encoding="utf-8")
-        if "partition" not in txt:
-            fail.append(f"{tf.name}: 缺 partition")
-        if "Table.TransformColumnTypes" not in txt and " = m" not in txt and " #table(" not in txt:
-            fail.append(f"{tf.name}: 分区没有类型转换（列类型可能被推断错）")
+        partition = re.search(r'(?m)^\tpartition .+ = m[ \t]*$', txt)
+        if not partition:
+            fail.append(f'{tf.name}: 缺 M partition')
+            continue
+        body = txt[partition.end():].split('\n\tannotation ', 1)[0]
+        source = re.search(r'(?m)^\t\tsource\s*=\s*(\S[\s\S]*)', body)
+        if not source:
+            fail.append(f'{tf.name}: 缺少分区 source')
+        # 仅检查内置 CSV 模板。自定义 M 可以在 Csv.Document 中直接声明表类型。
+        elif ('Source = Csv.Document(' in source[1]
+              and 'Promoted = Table.PromoteHeaders(Source,' in source[1]
+              and 'Table.TransformColumnTypes(' not in source[1]):
+            fail.append(f'{tf.name}: CSV 分区没有类型转换')
 
-    visuals = sorted(glob.glob(str(rep / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json")))
+    visuals = sorted(pages_file.parent.glob('*/visuals/*/visual.json'))
     if not visuals:
         fail.append(f"{project}: 没有生成任何视觉对象")
 
@@ -72,6 +86,8 @@ def check(project: str) -> tuple[list[str], int]:
         v = d.get("visual") or {}
         vtype = v.get("visualType")
         name = d.get("name")
+        if name != vf.parent.name or len(vf.parent.name) > 50:
+            fail.append(f'{vf}: 视觉名与目录不一致或过长')
         qs = (v.get("query") or {}).get("queryState") or {}
 
         if not vtype:
@@ -82,6 +98,10 @@ def check(project: str) -> tuple[list[str], int]:
         special = vtype in ("textbox", "shape", "image")
         if not special and not qs:
             fail.append(f"{name}: queryState 为空，视觉会是空白")
+        if vtype == 'slicer':
+            values = qs.get('Values', {}).get('projections', [])
+            if not values or any('Column' not in item.get('field', {}) for item in values):
+                fail.append(f'{name}: 切片器必须绑定纯列')
 
         obj_title = (v.get("objects") or {}).get("title")
         if obj_title:
@@ -101,7 +121,11 @@ def main() -> None:
     projects = sys.argv[1:] or ["build/finance/FinanceDemo", "build/sales/SalesDemo"]
     fail: list[str] = []
     for proj in projects:
-        errs, n = check(proj)
+        try:
+            errs, n = check(proj)
+        except (ValueError, OSError, TypeError, AttributeError, KeyError) as exc:
+            fail.append(f'{proj}: 读取产物失败 {exc}')
+            continue
         fail += errs
         print(f"{proj}: {n} visuals checked")
     if fail:

@@ -55,8 +55,8 @@
     },
     {
       "name": "资产负债率",
-      "dax": "DIVIDE(SUM(Fin[总资产]) - SUM(Fin[净资产]), SUM(Fin[总资产]))",
-      "format": "0.0%"
+      "dax": "VAR y = MAX(Fin[年份])\nVAR assets = CALCULATE(SUM(Fin[总资产]), Fin[年份] = y)\nVAR equity = CALCULATE(SUM(Fin[净资产]), Fin[年份] = y)\nRETURN DIVIDE(assets - equity, assets)",
+      "format": "0.00%"
     },
     {
       "name": "营收增长率",
@@ -103,7 +103,7 @@
       "w": 200,
       "h": 105,
       "values": "Fin[资产负债率]",
-      "title": "资产负债率",
+      "title": "所选最新年份资产负债率",
       "titleSize": 16,
       "titleAlign": "center"
     },

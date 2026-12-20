@@ -4,6 +4,7 @@ import csv
 import math
 import re
 
+from .fields import unknown_fields
 from .model import TMDL_TYPE, build_index, m_expression, tmdl_table
 from .relationships import _keys, check_relationships, csv_rows
 from .spec import page_name
@@ -146,9 +147,9 @@ def _pages(pages, idx, errors, warnings):
 
 
 def validate(spec: dict) -> tuple[list[str], list[str]]:
-    errors, warnings = [], []
     if not isinstance(spec, dict):
         return ['spec 必须是对象'], []
+    errors, warnings = [], list(unknown_fields(spec))
     try:
         _name(spec.get('name'), 'spec', path=True)
         for key in ('out', 'culture', 'theme'):
@@ -159,7 +160,7 @@ def validate(spec: dict) -> tuple[list[str], list[str]]:
         expressions = _objects(spec, 'expressions')
         pages = _objects(spec, 'pages')
     except ValueError as exc:
-        return [str(exc)], []
+        return [str(exc)], warnings
     if not tables:
         errors.append('spec 缺少 tables（至少一张表）')
     if not pages:

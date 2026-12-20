@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 param([Parameter(Mandatory)][string]$Source,
-      [ValidateSet('pbip','pbix','verify','export')][string]$Action)
+      [ValidateSet('pbip','pbix','verify','export','query')][string]$Action,
+      [string]$QueryDirectory)
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -19,7 +20,7 @@ if ($refresh) {
     $Action = 'pbix'
 }
 $target = [IO.Path]::ChangeExtension($item.FullName, $Action)
-if ($Action -ne 'verify' -and (Test-Path -LiteralPath $target)) { throw "目标已存在 $target" }
+if ($Action -notin 'verify','query' -and (Test-Path -LiteralPath $target)) { throw "目标已存在 $target" }
 $shell = New-Object -ComObject WScript.Shell
 $scope = [Windows.Automation.TreeScope]::Descendants
 
@@ -65,36 +66,96 @@ function Get-DataRefreshButton($window) {
     }
 }
 
+function Get-RefreshDetails($dialog) {
+    $names = foreach ($element in $dialog.FindAll($scope,[Windows.Automation.Condition]::TrueCondition)) {
+        $name = $element.Current.Name
+        if ($name -and $name -notin '关闭','取消','确定') { $name.Trim() }
+    }
+    @($names | Select-Object -Unique) -join "`n"
+}
+
+function Get-RefreshClose($dialog) {
+    # 标题栏的叉号始终叫“关闭”，底部的关闭按钮才表示加载结束。
+    $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'关闭')
+    foreach ($button in $dialog.FindAll($scope,$condition)) {
+        if ($button.Current.IsEnabled -and $button.Current.ClassName -notmatch 'role-close' -and
+            $button.Current.ControlType -eq [Windows.Automation.ControlType]::Button) { return $button }
+    }
+}
+
+function Save-RefreshFailure($dialog, $attempt, $detail, $retry) {
+    $folder = "$($item.FullName).refresh-$([guid]::NewGuid().ToString('N'))"
+    try {
+        $null = [IO.Directory]::CreateDirectory($folder)
+        $image = $null
+        $title = $null
+        if ($dialog) {
+            try {
+                $title = $dialog.Current.Name
+                Add-Type -AssemblyName System.Drawing
+                $rect = $dialog.Current.BoundingRectangle
+                $bitmap = [Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height)
+                try {
+                    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                    try { $graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size) }
+                    finally { $graphics.Dispose() }
+                    $bitmap.Save((Join-Path $folder 'dialog.png'),[Drawing.Imaging.ImageFormat]::Png)
+                    $image = 'dialog.png'
+                } finally { $bitmap.Dispose() }
+            } catch { Write-Warning "刷新弹窗截图失败 $($_.Exception.Message)" }
+        }
+        [ordered]@{source=$item.FullName; timestamp=[datetime]::UtcNow; attempt=$attempt; retry=$retry
+            dialog=$title; details=$detail; screenshot=$image} |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'error.json') -Encoding utf8
+        [Console]::Error.WriteLine("刷新诊断目录 $folder")
+    } catch { Write-Warning "写入刷新诊断失败 $($_.Exception.Message)" }
+}
+
 function Invoke-DataRefresh($root) {
     $windowType = [Windows.Automation.PropertyCondition]::new(
         [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Window)
     $cycle = '在计算过程中遇到了循环引用。'
     foreach ($attempt in 1,2) {
-        $button = Wait-DesktopState '数据不完整提示' { Get-DataRefreshButton $root }
-        $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-        Start-Sleep -Seconds 3
-        $state = Wait-DesktopState '数据刷新完成' {
-            foreach ($dialog in $root.FindAll($scope,$windowType)) {
-                if ($dialog.Current.Name -notin @('加载','刷新','应用查询更改')) { continue }
-                $close = Find-DesktopItem $dialog @('关闭')
-                if ($close -and (Find-DesktopItem $dialog @($cycle))) {
-                    if ($attempt -eq 2) { throw $cycle }
-                    return $close
+        $context = @{dialog=$null; details=''}
+        try {
+            $button = Wait-DesktopState '数据不完整提示' { Get-DataRefreshButton $root }
+            $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Seconds 3
+            $state = Wait-DesktopState '数据刷新完成' {
+                foreach ($dialog in $root.FindAll($scope,$windowType)) {
+                    $title = $dialog.Current.Name
+                    if ($title -notin '加载','刷新','应用查询更改','错误','加载失败','刷新失败') { continue }
+                    $context.dialog = $dialog
+                    $context.details = Get-RefreshDetails $dialog
+                    $close = Get-RefreshClose $dialog
+                    if ($close -and $attempt -eq 1 -and (Find-DesktopItem $dialog @($cycle)) -and
+                        $context.details -notmatch '找不到|不存在|无法转换|\.Error\b|访问被拒绝') {
+                        return $close
+                    }
+                    if ($close -or $title -in '错误','加载失败','刷新失败') { throw '数据刷新失败' }
+                    return $false
                 }
-                $texts = $dialog.FindAll($scope,[Windows.Automation.PropertyCondition]::new(
-                    [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Text))
-                foreach ($text in $texts) {
-                    if ($text.Current.Name -match '错误阻止|加载失败|刷新失败') { throw $text.Current.Name }
-                }
-                return $false
+                if (Find-DesktopItem $root @('错误','加载失败','关闭并取消')) { throw '数据刷新报错' }
+                if (Find-DesktopItem $root @('立即刷新','正在计算','正在加载')) { return $false }
+                return (Find-DesktopItem $root @('保存')).Current.IsEnabled
+            } 240
+        } catch {
+            $detail = $_.Exception.Message
+            if ($context.dialog) {
+                try {
+                    $latest = Get-RefreshDetails $context.dialog
+                    if ($latest) { $context.details = $latest }
+                } catch {}
             }
-            if (Find-DesktopItem $root @('错误','加载失败','关闭并取消')) { throw '数据刷新报错' }
-            if (Find-DesktopItem $root @('立即刷新','正在计算','正在加载')) { return $false }
-            return (Find-DesktopItem $root @('保存')).Current.IsEnabled
-        } 240
+            if ($context.details) { $detail += "`n$($context.details)" }
+            Save-RefreshFailure $context.dialog $attempt $detail $false
+            [Console]::Error.WriteLine($detail)
+            throw $detail
+        }
         if ($state -is [bool]) { return }
         # 只对已结束且有明确错误的首次加载重试，不能在计算中再次提交。
-        Write-Warning "$cycle 关闭错误窗口后重试一次。"
+        Save-RefreshFailure $context.dialog $attempt $context.details $true
+        Write-Warning "$cycle 关闭错误窗口后重试一次。`n$($context.details)"
         $state.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
         Wait-DesktopState '关闭加载错误' { !(Find-DesktopItem $root @($cycle)) } | Out-Null
     }
@@ -113,6 +174,12 @@ try {
     Start-Sleep -Seconds 2
     if (Find-DesktopItem $root @('无法打开文档','Cannot open document','你的报表存在无法解决的问题')) { throw '报表加载错误' }
     if ($Action -eq 'verify') { return }
+    if ($Action -eq 'query') {
+        if (!$QueryDirectory -or $item.Extension -ne '.pbix') { throw '模型验收需要 PBIX 文件和查询目录' }
+        . (Join-Path $PSScriptRoot 'query.ps1')
+        Invoke-ModelQueries $app.Id $QueryDirectory
+        return
+    }
 
     if ($refresh) { Invoke-DataRefresh $root }
 

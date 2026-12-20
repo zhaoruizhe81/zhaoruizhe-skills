@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from math import ceil
+from sys import float_info
 
 AGG = {"sum": 0, "average": 1, "avg": 1, "distinctcount": 2, "distinct-count": 2,
        "min": 3, "max": 4, "count": 5, "median": 6,
@@ -80,6 +81,14 @@ ROLES = {
 AGG_ROLES = {"Y", "Values", "X", "Indicator", "TargetValue", "Y2", "Size",
              "MinValue", "MaxValue", "Tooltips", "TrendLine"}
 
+NUMERIC_TYPES = ("int64", "double", "decimal")
+BAR_CHARTS = {"barChart", "clusteredBarChart", "stackedBarChart"}
+AXIS_CHARTS = BAR_CHARTS | {
+    "lineChart", "areaChart", "columnChart", "clusteredColumnChart", "stackedColumnChart",
+    "lineClusteredColumnComboChart", "lineStackedColumnComboChart", "ribbonChart",
+    "scatterChart", "waterfallChart",
+}
+
 ROLE_KEY = {
     "category": "Category", "y_field": "Y", "value": "Y", "measure": "Y",
     "series": "Series", "legend": "Series", "values": "Values", "field": "Values",
@@ -131,7 +140,7 @@ def make_projection(ref: str, agg, allow_agg: bool, idx: dict) -> dict:
 
     base = {"Column": {"Expression": {"SourceRef": {"Entity": table}}, "Property": name}}
     fn = AGG.get(mode)
-    if mode is None and allow_agg and typ in ("int64", "double", "decimal"):
+    if mode is None and allow_agg and typ in NUMERIC_TYPES:
         fn = AGG["sum"]
 
     if fn is None:
@@ -301,6 +310,94 @@ def _query_state(v, vtype, idx):
     return state
 
 
+def _axis_properties(key, options):
+    if not isinstance(options, dict):
+        raise ValueError(f"{key} 必须是对象")
+    unknown = options.keys() - {"type", "start", "end", "showTitle", "fontSize"}
+    if unknown:
+        raise ValueError(f"{key} 未知属性: {', '.join(sorted(unknown))}")
+    mode = options.get("type")
+    if "type" in options and mode not in ("continuous", "categorical"):
+        raise ValueError(f"{key}.type 必须是 continuous 或 categorical")
+
+    props = {}
+    if "showTitle" in options:
+        if not isinstance(options["showTitle"], bool):
+            raise ValueError(f"{key}.showTitle 必须是布尔值")
+        props["showAxisTitle"] = lit("true" if options["showTitle"] else "false")
+    for name in ("start", "end", "fontSize"):
+        if name not in options:
+            continue
+        value = options[name]
+        if name != "fontSize" and value in (None, "auto"):
+            continue
+        if type(value) not in (int, float) or not -float_info.max <= value <= float_info.max:
+            raise ValueError(f"{key}.{name} 必须是有限数值")
+        if name == "fontSize" and not 6 <= value <= 45:
+            raise ValueError(f"{key}.fontSize 必须在 6 到 45 之间")
+        props[name] = lit(f"{value}D")
+    if "start" in props and "end" in props and options["start"] >= options["end"]:
+        raise ValueError(f"{key}.start 必须小于 {key}.end")
+    if "start" in props or "end" in props:
+        if mode == "categorical":
+            raise ValueError(f"{key} 分类轴不支持固定范围 start/end")
+        mode = "continuous"
+    return mode, props
+
+
+def _axis_field_type(field, idx):
+    if "Measure" in field:
+        return "measure"
+    agg = field.get("Aggregation", {})
+    if agg.get("Function") in (AGG["count"], AGG["distinctcount"]):
+        return "int64"
+    column = agg.get("Expression", field).get("Column")
+    if not column:
+        return "hierarchy"
+    source = column["Expression"]["SourceRef"]["Entity"]
+    return idx[(source, column["Property"])][1]
+
+
+def _axis_objects(v, vtype, state, idx):
+    # PBIR 按数据角色命名轴。横条图的分类在纵轴，散点图的 categoryAxis 绑定 X。
+    category_key = "yAxis" if vtype in BAR_CHARTS else "xAxis"
+    objects = {}
+    for key in ("xAxis", "yAxis"):
+        if key not in v:
+            continue
+        if vtype not in AXIS_CHARTS:
+            raise ValueError(f"{vtype} 不支持 {key}")
+        mode, props = _axis_properties(key, v[key])
+        category = key == category_key
+        role = "Category" if category else "Y"
+        if vtype == "scatterChart" and category:
+            role = "X"
+        if role not in state:
+            raise ValueError(f"{key} 缺少 {role} 字段绑定")
+        types = [_axis_field_type(p["field"], idx) for p in state[role]["projections"]]
+        if role != "Category":
+            if mode == "categorical":
+                raise ValueError(f"{key} 数值轴不支持 categorical")
+            if any(t not in NUMERIC_TYPES and t != "measure" for t in types):
+                raise ValueError(f"{key} 需要数值字段或度量值")
+        elif mode == "continuous":
+            if vtype == "waterfallChart":
+                raise ValueError(f"{vtype} 的 {key} 只支持分类轴")
+            if len(types) != 1 or types[0] not in (*NUMERIC_TYPES, "dateTime"):
+                raise ValueError(f"{key} 连续轴只能绑定单个数值列或日期列")
+            if types[0] == "dateTime" and ("start" in props or "end" in props):
+                raise ValueError(f"{key} 日期轴只支持自动范围")
+        elif "measure" in types:
+            raise ValueError(f"{key} 分类轴不支持度量值")
+
+        # reportThemeSchema-2.155：只有 categoryAxis 有 axisType，瀑布图固定为分类。
+        if category and mode and vtype != "waterfallChart":
+            props["axisType"] = lit("'Scalar'" if mode == "continuous" else "'Categorical'")
+        if props:
+            objects["categoryAxis" if category else "valueAxis"] = [{"properties": props}]
+    return objects
+
+
 def visual_json(v: dict, z: int, idx: dict) -> dict:
     if not v.get("name"):
         raise ValueError("视觉缺少 name")
@@ -346,6 +443,7 @@ def visual_json(v: dict, z: int, idx: dict) -> dict:
         obj["columnHeaders"] = [{"properties": {"fontSize": fs_lit}}]
         obj["rowHeaders"] = [{"properties": {"fontSize": fs_lit}}]
 
+    obj.update(_axis_objects(v, vtype, query_state, idx))
     if obj:
         node["visual"]["objects"] = obj
 

@@ -10,7 +10,7 @@
   "name": "SalesDemo",        // 必填，产物目录名与前缀
   "out": "build/sales",       // 可选，相对当前工作目录，命令行 --out 优先
   "culture": "zh-CN",         // 可选，模型 culture
-  "theme": "Innovate",        // 可选，内置主题名（CY24SU06 / Innovate / ...）
+  "theme": "CY24SU06",       // 可选，默认浅色。深色主题可用 Innovate
   "tables": [ ... ],          // 必填，至少一张
   "relationships": [ ... ],   // 可选
   "expressions": [ ... ],     // 可选，M 参数/函数
@@ -187,7 +187,25 @@
 }
 ```
 
-角色字段（按 visualType 取用）：
+### 横轴和纵轴
+
+`xAxis` 和 `yAxis` 按画面方向设置。以下折线图用 `int64` 年度列作为连续横轴，限定显示区间。数据更新到 2022 年时也要更新上限，或删除固定范围。
+
+```json
+{
+  "name": "annual", "type": "line",
+  "category": "财务年报[年度]", "y_field": "财务年报[营业收入]",
+  "xAxis": {"type": "continuous", "start": 2006, "end": 2021, "showTitle": false, "fontSize": 10},
+  "yAxis": {"showTitle": false, "start": "auto"}
+}
+```
+
+- 适用于折线、面积、柱形、横条、组合、丝带、散点和瀑布图。横条图的分类在 Y 轴，散点图两轴均为数值轴，瀑布图的横轴只支持分类。
+- `type` 可选 `continuous` 或 `categorical`。数值轴只支持连续。分类角色设为连续时绑定单个数值列或日期列。文本年份请先转成整数。日期连续轴仅支持自动范围。
+- `start`、`end` 可分别省略、设为 `null` 或 `"auto"`。指定有限数值会启用连续轴，两端均指定时起点需小于终点。分类轴不接受固定范围。Desktop 根据可用宽度自动选择刻度间隔，端点年份不一定会标出。
+- `showTitle` 是布尔值，`fontSize` 为 6–45。省略轴配置沿用 Desktop 默认行为。轴对象内部拼错属性会直接报错。
+
+### 字段绑定
 
 | spec 键 | PBIR 角色 | 说明 |
 |---|---|---|
@@ -298,7 +316,7 @@
 ## 校验器
 
 `pbipgen.py gen spec.json --validate-only` 在内存中构建模型和视觉，读取本地数据源，不写工程文件。
-`--strict` 让 warning 也算失败。检查项：
+`--strict` 将警告视为失败。规格、表、列、关系、页面、视觉等对象的未知字段会报告路径并尽量提示相近拼写。内联数据行的业务字段不参与拼写检查。自定义 M、DAX 的运行结果需在 Desktop 刷新后用 `verify` 核对，详见 `export-pipeline.md`。
 
 - 表/列/计算列/度量值重名，度量值与列同名
 - 缺 `dax`、缺 `type`、缺数据源
@@ -317,7 +335,7 @@
 ```json
 {
   "name": "T1",
-  "theme": "Innovate",
+  "theme": "CY24SU06",
   "tables": [
     { "name": "订单", "csv": "data/o.csv",
       "columns": [{ "name": "客户", "type": "text" }, { "name": "数量", "type": "int64" }] },

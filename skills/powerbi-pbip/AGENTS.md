@@ -17,6 +17,7 @@ python3 scripts/check_reject.py
 - 改单表兼容逻辑时，用同样的 `gen` 命令分别将 `examples/finance/spec.json` 和 `examples/sales/spec.json` 生成到 `build/finance` 和 `build/sales`，再运行 `python3 scripts/check.py`。无参数时只检查这两个项目。
 - `check_reject.py` 逐例匹配退出码和预期诊断。新增缺陷用例放在 `tests/`，用临时目录验证文件副作用。
 - Windows 上用 `pwsh -NoProfile -MTA -File tests/test_refresh.ps1` 验证刷新和重试分支。该测试不打开 Desktop，实机验收另见 `references/export-pipeline.md`。
+- 新增 spec 字段时同步 `scripts/pbip/fields.py` 和对应的生成逻辑。`--strict` 不执行 M 或 DAX。Windows 上用 `python scripts/pbipgen.py verify build/sales/SalesDemo.pbix examples/sales/checks.json` 验收销售示例的缓存数据。
 
 ## 生成与补丁
 

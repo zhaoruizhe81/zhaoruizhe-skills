@@ -19,6 +19,7 @@ PBIP 是纯文本工程：**TMDL** 描述模型（表/列/关系/度量值），
 | 已有 PBIR 格式的 pbix，只改标题、格式或排序 | **补丁** | `pbipgen.py patch` |
 | 导出后标题丢了 | **补回** | `pbipgen.py title` |
 | 想知道 pbix 里到底有什么 | **反解** | `pbipgen.py inspect` |
+| 验收重开后未刷新的本地模型 | **运行 DAX 对照预期值** | `pbipgen.py verify` |
 | 拿到一份陌生模型，不确定数字能不能用 | **先验口径** | `references/data-integrity.md` |
 
 判断口诀：**文件是空的就 gen，文件是满的就 modeling-mcp，只是显示不对就 patch。**
@@ -32,7 +33,7 @@ PBIP 是纯文本工程：**TMDL** 描述模型（表/列/关系/度量值），
 `gen` 使用 `--out`、spec 中的 `out` 或项目名作为输出目录，按此顺序取首个有效值。重建会替换同名工程的生成文件并清理旧页面、视觉和表。手工维护的模型请放在独立目录。
 
 ```bash
-# 1. 校验（不生成文件）
+# 1. 静态校验，检查拼写和绑定。此步骤不会执行 Power Query 和 DAX
 python3 scripts/pbipgen.py gen spec.json --validate-only --strict
 
 # 2. 生成
@@ -52,9 +53,11 @@ python scripts/pbipgen.py title out.pbix spec.json final.pbix
 
 ## 2. spec 最小骨架
 
+省略 `theme` 使用浅色主题 `CY24SU06`。需要深色样式时可显式选 `Innovate`，并检查文字对比度。
+
 ```json
 {
-  "name": "Demo", "theme": "Innovate",
+  "name": "Demo",
   "tables": [
     { "name": "订单", "csv": "data/orders.csv",
       "columns": [{ "name": "客户", "type": "text" }, { "name": "金额", "type": "int64" }] },
@@ -92,6 +95,10 @@ python scripts/pbipgen.py title out.pbix spec.json final.pbix
 ## 4. 常用配方
 
 ```jsonc
+// 年份用整数列，固定横轴范围，避免自动刻度延伸到数据范围之外
+{ "name": "trend", "type": "line", "category": "财务年报[年度]", "y_field": "财务年报[营业收入]",
+  "xAxis": {"type":"continuous", "start":2006, "end":2021, "showTitle":false, "fontSize":10} }
+
 // 多值 Y（组合图/柱形图并列多个度量值）
 "y_field": ["销售信息表[销售收入]", "销售信息表[销售成本]"]
 
@@ -152,25 +159,20 @@ Windows 装 MCP → supergateway 桥成 HTTP（必须 --stateful）→ 自写客
 
 没有纯代码通道（`pbi-tools compile` 已不可用），必须过 Desktop。
 
-**另存为对话框路线**（PBIP → pbix）：
-
-```
-tab → alt+down → ↑×N → enter → alt+s
-```
-
-**覆盖保存已打开的文件**（更稳，不依赖对话框项数）：
+在 Windows 交互桌面使用 PowerShell 7。销售示例先生成新工程，再自动刷新、导出和重开验收。
 
 ```powershell
-[W]::SetForegroundWindow($hwnd) | Out-Null
-Start-Sleep -Milliseconds 900
-(New-Object -ComObject WScript.Shell).SendKeys("^s")
+python scripts/pbipgen.py gen examples/sales/spec.json --strict --out build/sales
+pwsh -NoProfile -MTA -File scripts/pbip/desktop.ps1 build/sales/SalesDemo.pbip export
+if ($LASTEXITCODE -ne 0) { throw '导出失败，请查看诊断目录' }
+python scripts/pbipgen.py verify build/sales/SalesDemo.pbix examples/sales/checks.json --report build/sales/verify.json
 ```
 
-完整时序、刷新判定、落盘校验、故障处置见 `references/export-pipeline.md`。
+刷新失败时查工程旁的 `*.pbip.refresh-*/error.json` 和弹窗截图。`verify` 使用独立的 Desktop 进程，查询本地模型，输出实际行和差异。预期值应从原数据独立复算。验收失败返回非零退出码。详见 `references/export-pipeline.md`。
 
 ## 8. 验收
 
-1. `gen --validate-only --strict` 零 error。
+1. `gen --validate-only --strict` 无错误或警告。出现未知字段时先按路径和拼写建议核查配置。
 2. Desktop 打开无「你的报表存在无法解决的问题」浮窗。
 3. 刷新后 `inspect` 里各视觉的 `queryRef` 与预期字段一致，标题非空。
 4. 交付 PBIX 前重开，在刷新前查询行数、关键度量值和分组结果。`DataModel` 字节数不代表行数。检查表格明细、卡片标题和数值是否完整。

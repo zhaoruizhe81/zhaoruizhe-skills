@@ -10,6 +10,7 @@ from .pbix import inspect_pbix, patch_pbix, patch_titles
 from .project import publish_validated
 from .spec import _load_spec
 from .validation import validate
+from .verify import verify_model
 
 
 def _check_config_output(config: str, output: str) -> None:
@@ -29,9 +30,21 @@ def main() -> None:
 def _run() -> None:
     argv = sys.argv[1:]
     cmd = "gen"
-    if argv and argv[0] in ("gen", "inspect", "title", "patch"):
+    if argv and argv[0] in ("gen", "inspect", "title", "patch", "verify"):
         cmd = argv[0]
         argv = argv[1:]
+
+    if cmd == 'verify':
+        ap = argparse.ArgumentParser(prog='pbipgen.py verify', description='重开 PBIX，在刷新前核对 DAX 查询结果')
+        ap.add_argument('pbix', type=Path)
+        ap.add_argument('checks', type=Path)
+        ap.add_argument('--report', type=Path, help='另存 JSON 报告，路径必须尚不存在')
+        args = ap.parse_args(argv)
+        report = verify_model(args.pbix, args.checks, args.report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not report['passed']:
+            raise SystemExit(1)
+        return
 
     if cmd == "inspect":
         ap = argparse.ArgumentParser(prog="pbipgen.py inspect")
@@ -80,7 +93,7 @@ def _run() -> None:
     if errs or (a.strict and warns):
         raise SystemExit(f"校验失败：{len(errs)} 个错误 / {len(warns)} 个警告")
     if a.validate_only:
-        print("校验通过")
+        print("静态校验通过（未运行 Power Query 或 DAX）")
         return
 
     out = Path(a.out or spec.get('out') or spec['name'])

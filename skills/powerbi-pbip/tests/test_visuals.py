@@ -7,6 +7,7 @@ INDEX = {
     ("T", "Year"): ("column", "int64"),
     ("T", "Price"): ("column", "double"),
     ("T", "Amount"): ("column", "decimal"),
+    ("T", "Date"): ("column", "dateTime"),
     ("T", "Region"): ("column", "string"),
     ("T", "Total"): ("measure", None),
     ("T", "Calendar"): ("hierarchy", None),
@@ -150,6 +151,86 @@ class FormattingTests(unittest.TestCase):
         self.assertEqual(runs[0]["textStyle"]["color"], "#FFFFFF")
         title = vis["visualContainerObjects"]["title"][0]["properties"]
         self.assertEqual(title["fontColor"]["solid"]["color"]["expr"]["Literal"]["Value"], "'#CCCCCC'")
+
+
+class AxisTests(unittest.TestCase):
+    @staticmethod
+    def axes(kind, **options):
+        visual = render(kind, **options)["visual"]
+        return {axis: {key: value["expr"]["Literal"]["Value"]
+                       for key, value in entries[0]["properties"].items()}
+                for axis, entries in visual.get("objects", {}).items()}
+
+    def test_year_range_and_value_format_use_pbir_axis_properties(self):
+        for kind in ("line", "area_chart", "column", "clustered_column", "stacked_column",
+                     "ribbon", "combo", "stackedcombo"):
+            with self.subTest(kind=kind):
+                axes = self.axes(kind, category="T[Year]", category_qrefs=["Custom.Name"],
+                                 y_field=["T[Price]", "T[Total]"],
+                                 xAxis={"type": "continuous", "start": 2006, "end": 2021,
+                                        "showTitle": False, "fontSize": 10},
+                                 yAxis={"start": 0, "end": 20.5, "showTitle": True, "fontSize": 9.5})
+                self.assertEqual(axes, {
+                    "categoryAxis": {"axisType": "'Scalar'", "start": "2006D", "end": "2021D",
+                                     "showAxisTitle": "false", "fontSize": "10D"},
+                    "valueAxis": {"start": "0D", "end": "20.5D", "showAxisTitle": "true", "fontSize": "9.5D"},
+                })
+
+    def test_auto_bounds_omit_literals_and_explicit_bounds_imply_continuous(self):
+        for opts in ({}, {"xAxis": {}, "yAxis": {"start": None, "end": "auto"}}):
+            self.assertNotIn("objects", render("line", category="T[Year]", y_field="T[Total]", **opts)["visual"])
+        axes = self.axes("line", category="T[Date]", y_field="T[Total]",
+                         xAxis={"type": "continuous", "start": "auto", "end": None},
+                         yAxis={"type": "continuous", "start": -1.5})
+        self.assertEqual(axes, {"categoryAxis": {"axisType": "'Scalar'"}, "valueAxis": {"start": "-1.5D"}})
+        axes = self.axes("area", category="T[Amount]", y_field="T[Total]", xAxis={"end": 0})
+        self.assertEqual(axes, {"categoryAxis": {"axisType": "'Scalar'", "end": "0D"}})
+
+    def test_horizontal_bar_axes_follow_display_orientation(self):
+        for kind in ("bar", "clustered_bar_chart", "stacked_bar"):
+            with self.subTest(kind=kind):
+                axes = self.axes(kind, category="T[Region]", value="T[Price]", xAxis={"start": 0},
+                                 yAxis={"type": "categorical", "fontSize": 6})
+                self.assertEqual(axes, {"valueAxis": {"start": "0D"},
+                                        "categoryAxis": {"axisType": "'Categorical'", "fontSize": "6D"}})
+
+    def test_axis_roles_and_aggregation_result_types(self):
+        axes = self.axes("scatter", x_field="T[Price]", y_field="T[Total]",
+                         xAxis={"start": 0}, yAxis={"end": 100})
+        self.assertEqual(axes, {"categoryAxis": {"axisType": "'Scalar'", "start": "0D"},
+                                "valueAxis": {"end": "100D"}})
+        axes = self.axes("waterfall", category="T[Region]", y_field="T[Region]", agg="count",
+                         xAxis={"type": "categorical", "showTitle": False}, yAxis={"fontSize": 45})
+        self.assertEqual(axes, {"categoryAxis": {"showAxisTitle": "false"}, "valueAxis": {"fontSize": "45D"}})
+
+    def test_reject_invalid_options_with_axis_name(self):
+        for opts in (None, [], "continuous", {"type": None}, {"type": "log"}, {"showTitle": 0},
+                     {"start": True}, {"end": "2020"}, {"start": float("nan")}, {"end": float("inf")},
+                     {"start": 10**400}, {"start": 0, "end": 0}, {"start": 1, "end": -1},
+                     {"type": "categorical", "start": 0}, {"fontSize": False}, {"fontSize": "10"},
+                     {"fontSize": 5}, {"fontSize": 46}, {"fontSize": None}):
+            with self.subTest(opts=opts), self.assertRaisesRegex(ValueError, "xAxis"):
+                render("line", category="T[Year]", y_field="T[Total]", xAxis=opts)
+        with self.assertRaisesRegex(ValueError, "yAxis.*showTtile"):
+            render("line", y_field="T[Price]", yAxis={"showTtile": True})
+
+    def test_reject_incompatible_fields_and_charts(self):
+        for category in ("T[Region]", "T[Calendar]", "T[Total]", ["T[Year]", "T[Amount]"]):
+            with self.subTest(category=category), self.assertRaisesRegex(ValueError, "xAxis"):
+                render("line", category=category, y_field="T[Total]", xAxis={"type": "continuous"})
+        for kind, opts in (("line", {"y_field": "T[Total]", "xAxis": {"showTitle": True}}),
+                           ("line", {"category": "T[Year]", "yAxis": {"start": 0}}),
+                           ("area", {"category": "T[Date]", "xAxis": {"end": 2021}}),
+                           ("column", {"y_field": "T[Total]", "yAxis": {"type": "categorical"}}),
+                           ("column", {"y_field": ["T[Total]", "T[Region]"], "yAxis": {"end": 100}}),
+                           ("bar", {"category": "T[Region]", "yAxis": {"start": 0}}),
+                           ("waterfall", {"category": "T[Year]", "xAxis": {"type": "continuous"}}),
+                           ("scatter", {"x_field": "T[Region]", "xAxis": {"start": 0}}),
+                           ("pie", {"category": "T[Region]", "xAxis": {"type": "categorical"}}),
+                           ("card", {"values": "T[Total]", "yAxis": {"fontSize": 9}}),
+                           ("textbox", {"xAxis": {}})):
+            with self.subTest(kind=kind, opts=opts), self.assertRaisesRegex(ValueError, "[xy]Axis"):
+                render(kind, **opts)
 
 
 class FilterTests(unittest.TestCase):

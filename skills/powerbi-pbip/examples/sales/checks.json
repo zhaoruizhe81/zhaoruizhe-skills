@@ -1,0 +1,20 @@
+{
+  "checks": [
+    {
+      "name": "销售汇总",
+      "dax": "EVALUATE ROW(\"行数\", COUNTROWS(Sales), \"销售额\", [销售额合计], \"销量\", [销量合计])",
+      "expected": [{"行数": 72, "销售额": 5966.1, "销量": 1813}],
+      "absTol": 0.000001,
+      "relTol": 0
+    },
+    {
+      "name": "产品销量",
+      "dax": "EVALUATE SUMMARIZECOLUMNS(Sales[产品], \"销量\", [销量合计]) ORDER BY [销量] DESC",
+      "expected": [
+        {"Sales[产品]": "旗舰A", "销量": 849},
+        {"Sales[产品]": "标准B", "销量": 593},
+        {"Sales[产品]": "入门C", "销量": 371}
+      ]
+    }
+  ]
+}

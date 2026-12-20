@@ -1,93 +1,32 @@
 #!/usr/bin/env python3
-"""Draw thesis-style function module diagram from JSON tree."""
+"""Lay out a module tree and render the same geometry to SVG and PNG."""
 
 import argparse
-import json
+from dataclasses import dataclass, replace
 import math
-import os
 import sys
+from xml.sax.saxutils import escape, quoteattr
 
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-H_BOX_PAD_X = 12       # horizontal padding inside horizontal (root/intermediate) boxes
-H_BOX_PAD_Y = 6        # vertical padding
-H_BOX_CHAR_W = 14      # width per character for horizontal labels
-H_BOX_HEIGHT = 28      # fixed height for horizontal boxes
-
-V_BOX_WIDTH = 28       # width for vertical (leaf) boxes
-V_BOX_CHAR_H = 18      # height per character line for vertical labels
-V_BOX_PAD_Y = 6        # top/bottom padding inside vertical boxes
-
-LEVEL_GAP = 40         # vertical gap between levels
-SIBLING_GAP = 16       # horizontal gap between siblings
-STROKE_WIDTH = 1.5
-FONT_SIZE_H = 13       # font size for horizontal boxes
-FONT_SIZE_V = 13       # font size for vertical boxes
-
-COLOR_FILL = "#FFFFFF"
-COLOR_STROKE = "#000000"
-COLOR_TEXT = "#000000"
-
-# ---------------------------------------------------------------------------
-# Tree helpers
-# ---------------------------------------------------------------------------
-
-def load_tree(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+if __package__:
+    from .diagram_io import export_diagram, load_tree
+    from .diagram_style import Style, parse_style, text_width, vertical_lines
+else:
+    from diagram_io import export_diagram, load_tree
+    from diagram_style import Style, parse_style, text_width, vertical_lines
 
 
-def is_leaf(node):
-    return isinstance(node, str) or "children" not in node
-
-
-def label_of(node):
-    if isinstance(node, str):
-        return node
-    return node.get("label", "")
-
-
-def children_of(node):
-    if isinstance(node, str):
-        return []
-    return node.get("children", [])
-
-
-# ---------------------------------------------------------------------------
-# Layout – compute (x, y, w, h) for every node
-# ---------------------------------------------------------------------------
-
-def max_leaf_len_at_depth(node, depth=0, cache=None):
-    """Return the length of the longest leaf label at *depth*."""
-    if cache is None:
-        cache = {}
-    if depth not in cache:
-        cache[depth] = 0
-    if is_leaf(node):
-        cache[depth] = max(cache[depth], len(label_of(node)))
-        return cache
-    for ch in children_of(node):
-        max_leaf_len_at_depth(ch, depth + 1, cache)
-    return cache
-
-
-def leaf_box_height(label_len):
-    return V_BOX_PAD_Y * 2 + label_len * V_BOX_CHAR_H
-
-
+@dataclass
 class Box:
-    """A positioned rectangle for a node."""
-    __slots__ = ("x", "y", "w", "h", "label", "is_leaf", "children_boxes")
-
-    def __init__(self, x, y, w, h, label, is_leaf):
-        self.x = x
-        self.y = y
-        self.w = w
-        self.h = h
-        self.label = label
-        self.is_leaf = is_leaf
-        self.children_boxes = []
+    lines: list
+    w: float
+    h: float
+    children: list
+    x: float = 0
+    y: float = 0
+    # Footprint and anchor along the sibling axis, relative to the subtree origin.
+    span: float = 0
+    anchor: float = 0
+    offset: float = 0
 
     @property
     def cx(self):
@@ -97,252 +36,233 @@ class Box:
     def cy(self):
         return self.y + self.h / 2
 
+
+@dataclass
+class Diagram:
+    boxes: list
+    style: Style
+    width: float
+    height: float
+
     @property
-    def bottom(self):
-        return self.y + self.h
+    def sideways(self):
+        return self.style.layout == 'left-right'
+
+    def paper_mm(self):
+        if self.style.page == 'natural':
+            return None
+        landscape = self.style.page == 'a4-landscape' or (
+            self.style.page == 'a4-auto' and self.width > self.height)
+        return (297, 210) if landscape else (210, 297)
+
+    def fit_scale(self):
+        # For natural size, estimate readability on the better A4 orientation.
+        w, h = self.paper_mm() or ((297, 210) if self.width > self.height else (210, 297))
+        return min(w / self.width, h / self.height) * 96 / 25.4
 
 
-def layout_subtree(node, depth, leaf_heights):
-    """Return (Box, total_width) for the subtree rooted at *node*."""
-    lbl = label_of(node)
-    leaf = is_leaf(node)
+def _measure(tree, style):
+    levels = []
+    vertical = style.layout not in ('horizontal', 'left-right')
+    size = style.font_size
+    # The stroke extends half its width into each edge of the text area.
+    extra = max(0, style.stroke_width - Style.stroke_width)
 
-    if leaf:
-        h = leaf_heights.get(depth, leaf_box_height(len(lbl)))
-        w = V_BOX_WIDTH
-        return Box(0, 0, w, h, lbl, True), w
-
-    ch_nodes = children_of(node)
-    ch_boxes = []
-    ch_widths = []
-    for ch in ch_nodes:
-        cb, cw = layout_subtree(ch, depth + 1, leaf_heights)
-        ch_boxes.append(cb)
-        ch_widths.append(cw)
-
-    # Total width needed for children + gaps
-    total_ch_w = sum(ch_widths) + SIBLING_GAP * (len(ch_widths) - 1)
-
-    # Parent box width
-    pw = max(total_ch_w, len(lbl) * H_BOX_CHAR_W + H_BOX_PAD_X * 2)
-    ph = H_BOX_HEIGHT
-
-    parent = Box(0, 0, pw, ph, lbl, False)
-
-    # Position children relative to parent
-    # Center children group under parent
-    start_x = (pw - total_ch_w) / 2
-    cur_x = start_x
-    for i, cb in enumerate(ch_boxes):
-        cb.x = cur_x + (ch_widths[i] - cb.w) / 2  # center each child in its slot
-        cb.y = ph + LEVEL_GAP
-        cur_x += ch_widths[i] + SIBLING_GAP
-        parent.children_boxes.append(cb)
-
-    return parent, max(pw, total_ch_w)
-
-
-def apply_offset(box, dx, dy):
-    box.x += dx
-    box.y += dy
-    for cb in box.children_boxes:
-        apply_offset(cb, dx, dy)
-
-
-# ---------------------------------------------------------------------------
-# SVG output
-# ---------------------------------------------------------------------------
-
-def svg_escape(s):
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def render_box_svg(box):
-    """Return list of SVG element strings for box and its descendants."""
-    parts = []
-
-    if box.is_leaf:
-        # Vertical box: one character per line
-        rx = box.x
-        ry = box.y
-        w = box.w
-        h = box.h
-        parts.append(
-            f'  <rect x="{rx}" y="{ry}" width="{w}" height="{h}" '
-            f'fill="{COLOR_FILL}" stroke="{COLOR_STROKE}" stroke-width="{STROKE_WIDTH}" rx="2"/>'
-        )
-        # Characters centered
-        chars = box.label
-        total_text_h = len(chars) * V_BOX_CHAR_H
-        start_y = ry + (h - total_text_h) / 2 + V_BOX_CHAR_H * 0.8
-        for ci, ch in enumerate(chars):
-            tx = rx + w / 2
-            ty = start_y + ci * V_BOX_CHAR_H
-            parts.append(
-                f'  <text x="{tx}" y="{ty}" text-anchor="middle" '
-                f'font-size="{FONT_SIZE_V}" fill="{COLOR_TEXT}" '
-                f'font-family="SimSun, STSong, serif">{svg_escape(ch)}</text>'
-            )
-    else:
-        # Horizontal box
-        rx = box.x
-        ry = box.y
-        w = box.w
-        h = box.h
-        parts.append(
-            f'  <rect x="{rx}" y="{ry}" width="{w}" height="{h}" '
-            f'fill="{COLOR_FILL}" stroke="{COLOR_STROKE}" stroke-width="{STROKE_WIDTH}" rx="2"/>'
-        )
-        tx = rx + w / 2
-        ty = ry + h / 2 + FONT_SIZE_H * 0.35
-        parts.append(
-            f'  <text x="{tx}" y="{ty}" text-anchor="middle" '
-            f'font-size="{FONT_SIZE_H}" fill="{COLOR_TEXT}" '
-            f'font-family="SimHei, STHeiti, sans-serif">{svg_escape(box.label)}</text>'
-        )
-
-    # Connectors to children
-    if box.children_boxes:
-        n = len(box.children_boxes)
-        parent_bottom_x = box.cx
-        parent_bottom_y = box.bottom
-
-        # Anchor x: middle child (or average of two middle for even count)
-        if n % 2 == 1:
-            anchor_x = box.children_boxes[n // 2].cx
+    def visit(node, depth):
+        if len(levels) == depth:
+            levels.append([])
+        label = node if isinstance(node, str) else node['label']
+        children = [] if isinstance(node, str) else node.get('children', [])
+        if vertical and not children and depth:
+            lines = vertical_lines(label)
+            width = max(text_width(line, style) for line in lines) + 12
+            height = len(lines) * (size + 4) + 12
         else:
-            m1 = box.children_boxes[n // 2 - 1].cx
-            m2 = box.children_boxes[n // 2].cx
-            anchor_x = (m1 + m2) / 2
+            lines = [label]
+            width = max(60, text_width(label, style) + 24)
+            height = size + 14
+        box = Box(lines, width + extra, height + extra, [])
+        levels[depth].append(box)
+        box.children = [visit(child, depth + 1) for child in children]
+        return box
 
-        # Vertical line from parent bottom to bus
-        bus_y = parent_bottom_y + LEVEL_GAP / 2
-        parts.append(
-            f'  <line x1="{anchor_x}" y1="{parent_bottom_y}" x2="{anchor_x}" '
-            f'y2="{bus_y}" stroke="{COLOR_STROKE}" stroke-width="{STROKE_WIDTH}"/>'
-        )
-
-        # Horizontal bus
-        left_x = box.children_boxes[0].cx
-        right_x = box.children_boxes[-1].cx
-        if left_x != right_x:
-            parts.append(
-                f'  <line x1="{left_x}" y1="{bus_y}" x2="{right_x}" '
-                f'y2="{bus_y}" stroke="{COLOR_STROKE}" stroke-width="{STROKE_WIDTH}"/>'
-            )
-
-        # Vertical lines from bus to each child top
-        for cb in box.children_boxes:
-            parts.append(
-                f'  <line x1="{cb.cx}" y1="{bus_y}" x2="{cb.cx}" '
-                f'y2="{cb.y}" stroke="{COLOR_STROKE}" stroke-width="{STROKE_WIDTH}"/>'
-            )
-
-    # Recurse
-    for cb in box.children_boxes:
-        parts.extend(render_box_svg(cb))
-
-    return parts
+    visit(tree, 0)
+    for level in levels:
+        leaves = [b for b in level if not b.children]
+        if leaves:
+            height = max(b.h for b in leaves)
+            for leaf in leaves:
+                leaf.h = height
+    return levels
 
 
-def build_svg(root_box):
-    margin = 20
-    w = root_box.x + root_box.w + margin * 2
-    # Find total height
-    max_y = root_box.y + root_box.h
+def _pack(box, style, sideways):
+    """Pack child footprints once. Never translate already positioned descendants."""
+    own = box.h if sideways else box.w
+    cursor = 0
+    previous = None
+    for child in box.children:
+        if previous is not None:
+            gap = style.group_gap if previous.children or child.children else style.sibling_gap
+            cursor += max(gap, style.stroke_width + 2)
+        child.offset = cursor
+        cursor += child.span
+        previous = child
 
-    def find_max_y(b):
-        nonlocal max_y
-        if b.y + b.h > max_y:
-            max_y = b.y + b.h
-        for cb in b.children_boxes:
-            find_max_y(cb)
-
-    find_max_y(root_box)
-
-    h = max_y + margin * 2
-
-    apply_offset(root_box, margin, margin)
-
-    # Recalc after offset
-    max_y2 = root_box.y + root_box.h
-    find_max_y2 = max_y2
-    def _find_max(b):
-        nonlocal find_max_y2
-        if b.y + b.h > find_max_y2:
-            find_max_y2 = b.y + b.h
-        for cb in b.children_boxes:
-            _find_max(cb)
-    _find_max(root_box)
-
-    svg_w = find_max_y2 + margin * 2  # Oops, should be width
-    # Actually let me just compute properly
-    actual_w = 0
-    actual_h = 0
-    def _bounds(b):
-        nonlocal actual_w, actual_h
-        if b.x + b.w > actual_w:
-            actual_w = b.x + b.w
-        if b.y + b.h > actual_h:
-            actual_h = b.y + b.h
-        for cb in b.children_boxes:
-            _bounds(cb)
-    _bounds(root_box)
-
-    svg_w = actual_w + margin
-    svg_h = actual_h + margin
-
-    elements = render_box_svg(root_box)
-
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'width="{svg_w}" height="{svg_h}" '
-        f'viewBox="0 0 {svg_w} {svg_h}">\n'
-        + "\n".join(elements) + "\n"
-        + "</svg>"
-    )
+    center = cursor / 2
+    if box.children and style.layout == 'balanced':
+        first, last = box.children[0], box.children[-1]
+        center = (first.anchor + last.offset + last.anchor) / 2
+    shift = max(0, own / 2 - center)
+    box.anchor = center + shift
+    box.span = max(cursor + shift, box.anchor + own / 2)
+    for child in box.children:
+        child.offset += shift
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
+def _layout(tree, style):
+    sideways = style.layout == 'left-right'
+    levels = _measure(tree, style)
+    for level in reversed(levels):
+        for box in level:
+            _pack(box, style, sideways)
 
-def main():
-    parser = argparse.ArgumentParser(description="Draw module diagram")
-    parser.add_argument("--config", required=True, help="JSON tree file")
-    parser.add_argument("--output", required=True, help="Output SVG path")
-    parser.add_argument("--png", default=None, help="Optional PNG output path")
-    args = parser.parse_args()
-
-    tree = load_tree(args.config)
-
-    # Compute leaf heights per depth
-    depth_lens = max_leaf_len_at_depth(tree)
-    leaf_heights = {d: leaf_box_height(l) for d, l in depth_lens.items()}
-
-    root_box, total_w = layout_subtree(tree, 0, leaf_heights)
-
-    svg = build_svg(root_box)
-
-    os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
-    with open(args.output, "w", encoding="utf-8") as f:
-        f.write(svg)
-    print(f"SVG saved to {args.output}")
-
-    if args.png:
-        try:
-            import cairosvg
-            cairosvg.svg2png(url=args.output, write_to=args.png)
-            print(f"PNG saved to {args.png}")
-        except ImportError:
-            # fallback to rsvg-convert
-            ret = os.system(f'rsvg-convert -f png -o "{args.png}" "{args.output}"')
-            if ret == 0:
-                print(f"PNG saved to {args.png}")
+    margin = max(style.margin, style.stroke_width / 2)
+    # Retain two pixels of air on either side of the bus, even for heavy strokes.
+    gap = max(style.level_gap, style.stroke_width * 2 + 4)
+    root = levels[0][0]
+    root.offset = margin
+    start = margin
+    boxes = []
+    for level in levels:
+        for box in level:
+            center = box.offset + box.anchor
+            if sideways:
+                box.x, box.y = start, center - box.h / 2
             else:
-                print("WARNING: Neither cairosvg nor rsvg-convert available; PNG not generated.",
-                      file=sys.stderr)
+                box.x, box.y = center - box.w / 2, start
+            for child in box.children:
+                child.offset += box.offset
+            boxes.append(box)
+        start += max(b.w if sideways else b.h for b in level) + gap
+    across, along = root.span + 2 * margin, start - gap + margin
+    if not all(math.isfinite(n) and n > 0 for n in (across, along)):
+        raise ValueError('Layout dimensions overflowed. Reduce the font size or spacing.')
+    return Diagram(boxes, style, along, across) if sideways else Diagram(boxes, style, across, along)
 
 
-if __name__ == "__main__":
+def layout_tree(tree, style):
+    if style.layout != 'auto':
+        return _layout(tree, _mode(style, style.layout))
+    # Keep the first mode that fits at full size, otherwise minimize shrinkage.
+    best, score = None, -1
+    for mode in ('classic', 'balanced', 'compact', 'horizontal', 'left-right'):
+        candidate = _layout(tree, _mode(style, mode))
+        value = candidate.fit_scale()
+        if value > score:
+            best, score = candidate, value
+        if score >= 1:
+            break
+    return best
+
+
+def _mode(style, mode):
+    if mode == 'compact':
+        return replace(style, layout=mode, level_gap=style.level_gap * .65,
+                       sibling_gap=style.sibling_gap * .6, group_gap=style.group_gap * .6)
+    return replace(style, layout=mode)
+
+
+def connectors(box, sideways):
+    """Route in (sibling, depth) coordinates, transposing for left-to-right trees."""
+    if not box.children:
+        return
+
+    def line(a, b, c, d):
+        return (b, a, d, c) if sideways else (a, b, c, d)
+
+    def anchor(b):
+        return b.cy if sideways else b.cx
+
+    first, last = box.children[0], box.children[-1]
+    start = box.x + box.w if sideways else box.y + box.h
+    end = first.x if sideways else first.y
+    if len(box.children) == 1:
+        yield line(anchor(box), start, anchor(box), end)
+        return
+    bus = (start + end) / 2
+    yield line(anchor(box), start, anchor(box), bus)
+    yield line(anchor(first), bus, anchor(last), bus)
+    for child in box.children:
+        yield line(anchor(child), bus, anchor(child), end)
+
+
+def _num(value):
+    return f'{value:.6f}'.rstrip('0').rstrip('.')
+
+
+def build_svg(diagram):
+    style = diagram.style
+    w, h = diagram.width, diagram.height
+    page = diagram.paper_mm()
+    if page:
+        ratio = page[0] / page[1]
+        w, h = max(w, h * ratio), max(h, w / ratio)
+        width, height = f'{page[0]}mm', f'{page[1]}mm'
+    else:
+        width, height = _num(w), _num(h)
+    left, top = (diagram.width - w) / 2, (diagram.height - h) / 2
+    bounds = ' '.join(map(_num, (left, top, w, h)))
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="{bounds}">']
+    if style.background != 'transparent':
+        parts.append(f'  <rect class="background" x="{_num(left)}" y="{_num(top)}" width="{_num(w)}" height="{_num(h)}" fill="{style.background}"/>')
+    parts.append(f'  <g stroke="black" stroke-width="{style.stroke_width}" fill="white" stroke-linecap="square">')
+    for box in diagram.boxes:
+        for segment in connectors(box, diagram.sideways):
+            x1, y1, x2, y2 = map(_num, segment)
+            parts.append(f'    <line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>')
+    for box in diagram.boxes:
+        x, y, bw, bh = map(_num, (box.x, box.y, box.w, box.h))
+        parts.append(f'    <rect x="{x}" y="{y}" width="{bw}" height="{bh}" rx="{style.corner_radius}"/>')
+    parts.append('  </g>')
+    parts.append(f'  <g text-anchor="middle" font-size="{style.font_size}" font-family={quoteattr(style.font_family)}>')
+    for box in diagram.boxes:
+        baseline = box.cy - (len(box.lines) - 1) * (style.font_size + 4) / 2 + style.font_size * .35
+        for index, text in enumerate(box.lines):
+            y = baseline + index * (style.font_size + 4)
+            parts.append(f'    <text x="{_num(box.cx)}" y="{_num(y)}">{escape(text)}</text>')
+    parts.extend(['  </g>', '</svg>'])
+    return '\n'.join(parts)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', required=True, help='UTF-8 JSON tree file')
+    parser.add_argument('--output', required=True, help='Output SVG path')
+    parser.add_argument('--png', help='Optional PNG output path')
+    parser.add_argument('--layout', choices=('classic', 'horizontal', 'compact', 'left-right', 'balanced', 'auto'))
+    parser.add_argument('--page', choices=('natural', 'a4-portrait', 'a4-landscape', 'a4-auto'))
+    parser.add_argument('--background', help='white, transparent or hex color')
+    parser.add_argument('--png-scale', type=float, help='Raster scale, 1 to 4')
+    args = parser.parse_args(argv)
+    try:
+        tree = load_tree(args.config)
+        raw = dict(tree.get('style', {})) if isinstance(tree, dict) else {}
+        for name in ('layout', 'page', 'background', 'png_scale'):
+            if getattr(args, name) is not None:
+                raw[name] = getattr(args, name)
+        style = parse_style(raw)
+        diagram = layout_tree(tree, style)
+        export_diagram(build_svg(diagram), args.config, args.output, args.png,
+                       style.png_scale, font_path=style.font_path)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if diagram.fit_scale() < 1 and (diagram.width > 3 * diagram.height or diagram.fit_scale() * style.font_size < 10):
+        print('图幅过宽或适配 A4 后字号偏小，建议按子系统拆图。', file=sys.stderr)
+    print(f'SVG saved to {args.output} ({diagram.style.layout})')
+    if args.png:
+        print(f'PNG saved to {args.png}')
+
+
+if __name__ == '__main__':
     main()

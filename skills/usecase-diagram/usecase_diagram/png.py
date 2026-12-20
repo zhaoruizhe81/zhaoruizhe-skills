@@ -1,14 +1,23 @@
 from __future__ import annotations
 
-from math import atan2, cos, degrees, hypot, radians, sin
+from math import atan2, ceil, cos, degrees, hypot, isfinite, radians, sin
 from pathlib import Path
-
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from sys import float_info
+from typing import TYPE_CHECKING
 
 from .icons import load_raster_icon
-from .layout import layout_diagram
 from .model import ArrowHead, BoundaryShape, Diagram, Edge, LineStyle, Node, NodeKind, Point
-from .router import Route, route_edges
+from .typography import display_label, font
+
+if TYPE_CHECKING:
+    from PIL import Image, ImageDraw
+
+    from .router import Route
+    from .scene import Label, Scene
+
+
+_MAX_DIMENSION = 32768
+_MAX_PIXELS = 64_000_000
 
 
 def write_png(
@@ -20,46 +29,33 @@ def write_png(
     output_height: int | None = None,
     base_dir: Path | None = None,
     trim_whitespace: bool = True,
+    scene: Scene | None = None,
 ) -> None:
-    if scale <= 0:
-        raise ValueError("--scale must be greater than 0")
-    if output_width is not None and output_width <= 0:
-        raise ValueError("--png-width must be greater than 0")
-    if output_height is not None and output_height <= 0:
-        raise ValueError("--png-height must be greater than 0")
+    from .scene import prepare_scene
 
-    layout_diagram(diagram)
-    base_width = float(diagram.width or 640)
-    base_height = float(diagram.height or 360)
+    if scene is None:
+        scene = prepare_scene(diagram)
+    diagram = scene.diagram
     pixel_width, pixel_height, scale_x, scale_y = _resolve_png_size(
-        base_width,
-        base_height,
+        diagram.width if diagram.width is not None else 640,
+        diagram.height if diagram.height is not None else 360,
         scale,
         output_width,
         output_height,
     )
 
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise RuntimeError("PNG export requires Pillow. Run python3 -m pip install Pillow") from exc
+
     image = Image.new("RGB", (pixel_width, pixel_height), "white")
-    draw = ImageDraw.Draw(image)
-    ctx = _DrawContext(image=image, draw=draw, scale_x=scale_x, scale_y=scale_y)
-    routes = route_edges(diagram)
-    default_association_arrow = diagram.layout.resolved_association_arrow()
-
-    for node in diagram.visible_nodes():
-        if node.kind is NodeKind.BOUNDARY:
-            _draw_boundary(ctx, node, diagram)
-
-    for route in routes:
-        _draw_edge(ctx, route, default_association_arrow=default_association_arrow)
-
-    for node in diagram.visible_nodes():
-        if node.kind is NodeKind.ACTOR:
-            _draw_actor(ctx, node, base_dir=base_dir)
-        elif node.kind is NodeKind.USECASE:
-            _draw_usecase(ctx, node)
-
+    ctx = _DrawContext(image=image, scale_x=scale_x, scale_y=scale_y, theme=scene.theme)
+    _draw_scene(ctx, scene, base_dir)
+    padding = ctx.width(12)
+    del ctx  # Release the drawing surface before resizing the cropped image.
     if trim_whitespace:
-        image = _trim_whitespace(image, padding=ctx.width(12))
+        image = _trim_whitespace(image, padding=padding)
         image = _resize_to_requested_size(
             image,
             output_width=output_width,
@@ -70,17 +66,53 @@ def write_png(
     image.save(output, "PNG")
 
 
+def _draw_scene(ctx: _DrawContext, scene: Scene, base_dir: Path | None) -> None:
+    diagram = scene.diagram
+    routes = scene.routes
+    nodes = diagram.visible_nodes()
+    default_association_arrow = diagram.layout.resolved_association_arrow()
+
+    for node in nodes:
+        if node.kind is NodeKind.BOUNDARY:
+            _draw_boundary(ctx, node, diagram)
+
+    for route in routes:
+        _draw_edge(ctx, route, default_association_arrow=default_association_arrow)
+    for label in scene.labels:
+        if label is not None:
+            _draw_label(ctx, label, size=12)
+
+    for node in nodes:
+        if node.kind is NodeKind.ACTOR:
+            _draw_actor(ctx, node, base_dir=base_dir)
+        elif node.kind is NodeKind.USECASE:
+            _draw_usecase(ctx, node)
+
+    if scene.title is not None:
+        _draw_label(ctx, scene.title, size=16)
+
+
 def _trim_whitespace(image: Image.Image, *, padding: int = 0) -> Image.Image:
-    background = Image.new(image.mode, image.size, "white")
-    bbox = ImageChops.difference(image, background).getbbox()
-    if bbox is None:
+    from PIL import ImageChops
+
+    # Keep RGB precision for nearly white icons, with at most 1 MP per strip.
+    rows = max(1, 1_000_000 // image.width)
+    left, top, right, bottom = image.width, image.height, 0, 0
+    for y in range(0, image.height, rows):
+        strip = image.crop((0, y, image.width, min(y + rows, image.height)))
+        bbox = ImageChops.invert(strip).getbbox()
+        if bbox is not None:
+            left, top = min(left, bbox[0]), min(top, y + bbox[1])
+            right, bottom = max(right, bbox[2]), y + bbox[3]
+    if not right:
         return image
 
-    left, top, right, bottom = bbox
     left = max(0, left - padding)
     top = max(0, top - padding)
     right = min(image.width, right + padding)
     bottom = min(image.height, bottom + padding)
+    if (left, top, right, bottom) == (0, 0, image.width, image.height):
+        return image
     return image.crop((left, top, right, bottom))
 
 
@@ -93,14 +125,10 @@ def _resize_to_requested_size(
     if output_width is None and output_height is None:
         return image
 
-    if output_width is not None and output_height is not None:
-        target_size = (output_width, output_height)
-    elif output_width is not None:
-        target_size = (output_width, round(image.height * (output_width / image.width)))
-    else:
-        assert output_height is not None
-        target_size = (round(image.width * (output_height / image.height)), output_height)
+    from PIL import Image
 
+    width, height, _, _ = _resolve_png_size(image.width, image.height, 1, output_width, output_height)
+    target_size = width, height
     if image.size == target_size:
         return image
     return image.resize(target_size, Image.Resampling.LANCZOS)
@@ -111,15 +139,18 @@ class _DrawContext:
         self,
         *,
         image: Image.Image,
-        draw: ImageDraw.ImageDraw,
         scale_x: float,
         scale_y: float,
+        theme: str,
     ) -> None:
+        from PIL import ImageDraw
+
         self.image = image
-        self.draw = draw
+        self.draw = ImageDraw.Draw(image)
         self.scale_x = scale_x
         self.scale_y = scale_y
         self.font_scale = min(scale_x, scale_y)
+        self.theme = theme
 
     def x(self, value: float) -> int:
         return round(value * self.scale_x)
@@ -133,8 +164,12 @@ class _DrawContext:
     def width(self, value: float) -> int:
         return max(1, round(value * self.font_scale))
 
-    def font(self, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-        return _font(round(size * self.font_scale))
+
+def _check_size(width: int, height: int) -> None:
+    if min(width, height) < 1 or max(width, height) > _MAX_DIMENSION or width * height > _MAX_PIXELS:
+        raise ValueError(
+            f"PNG dimensions must be 1..{_MAX_DIMENSION} pixels per side and at most {_MAX_PIXELS} pixels in total"
+        )
 
 
 def _resolve_png_size(
@@ -144,46 +179,31 @@ def _resolve_png_size(
     output_width: int | None,
     output_height: int | None,
 ) -> tuple[int, int, float, float]:
-    if output_width is None and output_height is None:
-        return (
-            round(base_width * scale),
-            round(base_height * scale),
-            scale,
-            scale,
-        )
+    if not 0 < scale <= float_info.max:
+        raise ValueError("--scale must be finite and greater than 0")
+    for flag, value in (("--png-width", output_width), ("--png-height", output_height)):
+        if value is not None and (type(value) is not int or not 1 <= value <= _MAX_DIMENSION):
+            raise ValueError(f"{flag} must be an integer between 1 and {_MAX_DIMENSION}")
+    if not all(0 < side <= float_info.max for side in (base_width, base_height)):
+        raise ValueError("PNG canvas dimensions must be finite and greater than 0")
 
-    if output_width is not None and output_height is None:
-        resolved_scale = output_width / base_width
-        return output_width, round(base_height * resolved_scale), resolved_scale, resolved_scale
-
-    if output_height is not None and output_width is None:
-        resolved_scale = output_height / base_height
-        return round(base_width * resolved_scale), output_height, resolved_scale, resolved_scale
-
-    assert output_width is not None and output_height is not None
-    return (
-        output_width,
-        output_height,
-        output_width / base_width,
-        output_height / base_height,
-    )
+    if output_width is not None:
+        scale = output_width / base_width
+    elif output_height is not None:
+        scale = output_height / base_height
+    scale_y = output_height / base_height if output_height is not None else scale
+    width = output_width or base_width * scale
+    height = output_height or base_height * scale_y
+    if not all(isfinite(value) for value in (width, height, scale, scale_y)):
+        raise ValueError("PNG dimensions are too large")
+    width, height = round(width), round(height)
+    _check_size(width, height)
+    return width, height, scale, scale_y
 
 
 def _draw_boundary(ctx: _DrawContext, node: Node, diagram: Diagram) -> None:
-    if _boundary_shape(node, diagram) is BoundaryShape.FRAME:
-        _draw_frame_boundary(ctx, node)
-        return
+    from .scene import boundary_label_start, boundary_shape, boundary_tab_points
 
-    box = node.bbox()
-    ctx.draw.rectangle(
-        [ctx.x(box.left), ctx.y(box.top), ctx.x(box.right), ctx.y(box.bottom)],
-        outline="#111",
-        width=ctx.width(1.2),
-    )
-    _draw_text(ctx, node.label, box.x + 12, box.y + 18, anchor="start", size=13)
-
-
-def _draw_frame_boundary(ctx: _DrawContext, node: Node) -> None:
     box = node.bbox()
     stroke = ctx.width(1.2)
     ctx.draw.rectangle(
@@ -192,54 +212,35 @@ def _draw_frame_boundary(ctx: _DrawContext, node: Node) -> None:
         width=stroke,
     )
 
-    tab_height = 26.0
-    tab_width = _boundary_tab_width(ctx, node.label, box.width)
-    slant = min(18.0, tab_width * 0.22)
-    points = [
-        (ctx.x(box.x), ctx.y(box.y)),
-        (ctx.x(box.x + tab_width), ctx.y(box.y)),
-        (ctx.x(box.x + tab_width - slant), ctx.y(box.y + tab_height)),
-        (ctx.x(box.x), ctx.y(box.y + tab_height)),
-    ]
-    ctx.draw.polygon(points, fill="white")
-    ctx.draw.line(points + [points[0]], fill="#111", width=stroke)
-    _draw_text(ctx, node.label, box.x + 12, box.y + 6, anchor="start", size=13)
-
-
-def _boundary_shape(node: Node, diagram: Diagram) -> BoundaryShape:
-    if node.shape is not None:
-        return node.shape
-    if diagram.layout.mode.value == "complex":
-        return BoundaryShape.FRAME
-    return BoundaryShape.BOX
+    if boundary_shape(node, diagram) is BoundaryShape.FRAME:
+        points = [ctx.point(point) for point in boundary_tab_points(node)]
+        ctx.draw.polygon(points, fill="white")
+        ctx.draw.line(points + [points[0]], fill="#111", width=stroke)
+    start = boundary_label_start(node, diagram)
+    _draw_text(ctx, ctx.draw, display_label(node), ctx.point(start), align_left=True)
 
 
 def _draw_actor(ctx: _DrawContext, node: Node, *, base_dir: Path | None = None) -> None:
+    from .scene import actor_label_center, actor_strokes
+
     if node.icon:
         _draw_actor_icon(ctx, node, base_dir=base_dir)
-        return
-
-    box = node.bbox()
-    cx = box.center.x
-    top = box.top + 8
-    head_cy = top + 10
-    body_top = head_cy + 10
-    body_bottom = body_top + 30
-    arm_y = body_top + 12
-    leg_bottom = body_bottom + 24
-    stroke = ctx.width(1.4)
-
-    _ellipse_center(ctx, cx, head_cy, 10, 10, outline="#111", width=stroke)
-    _line(ctx, Point(cx, body_top), Point(cx, body_bottom), width=stroke)
-    _line(ctx, Point(cx - 20, arm_y), Point(cx + 20, arm_y), width=stroke)
-    _line(ctx, Point(cx, body_bottom), Point(cx - 16, leg_bottom), width=stroke)
-    _line(ctx, Point(cx, body_bottom), Point(cx + 16, leg_bottom), width=stroke)
-    _draw_text(ctx, node.label, cx, box.bottom - 4, anchor="middle", size=13)
+    else:
+        box = node.bbox()
+        cx, top = box.center.x, box.top
+        stroke = ctx.width(1.4)
+        _ellipse_center(ctx, cx, top + 18, 10, 10, outline="#111", width=stroke)
+        for start, end in actor_strokes(node):
+            _line(ctx, start, end, width=stroke)
+    _draw_text(ctx, ctx.draw, display_label(node), ctx.point(actor_label_center(node)))
 
 
 def _draw_actor_icon(ctx: _DrawContext, node: Node, *, base_dir: Path | None = None) -> None:
-    box = node.bbox()
-    image_box = _actor_icon_box(node)
+    from PIL import Image
+
+    from .scene import actor_icon_box
+
+    image_box = actor_icon_box(node)
     icon = load_raster_icon(node.icon or "", base_dir)
     target_width, target_height = _contain_size(
         icon.width,
@@ -247,32 +248,11 @@ def _draw_actor_icon(ctx: _DrawContext, node: Node, *, base_dir: Path | None = N
         ctx.x(image_box.width),
         ctx.y(image_box.height),
     )
+    _check_size(target_width, target_height)
     resized = icon.resize((target_width, target_height), Image.Resampling.LANCZOS)
     left = ctx.x(image_box.x) + (ctx.x(image_box.width) - target_width) // 2
     top = ctx.y(image_box.y) + (ctx.y(image_box.height) - target_height) // 2
     ctx.image.paste(resized, (left, top), resized)
-    _draw_text(ctx, node.label, box.center.x, box.bottom - 4, anchor="middle", size=13)
-
-
-def _actor_icon_box(node: Node) -> "IconBox":
-    box = node.bbox()
-    padding_x = min(10.0, box.width * 0.14)
-    top_padding = 6.0
-    label_space = 28.0
-    return IconBox(
-        x=box.x + padding_x,
-        y=box.y + top_padding,
-        width=max(1.0, box.width - padding_x * 2),
-        height=max(1.0, box.height - top_padding - label_space),
-    )
-
-
-class IconBox:
-    def __init__(self, *, x: float, y: float, width: float, height: float) -> None:
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
 
 
 def _contain_size(
@@ -293,7 +273,7 @@ def _draw_usecase(ctx: _DrawContext, node: Node) -> None:
         outline="#111",
         width=ctx.width(1.4),
     )
-    _draw_text(ctx, node.label, box.center.x, box.center.y, anchor="middle", size=13, middle=True)
+    _draw_text(ctx, ctx.draw, display_label(node), ctx.point(box.center))
 
 
 def _draw_edge(
@@ -311,12 +291,6 @@ def _draw_edge(
         _polyline(ctx, points, width=width)
 
     _draw_arrow(ctx, edge, points, width, default_association_arrow)
-
-    label = edge.resolved_label()
-    if label:
-        point, angle = _path_midpoint_with_angle(points)
-        label_x, label_y = _offset_label_point(point, angle, 6)
-        _draw_rotated_label(ctx, label, label_x, label_y, angle=angle, size=12)
 
 
 def _draw_arrow(
@@ -348,8 +322,9 @@ def _draw_arrow(
 
     if arrow is ArrowHead.OPEN:
         ctx.draw.line([left, tip, right], fill="#111", width=width, joint="curve")
-    elif arrow is ArrowHead.TRIANGLE:
-        ctx.draw.polygon([tip, left, right], fill="white", outline="#111")
+    elif arrow in (ArrowHead.TRIANGLE, ArrowHead.FILLED):
+        fill = "#111" if arrow is ArrowHead.FILLED else "white"
+        ctx.draw.polygon([tip, left, right], fill=fill, outline="#111")
         ctx.draw.line([tip, left, right, tip], fill="#111", width=width)
 
 
@@ -366,8 +341,8 @@ def _dashed_polyline(
     gap: float,
     width: int,
 ) -> None:
-    dash_px = dash * ctx.font_scale
-    gap_px = gap * ctx.font_scale
+    dash_px = max(1.0, dash * ctx.font_scale)
+    gap_px = max(1.0, gap * ctx.font_scale)
     pattern = dash_px + gap_px
 
     for start, end in zip(points, points[1:]):
@@ -419,145 +394,43 @@ def _ellipse_center(
 
 def _draw_text(
     ctx: _DrawContext,
+    draw: ImageDraw.ImageDraw,
     label: str,
-    x: float,
-    y: float,
+    center: tuple[int, int],
     *,
-    anchor: str,
-    size: int,
-    middle: bool = False,
+    size: int = 13,
+    align_left: bool = False,
 ) -> None:
-    font = ctx.font(size)
+    face = font(ctx.width(size), ctx.theme)
     lines = label.splitlines() or [label]
-    line_height = round((size + 3) * ctx.font_scale)
-    if middle:
-        top = ctx.y(y) - (line_height * len(lines)) // 2
-    else:
-        top = ctx.y(y)
-
+    line_height = ctx.width(size + 3)
+    x, y = center
+    first_y = y - line_height * (len(lines) - 1) / 2
     for index, line in enumerate(lines):
-        text_width = _text_width(ctx, line, font)
-        if anchor == "middle":
-            left = ctx.x(x) - text_width // 2
-        else:
-            left = ctx.x(x)
-        ctx.draw.text((left, top + index * line_height), line, fill="#111", font=font)
+        left, top, right, bottom = draw.textbbox((0, 0), line, font=face)
+        text_x = x - (left if align_left else (left + right) / 2)
+        text_y = first_y + index * line_height - (top + bottom) / 2
+        draw.text((round(text_x), round(text_y)), line, fill="#111", font=face)
 
 
-def _draw_label_mask(ctx: _DrawContext, label: str, x: float, y: float, *, size: int) -> None:
-    font = ctx.font(size)
-    lines = label.splitlines() or [label]
-    line_height = round((size + 3) * ctx.font_scale)
-    widths = [_text_width(ctx, line, font) for line in lines]
-    text_width = max(widths, default=0)
-    text_height = line_height * len(lines)
-    padding_x = ctx.width(8)
-    padding_y = ctx.width(4)
-    left = ctx.x(x) - text_width // 2 - padding_x
-    top = ctx.y(y) - round(text_height * 0.78) - padding_y
-    right = ctx.x(x) + text_width // 2 + padding_x
-    bottom = top + text_height + padding_y * 2
-    ctx.draw.rectangle([left, top, right, bottom], fill="white")
+def _draw_label(ctx: _DrawContext, label: Label, *, size: int) -> None:
+    from PIL import Image, ImageDraw
 
+    width, height = ctx.width(label.width), ctx.width(label.height)
+    _check_size(width, height)
+    x, y = ctx.point(label.center)
+    if not label.angle:
+        left, top = x - width // 2, y - height // 2
+        ctx.draw.rectangle((left, top, left + width - 1, top + height - 1), fill="white")
+        _draw_text(ctx, ctx.draw, label.text, (x, y), size=size)
+        return
 
-def _draw_rotated_label(
-    ctx: _DrawContext,
-    label: str,
-    x: float,
-    y: float,
-    *,
-    angle: float,
-    size: int,
-) -> None:
-    font = ctx.font(size)
-    lines = label.splitlines() or [label]
-    line_height = round((size + 3) * ctx.font_scale)
-    widths = [_text_width(ctx, line, font) for line in lines]
-    text_width = max(widths, default=0)
-    text_height = line_height * len(lines)
-    padding_x = ctx.width(8)
-    padding_y = ctx.width(4)
-    image_width = text_width + padding_x * 2
-    image_height = text_height + padding_y * 2
-    label_image = Image.new("RGBA", (image_width, image_height), (255, 255, 255, 0))
-    label_draw = ImageDraw.Draw(label_image)
-    label_draw.rectangle([0, 0, image_width, image_height], fill=(255, 255, 255, 255))
-
-    for index, line in enumerate(lines):
-        text_left = (image_width - widths[index]) // 2
-        text_top = padding_y + index * line_height
-        label_draw.text((text_left, text_top), line, fill="#111", font=font)
-
-    rotated = label_image.rotate(-angle, expand=True, resample=Image.Resampling.BICUBIC)
-    left = ctx.x(x) - rotated.width // 2
-    top = ctx.y(y) - rotated.height // 2
-    ctx.image.paste(rotated, (left, top), rotated)
-
-
-def _text_width(ctx: _DrawContext, text: str, font: ImageFont.FreeTypeFont | ImageFont.ImageFont) -> int:
-    bbox = ctx.draw.textbbox((0, 0), text, font=font)
-    return bbox[2] - bbox[0]
-
-
-def _boundary_tab_width(ctx: _DrawContext, label: str, boundary_width: float) -> float:
-    font = ctx.font(13)
-    desired = _text_width(ctx, label, font) / ctx.font_scale + 34.0
-    maximum = max(70.0, boundary_width - 24.0)
-    return min(max(90.0, desired), maximum)
-
-
-def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = [
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-        "/Library/Fonts/Arial Unicode.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/PingFang.ttc",
-    ]
-    for path in candidates:
-        try:
-            return ImageFont.truetype(path, size=size)
-        except OSError:
-            continue
-    return ImageFont.load_default(size=size)
-
-
-def _path_midpoint_with_angle(points: list[Point]) -> tuple[Point, float]:
-    if len(points) == 1:
-        return points[0], 0.0
-
-    lengths: list[float] = []
-    total = 0.0
-    for start, end in zip(points, points[1:]):
-        length = hypot(start.x - end.x, start.y - end.y)
-        lengths.append(length)
-        total += length
-
-    halfway = total / 2
-    walked = 0.0
-    for (start, end), length in zip(zip(points, points[1:]), lengths):
-        if walked + length >= halfway:
-            ratio = 0 if length == 0 else (halfway - walked) / length
-            point = Point(
-                start.x + (end.x - start.x) * ratio,
-                start.y + (end.y - start.y) * ratio,
-            )
-            return point, _readable_angle(start, end)
-        walked += length
-    return points[-1], _readable_angle(points[-2], points[-1])
-
-
-def _readable_angle(start: Point, end: Point) -> float:
-    angle = degrees(atan2(end.y - start.y, end.x - start.x))
-    if angle > 90:
-        angle -= 180
-    elif angle <= -90:
-        angle += 180
-    return angle
-
-
-def _offset_label_point(point: Point, angle: float, distance: float) -> tuple[float, float]:
-    angle_radians = radians(angle)
-    return (
-        point.x + distance * sin(angle_radians),
-        point.y - distance * cos(angle_radians),
-    )
+    # Transform the baseline direction into pixel space before rotating the text.
+    theta = radians(label.angle)
+    angle = atan2(ctx.scale_y * sin(theta), ctx.scale_x * cos(theta))
+    c, s = abs(cos(angle)), abs(sin(angle))
+    _check_size(ceil(width * c + height * s), ceil(width * s + height * c))
+    tile = Image.new("RGBA", (width, height), "white")
+    _draw_text(ctx, ImageDraw.Draw(tile), label.text, (width // 2, height // 2), size=size)
+    rotated = tile.rotate(-degrees(angle), expand=True, resample=Image.Resampling.BICUBIC)
+    ctx.image.paste(rotated, (x - rotated.width // 2, y - rotated.height // 2), rotated)

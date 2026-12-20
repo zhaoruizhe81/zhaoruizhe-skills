@@ -2,7 +2,18 @@ from __future__ import annotations
 
 from math import sqrt
 
-from .model import Point, Rect
+from .model import Node, Point, Rect
+from .typography import display_label, text_width
+
+
+def boundary_heading_height(node: Node) -> float:
+    return 10 + 16 * max(1, len(display_label(node).splitlines()))
+
+
+def boundary_heading_box(node: Node) -> Rect:
+    box = node.bbox()
+    width = max((text_width(line) for line in display_label(node).splitlines()), default=0)
+    return Rect(box.x, box.y, min(box.width, max(90, width + 36)), boundary_heading_height(node))
 
 
 def point_inside_ellipse(point: Point, box: Rect, *, padding: float = 0.0) -> bool:

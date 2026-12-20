@@ -3,9 +3,11 @@ from __future__ import annotations
 import base64
 from io import BytesIO
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
-from PIL import Image
+if TYPE_CHECKING:
+    from PIL import Image
 
 
 _MIME_BY_SUFFIX = {
@@ -35,6 +37,8 @@ def icon_href(icon: str, base_dir: Path | None = None) -> str:
 
 
 def load_raster_icon(icon: str, base_dir: Path | None = None) -> Image.Image:
+    from PIL import Image
+
     if _is_remote_url(icon):
         raise ValueError("PNG export requires actor icons to be local files or data URIs")
 
@@ -45,13 +49,13 @@ def load_raster_icon(icon: str, base_dir: Path | None = None) -> Image.Image:
         mime = header.split(";", 1)[0].removeprefix("data:")
         if mime == "image/svg+xml":
             raise ValueError("PNG export does not support SVG actor icons; use PNG, JPG, or WebP")
-        data = base64.b64decode(encoded)
-        return Image.open(BytesIO(data)).convert("RGBA")
-
-    path = resolve_icon_path(icon, base_dir)
-    if path.suffix.lower() not in _PNG_RASTER_SUFFIXES:
-        raise ValueError("PNG export supports PNG, JPG, WebP, and GIF actor icons")
-    return Image.open(path).convert("RGBA")
+        source = BytesIO(base64.b64decode(encoded))
+    else:
+        source = resolve_icon_path(icon, base_dir)
+        if source.suffix.lower() not in _PNG_RASTER_SUFFIXES:
+            raise ValueError("PNG export supports PNG, JPG, WebP, and GIF actor icons")
+    with Image.open(source) as image:
+        return image.convert("RGBA")
 
 
 def resolve_icon_path(icon: str, base_dir: Path | None = None) -> Path:

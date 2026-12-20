@@ -1,4 +1,4 @@
-"""Small SVG renderer for UML use case diagrams."""
+"""UML use case diagrams with shared layout, SVG and PNG rendering."""
 
 from .model import (
     ActorNode,
@@ -22,6 +22,7 @@ from .model import (
 )
 from .png import write_png
 from .render_svg import render_svg
+from .scene import Scene, prepare_scene
 
 __all__ = [
     "ActorNode",
@@ -40,8 +41,10 @@ __all__ = [
     "Point",
     "Rect",
     "RouteMode",
+    "Scene",
     "UseCaseNode",
     "load_diagram",
+    "prepare_scene",
     "render_svg",
     "write_png",
 ]

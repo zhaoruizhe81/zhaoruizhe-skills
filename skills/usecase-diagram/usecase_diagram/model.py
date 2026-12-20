@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Mapping
+from math import ceil, isfinite, sqrt
+from typing import Any, Iterator, Mapping
+
+from .typography import display_label, text_width
 
 
 class NodeKind(str, Enum):
@@ -43,6 +46,7 @@ class ArrowHead(str, Enum):
     NONE = "none"
     OPEN = "open"
     TRIANGLE = "triangle"
+    FILLED = "filled"
 
 
 class RouteMode(str, Enum):
@@ -187,16 +191,27 @@ class Node:
         if self.width is not None and self.height is not None:
             return self.width, self.height
 
+        lines = display_label(self).splitlines() or [""]
+        label_width = max(text_width(line) for line in lines)
+        label_height = len(lines) * 18.0
         if self.kind is NodeKind.ACTOR:
-            default_width, default_height = 72.0, 96.0
+            default_width = max(72.0, ceil(label_width) + 16.0)
+            default_height = 88.0 + label_height
         elif self.kind is NodeKind.BOUNDARY:
-            default_width, default_height = 360.0, 260.0
+            default_width = max(360.0, ceil(label_width) + 60.0)
+            default_height = max(260.0, label_height + 30.0)
         else:
-            label_width = max((len(line) for line in self.label.splitlines()), default=8)
-            default_width = max(120.0, label_width * 7.5 + 36.0)
-            default_height = max(52.0, len(self.label.splitlines() or [""]) * 18.0 + 30.0)
+            # Fit the padded text rectangle at the ellipse's narrowest chord
+            # across the text block, not just at its horizontal diameter.
+            padded_height = label_height + 6.0
+            default_height = max(52.0, label_height + 30.0, padded_height * 1.5)
+            chord = sqrt(1.0 - (padded_height / default_height) ** 2)
+            default_width = max(120.0, ceil(label_width) + 36.0, ceil((label_width + 20.0) / chord))
 
-        return self.width or default_width, self.height or default_height
+        return (
+            self.width if self.width is not None else default_width,
+            self.height if self.height is not None else default_height,
+        )
 
     def bbox(self) -> Rect:
         if self.x is None or self.y is None:
@@ -296,30 +311,49 @@ class Diagram:
 
 
 def load_diagram(data: Mapping[str, Any]) -> Diagram:
+    if not isinstance(data, Mapping):
+        raise ValueError("diagram must be an object")
     nodes: dict[str, Node] = {}
+    for key, cls in (("actors", ActorNode), ("usecases", UseCaseNode), ("boundaries", BoundaryNode)):
+        for item in _objects(data, key):
+            _add_node(nodes, cls(**_node_kwargs(item)))
 
-    for item in data.get("actors", []):
-        node = ActorNode(**_node_kwargs(item))
-        _add_node(nodes, node)
+    for node in nodes.values():
+        if node.boundary is not None:
+            boundary = nodes.get(node.boundary)
+            if boundary is None or boundary.kind is not NodeKind.BOUNDARY or boundary is node:
+                raise ValueError(f"Node {node.id!r} has invalid boundary {node.boundary!r}")
 
-    for item in data.get("usecases", []):
-        node = UseCaseNode(**_node_kwargs(item))
-        _add_node(nodes, node)
-
-    for item in data.get("boundaries", []):
-        node = BoundaryNode(**_node_kwargs(item))
-        _add_node(nodes, node)
-
-    edges = [_load_edge(item, index) for index, item in enumerate(data.get("edges", []), start=1)]
+    ids = set(nodes)
+    edges = []
+    for index, item in enumerate(_objects(data, "edges"), start=1):
+        edge = _load_edge(item, index)
+        if edge.id in ids:
+            raise ValueError(f"Duplicate edge id: {edge.id}")
+        ids.add(edge.id)
+        for name, ref in (("source", edge.source), ("target", edge.target)):
+            if ref not in nodes:
+                raise ValueError(f"Edge {edge.id!r} has unknown {name} node {ref!r}")
+        edges.append(edge)
 
     return Diagram(
         nodes=nodes,
         edges=edges,
-        title=_optional_str(data.get("title")),
-        width=_optional_float(data.get("width")),
-        height=_optional_float(data.get("height")),
+        title=_optional_str(data.get("title"), "title"),
+        width=_number(data, "width"),
+        height=_number(data, "height"),
         layout=_load_layout(data.get("layout")),
     )
+
+
+def _objects(data: Mapping[str, Any], key: str) -> Iterator[Mapping[str, Any]]:
+    items = data.get(key, [])
+    if not isinstance(items, list):
+        raise ValueError(f"{key} must be an array")
+    for index, item in enumerate(items):
+        if not isinstance(item, Mapping):
+            raise ValueError(f"{key}[{index}] must be an object")
+        yield item
 
 
 def _add_node(nodes: dict[str, Node], node: Node) -> None:
@@ -329,37 +363,38 @@ def _add_node(nodes: dict[str, Node], node: Node) -> None:
 
 
 def _node_kwargs(item: Mapping[str, Any]) -> dict[str, Any]:
-    node_id = str(item["id"])
+    node_id = _identifier(item.get("id"), "node id")
+    boundary = item.get("boundary")
     side = item.get("side")
     shape = item.get("shape")
     return {
         "id": node_id,
-        "label": str(item.get("label", node_id)),
-        "x": _optional_float(item.get("x")),
-        "y": _optional_float(item.get("y")),
-        "width": _optional_float(item.get("width")),
-        "height": _optional_float(item.get("height")),
-        "boundary": _optional_str(item.get("boundary")),
-        "icon": _optional_str(item.get("icon")),
-        "side": ActorSide(str(side)) if side is not None else ActorSide.AUTO,
-        "shape": BoundaryShape(str(shape)) if shape is not None else None,
+        "label": _string(item.get("label", node_id), "node label"),
+        "x": _number(item, "x"),
+        "y": _number(item, "y"),
+        "width": _number(item, "width"),
+        "height": _number(item, "height"),
+        "boundary": _identifier(boundary, "boundary") if boundary is not None else None,
+        "icon": _optional_str(item.get("icon"), "icon"),
+        "side": ActorSide(side) if side is not None else ActorSide.AUTO,
+        "shape": BoundaryShape(shape) if shape is not None else None,
     }
 
 
 def _load_edge(item: Mapping[str, Any], index: int) -> Edge:
-    edge_type = EdgeType(str(item.get("type", EdgeType.ASSOCIATION.value)))
+    edge_type = EdgeType(item.get("type", EdgeType.ASSOCIATION.value))
     style = item.get("style")
     arrow = item.get("arrow")
     route = item.get("route")
     return Edge(
-        id=_optional_str(item.get("id")) or f"edge_{index}",
-        source=str(item["source"]),
-        target=str(item["target"]),
+        id=_identifier(item.get("id", f"edge_{index}"), "edge id"),
+        source=_identifier(item.get("source"), "edge source"),
+        target=_identifier(item.get("target"), "edge target"),
         type=edge_type,
-        label=_optional_str(item.get("label")),
-        style=LineStyle(str(style)) if style is not None else None,
-        arrow=ArrowHead(str(arrow)) if arrow is not None else None,
-        route=RouteMode(str(route)) if route is not None else None,
+        label=_optional_str(item.get("label"), "edge label"),
+        style=LineStyle(style) if style is not None else None,
+        arrow=ArrowHead(arrow) if arrow is not None else None,
+        route=RouteMode(route) if route is not None else None,
     )
 
 
@@ -369,26 +404,48 @@ def _load_layout(value: Any) -> LayoutConfig:
     if not isinstance(value, Mapping):
         raise ValueError("layout must be an object")
 
-    mode = LayoutMode(str(value.get("mode", LayoutMode.SIMPLE.value)))
+    mode = LayoutMode(value.get("mode", LayoutMode.SIMPLE.value))
     association_arrow = value.get("associationArrow", value.get("association_arrow"))
     return LayoutConfig(
         mode=mode,
         association_arrow=(
-            ArrowHead(str(association_arrow)) if association_arrow is not None else None
+            ArrowHead(association_arrow) if association_arrow is not None else None
         ),
     )
 
 
-def _optional_float(value: Any) -> float | None:
-    if value is None:
+def _number(item: Mapping[str, Any], key: str) -> float | None:
+    if key not in item:
         return None
-    return float(value)
+    value = item[key]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{key} must be a number")
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{key} must be finite") from exc
+    if not isfinite(number):
+        raise ValueError(f"{key} must be finite")
+    if key in {"width", "height"} and number <= 0:
+        raise ValueError(f"{key} must be positive")
+    return number
 
 
-def _optional_str(value: Any) -> str | None:
-    if value is None:
-        return None
-    return str(value)
+def _string(value: Any, name: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be a string")
+    return value
+
+
+def _optional_str(value: Any, name: str) -> str | None:
+    return None if value is None else _string(value, name)
+
+
+def _identifier(value: Any, name: str) -> str:
+    identifier = _string(value, name).strip()
+    if not identifier:
+        raise ValueError(f"{name} must not be empty")
+    return identifier
 
 
 def _clamp(value: float, lower: float, upper: float) -> float:

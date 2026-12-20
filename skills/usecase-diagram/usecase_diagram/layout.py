@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from .geometry import boundary_heading_height
 from .model import ActorSide, Diagram, EdgeType, LayoutMode, Node, NodeKind, Rect
+from .typography import display_label, text_width
 
 
 @dataclass(frozen=True)
@@ -21,6 +23,7 @@ class LayoutOptions:
     complex_boundary_padding_y: float = 62.0
     complex_actor_gap: float = 68.0
     complex_actor_vertical_gap: float = 72.0
+    minimize_crossings: bool = False
 
 
 def layout_diagram(diagram: Diagram, options: LayoutOptions | None = None) -> Diagram:
@@ -33,29 +36,152 @@ def layout_diagram(diagram: Diagram, options: LayoutOptions | None = None) -> Di
     for node in actors + usecases:
         node.width, node.height = node.measure_size()
 
-    if diagram.layout.mode is LayoutMode.COMPLEX:
-        _layout_complex(diagram, actors, usecases, boundaries, options)
+    if options.minimize_crossings:
+        _order_by_associations(diagram, usecases, actors)
+
+    if diagram.layout.mode is LayoutMode.COMPLEX or len(boundaries) > 1:
+        _layout_systems(diagram, actors, usecases, boundaries, options)
     else:
-        _layout_usecases(diagram, usecases, options)
+        boundary = boundaries[0] if boundaries else None
+        _layout_usecases(diagram, usecases, options, boundary)
+        if options.minimize_crossings:
+            _order_by_associations(diagram, actors, usecases)
         _layout_actors(actors, usecases, options)
-        _layout_boundaries(boundaries, usecases, options)
+        if boundary is not None:
+            children = [node for node in usecases if node.boundary == boundary.id]
+            _fit_boundary(boundary, children or usecases, options, complex_mode=False)
 
     _set_canvas_size(diagram, options)
     return diagram
 
 
-def _layout_complex(
+def _top_padding(boundary: Node | None, padding: float) -> float:
+    if boundary is None:
+        return padding
+    return max(padding, boundary_heading_height(boundary) + 12.0)
+
+
+def _order_by_associations(diagram: Diagram, nodes: list[Node], neighbors: list[Node]) -> None:
+    # Rank positioned neighbors by center, keeping automatic neighbors in input order.
+    ranks = {node.id: index for index, node in enumerate(neighbors)}
+    positioned = [node for node in neighbors if node.y is not None]
+    fixed_slots = [ranks[node.id] for node in positioned]
+    positioned.sort(key=lambda node: node.y + node.measure_size()[1] / 2)
+    for index, node in zip(fixed_slots, positioned):
+        ranks[node.id] = index
+    scores: dict[str, list[int]] = {}
+    for edge in diagram.edges:
+        if edge.type is not EdgeType.ASSOCIATION:
+            continue
+        if edge.source in ranks:
+            scores.setdefault(edge.target, []).append(ranks[edge.source])
+        elif edge.target in ranks:
+            scores.setdefault(edge.source, []).append(ranks[edge.target])
+
+    # Only permute connected, movable slots. Equal barycenters keep their order.
+    slots = [i for i, node in enumerate(nodes) if node.y is None and node.id in scores]
+    ordered = sorted((nodes[i] for i in slots), key=lambda n: sum(scores[n.id]) / len(scores[n.id]))
+    for index, node in zip(slots, ordered):
+        nodes[index] = node
+
+
+def _system_groups(
+    boundaries: list[Node], usecases: list[Node]
+) -> list[tuple[Node | None, list[Node]]]:
+    if len(boundaries) <= 1:
+        return [(boundaries[0] if boundaries else None, usecases)]
+
+    members: dict[str, list[Node]] = {node.id: [] for node in boundaries}
+    ungrouped: list[Node] = []
+    for node in usecases:
+        if node.boundary in members:
+            members[node.boundary].append(node)
+        else:
+            ungrouped.append(node)
+
+    groups: list[tuple[Node | None, list[Node]]] = [(b, members[b.id]) for b in boundaries]
+    if ungrouped:
+        groups.append((None, ungrouped))
+
+    # Reserve horizontally anchored groups before packing the automatic ones.
+    def anchored(group: tuple[Node | None, list[Node]]) -> bool:
+        frame, children = group
+        return (frame is not None and frame.x is not None) or any(n.x is not None for n in children)
+
+    return sorted(groups, key=anchored, reverse=True)
+
+
+def _layout_systems(
     diagram: Diagram,
     actors: list[Node],
     usecases: list[Node],
     boundaries: list[Node],
     options: LayoutOptions,
 ) -> None:
-    actor_sides = _resolve_actor_sides(actors)
-    columns = _complex_usecase_columns(diagram, usecases, actor_sides)
-    primary_boundary = boundaries[0] if boundaries else None
+    complex_mode = diagram.layout.mode is LayoutMode.COMPLEX
+    actor_sides = _resolve_actor_sides(actors) if complex_mode else {
+        node.id: ActorSide.RIGHT if node.side is ActorSide.RIGHT else ActorSide.LEFT
+        for node in actors
+    }
+    padding = options.complex_boundary_padding_x if complex_mode else options.boundary_padding
+    cursor = _system_start_x(actor_sides, actors, options)
+    if not complex_mode:
+        cursor = max(cursor, options.usecase_x - padding)
 
-    boundary_x = _complex_boundary_x(primary_boundary, actor_sides, actors, options)
+    for boundary, children in _system_groups(boundaries, usecases):
+        x = cursor
+        if boundary is not None and boundary.x is not None:
+            x = boundary.x
+        elif len(boundaries) > 1:
+            x = min((node.x - padding for node in children if node.x is not None), default=x)
+        if complex_mode:
+            _layout_complex_usecases(diagram, children, boundary, x, actor_sides, options)
+        else:
+            _layout_simple_group(diagram, children, boundary, x, options)
+
+        if boundary is not None:
+            if len(boundaries) == 1:
+                children = [node for node in usecases if node.boundary == boundary.id] or usecases
+            elif not children and boundary.x is None:
+                boundary.x = x
+            _fit_boundary(boundary, children, options, complex_mode=complex_mode)
+            cursor = max(cursor, boundary.bbox().right + options.complex_column_gap)
+        for node in children:
+            cursor = max(cursor, node.bbox().right + options.complex_column_gap)
+
+    boxes = boundaries if len(boundaries) == 1 else boundaries + usecases
+    _layout_system_actors(diagram, actors, actor_sides, _system_box(boxes), options)
+
+
+def _layout_simple_group(
+    diagram: Diagram,
+    children: list[Node],
+    boundary: Node | None,
+    boundary_x: float,
+    options: LayoutOptions,
+) -> None:
+    ids = {node.id for node in children}
+    edges = [edge for edge in diagram.edges if edge.source in ids and edge.target in ids]
+    x = boundary_x + options.boundary_padding
+    local = replace(
+        options,
+        top_y=boundary.y if boundary is not None and boundary.y is not None else options.top_y,
+        usecase_x=x,
+        detail_usecase_x=x + options.detail_usecase_x - options.usecase_x,
+    )
+    _layout_usecases(replace(diagram, edges=edges), children, local, boundary)
+
+
+def _layout_complex_usecases(
+    diagram: Diagram,
+    usecases: list[Node],
+    primary_boundary: Node | None,
+    boundary_x: float,
+    actor_sides: dict[str, ActorSide],
+    options: LayoutOptions,
+) -> None:
+    columns = _complex_usecase_columns(diagram, usecases, actor_sides, options)
+
     boundary_y = primary_boundary.y if primary_boundary and primary_boundary.y is not None else options.top_y
     column_widths = {
         column: max((node.width or node.measure_size()[0] for node in nodes), default=0.0)
@@ -77,7 +203,8 @@ def _layout_complex(
     }
     inner_height = max(column_heights.values(), default=0.0)
     inner_height = max(120.0, inner_height)
-    needed_boundary_height = inner_height + options.complex_boundary_padding_y * 2
+    pad_top = _top_padding(primary_boundary, options.complex_boundary_padding_y)
+    needed_boundary_height = inner_height + pad_top + options.complex_boundary_padding_y
     boundary_height = (
         max(primary_boundary.height, needed_boundary_height)
         if primary_boundary and primary_boundary.height is not None
@@ -88,7 +215,7 @@ def _layout_complex(
     extra_x = max(0.0, boundary_width - needed_boundary_width)
     current_x = start_x + extra_x / 2
     extra_y = max(0.0, boundary_height - needed_boundary_height)
-    usecase_top = boundary_y + options.complex_boundary_padding_y + extra_y / 2
+    usecase_top = boundary_y + pad_top + extra_y / 2
 
     for column in sorted(columns):
         nodes = columns[column]
@@ -103,15 +230,6 @@ def _layout_complex(
                 node.y = current_y
             current_y = node.y + node_height + options.complex_usecase_gap
         current_x += column_width + options.complex_column_gap
-
-    _layout_complex_boundaries(boundaries, usecases, options)
-    _layout_complex_actors(
-        diagram,
-        actors,
-        actor_sides,
-        _complex_system_box(boundaries, usecases),
-        options,
-    )
 
 
 def _resolve_actor_sides(actors: list[Node]) -> dict[str, ActorSide]:
@@ -147,6 +265,7 @@ def _complex_usecase_columns(
     diagram: Diagram,
     usecases: list[Node],
     actor_sides: dict[str, ActorSide],
+    options: LayoutOptions,
 ) -> dict[int, list[Node]]:
     if not usecases:
         return {}
@@ -217,7 +336,9 @@ def _complex_usecase_columns(
         if not changed:
             break
 
-    _balance_actor_side_columns(usecases, columns, associations, relation_sources, relation_targets)
+    # Preserve the association ordering in a single column on each side.
+    if not options.minimize_crossings:
+        _balance_actor_side_columns(usecases, columns, associations, relation_sources, relation_targets)
 
     by_column: dict[int, list[Node]] = {}
     for node in usecases:
@@ -275,15 +396,11 @@ def _column_height(usecases: list[Node], columns: dict[str, int], column: int) -
     )
 
 
-def _complex_boundary_x(
-    primary_boundary: Node | None,
+def _system_start_x(
     actor_sides: dict[str, ActorSide],
     actors: list[Node],
     options: LayoutOptions,
 ) -> float:
-    if primary_boundary is not None and primary_boundary.x is not None:
-        return primary_boundary.x
-
     left_width = max(
         (
             actor.width or actor.measure_size()[0]
@@ -297,38 +414,7 @@ def _complex_boundary_x(
     return options.margin
 
 
-def _layout_complex_boundaries(
-    boundaries: list[Node],
-    usecases: list[Node],
-    options: LayoutOptions,
-) -> None:
-    for index, boundary in enumerate(boundaries):
-        children = [node for node in usecases if node.boundary == boundary.id]
-        if not children and index == 0:
-            children = usecases
-
-        if children:
-            left = min(node.bbox().left for node in children) - options.complex_boundary_padding_x
-            top = min(node.bbox().top for node in children) - options.complex_boundary_padding_y
-            right = max(node.bbox().right for node in children) + options.complex_boundary_padding_x
-            bottom = max(node.bbox().bottom for node in children) + options.complex_boundary_padding_y
-        else:
-            left = options.usecase_x - options.complex_boundary_padding_x
-            top = options.top_y - options.complex_boundary_padding_y
-            right = left + 420
-            bottom = top + 260
-
-        if boundary.x is None:
-            boundary.x = left
-        if boundary.y is None:
-            boundary.y = top
-        if boundary.width is None:
-            boundary.width = max(240.0, right - boundary.x)
-        if boundary.height is None:
-            boundary.height = max(160.0, bottom - boundary.y)
-
-
-def _layout_complex_actors(
+def _layout_system_actors(
     diagram: Diagram,
     actors: list[Node],
     actor_sides: dict[str, ActorSide],
@@ -386,16 +472,15 @@ def _actor_desired_center_y(diagram: Diagram, actor: Node, fallback_box: Rect) -
     return sum(target_centers) / len(target_centers)
 
 
-def _complex_system_box(boundaries: list[Node], usecases: list[Node]) -> Rect | None:
-    if boundaries:
-        return boundaries[0].bbox()
-    if not usecases:
+def _system_box(nodes: list[Node]) -> Rect | None:
+    if not nodes:
         return None
 
-    left = min(node.bbox().left for node in usecases)
-    top = min(node.bbox().top for node in usecases)
-    right = max(node.bbox().right for node in usecases)
-    bottom = max(node.bbox().bottom for node in usecases)
+    boxes = [node.bbox() for node in nodes]
+    left = min(box.left for box in boxes)
+    top = min(box.top for box in boxes)
+    right = max(box.right for box in boxes)
+    bottom = max(box.bottom for box in boxes)
     return Rect(left, top, right - left, bottom - top)
 
 
@@ -407,7 +492,9 @@ def _stack_height(nodes: list[Node], gap: float) -> float:
     return total
 
 
-def _layout_usecases(diagram: Diagram, usecases: list[Node], options: LayoutOptions) -> None:
+def _layout_usecases(
+    diagram: Diagram, usecases: list[Node], options: LayoutOptions, boundary: Node | None
+) -> None:
     detail_targets = {
         edge.target
         for edge in diagram.edges
@@ -418,7 +505,15 @@ def _layout_usecases(diagram: Diagram, usecases: list[Node], options: LayoutOpti
     primary = [node for node in usecases if node.id not in detail_targets]
     details = [node for node in usecases if node.id in detail_targets]
 
-    current_y = options.top_y
+    top = options.top_y
+    content_min_y = None
+    movable = []
+    if boundary is not None and boundary.y is not None:
+        content_min_y = boundary.y + _top_padding(boundary, options.boundary_padding)
+        top = max(top, content_min_y) if boundary.height is None else content_min_y
+        movable = [node for node in usecases if node.y is None]
+
+    current_y = top
     for node in primary:
         if node.x is None:
             node.x = options.usecase_x
@@ -426,34 +521,37 @@ def _layout_usecases(diagram: Diagram, usecases: list[Node], options: LayoutOpti
             node.y = current_y
         current_y = max(current_y, node.y + (node.height or 0) + options.vertical_gap)
 
-    detail_groups: dict[str, list[Node]] = {}
+    detail_groups: dict[str, dict[str, Node]] = {}
     for edge in diagram.edges:
         if edge.type not in {EdgeType.INCLUDE, EdgeType.EXTEND}:
             continue
         target = diagram.nodes.get(edge.target)
         if target is None or target.kind is not NodeKind.USECASE:
             continue
-        detail_groups.setdefault(edge.source, []).append(target)
+        detail_groups.setdefault(edge.source, {})[target.id] = target
 
+    # Stack groups in source order even when the edges were supplied out of order.
+    sources = [diagram.nodes[key] for key in detail_groups if key in diagram.nodes]
+    sources.sort(key=lambda node: node.bbox().center.y if node.x is not None and node.y is not None else float("inf"))
     placed: set[str] = set()
-    fallback_y = options.top_y
-    for source_id, targets in detail_groups.items():
-        source = diagram.nodes.get(source_id)
-        if source is None or source.kind is not NodeKind.USECASE or source.x is None or source.y is None:
+    next_y = float("-inf")
+    for source in sources:
+        if source.kind is not NodeKind.USECASE or source.x is None or source.y is None:
             continue
 
-        total_height = sum(target.height or target.measure_size()[1] for target in targets)
-        total_height += options.detail_vertical_gap * max(0, len(targets) - 1)
-        current_detail_y = source.bbox().center.y - total_height / 2
+        targets = [n for n in detail_groups[source.id].values() if n.id not in placed]
+        total_height = _stack_height(targets, options.detail_vertical_gap)
+        current_detail_y = max(next_y, source.bbox().center.y - total_height / 2)
         for target in targets:
             if target.x is None:
                 target.x = options.detail_usecase_x
             if target.y is None:
                 target.y = current_detail_y
-            current_detail_y = target.y + (target.height or 0) + options.detail_vertical_gap
-            fallback_y = max(fallback_y, current_detail_y)
+            next_y = max(next_y, target.bbox().bottom + options.detail_vertical_gap)
+            current_detail_y = max(current_detail_y, next_y)
             placed.add(target.id)
 
+    fallback_y = max(top, next_y)
     for node in details:
         if node.id in placed:
             continue
@@ -461,7 +559,14 @@ def _layout_usecases(diagram: Diagram, usecases: list[Node], options: LayoutOpti
             node.x = options.detail_usecase_x
         if node.y is None:
             node.y = fallback_y
-        fallback_y = node.y + (node.height or 0) + options.vertical_gap
+        fallback_y = max(fallback_y, node.bbox().bottom + options.vertical_gap)
+
+    # Centering a detail stack can put its first row inside a fixed frame's heading.
+    if content_min_y is not None and movable:
+        offset = content_min_y - min(node.y for node in movable)
+        if offset > 0:
+            for node in movable:
+                node.y += offset
 
 
 def _layout_actors(actors: list[Node], usecases: list[Node], options: LayoutOptions) -> None:
@@ -487,33 +592,30 @@ def _layout_actors(actors: list[Node], usecases: list[Node], options: LayoutOpti
         current_y = node.y + (node.height or 0) + options.vertical_gap
 
 
-def _layout_boundaries(
-    boundaries: list[Node], usecases: list[Node], options: LayoutOptions
+def _fit_boundary(
+    boundary: Node, children: list[Node], options: LayoutOptions, *, complex_mode: bool
 ) -> None:
-    for boundary in boundaries:
-        children = [node for node in usecases if node.boundary == boundary.id]
-        if not children and len(boundaries) == 1:
-            children = usecases
+    pad_x = options.complex_boundary_padding_x if complex_mode else options.boundary_padding
+    pad_y = options.complex_boundary_padding_y if complex_mode else options.boundary_padding
+    pad_top = _top_padding(boundary, pad_y)
+    box = _system_box(children)
+    if box is None:
+        left, top = options.usecase_x - pad_x, options.top_y - pad_y
+        right, bottom = left + (420 if complex_mode else 360), top + 260
+    else:
+        left, top = box.left - pad_x, box.top - pad_top
+        right, bottom = box.right + pad_x, box.bottom + pad_y
 
-        if children:
-            left = min(node.bbox().left for node in children) - options.boundary_padding
-            top = min(node.bbox().top for node in children) - options.boundary_padding
-            right = max(node.bbox().right for node in children) + options.boundary_padding
-            bottom = max(node.bbox().bottom for node in children) + options.boundary_padding
-        else:
-            left = options.usecase_x - options.boundary_padding
-            top = options.top_y - options.boundary_padding
-            right = left + 360
-            bottom = top + 260
-
-        if boundary.x is None:
-            boundary.x = left
-        if boundary.y is None:
-            boundary.y = top
-        if boundary.width is None:
-            boundary.width = max(180.0, right - boundary.x)
-        if boundary.height is None:
-            boundary.height = max(120.0, bottom - boundary.y)
+    if boundary.x is None:
+        boundary.x = left
+    if boundary.y is None:
+        boundary.y = top
+    if boundary.width is None:
+        lines = display_label(boundary).splitlines()
+        title_width = max((text_width(line) for line in lines), default=0.0)
+        boundary.width = max(240.0 if complex_mode else 180.0, right - boundary.x, title_width + 36.0)
+    if boundary.height is None:
+        boundary.height = max(160.0 if complex_mode else 120.0, bottom - boundary.y, pad_top)
 
 
 def _set_canvas_size(diagram: Diagram, options: LayoutOptions) -> None:

@@ -30,6 +30,24 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(best.report["edge_node_collisions"], 0)
         self.assertLess(best.report["edge_crossings"], base.report["edge_crossings"])
         self.assertEqual(best.report["layout_score"], 100)
+        self.assertEqual([r.edge.id for r in best.routes if len(r.points) != 2], [])
+
+    def test_optimization_respects_requested_bends_and_fixed_blocker(self):
+        data = {"layout": {"mode": "complex"},
+                "usecases": [{"id": name, "x": x, "y": y} for name, x, y in
+                             [("a", 60, 60), ("b", 300, 60), ("c", 540, 60)]],
+                "edges": [{"source": "a", "target": "c"}]}
+        fixed = prepare_scene(load_diagram(data), auto_optimize=True)
+        self.assertEqual(fixed.diagram.node("b").y, 60)
+        self.assertGreater(len(fixed.routes[0].points), 2)
+        self.assertEqual(fixed.report["edge_node_collisions"], 0)
+        data["edges"][0]["route"] = "orthogonal"
+        del data["usecases"][1]
+        data["usecases"][1]["y"] = 180
+        explicit = prepare_scene(load_diagram(data), auto_optimize=True)
+        points = explicit.routes[0].points
+        self.assertGreater(len(points), 2)
+        self.assertTrue(all(a.x == b.x or a.y == b.y for a, b in zip(points, points[1:])))
 
     def test_multiline_heading_stays_inside_tab_and_above_members(self):
         from usecase_diagram.geometry import boundary_heading_box

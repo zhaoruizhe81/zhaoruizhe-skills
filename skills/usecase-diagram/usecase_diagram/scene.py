@@ -8,7 +8,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 from .geometry import boundary_heading_box, boundary_heading_height
 from .layout import LayoutOptions, layout_diagram
 from .model import BoundaryShape, Diagram, LayoutMode, Node, NodeKind, Point, Rect
-from .router import Route, RouteOptions, route_edges
+from .router import Route, RouteOptions, route_edges, route_usecase_collisions
 from .typography import display_label, text_width
 
 
@@ -248,19 +248,71 @@ def _layouts(diagram: Diagram, auto_optimize: bool):
         yield candidate
 
 
+def _build_scene(candidate: Diagram, theme: str, optimize: bool) -> Scene:
+    from .metrics import evaluate
+    routes = route_edges(candidate, RouteOptions(optimize=optimize))
+    scene = Scene(candidate, routes, _place_labels(candidate, routes), None, theme, {})
+    _fit_canvas(scene)
+    scene.report = evaluate(scene)
+    return scene
+
+
+def _automatic_detour(route: Route) -> bool:
+    return (route.edge.route is None and route.edge.source != route.edge.target
+            and len(route.points) > 2)
+
+
+def _rank(scene: Scene) -> tuple[int, int, int]:
+    from .metrics import penalty
+    bends = [len(r.points) - 2 for r in scene.routes if _automatic_detour(r)]
+    return penalty(scene.report), len(bends), sum(bends)
+
+
+def _blocker_moves(route: Route, diagram: Diagram, original: Diagram):
+    a, b = route.points[0], route.points[-1]
+    if abs(b.x - a.x) < 1e-6:
+        return
+    for key in route_usecase_collisions(route.edge, [a, b], diagram.nodes):
+        if original.node(key).y is not None:
+            continue
+        box = diagram.node(key).bbox()
+        line_y = a.y + (b.y - a.y) * (box.center.x - a.x) / (b.x - a.x)
+        direction = 1 if box.center.y >= line_y else -1
+        for fraction in (1/3, 1/2, 1):
+            yield key, direction * box.height * fraction
+
+
+def _straighten(scene: Scene, original: Diagram) -> Scene:
+    from .metrics import WEIGHTS
+    # Bound the number of full reroutes on dense diagrams.
+    remaining = 6
+    for index in range(len(scene.routes)):
+        route = scene.routes[index]
+        if not _automatic_detour(route):
+            continue
+        for key, dy in _blocker_moves(route, scene.diagram, original):
+            if not remaining:
+                return scene
+            remaining -= 1
+            trial = deepcopy(scene.diagram)
+            trial.node(key).y += dy
+            candidate = _build_scene(trial, scene.theme, True)
+            if (not _automatic_detour(candidate.routes[index]) and _rank(candidate) < _rank(scene)
+                    and all(candidate.report[k] <= scene.report[k] for k in WEIGHTS)):
+                scene = candidate
+                break
+    return scene
+
+
 def prepare_scene(diagram: Diagram, *, theme: str = 'default', auto_optimize: bool = False) -> Scene:
     """Evaluate independent layouts without reusing coordinates from a previous attempt."""
-    from .metrics import evaluate, penalty
     if theme not in ('default', 'thesis'):
         raise ValueError(f'Unknown theme: {theme}')
     best = None
     for index, candidate in enumerate(_layouts(diagram, auto_optimize)):
-        routes = route_edges(candidate, RouteOptions(optimize=index > 0))
-        scene = Scene(candidate, routes, _place_labels(candidate, routes), None, theme, {})
-        _fit_canvas(scene)
-        scene.report = evaluate(scene)
-        if best is None or penalty(scene.report) < penalty(best.report):
+        scene = _build_scene(candidate, theme, index > 0)
+        if best is None or _rank(scene) < _rank(best):
             best = scene
-        if best.report['layout_score'] == 100:
+        if _rank(best) == (0, 0, 0):
             break
-    return best
+    return _straighten(best, diagram) if auto_optimize else best

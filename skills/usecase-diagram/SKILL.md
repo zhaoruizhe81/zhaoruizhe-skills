@@ -45,5 +45,5 @@ python3 -m usecase_diagram examples/library_complex.json --theme thesis --auto-o
 ```
 
 1. 用 `--check-layout` 看初始报告。密集图加 `--auto-optimize` 比较布局，论文插图加 `--theme thesis` 优先使用宋体。导出两种格式时保持这些参数一致。PNG 默认 3 倍并裁白，单独指定宽或高可保持比例。
-2. 检查 `node_overlaps`、`text_overflows`、`edge_node_collisions`、`label_overlaps`、`clipped_elements`，优先解决非零项。再看 `edge_crossings`，必要时调整参与者侧别、用例顺序或单条边的走线。保留用户指定的约束，避免为追求分数删边。
+2. 检查 `node_overlaps`、`text_overflows`、`edge_node_collisions`、`label_overlaps`、`clipped_elements`，优先解决非零项。再看 `edge_crossings`。想减少折线时先开 `--auto-optimize`，让挡路的用例自动让位。必须直连的边可设 `"route": "straight"`，随后复查穿线和交叉。保留用户指定的约束，避免为追求分数删边。
 3. 打开成图核对中文字体、箭头方向、图标和白底标签是否挡线。`layout_score` 是几何估算，不能替代目视检查。交付源 JSON 与请求的图片，说明仍存在的冲突。

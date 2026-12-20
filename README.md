@@ -7,7 +7,7 @@
 ```
 zhaoruizhe-skills/
 └── skills/
-    ├── example-hello/      ← 一个 skill = 一个目录
+    ├── <skill-name>/      ← 一个 skill = 一个目录
     │   ├── SKILL.md        ← 唯一必需文件（frontmatter: name + description）
     │   └── scripts/        ← 可选：辅助脚本
     └── ...
@@ -58,9 +58,6 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 
 | Skill | 说明 |
 |---|---|
-| [example-hello](skills/example-hello/) | 最小示例 skill，演示 SKILL.md 格式 |
-| [arxiv](skills/arxiv/) | arXiv 论文检索（关键词/作者/分类/ID） |
-| [cnki-citation](skills/cnki-citation/) | 检索中国知网(CNKI)文献并生成标准引文 |
 | [docx](skills/docx/) | Word 文档创建、编辑与分析（来自官方 documents 插件，转载请注明原许可） |
 | [ensp-labs](skills/ensp-labs/) | 华为 eNSP 实验自动化。用一份 JSON 校验网络规划，生成 .topo 工程、VRP 配置、规划表与拓扑图。支持离线启动预置、多块 EFZ 更新、控制台批量下发、AC 配置恢复、NAT 内网豁免、双栈 ACL、无线终端关联及抓包取证。附 A1 连锁园区示例和自动验收工具。 |
 | [er-svg-generator](skills/er-svg-generator/) | 陈氏 ER 图的生成、渲染与布局优化（内置完整渲染器 `er/` 包，纯标准库；PNG 导出需 librsvg） |

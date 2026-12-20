@@ -33,12 +33,6 @@ git checkout
 cp -r skills/<skill-name> ~/.zcode/skills/
 ```
 
-### 方式三：让 agent 用 skill-installer 安装
-
-直接对 agent 说：
-
-> 从 zhaoruizhe81/zhaoruizhe-skills 安装 skills/<skill-name>
-
 安装后重启 ZCode 即可在 skill 列表中看到新 skill。
 
 ## 如何新增 skill
@@ -87,8 +81,6 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [psd-compose](skills/psd-compose/) | 将 JSON 清单与素材装配为分层 PSD，支持活字、蒙版、智能对象、图层样式、回读校验与 Photopea 复验 |
 | [qq-mail](skills/qq-mail/) | QQ 邮箱发信（支持中文附件名）/收发件查询 |
 | [redteam-ops](skills/redteam-ops/) | 红队渗透八段链路编排、隧道与突破选型、成果验收判据（技能正文源自 dsh-purge v1.1.40，MIT） |
-| [skill-creator](skills/skill-creator/) | 创建高质量 skill 的指南与脚手架 |
-| [skill-installer](skills/skill-installer/) | 从 GitHub 仓库安装 skill（含私有仓库支持） |
 | [snippet-to-image](skills/snippet-to-image/) | 将代码、中文文本、ANSI 终端输出和查询结果渲染为无标题栏、零边距 PNG。支持 Windows、Linux、macOS 终端风格和 10 种软件预设，可批量生成和分页。查看[终端样图](skills/snippet-to-image/examples/)、[Navicat SQL 高亮](skills/snippet-to-image/examples/navicat.png)和[结果表格](skills/snippet-to-image/examples/grid-light.png) |
 | [springboot2-crud-codegen](skills/springboot2-crud-codegen/) | SpringBoot2 CRUD 代码生成器（黑盒 CLI） |
 | [usecase-diagram](skills/usecase-diagram/) | UML 用例图渲染：JSON → SVG/高清 PNG（内置渲染器，支持图标/系统边界/include-extend） |
@@ -98,4 +90,4 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [xxt-automation](skills/xxt-automation/) | 学习通多账号课程进度、作业待办、素材下载、附件暂存与提交、音视频续播（Node.js CLI） |
 | [zip-mojibake](skills/zip-mojibake/) | 诊断与修复中文 ZIP 文件名乱码 |
 
-> 注：`ppt-master`、`skill-creator`、`zip-mojibake` 等在本地是通过符号链接安装的，本仓库存的是真实文件拷贝；含密钥的 `.env` 已全部剔除，使用前需按各自 `.env.example` / SKILL.md 说明自行配置。
+> 注：`ppt-master`、`zip-mojibake` 等在本地是通过符号链接安装的，本仓库存的是真实文件拷贝；含密钥的 `.env` 已全部剔除，使用前需按各自 `.env.example` / SKILL.md 说明自行配置。

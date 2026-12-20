@@ -70,14 +70,11 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [irasutoya](skills/irasutoya/) | いらすとや 免费插画检索与批量下载（逆向 Blogger JSON feed，无依赖） |
 | [jupyter-notebook](skills/jupyter-notebook/) | 创建/编辑 Jupyter 笔记本（.ipynb） |
 | [kaggle](skills/kaggle/) | Kaggle 竞赛、数据集与 notebook 工作流 |
-| [local-service-to-mcp](skills/local-service-to-mcp/) | 把本机已跑的服务（Docker/本地 HTTP）封装成零依赖 MCP server 并接入 opencode：含 stdio 模板、配置路径探测、三层验证与踩坑表 |
-| [magpie-browser](skills/magpie-browser/) | 操作用户本人的真实 Chrome（共享登录态与标签页），需浏览器侧 Magpie 扩展 |
 | [module-diagram](skills/module-diagram/) | 论文风格功能模块图 / WBS 树状图 |
 | [orange-homework](skills/orange-homework/) | 生成、编辑、比较和验收 Orange Data Mining `.ows` 工作流。提供分类、回归、聚类、预处理和可视化示例，支持离屏导出画布、八种组件图和模型评价指标。 |
 | [packet-tracer-labs](skills/packet-tracer-labs/) | Cisco Packet Tracer .pkt 实验文件工程：解密容器、手术式改写拓扑与配置；`pkt_lint` 读回 running-config 与结构化 IR，做四级验收（结构自检/加载准入/语义读回/运行时），覆盖 6.x–9.x 引用形态与四类 bring-up 缺陷 |
 | [pe-dynamic](skills/pe-dynamic/) | Windows PE 动态逆向工作流（三线行为监控/Frida API探针/反反调试/trace找OEP脱壳，与 winpe-static 配对） |
 | [powerbi-pbip](skills/powerbi-pbip/) | 用 JSON spec 代码生成 Power BI 报表工程（TMDL 模型 + PBIR 画布）：多表关系/计算列/DAX/层次/M 参数/多页/30+ 原生视觉；含生成前校验、pbix 反解与格式补丁、pbip→pbix 导出自动化；并支持用 powerbi-modeling-mcp 直连 Desktop 改造已有 pbix（加表/加度量值/改 DAX）与陌生模型的数据口径校验 |
-| [ppt-master](skills/ppt-master/) | AI 驱动的可编辑 PPTX 生成工作流（含模板库，~120M） |
 | [psd-compose](skills/psd-compose/) | 将 JSON 清单与素材装配为分层 PSD，支持活字、蒙版、智能对象、图层样式、回读校验与 Photopea 复验 |
 | [qq-mail](skills/qq-mail/) | QQ 邮箱发信（支持中文附件名）/收发件查询 |
 | [redteam-ops](skills/redteam-ops/) | 红队渗透八段链路编排、隧道与突破选型、成果验收判据（技能正文源自 dsh-purge v1.1.40，MIT） |
@@ -90,4 +87,4 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [xxt-automation](skills/xxt-automation/) | 学习通多账号课程进度、作业待办、素材下载、附件暂存与提交、音视频续播（Node.js CLI） |
 | [zip-mojibake](skills/zip-mojibake/) | 诊断与修复中文 ZIP 文件名乱码 |
 
-> 注：`ppt-master`、`zip-mojibake` 等在本地是通过符号链接安装的，本仓库存的是真实文件拷贝；含密钥的 `.env` 已全部剔除，使用前需按各自 `.env.example` / SKILL.md 说明自行配置。
+> 注：`zip-mojibake` 在本地是通过符号链接安装的，本仓库存的是真实文件拷贝；含密钥的 `.env` 已全部剔除，使用前需按各自 `.env.example` / SKILL.md 说明自行配置。

@@ -67,7 +67,6 @@ description: 一句话说清这个 skill 做什么、什么时候该用它（age
 | [flowchart-json-renderer](skills/flowchart-json-renderer/) | 从 JSON 生成黑白流程图（内置 Python 渲染器） |
 | [graphviz-diagrams](skills/graphviz-diagrams/) | 创建、校验、渲染 Graphviz DOT/GV 图 |
 | [html-to-sketch](skills/html-to-sketch/) | HTML 页面转分层 .sketch：文字层可编辑、背景单独渲染，可导入 Figma / Sketch / 即时设计（多页一文件，自动处理竖排与 CJK 大字重叠） |
-| [irasutoya](skills/irasutoya/) | いらすとや 免费插画检索与批量下载（逆向 Blogger JSON feed，无依赖） |
 | [jupyter-notebook](skills/jupyter-notebook/) | 创建/编辑 Jupyter 笔记本（.ipynb） |
 | [kaggle](skills/kaggle/) | Kaggle 竞赛、数据集与 notebook 工作流 |
 | [module-diagram](skills/module-diagram/) | 论文风格功能模块图 / WBS 树状图 |

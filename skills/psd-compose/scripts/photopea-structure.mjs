@@ -1,12 +1,18 @@
 import { readPsd } from 'ag-psd';
+import { describeVectors, pointTolerance } from '../lib/vectors-check.js';
+import { typeLayout } from '../lib/type-spans.js';
+import { describeAdjustment } from '../lib/adjustment.js';
+import { describeFilters } from '../lib/filters.js';
 
-export function describeLayer({ name, text, effects, children, mask, hidden, opacity, blendMode, clipping, placedLayer }) {
+export function describeLayer(layer) {
+  const { name, text, effects, children, hidden, opacity, blendMode, clipping, placedLayer } = layer;
+  // Photopea can store the combined mask in mask and the original in realMask.
+  const mask = layer.vectorMask && layer.mask?.fromVectorData ? layer.realMask : layer.mask;
   const styles = {};
   for (const [key, value] of Object.entries(effects ?? {})) {
     if (['scale', 'disabled'].includes(key)) continue;
     styles[key] = [value].flat().map(item => {
       const enabled = item.enabled !== false;
-      if (!['stroke', 'dropShadow'].includes(key)) return { enabled };
       return { ...item, enabled };
     });
   }
@@ -16,23 +22,42 @@ export function describeLayer({ name, text, effects, children, mask, hidden, opa
   }
   return {
     name, hidden: Boolean(hidden), opacity, blendMode, text: text?.text, styles, clipping: !!clipping,
+    fillOpacity: layer.fillOpacity ?? 1, adjustment: describeAdjustment(layer), filters: describeFilters(layer),
+    ...describeVectors(layer),
+    layout: typeLayout(text),
     smartObject: placedLayer ? { width: placedLayer.width, height: placedLayer.height, transform: placedLayer.transform } : null,
-    mask: mask ? { disabled: Boolean(mask.disabled) } : null,
+    mask: mask ? { disabled: Boolean(mask.disabled), density: mask.userMaskDensity ?? 1, feather: mask.userMaskFeather ?? 0 } : null,
     children: children?.map(describeLayer),
   };
 }
 
+const metadataOnly = { skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true };
+
+function embeddedTree(data) {
+  if (data.length < 26 || Buffer.from(data.buffer, data.byteOffset, 4).toString() !== '8BPS') return;
+  const doc = readPsd(data, { ...metadataOnly, skipLinkedFilesData: true });
+  const describe = l => ({ name: l.name, text: l.text?.text, children: l.children?.map(describe),
+    smart: !!l.placedLayer, vector: !!l.vectorFill, adjustment: l.adjustment?.type });
+  return doc.children?.map(describe);
+}
+
 export function structure(bytes) {
-  const { width, height, children, imageResources, linkedFiles } = readPsd(bytes, {
-    skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true,
-  });
+  const { width, height, children, imageResources, linkedFiles } = readPsd(bytes, metadataOnly);
   if (!children?.length) throw Error('missing layers');
   const typography = [];
-  const embedded = new Set(linkedFiles?.filter(f => f.data?.length).map(f => f.id));
+  const embedded = new Map(linkedFiles?.filter(f => f.data?.length).map(f => [f.id, f.data]));
   const layers = children.map(describeLayer);
+  const sources = new Map();
   function checkPlacement(nodes, summaries) {
     nodes.forEach(({ name, placedLayer, children, left, top, right, bottom, text }, i) => {
       if (placedLayer && !embedded.has(placedLayer.id)) throw Error(`${name}: missing embedded smart object data`);
+      if (placedLayer) {
+        if (!sources.has(placedLayer.id)) {
+          sources.set(placedLayer.id, sources.size);
+          summaries[i].smartObject.embeddedLayers = embeddedTree(embedded.get(placedLayer.id));
+        }
+        summaries[i].smartObject.source = sources.get(placedLayer.id);
+      }
       if (children) checkPlacement(children, summaries[i].children);
       else if (!text && (left < 0 || top < 0 || right > width || bottom > height))
         summaries[i].outsideBounds = [left, top, right, bottom];
@@ -106,7 +131,9 @@ export function differences(expected, actual) {
   function compare(a, b, path) {
     if (a === b) return;
     if (typeof a === 'number' && typeof b === 'number') {
-      const tolerance = path.endsWith('.opacity') ? 1 / 255 : /\.color\.[rgb]$/.test(path) ? 0.5 : 1e-6;
+      const point = /\.vectorMask\.paths\[\d+\]\.knots\[\d+\]\.points\[(\d)\]$/.exec(path);
+      const tolerance = point ? pointTolerance(Number(point[1]), expected)
+        : /\.(opacity|fillOpacity|density)$/.test(path) ? 1 / 255 : /\.color\.[rgb]$/.test(path) ? 0.5 : 1e-6;
       if (Math.abs(a - b) <= tolerance + 1e-12) return;
     }
     if (a && b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
@@ -114,6 +141,11 @@ export function differences(expected, actual) {
         if (path === 'document' && key === 'typography') continue;
         // Photopea adds its own default to files without a resolution resource.
         if (path === 'document' && key === 'resolution' && !a.resolution) continue;
+        // An editor may wrap a PNG/JPEG in a new child document. Existing trees must survive.
+        if (key === 'embeddedLayers' && !a.embeddedLayers) continue;
+        // Photopea adds an inactive stroke to fill-only shapes on save.
+        if (key === 'vectorStroke' && a.vectorFill && !a.vectorStroke &&
+            b.vectorStroke?.strokeEnabled === false && b.vectorStroke.fillEnabled === true) continue;
         compare(a[key], b[key], Array.isArray(a) ? `${path}[${key}]` : `${path}.${key}`);
       }
       return;

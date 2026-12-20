@@ -16,6 +16,37 @@ const root = { name: '排版', hidden: true, opacity: 0.92, blendMode: 'normal',
 const describe = layer => ({ layers: [describeLayer(layer)] });
 const expected = describe(root);
 
+test('independent comparison checks appearance, adjustments, filters and shared sources', () => {
+  const layer = { fillOpacity: 0.3, mask: { userMaskDensity: 0.4, userMaskFeather: 7 },
+    effects: { bevel: { angle: 89 } }, placedLayer: { filter: { enabled: true, list: [
+      { type: 'gaussian blur', enabled: true, filter: { radius: { value: 2, units: 'Pixels' } } },
+    ] } } };
+  const a = { layers: [describeLayer(layer), describeLayer({adjustment:{type:'brightness/contrast',brightness:20}})] };
+  a.layers[0].smartObject.source = 0;
+  const b = structuredClone(a);
+  const smart = b.layers[0];
+  smart.fillOpacity = 0.2;
+  smart.mask.density = 0;
+  smart.mask.feather = 6;
+  smart.styles.bevel[0].angle++;
+  smart.filters.list[0].filter.radius.value++;
+  smart.smartObject.source++;
+  b.layers[1].adjustment.brightness++;
+  assert.equal(differences(a,b).length, 7);
+});
+
+test('paragraph dimensions and effective run values survive style deduplication', () => {
+  const text = { text: 'AB', shapeType: 'box', boxBounds: [0,0,100,50], style: { fontSize: 12 },
+    styleRuns: [{ length: 1, style: { tracking: 10 } }, { length: 1, style: { tracking: 25 } }] };
+  const before = describe({ text: structuredClone(text) });
+  for (const run of text.styleRuns) run.style.fontSize = 12;
+  delete text.style.fontSize;
+  assert.deepEqual(differences(before, describe({ text })), []);
+  text.styleRuns[1].style.tracking++;
+  text.boxBounds[2]++;
+  assert.equal(differences(before, describe({ text })).length, 2);
+});
+
 function mutate(path, value) {
   const changed = structuredClone(root);
   const parts = path.split('.');

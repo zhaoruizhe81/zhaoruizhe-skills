@@ -10,6 +10,7 @@ import { execFile } from 'node:child_process';
 import { promisify, parseArgs } from 'node:util';
 import { differences, fontWarnings, structure } from './photopea-structure.mjs';
 import { loadImage } from '@napi-rs/canvas';
+import { comparison } from './pixel-diff.mjs';
 
 // Run in the loopback parent, keeping the editor intact until the panel screenshot.
 async function bridge() {
@@ -85,7 +86,7 @@ async function main() {
   const str = { type: 'string' };
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     out: str, timeout: str, 'expect-w': str, 'expect-h': str, 'expect-layers': str, close: { type: 'boolean' },
-    'edit-layer': str, 'edit-text': str,
+    'edit-layer': str, 'edit-text': str, reference: str, tolerance: str,
   } });
   const [input] = positionals;
   const timeout = Number(values.timeout ?? 180000);
@@ -95,6 +96,9 @@ async function main() {
   if (!/\.png$/i.test(out)) throw Error('--out requires .png');
   const panel = out.replace(/\.png$/i, '.layers.png');
   const failure = out.replace(/\.png$/i, '.failed.png');
+  const reference = path.resolve(values.reference ?? input.replace(/\.psd$/i, '.preview.png'));
+  if ([out, panel, failure].some(file => file === reference || file === path.resolve(input.replace(/\.psd$/i, '.preview.png'))))
+    throw Error('output collides with pixel reference or local preview');
   const bytes = fs.readFileSync(input);
   const expected = structure(bytes);
   let edit;
@@ -195,6 +199,7 @@ async function main() {
     advance('handshake');
     timer = setTimeout(() => abort(Error('outer timeout')), timeout + 15000);
     const [, png] = await Promise.all([cli(['goto', `http://127.0.0.1:${server.address().port}${prefix}`]), result]);
+    report.pixelDiff = await comparison(input, png, values, !!edit);
     publish(out, png);
     report.rendered = out;
     report.pass = true;

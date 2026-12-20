@@ -2,10 +2,16 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { preflight } from './preflight.js';
 import { checkImage } from './visibility.js';
 import { localText } from './typography.js';
+import { localShape } from './shape.js';
+import { transformLayer } from './transform.js';
+import { paths, outline } from './paths.js';
 import { initializeCanvas, writePsdBuffer, readPsd } from 'ag-psd';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { validateEffects, verifyLayers, verifyEmbedded } from './gate.js';
+import { verifyLayers, verifyEmbedded, verifyFilterMasks } from './gate.js';
+import { normalizeEffects, applyAppearance } from './appearance.js';
+import { applyAdjustment } from './adjustment.js';
+import { applyFilters } from './filters.js';
 import { compositor } from './clipping.js';
 import { placeImage } from './placement.js';
 import { publish } from './publish.js';
@@ -18,10 +24,31 @@ const modes = new Set(
   ),
 );
 const fields = {
-  image: ['src', 'fit', 'left', 'top', 'preserveOutside', 'smartObject', 'rotate'],
+  adjustment: ['adjustment'],
+  fill: ['fill'],
+  shape: ['shape', 'paths', 'path', 'left', 'top', 'width', 'height', 'radius', 'x2', 'y2', 'fillRule', 'fill', 'stroke'],
+  image: ['src', 'fit', 'left', 'top', 'preserveOutside', 'smartObject', 'rotate', 'quad', 'instance', 'filters'],
   group: ['layers'],
-  text: ['text', 'fontSize', 'font', 'fill', 'rotate', 'lineHeight', 'align', 'left', 'top'],
+  text: ['text', 'fontSize', 'font', 'fill', 'rotate', 'lineHeight', 'align', 'left', 'top', 'box', 'tracking', 'runs'],
 };
+
+function applyVectorMask(spec, layer, pixels, x, y, reserve) {
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) throw Error('expected vectorMask object');
+  const { disabled = false, ...geometry } = spec;
+  if (typeof disabled !== 'boolean') throw Error('vectorMask.disabled must be boolean');
+  const curves = paths(geometry);
+  if (curves.some(p => p.open)) throw Error('vectorMask requires closed contours');
+  layer.vectorMask = { paths: curves, disable: disabled };
+  if (disabled) return pixels;
+  // PSD keeps the original pixels. Apply the document-space path only to the composite.
+  reserve(pixels.width * pixels.height * 4);
+  const ctx = createCanvas(pixels.width, pixels.height).getContext('2d');
+  ctx.translate(-x, -y);
+  const clip = outline(curves);
+  ctx.clip(clip, clip.getFillTypeString());
+  ctx.drawImage(pixels, x, y);
+  return ctx.canvas;
+}
 
 function masked(source, mask, x, y) {
   const { width: w, height: h } = source;
@@ -39,6 +66,7 @@ export async function compose(manifestPath, outPath) {
   const { width, height, layers, background } = doc;
   const inputs = [manifestPath];
   const linkedFiles = [];
+  const filterEffectsMasks = [];
   const initialMiB = memory.estimatedMiB;
   let extraBytes = 0;
   function reserve(bytes) {
@@ -60,18 +88,21 @@ export async function compose(manifestPath, outPath) {
     const composite = compositor(master, warnings);
     const children = [];
     for (const l of list) {
-      const { name, opacity = 1, hidden = false, effects, type = 'image' } = l;
+      const { name, opacity = 1, hidden = false, type = 'image' } = l;
       if (typeof name !== 'string' || !name.trim()) throw Error('missing layer name');
       if (!Object.hasOwn(fields, type)) throw Error(`${name}: unknown layer type ${type}`);
       const allowed = new Set([
         'type',
         'name',
         'opacity',
+        'fillOpacity',
         'hidden',
         'effects',
         'blend',
         'mask',
+        'vectorMask',
         'clipping',
+        ...(['image', 'shape', 'text'].includes(type) ? ['transform'] : []),
         ...fields[type],
       ]);
       for (const key of Object.keys(l)) if (!allowed.has(key)) throw Error(`${name}: unknown field ${key}`);
@@ -86,6 +117,10 @@ export async function compose(manifestPath, outPath) {
       if (!modes.has(blend) && !['linear-dodge', 'linear-burn', 'pass-through'].includes(blend))
         throw Error(`${name}: invalid blend ${blend}`);
       const label = parentPath + name;
+      if (l.transform !== undefined && (l.rotate !== undefined || l.preserveOutside === false))
+        throw Error(`${label}: transform conflicts with rotate or preserveOutside:false`);
+      if (type === 'shape' && l.vectorMask !== undefined)
+        throw Error(`${label}: shape already uses vectorMask; use paths or a masked group`);
       for (const key of ['clipping', 'preserveOutside', 'smartObject']) {
         if (l[key] !== undefined && typeof l[key] !== 'boolean') throw Error(`${label}.${key}: expected boolean`);
       }
@@ -95,46 +130,17 @@ export async function compose(manifestPath, outPath) {
         throw Error(`${label}: smartObject requires preserveOutside`);
       const visible = parentVisible && !hidden && opacity > 0;
       if (!modes.has(blend)) warnings.add(`${label}: ${blend} approximated by normal in local preview and embedded composite`);
-      validateEffects(effects, name);
-      // Photopea dereferences the spread descriptor even when spread is zero.
-      if (effects?.dropShadow)
-        effects.dropShadow = effects.dropShadow.map((shadow) => ({
-          enabled: true,
-          present: true,
-          opacity: 0.75,
-          blendMode: 'multiply',
-          angle: 120,
-          size: { units: 'Pixels', value: 5 },
-          distance: { units: 'Pixels', value: 5 },
-          color: { r: 0, g: 0, b: 0 },
-          choke: { units: 'Pixels', value: 0 },
-          noise: 0,
-          useGlobalLight: false,
-          antialiased: false,
-          layerConceals: true,
-          contour: {
-            name: 'Linear',
-            curve: [
-              { x: 0, y: 0 },
-              { x: 255, y: 255 },
-            ],
-          },
-          ...shadow,
-        }));
-      if (effects?.stroke)
-        effects.stroke = effects.stroke.map((stroke) => ({
-          enabled: true,
-          present: true,
-          opacity: 1,
-          blendMode: 'normal',
-          position: 'outside',
-          fillType: 'color',
-          ...stroke,
-        }));
+      if (!l.smartObject && (l.filters !== undefined || l.instance !== undefined || l.quad !== undefined))
+        throw Error(`${label}: filters, instance and quad require smartObject:true`);
+      const effects = normalizeEffects(l.effects, label);
       if (effects) warnings.add(`${label}: effects omitted from local preview and embedded composite. Verify rendered PSD separately.`);
       const layer = { name, opacity, hidden, effects, clipping: l.clipping ?? false, blendMode: blend.replaceAll('-', ' ') };
       let pixels, x = 0, y = 0;
-      if (type === 'group') {
+      if (type === 'adjustment') {
+        if (l.clipping || blend !== 'normal' || effects) throw Error(`${label}: adjustment requires normal blend without clipping or effects`);
+        composite.finish();
+        pixels = applyAdjustment(layer, l.adjustment, master, warnings, reserve);
+      } else if (type === 'group') {
         if (!Array.isArray(l.layers) || !l.layers.length) throw Error(`${name}: group needs layers`);
         // Groups cannot be clipping bases. Flush before reusing a sibling's surface.
         composite.finish();
@@ -142,11 +148,31 @@ export async function compose(manifestPath, outPath) {
         pixels.getContext('2d').clearRect(0, 0, width, height);
         layer.children = await build(l.layers, pixels, visible, `${label} / `, depth + 1);
       } else {
-        if (type === 'text') Object.assign(layer, localText({ ...l, name: label }, width, height, warnings, reserve));
+        const localWarnings = new Set();
+        if (type === 'text') Object.assign(layer, localText({ ...l, name: label }, width, height, localWarnings, reserve));
+        else if (type === 'fill') {
+          if (l.fill == null) throw Error(`${label}: fill layer requires paint`);
+          const surface = localShape({ name: label, shape: 'rect', width, height, fill: l.fill }, width, height, warnings, reserve);
+          // A document fill has no rectangular vector mask, even after a canvas resize.
+          const { canvas, left, top, vectorFill } = surface;
+          Object.assign(layer, { canvas, left, top, vectorFill });
+        }
+        else if (type === 'shape') {
+          Object.assign(layer, localShape({ ...l, name: label }, width, height, localWarnings, reserve));
+          if (layer.vectorStroke) layer.vectorStroke.resolution = doc.ppi ?? 72;
+        }
         else {
           const file = sourcePath(l.src);
-          await placeImage({ file, spec: l, document: doc, layer, linkedFiles, reserve });
+          const spec = l.transform === undefined ? l : { ...l, preserveOutside: true };
+          await placeImage({ file, spec, document: doc, layer, linkedFiles, reserve });
         }
+        if (l.transform !== undefined) {
+          layer.name = label;
+          transformLayer(layer, l.transform, width, height, localWarnings, reserve);
+          layer.name = name;
+        }
+        if (l.filters !== undefined) applyFilters(layer, l.filters, localWarnings, reserve, filterEffectsMasks);
+        for (const message of localWarnings) warnings.add(message);
         ({ canvas: pixels, left: x, top: y } = layer);
         if (x < 0 || y < 0 || x + pixels.width > width || y + pixels.height > height) {
           // Only the preview is clipped. Keep the movable bitmap intact in the PSD.
@@ -155,12 +181,12 @@ export async function compose(manifestPath, outPath) {
           pixels.getContext('2d').drawImage(layer.canvas, x, y);
           x = y = 0;
         }
-        if (visible && type === 'image') checkImage(pixels, label, warnings);
+        if (visible && (type !== 'text' || l.transform !== undefined)) checkImage(pixels, label, warnings);
       }
       if (l.mask) {
         if (
           typeof (l.mask.disabled ?? false) !== 'boolean' ||
-          Object.keys(l.mask).some((k) => !['src', 'disabled'].includes(k))
+          Object.keys(l.mask).some((k) => !['src', 'disabled', 'density', 'feather'].includes(k))
         )
           throw Error(`${name}: invalid mask`);
         const img = await loadImage(sourcePath(l.mask.src));
@@ -183,10 +209,29 @@ export async function compose(manifestPath, outPath) {
           bottom: height,
           defaultColor: 0,
         };
-        if (!layer.mask.disabled) pixels = masked(pixels, canvas, x, y);
+      }
+      const previewMask = applyAppearance(layer, l, warnings);
+      if (layer.mask && !layer.mask.disabled) pixels = masked(pixels, previewMask, x, y);
+      if (l.vectorMask !== undefined) {
+        try { pixels = applyVectorMask(l.vectorMask, layer, pixels, x, y, reserve); }
+        catch (error) { throw Error(`${label}.vectorMask: ${error.message}`, { cause: error }); }
       }
       children.push(layer);
-      composite.add(layer, pixels, label, x, y);
+      const alpha = opacity * (l.fillOpacity ?? 1);
+      if (type === 'adjustment') {
+        if (visible && alpha) {
+          // Adjust RGB in place without accumulating another copy of the backdrop alpha.
+          const ctx = master.getContext('2d');
+          const dst = ctx.getImageData(0, 0, width, height);
+          const src = pixels.getContext('2d').getImageData(0, 0, width, height).data;
+          for (let i = 0; i < src.length; i += 4) {
+            if (!dst.data[i + 3]) continue;
+            const weight = alpha * src[i + 3] / dst.data[i + 3];
+            for (let j = i; j < i + 3; j++) dst.data[j] += weight * (src[j] - dst.data[j]);
+          }
+          ctx.putImageData(dst, 0, 0);
+        }
+      } else composite.add({ ...layer, opacity: alpha }, pixels, label, x, y);
     }
     composite.finish();
     return children;
@@ -209,6 +254,7 @@ export async function compose(manifestPath, outPath) {
     horizontalResolutionUnit: 'PPI', verticalResolutionUnit: 'PPI', widthUnit: 'Inches', heightUnit: 'Inches',
   };
   const buffer = writePsdBuffer({ width, height, children, canvas, imageResources: { resolutionInfo },
+    filterEffectsMasks: filterEffectsMasks.length ? filterEffectsMasks : undefined,
     linkedFiles: linkedFiles.length ? linkedFiles : undefined }, { generateThumbnail: true });
   const result = publish(outPath, inputs, buffer, canvas.toBuffer('image/png'), (bytes) => {
     const back = readPsd(bytes);
@@ -216,7 +262,8 @@ export async function compose(manifestPath, outPath) {
     if (resolutionInfo && Object.entries(resolutionInfo).some(([key, value]) => back.imageResources?.resolutionInfo?.[key] !== value))
       throw Error('gate FAILED: resolution mismatch');
     verifyEmbedded(linkedFiles, back.linkedFiles);
-    return verifyLayers(children, back.children);
+    verifyFilterMasks(filterEffectsMasks, back.filterEffectsMasks);
+    return verifyLayers(children, back.children, 'layers', [], { width, height });
   });
   return { out: outPath, width, height, memory, ...result, warnings: [...warnings], failures: [] };
 }

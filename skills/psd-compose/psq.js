@@ -26,6 +26,8 @@ try {
     const fx = l.effects === '-' ? '' : ` effects=${l.effects}`;
     const tx = l.text === '-' ? '' : ` text=${l.text}`;
     const placement = (l.clipping ? ' clipping=OK' : '') + (l.smartObject ? ' smartObject=OK' : '') +
+      (l.adjustment ? ` adjustment=${l.adjustment}` : '') + (l.filters ? ` filters=${l.filters}` : '') +
+      (l.vectorMask || l.vectorFill ? ` paths=${l.vectorMask ?? 0} fill=${l.vectorFill ?? '-'} stroke=${l.vectorStroke ? 'on' : 'off'}` : '') +
       (l.bounds ? ` bounds=${l.bounds.join(',')}` : '');
     console.log(
       `  ${l.ok ? 'OK ' : 'BAD'} layer "${l.name}" blend=${l.blend} opacity=${l.opacity}${fx}${tx}${placement}`,

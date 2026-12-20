@@ -21,7 +21,7 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
     throw Error('manifest.background requires #RGB or #RRGGBB');
 
   let rasters = Number(background !== undefined), groups = 0, masks = 0, clippingSurfaces = 0;
-  let maxDepth = 0;
+  let maxDepth = 0, extraSurfaces = 0;
   const pending = [[layers, 0]];
   while (pending.length) {
     const [siblings, depth] = pending.pop();
@@ -29,6 +29,8 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
     if (siblings.some(layer => layer?.clipping)) clippingSurfaces++;
     for (const layer of siblings) {
       if (layer?.mask) masks++;
+      if (layer?.mask && !layer.mask.disabled && (layer.mask.feather || layer.mask.density !== undefined)) extraSurfaces += 2;
+      if (layer?.type === 'adjustment') extraSurfaces += 2;
       if (layer?.type === 'group') {
         groups++;
         if (Array.isArray(layer.layers)) pending.push([layer.layers, depth + 1]);
@@ -38,7 +40,7 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
   // RGBA equivalents: composite and codec scratch, per-layer canvas + PSD buffers
   // and readback, isolated group surfaces, grayscale masks and comparison copies.
   // Leaf bitmaps are charged at their actual bounds before allocation in compose.
-  const surfaces = 16 + 6 * Number(background !== undefined) + maxDepth + 10 * masks + clippingSurfaces;
+  const surfaces = 16 + 6 * Number(background !== undefined) + maxDepth + 10 * masks + clippingSurfaces + extraSurfaces;
   // The 512/800/1024 samples showed ~288 MiB beyond the initial RSS and
   // surfaces (native runtime, fonts and codec overhead). Reserve 320 MiB.
   const estimatedMiB = 320 + Math.ceil((process.memoryUsage().rss + width * height * 4 * surfaces) / MiB);

@@ -31,6 +31,40 @@ async function run(layers) {
 }
 const rgba = (c, x) => [...c.getContext('2d').getImageData(x, 5, 1, 1).data];
 
+test('document fills have no synthetic paths, explicit masks remain independent', async () => {
+  const fill = { name: 'solid', type: 'fill', fill: '#00ff00' };
+  const gradient = { type: 'radial', stops: [{ at: 0, color: '#ffffff' }, { at: 1, color: '#112233', opacity: 0.425 }] };
+  const doc = await run([fill, { ...fill, name: 'fade', fill: gradient,
+    vectorMask: { shape: 'ellipse', width: 10, height: 10 } }]);
+  const [, solid, fade] = doc.children;
+  assert.equal(solid.vectorMask, undefined);
+  assert.equal(solid.vectorFill.color.g, 255);
+  assert.equal(fade.vectorMask.paths.length, 1);
+  assert.equal(fade.vectorFill.style, 'radial');
+  assert.equal(fade.vectorFill.opacityStops[1].opacity, 0.425);
+  await assert.rejects(run([{ ...fill, fill: null }]), /requires paint/);
+});
+
+test('transform restores an initially off-canvas asset before smart corner mapping', async () => {
+  const doc = await run([{ ...green, clipping: false, left: -30, transform: { x: 32 } },
+    { ...clip, clipping: false, transform: { scaleX: -1 } }]);
+  assert.equal(doc.children[1].left, 2);
+  assert.deepEqual(doc.children[2].placedLayer.transform, [16, 0, 0, 0, 0, 16, 16, 16]);
+  await assert.rejects(run([{ ...base, rotate: 3, transform: {} }]), /conflicts/);
+});
+
+test('manifest rich text rejects a changed local tracking value on readback', async () => {
+  const doc = await run([{ name: 'caption', type: 'text', text: 'Hi', fontSize: 8,
+    box: { width: 16, height: 16 }, tracking: 10, runs: [{ start: 1, length: 1, tracking: 40 }] }]);
+  const layer = doc.children[1];
+  const text = layer.text;
+  assert.deepEqual(text.boxBounds, [0, 0, 16, 16]);
+  assert.equal(text.styleRuns[1].style.tracking, 40);
+  const changed = structuredClone(text);
+  changed.styleRuns[1].style.tracking = 10;
+  assert.throws(() => verifyLayers([layer], [{ ...layer, text: changed }]), /tracking/);
+});
+
 test('nested smart clipping chain preserves off-canvas base, embedded original and masked preview', async () => {
   const doc = await run([{ type: 'group', name: 'group', layers: [
     { ...base, mask: { src: mask.src } }, { ...clip, rotate: 90 }, green,

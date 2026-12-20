@@ -50,7 +50,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
 | [docx](skills/docx/SKILL.md) | 创建、编辑和分析 Word 文档。 [许可文件](skills/docx/LICENSE.txt) |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
-| [psd-compose](skills/psd-compose/SKILL.md) | 将素材组装成分层 PSD，支持可编辑文字、蒙版与智能对象。 |
+| [psd-compose](skills/psd-compose/SKILL.md) | 将素材组装成分层 PSD，支持富文本、矢量形状、蒙版、调整层、共享智能对象与智能滤镜。 |
 | [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端输出和 SQL 查询结果渲染成图片。 [样图](skills/snippet-to-image/examples/) |
 
 ### 数据分析与报表

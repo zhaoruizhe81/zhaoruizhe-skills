@@ -1,0 +1,23 @@
+{
+  "name": "html-to-sketch",
+  "version": "1.0.0",
+  "description": "Convert local HTML to Sketch artboards with editable text",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.cjs",
+    "convert": "node scripts/convert.cjs",
+    "verify:photopea": "node scripts/verify-photopea.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "culori": "^4.0.2",
+    "jszip": "^3.10.2",
+    "mime-types": "^3.0.1",
+    "playwright-core": "^1.58.2",
+    "pngjs": "^7.0.0",
+    "sketch-constructor": "^1.26.0"
+  }
+}

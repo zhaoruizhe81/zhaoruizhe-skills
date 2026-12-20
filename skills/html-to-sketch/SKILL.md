@@ -1,79 +1,89 @@
 ---
 name: html-to-sketch
-description: Convert an HTML page into a layered .sketch file whose text stays editable, then import it into Sketch, Figma, or 即时设计 (js.design). Use when the user wants a coded web page turned into a design file, asks to "HTML 转 Sketch / 转 Figma / 导入即时设计 / 网页转设计稿", needs handoff mockups with selectable text instead of flat screenshots, or wants several pages stacked as artboards in one file. Produces one artboard per page with real text layers over a text-free background render.
+description: 将本地 HTML 网页转成带可编辑文字图层的 .sketch 文件，供 Sketch、Figma 或即时设计（js.design）导入。适用于 HTML 转 Sketch、网页转设计稿、多页画板、HTML to Sketch、Figma 设计交付，以及用 Photopea 验证导出的画板、图层和文字能否编辑。
 ---
 
-# HTML to Sketch
+# HTML 转 Sketch
 
-Turn a rendered HTML page into a `.sketch` file with **real, editable text layers** sitting on a text-free background render. `.sketch` is the one format that both Figma (native importer) and 即时设计 accept, so the output is portable.
+直接转换和清单构建任选一种。生成后执行[交付前验证](#交付前验证)，用 `playwright-cli` 在 Photopea 中自动导入本次交付的 `.sketch`、改字并撤销，再对照原网页复核截图。
 
-## What this does and does not do
+在技能目录运行命令，输入和输出可以使用绝对路径。需要 Node.js 20 以上和近期版本的 Chrome 或 Chromium。首次使用运行 `npm ci`。脚本在 macOS 和 Linux 常见位置查找浏览器，也可以通过 `CHROME_PATH` 或 `--chrome` 指定可执行文件。
 
-It produces a faithful **visual** replica with editable copy: every text run becomes a `Text` layer at its measured position; everything else — gradients, glows, blur, masks, photos, borders — stays baked into a single background PNG per page.
+## 直接转换
 
-It does **not** rebuild CSS boxes as vector shapes. If the user needs every rectangle and gradient as an editable vector layer, that is a different problem; tell them plainly rather than shipping a pile of empty shapes.
-
-## Install
-
-```bash
-npm i sketch-constructor
+```sh
+node scripts/convert.cjs site/p1.html -o out/p1.sketch --width 1440 --height 900
+node scripts/convert.cjs site -o out/all.sketch --width 390 --height 844 --scale 2
 ```
 
-`extract.cjs` needs only Node and Chrome. Chrome is auto-detected on macOS/Linux; override with `--chrome /path/to/chrome` or `CHROME_PATH`.
+目录模式按文件名排序读取第一层的 `.html` 和 `.htm` 文件。用 `01-`、`02-` 等前缀固定顺序。所有画板放在一个 Sketch 页面上，按从左到右排列，间隔 160。每个文件只加载一次，测量可见文字后隐藏已提取的部分，再截取当前视口。
 
-## Quick start
+| 参数 | 用途 |
+| --- | --- |
+| `--width`、`--height` | 画板和浏览器视口的 CSS 像素尺寸，默认 1440×900。兼容 `--w`、`--h`。长页需要自行设定高度。 |
+| `--scale` | 浏览器设备像素比，默认 1。设为 2 时背景像素数为原来的四倍，画板尺寸不变。 |
+| `--root` | 本地静态资源根目录。默认取输入目录或单文件的父目录。页面引用 `/assets/` 时应指定包含 `assets` 的站点根目录。 |
+| `--root-sel` | 只提取匹配的第一个元素及其后代，默认整个 `body`。根外文字保留在背景中，坐标始终相对视口左上角。 |
+| `--wait-for` | 等待指定元素可见，如 `--wait-for '#ready'`。批量导出时每页都需满足条件。 |
+| `--wait-ms`、`--timeout` | 额外等待毫秒数和单项操作超时，默认 0 和 30000。优先等待表示内容已加载的元素。 |
+| `--allow-remote` | 允许页面加载远程资源。默认拦截外部网络请求。输入仍须为本地文件。 |
 
-1. Render a text-free background for each page (the layout, images and borders stay):
+使用可信的本地页面，把站点资源单独放进 `--root`。页面脚本会在浏览器里执行。日志若提示资源加载失败或被拦截，核实字体、图片和样式表后再交付。导出成功时标准输出包含文件路径、字节数、画板数和总图层数。
 
-```bash
-node scripts/extract.cjs shot --root ./site --page p1.html --out ./out/bg-p1.png
+## 使用清单控制画板和字体
+
+需要自定义画板位置、调整字体映射或检查中间结果时，使用分步命令。两次提取会分别加载页面，动态页面建议直接转换。
+
+```sh
+node scripts/extract.cjs shot --root site --page p1.html --out out/bg-p1.png
+node scripts/extract.cjs text --root site --page p1.html --out out/p1.json
 ```
 
-2. Extract the text layers as JSON:
-
-```bash
-node scripts/extract.cjs text --root ./site --page p1.html --out ./out/p1.json
-```
-
-3. Describe the file in a manifest and build it:
+在 `out/manifest.json` 中配置画板。`text` 和 `bg` 路径相对清单所在目录。省略 `bg` 可生成纯文字画板。指定的文件缺失时构建会报错。
 
 ```json
 {
-  "canvas": { "w": 1440, "h": 900, "bg": "#04070a" },
+  "pageName": "页面设计",
+  "canvas": { "w": 1440, "h": 900, "bg": "#ffffff" },
   "gap": 160,
+  "font": { "cjk": "PingFangSC", "mono": "Menlo" },
+  "splitMinSize": 28,
+  "splitMaxChars": 6,
   "pages": [
-    { "name": "01 Hero", "text": "p1.json", "bg": "bg-p1.png" },
-    { "name": "02 Roster", "text": "p2.json", "bg": "bg-p2.png" }
+    { "name": "01 首页", "text": "p1.json", "bg": "bg-p1.png" }
   ]
 }
 ```
 
-```bash
-node scripts/build-sketch.cjs manifest.json out.sketch
+```sh
+node scripts/build-sketch.cjs out/manifest.json out/p1.sketch
 ```
 
-Artboards are laid out left to right at `x = i * (w + gap)`; set `x`/`y` on a page to override. Paths in the manifest resolve relative to the manifest file.
+每页可以指定 `x`、`y` 和 `bgColor`。画板尺寸应与提取时的视口一致。旧版不含 `canvas` 字段的文字 JSON 仍可使用。若旧数据以偏移的 `.frame` 为原点，请重新提取。
 
-## How it works
+## 交付前验证
 
-`extract.cjs` boots a throwaway static server so the harness and the target page share an origin (cross-origin `iframe.contentDocument` is `null`), drives headless Chrome, and either captures a screenshot or scrapes a JSON payload out of the DOM.
+确认构建成功，核对警告、输出路径、`pages`（画板数）和 `layers`（直属图层总数）。失败时原路径可能仍有旧文件，修复并重新生成后再验。
 
-Text geometry comes from `Range.getBoundingClientRect()`, not from CSS boxes — so flex, grid, absolute positioning and transformed layouts all measure correctly. Horizontal runs are measured as one rect per text node; vertical (`writing-mode: vertical-*`) runs are measured glyph by glyph, because a whole-column rect cannot be laid out as one horizontal text layer.
+用户指定目标编辑器时优先实测该工具。默认使用 [Photopea](https://www.photopea.com/)。脚本联网加载第三方编辑器和公开字体，将独立浏览器会话切到离线后才打开文件副本。保密稿或要求离线时跳过此命令，只用获准的本地工具。
 
-`build-sketch.cjs` emits **flat** artboards: every text layer is parented directly to its artboard with absolute coordinates. Nested `group` layers are deliberately avoided — several importers silently drop children whose relative offset lands outside the parent's bounds, which shows up as missing glyphs in vertical headlines.
+```sh
+playwright-cli --version
+npm run verify:photopea -- out/all.sketch
+```
 
-## Constraints worth knowing before you start
+需要 Chrome 和支持 `--json`、`run-code --filename` 的 `playwright-cli`（已测 0.1.25，缺少时可用 `npm install -g @playwright/cli@0.1.25`）。也可直接运行 `node scripts/verify-photopea.cjs out/all.sketch --out out/checks`。每次在指定目录或原稿旁新建 `photopea-*` 子目录，不覆盖旧证据。
 
-Text colour must not be `transparent`. Gradient-clipped headings (`background-clip: text`) report `rgba(0,0,0,0)`; the extractor recovers the first opaque stop so the glyph stays visible, which means a gradient headline becomes a flat colour. If the gradient matters, leave that heading in the background render instead of exporting it as text.
+1. **读报告。** 检查退出码和 `report.json`。脚本将原稿与编辑器返回的画板、图层顺序、名称、背景数量和文字逐项核对，优先挑选中文文字层改字，回读所有层，撤销并复核。`pixels.edited` 应大于零，`pixels.restored` 应为零。只有设计明确为纯图片时才加 `--allow-no-text`，此时改字标为不适用。
+2. **看截图。** 打开 `import.png`、`edit.png` 和 `restored.png`，对照同尺寸、同加载状态的原网页，检查异步内容、重影、缺字、换行、标题字距、竖排、颜色和透明度。确认改字位置正确、没有残字。脚本只验证导入和编辑往返，`visualReview` 留给执行技能的 Agent 判断。
+3. **报告结果。** 给出原稿、报告和截图路径，说明实测编辑器、画板与图层数、改字前后内容、字体替换、视觉差异及未验证项。非零退出时按 `stage` 和 `error` 排查，修复后重验。编辑器不可用时写明原因，将未完成项标为「未验证」。
 
-Backgrounds must be text-free. Screenshotting the live page and then stacking text on top double-prints every word. `shot` mode injects `color: transparent` plus `background-clip` suppression before capture — always use it, never a plain screenshot.
+Photopea 会将文件解析为内部 PSD 文档。只在 Photopea 测过时，明确说明 Sketch、Figma 或即时设计的导入效果仍未验证。遇到字体替换、加载卡住或透明度差异，见[排查指南](references/pitfalls.md#photopea-导入验证)。
 
-One Text per glyph for large headings. Some CJK pairs render with a collapsed advance inside 即时设计, overlapping their own characters, regardless of font, size, kerning or frame width. Any horizontal run at `>= 28px` with 2–6 characters is split into one layer per glyph. Tune with `splitMinSize` / `splitMaxChars` in the manifest.
+## 判断哪些内容应当可编辑
 
-Fonts resolve to installed PostScript names (`PingFangSC-Heavy`, `Menlo-Bold`, …). Override per file with `"font": { "cjk": "SongtiSC", "mono": "SFMono-Regular" }`. A name that is not installed falls back silently at import time — check one headline after importing.
+每个画板的直属图层包括背景 PNG 和可编辑文字。图片、控件值、伪元素、SVG、Canvas、内嵌页面及未提取区域保留在背景里。CSS 盒子和图形不会重建为矢量。遇到旋转、缩放、复杂裁剪或图标字体，脚本会提示哪些内容留在背景里。省略背景会丢失这些内容。
 
-## After building
+普通文字保留下划线、删除线及透明度。渐变文字以单色近似。文字阴影、首行缩进、复杂遮挡和局部裁剪可能与浏览器不同。
 
-Import the `.sketch` by dragging it into Figma, Sketch, or 即时设计's workspace. Verify three things before declaring it done: a vertical headline shows every glyph, a multiline paragraph wraps instead of clipping, and no word appears twice.
-
-Read `references/pitfalls.md` when something looks wrong after import — it maps each symptom to its cause.
+短标题和竖排可能逐字拆层，统计时按实际文字层数核对。常见问题见[排查指南](references/pitfalls.md)。

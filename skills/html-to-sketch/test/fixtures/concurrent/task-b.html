@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>并发任务乙</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 420px; height: 420px; background: #e8f5e9; }
+  body { font-family: "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  .frame { position: absolute; left: 0; top: 0; width: 420px; height: 420px; overflow: hidden; }
+  .copy { position: absolute; left: 30px; top: 40px; margin: 0; font-size: 24px; line-height: 32px; color: #1b5e20; }
+</style>
+</head>
+<body>
+  <div class="frame"><p class="copy 乙">并发任务乙</p></div>
+  <script>
+    setTimeout(function () {
+      var mark = document.createElement("div");
+      mark.id = "ready";
+      mark.style.cssText = "position:absolute;left:410px;top:410px;width:8px;height:8px;background:#e8f5e9;";
+      document.querySelector(".frame").appendChild(mark);
+    }, 240);
+  </script>
+</body>
+</html>

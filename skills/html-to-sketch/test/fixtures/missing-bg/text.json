@@ -1,0 +1,21 @@
+{
+  "texts": [
+    {
+      "t": "缺背景测试",
+      "x": 20,
+      "y": 24,
+      "w": 120,
+      "h": 28,
+      "fs": 20,
+      "fw": 400,
+      "ff": "PingFang SC",
+      "color": "rgb(38, 50, 56)",
+      "ls": "normal",
+      "lh": "28px",
+      "ta": "left",
+      "writing": "horizontal-tb",
+      "cls": "missing-bg",
+      "vertical": false
+    }
+  ]
+}

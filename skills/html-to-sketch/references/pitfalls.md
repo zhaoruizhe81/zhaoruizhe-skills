@@ -1,67 +1,47 @@
-# Pitfalls
+# 导出与导入排查
 
-Symptom → cause → fix. Every entry below was hit in practice, not theorised.
+## 没有输出文件或提示解析失败
 
-## Import fails with "file parse error" / 文件解析失败
+先看命令退出码和标准错误。构建器用 UTF-8 严格读取清单和文字 JSON，并检查 PNG、画板尺寸、ZIP 校验码、页面与画板元数据、图片引用及图层尺寸。检查通过才替换目标文件。若失败时目标文件已存在，旧文件会保留。
 
-The `.sketch` archive's JSON is not valid UTF-8. `sketch-constructor` serialises pages through `JsonStreamStringify`, which slices its output on byte boundaries and cuts multi-byte characters in half — non-ASCII layer names become invalid bytes and the importer rejects the archive.
+旧版本首次运行可能截断多字节字符。用当前的 `build-sketch.cjs` 从原始清单重新生成。新版直接序列化 JSON，无需手动修改 `node_modules` 或运行两次。可用 `unzip -t out/p1.sketch` 检查压缩包，`unzip -p out/p1.sketch 'pages/*.json'` 查看图层。扩展名应为 `.sketch`。
 
-`build-sketch.cjs` patches this automatically on first run (`new JsonStreamStringify(x)` → `JSON.stringify(x)`) and prints a warning when it does. If the dependency directory is read-only, apply the replacement by hand in `models/Sketch/Sketch.js`.
+## Photopea 导入验证
 
-## Import reports success but the canvas is empty
+用 `npm run verify:photopea -- out/core.sketch` 测试。命令用独立的 `playwright-cli` 会话和 Photopea Live Messaging 接口，不依赖图层的屏幕坐标。`report.json` 记录原稿 SHA-256、画板统计、字体提示和改字结果。失败时查看 `stage`、`error` 以及已生成的截图。`browser` 阶段可能因网站不可达、Chrome 或 CLI 缺失、离线缓存缺资源而失败。检查 `error.png` 和报错资源路径，别把浏览器故障当成导出错误。
 
-You imported a `.fig`, not a `.sketch`. Figma's binary `.fig` container uses an internal schema version that 即时设计 reports as "导入完成" while silently producing zero layers (observed with `fig-kiwi` v106). Only `.sketch` is reliably readable by both Figma and 即时设计.
+Photopea 面板从上往下显示，脚本按归档顺序反向读取。撤销时编辑器可能把目标层名重置成正文，脚本会恢复原层名并标注 `labelRestoredSeparately`。画布像素比较排除历史记录和图层面板。若改字差异为零，检查文字是否被遮盖、移出视口或字号太小。仅背景的样例加 `--allow-no-text`，只保留 `import.png` 和报告。
 
-## All text renders black
+用「从电脑打开」加载 `.sketch`，避免把文件作为一张图置入已有文档。浏览器自动化若在文件选择器报错，可在确认页面只有一个文件输入框后，直接对 `input[type=file]` 设置本地文件路径。切换到 `core.psd` 之类的标签是正常导入行为。展开画板，双击文字层的 `T` 缩略图，双击图层名只会重命名。
 
-Two separate causes, both in how the layer is constructed:
+若背景和 `T` 层都在，画布却没有字，先检查「载入中」提示以及字体和排版模块的网络请求。离线测试前可用公开样例预热缓存，再断网重新打开样例确认能渲染。遇到方框字，先核对选中的文字和归档里的 `attributedString.string`。曾观察到 `PingFangSC-Regular` 被替换为 `DroidSansFallback`，中文逗号显示为方框，但编辑时原字符仍在。
 
-`Color` takes a CSS string or `{r, g, b, a}` in 0–1 floats, **not** `{red, green, blue}` in 0–255. Passing `{red: 4, green: 7, blue: 10}` fails to parse and yields black.
+可用仓库样例校准验证流程。运行 `node scripts/convert.cjs test/fixtures/core -o out/core.sketch --w 420 --h 420 --wait-for '#ready'`，预期 `01-main` 和 `02-tail` 两个画板，共 2 个 `screen` 背景层和 6 个文字层。检查 `JSONEND`、异步就绪内容和尾页文字，脚本会把「边框保留」临时改成「改字验证」。`translucent` 的预期透明度为 45%。若显示偏差，按下文比对归档中的两处颜色属性和目标客户端效果，单凭 Photopea 的显示差异不足以判断导出出错。
 
-`Text({ fontName, fontSize, color })` builds `Style.TextStyle` from those fields, but the resulting `style.textStyle.encodedAttributes` still lands on `Helvetica / 16 / black`. The `attributedString` branch accepts the values while the `style` branch does not — and importers read `style`. Always overwrite `encodedAttributes` after construction; `build-sketch.cjs` does this in `emitText`.
+## 只有加载提示，或图像、样式和字体丢失
 
-## Text sits lower than the design, overlapping the body copy
+输入必须是本地 HTML。页面通过浏览器拦截的虚拟本地地址加载，`--port` 仅改变该地址的端口。资源路径必须位于 `--root` 内，指向根目录外的符号链接会被阻止。远程资源默认被拦截，可信页面可以加 `--allow-remote`。需要后台接口的页面可先准备静态快照。
 
-Wrong measurement source. Libraries that compute positions from CSS boxes (or from `html2asketch`-style layer accumulation) add an extra offset for `writing-mode: vertical-rl` — a headline that starts at `y=118` gets reported at `y=281`, pushing it 163px down into the paragraph.
+脚本等待页面加载、图片解码、字体就绪及两次绘制调度。异步数据仍可能稍后到达。用 `--wait-for '.content-loaded'` 等待可见的完成标志，或用 `--wait-ms 2500` 额外等待。目录模式下所有页面都要有同样的完成标志。
 
-Measure with `Range.getBoundingClientRect()` instead. That is what `harness.html` does, and it also handles flex/grid reflow, transforms and line wrapping for free.
+## 文字偏移或出现重影
 
-## A vertical headline shows only its first one or two glyphs
+优先使用 `convert.cjs`。分步使用时确保 `text`、`shot` 的尺寸、倍率、根选择器及等待条件一致。普通屏幕截图已经包含文字，叠加文字层会造成重影。旧版 `.frame` 相对坐标容易偏移，建议重新生成两个中间文件。
 
-Nested `group` layers are clipped to the parent's frame by some importers. A vertical column measured as one tall layer, then split into per-glyph children, produces children whose relative `y` exceeds the parent's height — those children are dropped rather than clipped.
+`--root-sel` 限制可编辑范围，背景仍覆盖整个视口。文字位置来自 DOM Range，滚动后的坐标也相对当前视口。脚本用 CSS Highlight 隐藏普通文字，保留 `currentColor` 边框。渐变和阴影文字会临时包裹文本节点，依赖子元素序号的样式可能受影响。复杂遮挡及快速变化的页面请对照原页检查。
 
-Parent every text layer directly to the artboard using absolute coordinates. `build-sketch.cjs` never emits groups for this reason.
+对旋转、缩放、复杂滤镜、混合模式、`clip-path` 或图标字体，脚本会尽量保留原始像素并在标准错误中提示。此类内容没有独立文字层。如果需要编辑这些文字，可在 HTML 副本中去掉相关效果，导入后再手动应用。
 
-## Every word appears twice, slightly offset
+## 标题叠字、竖排缺字或段落被截断
 
-The background PNG was captured from the live page, so it already contains the text. Stacking text layers on top double-prints everything.
+竖排按 Unicode 字素测量，表情和组合字符保持完整。为减少即时设计导入时的标题重叠，默认将字号至少 28px、长度 2 至 6 个字素的单行纯中日韩文字标题逐字成层。清单中把 `splitMaxChars` 设为 1 可关闭横排拆字。旧数据缺少逐字坐标时按总宽估算。文字图层直属画板，避免嵌套分组裁剪。
 
-Use `extract.cjs shot`, which injects `color: transparent`, kills `text-shadow`, and disables `background-image` on any element using `background-clip: text` before capture. A plain screenshot will always double-print.
+单行及单字使用 `textBehaviour: 0` 自动宽度。多行依据实测行数或显式换行使用 `textBehaviour: 1` 固定宽度并自动增高。单个文本节点构成的普通多行段落优先使用内容盒宽度。Sketch 段落格式没有首行缩进字段，需复核 `text-indent`。导入端替换字体后可能重新换行。
 
-## Two-glyph heading renders with its characters overlapping
+旧数据缺少行数时按高度估算。旧提取器可能把一个竖排表情拆成两个 UTF-16 代理项。构建器会合并位置、尺寸、样式均相同的相邻配对。出现 `Invalid text` 时按提示检查画板及 `texts` 下标，孤立的代理项需从 HTML 重新提取。
 
-Certain CJK pairs render with a collapsed advance inside 即时设计 — both glyphs land within roughly half the expected width, so they visually merge. Confirmed independent of font family (five tested), font size (32/40/58), `kerning` (+12 / 0 / −3.84), frame width, and `textBehaviour`.
+## 字体或颜色不一致
 
-Emit one `Text` per glyph for horizontal runs of `>= 28px` and 2–6 characters. `build-sketch.cjs` does this by default; adjust with `splitMinSize` and `splitMaxChars`.
+`font.cjk` 和 `font.mono` 可使用 `PingFangSC`、`SongtiSC`、`Menlo` 等前缀按字重映射，也可以用 `PingFangSC-Semibold`、`Menlo-Regular` 等完整名称固定字形。目标机器缺少相应字体时可能自动替换。字体文件不嵌入归档。
 
-## A gradient headline is invisible
-
-Gradient text is styled `background-clip: text; color: transparent`, so the computed colour is `rgba(0,0,0,0)` and the layer is exported fully transparent. The extractor recovers the first opaque stop from `background-image`.
-
-The tradeoff is honest: the heading comes out a **flat colour**, not a gradient. If the gradient is part of the design, exclude that element from text extraction and let the background render carry it.
-
-## A paragraph is clipped to one line, or a single line wraps into two
-
-`textBehaviour` controls this and the values are not interchangeable:
-
-`0` is auto-width — the frame's width is ignored and nothing wraps. Use it for single-line runs and for individual glyphs.
-
-`1` is fixed-width with auto height — wraps normally. Use it for multi-line paragraphs.
-
-`2` (the library default) is fixed width **and** fixed height, so overflow is clipped. Never leave it in place.
-
-Decide with `height / (fontSize * 1.4)`: below ~1.7 lines it is a single-line run.
-
-## Fonts look wrong after import
-
-Names must be the installed PostScript name — `PingFangSC-Heavy`, `PingFangSC-Semibold`, `Menlo-Bold` — not the CSS family (`PingFang SC`) plus a numeric weight. A missing name falls back silently, so the file imports cleanly and simply looks wrong. Override the family per manifest with `"font": { "cjk": "...", "mono": "..." }` and eyeball one headline after importing.
+颜色转换到 sRGB，文字色本身的透明度会与祖先透明度、`filter: opacity()` 相乘。渐变裁切文字以首个可见色标近似。需要完整保留渐变时，用 `--root-sel` 只选其他文字所在容器，将渐变留在背景中。排查错误的黑色文字时，比对 `attributedString.attributes[0].attributes` 与 `style.textStyle.encodedAttributes`，两处字体、颜色和段落样式应一致。

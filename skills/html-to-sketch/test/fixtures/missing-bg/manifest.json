@@ -1,0 +1,7 @@
+{
+  "canvas": { "w": 420, "h": 420, "bg": "#ffffff" },
+  "gap": 160,
+  "pages": [
+    { "name": "缺背景", "text": "text.json", "bg": "missing.png" }
+  ]
+}

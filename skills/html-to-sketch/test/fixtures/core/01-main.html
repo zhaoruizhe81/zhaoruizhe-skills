@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>核心回归画板</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 420px; height: 420px; background: #ffffff; }
+  body { font-family: "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  .frame { position: absolute; left: 0; top: 0; width: 420px; height: 420px; overflow: hidden; }
+  .title { position: absolute; left: 24px; top: 20px; margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #111111; }
+  .marker { position: absolute; left: 24px; top: 56px; margin: 0; font-size: 16px; line-height: 24px; color: #222222; }
+  .tile { position: absolute; left: 24px; top: 88px; width: 24px; height: 24px; display: block; }
+  .bordered { position: absolute; left: 220px; top: 20px; box-sizing: border-box; width: 176px; height: 84px; border: 6px solid currentColor; background: #fffdf5; color: #1e64c8; padding: 14px 16px; }
+  .bordered span { display: block; font-size: 18px; line-height: 26px; }
+  .translucent { position: absolute; left: 24px; top: 132px; margin: 0; font-size: 20px; line-height: 32px; color: #c2185b; opacity: 0.45; }
+  .hidden-vis { position: absolute; left: 24px; top: 172px; font-size: 18px; line-height: 26px; visibility: hidden; }
+  .hidden-none { display: none; }
+  .hidden-zero { position: absolute; left: 24px; top: 200px; font-size: 18px; line-height: 26px; color: #000000; opacity: 0; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <h1 class="title 中文标题">你好，设计稿</h1>
+    <p class="marker">JSONEND 之后仍保留 &amp; &lt;标签&gt;</p>
+    <img class="tile" src="tile.svg" width="24" height="24" alt="">
+    <div class="bordered"><span>边框保留</span></div>
+    <p class="translucent">半透明文字</p>
+    <span class="hidden-vis">隐藏可见性文字</span>
+    <span class="hidden-none">隐藏显示文字</span>
+    <span class="hidden-zero">零透明度文字</span>
+  </div>
+  <script>
+    setTimeout(function () {
+      var frame = document.querySelector(".frame");
+      var mark = document.createElement("div");
+      mark.id = "ready";
+      mark.style.cssText = "position:absolute;left:410px;top:410px;width:8px;height:8px;background:#ffffff;";
+      frame.appendChild(mark);
+      var p = document.createElement("p");
+      p.className = "async-copy 异步文本";
+      p.textContent = "异步就绪内容";
+      p.style.cssText = "position:absolute;left:24px;top:236px;margin:0;font-size:20px;line-height:28px;color:#2e7d32;";
+      frame.appendChild(p);
+    }, 300);
+  </script>
+</body>
+</html>

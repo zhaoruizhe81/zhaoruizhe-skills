@@ -1,389 +1,396 @@
 #!/usr/bin/env python3
-"""pkt_lint.py -- read a .pkt back and prove it is shaped like a working lab.
+"""Read a Packet Tracer file back and check the topology PT will load.
 
-Why this exists
----------------
-`pkt_surgery.py` can write; until this script there was no way to *read back*
-what was written.  A file can be byte-valid, load in Packet Tracer, and still be
-dead on arrival: a cabled port with no ``interface`` block never comes up, a
-blanket ``shutdown`` kills the outside interface, a trunk facing an access port
-in another VLAN passes traffic nowhere.  None of those are visible from the
-writer's side.
-
-Three subcommands:
-
-  check    structural + bring-up lint, exits non-zero on failure
-  dump     the whole lab as one JSON document (devices, cables, config)
-  configs  write every device's running-config to ``<outdir>/<device>.cfg``
-
-Everything is read out of the container, nothing is regenerated, so a passing
-check is evidence about *this* file.
-
-Layout facts this relies on (verified against PT 9.0.1 builds):
-
-  <DEVICE><ENGINE><TYPE model="2911">      model lives in the attribute
-  <DEVICE><ENGINE><SAVE_REF_ID>            link endpoints reference this id
-  <CABLE><FROM>save-ref-id:NNN</FROM>      not a device index
-  <CABLE><PORT>GigabitEthernet0/2</PORT>   the logical port name
-  <ENGINE><RUNNINGCONFIG><LINE>            one CLI line each, applied verbatim
-
-Usage
------
-    python3 pkt_lint.py check lab.pkt
     python3 pkt_lint.py check lab.pkt --json --strict
     python3 pkt_lint.py dump lab.pkt -o lab.json
     python3 pkt_lint.py configs lab.pkt -o out/configs
+
+The structural reader lives in pkt_topology. The check and the MDIX repair
+share one interpretation of the version, device identities and cable ends.
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from dataclasses import dataclass
 import json
 import pathlib
 import re
 import sys
+import unicodedata
+
+from pkt_topology import (
+    CARD_MODULE_TYPE, HOST_MODULE_TYPES, PORT_TYPE_PREFIX, SERIAL_PORT_TYPES, SLOT_GROUP,
+    Topology, TopologyError, device_references, has_ios_commands,
+    parse_cables, parse_devices, parse_port_table, parse_topology,
+)
 
 try:
     from pkt_core import decode_bytes
-except Exception:  # pragma: no cover - dependency hint
+except ModuleNotFoundError as exc:  # keep XML-only callers usable without pkt_core
+    if exc.name != "pkt_core":
+        raise
     decode_bytes = None
 
-DEV_RE = re.compile(rb"<DEVICE>.*?</DEVICE>", re.S)
-NAME_RE = re.compile(rb"<NAME[^>]*>([^<]*)</NAME>")
-TYPE_RE = re.compile(rb'<TYPE(?P<attrs>[^>]*)>(?P<text>[^<]*)</TYPE>')
-SAVE_REF_RE = re.compile(rb"<SAVE_REF_ID>([^<]*)</SAVE_REF_ID>")
-POWER_RE = re.compile(rb"<POWER>([^<]*)</POWER>")
-RC_RE = re.compile(rb"<RUNNINGCONFIG>(.*?)</RUNNINGCONFIG>", re.S)
-LINE_RE = re.compile(rb"<LINE>([^<]*)</LINE>")
+
+# Kept for callers that need the byte offsets of PT's plain <LINK> blocks.
 LINK_RE = re.compile(rb"<LINK>.*?</LINK>", re.S)
-CABLE_RE = re.compile(rb"<CABLE>(.*?)</CABLE>", re.S)
-PORT_TAG_RE = re.compile(rb"<PORT>([^<]*)</PORT>")
-PORT_BLOCK_RE = re.compile(rb"<PORT>(.*?)</PORT>", re.S)
-
-#: interface abbreviations PT itself accepts in a config; a cable can name the
-#: long form while the config block uses the short one.
-ABBREV = {
-    "gi": "GigabitEthernet",
-    "fa": "FastEthernet",
-    "et": "Ethernet",
-    "eth": "Ethernet",
-    "se": "Serial",
-    "s": "Serial",
-    "te": "TenGigabitEthernet",
-    "po": "Port-channel",
-    "vl": "Vlan",
-    "lo": "Loopback",
-}
-
+NO_MDIX_TYPES = ("eCopperEthernet",)
+IOS_KINDS = {"router", "switch", "multilayerswitch"}
 NO_PORT_TABLE = {"Server-PT", "PC-PT", "Printer-PT", "AccessPoint-PT",
                  "Power Distribution Device"}
-
-
-def _decode(raw: bytes) -> str:
-    return raw.decode("utf-8", "replace")
+ABBREV = {
+    "gi": "GigabitEthernet", "fa": "FastEthernet", "et": "Ethernet", "eth": "Ethernet",
+    "se": "Serial", "s": "Serial", "te": "TenGigabitEthernet", "po": "Port-channel",
+    "vl": "Vlan", "lo": "Loopback",
+}
 
 
 def norm_port(name: str) -> str:
-    """Expand PT/Cisco interface abbreviations to the canonical long form."""
-    name = (name or "").strip()
-    m = re.match(r"^([A-Za-z][A-Za-z-]*)\s*([0-9/.:]+)$", name)
-    if not m:
-        return name.lower()
-    prefix, num = m.group(1), m.group(2)
-    for short, long in ABBREV.items():
-        if prefix.lower() == short.lower():
-            return (long + num).lower()
-    return (prefix + num).lower()
+    """Match a cable's long interface name to an abbreviated IOS block."""
+    name = (name or "").strip().lower()
+    match = re.fullmatch(r"([a-z][a-z-]*)\s*([0-9/.:]+)", name)
+    if not match:
+        return name
+    prefix, number = match.groups()
+    return ABBREV.get(prefix, prefix).lower() + number
 
 
 def load_xml(path: pathlib.Path) -> bytes:
     if decode_bytes is None:
         raise SystemExit("pkt_core is not installed: pip install packet-tracer-pkt-format")
-    obj = decode_bytes(path.read_bytes())
-    # decode_bytes returns a Container in current releases; older ones return bytes.
+    from pkt_core.errors import PacketTracerError
+    try:
+        obj = decode_bytes(path.read_bytes())
+    except PacketTracerError as exc:
+        raise ValueError(f"cannot decode {path}: {exc}") from exc
     return obj.xml if hasattr(obj, "xml") else obj
 
 
-# ---------- parsing ----------
-
-def parse_devices(xml: bytes) -> list[dict]:
-    out = []
-    for i, m in enumerate(DEV_RE.finditer(xml)):
-        blk = m.group(0)
-        nm = NAME_RE.search(blk)
-        attrs = None
-        for t in TYPE_RE.finditer(blk):
-            a = t.group("attrs") or b""
-            if b"model=" in a:
-                attrs = a
-                break
-        model = ""
-        if attrs:
-            cm = re.search(rb'customModel="([^"]*)"', attrs)
-            mm = re.search(rb'\smodel="([^"]*)"', attrs)
-            model = _decode(cm.group(1)) if cm and cm.group(1) else (
-                _decode(mm.group(1)) if mm else "")
-        sref = SAVE_REF_RE.search(blk)
-        power = POWER_RE.search(blk)
-        rc = RC_RE.search(blk)
-        lines = [_decode(x.group(1)) for x in LINE_RE.finditer(rc.group(1))] if rc else []
-        ports = []
-        for pm in PORT_BLOCK_RE.finditer(blk):
-            body = pm.group(1)
-
-            def tag(t):
-                mm2 = re.search(rb"<" + t + rb">([^<]*)</" + t + rb">", body)
-                return _decode(mm2.group(1)) if mm2 else ""
-
-            ports.append({
-                "ip": tag(b"IP"),
-                "subnet": tag(b"SUBNET"),
-                "port_gateway": tag(b"PORT_GATEWAY"),
-                "gateway": tag(b"GATEWAY"),
-                "mac": tag(b"MACADDRESS"),
-                "bia": tag(b"BIA"),
-            })
-        out.append({
-            "index": i,
-            "name": _decode(nm.group(1)) if nm else f"dev{i}",
-            "model": model,
-            "save_ref_id": _decode(sref.group(1)) if sref else "",
-            "powered": (_decode(power.group(1)).strip().lower() == "true") if power else True,
-            "config": lines,
-            "ports": ports,
-        })
-    return out
-
-
-def parse_cables(xml: bytes) -> list[dict]:
-    out = []
-    for lm in LINK_RE.finditer(xml):
-        cm = CABLE_RE.search(lm.group(0))
-        body = cm.group(1) if cm else lm.group(0)
-
-        def g(tag):
-            m = re.search(rb"<" + tag + rb">([^<]*)</" + tag + rb">", body)
-            return _decode(m.group(1)).strip() if m else ""
-
-        ports = [_decode(x) for x in PORT_TAG_RE.findall(body)]
-        # <LINK><TYPE>eCopper</TYPE> is the medium; the last <TYPE> inside CABLE
-        # is the actual cable kind (eStraightThrough / eCrossOver / eRollOver).
-        kinds = [_decode(x).strip() for x in re.findall(rb"<TYPE>([^<]*)</TYPE>", body)]
-        out.append({
-            "from": g(b"FROM"),
-            "from_port": ports[0] if ports else "",
-            "to": g(b"TO"),
-            "to_port": ports[1] if len(ports) > 1 else "",
-            "cable": kinds[-1] if len(kinds) > 1 else (kinds[0] if kinds else ""),
-        })
-    return out
-
+# ---------- IOS interface blocks ----------
 
 def parse_interfaces(lines: list[str]) -> dict[str, dict]:
-    """Collapse a running-config into one record per interface."""
-    out: dict[str, dict] = {}
-    cur = None
-    for raw in lines:
-        s = raw.rstrip()
-        if not s or s.startswith("!"):
+    """Fold repeated blocks in order, retaining the final state per port."""
+    interfaces = {}
+    current = None
+    for line in lines:
+        cmd = " ".join(line.lower().split())
+        if not cmd:
             continue
-        low = s.strip().lower()
-        if low.startswith("interface "):
-            cur = norm_port(s.strip()[len("interface "):])
-            out.setdefault(cur, {"ip": None, "no_switchport": False,
-                                 "trunk": False, "access_vlan": None,
-                                 "shutdown": False})
+        if (cmd.startswith("!") or cmd in {"exit", "end"}
+                or cmd.startswith(("line ", "router ", "vlan ", "ip dhcp pool ", "ip access-list ",
+                                   "class-map ", "policy-map ", "route-map ", "controller ",
+                                   "interface range ", "int range "))):
+            current = None
             continue
-        if cur is None:
+        if cmd.startswith(("default interface ", "no interface ")):
+            interfaces.pop(norm_port(cmd.split(" ", 2)[2]), None)
+            current = None
             continue
-        rec = out[cur]
-        if low == "shutdown":
-            rec["shutdown"] = True
-        elif low == "no shutdown":
-            rec["shutdown"] = False
-        elif low == "no switchport":
-            rec["no_switchport"] = True
-        elif low.startswith("switchport mode trunk"):
-            rec["trunk"] = True
-        elif low.startswith("switchport access vlan "):
-            rec["access_vlan"] = low.rsplit(" ", 1)[-1]
-        elif low.startswith("ip address "):
-            parts = low.split()
-            if len(parts) >= 3:
-                rec["ip"] = parts[2]
-    return out
+        if cmd.startswith(("interface ", "int ")):
+            key = norm_port(cmd.split(" ", 1)[1])
+            current = interfaces.setdefault(key, {
+                "ip": None, "no_switchport": False, "trunk": False, "access_vlan": None,
+                "shutdown": False, "speed": None, "duplex": None,
+            })
+            continue
+        if current is None:
+            continue
+        words = cmd.split()
+        if cmd in {"shutdown", "shut", "no shutdown", "no shut", "default shutdown"}:
+            current["shutdown"] = cmd in {"shutdown", "shut"}
+        elif cmd in {"switchport", "no switchport", "default switchport"}:
+            current["no_switchport"] = cmd == "no switchport"
+        elif cmd.startswith(("switchport mode ", "no switchport mode", "default switchport mode")):
+            current["trunk"] = cmd == "switchport mode trunk"
+        elif cmd.startswith("switchport access vlan "):
+            current["access_vlan"] = words[-1]
+        elif cmd.startswith(("no switchport access vlan", "default switchport access vlan")):
+            current["access_vlan"] = None
+        elif cmd in {"no ip address", "default ip address"}:
+            current.update(ip=None, subnet=None, ip_explicit=True)
+        elif cmd in {"ip address dhcp", "ip address negotiated"}:
+            current.update(ip=words[2], subnet=None, ip_explicit=True)
+        elif cmd.startswith("ip address ") and len(words) == 4:
+            ip, mask = _ip_int(words[2]), _ip_int(words[3])
+            # A truncated command or non-contiguous mask cannot establish an
+            # override. Preserve the last complete command or physical value.
+            if ip and mask and (mask | (mask - 1)) == 0xFFFFFFFF:
+                current.update(ip=words[2], subnet=words[3], ip_explicit=True)
+        elif words[0] in {"speed", "duplex"} and len(words) >= 2:
+            current[words[0]] = None if words[1] == "auto" else words[1]
+        elif len(words) >= 2 and words[0] in {"no", "default"} and words[1] in {"speed", "duplex"}:
+            current[words[1]] = None
+    return interfaces
+
+
+# ---------- device identities and cable endpoints ----------
+
+def _issue(issues, severity, code, subject, detail):
+    issues.append({"severity": severity, "code": code, "subject": subject, "detail": detail})
+
+
+@dataclass
+class _End:
+    device: dict
+    port: str
+    key: str
+    physical: dict | None
+
+    @property
+    def subject(self):
+        return f"{self.device['name']} {self.port}"
+
+    @property
+    def management(self):
+        return self.key in {"console", "auxiliary", "rs232"} or self.key.startswith("async")
+
+
+def _resolve_links(topology: Topology, issues: list[dict]) -> list[list[_End | None]]:
+    refs = device_references(topology, issues)
+    links = []
+    occupied = {}
+    for n, cable in enumerate(topology.cables):
+        ends = [None, None]
+        links.append(ends)
+        for side, field in enumerate(("from", "to")):
+            ref, port = cable[field], cable[field + "_port"]
+            dev = refs.get(ref)
+            if dev is None:
+                _issue(issues, "error", "dangling-endpoint", f"cable#{n}",
+                       f"{field.upper()} {ref!r} is not a unique device reference for PT {topology.version}")
+                continue
+            table = topology.tables[dev["index"]]
+            key = norm_port(port)
+            physical = table["ports"].get(key)
+            end = _End(dev, port, key, physical)
+            if table["derivable"] and physical is None and key not in {"console", "auxiliary"}:
+                names = ", ".join(sorted(table["ports"]))
+                _issue(issues, "error" if table["simple"] else "warning", "no-such-port", end.subject,
+                       f"PT numbers the ports on {dev['model']} as [{names}]. "
+                       f"Invalid port {port!r} can cause 'Incompatible File'.")
+                continue
+            location = (dev["index"], key)
+            if location in occupied:
+                previous, previous_side = occupied[location]
+                # Neither copy may be rewritten, even when the first was valid
+                # before the duplicate appeared later in the document.
+                links[previous][previous_side] = None
+                _issue(issues, "error", "duplicate-endpoint", end.subject,
+                       f"cable#{previous} and cable#{n} both use this port")
+                continue
+            occupied[location] = n, side
+            ends[side] = end
+        if n in topology.dce:
+            ref, port = topology.dce[n]
+            device = refs.get(ref)
+            # Both routers can have the same port name. The device and port
+            # must match together, using the same version rules as FROM/TO.
+            if not any(end and end.device is device and end.port == port for end in ends):
+                _issue(issues, "error", "dce-endpoint-mismatch", f"cable#{n}",
+                       f"DCEDEV={ref!r} DCEPORT={port!r} must identify one endpoint of "
+                       f"{cable['from']} {cable['from_port']} <-> {cable['to']} {cable['to_port']}")
+    return links
+
+
+MDIX_MSG = ("'{model}' is 10BASE-T with no auto-MDIX. A straight-through cable to "
+            "{other} {other_port} leaves this end up with line protocol down. "
+            "Use eCrossOver and GEO_VIEW_COLOR #f7990d.")
+
+
+def _mdi_peer(end: _End) -> bool:
+    kind = end.device["kind"].lower()
+    if kind == "router":
+        return end.physical is not None and end.physical["type"] in NO_MDIX_TYPES
+    if kind not in {"pc", "laptop", "server", "printer"}:
+        return False
+    # Host ports are not slot-numbered. Only a known copper NIC is evidence
+    # for a crossover. A misspelt peer, wireless NIC or unknown box is not.
+    counts = Counter(PORT_TYPE_PREFIX.get(p["type"]) for p in end.device["ports"])
+    return any(prefix and prefix.endswith("ethernet") and end.key == f"{prefix}{i}"
+               for prefix, count in counts.items() for i in range(count))
+
+
+def _mdix(topology, links):
+    fixes = []
+    for n, (a, b) in enumerate(links):
+        if topology.cables[n]["cable"] != "eStraightThrough" or a is None or b is None:
+            continue
+        for here, other in ((a, b), (b, a)):
+            port = here.physical
+            if (here.device["kind"].lower() == "router" and port is not None
+                    and port["type"] in NO_MDIX_TYPES and _mdi_peer(other)):
+                fixes.append({"cable": n, "name": here.device["name"], "port": here.port,
+                              "model": port["model"] or port["type"],
+                              "other": other.device["name"], "other_port": other.port})
+    return fixes
+
+
+def find_mdix_straight(xml: bytes, devices: list[dict] | None = None,
+                       cables: list[dict] | None = None,
+                       tables: list[dict] | None = None) -> list[dict]:
+    """Return one repair per offending cable end, in original LINK order."""
+    topology = parse_topology(xml)
+    # Old callers may pass snapshots. Never patch byte offsets based on stale data.
+    for supplied, actual in ((devices, topology.devices), (cables, topology.cables),
+                             (tables, topology.tables)):
+        if supplied is not None and supplied != actual:
+            raise ValueError("MDIX input does not match the source XML")
+    return _mdix(topology, _resolve_links(topology, []))
 
 
 # ---------- checks ----------
+
+def _check_interfaces(interfaces, links, issues):
+    for n, ends in enumerate(links):
+        records = []
+        for end in ends:
+            if end is None:
+                continue
+            d = end.device
+            if not d["powered"]:
+                _issue(issues, "warning", "power-off", d["name"], "device boots with POWER off")
+            p = end.physical
+            if p and p["type"] in SERIAL_PORT_TYPES and p["module"] == CARD_MODULE_TYPE:
+                _issue(issues, "info", "serial-red-line", end.subject,
+                       "PT draws a serial cable as a red zigzag. Read the endpoint triangles "
+                       "and confirm with 'show interfaces'.")
+            if end.management:
+                continue
+            rec = interfaces[d["index"]].get(end.key)
+            if rec is None:
+                if d["kind"].lower() in IOS_KINDS:
+                    _issue(issues, "warning", "no-interface-block", end.subject,
+                           "no interface block in the running-config for this cabled port")
+                continue
+            records.append(rec)
+            if rec["shutdown"]:
+                _issue(issues, "warning", "shutdown", end.subject, "interface block ends in 'shutdown'")
+            if rec["trunk"] and (rec["no_switchport"] or rec["ip"]):
+                _issue(issues, "warning", "routed-and-trunk", end.subject,
+                       "configured as both a routed port and a trunk")
+            presets = []
+            if rec["speed"] and rec["speed"].isdigit():
+                presets.append(f"speed {rec['speed']}")
+            if rec["duplex"] in {"full", "half"}:
+                presets.append(f"duplex {rec['duplex']}")
+            if presets:
+                _issue(issues, "warning", "speed-duplex-preset", end.subject,
+                       f"{', '.join(presets)} in running-config can force this port down/down")
+        if len(records) != 2:
+            continue
+        a, b = records
+        if a["trunk"] != b["trunk"]:
+            trunk = 0 if a["trunk"] else 1
+            vlan = records[1 - trunk]["access_vlan"]
+            if vlan is not None:
+                _issue(issues, "warning", "trunk-facing-access", f"cable#{n}",
+                       f"{ends[trunk].subject} is trunk, {ends[1 - trunk].subject} is access vlan {vlan}")
+        elif (not a["trunk"] and a["access_vlan"] and b["access_vlan"]
+              and a["access_vlan"] != b["access_vlan"]):
+            _issue(issues, "warning", "vlan-mismatch", f"cable#{n}",
+                   f"access vlan {a['access_vlan']} vs {b['access_vlan']}")
+
 
 def _ip_int(ip: str) -> int | None:
     parts = (ip or "").split(".")
     if len(parts) != 4:
         return None
-    try:
-        v = 0
-        for p in parts:
-            n = int(p)
-            if not 0 <= n <= 255:
-                return None
-            v = (v << 8) | n
-        return v
-    except ValueError:
-        return None
-
-
-def _mask_int(mask: str) -> int | None:
-    return _ip_int(mask)
+    value = 0
+    for part in parts:
+        if not re.fullmatch(r"[0-9]{1,3}", part) or int(part) > 255:
+            return None
+        value = (value << 8) | int(part)
+    return value
 
 
 def _in_subnet(ip: str, subnet: str, mask: str) -> bool | None:
-    a, b, m = _ip_int(ip), _ip_int(subnet), _mask_int(mask)
+    a, b, m = _ip_int(ip), _ip_int(subnet), _ip_int(mask)
     if a is None or b is None or m is None:
         return None
     return (a & m) == (b & m)
 
 
-def check(xml: bytes, strict: bool = False) -> dict:
-    devices = parse_devices(xml)
-    cables = parse_cables(xml)
-    by_ref = {d["save_ref_id"]: d for d in devices if d["save_ref_id"]}
-    by_index = {str(d["index"]): d for d in devices}
-    by_name = {d["name"]: d for d in devices}
-    issues: list[dict] = []
-    reported_speed: set[str] = set()
-
-    def add(sev, code, subject, detail):
-        issues.append({"severity": sev, "code": code, "subject": subject, "detail": detail})
-
-    # -- container / identity gates: these make PT refuse the whole file --
-    if not re.search(rb"<PHYSICAL>", xml):
-        add("error", "no-physical-workspace", "-",
-            "<PHYSICAL> missing: PT reports 'corrupted Physical Workspace data'")
-    seen = {}
-    for d in devices:
-        if not d["save_ref_id"]:
-            add("error", "missing-save-ref-id", d["name"],
-                "no <SAVE_REF_ID>; cables cannot resolve to this device")
-        elif d["save_ref_id"] in seen:
-            add("error", "duplicate-save-ref-id", d["name"],
-                f"same save-ref-id as {seen[d['save_ref_id']]}")
-        else:
-            seen[d["save_ref_id"]] = d["name"]
-
-    macs = {}
-    for d in devices:
-        for i, p in enumerate(d["ports"]):
-            if not p["mac"]:
-                continue
-            key = p["mac"]
-            prev = macs.get(key)
-            if prev and prev[0] != d["name"]:
-                # PT reuses one base MAC across the ports of a single device;
-                # only a cross-device collision is a real defect.
-                add("warning", "duplicate-mac", f"{d['name']} port#{i}",
-                    f"MAC {key} already used by {prev[1]}")
-            elif not prev:
-                macs[key] = (d["name"], f"{d['name']} port#{i}")
-
-    # -- per-cable bring-up checks --
-    for n, c in enumerate(cables):
-        ends = []
-        for ref, port in ((c["from"], c["from_port"]), (c["to"], c["to_port"])):
-            dev = by_ref.get(ref) or by_index.get(ref) or by_name.get(ref)
-            if dev is None:
-                add("error", "dangling-endpoint", f"cable#{n}",
-                    f"endpoint {ref!r} matches no device (cables use save-ref-id, not index)")
-                ends.append(None)
-                continue
-            ends.append((dev, port))
-
-        for dev, port in [(e[0], e[1]) for e in ends if e]:
-            if not dev["powered"]:
-                add("warning", "power-off", dev["name"], "<POWER> is not true; device boots off")
-            if dev["model"] in NO_PORT_TABLE or not dev["config"]:
-                continue  # end devices have no interface blocks to check
-            ifaces = parse_interfaces(dev["config"])
-            if norm_port(port) not in ifaces:
-                add("warning", "no-interface-block", f"{dev['name']} {port}",
-                    "cable terminates on a port the running-config never configures; "
-                    "the link stays dead (link() draws a wire, rlink() configures an interface)")
-                continue
-            rec = ifaces[norm_port(port)]
-            if rec["shutdown"]:
-                add("warning", "shutdown", f"{dev['name']} {port}",
-                    "interface block ends in 'shutdown'")
-            if rec["trunk"] and (rec["no_switchport"] or rec["ip"]):
-                add("warning", "routed-and-trunk", f"{dev['name']} {port}",
-                    "configured as routed port and as trunk in the same block; the later "
-                    "block wins and the port falls back to Layer 2")
-            for line in dev["config"]:
-                ll = line.strip().lower()
-                # PT itself writes 'speed auto' / 'duplex auto'.  Only an
-                # explicit value forces the port down/down.
-                if re.match(r"(speed\s+(10|100|1000|10000)|duplex\s+(full|half))\b", ll):
-                    if dev["name"] not in reported_speed:
-                        reported_speed.add(dev["name"])
-                        add("warning", "speed-duplex-preset", dev["name"],
-                            f"'{ll}' in the startup config forces the port down/down")
-
-        # both ends: mode mismatch
-        a, b = ends[0], ends[1]
-        if a and b:
-            ia = parse_interfaces(a[0]["config"]) if a[0]["config"] else {}
-            ib = parse_interfaces(b[0]["config"]) if b[0]["config"] else {}
-            ra = ia.get(norm_port(a[1]))
-            rb_ = ib.get(norm_port(b[1]))
-            if ra and rb_:
-                if ra["trunk"] and rb_["access_vlan"] is not None:
-                    add("warning", "trunk-facing-access", f"cable#{n}",
-                        f"{a[0]['name']} {a[1]} is trunk, {b[0]['name']} {b[1]} is "
-                        f"access vlan {rb_['access_vlan']}; link up, traffic nowhere")
-                if rb_["trunk"] and ra["access_vlan"] is not None:
-                    add("warning", "trunk-facing-access", f"cable#{n}",
-                        f"{b[0]['name']} {b[1]} is trunk, {a[0]['name']} {a[1]} is "
-                        f"access vlan {ra['access_vlan']}; link up, traffic nowhere")
-                if (ra["access_vlan"] and rb_["access_vlan"]
-                        and ra["access_vlan"] != rb_["access_vlan"]):
-                    add("warning", "vlan-mismatch", f"cable#{n}",
-                        f"access vlan {ra['access_vlan']} vs {rb_['access_vlan']}")
-
-    # -- endpoint addressing --
-    ips = {}
-    for d in devices:
+def _check_addresses(topology, interfaces, issues):
+    ips, macs = {}, {}
+    for d, table, config in zip(topology.devices, topology.tables, interfaces):
+        # PT retains the physical IP even on a shutdown interface unless IOS
+        # actually sets or clears its address. Never guess an unmapped port.
+        overrides = {}
+        if d["kind"].lower() == "router":
+            for name, rec in config.items():
+                index = table["ports"].get(name, {}).get("port_index")
+                if index is not None and rec.get("ip_explicit"):
+                    overrides[index] = rec
         gw_sys = None
         for line in d["config"]:
-            ll = line.strip().lower()
-            if ll.startswith("ip default-gateway "):
-                gw_sys = ll.split()[-1]
+            cmd = line.strip().lower()
+            if cmd.startswith("ip default-gateway "):
+                gw_sys = cmd.split()[-1]
+            elif cmd.startswith("no ip default-gateway"):
+                gw_sys = None
         for i, p in enumerate(d["ports"]):
-            if p["ip"] and p["ip"] != "0.0.0.0":
-                if p["ip"] in ips:
-                    add("warning", "duplicate-ip", f"{d['name']} port#{i}",
-                        f"{p['ip']} already used by {ips[p['ip']]}")
-                else:
-                    ips[p["ip"]] = f"{d['name']} port#{i}"
-                if p["subnet"] and p["port_gateway"]:
-                    inside = _in_subnet(p["port_gateway"], p["ip"], p["subnet"])
-                    if inside is False:
-                        add("warning", "gateway-not-in-subnet", d["name"],
-                            f"gateway {p['port_gateway']} is outside {p['ip']}/{p['subnet']}")
-                if p["port_gateway"] and p["gateway"] and p["port_gateway"] != p["gateway"]:
-                    add("warning", "gateway-mismatch", d["name"],
-                        f"PORT_GATEWAY={p['port_gateway']} vs GATEWAY={p['gateway']}; "
-                        "the terminal uses one of them and drops traffic for the other")
-                if not p["port_gateway"] and gw_sys:
-                    add("info", "gateway-only-in-config", d["name"],
-                        f"default gateway {gw_sys} only in running-config")
+            subject = f"{d['name']} port#{i}"
+            if p["mac"]:
+                # PT can reuse a base MAC on ports of the same device.
+                owner, previous = macs.setdefault(p["mac"].lower(), (d["index"], subject))
+                if owner != d["index"]:
+                    _issue(issues, "warning", "duplicate-mac", subject,
+                           f"MAC {p['mac']} already used by {previous}")
+            if i in overrides:
+                rec = overrides[i]
+                # DHCP and negotiated interfaces have no static address.
+                p = dict(p, ip=rec["ip"] if rec["subnet"] else None, subnet=rec["subnet"])
+            if not p["ip"] or p["ip"] == "0.0.0.0":
+                continue
+            if p["ip"] in ips:
+                _issue(issues, "warning", "duplicate-ip", subject,
+                       f"{p['ip']} already used by {ips[p['ip']]}")
+            else:
+                ips[p["ip"]] = subject
+            gateway = p["port_gateway"]
+            if gateway and _in_subnet(gateway, p["ip"], p["subnet"]) is False:
+                _issue(issues, "warning", "gateway-not-in-subnet", d["name"],
+                       f"gateway {gateway} is outside {p['ip']}/{p['subnet']}")
+            if gateway and p["gateway"] and gateway != p["gateway"]:
+                _issue(issues, "warning", "gateway-mismatch", d["name"],
+                       f"PORT_GATEWAY={gateway} vs GATEWAY={p['gateway']}")
+            if not gateway and gw_sys:
+                _issue(issues, "info", "gateway-only-in-config", d["name"],
+                       f"default gateway {gw_sys} only in running-config")
 
-    errors = [i for i in issues if i["severity"] == "error"]
-    warnings = [i for i in issues if i["severity"] == "warning"]
-    return {
-        "ok": not errors and (not strict or not warnings),
-        "devices": len(devices),
-        "cables": len(cables),
-        "errors": len(errors),
-        "warnings": len(warnings),
-        "issues": issues,
-    }
+
+def _report(issues, strict, devices=0, cables=0):
+    errors = sum(i["severity"] == "error" for i in issues)
+    warnings = sum(i["severity"] == "warning" for i in issues)
+    return {"ok": not errors and (not strict or not warnings), "devices": devices,
+            "cables": cables, "errors": errors, "warnings": warnings, "issues": issues}
+
+
+def check(xml: bytes, strict: bool = False, target: str | None = None) -> dict:
+    issues = []
+    try:
+        topology = parse_topology(xml)
+    except TopologyError as exc:
+        _issue(issues, "error", exc.code, exc.subject, str(exc))
+        return _report(issues, strict)
+
+    links = _resolve_links(topology, issues)
+    interfaces = [parse_interfaces(d["config"]) if d["config"] else {} for d in topology.devices]
+    _check_interfaces(interfaces, links, issues)
+    for bad in _mdix(topology, links):
+        _issue(issues, "error", "mdix-straight", f"{bad['name']} {bad['port']}", MDIX_MSG.format(**bad))
+    if topology.release >= (7, 0):
+        for d in topology.devices:
+            if has_ios_commands(d["config"]) and not has_ios_commands(d["startup"]):
+                _issue(issues, "warning", "startup-empty", d["name"],
+                       f"{len(d['config'])} running-config lines but STARTUPCONFIG is empty. "
+                       "A Power Cycle or reload loses these changes. Use sync-startup or 'copy run start'.")
+    if target and topology.version.split(".")[:3] != target.split(".")[:3]:
+        _issue(issues, "warning", "version-mismatch", topology.version,
+               f"file is PT {topology.version} but the target is {target}")
+    _check_addresses(topology, interfaces, issues)
+    return _report(issues, strict, len(topology.devices), len(topology.cables))
 
 
 # ---------- reporting ----------
@@ -401,8 +408,14 @@ def render(report: dict, path: str) -> str:
 
 def cmd_check(args) -> int:
     path = pathlib.Path(args.pkt)
-    xml = load_xml(path)
-    report = check(xml, strict=args.strict)
+    try:
+        xml = load_xml(path)
+    except (ValueError, OSError) as exc:
+        issues = []
+        _issue(issues, "error", "invalid-container", str(path), str(exc))
+        report = _report(issues, args.strict)
+    else:
+        report = check(xml, strict=args.strict, target=args.target)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
@@ -412,40 +425,56 @@ def cmd_check(args) -> int:
 
 def cmd_dump(args) -> int:
     path = pathlib.Path(args.pkt)
-    xml = load_xml(path)
-    devices = parse_devices(xml)
-    for d in devices:
-        d["interfaces"] = parse_interfaces(d["config"])
-        d.pop("config", None)
-    doc = {
-        "file": str(path),
-        "version": _decode((re.search(rb"<VERSION>([^<]*)</VERSION>", xml) or [b"", b""])[1])
-                   if re.search(rb"<VERSION>([^<]*)</VERSION>", xml) else "",
-        "devices": devices,
-        "cables": parse_cables(xml),
-    }
+    topology = parse_topology(load_xml(path))
+    for d in topology.devices:
+        d["interfaces"] = parse_interfaces(d.pop("config"))
+    doc = {"file": str(path), "version": topology.version,
+           "devices": topology.devices, "cables": topology.cables}
     text = json.dumps(doc, ensure_ascii=False, indent=2)
     if args.out:
-        pathlib.Path(args.out).write_text(text, encoding="utf-8")
+        destination = pathlib.Path(args.out)
+        if destination.exists() and destination.samefile(path):
+            raise ValueError(f"dump output is the same file as the source: {path}")
+        destination.write_text(text, encoding="utf-8")
         print(f"OK {args.out}")
     else:
         print(text)
     return 0
 
 
+def _filename_key(name):
+    return unicodedata.normalize("NFC", name).casefold()
+
+
 def cmd_configs(args) -> int:
-    path = pathlib.Path(args.pkt)
-    xml = load_xml(path)
+    devices = parse_devices(load_xml(pathlib.Path(args.pkt)))
     outdir = pathlib.Path(args.out or "out/configs")
-    outdir.mkdir(parents=True, exist_ok=True)
-    n = 0
-    for d in parse_devices(xml):
-        if not d["config"]:
-            continue
-        safe = re.sub(r"[^\w.-]+", "_", d["name"])
-        (outdir / f"{safe}.cfg").write_text("\n".join(d["config"]) + "\n", encoding="utf-8")
-        n += 1
-    print(f"OK {n} configs -> {outdir}")
+    planned = {}
+    try:
+        for d in devices:
+            if not d["config"]:
+                continue
+            safe = re.sub(r"[^\w.-]+", "_", unicodedata.normalize("NFC", d["name"]))
+            path = outdir / f"{safe}.cfg"
+            key = _filename_key(path.name)
+            if key in planned:
+                previous = planned[key][1]
+                raise ValueError(f"config filename collision at {path}: "
+                                 f"device#{previous['index']} {previous['name']!r} and "
+                                 f"device#{d['index']} {d['name']!r}")
+            planned[key] = path, d
+        outdir.mkdir(parents=True, exist_ok=True)
+        for existing in outdir.iterdir():
+            if _filename_key(existing.name) in planned:
+                raise FileExistsError(f"config already exists: {existing}")
+        # Exclusive creation also guards against files added after the preflight.
+        for path, device in planned.values():
+            with path.open("x", encoding="utf-8") as config:
+                config.write("\n".join(device["config"]) + "\n")
+    except (ValueError, OSError) as exc:
+        print(f"ERROR configs: {exc}", file=sys.stderr)
+        return 1
+    print(f"OK {len(planned)} configs -> {outdir}")
     return 0
 
 
@@ -457,6 +486,7 @@ def main(argv: list[str]) -> int:
     c.add_argument("pkt")
     c.add_argument("--json", action="store_true")
     c.add_argument("--strict", action="store_true", help="warnings also fail")
+    c.add_argument("--target", metavar="VER", help="PT version that will open the file, e.g. 9.0.1")
     c.set_defaults(func=cmd_check)
 
     d = sub.add_parser("dump", help="whole lab as JSON")
@@ -470,7 +500,11 @@ def main(argv: list[str]) -> int:
     cf.set_defaults(func=cmd_configs)
 
     args = ap.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, ValueError) as exc:
+        print(f"ERROR {args.cmd}: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

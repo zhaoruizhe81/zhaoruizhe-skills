@@ -57,19 +57,20 @@
 
 要点：
 
-- **型号在属性里，不在文本里**：`<TYPE customModel="2950-24" model="">Switch</TYPE>`。两个属性只有一个非空，
-  必须分别判空——只取文本会得到 `Switch` / `Router` 这类设备类别，任何端口表都查不到。
+- `<TYPE customModel="2950-24" model="">Switch</TYPE>` 的文本是设备类别。显示型号优先取非空 `customModel`，再取 `model`。推导硬件槽位时优先看实际 `model`，避免让自定义显示名改变接口表。
 - `<SAVE_REF_ID>` 是设备的稳定标识（形如 `save-ref-id:9079259186612554878`），**9.x 的链路用它引用设备**。
   它必须全局唯一；重复会让 PT 把线连错设备或直接判定文件损坏。
 - `RUNNINGCONFIG` 是 `<LINE>` 数组，**每行一条、不带提示符**，`!` 也要自己写。PT 加载时直接当作
   `show running-config` 应用，622 行已验证可加载，没有单命令上限。
-- `STARTUPCONFIG` 写成与 `RUNNINGCONFIG` 相同内容，等同于「打开即掉电后状态」。
+- `set_running_config()` 接受原始配置行，按 XML 文本转义 `&`、`<`、`>`，中文和反斜线原样读回。不要预先转义。`pkt_edit.py` 只替换目标片段，`save()` 校验后按原容器编码并原子替换目标文件。
+- `set_running_config()` 默认同步已有的 `STARTUPCONFIG`。有意保留差异时传 `sync_startup=False`。缺失或空的启动配置用 `sync_startup()` 补，覆盖已有有效命令须显式使用 `overwrite=True`。
+- 检查和同步共用 `has_ios_commands()`。空白、`!` 注释、`exit`、`end` 都不算有效命令。补齐启动配置时保留有内容的注释。运行配置没有有效命令时，即使传 `overwrite=True` 也跳过同步。启动配置含未知元素或混合文本时先人工核对。
 - `<LOGICAL>` 里的 `<X>/<Y>` 是逻辑视图坐标；只在 `<LOGICAL>` 之后替换第一次出现，否则会误伤别处的 X/Y。
-- `POWER` 必须是 `true`，否则设备开机就是关的。
+- `ENGINE/POWER` 控制整机，`PORT/POWER` 控制端口。`normalize-ports` 只动实际端口的 `POWER` 和 `FULLDUPLEX`，保留整机及其它区域的同名字段。
 
 ## 4. 端口与 IP
 
-`<PORT>` 块只装电气/介质字段，**没有逻辑端口名**（没有 `GigabitEthernet0/1` 这种字符串，也没有 `<NAME>`）：
+`<PORT>` 块包含电气、介质和地址字段，**没有逻辑端口名**（没有 `GigabitEthernet0/1` 这种字符串，也没有 `<NAME>`）：
 
 ```xml
 <PORT>
@@ -102,8 +103,14 @@
   两处不一致的典型症状是「终端有 IP 但 ping 不通任何东西」。
 - 每个端口的 `MACADDRESS` / `BIA` 必须唯一（克隆模板会重复），这是 PT 判定文件可加载的四条硬要求之一。
 
-**推论：端口名无法从设备块查到。** 校验「LINK 里的端口名是否存在」只能：
-拿 LINK 的 `<PORT>` 文本去比该设备 `running-config` 里的 `interface X` 行（见 `pkt_lint.py`）。
+2811 模板的板载口可能带有 `5.1.1.1`、`6.1.1.1`。PT 8.2.0 首次加载时，写了 `ip address` 的接口采用新地址，只写 `shutdown` 的接口仍保留旧地址。从启动配置模拟断电重启后，后者才清空。闲置接口建议显式配置 `no ip address` 和 `shutdown`，让两次加载的行为一致。
+
+`duplicate-ip` 按槽位定位到实际端口，使用 IOS 明确指定的主 IPv4 地址，对未指定或无法映射的接口继续检查物理记录。二级地址、逻辑接口和动态分配结果仍需在 PT 核实。
+
+**端口名不出现在设备块里，但可以按槽位结构推导出来。** 路由器/交换机的口名由
+「模块嵌套 + 槽位类型 + 计数」决定：`pkt_guard.py ports X.pkt` 和 `pkt_lint.py` 的
+`parse_port_table()` 就是这么推导的（规则表见 SKILL.md §4）。PC、Server、WRT300N、AP
+这类设备推导不了，它们的口名只能在设备窗口里看，或从一份能用的文件里抄。
 
 ## 5. LINKS
 
@@ -130,16 +137,25 @@
 
 关键事实（过去文档写错、实测已推翻）：
 
-- **`FROM`/`TO` 不是「设备序号」**。9.x 里是 `save-ref-id:<数字>`；只有 6.x/7.x 才是纯整数索引。
-  代码必须同时支持两种形态，否则 `int(FROM)` 会直接抛 `ValueError`。
-  旧的 `pkt_surgery.dump_links()` 就是这么崩的，现已修。
+- `FROM`、`TO` 和 `DCEDEV` 按文件 `VERSION` 解释。7.1 之前使用从 0 开始的设备索引。7.1 到 8.2 之前兼容索引和 `save-ref-id:<数字>`，同一条线也可能混用。8.2 及以后严格使用唯一 `SAVE_REF_ID`。各版本都不按设备显示名猜端点。完整工程的校验、MDIX 修复和串口编辑共用 `pkt_topology.device_references()`。
 - `<PORT>` 是**逻辑端口名**（`GigabitEthernet0/2`、`FastEthernet0`），不是编号。
 - 一条坏端口名不是废一根线，而是**整个文件打不开**（PT 报 `Incompatible File`，
-  不报设备、不报原因）。定位要用二分法删线，不要猜。
+  不报设备、不报原因）。`pkt_guard.py gate` 的 `no-such-port` 会直接指出哪台设备的哪个名字，
+  并列出该设备真实存在的端口名；gate 过了还报 Incompatible，才用二分法删线。
 - 删除设备后 6.x 的整数序号会顺移、9.x 的 save-ref-id 不变；两种都要重排链路。
 - 交换机 2950-24 的 Console 端口不在 PORT 列表里，直接写字符串 `Console`。
-- 电缆类型：`eStraightThrough` 直通、`eCrossOver` 交叉、`eRollOver` 配置线（PC `RS 232` ↔ 交换机 `Console`）。
-- mem 地址是 PT 内部端口标识，**改已有链路时沿用原值**；从旧文件 dump 出来改，别自己编。
+- 电缆类型写在 CABLE 内层 `<TYPE>`：`eStraightThrough` 直通、`eCrossOver` 交叉、
+  `eRollOver` 配置线（PC `RS 232` ↔ 交换机 `Console`）。串口线是 LINK 级 `<TYPE>eSerial</TYPE>`。
+- 画布上的样子：直通线黑色实线、交叉线黑色虚线、串口线红色折线。线的颜色不是链路状态，
+  状态只看设备端口上的三角（见 verification.md §三）。
+- 交叉线的写法（照抄 PT 9.0.1 自己保存的文件）：CABLE `<TYPE>eCrossOver</TYPE>` +
+  `<GEO_VIEW_COLOR>#f7990d</GEO_VIEW_COLOR>`。`pkt_core` 的 `lab.link(..., kind="copper")`
+  只会写直通线，而 10BASE-T 扩展卡口（`eCopperEthernet`，如 WIC-1ENET）没有 auto-MDIX，
+  接 PC/Server 必须用交叉线，否则该口 `line protocol` 永远 down。
+  `pkt_surgery.py autofix` 会按 `mdix-straight` 的判定结果把该改的线改成这样。
+- `dump_links()` 在每条记录中附带 `_index`，重排时与记录一起移动。`set_links()` 用它定位原始模板，保留未改动的内部地址、线缆类型、介质和扩展字段。禁止重复使用同一 `_index`，也不要用铜缆模板改写串口链路。
+- 串口的 `DCEDEV` 和 `DCEPORT` 必须共同指向同一端的设备与接口。`set_links()` 按原设备和接口识别时钟端。仅改端口时保留原设备引用写法，若改动的是时钟端则同步 `DCEPORT`。单独的 `<LINKS>` 片段没有设备表，只能按引用文本匹配。原记录缺失或有歧义时停止写入。还需核对新接口的 `clock rate`，编辑链路不会迁移 IOS 配置。
+- 组装工程时允许在 `set_links()` 中引入新设备引用。完整工程写完后运行 `gate`，检查新增引用是否能解析到唯一设备和实际端口。
 
 ## 6. 物理工作区（最容易漏的一处）
 

@@ -1,0 +1,18 @@
+[project]
+name = "packet-tracer-labs"
+version = "0.1.0"
+description = "Packet Tracer lab editing and verification scripts"
+requires-python = ">=3.10"
+dependencies = ["packet-tracer-pkt-format>=0.4.1,<0.5", "Pillow>=10"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+# This skill runs from its own directory. Install dependencies only.
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["scripts"]
+pythonpath = ["scripts"]
+addopts = "-ra"

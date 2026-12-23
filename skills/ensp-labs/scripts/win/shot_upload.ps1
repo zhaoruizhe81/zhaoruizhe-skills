@@ -3,17 +3,17 @@
 # into evidence images without pushing big base64 through the MCP channel.
 #
 #   powershell -ExecutionPolicy Bypass -File shot_upload.ps1 -Name pc_ping.png `
-#       -X 568 -Y 245 -W 787 -H 540 -Mac 192.168.1.88:18890
+#       -X 568 -Y 245 -W 787 -H 540 -Mac $BridgeAddress
 #   # full screen (1920x1080): -X 0 -Y 0 -W 1920 -H 1080
 #   # capture only, no upload: omit -Mac
 #
 # The PC dialog in eNSP (1920x1080, maximized) always sits at (568,245)-(1355,785),
-# so the default region is that dialog. Output goes to -Dir (default D:\ensp\cap).
+# so the default region is that dialog. Output defaults to ensp\cap under the system temp directory.
 # Exit codes: 0 ok, 2 save failed, 3 upload failed
 param(
     [Parameter(Mandatory = $true)][string]$Name,
     [int]$X = 568, [int]$Y = 245, [int]$W = 787, [int]$H = 540,
-    [string]$Dir = 'D:\ensp\cap',
+    [string]$Dir = (Join-Path ([IO.Path]::GetTempPath()) 'ensp\cap'),
     [string]$Mac = ''
 )
 $ErrorActionPreference = 'Stop'

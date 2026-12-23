@@ -6,7 +6,8 @@
 #   powershell -ExecutionPolicy Bypass -File ensp_keys.ps1 -Action save
 #   powershell -ExecutionPolicy Bypass -File ensp_keys.ps1 -Action start
 #   powershell -ExecutionPolicy Bypass -File ensp_keys.ps1 -Action stop
-#   powershell -ExecutionPolicy Bypass -File ensp_keys.ps1 -Action save -Project D:\ensp\a1pack\a1pack.topo
+#   $ProjectTopo = Read-Host 'Path to the open .topo'
+#   powershell -ExecutionPolicy Bypass -File ensp_keys.ps1 -Action save -Project $ProjectTopo
 #
 # Actions: save = Ctrl+S (wait ~6s, then print project file time/size if -Project given)
 #          start = Ctrl+A then Ctrl+Alt+A (start every device; ARs need ~2 min)

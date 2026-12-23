@@ -4,7 +4,9 @@
 
 ```bash
 cd scripts/ensp-forge
-python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.1.142 --jobs 4 --json out/acceptance.json
+printf 'Windows eNSP IP: '
+read -r WIN_HOST
+python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host "$WIN_HOST" --jobs 4 --json out/acceptance.json
 ```
 - 退出码 0 表示至少有一条自动项且全部通过。自动项为空或有失败时返回 6。缺设备、无控制台或映射重复会记录失败。`MANUAL` 单列，需另附证据。
 - `--json` 保存 `{passed, total, auto_total, manual, all_ok, cases:[{id, status, manual, device, title, command, expect, output}]}`。通过率用 `passed / auto_total`，分母为零时报告未验收。`output` 记录设备回显或失败原因。

@@ -78,7 +78,9 @@ AP：
 ```bash
 cd scripts/ensp-forge
 python3 -m ensp_forge.cli topo plan.json -o out/lab            # 只出 .topo
-python3 -m ensp_forge.cli patch plan.json D:/ensp/a1pack/a1pack.topo -o patched.topo
+printf 'Path to the source .topo: '
+read -r SOURCE_TOPO
+python3 -m ensp_forge.cli patch plan.json "$SOURCE_TOPO" -o patched.topo
 python3 tools/pc_ipv6_patch.py in.topo out.topo plan.json      # 只补 PC 的 IPv6 三个字段
 ```
 读端口映射：`read_topo(path)` → `list[TopoEntry(name, model, com_port, dev_id)]`，`com_port>0` 才能下发。

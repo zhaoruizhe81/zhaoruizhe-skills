@@ -9,7 +9,7 @@ forge validate examples/offline_smoke.json
 forge build examples/offline_smoke.json --offline -o out/qa
 ```
 
-将 `out/qa` 整目录复制到 Windows 英文路径，打开 `OfflineQA.topo` 并全选启动。无需 Import Config、`provision` 或首次保存。设备就绪后运行 `forge accept examples/offline_smoke.json --topo out/qa/OfflineQA.topo --host "$WIN_HOST" --json out/result.json`。同机省略 `--host` 和参数。路由器和交换机各自组成独立实验。LabA 应能 ping 通 `10.77.20.254` 和 `2001:db8:77:14::10`，到 `10.77.20.10` 的 IPv4 流量应被拦截。
+将 `out/qa` 整目录复制到 Windows 英文路径，打开 `OfflineQA.topo` 并全选启动。无需 Import Config、`provision` 或首次保存。设备就绪后，将 `WIN_HOST` 设为 Windows 的局域网 IP，再运行 `forge accept examples/offline_smoke.json --topo out/qa/OfflineQA.topo --host "$WIN_HOST" --json out/result.json`。同机省略 `--host` 和参数。路由器和交换机各自组成独立实验。LabA 应能 ping 通 `10.77.20.254` 和 `2001:db8:77:14::10`，到 `10.77.20.10` 的 IPv4 流量应被拦截。
 
 `compiler/config.py` 的 `compile_sections` 统一生成有序配置段。在线脚本追加视图切换命令，离线存档使用 UTF-8、CRLF、`#` 和末尾 `return`。启动文件可能含登录口令，按敏感配置保管。
 

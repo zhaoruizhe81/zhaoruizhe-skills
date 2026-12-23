@@ -3,9 +3,9 @@
 不自己拼配置文本 —— 设备输出的就是 eNSP 工程里 vrpcfg.cfg 的格式，
 自己转换只会引入格式差异。这里只补版本头和收尾。
 
-用法：
-    python3 tools/collect_cfg.py --topo X.topo --host 192.168.1.142 -o out/vrpcfg
-    python3 tools/collect_cfg.py --topo X.topo --host 192.168.1.142 HQ-Core
+用法（先设置 WIN_HOST 为 Windows 地址）：
+    python3 tools/collect_cfg.py --topo X.topo --host "$WIN_HOST" -o out/vrpcfg
+    python3 tools/collect_cfg.py --topo X.topo --host "$WIN_HOST" HQ-Core
 
 --host 省略时读环境变量 ENSP_HOST，再省略为 127.0.0.1。
 交换机的 saved 配置存在私有 flash.efz 里无法离线核对，这个脚本抓 current 配置做旁证；

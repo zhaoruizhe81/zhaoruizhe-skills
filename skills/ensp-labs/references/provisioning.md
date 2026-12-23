@@ -2,9 +2,22 @@
 
 ## 1. console 驱动（`driver/console.py`）
 
+先在当前 Shell 设置并导出 `WIN_HOST`（Windows 的局域网 IP）。设备端口从 `.topo` 的 `com_port` 获取。
+
+```bash
+printf 'Windows eNSP IP: '
+read -r WIN_HOST
+export WIN_HOST
+```
+
 ```python
-from ensp_forge.driver.console import ConsoleConfig, ConsoleSession, PROMPT_ANY
-with ConsoleSession(ConsoleConfig(host="192.168.1.142", port=2007, timeout=25)) as c:
+import os
+
+from ensp_forge.driver.console import ConsoleConfig, ConsoleSession
+
+win_host = os.environ["WIN_HOST"]
+console_port = int(input("Device console port from .topo: "))
+with ConsoleSession(ConsoleConfig(host=win_host, port=console_port, timeout=25)) as c:
     c.ensure_user_view()
     print(c.run("display ospf peer brief", check=False, timeout=25))
     c.ensure_system_view()
@@ -20,7 +33,7 @@ with ConsoleSession(ConsoleConfig(host="192.168.1.142", port=2007, timeout=25)) 
 ## 2. 整批下发
 
 ```bash
-python3 -m ensp_forge.cli provision out/lab/X.topo --host 192.168.1.142 --jobs 4 [--dry-run] [--no-save]
+python3 -m ensp_forge.cli provision out/lab/X.topo --host "$WIN_HOST" --jobs 4
 ```
 - 等价 API：`provision_all(topo_path, cfg_dir, host=, jobs=, save=, dry_run=) -> list[DeviceResult]`；单台 `provision_device(entry, text, host, timeout, save)`。`DeviceResult` 有 `.ok .saved .steps .error .failed_step`。
 - `--dry-run` 离线核对配置归属和脚本。优先精确同名，忽略标点和大小写后必须唯一。AP 标 `SKIP`。空拓扑、缺配置、空脚本或设备失败退出 5。目录多拓扑、重复端口和无效并发数退出 2。
@@ -76,8 +89,11 @@ ip route-static 0.0.0.0 0.0.0.0 192.168.199.254
 AC6005 的 `save` 可能返回 `Error: System is busy`，`display saved-configuration` 也可能只有提示符。先保留原包，Ctrl+S 后取回实际工程中的 `<UUID>/vrpcfg.zip`，保留相对路径。给 `forge accept` 追加 `--saved-project 回收目录`，核验当前和下次启动路径、运行设备名、ZIP 唯一条目、配置结尾、SSID、业务 VLAN、AP 组和显式 AP 名单。只记录配置摘要。未指定时仍按控制台回显判定。不要用本地预生成包替代实际保存结果。
 
 ```bash
-python3 tools/capture_vrpcfg.py --host 192.168.1.142 --port 2004 \
-    --out D:/ensp/a1pack/FC160D45-674F-4ED0-819A-6E69EE631E57/vrpcfg.zip --cfg ac.cfg
+printf 'AC console port from .topo: '
+read -r AC_CONSOLE_PORT
+CAPTURE_DIR=out/ac-recovery
+python3 tools/capture_vrpcfg.py --host "$WIN_HOST" --port "$AC_CONSOLE_PORT" \
+    --out "$CAPTURE_DIR/vrpcfg.zip" --cfg "$CAPTURE_DIR/ac.cfg"
 ```
 原包缺失、损坏或仍是旧配置时使用上面的恢复命令。实测 Ctrl+S 后 ZIP 内有完整 AP 名单，但漏掉了新增接口描述。`--saved-project` 也会比对运行和存档的 description 行集合，仍需单独核对本次具体修改及所属接口。脚本清理分页控制符、拒绝截断回显，替换前回读 ZIP 并备份旧包。配置含凭据，留在受控目录。先捕获到独立暂存目录，关闭工程后将修复包放入工程副本，再打开核对修改、AP 和 VAP。再次 Ctrl+S 后重新核对。
 

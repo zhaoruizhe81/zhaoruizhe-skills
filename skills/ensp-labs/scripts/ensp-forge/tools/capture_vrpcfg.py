@@ -4,9 +4,9 @@
 `display saved-configuration` 可能为空。先检查 Ctrl+S 写出的工程启动包。
 缺失、损坏或没有保存最近修改时从 console 抓 current 配置，关闭工程后修复副本并重开核验。
 
-用法：
-    python3 tools/capture_vrpcfg.py --host 192.168.1.142 --port 2004 \\
-        --out D:/ensp/a1pack/FC160D45-674F-4ED0-819A-6E69EE631E57/vrpcfg.zip
+用法（先设置 WIN_HOST 为 Windows 地址、AC_CONSOLE_PORT 为设备 com_port）：
+    python3 tools/capture_vrpcfg.py --host "$WIN_HOST" --port "$AC_CONSOLE_PORT" \\
+        --out out/ac-recovery/vrpcfg.zip
 
 zip 格式（实测 eNSP 1.3.00.200T）：标准 deflate，单条目 `vrpcfg.cfg`，
 正文 = `display current-configuration` 原样（首行版本头如 `[V200R007C10SPC300]`，

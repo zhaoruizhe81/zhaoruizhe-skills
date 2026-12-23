@@ -34,10 +34,12 @@ python3 -m ensp_forge.compiler.topo_png plan.json out/lab/topology.png
 python3 -m ensp_forge.cli models && python3 -m ensp_forge.cli ports S5700   # 查机型与端口名
 # 2 out/lab 整目录传到 Windows（bridge），eNSP 打开 .topo → Ctrl+A → Ctrl+Alt+A 启动，等 2-3 分钟
 # 3 下发：--host 是 Windows IP；console 端口映射来自 .topo 的 com_port
+printf 'Windows eNSP IP: '
+read -r WIN_HOST
 python3 -m ensp_forge.cli provision out/lab/X.topo --dry-run  # 缺配置或空拓扑退出 5
-python3 -m ensp_forge.cli provision out/lab/X.topo --host 192.168.1.142 --jobs 4
+python3 -m ensp_forge.cli provision out/lab/X.topo --host "$WIN_HOST" --jobs 4
 # 4 核对 + 验收：accept 含「配置保存」用例，防设备刚启动的假成功
-python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host 192.168.1.142 --json out/acceptance.json
+python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host "$WIN_HOST" --json out/acceptance.json
 # 5 eNSP 前台 Ctrl+S（scripts/win/ensp_keys.ps1 -Action save），整个工程目录打包即交付
 # 6 终端截图 + Wireshark 抓包，见 references/windows-automation.md
 ```

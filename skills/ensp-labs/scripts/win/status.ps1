@@ -7,15 +7,26 @@
 param(
     [int]$From = 2000,
     [int]$To = 2020,
-    [string]$VBox = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
+    [string]$VBox
 )
 $ErrorActionPreference = 'SilentlyContinue'
+if (-not $VBox) {
+    $VBox = (Get-Command VBoxManage.exe -CommandType Application | Select-Object -First 1).Source
+    if (-not $VBox) {
+        $installDir = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Oracle\VirtualBox').InstallDir
+        if ($installDir) { $VBox = Join-Path $installDir 'VBoxManage.exe' }
+    }
+}
 $p = Get-Process eNSP_Client
 Write-Output ("ensp_pid=" + (($p | ForEach-Object { $_.Id }) -join ','))
 Write-Output ("responding=" + (($p | ForEach-Object { $_.Responding }) -join ','))
-$vms = @()
-if (Test-Path $VBox) { $vms = @(& $VBox list runningvms) }
-Write-Output ("vms=" + $vms.Count)
+if ($VBox -and (Test-Path -LiteralPath $VBox -PathType Leaf)) {
+    $vms = @(& $VBox list runningvms)
+    if ($LASTEXITCODE -eq 0) { Write-Output ("vms=" + $vms.Count) }
+    else { Write-Output 'vms=unknown (VBoxManage failed)' }
+} else {
+    Write-Output 'vms=unknown (VBoxManage.exe not found; pass -VBox)'
+}
 $ports = Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -ge $From -and $_.LocalPort -le $To } |
     Select-Object -ExpandProperty LocalPort | Sort-Object -Unique
 Write-Output ("listen=" + ($ports -join ','))

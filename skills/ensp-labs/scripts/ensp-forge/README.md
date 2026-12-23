@@ -16,7 +16,8 @@ forge provision out/smoke/ForgeSmoke.topo --dry-run
 把 `out/smoke` 复制到 Windows 纯英文目录，在 eNSP 打开 `ForgeSmoke.topo`，全选并启动，等两台 AR2220 就绪。下例从本机连接 Windows，按实际环境设置 `WIN_HOST`。脚本和 eNSP 在同一台机器时可省略 `--host`。
 
 ```bash
-WIN_HOST=192.168.1.142
+printf 'Windows eNSP IP: '
+read -r WIN_HOST
 forge provision out/smoke/ForgeSmoke.topo --host "$WIN_HOST" --jobs 2
 forge accept examples/smoke.json --topo out/smoke/ForgeSmoke.topo --host "$WIN_HOST" --json out/smoke-result.json
 ```

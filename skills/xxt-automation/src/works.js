@@ -4,8 +4,9 @@ import { identity } from './browser.js';
 import { visibleQuestions } from './detection.js';
 import * as workFiles from './work-files.js';
 import { readQuestion } from './work-questions.js';
+import { fillWorkAnswers, validateWorkAnswers, workFingerprint, workState } from './work-answers.js';
 import { requirements } from './planner.js';
-import { exitCode, message } from './store.js';
+import { clean, exitCode, message } from './store.js';
 
 function fail(text, code = 'STRUCTURE') {
   throw Object.assign(new Error(text), {code});
@@ -38,23 +39,40 @@ function readRows() {
     url:URL.parse(el.getAttribute('data'),location.href)?.href, title:el.querySelector('.right-content .overHidden2')?.innerText.trim(),
     status:[...el.querySelectorAll('.status')].find(globalThis.__xxtVisible)?.innerText.trim(),
     time:el.innerText.split('\n').find(s=>/剩余|截止|已结束/.test(s))?.trim() ?? null,
+    restricted:/考试|(?<!不)限时|倒计时|剩余(?:答题|作答)|(?:作答|答题)时长|监考|已截止|已结束|已过期/.test(el.innerText),
   }));
   return {rows, empty:/暂无作业/.test(text), total:text.match(/(?:^|\n)\s*\d+\s*\/\s*(\d+)\s*(?:\n|$)/)?.[1]};
 }
 
+// 作业页初始化时可能连续替换多个框架。只重读当前页快照，导航和操作留在调用方。
+async function inspectWork(page,read) {
+  for (let retry=0; ; retry++) {
+    try { return await inspect(page,read); }
+    catch (error) {
+      if (!error.unstableFrame || error.code || error.verification || retry>=3 || page.isClosed()) throw error;
+      await sleep(250*(retry+1));
+      if (page.isClosed()) throw error;
+    }
+  }
+}
+
 async function assignments(page, course) {
   await page.goto(course.url, {waitUntil:'domcontentloaded'});
-  await inspect(page);
+  await inspectWork(page);
   const tab = page.locator('.nav_content').filter({hasText:/^\s*作业\s*$/,visible:true});
   try { await tab.click({timeout:6500}); }
-  catch { await inspect(page); fail('未找到课程作业入口'); }
+  catch (error) {
+    if (['AUTH','MANUAL'].includes(error.code)) throw error;
+    await inspectWork(page);
+    fail('未找到课程作业入口');
+  }
   const items = new Map();
   const reviews = new Set();
   const visited = new Set();
   let complete = false;
   const end = Date.now()+15000;
   while (Date.now()<end) {
-    const result = (await inspect(page,readRows)).find(r=>r.data);
+    const result = (await inspectWork(page,readRows)).find(r=>r.data);
     if (!result) { await sleep(200); continue; }
     const {frame,data:{rows,empty,total}} = result;
     if (!rows.length && empty && !Number(total) && !visited.size) return [];
@@ -73,6 +91,7 @@ async function assignments(page, course) {
       const id = verifyUrl(row.url,course);
       if (!row.title || !row.status) fail('作业标题或状态缺失');
       items.set(id,{id,title:sanitize(row.title),status:row.status,time:row.time && sanitize(row.time),
+        ...(row.restricted && {restricted:true}),
         pending:/^(未交|未提交|待重做|待完成|未完成|待提交)$/.test(row.status),
         lab:lab.test(row.title),url:row.url,...(row.time?.includes('剩余') && {observedAt:new Date().toISOString()})});
     }
@@ -109,7 +128,7 @@ export async function listWorks(page, course, pending=false, details=false, pace
       if (details && row.pending) {
         try {
           await pace();
-          const detail=await openDetail(page,course,row);
+          const {detail}=await openDetail(page,course,row);
           Object.assign(entry,{period:detail.period,mode:detail.mode,editable:detail.editable,requirements:detail.requirements});
         } catch(e) {
           if (['AUTH','MANUAL'].includes(e.code)) throw e;
@@ -134,16 +153,18 @@ export async function listWorks(page, course, pending=false, details=false, pace
 }
 
 async function questionRows(page,header) {
-  const count = Number(header.match(/题量\s*[:：]\s*(\d+)/)?.[1]);
+  const count = Number(header.match(/(?:题量|总题数|题目数量)\s*[:：]?\s*(\d+)|共\s*(\d+)\s*道?题/)?.slice(1).find(Boolean));
   const until=Date.now()+3500;
   while (true) {
     const items=await visibleQuestions(page);
-    const questions=await Promise.all(items.map((item,i)=>item.evaluate(readQuestion,i)));
+    const rows=await Promise.all(items.map((item,index)=>item.evaluate(readQuestion,{index})));
+    const questions=rows.map(row=>structuredClone(row.question));
     const missing=questions.find(q=>q.missing);
-    if (questions.length && (!count || count===questions.length) && !missing) {
+    if (questions.length && (Number.isNaN(count) || count===questions.length) && !missing) {
       for (const q of questions) {
         q.text=sanitize(q.text);
         q.options=q.options.map(sanitize);
+        for (const choice of q.choices??[]) choice.text=sanitize(choice.text);
         if (q.type==='word-fill') {
           delete q.missing;
           q.stem=sanitize(q.stem);
@@ -151,10 +172,10 @@ async function questionRows(page,header) {
           for (const word of q.wordBank) word.text=sanitize(word.text);
         }
       }
-      return {items,questions};
+      return {items,questions,rows};
     }
     if (Date.now()>=until) {
-      await inspect(page);
+      await inspectWork(page);
       if (missing) fail(`第 ${missing.number} 题选词填空的题干、候选词或空位未加载完整`);
       fail('题目未加载完整');
     }
@@ -162,43 +183,119 @@ async function questionRows(page,header) {
   }
 }
 
-async function openDetail(page,course,work) {
-  const id=work.id;
-  const {url,...info} = work;
+async function openDetail(page,course,work,account) {
   if (/未开始|限时作答/.test(work.status)) fail('作业尚未开放或需本人开始计时','MANUAL');
-  await page.goto(url,{waitUntil:'domcontentloaded'});
-  await inspect(page);
-  verifyUrl(page.url(),course,id);
+  const readOnly=/\/(?:preview|view)$/.test(new URL(work.url).pathname);
+  if ((work.restricted && work.pending && !readOnly) || (account && (!work.pending || readOnly)))
+    fail('仅支持开放编辑的普通作业，考试或限时任务请本人处理','MANUAL');
+  await page.goto(work.url,{waitUntil:'domcontentloaded'});
+  await inspectWork(page);
+  verifyUrl(page.url(),course,work.id);
   const mode = new URL(page.url()).pathname.split('/').at(-1);
   if (!['preview','view','dowork'].includes(mode)) fail('请本人确认作业入口或计时提示','MANUAL');
   try { await page.locator('.questionLi .mark_name:visible').first().waitFor({timeout:8000}); }
-  catch(e) { await inspect(page); throw e; }
-  await inspect(page);
+  catch(e) {
+    if (['AUTH','MANUAL'].includes(e.code)) throw e;
+    await inspectWork(page);
+    throw e;
+  }
+  const state=await currentDetail(page,course,work,account);
+  if (state.detail.editable && state.detail.questions.some(q=>q.answered===null)) {
+    await page.locator('.questionLi .edui-for-attachment_new,.questionLi iframe[id^="ueditor_"],.questionLi [contenteditable=true]').first().waitFor({timeout:4000}).catch(()=>{});
+    return currentDetail(page,course,work,account);
+  }
+  return state;
+}
+
+async function currentDetail(page,course,work,account,full=true) {
+  const {url,...info}=work;
+  const frames=await inspectWork(page,workState);
+  const blocked=work.restricted || frames.some(f=>f.data.blocked);
+  if (account && blocked) fail('作业存在计时或受限提示，请本人核对','MANUAL');
+  verifyUrl(page.url(),course,work.id);
+  const mode=new URL(page.url()).pathname.split('/').at(-1);
   const title = await page.locator('.mark_title').innerText();
   if (sanitize(title)!==work.title) fail('作业标题发生变化');
   const header = await page.locator('.detailsHead').innerText();
-  const {items,questions}=await questionRows(page,header);
-  const editable = mode==='dowork' && work.pending && await page.locator('.completeBtn').evaluateAll(els=>els.filter(globalThis.__xxtVisible).length===1);
-  if (editable && questions.some(q=>q.answered===null)) await page.locator('.questionLi .edui-for-attachment_new').first().waitFor({timeout:4000}).catch(()=>{});
-  const editors = await Promise.all(items.map(item=>item.locator('.edui-for-attachment_new').evaluateAll(nodes=>nodes.some(globalThis.__xxtVisible))));
-  for (const [i,q] of questions.entries()) {
-    q.canAttach=editable && editors[i];
-    const frames = items[i].locator('.mark_name iframe.attach-iframe,.fillBlanksChoose iframe.attach-iframe');
-    for (const frame of await frames.all()) {
-      const name = await frame.contentFrame().locator('.attach').innerText({timeout:3000}).catch(()=>null);
+  const {items,questions,rows}=await questionRows(page,header);
+  const editable = mode==='dowork' && work.pending && await page.locator('.completeBtn').evaluateAll(els=>
+    els.filter(el=>globalThis.__xxtVisible(el) && !el.closest('.questionLi,.edui-dialog')).length===1);
+  if (account && !editable) fail('作业未开放填写或已提交，请核对平台状态','MANUAL');
+  if (!editable || blocked) for (const q of questions) q.writable=false;
+  if (full) await Promise.all(questions.map(async(q,i)=>{
+    q.canAttach=editable && !blocked && await items[i].evaluate(el=>{
+      const visible=selector=>[...el.querySelectorAll(selector)].filter(globalThis.__xxtVisible);
+      const buttons=visible('.edui-for-attachment_new .edui-button-body,.edui-for-attachment_new:not(:has(.edui-button-body))');
+      const editors=visible('iframe[id^="ueditor_"]');
+      const disabled='.mark_name,.edui-dialog,:disabled,[disabled],[readonly],[aria-readonly=true],[aria-disabled=true],[aria-hidden=true],.disabled,.edui-state-disabled,[inert]';
+      return buttons.length===1 && editors.length===1 && !buttons[0].closest(disabled) && !editors[0].closest(disabled) &&
+        editors[0].contentDocument?.body?.closest(`${disabled},[contenteditable=false]`)===null;
+    });
+    const attachments=items[i].locator('.mark_name iframe.attach-iframe,.fillBlanksChoose iframe.attach-iframe');
+    for (const frame of await attachments.all()) {
+      const name=await frame.contentFrame().locator('.attach').innerText({timeout:3000}).catch(()=>null);
       q.attachments.push(name ? sanitize(name.split('\n')[0]) : null);
     }
-  }
+  }));
   const blanks=questions.flatMap(q=>q.blanks??[]);
-  return {...info,mode,editable,period:header.match(/作答时间\s*[:：]\s*([^\n]+)/)?.[1] ?? null,questions,
-    ...(blanks.length && {blankCount:blanks.length,filledCount:blanks.filter(b=>b.selected!==null).length}),
-    requirements:requirements(questions)};
+  const detail={...info,mode,editable,period:header.match(/作答时间\s*[:：]\s*([^\n]+)/)?.[1] ?? null,questions,
+    courseId:`${course.cid}:${course.clz}`,...(blocked && {restricted:true}),
+    ...(editable && !blocked && {fingerprint:workFingerprint(course,work,rows)}),
+    ...(blanks.length && {blankCount:blanks.length,filledCount:blanks.filter(b=>b.filled ?? b.selected!=null).length}),
+    ...(full && {requirements:requirements(questions)})};
+  if (account) {
+    verifyUrl(page.url(),course,work.id);
+    if (!new URL(page.url()).pathname.endsWith('/dowork')) fail('作业已离开作答页','MANUAL');
+    if (identity(await page.context().storageState())!==account) fail('账号发生变化','AUTH');
+  }
+  return {detail,items,rows,canSave:frames.find(f=>f.frame===page.mainFrame())?.data.canSave};
+}
+
+function checkSavedWork({detail,rows},draft) {
+  const expected=validateWorkAnswers(detail,draft);
+  if (rows.some(({question,values},i)=>!question.writable || !question.answered ||
+      JSON.stringify(values)!==JSON.stringify(expected[i])))
+    fail('线上作业答案与复核草稿不一致，请重新核对','MANUAL');
 }
 
 export async function workDetail(page,course,id,options={},account) {
+  const filling=options.answers!==undefined;
+  if (filling && (options.submit || options.question!==undefined || options.file || options.existing || options.download))
+    fail('整份作业填答与提交、附件、题号和下载选项须分开','ARGS');
   const work = (await assignments(page,course)).find(w=>w.id===id);
   if (!work) fail('当前课程中未找到该作业 ID','ARGS');
-  const detail=await openDetail(page,course,work);
+  if (options.task && (options.task.workId!==work.id || options.task.courseId!==`${course.cid}:${course.clz}` ||
+      options.task.title!==clean(work.title))) fail('作业与指定任务不匹配，请重新采集','MANUAL');
+  if (filling) {
+    if (!account || identity(await page.context().storageState())!==account) fail('账号发生变化','AUTH');
+    const initial=await openDetail(page,course,work,account);
+    const read=(full=false)=>currentDetail(page,course,work,account,full);
+    const reopen=async matches=>{
+      const check=await page.context().newPage();
+      try {
+        const fresh=(await assignments(check,course)).find(w=>w.id===id && w.title===work.title);
+        if (identity(await check.context().storageState())!==account) fail('账号发生变化','AUTH');
+        if (!fresh) return false;
+        if (!matches(await openDetail(check,course,fresh,account))) return false;
+        await sleep(150);
+        return matches(await currentDetail(check,course,fresh,account));
+      } finally { await check.close().catch(()=>{}); }
+    };
+    return fillWorkAnswers(page,initial,options.answers,read,reopen,{transient:options.transient===true});
+  }
+  const initial=await openDetail(page,course,work,options.task?account:undefined);
+  const {detail}=initial;
+  if (options.task && options.fingerprint && options.fingerprint!==detail.fingerprint) fail('作业指纹已变化，请重新采集','MANUAL');
+  if (options.task && options.submit===true) {
+    if (!account || !options.savedDraft || typeof options.beforeSubmit!=='function' || options.file || options.existing ||
+        options.download || options.question!==undefined) fail('提交需单独核对整份已暂存草稿','ARGS');
+    checkSavedWork(initial,options.savedDraft);
+    const result=await workFiles.submitSavedWork(page,async()=>{
+      checkSavedWork(await currentDetail(page,course,work,account),options.savedDraft);
+      await options.beforeSubmit();
+    });
+    return confirmWork(page,course,work,null,result,account);
+  }
   const answersOnly=!options.file && !options.existing;
   if (answersOnly && options.submit!==true) return detail;
   const {questions}=detail;
@@ -225,14 +322,15 @@ export async function workDetail(page,course,id,options={},account) {
   const question = Number(options.question ?? (questions.length===1?1:0));
   if (!Number.isSafeInteger(question) || !questions[question-1]) fail('请用 --question 指定题号','ARGS');
   if (!questions[question-1].canAttach) fail('该作业或题目未开放附件编辑','MANUAL');
+  if (options.task && !initial.canSave) fail('未找到唯一可核实的暂时保存入口','MANUAL');
   verifyUrl(page.url(),course,id);
   if (!account || identity(await page.context().storageState())!==account) fail('账号发生变化','AUTH');
   const result=await workFiles.uploadWork(page,{files:options.file,existing:options.existing,submit:options.submit,question});
-  return confirmWork(page,course,work,question,result,account);
+  return confirmWork(page,course,work,question,result,account,options.task && detail.fingerprint);
 }
 
 // 只在新页面回读，不重放上传或提交动作。
-export async function confirmWork(page,course,work,question,result,account) {
+export async function confirmWork(page,course,work,question,result,account,fingerprint) {
   let check;
   try {
     check=await page.context().newPage();
@@ -242,7 +340,8 @@ export async function confirmWork(page,course,work,question,result,account) {
     if (result.submitted) {
       if (!/^(已交|已提交|已完成|待批阅|已批阅|待批改|已批改)$/.test(fresh.status)) fail('平台状态未更新');
     } else {
-      const detail=await openDetail(check,course,fresh);
+      const {detail}=await openDetail(check,course,fresh,fingerprint?account:undefined);
+      if (fingerprint && detail.fingerprint!==fingerprint) fail('暂存后作业指纹已变更');
       if (!detail.questions[question-1]?.canAttach) fail('暂存题目不可读');
       const editor=(await visibleQuestions(check))[question-1].locator('iframe[id^="ueditor_"]').contentFrame();
       await editor.locator('iframe.attach-iframe').first().waitFor({state:'attached',timeout:6000});

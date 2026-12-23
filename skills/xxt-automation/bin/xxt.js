@@ -11,7 +11,7 @@ import { collectQuizzes, quizStore, draftQuiz } from '../src/quiz-store.js';
 import { batchReview, localQuiz, quizList, writeQuiz } from '../src/study-review.js';
 import { diagnose, offline, retryPlan } from '../src/diagnose.js';
 import { extractMaterial } from '../src/extract.js';
-import { active, control, key, select } from '../src/runner.js';
+import { active, control, key, select, deferredChapters } from '../src/runner.js';
 import { background, execute, snapshot } from '../src/jobs.js';
 import { accounts } from '../src/accounts.js';
 import { listWorks, workDetail } from '../src/works.js';
@@ -20,10 +20,14 @@ import { plan } from '../src/planner.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readWithVerification } from '../src/verification.js';
 import { indexed,scan,onlineTask,saveDraft } from '../src/task-service.js';
+import { onlineReading } from '../src/reading.js';
+import { answer,allowOnline } from '../src/answer.js';
+import { schedule,survey } from '../src/schedule.js';
+import { definitions,capabilities,tracked,resultStatus } from '../src/actions.js';
 
 const json = process.argv.slice(2).includes('--json');
 const notify = json ? () => {} : console.log;
-let root, db, registry, account, help = '';
+let root, db, registry, account, focus, help = '';
 const cli = new Command().name('xxt').version('1.0.0').description('学习通课程与播放管理')
   .option('--account <alias>','指定本地账号，默认 default',(name,previous)=>{
     if (previous !== undefined) invalid('只能指定一个账号');
@@ -36,7 +40,18 @@ if (json) cli.configureOutput({writeOut:s => { help += s; },writeErr:()=>{}});
 
 function output(data = {}, code = 0, error = null) {
   process.exitCode = code;
-  if (json) console.log(JSON.stringify({account,requiresHuman:[3,4].includes(code), ...data, ok:code===0, code, error}));
+  if (json) {
+    let choices={actions:['capabilities'],constraints:{}};
+    const id=focus??data?.taskId??data?.task?.id;
+    if (db) {
+      try { choices=capabilities(db,id); }
+      catch { choices.constraints={contextUnavailable:true}; }
+    }
+    if (code===5) choices.constraints.busy=true;
+    if (code===3 || code===4) choices.constraints.requiresHuman=true;
+    // Legacy clients still use the top-level payload. New clients can always read data.
+    console.log(JSON.stringify({account,requiresHuman:[3,4].includes(code), ...data, ok:code===0, code, data,...choices,error}));
+  }
   else if (error) console.error(error);
 }
 function invalid(text) { throw Object.assign(new Error(text),{code:'ARGS'}); }
@@ -122,7 +137,7 @@ auth.command('forget').description('删除保存的密码，保留会话').actio
 cli.command('logout').description('清除本地会话、课程和任务记录').action(async () => {
   await db.exclusive(async () => {
     await forget(db);
-    for (const name of ['session','courses','tasks','control']) db.remove(name);
+    for (const name of ['session','courses','tasks','control','media-job','media-control']) db.remove(name);
   });
   notify('已清除本地登录状态');
   output({hasSession:false});
@@ -168,7 +183,12 @@ async function catalog(query,inspect) {
   output(inspect ? {course:courses[0]} : {courses},failure?.errorCode,failure?.error);
 }
 cli.command('list [query]').description('同步课程及章节进度').action(q=>catalog(q,false));
-cli.command('inspect <course>').description('查看一门课的章节明细').action(q=>catalog(q,true));
+cli.command('inspect <courseOrTask>').description('查看一门课或指定任务当前页面结构').option('--screenshot','另存脱敏结构图')
+  .action((q,opts)=>{
+    if (/^[0-9a-f]{32}$/.test(q)) return single('page',opts.screenshot?'screenshot':'inspect',q,opts);
+    if (opts.screenshot) invalid('截图需要任务 ID');
+    return catalog(q,true);
+  });
 
 async function workCommand(input,id,opts) {
   const interval=Number(opts.interval??5);
@@ -179,6 +199,12 @@ async function workCommand(input,id,opts) {
   if (opts.existing && (opts.file || !opts.submit)) invalid('--existing 只用于提交已暂存附件，不能与 --file 混用');
   if (opts.question && !/^[1-9]\d*$/.test(opts.question)) invalid('题号从 1 开始');
   if (opts.submit!==undefined && opts.submit!==id) invalid('正式提交需用 --submit 再次指定相同的作业 ID');
+  if (opts.answersStdin) {
+    if (opts.file || opts.existing || opts.download || opts.submit || opts.question) invalid('填写答案必须与提交、附件和下载分开执行');
+    opts.answers=await inputJSON();
+    if (!opts.answers?.fingerprint || !Array.isArray(opts.answers.answers)) invalid('需提供 fingerprint 和 answers');
+    allowOnline(opts.answers);
+  }
   const result=await db.exclusive(()=>withPage(db,new AbortController().signal,async page=>{
     const owner=db.read('session').account;
     async function checkOwner() {
@@ -212,7 +238,11 @@ async function workCommand(input,id,opts) {
       if (id) {
         const work=await workDetail(page,c,id,{...opts,submit:opts.submit===id},owner);
         await checkOwner();
-        await indexed(db,index=>index.works(c,[work],false));
+        const taskId=await indexed(db,index=>{
+          index.works(c,[work],false);
+          return index.tasks({course:course.id,type:'homework'}).find(t=>t.workId===id)?.id;
+        });
+        if (taskId) work.taskId=taskId;
         if (!opts.download) return {course,work};
         await checkOwner();
         const dir=workspace(db,owner,course,id);
@@ -255,6 +285,7 @@ async function workCommand(input,id,opts) {
     return {courses};
   }));
   if (!json) console.log(JSON.stringify(result,null,2));
+  if (opts.answersStdin && result.work?.saved!==true) return output(result,2,'重开后作业答案未核实保存，请复核');
   if (result.materials?.some(m=>m.error)) return output(result,2,'部分素材下载失败，请查看 materials');
   if (result.issues?.length) return output(result,result.issues[0].code,'扫描有缺项，请查看 issues');
   const failure=result.courses?.find(c=>c.errorCode);
@@ -271,14 +302,15 @@ cli.command('works [courses]').description('查看作业和实验章节')
   .option('--wait-verification','等待本人在浏览器完成验证后继续')
   .option('--all','所有课程').option('--pending','仅未交、待重做等及未完成实验章节')
   .action((courses,opts)=>workCommand(courses,null,opts));
-cli.command('work <course> <id>').description('查看作业、上传文件或提交已暂存的答案')
+const worksCommand=cli.command('work <course> <id>').description('作业单项动作，兼容原课程编号及作业 ID')
+  .option('--answers-stdin','从标准输入读取 JSON，填写并暂存整份普通作业，不提交')
   .option('--download','下载题图和参考附件，保存题目清单')
   .option('--file <paths...>','上传附件并暂存').option('--question <n>','题目序号，从 1 开始')
   .option('--existing <names...>','核对指定题目已暂存的全部文件名后提交')
   .option('--submit <id>','重复作业 ID 正式提交整份作业，省略附件时核对已暂存答案')
   .action(workCommand);
 
-cli.command('quiz <courseId> <chapterId>').description('读取章节测验或按题目指纹填答')
+const quizCommand=cli.command('quiz <courseId> <chapterId>').description('测验单项动作，兼容原课程和章节 ID')
   .option('--draft','配合 --answers-stdin 校验并保存本地答案，不联网')
   .option('--cached','离线读取已采集题目').option('--answers-stdin','从标准输入读取 JSON 答案')
   .option('--submit <chapterId>','再次指定章节 ID 确认提交').action(async (courseId,chapterId,opts)=>{
@@ -292,6 +324,7 @@ cli.command('quiz <courseId> <chapterId>').description('读取章节测验或按
       if (answers?.courseId!==courseId || answers.chapterId!==chapterId || !answers.fingerprint || !Array.isArray(answers.answers)) invalid('答案需包含对应的 courseId、chapterId、fingerprint 和 answers');
     }
     if (answers && !opts.draft) {
+      allowOnline(answers);
       const result=await writeQuiz(db,answers,!!opts.submit);
       notify(JSON.stringify(result));
       if (result.stage==='unconfirmed') return output(result,4,'提交后目录尚未确认，请先核对，勿重复提交');
@@ -319,7 +352,7 @@ cli.command('quiz <courseId> <chapterId>').description('读取章节测验或按
       const lesson=await openChapter(page,c,chapter);
       const records=await collectQuizzes(db,owner,lesson,courseId,chapterId);
       if (!records.length) throw Object.assign(new Error('考试或限时任务请本人处理'),{code:'MANUAL'});
-      const ids=chapter.done?[]:await indexed(db,index=>index.quizzes(courseId,chapterId,records));
+      const ids=chapter.done && !records.some(r=>r.pendingAnswer || r.submitted)?[]:await indexed(db,index=>index.quizzes(courseId,chapterId,records));
       return records.length===1?{...records[0],id:ids[0]}:{courseId,chapterId,ids,quizzes:records};
     }));
     if (!data) invalid('本地尚未采集该测验');
@@ -341,11 +374,140 @@ function present(data) {
   if (data.materials?.some(m=>m.error)) return output(data,2,'部分素材下载失败');
   output(data);
 }
+
+function localIndex(fn) {
+  return offline(db,(index,owner)=>{
+    if (!owner) throw Object.assign(new Error('请先登录'),{code:'AUTH'});
+    if (!index) invalid('本地暂无课程记录，请先同步');
+    return fn(index);
+  });
+}
+cli.command('capabilities [id]').description('查看动作语法、当前可用项与条件').action(id=>{
+  focus=id;
+  const {actions,constraints}=capabilities(db,id);
+  const commands=cli.commands.map(cmd=>cmd.name());
+  present({version:1,commands,operations:definitions.map(({name,syntax,online})=>({name,syntax,online})),actions,constraints});
+});
+cli.command('courses').description('本地课程快照，保留未读目录').action(()=>present(localIndex(index=>({courses:index.summary().courses}))));
+cli.command('chapters <courseId>').description('本地章节目录').action(courseId=>present(localIndex(index=>{
+  const course=index.summary().courses.find(c=>c.id===courseId);
+  if (!course) invalid('课程 ID 未找到');
+  return {course,chapters:index.chapterRows(courseId).map(r=>({...r,done:!!r.done}))};
+})));
+cli.command('cards <courseId> <chapterId>').description('本地标签、任务点和遍历状态').action((courseId,chapterId)=>present(localIndex(index=>{
+  if (!index.chapterRows(courseId).some(r=>r.id===chapterId)) invalid('章节 ID 未找到');
+  return {courseId,chapterId,cards:index.cards(courseId,chapterId),complete:index.inventoryComplete(courseId,chapterId),points:index.points(courseId,chapterId)};
+})));
+cli.command('events').description('读取游标之后的状态变化和单项动作事件')
+  .option('--since <cursor>','不含该游标','0').option('--limit <n>','条数 1 至 500','100').option('--task <id>','筛选任务')
+  .action(opts=>{
+    if (![opts.since,opts.limit].every(v=>/^\d+$/.test(v)) || opts.task!==undefined&&!/^[0-9a-f]{32}$/.test(opts.task)) invalid('请核对事件参数');
+    present(localIndex(index=>index.events({since:Number(opts.since),limit:Number(opts.limit),id:opts.task})));
+  });
+
+async function single(group,verb,id,opts) {
+  if (verb!=='list' && !/^[0-9a-f]{32}$/.test(id)) invalid('请提供 tasks 返回的任务 ID');
+  if (verb==='submit' && opts.confirm!==id) invalid('正式提交须用 --confirm 重复同一任务 ID');
+  if (verb==='upload' && (!opts.file?.length || !/^[1-9]\d*$/.test(opts.question))) invalid('请明确指定 --question 和 --file');
+  if (['page','image'].includes(verb) && (!/^[1-9]\d*$/.test(opts.number) || !Number.isSafeInteger(+opts.number))) invalid('序号从 1 开始');
+  focus=id;
+  const body=verb==='draft'?await inputJSON():undefined;
+  if (verb==='draft' && (!body || typeof body!=='object' || Array.isArray(body))) invalid('草稿应为 JSON 对象');
+  const name=`${group} ${verb}`;
+  const data=await tracked(db,name,id,async()=>{
+    if (group==='media') return (await import('../src/single-media.js')).mediaAction(db,verb,id,{...opts,root:root.home});
+    if (group==='document') return (await import('../src/inspection.js')).documentAction(db,verb,id,{...opts,page:opts.number});
+    if (group==='page') return (await import('../src/inspection.js')).inspectTask(db,id,{screenshot:verb==='screenshot'||opts.screenshot});
+    return (await import('../src/assessment-actions.js')).assessmentAction(db,group,verb,id,opts,body);
+  });
+  notify(JSON.stringify(data));
+  output(data,...resultStatus(name,data));
+}
+const groups={quiz:quizCommand,work:worksCommand,media:cli.command('media').description('独立播放和控制'),
+  document:cli.command('document').description('课件阅读、下载与离线查页'),page:cli.command('page').description('查看当前任务的页面结构')};
+function evidenceCommand(parent) {
+  parent.command('evidence <taskIdOrCourseId> [chapterId]').description('在线核对目录、各卷状态和真实浏览器截图，支持任务 ID 或课程ID:班级ID 与章节 ID')
+    .action(async (target,chapterId)=>{
+      const {chapterEvidence}=await import('../src/evidence.js');
+      if (!chapterId) focus=target;
+      const data=await chapterEvidence(db,target,chapterId);
+      present(data);
+    });
+}
+evidenceCommand(cli);
+evidenceCommand(groups.page);
+for (const {group,verb,syntax} of definitions) {
+  if (verb==='evidence') continue;
+  const parent=groups[group];
+  const number=['page','image'].includes(verb);
+  const cmd=parent.command(verb+(verb==='list'?'':' <taskId>')+(number?' <number>':'')).description(`xxt ${syntax}`);
+  if (verb==='list') cmd.option('--course <courseId>').option('--pending');
+  if (['play','resume'].includes(verb)) cmd.option('--background');
+  if (['pause','resume','stop'].includes(verb)) cmd.option('--run-id <runId>');
+  if (verb==='draft') cmd.requiredOption('--stdin').option('--token <token>');
+  if (verb==='submit') cmd.requiredOption('--confirm <taskId>');
+  if (verb==='inspect' && group==='page') cmd.option('--screenshot');
+  cmd.action((...args)=>{
+    const inherited=parent.opts();
+    if (Object.keys(inherited).some(k=>verb!=='upload'||!['question','file'].includes(k))) invalid('单项动作不可混用原版选项');
+    const opts={...inherited,...args.at(-2)};
+    if (number) opts.number=args[1];
+    return single(group,verb,verb==='list'?undefined:args[0],opts);
+  });
+}
+cli.command('answer [id]').description('取题、校验 Agent 草稿、复核或在线填写，不提交')
+  .option('--course <id>','筛选课程ID:班级ID').option('--collect','单项在线取题').option('--stdin','校验逐题分析并保存本地草稿')
+  .option('--token <token>','认领凭证').option('--review','检查本地草稿').option('--apply','填写已复核草稿并重开核实')
+  .action(async(id,opts)=>{
+    if ([opts.collect,opts.stdin,opts.review,opts.apply].filter(Boolean).length>1 || opts.token && !opts.stdin ||
+        !id && (opts.stdin||opts.review||opts.apply||opts.collect) || id && opts.course) invalid('请指定任务 ID，每次只执行一项答题操作');
+    const result=await answer(db,id,opts,opts.stdin?await inputJSON():undefined);
+    if (opts.collect) {
+      notify(JSON.stringify(result)); return output(result,...resultStatus('answer collect',result));
+    }
+    if (opts.apply && result.saved!==true && !result.confirmed) {
+      notify(JSON.stringify(result)); return output(result,2,'重开后未核实保存，请复核');
+    }
+    present(result);
+  });
+cli.command('schedule [action]').description('定期扫描开关及差异，status、enable、disable、tick 或单次 run')
+  .option('--hours <n>','启用后的最小扫描间隔，默认 6 小时').option('--interval <seconds>','页面间隔 2 至 300 秒')
+  .action(async(action,opts)=>present(await schedule(db,action??'status',opts)));
+cli.command('audit').description('核对章节、任务点、平台统计和成绩要求')
+  .option('--course <id>','课程ID:班级ID').option('--online','在线同步目录、作业、可见统计')
+  .option('--interval <seconds>','页面间隔 2 至 300 秒').option('--stdin','读取平台统计与要求 JSON')
+  .action(async opts=>{
+    if (opts.online && opts.stdin || opts.interval && !opts.online) invalid('在线采集与导入统计分开执行，间隔只用于在线采集');
+    const {audit,inspectStats}=await import('../src/audit.js');
+    if (opts.online) return present(await survey(db,{...opts,stats:inspectStats},({evidence,issues,observedAt},index)=>
+      ({...audit(db.read('tasks'),index,{course:opts.course,evidence}),issues,observedAt})));
+    const evidence=opts.stdin?await inputJSON():undefined;
+    present(offline(db,index=>audit(db.read('tasks'),index,{course:opts.course,evidence})));
+  });
 cli.command('scan [courses]').description('同步目录、作业和未完成章节的独立任务点')
+  .option('--zero-only','仅核查目录明确标为 0 的章节').option('--include-done','同时复核已绿章节')
+  .option('--incremental','跳过已有完整证据且目录未变化的章节').option('--limit <n>','本次最多打开的章节数，可续扫')
   .option('--all','全部课程').option('--catalog-only','仅同步目录和作业，不打开章节')
   .option('--chapters-only','跳过独立作业列表').option('--interval <seconds>','主要页面间隔 2 至 300 秒，默认 5')
   .option('--resume','从上次未完成的扫描继续').option('--wait-verification','在浏览器等待本人验证')
   .action(async(input,opts)=>present(await scan(db,input,opts)));
+cli.command('inventory').description('离线检查章内扫描范围和各章证据')
+  .option('--course <id>','课程ID:班级ID').option('--zero-only','仅未绿且明确零标记的章节').option('--gaps','仅不完整的章内证据')
+  .option('--last','按上次章内扫描已建立的名单查看，保留后来变绿的章节')
+  .action(opts=>present(localIndex(index=>{
+    if (opts.last && opts.zeroOnly) invalid('上次名单与当前零标记范围请分开查询');
+    const scan=opts.last?index.lastScan():null;
+    if (opts.last && !scan?.plan) invalid('没有上次章内扫描名单');
+    const courses=index.summary().courses.filter(c=>!opts.course || c.id===opts.course);
+    if (opts.course && !courses.length) invalid('未找到指定课程');
+    const rows=courses.flatMap(c=>{
+      const list=index.scanRows(c.id);
+      const byId=new Map(list.map(r=>[r.id,r]));
+      const scope=scan?(scan.plan[c.id]??[]).map(id=>byId.get(id)??{id,state:'stale',complete:false,reason:'missing'}):list;
+      return scope.filter(r=>(!opts.zeroOnly || !r.done && r.points===0) && (!opts.gaps || !r.complete)).map(r=>({courseId:c.id,...r}));
+    });
+    return {chapters:rows,total:rows.length,inspected:rows.filter(r=>r.complete).length,...(scan && {finished:scan.finished})};
+  })));
 for (const name of ['tasks','next']) {
   const cmd=cli.command(name).description(name==='tasks'?'筛选本地任务点':'查看下一个可处理的任务点')
     .option('--queue <name>','playback、agent 或 manual').option('--type <type>','任务类型')
@@ -361,20 +523,38 @@ for (const name of ['tasks','next']) {
 cli.command('release <id>').description('释放已认领的任务').requiredOption('--token <token>','认领返回的凭证')
   .action(async(id,opts)=>present(await indexed(db,index=>index.release(id,opts.token))));
 cli.command('task <id>').description('查看本地任务、内容、草稿及状态记录')
-  .action(async id=>present(await indexed(db,index=>{
+  .action(id=>present(localIndex(index=>{
     const task=index.task(id);
     return {task,...(task.type==='quiz' && {quiz:localQuiz(index,task)})};
   })));
 cli.command('draft <id>').description('保存本地任务草稿').requiredOption('--stdin','从标准输入读取 JSON 对象')
   .option('--token <token>','认领凭证').action(async(id,opts)=>{
     const body=await inputJSON();
-    present(await indexed(db,(index,owner)=>saveDraft(db,owner,index,id,body,opts.token)));
+    focus=id;
+    present(await tracked(db,'draft',id,()=>indexed(db,(index,owner)=>saveDraft(db,owner,index,id,body,opts.token))));
   });
-cli.command('fetch <id>').description('在线获取材料或可见内容').action(async id=>present(await onlineTask(db,id,true)));
-cli.command('verify [id]').description('回查平台章节或作业完成状态').option('--pending','按课程批量核对未完成项')
+cli.command('points <courseId> <chapterId>').description('读取章内任务点、完成依据及阅读器结构')
+  .option('--cached','只看最近一次本地任务点快照').action(async(courseId,chapterId,opts)=>{
+    if (opts.cached) return present(offline(db,index=>({courseId,chapterId,cached:true,cards:index?.cards(courseId,chapterId)??[],
+      complete:index?.inventoryComplete(courseId,chapterId)??false,points:index?.points(courseId,chapterId)??[]})));
+    present(await onlineReading(db,{courseId,chapterId}));
+  });
+cli.command('read <id>').description('在线阅读单个 PDF、PPT 或图文，复核任务点和章节').action(async id=>{
+  focus=id;
+  const result=await tracked(db,'document read',id,()=>onlineReading(db,{id}));
+  if (result.confirmed || result.issues?.length) return present(result);
+  notify(JSON.stringify(result));
+  output(result,2,result.changed?'任务标识已变化，请用 points 核对':'平台尚未确认完成，请核对阅读进度和任务点');
+});
+cli.command('fetch <id>').description('在线获取材料或可见内容').action(async id=>{
+  focus=id;
+  present(await tracked(db,'fetch',id,()=>onlineTask(db,id,true)));
+});
+cli.command('verify [id]').description('回查平台任务点、章节或作业完成状态').option('--pending','按课程批量核对未完成项')
   .option('--course <id>').option('--interval <seconds>').action(async(id,opts)=>{
     if (!!id===!!opts.pending || id && (opts.course||opts.interval)) invalid('指定任务 ID 或 --pending');
-    present(id?await onlineTask(db,id,false):await batchReview(db,'verify',opts));
+    focus=id;
+    present(id?await tracked(db,'verify',id,()=>onlineTask(db,id,false)):await batchReview(db,'verify',opts));
   });
 for (const name of ['diagnose','backlog']) {
   const cmd=cli.command(name).description('按任务原因和下一步动作汇总未完成事项')
@@ -426,6 +606,10 @@ cli.command('retry').description('按原队列定向重试失败章节或未播�
   });
 
 async function start(options) {
+  if (options.repairRounds!==undefined) {
+    if (!/^[012]$/.test(options.repairRounds)) invalid('补漏轮数应为 0、1 或 2');
+    options.repairRounds=Number(options.repairRounds);
+  }
   if (options.mediaOnly && options.quizMode==='wait') invalid('仅播放模式与等待测验冲突');
   if (options.quizMode && !['wait','defer'].includes(options.quizMode)) invalid('quiz-mode 仅支持 wait 或 defer');
   options.root = root.home;
@@ -439,6 +623,7 @@ async function start(options) {
   output(snapshot(task),code,code ? task.detail : null);
 }
 cli.command('start [courses]').description('按编号或名称启动，多个用逗号分隔')
+  .option('--repair-rounds <n>','复核后补漏轮数 0 至 2，默认 1')
   .option('--media-only','仅播放音视频，其他普通任务保留待处理')
   .option('--quiz-mode <mode>','defer 留待 Agent 作答（默认），wait 等待处理')
   .option('--all','同步全部课程并依次学习').option('--background','后台运行').action((input,opts) => {
@@ -447,10 +632,10 @@ cli.command('start [courses]').description('按编号或名称启动，多个用
   });
 for (const [action,desc] of [['skip','跳过当前等待的测验'],['pause','暂停播放'],['stop','停止并保留队列'],['resume','继续任务或恢复队列']]) {
   const cmd = cli.command(action).description(desc);
-  if (action === 'resume') cmd.option('--background','后台恢复').option('--all','保留原队列顺序和断点，追加全部课程').option('--quiz-mode <mode>','重启时指定 defer 或 wait').option('--media-only','只播放音视频').option('--no-media-only','恢复普通模式');
+  if (action === 'resume') cmd.option('--background','后台恢复').option('--all','保留原队列顺序和断点，追加全部课程').option('--quiz-mode <mode>','重启时指定 defer 或 wait').option('--media-only','只播放音视频').option('--no-media-only','恢复普通模式').option('--repair-rounds <n>','复核后补漏轮数 0 至 2');
   cmd.action(async opts => {
     if (action === 'resume' && !active(db.read('tasks'))) return start({resume:true,...opts});
-    if (opts.all || opts.quizMode || opts.mediaOnly!==undefined || (action==='resume' && (cli.opts().headed || cli.opts().sound)))
+    if (opts.all || opts.quizMode || opts.repairRounds!==undefined || opts.mediaOnly!==undefined || (action==='resume' && (cli.opts().headed || cli.opts().sound)))
       invalid('变更队列、浏览器或播放模式前请先停止队列');
     await control(db,action);
     notify(`任务已接收 ${action}`);
@@ -467,9 +652,9 @@ for (const name of ['status','report']) {
     if (opts.allAccounts) return overview(true);
     const task=db.read('tasks');
     if (opts.summary || opts.blockers || opts.quiz || opts.coverage) return present(offline(db,index=>{
-      const {runId,active,courses,coverage,count,byReason,byQueue,tasks}=diagnose(task,index);
-      return {runId,active,...(opts.summary && {courses,count,byReason,byQueue}),...((opts.summary||opts.coverage)&&{coverage}),
-        ...(opts.blockers&&{blockers:tasks.filter(t=>t.requiresHuman || ['failed','review','blocked','unconfirmed'].includes(t.state) || t.reason==='unknown' && t.source!=='catalog')}),
+      const {runId,active,courses,coverage,count,byReason,byQueue,byAction,tasks}=diagnose(task,index);
+      return {runId,active,...(opts.summary && {courses,count,byReason,byQueue,byAction,deferred:deferredChapters(task)}),...((opts.summary||opts.coverage)&&{coverage}),
+        ...(opts.blockers&&{blockers:tasks.filter(t=>t.requiresHuman || ['failed','review','blocked','unconfirmed'].includes(t.state) || t.action==='verify' && t.source!=='catalog')}),
         ...(opts.quiz&&{quizzes:quizList(index,{pending:true})}),...(opts.diff&&{learning:index?.summary()})};
     }));
     const data = snapshot(task,name==='report');

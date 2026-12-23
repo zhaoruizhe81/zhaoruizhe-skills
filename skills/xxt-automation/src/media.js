@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { scopedKey } from './card-context.js';
 
 // 只去掉临时鉴权字段。保留来源、片段、未知参数和重复参数的顺序与编码。
 const temporary = /^(?:token|access_token|sign|sig|signature|expires?|auth_key|wstime|wssecret|x-amz-(?:signature|date|expires|security-token)|x-oss-(?:signature|date|expires|security-token))$/i;
@@ -12,7 +13,7 @@ function stableUrl(value) {
 }
 
 function hash({ type, elementId, index }, frameUrl, source) {
-  return createHash('sha256').update(JSON.stringify([type, frameUrl, elementId, index, source])).digest('hex');
+  return scopedKey(createHash('sha256').update(JSON.stringify([type, frameUrl, elementId, index, source])).digest('hex'));
 }
 
 function match(v, checkpoints) {

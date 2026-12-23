@@ -3,9 +3,32 @@ import path from 'node:path';
 import { workspace } from './workspace.js';
 import { storage } from './store.js';
 import { checkQuizzes, readQuizzes } from './quiz-read.js';
+import { validatePicks,quizTiming } from './quiz.js';
 import { identity } from './browser.js';
+import { currentCard,scopedKey } from './card-context.js';
 
 const fail = (message,code='MANUAL') => { throw Object.assign(new Error(message),{code}); };
+
+// Reading the task queue must never create a workspace or use another card's cached sheet.
+export function cachedSheet(home,row) {
+  const quizId=row.quizId??'quiz';
+  if (!/^\d+:\d+$/.test(row.courseId) || !/^\d+$/.test(row.chapterId) || !/^[a-z0-9_-]{1,128}$/.test(quizId)) return null;
+  const dir=path.join(home,row.courseId.replace(':','-'),row.chapterId);
+  const folder=quizId==='quiz'?dir:path.join(dir,`quiz-${quizId}`);
+  const read=file=>{
+    const stat=fs.lstatSync(file);
+    if (!stat.isFile() || stat.size>16*1024*1024) throw new Error('缓存异常');
+    return JSON.parse(fs.readFileSync(file,'utf8'));
+  };
+  try {
+    const manifest=path.join(dir,'quiz-index.json');
+    if (fs.existsSync(manifest) && !read(manifest).ids.includes(quizId)) return null;
+    const data=read(path.join(folder,'quiz.json'));
+    if (data.courseId!==row.courseId || data.chapterId!==row.chapterId || (data.quizId??'quiz')!==quizId ||
+        !data.fingerprint || !Array.isArray(data.questions) || (row.fingerprint && row.fingerprint!==data.fingerprint)) return null;
+    return {folder,data,timing:quizTiming(data)};
+  } catch {return null;}
+}
 
 export function quizStore(db,owner,courseId,chapterId,quizId='quiz') {
   if (typeof quizId!=='string' || !/^[a-z0-9_-]{1,128}$/.test(quizId)) fail('测验标识无效','ARGS');
@@ -44,7 +67,7 @@ export function validQuizImage(folder,image) {
   } catch { return false; }
 }
 
-export function draftQuiz(store,answers,validateAnswer) {
+export function draftQuiz(store,answers) {
   const data=store.read('quiz');
   const quizId=data?.quizId ?? 'quiz';
   if (!data || data.submitted || data.complete===false || quizId!==(store.quizId ?? 'quiz') ||
@@ -53,11 +76,8 @@ export function draftQuiz(store,answers,validateAnswer) {
     data.fingerprint!==answers.fingerprint || data.questions.length!==answers.answers.length ||
     data.questions.some((q,i)=>{
       if (!q || (q.visual && !validQuizImage(store.home,q.image))) return true;
-      const picks=answers.answers[i];
-      if (!['single','multiple','judgment'].includes(q.type)) return validateAnswer?.(q,picks)!==true;
-      return !Array.isArray(picks) || !picks.length || (q.type!=='multiple' && picks.length!==1) ||
-        q.options.filter(o=>picks.includes(o.key)).length!==picks.length;
-    })) throw Object.assign(new Error('请核对缓存题目、指纹和每题选项'),{code:'ARGS'});
+      return !validatePicks(q,answers.answers[i]);
+    })) throw Object.assign(new Error('请核对缓存题目、指纹和每题答案'),{code:'ARGS'});
   const {courseId,chapterId,fingerprint}=data;
   const ref={courseId,chapterId,...(quizId!=='quiz' || answers.quizId ? {quizId} : {})};
   store.write('answers',{...ref,fingerprint,answers:answers.answers});
@@ -112,6 +132,8 @@ export async function collectQuizzes(db,owner,page,courseId,chapterId) {
   const state=await waitQuiz(page);
   await checkOwner();
   const items=await readQuizzes(page,state);
+  const cardId=currentCard()?.id??'default';
+  for (const {quiz} of items) quiz.quizId=scopedKey(quiz.quizId??'quiz');
   const stores=items.map(({quiz})=>quizStore(db,owner,courseId,chapterId,quiz.quizId));
   const dirs=[];
   try {
@@ -131,7 +153,10 @@ export async function collectQuizzes(db,owner,page,courseId,chapterId) {
   const collectedAt=new Date().toISOString();
   const results=items.map(({quiz})=>({courseId,chapterId,...quiz,collectedAt}));
   for (const [i,data] of results.entries()) stores[i].write('quiz',data);
-  quizStore(db,owner,courseId,chapterId).write('quiz-index',{ids:results.map(q=>q.quizId)});
+  const chapter=quizStore(db,owner,courseId,chapterId);
+  const previous=chapter.read('quiz-index');
+  const cards={...previous?.cards,[cardId]:results.map(q=>q.quizId)};
+  chapter.write('quiz-index',{cards,ids:Object.values(cards).flat()});
   return results;
 }
 

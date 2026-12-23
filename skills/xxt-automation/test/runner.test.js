@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { storage } from '../src/store.js';
 import { run, select, control } from '../src/runner.js';
 import { learning } from '../src/learning.js';
+import { snapshot } from '../src/jobs.js';
 
 const courses = ['英语','英语二','数学'].map((name,i)=>({name,cid:String(i),clz:'1'}));
 const api = {
@@ -210,6 +211,48 @@ test('wait 下仅跳过当前测验',async t=>{
   await control(db,'skip');
   assert.equal((await result).results['0:1'].items['1'].state,'quiz');
 });
+test('默认模式单页文档、讨论、外链、未知和普通人工异常继续后续章，目录已完成的从汇总撤下', {timeout:5000}, async t=>{
+  const db=setup(t), seen=[];
+  db.write('config',{settleMs:0});
+  const reasons=['document','discussion','external','unknown','manual','document','next'];
+  const rows=reasons.map((name,i)=>({id:String(i),name,done:false}));
+  const task=await run(db,[courses[0]],{...api,chapters:async()=>rows,
+    openChapter:async(page,c,r)=>Object.assign(page,{r}),
+    study:async({r})=>{
+      seen.push(r.id);
+      assert.equal(db.read('tasks').state,'running');
+      if (r.name==='manual') throw Object.assign(new Error('需要人工查看附件'),{code:'MANUAL'});
+      if (+r.id>=5) r.done=true;
+      return r.name==='next'?{}:{manual:'待处理',reason:r.name};
+    }});
+  assert.deepEqual(seen,rows.map(r=>r.id));
+  const report=snapshot(task,true);
+  assert.equal(report.state,'incomplete');
+  assert.equal(report.waitingForHuman,false);
+  assert.equal(report.deferredCount,5);
+  assert.deepEqual(report.deferred.map(i=>i.reason),reasons.slice(0,5));
+  assert.equal(report.courses[0].completed,2);
+  assert.equal(report.courses[0].manual.length,5);
+});
+
+test('终态按班级、章节汇总，多标签原因去重，历史挂起不阻塞运行',()=>{
+  const task={state:'running',phase:'study',queue:[{cid:'1',clz:'2'},{cid:'1',clz:'3'}],results:{
+    '1:2':{items:{a:{name:'混合',state:'quiz',reason:'quiz',cards:[
+      {state:'manual',reason:'document'},{state:'manual',reason:'document'},
+      {state:'suspended',reason:'restricted_card'},{state:'quiz',reason:'quiz'}]},
+      b:{name:'已核实',state:'done',reason:'document'}}},
+    '1:3':{items:{a:{name:'另一班',state:'failed',reason:'read_error'}}}
+  }};
+  assert.equal(snapshot(task).waitingForHuman,false);
+  assert.equal(snapshot(task).deferredCount,2);
+  assert.equal(snapshot(task).deferred,undefined);
+  const final=snapshot({...task,state:'incomplete',phase:'finished'});
+  assert.deepEqual(final.deferred,snapshot(task,true).deferred);
+  assert.deepEqual(final.deferred.map(i=>[i.courseId,i.chapterId,i.reasons]),[
+    ['1:2','a',['quiz','document','restricted_card']],['1:3','a',['read_error']]
+  ]);
+});
+
 test('仅播放模式保留文档，验证仍等待且禁止 skip',async t=>{
   const db=setup(t);
   const task=await run(db,[courses[0]],{...api,mediaOnly:true,study:async()=>({manual:'文档'})});
@@ -260,7 +303,7 @@ test('暂停、继续、停止后恢复队列并重新同步',async t=>{
   const task=await run(db,db.read('tasks').queue,{...api,chapters:async()=>[{id:'1',name:'章节',done:true}]});
   assert.equal(task.state,'done');
 });
-test('目录数字为零的章节不自动打开也不标记为完成',async t=>{
+test('旧接口没有逐卡检查能力时跳过普通零标记章，保持未完成',async t=>{
   const db=setup(t);
   const opened=[];
   const task=await run(db,[courses[0]],{...api,
@@ -271,6 +314,197 @@ test('目录数字为零的章节不自动打开也不标记为完成',async t=>
   assert.equal(task.results['0:1'].items['1'].state,'pending');
   assert.equal(task.state,'incomplete');
 });
+test('普通首轮逐卡检查未绿零标记章，按内容采题，跳过已完成和限时考试',async t=>{
+  const db=setup(t);
+  const index=learning(db,'c'.repeat(64));
+  t.after(()=>index.close());
+  const rows=[
+    {id:'1',name:'8.8 生成式人工智能-章节测验',points:0,done:false},
+    {id:'2',name:'7.12 综合训练',points:0,done:false},
+    {id:'3',name:'章节测验',points:0,done:false},
+    {id:'4',name:'章节测验（限时考试）',points:0,done:false},
+    {id:'5',name:'已完成章节测验',points:0,done:true},
+    {id:'6',name:'普通视频',points:1,done:false}
+  ];
+  const opened=[],collected=[],studied=[],read=[],traversed=[];
+  const task=await run(db,[courses[0]],{...api,index,
+    chapters:async()=>rows,
+    openChapter:async(page,c,row)=>{opened.push(row.id);return page;},
+    content:async(page,cid,chapterId)=>{
+      if (chapterId==='1' || chapterId==='2') {
+        const title=rows.find(r=>r.id===chapterId).name;
+        const items=[{type:'quiz',title,point:{id:`q${chapterId}`,type:'quiz',done:false}}];
+        return Object.assign(items,{view:{items,points:[]}});
+      }
+      return [];
+    },
+    readChapter:async()=>{read.push('x');return [];},
+    traverse:async(page,signal,cid,chapterId,visit)=>{
+      traversed.push(chapterId);
+      await visit({id:`card-${chapterId}`},[]);
+      return {cards:[{id:`card-${chapterId}`}],skipped:[]};
+    },
+    study:async()=>{studied.push('x');return {};},
+    collectQuiz:async(page,course,chapter)=>{
+      collected.push(chapter.id);
+      if (chapter.id==='2') throw new Error('无选项');
+      return [{quizId:'quiz',complete:true,pendingAnswer:true,expired:false,submitted:false}];
+    }
+  });
+  assert.deepEqual(opened,['1','2','3','6']);
+  assert.deepEqual(collected,['1','2']);
+  assert.deepEqual(traversed,['1','2','3','6']);
+  assert.deepEqual(studied,['x']);
+  assert.deepEqual(read,[]);
+  assert.equal(task.results['0:1'].items['1'].state,'quiz');
+  assert.equal(task.results['0:1'].items['1'].collection,'ready');
+  assert.equal(task.results['0:1'].items['2'].state,'quiz');
+  assert.equal(task.results['0:1'].items['2'].collection,'failed');
+  assert.equal(task.results['0:1'].items['3'].state,'pending');
+  assert.equal(task.results['0:1'].items['4'].state,'pending');
+  assert.equal(task.results['0:1'].items['5'].state,'done');
+  assert.equal(task.state,'incomplete');
+});
+
+test('仅播放模式和补漏轮不查看零标记测验章',async t=>{
+  const db=setup(t);
+  const rows=[{id:'1',name:'章节测验',points:0,done:false},{id:'2',name:'普通视频',points:1,done:false}];
+  const opened=[],collected=[];
+  const media=await run(db,[courses[0]],{...api,mediaOnly:true,chapters:async()=>rows,
+    openChapter:async(page,c,row)=>{opened.push(row.id);return page;},
+    collectQuiz:async()=>{collected.push('media');return [];}});
+  assert.deepEqual(opened,['2']);
+  assert.deepEqual(collected,[]);
+  assert.equal(media.results['0:1'].items['1'].state,'pending');
+  assert.equal(media.state,'incomplete');
+
+  const repairDb=setup(t);
+  repairDb.write('tasks',{run:'prior',queue:[courses[0]],targets:{'0:1':['1']},state:'stopped',
+    round:2,repairRounds:1,results:{'0:1':{state:'pending',items:{}}}});
+  const opened2=[],collected2=[],studied2=[];
+  const repaired=await run(repairDb,[courses[0]],{...api,resume:true,chapters:async()=>rows,
+    openChapter:async(page,c,row)=>{opened2.push(row.id);return page;},
+    study:async()=>{studied2.push('x');return {};},
+    collectQuiz:async()=>{collected2.push('repair');return [];}});
+  assert.deepEqual(opened2,[]);
+  assert.deepEqual(collected2,[]);
+  assert.deepEqual(studied2,[]);
+  assert.equal(repaired.round,2);
+  assert.equal(repaired.results['0:1'].items['1'].state,'pending');
+});
+
+test('零标记测验章在显式等待下仍停靠，可跳过当前测验后继续',async t=>{
+  const db=setup(t);
+  const rows=[{id:'1',name:'章节测验',points:0,done:false},{id:'2',name:'普通视频',points:1,done:false}];
+  const studied=[],collected=[];
+  const running=run(db,[courses[0]],{...api,quizMode:'wait',chapters:async()=>rows,
+    openChapter:async(page,c,row)=>Object.assign(page,{isClosed:()=>false}),
+    study:async()=>{studied.push('x');return {};},
+    collectQuiz:async()=>{collected.push('x');return [{quizId:'quiz',complete:true,pendingAnswer:true,expired:false,submitted:false}];}});
+  await sleep(50);
+  const waiting=db.read('tasks');
+  assert.equal(waiting.state,'manual');
+  assert.equal(waiting.chapterType,'quiz');
+  assert.deepEqual(collected,['x']);
+  assert.deepEqual(studied,[]);
+  await control(db,'skip');
+  const task=await running;
+  assert.deepEqual(collected,['x']);
+  assert.deepEqual(studied,['x']);
+  assert.equal(task.results['0:1'].items['1'].state,'quiz');
+  assert.equal(task.results['0:1'].items['1'].collection,'ready');
+  assert.equal(task.round,1);
+});
+
+test('零标记测验章页面含考试时不采题并保留人工处理',async t=>{
+  const db=setup(t);
+  const studied=[],collected=[];
+  const task=await run(db,[courses[0]],{...api,
+    chapters:async()=>[{id:'1',name:'章节测验',points:0,done:false},{id:'2',name:'单元测试',points:0,done:false}],
+    openChapter:async(page,c,row)=>{page.id=row.id;return page;},
+    content:async(page,cid,chapterId)=>{
+      const items=chapterId==='1'?[{type:'exam',title:'考试'}]:[{type:'pdf',title:'讲义'}];
+      return Object.assign(items,{view:{items,points:[]}});
+    },
+    study:async()=>{studied.push('x');return {};},
+    collectQuiz:async()=>{collected.push('x');return [];}
+  });
+  assert.deepEqual(studied,[]);
+  assert.deepEqual(collected,[]);
+  assert.equal(task.results['0:1'].items['1'].state,'manual');
+  assert.equal(task.results['0:1'].items['1'].reason,'exam');
+  assert.equal(task.results['0:1'].items['2'].state,'pending');
+});
+
+test('零标记测验待答记录在目录变绿后仍留在deferred，复核不抹去',async t=>{
+  const db=setup(t);
+  const index=learning(db,'e'.repeat(64));
+  t.after(()=>index.close());
+  const row={id:'1',name:'8.8 生成式人工智能-章节测验',points:0,done:false};
+  const rows=[row];
+  let traversed=0;
+  const task=await run(db,[courses[0]],{...api,index,
+    chapters:async()=>rows,
+    openChapter:async page=>page,
+    collectQuiz:async()=>{
+      row.done=true;
+      return [
+        {quizId:'quiz',complete:true,submitted:false,expired:false,pendingAnswer:true},
+        {quizId:'quiz2',complete:true,submitted:true,expired:false,pendingAnswer:true}
+      ];
+    },
+    content:async()=>[{type:'quiz',title:'练习'}],
+    traverse:async(page,signal,cid,id,visit)=>{
+      traversed++;
+      await visit({id:'default'},[]);
+      return {skipped:[],complete:true};
+    }
+  });
+  const item=task.results['0:1'].items['1'];
+  assert.equal(task.results['0:1'].done,1);
+  assert.equal(task.results['0:1'].total,1);
+  assert.equal(task.state,'done');
+  assert.equal(item.state,'done');
+  assert.equal(item.pendingAnswer,true);
+  assert.equal(item.collection,'ready');
+  assert.equal(traversed,1);
+  const report=snapshot(task,true);
+  assert.equal(report.deferredCount,1);
+  assert.deepEqual(report.deferred.map(({courseId,chapterId,state,reason})=>({courseId,chapterId,state,reason})),
+    [{courseId:'0:1',chapterId:'1',state:'quiz',reason:'quiz'}]);
+});
+
+test('零标记测验返回记录全部已交或截止不算待答，显式等待也不停靠',{timeout:5000},async t=>{
+  const db=setup(t);
+  const rows=[
+    {id:'1',name:'章节测验',points:0,done:false},
+    {id:'2',name:'单元测试',points:0,done:false}
+  ];
+  const collected=[],studied=[];
+  const task=await run(db,[courses[0]],{...api,quizMode:'wait',
+    chapters:async()=>rows,
+    openChapter:async(page,c,row)=>Object.assign(page,{id:row.id,isClosed:()=>false}),
+    collectQuiz:async(page,course,chapter)=>{
+      collected.push(chapter.id);
+      chapter.done=true;
+      return chapter.id==='1'
+        ? [{quizId:'quiz',complete:true,submitted:true,expired:false,pendingAnswer:true}]
+        : [{quizId:'quiz',complete:true,submitted:false,expired:true,pendingAnswer:true}];
+    },
+    study:async()=>{studied.push('x');return {};}
+  });
+  assert.deepEqual(collected,['1','2']);
+  assert.deepEqual(studied,[]);
+  for (const id of ['1','2']) {
+    assert.equal(task.results['0:1'].items[id].state,'done');
+    assert.notEqual(task.results['0:1'].items[id].pendingAnswer,true);
+  }
+  assert.equal(task.state,'done');
+  const report=snapshot(task,true);
+  assert.equal(report.deferredCount,0);
+  assert.deepEqual(report.deferred,[]);
+});
+
 test('登录失效中断，重试耗尽保留异常',async t=>{
   const db=setup(t);
   await assert.rejects(run(db,courses,{...api,study:async()=>{throw Object.assign(new Error('失效'),{code:'AUTH'});}}),{code:'AUTH'});

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { inspect } from './catalog.js';
-import { scan, identity, quizFingerprint } from './quiz.js';
-import { readQuestion } from './work-questions.js';
+import { scan, identity, quizFingerprint, quizTiming } from './quiz.js';
+import { describeQuestion, freeText } from './quiz-fields.js';
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
@@ -33,7 +33,7 @@ async function hostInfo(frame) {
   return { ids };
 }
 
-export async function checkQuizzes(page) {
+export async function checkQuizzes(page, {includeHeaders = false} = {}) {
   const frames = await inspect(page, scan);
   const restricted = new Set(frames.filter(f => f.data.restricted).map(f => f.frame));
   const result = [];
@@ -48,62 +48,71 @@ export async function checkQuizzes(page) {
     for (const [index, group] of data.groups.entries()) {
       if (group.blocked) continue;
       const rows = data.details.flatMap((info,i) => info.group === index ? [{info,question:data.questions[i]}] : []);
+      if (!rows.length && !includeHeaders) continue;
       const ids = [...host.ids, ...group.ids];
       result.push({frame, data, group, rows, key:ids.length ? digest(ids) : null});
     }
   }
-  return {result, blocked};
+  const multiple = frames.reduce((n,f) => n + f.data.groups.length, 0) > 1;
+  return {result, blocked, multiple};
 }
 
 async function extract({frame, data, rows, group}) {
   const questions = [], issues = [], subNumbers = new Map();
-  if (group.expected && group.expected !== rows.length) issues.push(`页面标注 ${group.expected} 题，实际读取 ${rows.length} 题`);
+  if (!rows.length) issues.push('仅看到卷头，未读取到题目');
+  const actual = group.parentCount ?? rows.length;
+  if (group.expected && group.expected !== actual) issues.push(`页面标注 ${group.expected} 题，实际读取 ${actual} 题`);
   if (group.ambiguous || group.failed) issues.push('提交状态待核对');
   for (const {info,question} of rows) {
     const q = {...question, number:questions.length + 1};
     questions.push(q);
     const issue = message => issues.push(`第 ${q.number} 题${message}`);
-    if (info.capture !== info.index) {
+    if (info.passageIndex !== info.index) {
       q.passage = info.passage;
-      q.subNumber = (subNumbers.get(info.capture) || 0) + 1;
-      subNumbers.set(info.capture,q.subNumber);
+      q.subNumber = (subNumbers.get(info.passageIndex) || 0) + 1;
+      subNumbers.set(info.passageIndex,q.subNumber);
       if (!q.passage && !q.visual) issue('缺少阅读材料');
     }
-    if (info.kind) q.type = info.kind;
-    if (info.body || ['fill','short-answer'].includes(q.type)) q.text = info.body;
-    if (q.type === 'word-fill') {
-      const detail = await frame.locator(data.selector).nth(info.index).evaluate(readQuestion, q.number - 1);
-      q.stem = detail.stem || '';
-      q.wordBank = detail.wordBank || [];
-      q.blanks = detail.blanks || [];
-      q.options = q.wordBank.map(({label,text}) => ({key:label,text}));
-      q.text = [info.title, q.stem].filter(Boolean).join('\n');
-      if (detail.missing || !q.wordBank.length) issue('选词填空题干、词库或空位缺失');
-    } else if (q.type === 'fill') {
-      const slots = q.text.match(/_{2,}|【空\d+】|[（(]\s*[)）]/g)?.length || 0;
-      q.blanks = Array.from({length:info.fields || slots}, (_,i) => ({number:i+1}));
-      if (!q.blanks.length || (slots && info.fields && slots !== info.fields)) issue('填空数量待核对');
-    } else if (q.type === 'unsupported') issue('题型暂未识别');
-    else if (q.type !== 'short-answer') {
+    await describeQuestion(frame, data, info, q, issue);
+    if (q.type === 'unsupported') issue('题型暂未识别');
+    else if (!freeText(q.type) && q.type !== 'word-fill') {
       const keys = q.options.map(o => o.key);
       if (info.mismatch || keys.length < 2 || keys.length > 26 || new Set(keys).size !== keys.length ||
           (q.type === 'judgment' && keys.length !== 2) || (q.type !== 'multiple' && q.selected.length > 1) ||
           q.options.some(o => !/^[A-Z]$/.test(o.key) || !o.text && !q.visual)) issue('选项缺失或标识冲突');
     }
-    if (!q.text && !q.visual) issue('缺少题干');
+    if (info.missingStem || !q.text && !q.visual) issue('缺少题干');
     if (info.pending) issue('图片尚未加载');
   }
-  return {questions, issues, submitted:group.submitted, verified:false};
+  const {status,statusText,attemptScore,finalScore,submitted,pendingAnswer} = group;
+  return {questions, issues, status, statusText, attemptScore, finalScore, submitted, pendingAnswer, verified:false};
 }
 
-export async function readQuizzes(page, {result}) {
+// 与 quiz.js 的填写前检查一致。词库能读出时，控件显示的文字仍可能与所选标签冲突。
+function controlsMatch(q, info) {
+  if (q.type !== 'word-fill') return true;
+  return JSON.stringify(info.bank) === JSON.stringify(q.wordBank) && info.slots.length === q.blanks.length &&
+    info.slots.every(({label,text,filled},j) => {
+      const key = q.blanks[j].selected;
+      if (key === null) return !label && !text && !filled;
+      const word = q.wordBank.find(w => w.label === key);
+      return word && (label ? label === key : filled) && (text === key || text === word.text);
+    });
+}
+
+export async function readQuizzes(page, {result, blocked, multiple}) {
   const counts = new Map(), occurrences = new Map();
   for (const {key} of result) counts.set(key, (counts.get(key) || 0) + 1);
   for (const item of result) {
     const {data,rows,key} = item;
     const quiz = await extract(item);
+    if (Number.isFinite(item.group.score)) quiz.score=item.group.score;
+    if (key && counts.get(key)===1) quiz.sheetKey=key;
     const details = rows.map(({info}) => info);
     const fingerprint = quizId => quizFingerprint(page.url(),data.url,quiz.questions,details,quizId);
+    const timing = quizTiming({ deadline:item.group.deadline, expired:item.group.expired });
+    quiz.deadline = timing.deadline;
+    quiz.expired = timing.expired;
     quiz.quizId = 'quiz';
     if (result.length > 1) {
       if (key && counts.get(key) === 1) quiz.quizId = key;
@@ -118,6 +127,9 @@ export async function readQuizzes(page, {result}) {
     }
     quiz.fingerprint = fingerprint(quiz.quizId);
     quiz.complete = !quiz.issues.length;
+    quiz.writable = result.length === 1 && !multiple && !blocked && !data.blocked && !data.uncertain &&
+      quiz.complete && !quiz.submitted && quiz.expired !== true && !data.submitted && !data.failed && rows.length > 0 &&
+      quiz.questions.every((q,i) => controlsMatch(q,details[i]));
     if (item.group.title) quiz.title = item.group.title;
     item.quiz = quiz;
   }

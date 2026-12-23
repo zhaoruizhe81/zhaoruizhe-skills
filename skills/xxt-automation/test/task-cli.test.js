@@ -10,8 +10,11 @@ function setup(t) {
   t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
   const mark=name=>fs.writeFileSync(path.join(home,name),'');
   function run(args,expected=0,input='') {
+    const timeout=/^(start|resume|read|verify --pending)\b/.test(args)?120000:45000;
     const r=spawnSync(process.execPath,['--import','./fixtures/offline.js','bin/xxt.js',...args.split(' '),'--json'],
-      {env:{...process.env,XXT_HOME:home},encoding:'utf8',timeout:45000,input});
+      {env:{...process.env,XXT_HOME:home},encoding:'utf8',timeout,input});
+    // A worker handles SIGTERM gracefully, so a spawn timeout can also have status 0.
+    assert.ifError(r.error);
     assert.equal(r.status,expected,r.stdout+r.stderr);
     assert.doesNotMatch(r.stdout,/_uid|SECRET|cookies|storageState/);
     const data=JSON.parse(r.stdout);
@@ -21,6 +24,141 @@ function setup(t) {
   run('login');
   return {run,mark,home};
 }
+
+test('多标签 CLI 同名同任务号分开建档、按标签回查、受限入口不点击',t=>{
+  const {run,mark,home}=setup(t);
+  mark('multi-card');
+  const {cards,points,complete}=run('points 1:2 101');
+  assert.equal(complete,false);
+  assert.deepEqual(cards.map(c=>c.status),['visited','visited','skipped']);
+  assert.deepEqual(points.map(p=>p.done).sort(),[false,true]);
+  assert.equal(new Set(points.map(p=>p.taskId)).size,2);
+  assert.equal(new Set(points.map(p=>p.cardId)).size,2);
+  const target=points.find(p=>!p.done);
+  assert.equal(run(`verify ${target.taskId}`).point.id,target.id);
+  assert.deepEqual(run('points 1:2 101 --cached').points.map(p=>p.id).sort(),points.map(p=>p.id).sort());
+  assert.equal(fs.existsSync(path.join(home,'restricted-visited')),false);
+});
+
+test('多标签队列按页完成遍历，挂起受限入口并保留报告，禁止额外补漏',t=>{
+  const {run,mark,home}=setup(t);
+  mark('multi-card');
+  run('start 1 --repair-rounds 3',8);
+  const result=run('start 1 --media-only --repair-rounds 0',2);
+  assert.deepEqual([result.phase,result.round,result.repairRounds],['finished',1,0]);
+  const [chapter]=run('report').courses[0].chapters;
+  assert.equal(chapter.cards.length,3);
+  assert.equal(chapter.cards[2].reason,'restricted_card');
+  const report=run('report --summary --blockers');
+  assert.equal(result.waitingForHuman,false);
+  assert.equal(result.deferredCount,1);
+  assert.deepEqual(report.deferred,result.deferred);
+  assert.ok(report.deferred[0].reasons.includes('restricted_card'));
+  assert.equal(new Set(report.deferred[0].reasons).size,report.deferred[0].reasons.length);
+  assert.equal(report.byReason.restricted_card,1);
+  assert.equal(report.blockers.filter(b=>b.reason==='restricted_card').length,1);
+  assert.equal(report.coverage.chapters.completed,0);
+  assert.equal(report.coverage.required.total,2);
+  assert.equal(report.coverage.required.completed,1);
+  assert.equal(fs.existsSync(path.join(home,'restricted-visited')),false);
+  assert.equal(fs.existsSync(path.join(home,'turns')),false);
+});
+
+test('阅读器 CLI 分离阅读进度、任务回查和整章完成，不重读已完成的文档',t=>{
+  const {run,mark,home}=setup(t);
+  mark('chapter-read');
+  const check='points 1:2 101';
+  const {points,readers}=run(check);
+  assert.deepEqual(points.map(p=>[p.type,p.done]),[['audio',true],['ppt',false],['quiz',false]]);
+  const id=points[1].taskId;
+  assert.ok(id);
+  assert.equal(readers.length,1);
+  assert.equal(readers[0].reader.total,2);
+  assert.equal(run('tasks --pending --type audio').count,0);
+  mark('no-update');
+  mark('block-reopen-once');
+  const retry=run(`read ${id}`,2);
+  assert.equal(fs.existsSync(path.join(home,'block-reopen-once')),false);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'1');
+  assert.equal(retry.atEnd,true);
+  assert.equal(retry.confirmed,false);
+  assert.deepEqual([retry.before,retry.after,retry.verified],[false,false,false]);
+  const task=run(`task ${id}`).task;
+  assert.equal(task.state,'unconfirmed');
+  assert.equal(task.reading.page,2);
+  mark('block-reopen-once');
+  mark('complete');
+  const batch=run('verify --pending --interval 2');
+  assert.equal(fs.existsSync(path.join(home,'block-reopen-once')),false);
+  assert.equal(batch.results[0].confirmed,false);
+  assert.equal(batch.results[0].points.find(p=>p.taskId===id).done,false);
+  assert.equal(run(`verify ${id}`).confirmed,false);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'1');
+  fs.unlinkSync(path.join(home,'complete'));
+  fs.unlinkSync(path.join(home,'no-update'));
+  mark('drop-readback-once');
+  const result=run(`read ${id}`);
+  assert.equal(result.chapterDone,false);
+  assert.equal(result.confirmed,true);
+  assert.equal(result.scope,'point');
+  assert.equal(result.verified,true);
+  assert.equal(run(`task ${id}`).task.reading.verifiedEvidence,result.verifiedEvidence);
+  assert.equal(run(`verify ${id}`).confirmed,true);
+  assert.equal(run(`${check} --cached`).points[1].done,true);
+  assert.equal(run(`read ${id}`).attempted,false);
+  assert.equal(run('tasks --pending --type quiz').count,1);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'11');
+  assert.equal(fs.existsSync(path.join(home,'attempts')),false);
+  assert.equal(fs.globSync('**/materials',{cwd:home}).length,0);
+});
+
+test('阅读后目录持续断网保留末页，退出码 6，不重复翻页或声称整章完成',t=>{
+  const {run,mark,home}=setup(t);
+  mark('chapter-read');
+  mark('drop-readback');
+  const [doc]=run('points 1:2 101').readers;
+  const result=run(`read ${doc.taskId}`,6);
+  assert.equal(result.atEnd,true);
+  assert.equal(result.chapterDone,null);
+  assert.equal(result.verified,null);
+  assert.equal(result.confirmed,false);
+  assert.equal(result.page,2);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'1');
+});
+
+test('普通队列在线阅读后重开混合章节核实任务点，保留待答测验',t=>{
+  const {run,mark,home}=setup(t);
+  mark('chapter-read');
+  const result=run('start 1',2);
+  assert.equal(result.state,'incomplete');
+  assert.equal(result.courses[0].completed,0);
+  assert.equal(result.courses[0].quizzes.length,1);
+  assert.equal(result.waitingForHuman,false);
+  assert.deepEqual(result.deferred.map(i=>i.reasons),[['quiz']]);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'1');
+  const {points}=run('points 1:2 101 --cached');
+  assert.equal(run(`task ${points[1].taskId}`).task.reading.verified,true);
+  assert.deepEqual(points.map(p=>p.done),[true,true,false]);
+  assert.equal(run('tasks --pending --type ppt').count,0);
+  assert.equal(run('tasks --pending --type audio').count,0);
+  assert.equal(run('tasks --pending --type quiz').count,1);
+  assert.equal(fs.existsSync(path.join(home,'attempts')),false);
+});
+
+test('仅播放模式记录课件和测验，不翻页也不下载，切换普通模式再读',t=>{
+  const {run,mark,home}=setup(t);
+  mark('chapter-read');
+  assert.equal(run('start 1 --media-only',2).mediaOnly,true);
+  assert.equal(fs.existsSync(path.join(home,'turns')),false);
+  assert.equal(fs.globSync('**/materials',{cwd:home}).length,0);
+  const [doc]=run('materials --pending').materials;
+  assert.equal(doc.pointDone,false);
+  assert.equal(run('tasks --pending --type quiz').count,1);
+  assert.equal(run('resume --no-media-only',2).mediaOnly,false);
+  assert.equal(fs.readFileSync(path.join(home,'turns'),'utf8'),'1');
+  assert.equal(run(`task ${doc.id}`).task.pointDone,true);
+  assert.equal(run('tasks --pending --type quiz').count,1);
+});
 
 test('CLI 断网续扫、离线草稿、课件采集、目录复核及差异报告',t=>{
   const {run,mark}=setup(t);

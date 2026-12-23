@@ -60,7 +60,17 @@ export function storage(dir = process.env.XXT_HOME || path.join(os.homedir(), '.
   }
   async function exclusive(fn) {
     let release;
-    try { release = await lockfile.lock(home, {lockfilePath: path.join(home, 'active.lock'), stale: 10000}); }
+    const lockfilePath=path.join(home,'active.lock');
+    // A busy event loop can delay heartbeat updates while the player still owns Chromium.
+    if (fs.existsSync(lockfilePath)) {
+      for (const key of ['media-job','tasks']) {
+        const pid=read(key)?.pid;
+        if (!Number.isSafeInteger(pid) || pid<=0) continue;
+        try { process.kill(pid,0); } catch (e) { if (e.code==='ESRCH') continue; throw e; }
+        throw Object.assign(new Error('播放进程仍在运行，请先核对任务状态'),{code:'ELOCKED'});
+      }
+    }
+    try { release = await lockfile.lock(home, {lockfilePath, stale: 10000}); }
     catch (e) {
       if (e.code === 'ELOCKED') throw Object.assign(new Error('已有任务占用会话。异常退出后请等 10 秒再试'), {code:e.code});
       throw e;

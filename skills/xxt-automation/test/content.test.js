@@ -23,11 +23,20 @@ async function fixture(t, html, routes = {}) {
   return { page, requests };
 }
 
+test('已展示的投票按互动记录，不点击控件，也不把正文或隐藏问卷算成活动', async t => {
+  const {page}=await fixture(t, `<article>问卷设计与投票统计</article>
+    <div hidden class="ans-questionnaire">隐藏问卷</div>
+    <section data-task-type="vote"><button onclick="window.voted=true">提交选择</button></section>`);
+  assert.deepEqual((await inspectContent(page)).map(i=>i.type).sort(),['article','interaction']);
+  assert.equal(await page.evaluate(()=>window.voted),undefined);
+});
+
 test('空白、未知、目录及纯媒体没有可提取任务', async t => {
   const { page } = await fixture(t, '');
   assert.deepEqual(await inspectContent(page), []);
   await page.setContent(`<aside><p>章节测验</p><article>图文</article></aside>
     <div class="catalog_list"><div class="questionLi">假题目</div></div>
+    <div class="ans-cc"><div class="nullpage"><dl><dd>暂无内容</dd></dl></div></div>
     <nav><a href="https://other.invalid/">考试</a></nav>
     <div>未知组件</div><video controls></video><audio controls></audio>
     <iframe srcdoc="<video></video><p>播放器加载中</p>"></iframe>`);

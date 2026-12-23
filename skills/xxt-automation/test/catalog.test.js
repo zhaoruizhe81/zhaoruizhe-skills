@@ -2,6 +2,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { chapters, listCourses, openChapter } from '../src/catalog.js'
+import { unstableFrame } from '../src/detection.js'
 
 let browser
 before(async () => { browser = await chromium.launch({ channel: 'chromium', headless: true }) })
@@ -78,6 +79,39 @@ test('读取嵌套目录叶节点，按 id 打开新窗口和当前窗口', asyn
   await popup.close()
   assert.equal(await openChapter(page, course, rows[0]), page)
   assert.equal(page.url(), 'https://fixture.chaoxing.com/same')
+})
+
+test('预扫描遇到连续三次框架更换时只重读目录，保留登录和验证错误',async t=>{
+  const item='<div class="chapter_item" id="cur8">阅读</div>'
+  const page=await fixture(t,{[course.url]:item})
+  let attempts=0,navigations=0
+  page.on('framenavigated',()=>navigations++)
+  const frame=page.mainFrame()
+  const evaluate=frame.evaluate.bind(frame)
+  frame.evaluate=async(...args)=>{
+    if (attempts++<3) throw new Error('Execution context was destroyed')
+    return evaluate(...args)
+  }
+  assert.equal((await chapters(page,course))[0].id,'8')
+  assert.equal(navigations,1)
+  frame.evaluate=async()=>{throw Object.assign(new Error('验证'),{code:'MANUAL'})}
+  await assert.rejects(chapters(page,course),{code:'MANUAL'})
+})
+
+test('课件初次加载时重读不稳定的框架，章节只打开一次', async t => {
+  const page=await fixture(t,{
+    [course.url]: `<div class="chapter_item" id="cur8" onclick="window.open('/reader')">阅读</div>`,
+    'https://fixture.chaoxing.com/reader': '课件'
+  })
+  const [row]=await chapters(page,course)
+  let attempts=0
+  const lesson=await openChapter(page,course,row,async p=>{
+    if (p!==page && ++attempts<3) throw unstableFrame()
+    return []
+  })
+  assert.equal(attempts,3)
+  assert.equal(page.context().pages().length,2)
+  await lesson.close()
 })
 
 test('登录过期和弹窗手动验证分别终止', async t => {

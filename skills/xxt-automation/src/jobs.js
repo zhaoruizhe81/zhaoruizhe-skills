@@ -1,16 +1,18 @@
 import { fork } from 'node:child_process';
 import { identity, session, withPage } from './browser.js';
 import { listCourses, chapters, openChapter } from './catalog.js';
-import { study } from './lesson.js';
-import { active, key, run, select } from './runner.js';
+import { traverse } from './traverse.js';
+import { inspectMedia,study } from './lesson.js';
+import { active, key, run, select, deferredChapters } from './runner.js';
 import { clean } from './store.js';
 import { withCapacity } from './capacity.js';
 import * as collector from './quiz-store.js';
-import { indexed, contentEntries } from './task-service.js';
-import { inspectContent } from './content.js';
+import { indexed } from './task-service.js';
+import { contentEntries } from './chapter-content.js';
+import { observeChapter,readChapter } from './reading.js';
 
 function publicPoint(p) {
-  return {courseId:p.courseKey,chapterId:p.chapterId,type:p.type,currentTime:p.currentTime,duration:p.duration};
+  return {courseId:p.courseKey,chapterId:p.chapterId,...(p.cardId && {cardId:p.cardId}),type:p.type,currentTime:p.currentTime,duration:p.duration};
 }
 
 export function snapshot(task, detailed = false) {
@@ -22,16 +24,21 @@ export function snapshot(task, detailed = false) {
   const state = task?.pid && !live ? 'interrupted' : task?.state ?? 'idle';
   const courses = (task?.queue ?? []).map(c => {
     const r = task.results?.[key(c)];
-    const items = Object.entries(r?.items ?? {}).map(([id,i]) => ({id,name:clean(i.name),state:i.state}));
+    const items = Object.entries(r?.items ?? {}).map(([id,i]) => ({id,name:clean(i.name),state:i.state,
+      ...(detailed && {reason:i.reason,cards:i.cards})}));
     return {id:key(c), name:clean(c.name), state:r?.state ?? 'waiting', completed:r?.done ?? null,
       total:r?.total ?? null, error:r?.error ? clean(r.error) : null, errorCode:r?.errorCode ?? null,
+      ...(r?.reviewError && {reviewError:clean(r.reviewError)}),
       quizzes:items.filter(i=>i.state==='quiz'),manual:items.filter(i => i.state === 'manual'), ...(detailed && {chapters:items})};
   });
   const course = courses.find(c => c.id === task?.courseKey) ?? courses.find(c => c.name === task?.course) ?? null;
+  const deferred=deferredChapters(task);
   return {state, active:live, pid:live ? task.pid : null, runId:task?.run ?? null,
+    deferredCount:deferred.length,...((detailed || task?.phase==='finished') && {deferred}),
     headless:task?.headless ?? null, muted:task?.muted ?? null,
     heartbeatAt,heartbeatAgeMs,stale,quizMode:task?.quizMode??null,mediaOnly:!!task?.mediaOnly,
-    mediaResume:task?.mediaResume ?? null,
+    mediaResume:task?.mediaResume ?? null,reading:task?.reading??null,card:task?.card??null,
+    phase:task?.phase??null,round:task?.round??null,repairRounds:task?.repairRounds??null,
     checkpoint:point ? publicPoint(point) : null,
     ...(detailed && {checkpoints:(task?.checkpoints ?? [point]).filter(Boolean).map(p=>({...publicPoint(p),ended:!!p.ended}))}),
     startedAt:task?.startedAt ?? null, updatedAt:task?.updatedAt ?? null,
@@ -54,7 +61,7 @@ export function expandQueue(previous,rows) {
   return [...ordered,...remaining.values()];
 }
 
-export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.home,targets,sourceRun}, onReady) {
+export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.home,targets,sourceRun,repairRounds}, onReady) {
   return db.exclusive(async () => {
     const task = resume && db.read('tasks');
     if (targets && (!sourceRun || task?.run!==sourceRun || active(task))) throw Object.assign(new Error('原队列已发生变化，请重新规划'),{code:'ELOCKED'});
@@ -76,9 +83,20 @@ export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.h
         if (identity(await page.context().storageState())!==owner) throw Object.assign(new Error('账号变更'),{code:'AUTH'});
         return value;
       }
-      return indexed(db,index=>run(db,queue,{index,withPage,openChapter,study,onReady,resume,quizMode,mediaOnly,targets,all,
+      return indexed(db,index=>run(db,queue,{index,withPage,openChapter,study,onReady,resume,quizMode,mediaOnly,targets,all,repairRounds,
+        traverse:async(page,signal,cid,id,visit,options)=>{
+          await checked(page,async()=>{});
+          return traverse(page,signal,index,cid,id,visit,options);
+        },
         chapters:(page,c)=>checked(page,()=>chapters(page,c)),
-        content:async page=>contentEntries(await checked(page,()=>inspectContent(page))),
+        inspectMedia:(page,points)=>checked(page,()=>inspectMedia(page,points)),
+        content:async(page,cid,chapterId,signal)=>{
+          await page.waitForLoadState('load',{timeout:5000}).catch(()=>{});
+          signal.throwIfAborted();
+          const view=await observeChapter(page,index,owner,cid,chapterId,signal);
+          return Object.assign(contentEntries(view.items),{view});
+        },
+        readChapter:(page,cid,chapterId,view,opts)=>readChapter(page,index,owner,cid,chapterId,view,opts),
         collectQuiz:async(page,course,chapter)=>{
           const data=await collector.collectQuizzes(db,owner,page,key(course),chapter.id);
           if (data.length) index.quizzes(key(course),chapter.id,data);

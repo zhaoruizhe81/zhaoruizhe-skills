@@ -1,9 +1,9 @@
 import {before,after,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {workList} from '../src/works.js';
+import {workDetail,workList} from '../src/works.js';
 import {readQuestion} from '../src/work-questions.js';
-import {install} from '../src/detection.js';
+import {install,unstableFrame} from '../src/detection.js';
 
 let browser;
 before(async()=>{browser=await chromium.launch({channel:'chromium'});});
@@ -12,17 +12,60 @@ after(()=>browser?.close());
 const course={url:'https://mooc1.chaoxing.com/course',cid:'1',clz:'2'};
 const row=(route,id,title)=>`<li data="/mooc-ans/mooc2/work/${route}?courseId=1&classId=2&workId=${id}">
   <div class="right-content"><p class="overHidden2">${title}</p><p class="status">未交</p></div></li>`;
-async function list(t,first,second) {
+async function workPage(t,first,second) {
   const page=await browser.newPage({offline:true});
   t.after(()=>page.close());
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname;
-    const body=path==='/course' ? `<a class="nav_content" href="/mooc2/work/list">作业</a>` :
+    const body=path==='/course' ? `<a class="nav_content" href="/mooc2/work/list" onclick="sessionStorage.clicks=Number(sessionStorage.clicks||0)+1">作业</a>` :
       path==='/mooc2/work/list' ? first : second;
     return route.fulfill({contentType:'text/html; charset=utf-8',body});
   });
-  return workList(page,course);
+  return page;
 }
+
+async function list(t,first,second) {
+  return workList(await workPage(t,first,second),course);
+}
+
+test('作业首页、列表和详情框架连续切换后同页重读，导航和入口点击各一次',async t=>{
+  const page=await workPage(t,row('dowork',1,'练习'),`
+    <div class="detailsHead"><h2 class="mark_title">练习</h2>题量: 1</div>
+    <div class="questionLi"><h3 class="mark_name">简答题</h3><textarea></textarea></div>
+    <button>暂时保存</button><button class="completeBtn">提交作业</button>
+    <script>document.onclick=document.oninput=()=>sessionStorage.written='yes'</script>`);
+  const navigations=[];
+  page.on('framenavigated',frame=>navigations.push(new URL(frame.url()).pathname));
+  const frame=page.mainFrame(),evaluate=frame.evaluate.bind(frame);
+  const failures=new Map();
+  frame.evaluate=async(fn,...args)=>{
+    const stage=fn.name==='workState' ? 'workState' : new URL(frame.url()).pathname;
+    // 连续三次上下文失效才会耗尽 readFrames 内部的快速重读。
+    const n=failures.get(stage) ?? 0;
+    if (n<3) {
+      failures.set(stage,n+1);
+      throw new Error('Execution context was destroyed');
+    }
+    return evaluate(fn,...args);
+  };
+  const detail=await workDetail(page,course,'1');
+  assert.equal(detail.questions[0].writable,true);
+  assert.deepEqual(navigations,['/course','/mooc2/work/list','/mooc-ans/mooc2/work/dowork']);
+  assert.deepEqual([...failures.keys()],[...navigations,'workState']);
+  assert.deepEqual(await page.evaluate(()=>[sessionStorage.clicks,!!sessionStorage.written]),['1',false]);
+});
+
+test('作业框架持续不稳至多再读三次，登录、验证和普通错误立即原样抛出',async t=>{
+  const page=await workPage(t,'');
+  const frame=page.mainFrame();
+  for (const [error,expected] of [[unstableFrame(),4],[Object.assign(unstableFrame(),{code:'AUTH'}),1],
+    [Object.assign(unstableFrame(),{code:'MANUAL'}),1],[new Error('读取失败'),1]]) {
+    let calls=0;
+    frame.evaluate=async()=>{calls++;throw error;};
+    await assert.rejects(workList(page,course),e=>e===error);
+    assert.equal(calls,expected);
+  }
+});
 
 test('互评独占首页时继续翻页，同名作业按 ID 区分，末页禁用下一页',async t=>{
   const review=row('eval-list',1,'实验');

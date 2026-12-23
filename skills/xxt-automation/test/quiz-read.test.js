@@ -8,6 +8,7 @@ import {chromium} from 'playwright';
 import {identity} from '../src/browser.js';
 import {storage} from '../src/store.js';
 import {quiz} from '../src/quiz.js';
+import {checkQuizzes,readQuizzes} from '../src/quiz-read.js';
 import {collectQuiz,collectQuizzes,draftQuiz,quizStore} from '../src/quiz-store.js';
 
 let browser;
@@ -41,12 +42,14 @@ test('单份沿用历史指纹和目录，切换多份后停用旧缓存，重�
   assert.equal(q.fingerprint,(await quiz(page)).fingerprint);
   assert.equal(q.quizId,'quiz');
   assert.equal(q.complete,true);
+  assert.equal(q.writable,true);
   assert.equal(path.basename(store().home),chapterId);
   draftQuiz(store(),answers(q));
   const a=frame('data-job-id="A"',single()), b=frame('data-job-id="B"',single());
   await page.setContent(a+b+frame('style="opacity:0"',single('隐藏')));
   const [x,y]=await collect();
   assert.ok(x.complete && y.complete);
+  assert.deepEqual([x.writable,y.writable],[false,false]);
   assert.notEqual(x.quizId,y.quizId);
   assert.notEqual(x.fingerprint,y.fingerprint);
   assert.notEqual(store(x.quizId).home,store(y.quizId).home);
@@ -66,6 +69,23 @@ test('单份沿用历史指纹和目录，切换多份后停用旧缓存，重�
   await assert.rejects(one(),{code:'MANUAL'});
   await assert.rejects(quiz(page,{answers:answers(x)}),{code:'MANUAL'});
   assert.throws(()=>store('../escape'),{code:'ARGS'});
+});
+
+test('可填写要求单卷完整且无提交、失败、只读或其它框架的计时限制',async t=>{
+  const {page}=await fixture(t,'');
+  for (const [body,complete] of [
+    [single()+'<p>已提交</p>',true],
+    [single()+'<p>提交失败</p>',false],
+    [single().replace('type=radio','type=radio disabled'),true],
+    [single()+frame('','<p>剩余时间 00:20</p>'),true],
+    ['<div class="TiMu"><h3>填空题 ___ 和 ___</h3><input></div>',false],
+  ]) {
+    await page.setContent(body);
+    const [{quiz:sheet}]=await readQuizzes(page,await checkQuizzes(page));
+    assert.equal(sheet.complete,complete);
+    assert.equal(sheet.writable,false);
+    assert.equal(await page.locator('input:checked').count(),0);
+  }
 });
 
 test('重复且无标识的测验保留两份只读题目，同页多份单独读提交状态并跳过考试',async t=>{
@@ -137,6 +157,111 @@ test('题型和正文分离时保留材料与各子题选项，排除编辑器�
   assert.deepEqual(q.questions.map(q=>q.text),['问题一','问题二','简答题 说明理由。']);
   assert.deepEqual(q.questions[0].options,[{key:'A',text:'甲'},{key:'B',text:'乙'}]);
   assert.equal(q.questions[1].passage,'阅读理解 这是一段材料。');
+});
+
+const composite=(type,title,body)=>`<div class="singleQuesId"><div class="TiMu newTiMu">
+  <input type="hidden" name="answertype123" value="${type}">
+  <div class="Zy_TItle clearfix"><div class="font-cxsecret fontLabel"><span class="newZy_TItle">【${title}】</span>Shared passage ${type}</div></div>
+  <div class="clearfix">${body}</div></div></div>`;
+const options=(id,cloze=false)=>`<ul class="Zy_ulTop ${cloze?'w-top fl':`Cy_ulTop choice readingItem${id}`}">
+  ${['A red car','A blue car','I walk','I drive'].map((text,j)=>`<li class="font-cxsecret before-after">
+    <label class="fl before"><span class="num_option ${cloze?'fl':'choiceUUID'}">${'ABCD'[j]}</span></label>
+    <a class="fl after"><p>${text} ${id}</p></a></li>`).join('')}</ul>`;
+const reading=(count,type=15)=>composite(type,type===19?'听力题':'阅读理解',`<div class="readComprehensionQues">
+  <div class="readcomprehension_content">Instructions ${type}
+    ${Array.from({length:count},(_,i)=>`<div class="readCompreHensionItem">
+      <div class="clear"><i class="index">(${i+1})</i><div class="clearfix"><p>Question ${i+1}</p></div></div>
+      <input type="hidden" name="readCompreHension-childType" value="0">${options(i+1)}</div>`).join('')}
+  </div></div>`);
+
+test('阅读、听力与完形按子题保留材料和原始选项，每组仅首张截图包含整组',async t=>{
+  const cloze=composite(14,'完形填空',`<div><ul class="Cy_ulTop">${Array.from({length:10},(_,i)=>`
+    <li><div class="clearfix clozeTextItem${i+1}"><i class="fl">(${i+1})</i><div class="fl comblank">${options(i+1,true)}</div></div></li>`).join('')}</ul></div>`);
+  const {page}=await fixture(t,'<p>题量：3</p>'+reading(8)+reading(2,19)+cloze);
+  const [{quiz:sheet,rows}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.deepEqual(sheet.issues,[]);
+  assert.equal(sheet.writable,false);
+  assert.equal(sheet.questions.length,20);
+  assert.equal(new Set(rows.map(r=>r.info.capture)).size,20);
+  for (const [start,count,type] of [[0,8,15],[8,2,19],[10,10,14]]) {
+    for (let i=0;i<count;i++) {
+      const q=sheet.questions[start+i], {info}=rows[start+i];
+      assert.equal(q.number,start+i+1);
+      assert.equal(q.type,'single');
+      assert.equal(q.subNumber,i+1);
+      assert.equal(q.text,type===14?`(${i+1})`:`(${i+1}) Question ${i+1}`);
+      assert.ok(q.passage.includes(`Shared passage ${type}`));
+      assert.ok(!q.passage.includes('Question') && !q.passage.includes('red car'));
+      if (type!==14) assert.ok(q.passage.includes(`Instructions ${type}`));
+      assert.deepEqual(q.options.map(o=>o.key),['A','B','C','D']);
+      assert.equal(q.options[1].text,`A blue car ${i+1}`);
+      assert.equal(q.visual,true);
+      assert.equal(info.capture===info.index,i!==0);
+    }
+  }
+  await assert.rejects(quiz(page),{code:'MANUAL'});
+  await page.locator('body > p').evaluate(el=>el.textContent='题量：4');
+  const [{quiz:incomplete}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.deepEqual(incomplete.issues,['页面标注 4 题，实际读取 3 题']);
+});
+
+const preface=composite(19,'听力题','<input type="hidden"><input type="hidden">')
+  .replace('Shared passage 19','<p>Listen carefully.</p><iframe class="ans-insertaudio-module"></iframe>');
+
+test('同卷相邻听力材料完整附到题组，首两张截图分别保留材料和整组',async t=>{
+  const {page,one}=await fixture(t,'<p>共2题</p>'+preface+reading(4,19));
+  const [{quiz:sheet,rows,data}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.deepEqual(sheet.issues,[]);
+  assert.deepEqual(sheet.questions.map(q=>q.subNumber),[1,2,3,4]);
+  assert.ok(sheet.questions.every(q=>q.passage.includes('Listen carefully.') && q.passage.includes('Shared passage 19')));
+  assert.deepEqual(rows.map(r=>r.info.capture),[0,1,4,5]);
+  assert.equal(await page.locator(data.selector).count(),6);
+  const stored=await one();
+  assert.ok(stored.questions.every(q=>fs.statSync(q.image).size>0));
+  assert.equal(new Set(stored.questions.map(q=>fs.readFileSync(q.image,'base64'))).size,4);
+  await page.locator('.fontLabel p').evaluate(el=>el.textContent='Different instructions.');
+  const [{quiz:changed}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.notEqual(changed.fingerprint,sheet.fingerprint);
+});
+
+test('缺少相邻同类题组或存在作答痕迹时听力材料不合并',async t=>{
+  const {page}=await fixture(t,'');
+  for (const body of [preface,preface+reading(2),preface.replace('<input type="hidden">','<textarea hidden></textarea>')+reading(2,19)]) {
+    await page.setContent(body);
+    const [{quiz:sheet}]=await readQuizzes(page,await checkQuizzes(page));
+    assert.equal(sheet.complete,false);
+    assert.equal(sheet.questions[0].type,'unsupported');
+    assert.ok(sheet.questions[0].text.includes('Listen carefully.'));
+  }
+});
+
+test('听力纯材料和缺选项的子题均按原序留存，缺项仍需复核',async t=>{
+  const {page}=await fixture(t,composite(19,'听力题','<p>Audio instructions only</p>')+reading(2).replace(options(2),''));
+  const [{quiz:sheet}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.equal(sheet.complete,false);
+  assert.equal(sheet.questions.length,3);
+  assert.equal(sheet.questions[0].type,'unsupported');
+  assert.ok(sheet.questions[0].text.includes('Audio instructions only'));
+  assert.equal(sheet.questions[2].subNumber,2);
+  assert.deepEqual(sheet.questions[2].options,[]);
+  assert.ok(sheet.issues.some(msg=>msg.includes('第 1 题')));
+  assert.ok(sheet.issues.some(msg=>msg.includes('第 3 题')));
+});
+
+test('密文字体不能替代缺失的子题标识、正文或题干，未知子题类型不猜作单选',async t=>{
+  const html=reading(5)
+    .replace('choiceUUID">A</span>','choiceUUID"></span>')
+    .replace('A blue car 2','')
+    .replace('choiceUUID">C</span>','choiceUUID">B</span>')
+    .replace('<i class="index">(3)</i><div class="clearfix"><p>Question 3</p></div>','')
+    .replace('name="readCompreHension-childType" value="0">'+options(4),'name="readCompreHension-childType" value="99">'+options(4));
+  const {page}=await fixture(t,html);
+  const [{quiz:sheet}]=await readQuizzes(page,await checkQuizzes(page));
+  assert.deepEqual(sheet.issues,['第 1 题选项缺失或标识冲突','第 2 题选项缺失或标识冲突','第 3 题缺少题干','第 4 题题型暂未识别']);
+  assert.equal(sheet.questions[0].options[0].key,'');
+  assert.equal(sheet.questions[1].options[1].text,'');
+  assert.equal(sheet.questions[2].text,'');
+  assert.equal(sheet.questions[4].options.length,4);
 });
 
 test('同题数的不同卷按原节点截图，透明模板不占序号，公式、题图和特殊字体都保留',async t=>{

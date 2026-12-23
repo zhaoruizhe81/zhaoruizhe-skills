@@ -77,6 +77,22 @@ test('多份测验独立保留，填空校验、截图缺失、低置信度、�
   assert.ok(index.tasks().every(r=>r.stage==='done'));
 });
 
+test('混合视频缺少独立依据时提示回查，目录计数不推断待播放数量',t=>{
+  const {index}=setup(t);
+  const points=['a','b'].map(id=>({id,type:'video',done:null,evidence:'unknown'}));
+  index.observe(cid,'3',points);
+  index.media(cid,'3',points.map((point,i)=>({index:i+1,type:'video',point})));
+  const raw={run:'old',updatedAt:'2099',queue:[course],results:{[cid]:{total:1,done:0,items:{3:{...chapter,points:1,state:'pending'}}}}};
+  const report=diagnose(raw,index);
+  assert.deepEqual(report.byReason,{media_state_unknown:2});
+  assert.equal(retryPlan(raw,report,{media:true}).count,0);
+  index.observe(cid,'3',points.map((p,i)=>({...p,done:i===0,evidence:'AttachmentSetting.job'})));
+  const current=diagnose(raw,index);
+  assert.deepEqual(current.byReason,{media:1});
+  assert.equal(current.tasks[0].pointId,'b');
+  assert.equal(retryPlan(raw,current,{media:true}).count,1);
+});
+
 test('旧库只读诊断保留多项原因、旧断点与未知课程，零标记不参与重试',t=>{
   const {db,index}=setup(t);
   index.discover(cid,'3',[{type:'pdf'},{type:'discussion'}]);

@@ -1,10 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { detect, frameChanged, readFrames, unstableFrame } from './detection.js';
 import { advanceCheckpoint, identifyMedia, mediaItems, nextMedia, samePlayer } from './media.js';
+import { mediaPoint } from './chapter-content.js';
+import { audioExcluded, inspectPoints, mediaSelector, taskPoints } from './points.js';
 
-const mediaSelector = 'video,audio:not(#auditionAudio):not(#audio1_html5_white)';
+const quizModule = frame => /\/modules\/(work|quiz|homework)\b|\/work\/doHomeWorkNew\b/i.test(URL.parse(frame.url())?.pathname);
 
-function inspect(selector) {
+function inspect({selector,audioExcluded,quizModule}) {
   if (!globalThis.__xxtVisible) throw new Error('页面文档已切换');
   const titles = new Set([...document.querySelectorAll('.catalog_name')].map(el => el.innerText.trim()));
   const text = (document.body?.innerText || '').split('\n').filter(line => !titles.has(line.trim())).join('\n').trim();
@@ -18,7 +20,7 @@ function inspect(selector) {
   const exam = /\/(?:exam(?:\b|_|online|test|paper|work|answer)|testpaper)/i.test(path) || [text, document.title, ...headings].some(s=>
     /^(?:期末|期中|在线|课程|正在)?考试$|考试时间|正在考试/.test(s)) ||
     (questions && /^(?:期末|期中|在线|课程)?考试$/m.test(text));
-  const quiz = !exam && (/\/modules\/(work|quiz)\b|\/work\/doHomeWorkNew\b/i.test(path) ||
+  const quiz = !exam && (quizModule ||
     questions || /^(章节测验|随堂测验|提交作业|测验|作业)$/.test(text) ||
     headings.some(s=>/^(章节测验|随堂测验|提交作业)$/.test(s)));
   if (exam)
@@ -28,7 +30,9 @@ function inspect(selector) {
   else if (/\/modules\/insertlink\b/i.test(path)) manual = '请手动打开并处理外链任务';
   const doc = /\/modules\/(pdf|doc|ppt)\b|\.pdf$/i.test(path) || visible('embed[type="application/pdf"],object[type="application/pdf"]');
   const discussion = /\/modules\/(?:insertbbs|discussion)\b/i.test(path);
-  const videos = [...document.querySelectorAll(selector)].map((v, index) => {
+  const media = [...document.querySelectorAll(selector)];
+  const videos = media.map((v, index) => {
+    if (v.localName==='audio' && (quizModule || exam || v.closest(audioExcluded))) return null;
     const played = v.played;
     const ranges = v.seekable;
     const seekable = Array.from({length:ranges.length},(_,i)=>[ranges.start(i),ranges.end(i)]);
@@ -45,8 +49,8 @@ function inspect(selector) {
       index, time: v.currentTime, ended: v.ended, error: v.error?.message, ready: v.readyState > 0,
       hasSource: !!(v.currentSrc || v.getAttribute('src') || v.srcObject || v.querySelector('source[src]')),
     };
-  });
-  const loading = !videos.length && (/\/modules\/(video|audio)\b/i.test(path) || /加载中|正在加载/.test(text));
+  }).filter(Boolean);
+  const loading = !media.length && (/\/modules\/(video|audio)\b/i.test(path) || /加载中|正在加载/.test(text));
   return { manual, exam, quiz, doc, discussion, videos, loading, empty: !text, endedId:globalThis.__xxtPlayback?.endedId };
 }
 
@@ -57,7 +61,20 @@ function retry(message) {
 async function readFrame(frame) {
   const signal=await detect(frame);
   if (!signal || signal.code) return signal;
-  return { frame, ...await frame.evaluate(inspect,mediaSelector) };
+  const state=await frame.evaluate(inspect,{selector:mediaSelector,audioExcluded,quizModule:quizModule(frame)});
+  // 题干可能嵌入独立的跨域音频播放器，子文档看不到题目容器。
+  if (state.videos.some(v=>v.type==='audio')) {
+    for (let child=frame; child.parentFrame(); child=child.parentFrame()) {
+      const host=await child.frameElement();
+      try {
+        if (quizModule(child.parentFrame()) || await host.evaluate((el,selector)=>!!el.closest(selector),audioExcluded)) {
+          state.videos=state.videos.filter(v=>v.type!=='audio');
+          break;
+        }
+      } finally { await host.dispose(); }
+    }
+  }
+  return { frame, ...state };
 }
 
 function verificationRequired(states) {
@@ -67,18 +84,37 @@ function verificationRequired(states) {
 }
 
 function playersIn(states, checkpoints) {
-  return identifyMedia(states.flatMap(s => s.videos.map(v => ({ ...v, frame:s.frame }))), checkpoints);
+  return identifyMedia(states.flatMap(s => s.videos.map(v => ({ ...v, frame:s.frame, quiz:s.quiz }))), checkpoints);
 }
 
-export async function inspectMedia(page) {
+function bindPlayers(players,points) {
+  const bound=[];
+  for (const v of players) {
+    const task=mediaPoint(points,v);
+    if (task?.resource || !task && points.length) continue;
+    if (v.type==='audio' && v.quiz && !task?.assigned) continue;
+    bound.push({...v,task});
+  }
+  // 父文档的播放器先于子框架被采集，按任务的 DOM 顺序还原，组内保留原序。
+  if (points.length>1) bound.sort((a,b)=>points.indexOf(a.task)-points.indexOf(b.task));
+  return bound;
+}
+
+function inventoryOf(players) {
+  return mediaItems(players).map((m,i)=>players[i].task?{...m,point:players[i].task}:m);
+}
+
+export async function inspectMedia(page,points) {
   const states = await readFrames(page,readFrame);
   if (verificationRequired(states)) throw Object.assign(new Error('请手动完成验证'),{code:'MANUAL'});
-  return mediaItems(playersIn(states));
+  if (!points?.length) points=await inspectPoints(page);
+  return inventoryOf(bindPlayers(playersIn(states),points));
 }
 
-function startMedia({index, selector, source, elementId, type, mediaId, duration, resumeAt}) {
+function startMedia({index, selector, audioExcluded, source, elementId, type, mediaId, duration, resumeAt}) {
   const video = document.querySelectorAll(selector)[index];
   if (!video || video.ended || video.currentSrc !== source || video.id !== elementId || video.localName!==type) return false;
+  if (type==='audio' && video.closest(audioExcluded)) return false;
   // 有些播放器在 ended 回调里立即换源，下一次轮询已看不到上一段的 ended 状态。
   const playback=globalThis.__xxtPlayback={};
   if (mediaId && duration) video.addEventListener('ended',event=>{
@@ -104,15 +140,19 @@ function startMedia({index, selector, source, elementId, type, mediaId, duration
   return { initialTime, seek };
 }
 
-export async function study(page, { signal, stallMs = 30000, report = () => {}, progress = () => {},
+export async function study(page, { signal, stallMs = 30000, report = () => {}, progress = () => {},points=[],readAll=false,
+  repair=false, repairPointIds, singleMedia,
   checkpoints = [], checkpoint = () => {}, onResume = () => {}, onStart = () => {}, onMedia = () => {} } = {}) {
   let active, missingSince, lastTime, lastProgress = Date.now();
+  let waitUntil, refreshStatus=false, pointSignature;
   let inventory = '[]';
   let documentRetries = 0;
   let playbackAttempted = false;
   const skipped = new Set();
+  const targets=repair && repairPointIds!==undefined ? new Set(repairPointIds) : null;
   try {
     for (;;) {
+      if (singleMedia) await singleMedia.check();
       const states = await readFrames(page,readFrame,signal);
       if (verificationRequired(states)) {
         progress('verification',null);
@@ -138,6 +178,7 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
         continue;
       }
       missingSince = undefined;
+      const switching=!!current?.ended && !active.finished;
       if (current && !active.endRecorded) {
         const v=current;
         if (v.ended) active.finished = true;
@@ -162,25 +203,71 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           }
         }
       }
-      const signature = JSON.stringify(videos.map(v => [v.type, v.mediaId, v.duration]));
-      if (signature !== inventory) {
-        inventory = signature;
-        await onMedia(mediaItems(videos));
+      const signature = JSON.stringify(videos.map(v => [v.type, v.mediaId, v.duration, v.index, v.quiz]));
+      if (singleMedia && active?.finished) return {ended:true};
+      const refresh=signature !== inventory || switching && points.length || refreshStatus || (singleMedia && !active);
+      if (refresh && (points.length || videos.length)) points=await inspectPoints(page,signal);
+      const players=bindPlayers(videos,points);
+      if (refresh) {
+        refreshStatus=false;
+        const items=inventoryOf(players);
+        const bindings=JSON.stringify(items.map(m=>[m.point?.id,m.point?.done,m.point?.evidence]));
+        if (signature!==inventory || bindings!==pointSignature) await onMedia(items,taskPoints(points));
+        inventory=signature;
+        pointSignature=bindings;
         signal?.throwIfAborted();
       }
-      if (checkpoints.length) {
-        for (const v of videos.filter(v => v.hasSource && !v.ready && v.preload === 'none')) {
+      // 同一听力任务可以有多段。每次重建清单都按片段匹配，结束后不切到邻片。
+      let selected;
+      if (singleMedia) {
+        const {type,mediaId,pointId,duration}=singleMedia;
+        const matches=players.filter(v=>v.type===type && mediaId && v.mediaId===mediaId &&
+          (v.task?.id??null)===(pointId??null) && (!duration || !v.ready || v.duration===duration));
+        if (matches.length!==1) return {reason:'media_changed'};
+        [selected]=matches;
+        if (selected.task?.done===true) return {confirmed:true};
+        if (selected.ended) return {ended:true};
+      }
+      const unresolved=[];
+      const eligible=players.filter(v=>{
+        if (selected && v!==selected) return false;
+        const p=v.task;
+        if (repair) return p?.assigned===true && p.type===v.type && !p.resource && p.done===false && p.evidence!=='conflict' &&
+          !v.point?.ended && (!targets || targets.has(p.id));
+        if (samePlayer(v,active)) return true;
+        if (!p) return true;
+        if (p.done===true) return false;
+        if (p.evidence==='conflict') { unresolved.push(p); return false; }
+        // 同一听力任务的未完成标记指向整组，不能据此否定某一段的自然结束记录。
+        if (p.done===false && v.point?.ended && !(v.type==='audio' && players.some(other=>other!==v && other.task===p))) v.point=undefined;
+        if (p.done===false || points.length===1 && videos.length===1) return true;
+        if (!v.ended) unresolved.push(p);
+        return false;
+      });
+      if (repair && !eligible.some(v=>!v.ended)) return {};
+      // 任务卡数据可能晚于播放器插入，媒体地址和时长在这期间不会变化。
+      if (unresolved.length && !eligible.some(v=>!v.ended)) {
+        waitUntil??=Date.now()+Math.min(3000,stallMs/2);
+        if (Date.now()<waitUntil) {
+          refreshStatus=true;
+          await delay(Math.min(300,waitUntil-Date.now()),undefined,{signal});
+          continue;
+        }
+      } else waitUntil=undefined;
+      if (checkpoints.length || singleMedia?.duration) {
+        for (const v of eligible.filter(v => v.hasSource && !v.ready && v.preload === 'none')) {
           await v.frame.evaluate(({selector,index})=>{
             const media = document.querySelectorAll(selector)[index];
             if (media && !media.readyState && media.preload === 'none') media.preload = 'metadata';
           },{selector:mediaSelector,index:v.index});
         }
-        if (!active && videos.some(v => v.hasSource && !v.ready && !v.error) && Date.now()-lastProgress < stallMs/2) {
+        if (!active && eligible.some(v => v.hasSource && !v.ready && !v.error) && Date.now()-lastProgress < stallMs/2) {
           await delay(150, undefined, { signal });
           continue;
         }
       }
-      const next = nextMedia(videos, active, skipped);
+      const next = nextMedia(eligible, active, skipped);
+      if (singleMedia && !next) return {reason:'media_state_unknown'};
       if (next) {
         progress(next.type, {
           currentTime:next.time, duration:next.duration, playing:next.playing, seekable:next.seekable,
@@ -193,14 +280,16 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
         }
         if (next.error) throw retry(`${next.kind}加载失败：${next.error}`);
         if (!samePlayer(next, active)) {
-          if (checkpoints.length && !next.ready) {
+          if ((checkpoints.length || singleMedia?.duration) && !next.ready) {
             if (Date.now() - lastProgress >= stallMs) throw retry(`${next.kind}加载超时`);
             await delay(150, undefined, { signal });
             continue;
           }
           const target = next.point?.ended ? undefined : next.point?.currentTime;
+          if (singleMedia) await singleMedia.check();
+          signal?.throwIfAborted();
           playbackAttempted = true;
-          const started = await next.frame.evaluate(startMedia, {index:next.index, selector:mediaSelector,
+          const started = await next.frame.evaluate(startMedia, {index:next.index, selector:mediaSelector, audioExcluded,
             source:next.source, elementId:next.elementId, type:next.type, mediaId:next.mediaId, duration:next.duration, resumeAt:target});
           if (!started) {
             if (Date.now() - lastProgress >= stallMs) throw retry(`${next.kind}加载超时`);
@@ -213,7 +302,7 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           lastTime = started.initialTime;
           lastProgress = Date.now();
           signal?.throwIfAborted();
-          report(`播放${next.kind} ${videos.indexOf(next) + 1}/${videos.length}`);
+          report(`播放${next.kind} ${players.indexOf(next) + 1}/${players.length}`);
           if (started.initialTime > 0) {
             const relation = started.initialTime < target ? '低于' : started.initialTime > target ? '高于' : '等于';
             const comparison = target ? `，${relation}本地断点 ${target.toFixed(2)} 秒` : '';
@@ -232,8 +321,13 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
         } else if (Date.now() - lastProgress >= stallMs) {
           throw retry(next.kind + (next.ready ? '播放卡顿' : '加载超时'));
         }
-      } else if (!states.some(s => s.loading)) {
-        const manual = states.find(s => s.quiz) || states.find(s => s.manual);
+      } else if (!states.some(s => s.loading && !points.resourceFrames?.has(s.frame) && !points.some(p=>(p.resource || p.done===true) && p.frames.includes(s.frame)))) {
+        if (unresolved.length) report(`${unresolved.length} 个播放器没有独立完成标记，保留待核对`);
+        const pending=(s,type)=>{
+          const matches=points.filter(p=>p.frames.includes(s.frame) && type.includes(p.type));
+          return !matches.length || matches.some(p=>!p.resource && p.done!==true);
+        };
+        const manual = states.find(s => s.quiz && pending(s,['quiz'])) || states.find(s => !s.quiz && s.manual && pending(s,['external']));
         if (manual) {
           if (!videos.length && Date.now()-lastProgress < Math.min(1200,stallMs/2)) {
             await delay(120,undefined,{signal});
@@ -242,8 +336,8 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           progress(manual.quiz ? 'quiz' : 'unknown', null);
           return manual.quiz ? {quiz:true,manual:manual.manual,reason:'quiz'} : {manual:manual.manual,verification:false,reason:'external'};
         }
-        const doc = states.find(s => s.doc);
-        if (doc) {
+        const doc = states.find(s => s.doc && !points.resourceFrames?.has(s.frame) && pending(s,['ppt','pdf']));
+        if (doc && !readAll) {
           progress('document', null);
           if (doc.frame !== page.mainFrame()) {
             let element;
@@ -259,14 +353,15 @@ export async function study(page, { signal, stallMs = 30000, report = () => {}, 
           }
           return { manual: '请在原网页阅读文档并使用翻页导航',reason:'document' };
         }
-        if (states.some(s=>s.discussion)) {
+        if (states.some(s=>s.discussion && pending(s,['discussion']))) {
           progress('discussion', null);
           return {manual:'请在原网页查看讨论任务',reason:'discussion'};
         }
         if (videos.length) {
           progress(videos.at(-1).type, null);
-          return {};
+          return unresolved.length?{reason:'media_state_unknown'}:{};
         }
+        if (readAll || points.length && points.every(p=>p.resource || p.done===true)) return {};
         if (!active && Date.now() - lastProgress >= Math.min(stallMs, 2000) && states.some(s => !s.empty)) {
           progress('unknown', null);
           return { manual: '未知任务类型，请在原网页手动处理',reason:'unknown' };

@@ -58,10 +58,18 @@ function chapterRows() {
 
 // 等待 iframe 中的数据稳定，翻页时排除仍未替换的上一页。
 async function collect(page, read, tab, previous = '', opened=false) {
-  let clicked = opened || !!previous, last, since
+  let clicked = opened || !!previous, last, since, unstable = 0
   const end = Date.now() + 20000
   while (Date.now() < end) {
-    const frames = await inspect(page, read)
+    let frames
+    try { frames = await inspect(page, read) }
+    catch (e) {
+      // A course can swap several frames during initialisation. Retry only the read within this navigation.
+      if (!e.unstableFrame || ++unstable > 3 || page.isClosed()) throw e
+      last = undefined
+      await new Promise(resolve => setTimeout(resolve, 250 * unstable))
+      continue
+    }
     const rows = frames.flatMap(f => f.data.rows)
     const signature = JSON.stringify(rows)
     if (signature !== last) {
@@ -133,13 +141,18 @@ export async function chapters(page, course) {
   return (await collect(page, chapterRows, /^章节$/)).rows
 }
 
-export async function openChapter(page, course, chapter, inspectTarget=inspect) {
+export async function chapterEntry(page, course, chapter) {
   const frames = await inspect(page, chapterRows)
   const match = frames.find(f => f.data.rows.some(row => row.id === chapter.id))
   if (!match) throw Object.assign(new Error(`${course.name} 未找到章节 ${chapter.id}`), {code:'STRUCTURE'})
   const { frame } = match
   const ids = [chapter.id, `cur${chapter.id}`].map(id => `[id=${JSON.stringify(id)}]`)
   const item = frame.locator(`.chapter_item:is(${ids.join(',')}):not(:has(.chapter_item))`)
+  return {frame,item}
+}
+
+export async function openChapter(page, course, chapter, inspectTarget=inspect) {
+  const {frame,item} = await chapterEntry(page,course,chapter)
   const before = frame.url(), top = page.url()
   const existing = new Set(page.frames())
   let popup
@@ -148,11 +161,19 @@ export async function openChapter(page, course, chapter, inspectTarget=inspect) 
   try {
     await item.click({ timeout: 5000 })
     const end = Date.now() + 15000
+    let retries = 0
     while (Date.now() < end) {
       const target = popup || page
       if (target.url() !== 'about:blank') {
         await target.waitForLoadState('domcontentloaded')
-        const visible = await inspectTarget(target)
+        let visible
+        try { visible = await inspectTarget(target) }
+        catch (error) {
+          // 多层课件在首次打开时会连续替换 iframe，只重读已打开的页面。
+          if (!error.unstableFrame || ++retries > 3) throw error
+          await pause()
+          continue
+        }
         if (popup && popup !== target) continue
         if (popup || page.url() !== top || frame.url() !== before ||
             visible.some(({frame:f}) => !existing.has(f) && /study|knowledge|studentstudy/i.test(f.url()))) return target

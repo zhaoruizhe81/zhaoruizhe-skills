@@ -85,7 +85,7 @@ export function frameChanged(error) {
 }
 
 export function unstableFrame(cause) {
-  return Object.assign(new Error('页面框架持续变化，内容加载超时', {cause}), {retryable:true});
+  return Object.assign(new Error('页面框架持续变化，内容加载超时', {cause}), {retryable:true,unstableFrame:true});
 }
 
 // 只重读整批快照，禁止在 read 中点击、提交或启动播放。保留同批已识别的验证和登录信号。

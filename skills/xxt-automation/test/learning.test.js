@@ -23,6 +23,29 @@ function setup(t) {
   return {db,open,index:open()};
 }
 
+test('独立任务点完成、状态冲突和同章目录更新不互相覆盖',t=>{
+  const {index,open}=setup(t);
+  index.catalog(c,[chapter]);
+  const pdf={id:'doc',type:'pdf',done:false,evidence:'done'};
+  const quiz={id:'q',type:'quiz',done:null,evidence:'unknown'};
+  index.observe(cid,id,[pdf,quiz]);
+  const [doc,questions]=index.discover(cid,id,[{type:'pdf',key:pdf.id,point:pdf},{type:'quiz',point:quiz}]);
+  index.reading(doc,{mode:'scroll',progress:1,atEnd:true});
+  assert.equal(index.task(doc).state,'unconfirmed');
+  index.observe(cid,id,[{...pdf,done:true},quiz]);
+  index.catalog(c,[{...chapter,points:1}]);
+  assert.equal(index.task(doc).state,'done');
+  assert.equal(index.task(questions).state,'pending');
+  assert.deepEqual({...index.pointCounts()},{total:2,completed:1,pending:0,unknown:1});
+  const other=open();
+  assert.equal(other.task(doc).reading.atEnd,true);
+  other.observe(cid,id,[{...pdf,done:null,evidence:'conflict'},quiz]);
+  assert.equal(index.task(doc).state,'review');
+  assert.equal(index.task(doc).pointDone,null);
+  assert.equal(index.task(doc).pointEvidence,'conflict');
+  assert.equal(index.task(questions).state,'pending');
+});
+
 test('旧队列只导入一次，身份隔离，不保存签名地址和控制信息',t=>{
   const {open,db,index}=setup(t);
   const old={...course,checkpoints:[1,2].map(n=>({courseKey:cid,chapterId:id,duration:60,currentTime:10*n,mediaId:String(n),type:'video'}))};
@@ -156,6 +179,24 @@ test('旧签名仅迁移对应媒体，时长变化后旧断点不再参与续�
   assert.equal(index.task(current).currentTime,null);
   index.media(cid,id,[{...old,mediaId:'other'}]);
   assert.throws(()=>index.task(current),{code:'ARGS'});
+});
+
+test('双视频只有待做项加载时清除相应占位，保留已完成项和其他未明断点',t=>{
+  const {index}=setup(t);
+  index.begin(course);
+  index.catalog(c,[chapter]);
+  const old={type:'video',index:1,mediaId:'prior',duration:120};
+  index.media(cid,id,[old]);
+  index.point(cid,id,{...old,currentTime:19});
+  const points=[true,false].map((done,i)=>({id:`card-${i}`,type:'video',done,evidence:'isPassed'}));
+  index.observe(cid,id,points);
+  const loading=points.map((point,i)=>({point,type:'video',index:i+1,mediaId:null,duration:null}));
+  const [done,placeholder]=index.media(cid,id,loading);
+  const [,current]=index.media(cid,id,[loading[0],{...loading[1],mediaId:'current',duration:120}]);
+  index.reconcile(cid,id,[done,placeholder,current]);
+  assert.equal(index.task(done).state,'done');
+  assert.throws(()=>index.task(placeholder),{code:'ARGS'});
+  assert.deepEqual(index.tasks({pending:true}).map(r=>[r.pointId,r.currentTime]),[[null,19],['card-1',null]]);
 });
 
 test('新播放器身份未明时暂停旧片段，旧签名时长不符时不迁移',t=>{

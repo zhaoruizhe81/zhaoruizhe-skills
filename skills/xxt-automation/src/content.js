@@ -5,7 +5,7 @@ const excluded = [
   'nav,aside,footer,[role=navigation],[role=complementary],.sidebar,.sideBar,#sidebar,.menu,.breadcrumb',
   '.catalog,.catalog_list,.catalog_name,.chapter_item,.course-name,.courseName,.user-info,.userInfo,.login,.account-info',
   '[aria-hidden=true],[inert],script,style,template,noscript,input,textarea,select,[contenteditable=true]',
-  'video,audio,.video-js,.vjs-control-bar,.player-controls',
+  'video,audio,.video-js,.vjs-control-bar,.player-controls,.ans-cc .nullpage',
 ].join(',');
 
 // 在每个可见 frame 内执行。只取展示内容，保留滚动区域下方的任务。
@@ -32,13 +32,15 @@ function readContent({ excluded, owner }) {
   const route = new Map([
     ['work', 'quiz'], ['quiz', 'quiz'], ['exam', 'exam'], ['homework', 'homework'],
     ['experiment', 'experiment'], ['insertbbs', 'discussion'], ['discussion', 'discussion'],
+    ['vote','interaction'], ['survey','interaction'], ['questionnaire','interaction'], ['interactive','interaction'],
     ['insertlink', 'external'], ['article', 'article'], ['text', 'article'], ['read', 'article'],
   ]).get(module) || (/\/(?:exam|testpaper)/i.test(location.pathname) ? 'exam' :
     /\/work\/doHomeWorkNew\b/i.test(location.pathname) ? 'quiz' : null);
   const frameDoc = documentType([location.pathname, owner.type, owner.title, link(owner.src)].join(' '));
   const headings = 'h1,h2,h3,h4,h5,h6,legend,[role=heading],.title,.topic-title,.topicTitle,.article-title,.file-name';
-  const articles = 'article,.article,.richText,.rich-text,.article-content,.articleContent';
-  const blocks = `${articles},.discussion,.topic,.homework,.experiment,.quiz,.exam,[data-task-type],[data-type]`;
+  const articles = 'article,.article,.richText,.rich-text,.article-content,.articleContent,.ans-cc .ans-text,.ans-article,.read-content';
+  const interactions = '.ans-vote,.ans-questionnaire,.ans-interactive';
+  const blocks = `${articles},${interactions},.discussion,.topic,.homework,.experiment,.quiz,.exam,[data-task-type],[data-type]`;
   const groups = [];
   function group(root) {
     const data = { root, lines: [], heading: [], links: new Set(), docs: [], question: false, prose: false };
@@ -84,6 +86,7 @@ function readContent({ excluded, owner }) {
     const name = title || text;
     if (route === 'exam' || root.matches('.exam') || hint === 'exam' || /^(?:期末|期中|在线|课程)?考试/.test(name)) return 'exam';
     if (route === 'homework' || route === 'experiment') return route;
+    if (route==='interaction' || root.matches(interactions) || /^(?:interaction|interactive|vote|survey|questionnaire)$/i.test(hint)) return 'interaction';
     if (root.matches('.experiment') || hint === 'experiment' || /^(?:实验|实训|上机|实践报告|实操)/.test(name)) return 'experiment';
     if (root.matches('.homework') || hint === 'homework' || /^(?:课程|课后|章节|提交)?作业/.test(name)) return 'homework';
     if (data.question || root.matches('.quiz') || hint === 'quiz' || /^(?:章节|随堂|单元)?测验/.test(name)) return 'quiz';
@@ -118,7 +121,7 @@ function readContent({ excluded, owner }) {
     const kind = classify(data, title, text);
     if (kind) {
       const attachments = data.docs.map(doc => doc.url).filter(Boolean);
-      items.push({ type: kind, title: (title || text || kind).slice(0, 180), text, links: [...new Set([...links, ...attachments])] });
+      items.push({ type: kind, title: (title || (kind==='quiz'?'章节测验':text) || kind).slice(0, 180), text, links: [...new Set([...links, ...attachments])] });
     }
   }
   return items;
@@ -139,7 +142,7 @@ async function readFrame(frame) {
         if (current === frame) owner = info;
       } finally { await element.dispose(); }
     }
-    return { items: await frame.evaluate(readContent, { excluded, owner }) };
+    return { frame,items: await frame.evaluate(readContent, { excluded, owner }) };
 }
 
 export async function inspectContent(page) {
@@ -149,7 +152,7 @@ export async function inspectContent(page) {
   }
   if (frames.some(frame => frame.code === 'AUTH')) throw Object.assign(new Error('登录已失效，请重新登录'), { code: 'AUTH' });
   const result = new Map();
-  for (const { items } of frames) {
+  for (const { frame,items } of frames) {
     for (const item of items) {
       const { type, title, text, links } = item;
       const file = links.find(url => /\.(?:pdf|pptx?)$/i.test(url));
@@ -159,7 +162,11 @@ export async function inspectContent(page) {
       if (previous && type === 'quiz') {
         if (text && !previous.text.includes(text)) previous.text = `${previous.text}\n${text}`.trim().slice(0, 4000);
         previous.links = [...new Set([...previous.links, ...links])];
-      } else if (!previous || previous.text.length < text.length) result.set(key, { type, key, title, text, links });
+      } else if (!previous || previous.text.length < text.length) {
+        const value={type,key,title,text,links};
+        Object.defineProperty(value,'frame',{value:frame});
+        result.set(key,value);
+      }
     }
   }
   return [...result.values()];

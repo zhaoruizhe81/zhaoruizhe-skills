@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { inspectMedia, study } from '../src/lesson.js';
+import { inspectChapter } from '../src/chapter-content.js';
 import { identifyMedia, mediaItems } from '../src/media.js';
 
 const frameUrl = 'https://fixture.invalid/modules/video/index.html?job=1&token=old';
@@ -82,6 +83,62 @@ async function fixture(t, body, url = frameUrl) {
 
 const player = `<video id="player" muted preload="auto" src="${source}"></video>`;
 const two = `${player}<video muted preload="auto" src="${source.replace('file=1','file=2')}"></video>`;
+
+test('跨域同址播放器没有时长时，重开后任务状态跟随宿主编号而非位置',async t=>{
+  const page=await browser.newPage({serviceWorkers:'block'});
+  t.after(()=>page.close());
+  const card='https://mooc1.chaoxing.com/knowledge/cards';
+  const url='https://player.invalid/modules/video/index.html';
+  let order=['first','second'];
+  await page.route('**/*',route=>{
+    const address=route.request().url();
+    if (address===url) return route.fulfill({contentType:'text/html',body:'<video controls preload="none"></video>'});
+    if (address!==card) return route.abort();
+    const body=`<script>window.AttachmentSetting={control:true,defaults:{clazzId:12},attachments:[
+      {jobid:'second',isPassed:false},{jobid:'first',isPassed:true}]}</script>`+
+      order.map(key=>`<div class="ans-attach-ct"><iframe class="insertvideo" jobid="${key}" src="${url}"></iframe></div>`).join('');
+    return route.fulfill({contentType:'text/html',body});
+  });
+  const load=async()=>{
+    await page.goto(card);
+    const {points}=await inspectChapter(page);
+    const videos=await inspectMedia(page,points);
+    assert.ok(videos.every(v=>v.duration===null && v.mediaId===null));
+    return videos.map(v=>[v.point.id,v.point.done]);
+  };
+  const first=await load();
+  assert.deepEqual(first.map(v=>v[1]),[true,false]);
+  order.reverse();
+  assert.deepEqual(await load(),first.toReversed());
+});
+
+test('两个未预载的内嵌视频按受控任务记录选片，完成项不加载，旧断点不串片',async t=>{
+  const page=await fixture(t,`<script>window.AttachmentSetting={control:true,defaults:{clazzId:12},attachments:[
+    {type:'video',jobid:'second',job:true},{type:'video',jobid:'first',job:false,isJob:true}]}</script>`+
+    ['first','second'].map((job,i)=>`<div class="ans-attach-ct"><iframe class="insertvideo" jobid="${job}"
+    srcdoc='<video controls muted preload="none" src="${source.replace('file=1',`file=${i+1}`)}"></video>'></iframe></div>`).join(''),
+    'https://mooc1.chaoxing.com/knowledge/cards');
+  const samples=[],resumes=[];
+  const result=await study(page,{signal:AbortSignal.timeout(30000),stallMs:5000,
+    checkpoints:[{type:'video',mediaId:'old',currentTime:0.5,duration:1}],onResume:r=>resumes.push(r),
+    onMedia:items=>samples.push(items.map(m=>[m.point?.done,m.duration]))});
+  assert.deepEqual(result,{});
+  assert.deepEqual(samples[0],[[true,null],[false,null]]);
+  assert.deepEqual(samples.at(-1),[[true,null],[false,1]]);
+  assert.deepEqual(resumes,[]);
+  const states=await Promise.all(page.mainFrame().childFrames().map(f=>f.locator('video').evaluate(v=>[v.preload,v.ended])));
+  assert.deepEqual(states,[['none',false],['metadata',true]]);
+});
+
+test('两个任务均明确未完成时，本地 ended 不能排除其中一个',async t=>{
+  const body=[1,2].map(i=>`<div class="ans-attach-ct" jobid="job${i}" data-done="false">${player.replace('file=1',`file=${i}`)}</div>`).join('');
+  const page=await fixture(t,body);
+  const [first]=await inspectMedia(page);
+  assert.ok(first.mediaId);
+  const checkpoints=[{...first,currentTime:1,ended:true}];
+  await study(page,{stallMs:5000,checkpoints,signal:AbortSignal.timeout(30000)});
+  assert.deepEqual(await page.evaluate(()=>events.filter(e=>e[1]==='end').map(e=>e[0])),[0,1]);
+});
 
 test('播放中换成另一段或只剩外链时不跳章，保留原片段并交给有界重连',async t=>{
   for (const replace of [false,true]) {

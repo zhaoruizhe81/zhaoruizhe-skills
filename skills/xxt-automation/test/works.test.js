@@ -37,6 +37,8 @@ test('作业 CLI 忽略同名同 ID 互评、核对题目、班级及提交意�
   assert.equal(course.works[0].lab,true);
   assert.equal(course.labs[0].name,'上机实验一');
   const {work}=await run(0,'work','1','1');
+  assert.ok(!('routes' in work));
+  assert.ok(work.taskId);
   assert.equal(work.questions.length,2);
   assert.equal(work.questions[1].canAttach,true);
   assert.equal(work.questions[0].images,1);

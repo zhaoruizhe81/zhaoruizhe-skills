@@ -301,7 +301,7 @@ async function attachEditor(page, target, files, names) {
   fail('未确认指定题目全部新增附件或上传弹窗仍未关闭');
 }
 
-async function saveDraft(page) {
+export async function saveDraft(page) {
   const body = page.locator('body');
   const initial = await inspectPage(page, body, [], { snapshot: true });
   if (initial.submitted || initial.error || (await visible(page.locator(dialogs))).length) fail('暂存前页面状态异常');
@@ -358,7 +358,7 @@ function submissionControl({ dialogs, prompt, signal, token }) {
   return button;
 }
 
-async function submitOnce(page, allowMissingReceipt = false) {
+async function submitOnce(page, allowMissingReceipt = false, beforeSubmit) {
   const body = page.locator('body');
   const status = () => inspectPage(page, body, [], { submitting: true });
   let phase = 'before', unexpected = false, receipt = false;
@@ -381,6 +381,7 @@ async function submitOnce(page, allowMissingReceipt = false) {
         });
       }
       if (unexpected) fail('出现非预期的提交对话框');
+      if (!confirm) await beforeSubmit?.();
       attempted.add(page);
       await button.click({ timeout: 3500 });
       if (phase === 'before' || phase === 'confirming') fail('未核实提交按钮的点击，请人工核对，勿重复提交');
@@ -435,12 +436,12 @@ function begin(page) {
   busy.add(page);
 }
 
-export async function submitSavedWork(page) {
+export async function submitSavedWork(page, beforeSubmit) {
   begin(page);
   try {
-    return await submitOnce(page, true);
+    return await submitOnce(page, true, beforeSubmit);
   } catch (error) {
-    if (error instanceof ManualError) throw error;
+    if (error instanceof ManualError || (beforeSubmit && !attempted.has(page))) throw error;
     fail('提交及回执核验失败，请人工核对，勿重复提交');
   } finally {
     busy.delete(page);

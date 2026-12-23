@@ -45,6 +45,11 @@ test('默认账号和 a 的后台任务、停止与注销相互隔离', {timeout
   const listed = await call(0,'account','list');
   assert.deepEqual(listed.accounts.map(row=>row.account).sort(),names);
 
+  // 显式本人验证让两个后台任务停在人工等待，普通文档不再承担阻塞测试。
+  for (const account of names) {
+    fs.writeFileSync(path.join(account==='default' ? home : path.join(home,'accounts',account),'verify-chapter'),'');
+  }
+
   // 等两个启动命令都结束，避免一方失败时清理跑在另一方启动之前。
   const starts = await Promise.allSettled(names.map(async account => {
     await cli(account,'login');

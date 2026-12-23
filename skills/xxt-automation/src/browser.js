@@ -86,7 +86,7 @@ export async function login(db, notify = console.log, options = {}, keyring = va
     try {
       if (old?.ref) await keyring.drop(db,old.ref);
       if (old?.account !== next.account) {
-        for (const name of ['courses','tasks','control']) db.remove(name);
+        for (const name of ['courses','tasks','control','media-job','media-control']) db.remove(name);
       }
       db.write('session',next);
     } catch (e) {

@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { storage } from '../src/store.js';
 import { identity } from '../src/browser.js';
 import { quiz } from '../src/quiz.js';
+import { inCard } from '../src/card-context.js';
 import { collectQuiz, draftQuiz, quizStore, validQuizImage } from '../src/quiz-store.js';
 
 test('草稿拒绝空卷、带问题的缓存、缺图、空图、越界路径和各级符号链接',t=>{
@@ -80,4 +81,12 @@ test('延迟出现的特殊字体题目保存截图，草稿核对身份、题�
   assert.deepEqual(store.read('answers'),draft);
   assert.equal(quizStore(db,'b'.repeat(64),courseId,chapterId).read('answers'),undefined);
   assert.equal(await page.locator('input:checked').count(),0);
+  const first=await inCard({id:'one'},()=>collectQuiz(db,owner,page,courseId,chapterId));
+  const second=await inCard({id:'two'},()=>collectQuiz(db,owner,page,courseId,chapterId));
+  assert.notEqual(first.quizId,second.quizId);
+  for (const record of [first,second]) {
+    const cached=quizStore(db,owner,courseId,chapterId,record.quizId).read('quiz');
+    assert.deepEqual(cached,record);
+    assert.ok(fs.existsSync(cached.questions[0].image));
+  }
 });

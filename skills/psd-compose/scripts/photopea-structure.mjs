@@ -3,6 +3,8 @@ import { describeVectors, pointTolerance } from '../lib/vectors-check.js';
 import { typeLayout } from '../lib/type-spans.js';
 import { describeAdjustment } from '../lib/adjustment.js';
 import { describeFilters } from '../lib/filters.js';
+import { bitmap, maskPixels } from './layer-pixels.mjs';
+import { organization, documentLayout } from '../lib/organization.js';
 
 export function describeLayer(layer) {
   const { name, text, effects, children, hidden, opacity, blendMode, clipping, placedLayer } = layer;
@@ -24,9 +26,15 @@ export function describeLayer(layer) {
     name, hidden: Boolean(hidden), opacity, blendMode, text: text?.text, styles, clipping: !!clipping,
     fillOpacity: layer.fillOpacity ?? 1, adjustment: describeAdjustment(layer), filters: describeFilters(layer),
     ...describeVectors(layer),
+    ...organization(layer),
     layout: typeLayout(text),
+    ...(text?.warp?.style && text.warp.style !== 'none' && { warp: text.warp }),
+    // Photopea adds an empty textRange [-1, -1] to ordinary text when re-saving.
+    ...(text?.textPath?.bezierCurve?.controlPoints?.length && { textPath: text.textPath }),
     smartObject: placedLayer ? { width: placedLayer.width, height: placedLayer.height, transform: placedLayer.transform } : null,
-    mask: mask ? { disabled: Boolean(mask.disabled), density: mask.userMaskDensity ?? 1, feather: mask.userMaskFeather ?? 0 } : null,
+    mask: mask ? { disabled: Boolean(mask.disabled), density: mask.userMaskDensity ?? 1, feather: mask.userMaskFeather ?? 0,
+      ...(layer.rawData && maskPixels(layer, mask)) } : null,
+    ...(!children && !text && !placedLayer && !layer.adjustment && !layer.vectorFill && layer.rawData && bitmap(layer)),
     children: children?.map(describeLayer),
   };
 }
@@ -42,7 +50,9 @@ function embeddedTree(data) {
 }
 
 export function structure(bytes) {
-  const { width, height, children, imageResources, linkedFiles } = readPsd(bytes, metadataOnly);
+  const doc = readPsd(bytes, { useRawData: true,
+    skipCompositeImageData: true, skipThumbnail: true });
+  const { width, height, children, imageResources, linkedFiles } = doc;
   if (!children?.length) throw Error('missing layers');
   const typography = [];
   const embedded = new Map(linkedFiles?.filter(f => f.data?.length).map(f => [f.id, f.data]));
@@ -70,14 +80,14 @@ export function structure(bytes) {
       if (children) collect(children, indices);
       if (text) typography.push({ name, indices, text: text.text, font: text.style?.font?.name,
         runs: text.styleRuns?.map(r => ({ length: r.length, font: r.style.font?.name })),
-        transform: text.transform, bounds: [left, top, right, bottom] });
+        transform: text.transform, bounds: [left, top, right, bottom], ink: bitmap(layers[i]) });
     });
   }
   collect(children, []);
   const r = imageResources?.resolutionInfo;
   const resolution = r && { horizontal: r.horizontalResolution, vertical: r.verticalResolution,
     horizontalUnit: r.horizontalResolutionUnit, verticalUnit: r.verticalResolutionUnit };
-  return { width, height, ...(resolution && { resolution }), layers, typography };
+  return { width, height, ...(resolution && { resolution }), ...documentLayout(doc), layers, typography };
 }
 
 // PSD run lengths count UTF-16 units. Merge adjacent runs split only by non-font styling.

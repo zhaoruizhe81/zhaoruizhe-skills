@@ -26,6 +26,21 @@ function rasterHeader(data) {
   }
 }
 
+export async function loadMask(file, { width, height }, reserve, name) {
+  // Decoded mask surfaces are charged by preflight. Validate that assumption before decode.
+  reserve((await stat(file)).size);
+  const data = await readFile(file);
+  const header = rasterHeader(data);
+  if (!header) throw Error(`${name}: mask requires PNG or JPEG with readable dimensions`);
+  const check = size => {
+    if (size.width !== width || size.height !== height) throw Error(`${name}: mask must match document size`);
+  };
+  check(header);
+  const image = await loadImage(data);
+  check(image);
+  return image;
+}
+
 function geometry({ width: w, height: h }, image, spec, crop) {
   let { left = 0, top = 0, fit = 'exact', rotate = 0, name } = spec;
   if (![left, top, rotate].every(Number.isFinite)) throw Error(`${name}: invalid position or rotate`);

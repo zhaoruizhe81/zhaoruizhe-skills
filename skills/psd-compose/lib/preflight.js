@@ -1,7 +1,15 @@
 import { totalmem } from 'node:os';
+import { boardRect, guides } from './organization.js';
 
 const MiB = 1024 ** 2;
-const keys = ['width', 'height', 'layers', 'background', 'ppi'];
+const keys = ['width', 'height', 'layers', 'background', 'ppi', 'guides'];
+
+export function memoryBudget(limit = process.env.PSQ_MEMORY_MB) {
+  const physical = Math.min(totalmem(), process.constrainedMemory?.() || Infinity);
+  const budget = limit === undefined ? Math.floor(physical / (4 * MiB)) : Number(limit);
+  if (!Number.isSafeInteger(budget) || budget <= 0) throw Error('PSQ_MEMORY_MB: expected positive integer');
+  return budget;
+}
 
 export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw Error('manifest: expected object');
@@ -17,6 +25,7 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
   if (![width, height].every((v) => Number.isInteger(v) && v > 0 && v <= 30000))
     throw Error('manifest.width/height: invalid PSD dimensions');
   if (!Array.isArray(layers) || !layers.length) throw Error('manifest.layers: expected nonempty array');
+  guides(doc);
   if (background !== undefined && (typeof background !== 'string' || !/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(background)))
     throw Error('manifest.background requires #RGB or #RRGGBB');
 
@@ -31,7 +40,8 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
       if (layer?.mask) masks++;
       if (layer?.mask && !layer.mask.disabled && (layer.mask.feather || layer.mask.density !== undefined)) extraSurfaces += 2;
       if (layer?.type === 'adjustment') extraSurfaces += 2;
-      if (layer?.type === 'group') {
+      if (layer?.type === 'group' || layer?.type === 'artboard') {
+        if (layer.type === 'artboard') boardRect(layer, doc, depth);
         groups++;
         if (Array.isArray(layer.layers)) pending.push([layer.layers, depth + 1]);
       } else rasters++;
@@ -44,9 +54,7 @@ export function preflight(doc, limit = process.env.PSQ_MEMORY_MB) {
   // The 512/800/1024 samples showed ~288 MiB beyond the initial RSS and
   // surfaces (native runtime, fonts and codec overhead). Reserve 320 MiB.
   const estimatedMiB = 320 + Math.ceil((process.memoryUsage().rss + width * height * 4 * surfaces) / MiB);
-  const physical = Math.min(totalmem(), process.constrainedMemory?.() || Infinity);
-  const budgetMiB = limit === undefined ? Math.floor(physical / (4 * MiB)) : Number(limit);
-  if (!Number.isSafeInteger(budgetMiB) || budgetMiB <= 0) throw Error('PSQ_MEMORY_MB: expected positive integer');
+  const budgetMiB = memoryBudget(limit);
   if (estimatedMiB > budgetMiB)
     throw Error(`manifest: estimated ${estimatedMiB} MiB exceeds memory budget ${budgetMiB} MiB ` +
       `(${width}x${height}, ${rasters} rasters, ${groups} groups, ${masks} masks). Reduce size/layers or review PSQ_MEMORY_MB`);

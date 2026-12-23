@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { createCanvas } from '@napi-rs/canvas';
 import { preflight } from './preflight.js';
 import { checkImage } from './visibility.js';
 import { localText } from './typography.js';
@@ -8,12 +8,13 @@ import { paths, outline } from './paths.js';
 import { initializeCanvas, writePsdBuffer, readPsd } from 'ag-psd';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { verifyLayers, verifyEmbedded, verifyFilterMasks } from './gate.js';
+import { verifyLayers, verifyEmbedded, verifyFilterMasks, verifyLayout } from './gate.js';
+import { guides, organize, clipBoard } from './organization.js';
 import { normalizeEffects, applyAppearance } from './appearance.js';
 import { applyAdjustment } from './adjustment.js';
 import { applyFilters } from './filters.js';
 import { compositor } from './clipping.js';
-import { placeImage } from './placement.js';
+import { loadMask, placeImage } from './placement.js';
 import { publish } from './publish.js';
 
 const scratch = createCanvas(1, 1).getContext('2d');
@@ -29,6 +30,7 @@ const fields = {
   shape: ['shape', 'paths', 'path', 'left', 'top', 'width', 'height', 'radius', 'x2', 'y2', 'fillRule', 'fill', 'stroke'],
   image: ['src', 'fit', 'left', 'top', 'preserveOutside', 'smartObject', 'rotate', 'quad', 'instance', 'filters'],
   group: ['layers'],
+  artboard: ['left', 'top', 'width', 'height', 'layers'],
   text: ['text', 'fontSize', 'font', 'fill', 'rotate', 'lineHeight', 'align', 'left', 'top', 'box', 'tracking', 'runs'],
 };
 
@@ -94,6 +96,8 @@ export async function compose(manifestPath, outPath) {
       const allowed = new Set([
         'type',
         'name',
+        'label',
+        'lock',
         'opacity',
         'fillOpacity',
         'hidden',
@@ -135,18 +139,20 @@ export async function compose(manifestPath, outPath) {
       const effects = normalizeEffects(l.effects, label);
       if (effects) warnings.add(`${label}: effects omitted from local preview and embedded composite. Verify rendered PSD separately.`);
       const layer = { name, opacity, hidden, effects, clipping: l.clipping ?? false, blendMode: blend.replaceAll('-', ' ') };
+      organize(layer, l, doc, depth);
       let pixels, x = 0, y = 0;
       if (type === 'adjustment') {
         if (l.clipping || blend !== 'normal' || effects) throw Error(`${label}: adjustment requires normal blend without clipping or effects`);
         composite.finish();
         pixels = applyAdjustment(layer, l.adjustment, master, warnings, reserve);
-      } else if (type === 'group') {
+      } else if (type === 'group' || type === 'artboard') {
         if (!Array.isArray(l.layers) || !l.layers.length) throw Error(`${name}: group needs layers`);
         // Groups cannot be clipping bases. Flush before reusing a sibling's surface.
         composite.finish();
         pixels = groupBuffers[depth] ??= blank();
         pixels.getContext('2d').clearRect(0, 0, width, height);
         layer.children = await build(l.layers, pixels, visible, `${label} / `, depth + 1);
+        if (layer.artboard) clipBoard(pixels, layer.artboard.rect);
       } else {
         const localWarnings = new Set();
         if (type === 'text') Object.assign(layer, localText({ ...l, name: label }, width, height, localWarnings, reserve));
@@ -183,15 +189,14 @@ export async function compose(manifestPath, outPath) {
         }
         if (visible && (type !== 'text' || l.transform !== undefined)) checkImage(pixels, label, warnings);
       }
-      if (l.mask) {
+      if (l.mask !== undefined) {
         if (
-          typeof (l.mask.disabled ?? false) !== 'boolean' ||
+          !l.mask || typeof l.mask !== 'object' || Array.isArray(l.mask) ||
+          (l.mask.disabled !== undefined && typeof l.mask.disabled !== 'boolean') ||
           Object.keys(l.mask).some((k) => !['src', 'disabled', 'density', 'feather'].includes(k))
         )
           throw Error(`${name}: invalid mask`);
-        const img = await loadImage(sourcePath(l.mask.src));
-        if (img.width !== width || img.height !== height)
-          throw Error(`${name}: mask must match document size`);
+        const img = await loadMask(sourcePath(l.mask.src), doc, reserve, label);
         const canvas = blank();
         const m = canvas.getContext('2d');
         m.drawImage(img, 0, 0);
@@ -253,12 +258,16 @@ export async function compose(manifestPath, outPath) {
     horizontalResolution: doc.ppi, verticalResolution: doc.ppi,
     horizontalResolutionUnit: 'PPI', verticalResolutionUnit: 'PPI', widthUnit: 'Inches', heightUnit: 'Inches',
   };
-  const buffer = writePsdBuffer({ width, height, children, canvas, imageResources: { resolutionInfo },
+  const lines = guides(doc), count = children.filter(l => l.artboard).length;
+  const layout = { imageResources: { resolutionInfo, gridAndGuidesInformation: lines.length ? { guides: lines } : undefined },
+    artboards: count ? { count, shrinkwrapOnSaveEnabled: false, docDefaultNewArtboardBackgroundType: 3 } : undefined };
+  const buffer = writePsdBuffer({ width, height, children, canvas, ...layout,
     filterEffectsMasks: filterEffectsMasks.length ? filterEffectsMasks : undefined,
     linkedFiles: linkedFiles.length ? linkedFiles : undefined }, { generateThumbnail: true });
   const result = publish(outPath, inputs, buffer, canvas.toBuffer('image/png'), (bytes) => {
     const back = readPsd(bytes);
     if (back.width !== width || back.height !== height) throw Error('gate FAILED: size mismatch');
+    verifyLayout(layout, back);
     if (resolutionInfo && Object.entries(resolutionInfo).some(([key, value]) => back.imageResources?.resolutionInfo?.[key] !== value))
       throw Error('gate FAILED: resolution mismatch');
     verifyEmbedded(linkedFiles, back.linkedFiles);

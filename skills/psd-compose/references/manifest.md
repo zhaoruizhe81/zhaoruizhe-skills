@@ -29,10 +29,33 @@
 | --- | --- |
 | 顶层 | 必填 `width` 和 `height`，各为 1 到 30000 的整数像素。必填 `layers`，非空数组，从底到顶。可选 `background` 为 `#RGB` 或 `#RRGGBB`，指定时增加真实 `Background` 底层，省略时不加底层。 |
 | 顶层分辨率 | `ppi` 可选，1 到 32767 的整数。省略时不写分辨率资源。填写时 PSD 横纵像素密度相同，像素尺寸不变。订单写「300 DPI」时先确认成品尺寸，例如 6 × 4 英寸按 300 PPI 需 1800 × 1200 像素。预览 PNG 只供看图。 |
-| 所有层 | 必填非空字符串 `name`。`type` 默认为 `image`，另可选 `text`、`group`、`shape`、`fill`、`adjustment`。`opacity` 和 `fillOpacity` 均默认 1，范围 0 到 1。后者独立控制填充，做空心描边字时可设为 0。布尔值 `hidden` 默认为 false。`blend` 默认为 `normal`。省略 `effects` 和 `mask` 时无样式及灰度蒙版。 |
-| 蒙版 | `mask` 必填 `src`，`disabled` 默认 false，`density` 取 0 到 1，默认 1，`feather` 为非负像素，默认 0。用文档同尺寸的不透明灰度图，RGB 三通道相等。白显黑隐，浓度为 0 时全部显示。蒙版使用画布坐标，图片偏移不会带动蒙版。 |
+| 文档参考线 | 顶层 `guides` 默认为空数组。每条需给 `direction` 和 `location`。`vertical` 从左算 x，`horizontal` 从上算 y。位置在文档边界内，含边界，以 1/32 px 为步长。 |
+| 所有层 | 必填非空字符串 `name`。`type` 默认为 `image`，另可选 `text`、`group`、`artboard`、`shape`、`fill`、`adjustment`。`opacity` 和 `fillOpacity` 均默认 1，范围 0 到 1。后者独立控制填充，做空心描边字时可设为 0。布尔值 `hidden` 默认为 false。`blend` 默认为 `normal`。省略 `effects` 和 `mask` 时无样式及灰度蒙版。 |
+| 标签和锁定 | `label` 默认 `none`，可选 `red`、`orange`、`yellow`、`green`、`blue`、`violet`、`gray`、`seafoam`、`indigo`、`magenta`、`fuchsia`。`lock` 省略时不锁。指定时为非空对象，`all`、`position`、`pixels`、`transparency`、`artboards` 分别表示全锁、位置、图像像素、透明像素和画板相关保护，值均为布尔，未列出的项默认 false。 |
+| 蒙版 | `mask` 必填 `src`，`disabled` 默认 false，`density` 取 0 到 1，默认 1，`feather` 为非负像素，默认 0。用与文档同尺寸的不透明灰度 PNG 或 JPEG，RGB 三通道相等。白显黑隐，浓度为 0 时全部显示。蒙版使用画布坐标，图片偏移不会带动蒙版。 |
 
 `blend` 接受 `normal`、`darken`、`multiply`、`color-burn`、`lighten`、`screen`、`color-dodge`、`overlay`、`soft-light`、`hard-light`、`difference`、`exclusion`、`hue`、`saturation`、`color`、`luminosity`、`linear-dodge`、`linear-burn`、`pass-through`。后三者在本地近似，按主文档检查警告。
+
+## 画板与参考线
+
+`type: "artboard"` 只放在文档顶层，必填正整数 `width`、`height` 和非空 `layers`。`left`、`top` 默认 0，使用整数像素，整个矩形须在文档内。子层和参考线统一使用文档坐标。下例右画板从 x = 220 开始，圆的左缘在画板内 60 px 处，所以写 280。
+
+```json
+{
+  "width":420, "height":160,
+  "guides":[{"direction":"vertical","location":210},{"direction":"horizontal","location":80}],
+  "layers":[
+    {"type":"artboard","name":"左页","width":200,"height":160,"layers":[
+      {"type":"fill","name":"底色","fill":"#ffecd3","lock":{"position":true}}
+    ]},
+    {"type":"artboard","name":"右页","left":220,"width":200,"height":160,"layers":[
+      {"type":"shape","name":"圆","label":"blue","shape":"ellipse","left":280,"top":40,"width":80,"height":80,"fill":"#082b4d"}
+    ]}
+  ]
+}
+```
+
+画板本身透明。合成时裁到各自矩形，子层在文档内的出血仍可编辑。需要各画板独立底色时，在各自 `layers` 最底部放 `fill`。顶层 `background` 会覆盖整幅文档，含画板间隙。
 
 ## 原生形状与矢量蒙版
 

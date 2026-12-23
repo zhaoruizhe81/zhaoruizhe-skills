@@ -26,6 +26,8 @@ try {
     const fx = l.effects === '-' ? '' : ` effects=${l.effects}`;
     const tx = l.text === '-' ? '' : ` text=${l.text}`;
     const placement = (l.clipping ? ' clipping=OK' : '') + (l.smartObject ? ' smartObject=OK' : '') +
+      (l.artboard ? ' artboard=OK' : '') + (l.label !== 'none' ? ` label=${l.label}` : '') +
+      (l.lock.length ? ` lock=${l.lock.join(',')}` : '') +
       (l.adjustment ? ` adjustment=${l.adjustment}` : '') + (l.filters ? ` filters=${l.filters}` : '') +
       (l.vectorMask || l.vectorFill ? ` paths=${l.vectorMask ?? 0} fill=${l.vectorFill ?? '-'} stroke=${l.vectorStroke ? 'on' : 'off'}` : '') +
       (l.bounds ? ` bounds=${l.bounds.join(',')}` : '');

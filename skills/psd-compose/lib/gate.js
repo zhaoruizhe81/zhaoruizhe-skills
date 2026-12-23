@@ -2,6 +2,7 @@ import { verifyVectors } from './vectors-check.js';
 import { typeSpans } from './type-spans.js';
 import { describeAdjustment } from './adjustment.js';
 import { describeFilters } from './filters.js';
+import { organization, documentLayout } from './organization.js';
 
 const arrays = ['stroke', 'dropShadow', 'innerShadow', 'solidFill', 'gradientOverlay'];
 const singles = ['outerGlow', 'innerGlow', 'satin', 'bevel', 'patternOverlay'];
@@ -142,11 +143,16 @@ function verifyPlacement(layer, got, path) {
   }
 }
 
+export function verifyLayout(expected, actual) {
+  compare(documentLayout(expected), documentLayout(actual), 'document');
+}
+
 export function verifyLayers(expected, actual = [], parent = 'layers', report = [], size) {
   compare(expected.length, actual.length, `${parent}.length`);
   expected.forEach((layer, i) => {
     const got = actual[i];
     const path = `${parent}[${i}] ${layer.name}`;
+    compare(organization(layer), organization(got), path);
     const { name, blendMode, opacity, hidden, effects, text, mask, children } = layer;
     compare({ name, blendMode, opacity, hidden }, { ...got, hidden: !!got.hidden }, path);
     verifyByte(layer.fillOpacity, got.fillOpacity, `${path}.fillOpacity`);
@@ -196,6 +202,7 @@ export function verifyLayers(expected, actual = [], parent = 'layers', report = 
     }
     report.push({
       name,
+      ...organization(got),
       blend: got.blendMode,
       opacity: got.opacity,
       fillOpacity: got.fillOpacity,

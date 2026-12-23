@@ -8,9 +8,10 @@ import { crc32 } from 'node:zlib';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify, parseArgs } from 'node:util';
-import { differences, fontWarnings, structure } from './photopea-structure.mjs';
+import { differences, structure } from './photopea-structure.mjs';
+import { planEdit, editRadius, inspectEdit } from './photopea-edit.mjs';
 import { loadImage } from '@napi-rs/canvas';
-import { comparison } from './pixel-diff.mjs';
+import { pending, inspectStructure, inspectRender, exitCode } from './acceptance.mjs';
 
 // Run in the loopback parent, keeping the editor intact until the panel screenshot.
 async function bridge() {
@@ -20,59 +21,75 @@ async function bridge() {
     const res = await fetch(url, { method: 'POST', body });
     if (!res.ok) throw Error(`${url} HTTP ${res.status}`);
   };
-  let phase, last = null, binary;
-  const status = () => JSON.stringify({ phase, last });
-  function fail(error) {
-    clearTimeout(timer);
-    window.removeEventListener('message', receive);
-    post('error', JSON.stringify({ phase, last, error: String(error) })).catch(console.error);
-  }
-  function send(next, command) {
-    phase = next;
-    binary = null;
-    if (command) frame.contentWindow.postMessage(command, origin, command instanceof ArrayBuffer ? [command] : []);
-  }
-  async function receive(event) {
-    if (event.source !== frame.contentWindow || event.origin !== origin) return;
-    const data = event.data;
-    last = data instanceof ArrayBuffer ? `${data.byteLength} bytes` : String(data).slice(0, 180);
-    try {
-      if (data !== 'done') {
+  const get = async route => {
+    const res = await fetch(route);
+    if (!res.ok) throw Error(`${route} HTTP ${res.status}`);
+    return res;
+  };
+  let phase, last = null;
+  const deadline = Date.now() + Number(document.body.dataset.timeout);
+  async function send(step, command) {
+    phase = step;
+    await post('step', JSON.stringify({ phase, last }));
+    if (command === 'filter-dialog') return post('filter-dialog');
+    return new Promise((resolve, reject) => {
+      let binary, settle;
+      const timeout = setTimeout(() => finish(Error('timeout')), deadline - Date.now());
+      function finish(error) {
+        clearTimeout(timeout);
+        clearTimeout(settle);
+        window.removeEventListener('message', receive);
+        if (error) reject(error);
+        else resolve(binary);
+      }
+      function receive(event) {
+        if (event.source !== frame.contentWindow || event.origin !== origin) return;
+        const data = event.data;
         if (data instanceof ArrayBuffer) binary = data;
-        await post('status', status());
-        return;
+        if (data !== 'done') {
+          last = binary ? `${binary.byteLength} bytes` : String(data).slice(0, 180);
+          post('status', JSON.stringify({ phase, last })).catch(console.error);
+          return;
+        }
+        // Opening a smart-object child can emit two done messages in succession.
+        if (step.startsWith('edit-')) {
+          clearTimeout(settle);
+          settle = setTimeout(finish, 150);
+        } else finish();
       }
-      const step = phase;
-      phase = null;
-      if (!step) return;
-      await post('done', JSON.stringify({ phase: step, last }));
-      if (step === 'handshake') {
-        const res = await fetch('input');
-        if (!res.ok) throw Error(`input HTTP ${res.status}`);
-        send('open', await res.arrayBuffer());
-      } else if (step === 'open' && document.body.dataset.edit === 'true') {
-        const res = await fetch('edit');
-        if (!res.ok) throw Error(`edit HTTP ${res.status}`);
-        send('edit', await res.text());
-      } else if (step === 'open' || step === 'edit') {
-        send('structure', 'app.activeDocument.saveToOE("psd")');
-      } else {
-        if (!binary?.byteLength) throw Error(`${step}: missing ArrayBuffer`);
-        await post(step, binary);
-        if (step === 'structure') send('export', 'app.activeDocument.saveToOE("png")');
-        else clearTimeout(timer);
-      }
-    } catch (error) { fail(error); }
+      window.addEventListener('message', receive);
+      if (!command) frame.src = origin + '/#%7B%7D';
+      else frame.contentWindow.postMessage(command, origin, command instanceof ArrayBuffer ? [command] : []);
+    });
   }
-  const timer = setTimeout(() => fail('timeout'), Number(document.body.dataset.timeout));
-  window.addEventListener('message', receive);
-  send('handshake');
-  frame.src = origin + '/#%7B%7D';
+  async function output(step, type) {
+    const binary = await send(step, `app.activeDocument.saveToOE("${type}")`);
+    if (!binary?.byteLength) throw Error(`${step}: missing ArrayBuffer`);
+    await post(step, binary);
+    return binary;
+  }
+  try {
+    await send('handshake');
+    await send('open', await (await get('input')).arrayBuffer());
+    if (document.body.dataset.edit === 'true') {
+      await output('original', 'png');
+      const steps = await (await get('edit')).json();
+      for (const [i, step] of steps.entries())
+        await send(`edit-${i}`, step === 'replacement' ? await (await get(step)).arrayBuffer() : step);
+      const saved = await output('saved', 'psd');
+      await output('changed', 'png');
+      await send('close-copy', 'app.activeDocument.close(SaveOptions.DONOTSAVECHANGES)');
+      await send('reopen', saved);
+    }
+    await output('structure', 'psd');
+    await output('export', 'png');
+  } catch (error) { await post('error', JSON.stringify({ phase, last, error: String(error) })); }
 }
 
 async function verifyPng(bytes, { width, height }) {
-  if (bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+  if (bytes.length < 32 || bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
       bytes.subarray(-12).toString('hex') !== '0000000049454e44ae426082') throw Error('invalid PNG');
+  if (bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height) throw Error('unexpected PNG dimensions');
   for (let i = 8; i < bytes.length;) {
     const end = i + 8 + bytes.readUInt32BE(i);
     if (end + 4 > bytes.length || crc32(bytes.subarray(i + 4, end)) !== bytes.readUInt32BE(end)) throw Error('invalid PNG chunk');
@@ -86,36 +103,31 @@ async function main() {
   const str = { type: 'string' };
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     out: str, timeout: str, 'expect-w': str, 'expect-h': str, 'expect-layers': str, close: { type: 'boolean' },
-    'edit-layer': str, 'edit-text': str, reference: str, tolerance: str,
+    'edit-layer': str, 'edit-text': str, 'edit-mask': str, 'edit-smart': str, 'edit-blur': str, reference: str, tolerance: str,
   } });
   const [input] = positionals;
   const timeout = Number(values.timeout ?? 180000);
   if (positionals.length !== 1 || !/\.psd$/i.test(input) || !Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 2e9)
-    throw Error('usage: node scripts/verify-photopea.mjs file.psd [--out rendered.png] [--timeout ms] [--expect-w N] [--expect-h N] [--expect-layers N]');
+    throw Error('usage: node scripts/verify-photopea.mjs file.psd [--out rendered.png] [--timeout ms] [--expect-w N] [--expect-h N] [--expect-layers N] [--reference approved.png] [--tolerance N] [--edit-layer NAME (--edit-text TEXT | --edit-smart file.png | --edit-mask enabled|disabled | --edit-blur N)]');
   const out = path.resolve(values.out ?? input.replace(/\.psd$/i, '.photopea.png'));
   if (!/\.png$/i.test(out)) throw Error('--out requires .png');
   const panel = out.replace(/\.png$/i, '.layers.png');
   const failure = out.replace(/\.png$/i, '.failed.png');
   const reference = path.resolve(values.reference ?? input.replace(/\.psd$/i, '.preview.png'));
-  if ([out, panel, failure].some(file => file === reference || file === path.resolve(input.replace(/\.psd$/i, '.preview.png'))))
+  const heatmap = out.replace(/\.png$/i, '.diff.png');
+  const sources = [reference, input.replace(/\.psd$/i, '.preview.png'), values['edit-smart']].filter(Boolean).map(f => path.resolve(f));
+  if ([out, panel, failure, heatmap].some(file => sources.includes(file)))
     throw Error('output collides with pixel reference or local preview');
   const bytes = fs.readFileSync(input);
   const expected = structure(bytes);
-  let edit;
-  if (values['edit-layer'] != null || values['edit-text'] != null) {
-    const matches = expected.typography.filter(t => t.name === values['edit-layer']);
-    if (matches.length !== 1 || !values['edit-text']) throw Error('--edit-layer requires a unique text layer and --edit-text');
-    const { indices } = matches[0];
-    const target = indices.map(i => `.layers[${i}]`).join('');
-    let layer = expected;
-    for (const i of indices) layer = (layer.children ?? layer.layers).at(-1 - i);
-    layer.text = values['edit-text'].replace(/\r\n?/g, '\n');
-    edit = `app.activeDocument${target}.textItem.contents=${JSON.stringify(layer.text.replaceAll('\n', '\r'))}`;
-  }
+  const edit = await planEdit(expected, bytes, values);
+  const editedPath = out.replace(/\.png$/i, '.edited.psd');
+  if (edit && fs.existsSync(editedPath)) throw Error(`edited copy already exists: ${editedPath}`);
+  let saved, reopened, originalPng, editedPng;
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const session = `psq-${randomUUID().slice(0, 12)}`;
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'psq-'));
-  const report = { session, pass: false, fontWarnings: [], timings: {}, last: null };
+  const report = { session, ...pending(!!edit), timings: {}, last: null };
   let phase = 'startup', start = Date.now(), timer, opened = false;
   function advance(next) {
     report.timings[phase] = Date.now() - start;
@@ -149,26 +161,32 @@ async function main() {
       if (route === '') return res.writeHead(200, { 'Content-Type': 'text/html', 'Referrer-Policy': 'origin' }).end(
         `<!doctype html><link rel="icon" href="data:,"><body style="margin:0" data-timeout="${timeout}" data-edit="${!!edit}"><iframe style="border:0;width:100vw;height:100vh;display:block"></iframe><script>window.onload=()=>(${bridge})();</script>`);
       if (route === 'input') return res.end(bytes);
-      if (route === 'edit' && edit) return res.end(edit);
+      if (route === 'edit' && edit) return res.end(JSON.stringify(edit.steps));
+      if (route === 'replacement' && edit?.replacement) return res.end(edit.replacement.data);
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = Buffer.concat(chunks);
       if (expired) return res.writeHead(410).end();
-      if (route === 'structure') {
+      if (route === 'filter-dialog' && edit?.kind === 'blur') {
+        await cli(['run-code', `async page=>(${editRadius})(page,${edit.radius})`], 30000);
+      } else if (route === 'original' || route === 'changed') {
+        await verifyPng(body, expected);
+        if (route === 'original') originalPng = body;
+        else editedPng = body;
+      } else if (route === 'saved') {
+        const document = structure(body);
+        saved = { document, bytes: body, errors: differences(expected, document) };
+      } else if (route === 'structure') {
         if (phase !== 'structure') throw Error('unexpected structure response');
         const actual = structure(body);
         report.document = actual;
         report.inputTypography = expected.typography;
-        report.fontWarnings = fontWarnings(expected.typography, actual.typography);
-        report.differences = differences(expected, actual);
-        if (report.differences.length) throw Error(`structure mismatch: ${report.differences.join('; ')}`);
-        if (edit) {
-          report.edited = out.replace(/\.png$/i, '.edited.psd');
-          fs.writeFileSync(report.edited, body, { flag: 'wx' });
-        }
+        inspectStructure(report, expected, actual);
         for (const [key, value] of [['expect-w', actual.width], ['expect-h', actual.height], ['expect-layers', actual.layers.length]]) {
-          if (values[key] != null && Number(values[key]) !== value) throw Error(`${key}: got ${value}, expected ${values[key]}`);
+          if (values[key] != null && Number(values[key]) !== value) report.differences.push(`${key}: got ${value}, expected ${values[key]}`);
         }
+        report.structurePass = !report.differences.length;
+        if (edit) reopened = body;
         advance('screenshot');
         // Force a layout pass after import so the virtualized layer panel repaints.
         await cli(['resize', '1440', '1000'], 30000);
@@ -176,7 +194,6 @@ async function main() {
         await screenshot(panel);
         if (expired) return res.writeHead(410).end();
         report.panel = panel;
-        advance('export');
       } else if (route === 'export') {
         if (phase !== 'export' || !report.panel) throw Error('missing verified structure or screenshot');
         await verifyPng(body, expected);
@@ -185,8 +202,7 @@ async function main() {
         const msg = JSON.parse(body);
         report.last = msg.last ?? report.last;
         if (route === 'error') abort(Error(msg.error));
-        if (route === 'done' && ['handshake', 'open', 'edit'].includes(msg.phase))
-          advance(msg.phase === 'handshake' ? 'open' : msg.phase === 'open' && edit ? 'edit' : 'structure');
+        if (route === 'step') advance(msg.phase);
       }
       res.end();
     } catch (error) { abort(error); res.writeHead(500).end(); }
@@ -196,14 +212,21 @@ async function main() {
     await cli(['open'], 30000);
     opened = true;
     await cli(['resize', '1440', '960']);
-    advance('handshake');
+    advance('navigation');
     timer = setTimeout(() => abort(Error('outer timeout')), timeout + 15000);
     const [, png] = await Promise.all([cli(['goto', `http://127.0.0.1:${server.address().port}${prefix}`]), result]);
-    report.pixelDiff = await comparison(input, png, values, !!edit);
-    publish(out, png);
-    report.rendered = out;
-    report.pass = true;
+    if (edit) await inspectEdit(report, edit, saved, reopened, originalPng, editedPng, png);
+    await inspectRender(report, input, png, { ...values, out }, !!edit);
+    if (report.structurePass && report.visualStatus !== 'fail' && report.editabilityStatus !== 'fail') {
+      if (edit) {
+        fs.writeFileSync(editedPath, saved.bytes, { flag: 'wx' });
+        report.edited = editedPath;
+      }
+      publish(out, png);
+      report.rendered = out;
+    }
   } catch (error) {
+    report.pass = false;
     report.error = `${phase}: ${error.message}`;
     expired = true;
     advance('diagnostics');
@@ -227,6 +250,6 @@ async function main() {
     fs.rmSync(cwd, { recursive: true, force: true });
   }
   console.log(JSON.stringify(report));
-  if (!report.pass) process.exitCode = 1;
+  process.exitCode = exitCode(report);
 }
-main().catch(error => { console.error(error.message); process.exitCode = 2; });
+main().catch(error => { console.log(JSON.stringify({ ...pending(), error: error.message })); process.exitCode = 2; });

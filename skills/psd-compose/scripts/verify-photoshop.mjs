@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { loadImage } from '@napi-rs/canvas';
-import { structure, differences, fontWarnings } from './photopea-structure.mjs';
-import { comparison } from './pixel-diff.mjs';
+import { structure } from './photopea-structure.mjs';
+import { pending, inspectStructure, inspectRender, exitCode } from './acceptance.mjs';
 
 // ExtendScript (ES3). Only the isolated temporary document may be saved or closed.
 export function jsx(dir) {
@@ -63,10 +63,11 @@ export async function verify(input, options, execute = run) {
     const png = fs.readFileSync(path.join(dir, 'render.png'));
     const image = await loadImage(png);
     if (image.width !== expected.width || image.height !== expected.height) throw Error('Photoshop PNG size mismatch');
-    const errors = differences(expected, actual);
-    const report = { pass: !errors.length, errors, fontWarnings: fontWarnings(expected.typography, actual.typography),
-      pixelDiff: await comparison(input, png, options) };
-    if (report.pass) {
+    const report = pending();
+    inspectStructure(report, expected, actual);
+    report.errors = report.differences;
+    await inspectRender(report, input, png, { ...options, out });
+    if (report.structurePass && report.visualStatus !== 'fail') {
       fs.mkdirSync(path.dirname(out), { recursive: true });
       const stage = fs.mkdtempSync(path.join(path.dirname(out), '.psq-ps-'));
       try {
@@ -86,9 +87,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (positionals.length !== 1) throw Error('usage: node verify-photoshop.mjs input.psd [--out rendered.png]');
     const report = await verify(positionals[0], values);
     console.log(JSON.stringify(report));
-    if (!report.pass) process.exitCode = 1;
+    process.exitCode = exitCode(report);
   } catch (error) {
-    console.log(JSON.stringify({ pass: false, error: error.message }));
+    console.log(JSON.stringify({ ...pending(), error: error.message }));
     process.exitCode = 2;
   }
 }

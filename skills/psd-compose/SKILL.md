@@ -1,11 +1,13 @@
 ---
 name: psd-compose
-description: 用 psq 把 JSON 清单和素材装配成分层 PSD，支持原生形状、贝塞尔路径、布尔运算、蒙版、描边、文字、剪贴、调整层、透视与共享智能对象、智能滤镜和图层样式。用于 PS 代做、图片转分层 PSD、调色或抠图后交付 PSD、海报、PS 作业和批量 PSD 交付。
+description: 用 psq 把 JSON 清单和素材装配成分层 PSD，支持多画板、参考线、原生形状、贝塞尔路径、布尔运算、蒙版、文字、剪贴、调整层、透视与共享智能对象、智能滤镜和图层样式。用于 PS 代做、图片转分层 PSD、海报、PS 作业、批量交付及 Photopea 编辑复验与像素差异检查。
 ---
 
 # 分层 PSD 交付
 
-Agent 根据订单自行选择素材和像素处理方法。这里维护结构、验收流程与交付规则。唯一生成入口是 `psq compose manifest.json -o out.psd`。没有全局命令时使用 `node "$SKILL/psq.js" compose manifest.json -o out.psd`，`SKILL` 指本文件所在目录。缺少依赖时在该目录执行 `npm ci`。
+从接收方下一次要做的修改规划图层。交付时分别确认画面符合需求、约定的元素能单独修改、保存重开后修改仍然有效。Agent 自主选择素材、设计和像素处理方法。清单声明可复用的 PSD 结构，制作脚本和订单素材留在项目目录。
+
+唯一生成入口是 `psq compose manifest.json -o out.psd`。没有全局命令时使用 `node "$SKILL/psq.js" compose manifest.json -o out.psd`，`SKILL` 指本文件所在目录。缺少依赖时在该目录执行 `npm ci`。
 
 ## 工作流
 
@@ -29,23 +31,32 @@ Agent 根据订单自行选择素材和像素处理方法。这里维护结构�
 使用 `playwright-cli` 加载 Photopea 网页，文件交由网页代码在浏览器中处理。涉及保密素材时按订单要求限制第三方网页访问。目标要求 Photoshop 原生可编辑性时，还需在 Photoshop 中打开、改字或切换蒙版后复核。
 
 ```sh
-node "$SKILL/scripts/verify-photopea.mjs" out.psd --out rendered.png
+node "$SKILL/scripts/verify-photopea.mjs" out.psd --out rendered.png > report.json
 ```
 
-检查退出码和诊断信息，实际打开导出 PNG 及图层面板截图。对比标题与底图、描边与投影的位置、图层名称和顺序。超时或输出缺失即标记待检查。仅清理验证器自己的会话，禁止关闭其他浏览器会话。
+检查本轮 JSON 的 `structurePass`、`visualStatus` 和 `editabilityStatus`。未请求编辑时最后一项为 `untested`。按 `rendered` 和 `panel` 路径打开导出图与面板截图。对比标题与底图、描边与投影的位置、图层名称和顺序。仅清理验证器自己的会话。
 
-装有桌面 Photoshop 的 macOS 或 Windows 可尝试 `node "$SKILL/scripts/verify-photoshop.mjs" out.psd --out native.png`。通过 AppleScript 或 COM 打开临时副本，另存分层 PSD 和 PNG，比较结构后清理副本。退出码 0 表示结构通过，1 表示结构不符，2 表示执行失败。需要编辑验证的订单仍要实测具体修改。
+装有桌面 Photoshop 的 macOS 或 Windows 可尝试 `node "$SKILL/scripts/verify-photoshop.mjs" out.psd --out native.png`。通过 AppleScript 或 COM 打开临时副本，另存分层 PSD 和 PNG 后比较。需要 Photoshop 编辑验证的订单仍要实测具体修改。
 
-两种验证器默认对比同名 `.preview.png`，也可用 `--reference approved.png --tolerance 2`。改字时需显式指定参考图。查看 JSON 的 `pixelDiff`，其中 `changed` 统计预乘 RGB 或 Alpha 最大通道差超过容差的像素，`fraction` 为占比，`peak` 为峰值，`bounds` 为左上包含、右下不包含的差异范围。容差默认为 0。差异仅用于定位，不决定结构是否通过。参考图缺失或主动跳过时检查 `skipped`。
+两种验证器使用同一套退出码。普通检查默认对比同名 `.preview.png`。需要严格对照时传 `--reference approved.png --tolerance 2`，参考图须为同尺寸、同版本的认可成品。编辑时用修改后的参考图。容差默认为 0。具体判据与热图读法见[视觉复验](references/visual-review.md)。
 
-需要实测改字时，选取名称唯一的文字层，保留一行不变作为字宽参照。每次使用新的输出文件名，脚本会保护已有的 `.edited.psd`。下面的示例适用于 zsh 或 bash。
+| 退出码 | 处理 |
+| --- | --- |
+| 0 | 请求的自动检查通过。按订单做目检，另查是否实际做过编辑。 |
+| 1 | 结构、视觉或编辑失败。查 `differences`、`visualReasons`、`edit.errors`，修正后复验。已有同名 PNG 可能来自旧轮次。 |
+| 2 | 执行异常。查 `error`、`cleanupError`、阶段和控制台，标为待验。 |
+| 3 | `review` 需要目检。查看差异区域和字体告警，记录判断依据。此时 `pass` 仍为 false。 |
+
+Photopea 可在副本中执行一次指定编辑，保存后自动关闭、重开、再次导出。选取全文件名称唯一的图层。每轮换输出文件名，避免与已有 `.edited.psd` 冲突。以下为互相独立的示例。
 
 ```sh
 node "$SKILL/scripts/verify-photopea.mjs" out.psd --out change.png --edit-layer '标题' --edit-text $'城市 City\n夏夜 2027'
-node "$SKILL/scripts/verify-photopea.mjs" change.edited.psd --out reopen.png
+node "$SKILL/scripts/verify-photopea.mjs" out.psd --out swap.png --edit-layer '商品' --edit-smart next.png --reference approved-swap.png
+node "$SKILL/scripts/verify-photopea.mjs" out.psd --out reveal.png --edit-layer '主体' --edit-mask disabled
+node "$SKILL/scripts/verify-photopea.mjs" out.psd --out blur.png --edit-layer '背景' --edit-blur 7
 ```
 
-检查 JSON 中的 `differences`、`fontWarnings`、`inputTypography` 与 `document.typography`。字体元数据不变时也可能发生字形替代，仍需对照改字前、改字后和重开后的画面。
+`edit.change.changed` 应大于 0，`edit.reopen.changed` 应为 0。检查 `edit.instances`、`fontWarnings`、`textWarnings` 与改前改后的文字范围。改字后即使参考图一致也要目检字形。各编辑参数的适用条件见[图层与交付](references/delivery.md)。
 
 验证超时时检查失败阶段、最后消息和控制台。`--timeout` 使用毫秒，`--expect-layers` 只计顶层，子层由结构比较递归检查。
 
@@ -63,19 +74,20 @@ node "$SKILL/scripts/verify-photopea.mjs" change.edited.psd --out reopen.png
 | 项目 | 验证与限制 |
 | --- | --- |
 | 画布及图片 | RGB 8 位。默认按画布裁切。图片可用 `preserveOutside` 保留拟合后的完整位图，局部画布单边上限 30000 px。回读检查边界和局部像素。可见图片完全移出或源图全透明会报错。`background` 生成真实 `Background` 底层，计入层数。 |
-| 嵌入式智能对象 | PNG、JPEG、含合成图的 RGB8 分层 PSD。按字节校验原件，检查各层关联、变换和缓存。Photopea 实测旋转 PNG、同一分层 PSD 的两个共享透视实例，后者导出与预览逐像素一致。JPEG、共享内容联动换图与 Photoshop 编辑待验。 |
-| 智能滤镜 | 高斯模糊、动感模糊、锐化均通过 Photopea 单项和叠加重存检查。共享透视实例可各自挂滤镜。回读检查滤镜前缓存，本地近似渲染在模糊边缘有差异，首次使用新组合时检查独立导出图。 |
-| 剪贴蒙版 | `clipping` 支持同组图片与文字层连续剪贴，组本身不参与。Photopea 样例覆盖两层图片剪贴。局部预览和内嵌图按底层透明度合成，剪贴层非 normal 混合按 normal 近似并告警。 |
+| 多画板与组织 | 透明顶层画板、文档参考线、图层颜色标签和锁定标志可写入和回读。Photopea 实测两块画板及间隙、红蓝标签、位置锁和全锁，保存后结构和渲染一致。其余锁的交互行为与扩展标签颜色待验。 |
+| 嵌入式智能对象 | PNG、JPEG、含合成图的 RGB8 分层 PSD。按字节校验原件，检查各层关联、变换和缓存。Photopea 实测旋转 PNG、两个共享透视 PSD 实例，以及从两个方向换入同尺寸不透明 PNG。换图后两处联动、保存重开与参考图一致。JPEG 和分层 PSD 联动换图待验。 |
+| 智能滤镜 | 高斯模糊、动感模糊、锐化均通过 Photopea 单项和叠加重存检查。共享透视实例可各自挂滤镜。高斯半径 2 → 7 → 2 px 每次保存重开均稳定。重新计算的模糊会扩到原位图外，边缘与本地缓存有差异。 |
+| 剪贴蒙版 | `clipping` 支持同组连续剪贴，组本身不参与。Photopea 样例覆盖两层图片剪贴，形状作底层经过本地测试。局部预览和内嵌图按底层透明度合成，剪贴层非 normal 混合按 normal 近似并告警。 |
 | 局部缓存与内存 | 文字按旋转后各行外框的并集留边，普通图片按拟合后与画布相交的矩形缓存，保留画外内容的图片按完整外框缓存。图片内部透明留白仍占空间。同级组复用合成画布，蒙版仍为整幅。先预估固定开销，再在分配前按层追加预算，默认取系统与进程内存上限较小值的 25%。可用 `PSQ_MEMORY_MB` 指定正整数 MiB。估算不保证实际峰值，尤其注意非 PNG/JPEG 解码、字体与并发任务。 |
 | 层序与混合 | 本地测试覆盖显隐、透明度及 normal、multiply、screen。其余 Canvas 模式未逐一对照 Photoshop。linear-dodge、linear-burn、pass-through 在本地按 normal 近似并告警。 |
-| 文字 | 活字与位图缓存并存。按行检测字形四边裁切，超大范围使用标注为 estimated 的估算。指定字体时检查本地 Canvas 字体族，借助 `fc-match` 检查字符覆盖。无工具或字体族不匹配时标记覆盖待验。未指定字体时不推断具体字库。 |
-| 组与蒙版 | 已测嵌套组、整组显隐、独立灰度蒙版及禁用后恢复。灰度图片需与文档同尺寸且不透明。Photopea 验证过填充不透明度、浓度和羽化，画布边缘的羽化与本地近似不同。 |
+| 文字 | 活字与位图缓存并存。按行检测字形四边裁切，超大范围使用标注为 estimated 的估算。指定字体时检查本地 Canvas 字体族，借助 `fc-match` 检查字符覆盖。无工具或字体族不匹配时标记覆盖待验。弧形文字实验首次打开仍沿直线排版，改字才变弯。沿路径文字写出丢失曲线，两项均未开放。 |
+| 组与蒙版 | 已测嵌套组、整组显隐。灰度蒙版解码前检查文件预算和尺寸。Photopea 实测禁用、恢复并重开，另测填充不透明度、浓度和羽化。画布边缘的羽化与本地近似不同。 |
 | 图层样式 | 十类样式和五种多重效果经过本地参数回读。Photopea 样例覆盖描边、双投影、内阴影、内外发光、斜面浮雕及光泽。图案只写引用。预览和 PSD 内嵌合成图均不渲染样式。 |
 | 回读 | 对暂存文件比较画布、层序、类型相关内容、可见性、混合、透明度、文字、蒙版像素与声明的效果参数。通过后发布 PSD 与预览。结构通过无法证明视觉一致。 |
-| 独立渲染 | Photopea 递归比较层序、显隐、透明度、混合模式、文字、蒙版开关、描边和投影参数。比较容差为透明度 1/255、RGB 通道 0.5、其余数值 0.000001。中文混排实测改字、另存与重开，保留两行及锚点，字宽有变化。Photoshop 原生编辑待验。 |
+| 独立渲染 | 两种验证器递归比较图层结构、普通位图的有效范围和像素、灰度蒙版及样式。分别报告结构、渲染与编辑结果。文字位图、范围变化和疑似空框提示目检。Photopea 中文混排改字重开后保留两行及锚点，字宽有变化。 |
 | 印刷分辨率 | 可选 `ppi` 写入 PSD。暂存文件与 Photopea 回存均核对横纵密度和单位。实测 300 PPI，可在 Photopea 改为 150 并另存重开。未开放 ICC、CMYK 或 PSB。Photopea 回存样例丢失了嵌入的 sRGB 配置。 |
-| 原生形状 | `shape` 支持矩形、圆角矩形、椭圆、直线和 SVG d 转贝塞尔，支持纯色、线性渐变、关闭填充和居中矢量描边。回读核对各锚点、两侧手柄、开闭、运算、色标和描边。路径坐标按对应画布轴长的 1/2²⁴ 容差比较。Photopea 已验证联合、相减、相交、排除、曲线描边与星形平移另存重开。编辑器重绘的边缘可能存在像素差异。未实测 Photoshop 拖动节点。 |
-| 矢量蒙版 | 图片、文字和组可加独立闭合路径，形状层使用自身轮廓。Photopea 已验证组蒙版、图片叠加灰度与矢量蒙版、水平三色渐变、圆头虚线。禁用矢量蒙版与形状作剪贴底层经过本地测试。文字矢量蒙版、斜向渐变尚未独立复验。 |
+| 原生形状 | `shape` 支持矩形、圆角矩形、椭圆、直线和 SVG d 转贝塞尔。可关闭填充，渐变和描边范围见本表「填充与描边」。回读核对各锚点、两侧手柄、开闭、运算、色标和描边。路径坐标按对应画布轴长的 1/2²⁴ 容差比较。Photopea 已验证联合、相减、相交、排除、曲线描边与星形平移另存重开。编辑器重绘的边缘可能存在像素差异。未实测 Photoshop 拖动节点。 |
+| 矢量蒙版 | 图片、文字和组可加独立闭合路径，形状层使用自身轮廓。Photopea 已验证组蒙版、图片叠加灰度与矢量蒙版、水平三色渐变、圆头虚线。禁用矢量蒙版经过本地测试。文字矢量蒙版、斜向渐变尚未独立复验。 |
 | 富文本与段落框 | `runs`、`tracking`、`box` 写入原生文字数据。回读按有效样式比较。Photopea 已验证混合字号、颜色、基线偏移、字距及段落框另存。中文段落改字重开后发现全角逗号显示为方框，字体名未变也须逐字目检。整串改写富文本可能丢失分段样式。 |
 | 统一变换 | 图片、智能对象、文字、形状支持 `transform`。Photopea 已核对翻转和旋转后的曲线路径及斜切文字矩阵。渐变只做平移，带纯色描边的形状限相似变换。普通图片变换会重采样。 |
 | 填充与描边 | 独立 `fill` 层、形状和描边支持五类渐变及色标透明度。Photopea 样例覆盖独立纯色与线性渐变、径向、角度、对称、菱形、内外描边和渐变描边。复杂渐变的本地预览为近似。 |

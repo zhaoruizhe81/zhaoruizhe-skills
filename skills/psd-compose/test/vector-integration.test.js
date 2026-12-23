@@ -21,7 +21,10 @@ test('vector guide composes independent native shapes with a real hole', async t
   const dir = mkdtempSync(join(tmpdir(),'psq-guide-vector-'));
   t.after(() => rmSync(dir,{recursive:true,force:true}));
   const file = join(dir,'manifest.json');
-  writeFileSync(file, [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)][1][1]);
+  const section = guide.split(/^## /m).find(s => s.startsWith('原生形状与矢量蒙版\n'));
+  const example = section?.match(/```json\n([\s\S]*?)\n```/)?.[1];
+  assert.ok(example, 'missing vector manifest in the shape section');
+  writeFileSync(file, example);
   const {out} = await compose(file,join(dir,'guide.psd'));
   const doc = readPsd(readFileSync(out));
   assert.equal(doc.children[2].vectorStroke.lineCapType, 'round');

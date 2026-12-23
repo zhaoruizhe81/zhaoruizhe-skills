@@ -76,7 +76,7 @@ def check_skill_md() -> None:
     for need in ("scripts/selfcheck.py", "agents/openai.yaml", "scripts/bridge.py",
                  "scripts/win/ensp_keys.ps1", "scripts/win/shot_upload.ps1",
                  "scripts/win/tshark_capture.ps1", "scripts/win/status.ps1", "scripts/win/sta.ps1",
-                 "scripts/ensp-forge/tools/capture_vrpcfg.py"):
+                 "scripts/win/ar_boot.ps1", "scripts/ensp-forge/tools/capture_vrpcfg.py"):
         if (ROOT / need).is_file():
             ok(need)
         else:
@@ -188,7 +188,7 @@ def main() -> int:
         for f in fails:
             print("  -", f.splitlines()[0])
         return 1
-    print("ALL OK")
+    print("ALL OK（仅离线自检）。启动设备后用 forge doctor 工程.topo --host Windows地址 检查 VRP。")
     return 0
 
 

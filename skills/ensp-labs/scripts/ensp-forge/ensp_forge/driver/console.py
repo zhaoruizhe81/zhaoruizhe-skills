@@ -91,6 +91,7 @@ class ConsoleSession:
         # read_until 命中提示符后会把 _buf 清空，视图判断得靠这份快照，
         # 否则每次命令结束 prompt() 都是空的、view 恒为 unknown
         self._last_prompt = ""
+        self.boot_progress = False
 
     def __enter__(self) -> ConsoleSession:
         try:
@@ -119,7 +120,8 @@ class ConsoleSession:
         else:
             # 有时只有 "Press ENTER to get started"，敲一下催出提示符
             self.send_line("")
-            self.read_until(PROMPT_ANY, timeout=8, partial=True)
+            banner = self.read_until(PROMPT_ANY, timeout=min(8, self.cfg.timeout), partial=True)
+            self.boot_progress = bool(re.search(r'#(?:[\s\x00]*#)+', banner))
 
     def close(self) -> None:
         if self.sock:

@@ -11,7 +11,7 @@ description: 用代码驱动华为 eNSP 完成园区网/校园网/企业网仿�
 
 | 你手里有什么 | 路线 | 第一步 |
 |---|---|---|
-| 只有题目/需求，从零做 | A 全自动 | 写 `plan.json` → `lint` → `build --offline` → eNSP 启动 → `accept`。不支持预置的机型用下方在线流程 |
+| 只有题目/需求，从零做 | A 全自动 | 写 `plan.json` → `lint` → `build --offline` → eNSP 启动 → `doctor` → `accept`。不支持预置的机型用下方在线流程 |
 | 已有别人给的或改过的 `.topo` | B 原地补配置 | `read_topo` 取端口映射 → 手写 delta 下发，或 build 后只 `patch` 终端 settings |
 | 设备已在线，只要交文档/截图 | C 取证 | `accept --json` → PC 命令行截图 → tshark 抓包 |
 | 配置下了但不通 | D 排错 | console 跑 `display` 看现状 → 对照第 5 节故障表，一次只改一个变量 |
@@ -32,10 +32,11 @@ python3 -m ensp_forge.cli validate plan.json                 # 退出码 3 = 规
 python3 -m ensp_forge.cli build plan.json -o out/lab         # .topo + configs/ + 规划表.xlsx + 拓扑图.drawio + README
 python3 -m ensp_forge.compiler.topo_png plan.json out/lab/topology.png
 python3 -m ensp_forge.cli models && python3 -m ensp_forge.cli ports S5700   # 查机型与端口名
-# 2 out/lab 整目录传到 Windows（bridge），eNSP 打开 .topo → Ctrl+A → Ctrl+Alt+A 启动，等 2-3 分钟
+# 2 out/lab 整目录传到 Windows（bridge），eNSP 打开 .topo → Ctrl+A → Ctrl+Alt+A 启动
 # 3 下发：--host 是 Windows IP；console 端口映射来自 .topo 的 com_port
 printf 'Windows eNSP IP: '
 read -r WIN_HOST
+python3 -m ensp_forge.cli doctor out/lab/X.topo --host "$WIN_HOST" --wait 180  # 先确认真实 VRP 回显
 python3 -m ensp_forge.cli provision out/lab/X.topo --dry-run  # 缺配置或空拓扑退出 5
 python3 -m ensp_forge.cli provision out/lab/X.topo --host "$WIN_HOST" --jobs 4
 # 4 核对 + 验收：accept 含「配置保存」用例，防设备刚启动的假成功
@@ -71,6 +72,7 @@ python3 -m ensp_forge.cli accept plan.json --topo out/lab/X.topo --host "$WIN_HO
 |---|---|---|
 | PC 全是 0.0.0.0 | `.topo` 没 settings 或 `-simpc_dhcp_state 0` | plan 给 PC `terminal: {dhcp: true}`，已有工程用 patch 回写 |
 | 下发极慢，每条等满超时 | 提示符正则把接口视图的 `/` 排除了 | 已修（PROMPT_ANY 允许斜杠）；自写脚本别再排除 |
+| AR 持续 `##`、`ST_Booting` 超时 10060 | 离线自检未覆盖 Windows 控制通道 | `forge doctor` 查 VRP，`scripts/win/ar_boot.ps1` 查 56789 源地址和日志，见 [Windows 排错](references/windows-automation.md) |
 | save 提示成功但保存核验失败 | 设备刚启动，flash 可能为空 | 等 1 分钟重发，再核对 |
 | S5700 的 ACL 出现在全局 | Vlanif 下执行 traffic-filter 可能退回系统视图 | 改绑实际物理入口，核对接口配置，再从终端测拦截和放行 |
 | AP 拿到 IP 但 `display ap all` 为空 | AC 缺 `ap auth-mode no-auth` + `capwap source interface vlanif N` | 补两条，约 45 秒入线 |

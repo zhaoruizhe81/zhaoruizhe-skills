@@ -70,6 +70,14 @@ def _run(argv: list[str] | None) -> int:
     p_ports = sub.add_parser("ports", help="列出机型的接口与扁平索引")
     p_ports.add_argument("model")
 
+    diag = sub.add_parser('doctor', help='在线检查控制台是否已进入 VRP')
+    target = diag.add_mutually_exclusive_group(required=True)
+    target.add_argument('topo', nargs='?', help='当前工程的 .topo 路径')
+    target.add_argument('--port', type=int, help='单台设备的控制台端口')
+    diag.add_argument('--host', default='127.0.0.1')
+    diag.add_argument('--jobs', type=int, default=4)
+    diag.add_argument('--wait', type=int, default=0, help='每台设备的重试窗口秒数，默认只测一次')
+
     p_prov = sub.add_parser("provision", help="把配置下发到运行中的 eNSP 设备")
     p_prov.add_argument("project", help="工程目录或 .topo 路径")
     p_prov.add_argument("--configs", default="", help="配置目录，默认 <工程>/configs")
@@ -108,6 +116,10 @@ def _run(argv: list[str] | None) -> int:
     if getattr(args, "jobs", 1) < 1:
         print("--jobs 必须为正整数", file=sys.stderr)
         return 2
+
+    if args.cmd == 'doctor':
+        from .driver.doctor import doctor
+        return doctor(args)
 
     if args.cmd == "provision":
         return _cmd_provision(args)

@@ -6,9 +6,21 @@ eNSP 在 Windows 上运行，Mac 通过同一局域网访问。下发和验收�
 
 - `tools.windows.PowerShell` 单次 **30 秒硬超时**，命令里 `Start-Sleep` 总和别超 25 秒；长任务用 `Start-Process -PassThru` 放后台再轮询。每次调用都是新进程，`Add-Type` 要重新加。
 - `execute` 里没有 `setTimeout`，延时用 PowerShell `Start-Sleep`。
-- 右键菜单在 MCP 下不弹，**启动/停止设备只能用快捷键**：Ctrl+A 全选 → Ctrl+Alt+A 启动 / Ctrl+Alt+C 停止。单台启停走 Menu → Tools。
+- 单台启停可右键设备并核对菜单，菜单不弹时走 Menu → Tools。批量操作可用 Ctrl+A 全选 → Ctrl+Alt+A 启动 / Ctrl+Alt+C 停止。
 - eNSP 窗口不在前台时 Ctrl+S 无效。`scripts/win/ensp_keys.ps1` 封装了前台化（user32 `SetForegroundWindow` + `ShowWindow(3)` + `Shell.Application.MinimizeAll`）+ SendKeys。
 - 工程**打开状态下**不要覆盖 `.topo`；eNSP 没有「关闭工程」，用 Menu → File → Exit（弹保存选 Yes）。
+
+## AR 卡在 `##` 或 `ST_Booting` 超时 10060
+
+`selfcheck` 在本机离线运行。设备启动后用 `forge doctor Lab.topo --host "$WIN_HOST" --wait 180` 验证真实 VRP。单台可用 `--port` 代替拓扑，端口取自当前工程 `com_port`。同一端口避免同时下发、验收或手工输入。Tiny Core 停在 `box login:` 时，VRP 仍可能已在 eNSP 串口就绪。
+
+1. 同环境用未接线、未导入配置的同型号设备做对照。空白机也超时，先查启动链路。只有预置机失败时，比较拓扑参数、UUID 与启动包。
+2. Windows 运行 `pwsh -File scripts/win/ar_boot.ps1`，默认只读。多张活动 VirtualBox Host-Only 网卡时用 `-InterfaceIndex` 指定一张。脚本要求该卡有一个首选 IPv4 /24 地址。`history` 是当天的历史报错，需按本次启动时间核对。区分对外的 console 端口与 Windows 到虚拟机的 TCP 56789。
+3. 以 Host-Only 地址 `192.168.56.1` 为例，正常可看到 `eNSP_VBoxServer` 从该地址直连虚拟机。一次 AR2240 失败时，进程源地址为 `198.18.0.1`，`verge-mihomo` 另从 `192.168.56.1` 连接同一来宾。两条均为 `Established`，44 字节控制帧仍重传。单凭路由表、`Find-NetRoute` 或 TCP 已连接均不足以判定就绪。
+4. 若已确认 TUN 接管，核对运行配置 `tun.route-exclude-address` 是否包含实际 Host-Only 网段。保留原排除项，复测源地址和 VRP。若虚拟网卡有零 MAC 的 `Unreachable` 条目，可在管理员 PowerShell 运行 `pwsh -File scripts/win/ar_boot.ps1 -RetrySeconds 40`，看到启动提示后立即启动该 AR。此模式在指定时段内尝试清理所选适配器同网段所有此类失效邻居，不改代理、路由或永久邻居。`retry_candidates` 仅列候选，仍须重新运行 `doctor`。
+5. 已恢复直连但仍卡住，查看来宾屏幕和 `VBox.log`。若出现 `Kernel panic`，另记异常位置与虚拟化后端，区分控制通道超时与来宾崩溃。
+
+[Clash Verge 维护者](https://github.com/clash-verge-rev/clash-verge-rev/issues/7421#issuecomment-4902543060)说明，相关版本由 TUN 开关旁的齿轮管理排除地址，订阅覆写可能被 GUI 覆盖。另见 [Mihomo TUN 文档](https://wiki.metacubex.one/config/inbound/tun/#route-exclude-address)、[ensp-mcp 的控制通道说明](https://github.com/yaoyaoming485-creator/ensp-mcp#readme) 和 [ensp-vbox-shim 排错记录的根因 F](https://github.com/LBXaaa/ensp-vbox-shim/blob/main/docs/troubleshooting-error40.md)（原文仅复现 USG6000V 10054）。
 
 ## A1 无线终端复测
 

@@ -18,6 +18,7 @@ forge provision out/smoke/ForgeSmoke.topo --dry-run
 ```bash
 printf 'Windows eNSP IP: '
 read -r WIN_HOST
+forge doctor out/smoke/ForgeSmoke.topo --host "$WIN_HOST" --wait 180
 forge provision out/smoke/ForgeSmoke.topo --host "$WIN_HOST" --jobs 2
 forge accept examples/smoke.json --topo out/smoke/ForgeSmoke.topo --host "$WIN_HOST" --json out/smoke-result.json
 ```
@@ -25,6 +26,8 @@ forge accept examples/smoke.json --topo out/smoke/ForgeSmoke.topo --host "$WIN_H
 1. 两台路由器各检查一次已保存的设备名和 OSPF Full 邻居。刚启动时若处于 2-Way，等收敛后重新运行 `accept`。
 2. 在 LabPC 的 Command 页运行 `ipconfig` 和 `ping 10.77.0.2`，保留截图。终端检查在 JSON 中标为 `MANUAL`。
 3. 回到 eNSP 按 Ctrl+S，保留整个工程目录。关闭、重开、启动后直接验收，避免再次下发掩盖保存问题。
+
+`selfcheck` 只验证离线工具链。启动后用 `doctor` 并行检查拓扑中的 VRP 控制台，跳过 AP 与无控制台的终端。也可用 `forge doctor --port 2002 --host "$WIN_HOST"` 查单台。默认测一次，`--wait` 指每台设备的重试窗口，最后一轮探测可能晚于窗口结束。取得提示符、`display version` 中的 VRP 版本及结束提示符才算就绪。若持续 `BOOTING` 或 `NO_PROMPT`，见 [Windows 启动排查](../../references/windows-automation.md)。就绪后另用 `accept` 核实配置和协议。
 
 ## 离线启动
 
@@ -75,6 +78,7 @@ A1 先用 [STA 脚本](../../references/windows-automation.md) 关联无线。Ct
 | 4 | 编译失败或触发工程保护 |
 | 5 | 预演或下发失败，或没有可达设备 |
 | 6 | 自动验收存在失败或没有自动用例 |
+| 7 | `doctor` 有控制台未确认 VRP 就绪 |
 
 ## 开发与排错
 

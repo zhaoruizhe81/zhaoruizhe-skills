@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "board": {"name":"正面","width":240,"height":160},
+  "layers": [{"id":"main","name":"图形","children":[
+    {"type":"ellipse","id":"sun","name":"日轮","cx":120,"cy":80,"rx":48,"ry":48,"fill":"#EF4822"}
+  ]}]
+}

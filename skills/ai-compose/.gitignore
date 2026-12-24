@@ -1,0 +1,8 @@
+node_modules/
+work/
+*.aiq-lock/
+*.failed-*.json
+examples/*.ai
+examples/*.preview.png
+examples/*.report.json
+examples/*.verify.json

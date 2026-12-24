@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "board": {"name":"曲线","width":240,"height":160},
+  "layers": [{"id":"art","name":"图形","children":[
+    {"type":"path","id":"wave","name":"潮汐","commands":[["M",22,80],["C",76,2,164,158,218,80]],"stroke":{"color":"#085553","width":4}},
+    {"type":"rect","id":"back","name":"底色","x":8,"y":8,"width":224,"height":144,"radius":12,"fill":"#EBEEE5"}
+  ]}]
+}

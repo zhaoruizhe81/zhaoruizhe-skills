@@ -19,6 +19,7 @@ git checkout main
 | 客户端 | 安装位置 |
 | --- | --- |
 | ZCode | `~/.zcode/skills/` |
+| OpenCode（个人） | `~/.config/opencode/skills/` |
 | Claude Code（个人） | `~/.claude/skills/` |
 | Claude Code（项目） | 目标项目根目录下的 `.claude/skills/` |
 
@@ -47,6 +48,7 @@ cp -R "skills/$skill" "$skill_dir/"
 
 | 技能 | 用途 |
 | --- | --- |
+| [ai-compose](skills/ai-compose/SKILL.md) | 从 JSON 离线生成 `.ai`、PNG 预览和检查报告，支持中文图层、路径和单行点文字。[安装与示例](skills/ai-compose/README.md) |
 | [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
 | [docx](skills/docx/SKILL.md) | 创建、编辑和分析 Word 文档。 [许可文件](skills/docx/LICENSE.txt) |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |

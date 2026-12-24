@@ -1,0 +1,23 @@
+{
+  "name": "ai-compose-research",
+  "version": "0.2.0",
+  "license": "MIT",
+  "bin": {
+    "aiq": "bin/aiq.mjs",
+    "ai-compose": "bin/aiq.mjs"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "aiq": "node bin/aiq.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "ai-file": "0.1.0",
+    "pdf-lib": "1.17.1"
+  }
+}

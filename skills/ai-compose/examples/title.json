@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "board": {"name":"正面","width":240,"height":160},
+  "layers": [{"id":"copy","name":"标题","children":[
+    {"type":"text","id":"title","name":"主标题","x":14,"y":90,"text":"山海 2026","size":22,"fill":"#000000"}
+  ]}]
+}

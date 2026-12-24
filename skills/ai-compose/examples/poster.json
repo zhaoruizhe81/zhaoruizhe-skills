@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "board": {"name":"山海音乐会 · 横版邀请函","width":720,"height":480},
+  "layers": [
+    {"id":"copy","name":"标题与场次","children":[
+      {"type":"text","id":"title","name":"主标题","text":"山海 2026","x":36,"y":132,"size":63,"fill":"#113F44"},
+      {"type":"text","id":"subtitle","name":"副标题","text":"山海之间  /  海岸露天音乐会","x":40,"y":171,"size":16,"fill":"#113F44"},
+      {"type":"group","id":"edition","name":"页眉","children":[
+        {"type":"text","id":"serial","name":"场次","text":"NO.  03     /     EAST COAST SESSIONS","x":40,"y":42,"size":10,"fill":"#113F44"},
+        {"type":"text","id":"pass","name":"票种","text":"入场券   /   ADMIT ONE","x":569,"y":42,"size":11,"fill":"#113F44"},
+        {"type":"line","id":"rule","name":"横线","x1":40,"y1":55,"x2":680,"y2":55,"stroke":{"color":"#113F44","width":0.8}}
+      ]},
+      {"type":"group","id":"show","name":"演出信息","children":[
+        {"type":"text","id":"date","name":"日期","text":"08.15","x":38,"y":441,"size":39,"fill":"#FFF3D9"},
+        {"type":"text","id":"day","name":"星期","text":"周六   SAT","x":159,"y":418,"size":11,"fill":"#FFF3D9"},
+        {"type":"text","id":"time","name":"开场","text":"17:30 — 21:00","x":159,"y":440,"size":13,"fill":"#FFF3D9"},
+        {"type":"line","id":"divider","name":"竖线","x1":287,"y1":407,"x2":287,"y2":443,"stroke":{"color":"#78ADA0","width":1}},
+        {"type":"text","id":"place","name":"地点","text":"青岚湾 · 潮汐草坪","x":312,"y":420,"size":15,"fill":"#FFF3D9"},
+        {"type":"text","id":"location","name":"地点拼音","text":"QINGLAN BAY    /    TIDAL LAWN","x":313,"y":440,"size":9,"fill":"#B1D2BD"},
+        {"type":"group","id":"signal","name":"声波","children":[
+          {"type":"path","id":"signal-a","name":"振幅","commands":[["M",560,426],["C",572,425,577,393,590,425],["C",603,457,608,402,620,425],["C",630,446,639,381,652,425],["C",664,457,669,421,680,425]],"stroke":{"color":"#FE8554","width":2}},
+          {"type":"path","id":"signal-b","name":"振幅","commands":[["M",560,426],["C",572,423,577,453,590,425],["C",603,401,608,449,620,425],["C",630,410,639,460,652,425],["C",664,398,669,429,680,425]],"stroke":{"color":"#FE8554","width":1}}
+        ]}
+      ]}
+    ]},
+    {"id":"landscape","name":"山海与日轮","children":[
+      {"type":"group","id":"decor","name":"装饰 · 可整体显隐","children":[
+        {"type":"group","id":"gulls","name":"归鸟","children":[
+          {"type":"path","id":"gull1","name":"海鸥","commands":[["M",377,172],["C",384,171,390,174,393,180],["C",396,172,404,167,413,166]],"stroke":{"color":"#113F44","width":1.9}},
+          {"type":"path","id":"gull2","name":"海鸥","commands":[["M",420,144],["C",425,143,429,145,432,149],["C",435,143,439,140,446,140]],"stroke":{"color":"#113F44","width":1.6}},
+          {"type":"path","id":"gull3","name":"海鸥","commands":[["M",432,191],["C",437,190,441,192,444,196],["C",447,190,451,187,458,187]],"stroke":{"color":"#113F44","width":1.5}}
+        ]},
+        {"type":"path","id":"wave","name":"潮线 · 开放贝塞尔","commands":[["M",0,349],["C",101,316,174,378,309,344],["C",437,312,514,368,720,326]],"stroke":{"color":"#F8EACF","width":2.3}},
+        {"type":"path","id":"wave2","name":"潮线","commands":[["M",0,356],["C",105,320,175,385,310,351],["C",440,319,514,379,720,333]],"stroke":{"color":"#81B9A6","width":1}},
+        {"type":"path","id":"shore","name":"近岸","commands":[["M",0,311],["C",123,282,192,373,327,332],["C",472,287,556,355,720,292],["L",720,386],["L",0,386],["Z"]],"fill":"#113F44"},
+        {"type":"path","id":"foam","name":"浪花","commands":[["M",0,310],["C",148,271,224,358,324,323],["C",488,267,535,362,720,282]],"stroke":{"color":"#E1E6BD","width":2}},
+        {"type":"path","id":"shore2","name":"浅滩","commands":[["M",0,277],["C",120,244,269,337,419,290],["C",535,254,586,319,720,264],["L",720,378],["L",0,378],["Z"]],"fill":"#217679"},
+        {"type":"group","id":"light","name":"落日倒影","children":[
+          {"type":"ellipse","id":"gleam1","name":"波光","cx":561,"cy":254,"rx":68,"ry":2,"fill":"#FCE4A6"},
+          {"type":"ellipse","id":"gleam2","name":"波光","cx":545,"cy":262,"rx":49,"ry":1.6,"fill":"#FCE4A6"},
+          {"type":"ellipse","id":"gleam3","name":"波光","cx":567,"cy":270,"rx":41,"ry":1.8,"fill":"#FCE4A6"},
+          {"type":"ellipse","id":"gleam4","name":"波光","cx":551,"cy":278,"rx":24,"ry":1,"fill":"#FCE4A6"}
+        ]},
+        {"type":"rect","id":"tide","name":"海平面","x":0,"y":247,"width":720,"height":120,"fill":"#74B7A9"},
+        {"type":"path","id":"cape","name":"海岬","commands":[["M",0,205],["C",75,196,103,231,160,221],["C",232,202,251,240,345,247],["L",0,247],["Z"]],"fill":"#24716D"},
+        {"type":"path","id":"ridge","name":"远山","commands":[["M",0,237],["L",63,209],["L",96,218],["L",169,193],["L",227,213],["L",264,205],["L",308,222],["L",331,220],["L",395,239],["L",435,247],["L",0,247],["Z"]],"fill":"#83B7A0"},
+        {"type":"path","id":"island","name":"右岸","commands":[["M",565,247],["C",625,243,642,201,681,210],["L",720,192],["L",720,247],["Z"]],"fill":"#317E77"},
+        {"type":"path","id":"horizon","name":"薄雾","commands":[["M",198,247],["C",242,219,269,243,344,215],["C",386,197,442,238,475,225],["C",527,203,560,248,613,224],["L",720,205],["L",720,247],["Z"]],"fill":"#E8C487"},
+        {"type":"ellipse","id":"sun","name":"落日 · 独立圆形","cx":556,"cy":179,"rx":86,"ry":86,"fill":"#F05A34"}
+      ]}
+    ]},
+    {"id":"paper","name":"锁定底色","locked":true,"children":[
+      {"type":"rect","id":"footer","name":"夜色","x":0,"y":369,"width":720,"height":111,"fill":"#113F44"},
+      {"type":"rect","id":"sky","name":"纸色","x":0,"y":0,"width":720,"height":480,"fill":"#FFF3D9"}
+    ]}
+  ]
+}

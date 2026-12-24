@@ -1,0 +1,18 @@
+# Proteus Compose 开发说明
+
+## 开发入口
+
+- 从仓库根目录运行命令。用 Python 3.10+ 执行 `python -m pip install -e ./vendor/proteus-auto`。`vendor/proteus-auto/package.json` 仅用于插件接入，父目录的 npm 自测命令不适用。
+- 四键八灯从 `examples/e1_key/manifest.json` 开始，流程见同目录 README。`prq.py` 使用仓库内引擎，运行 `python -m unittest discover -s tests` 做回归。旧示例 `scripts/build_examples.py` 优先加载 `PROTEUS_AUTO_HOME`，复用接线见 `scripts/circuit_kit.py`。
+- v2 见 `references/manifest-v2.md`。修改端口映射先看 `profiles/at89c51.json` 和 `proteus_compose/signals.py`，仿真采集通过 `proteus_compose/engine.py` 接口。保留 v1 场景及历史轨迹复判。
+- 数字外设见 `references/digital-peripherals.md`。从 `examples/digital/` 取清单和场景，用 `scripts/accept_digital.py` 跑真实 HEX 与反例。矩阵输入须同时核对行扫描、列反馈和锁存值。
+- `prq.py snapshot` 需要器件库。`check` 与 `render` 使用同版快照，保持标准库可运行。复核样例用 `python -S scripts/accept_offline.py build/offline -o out/review`，指定新目录。
+- 报告可独立运行。安装 `python-docx` 后执行 `python scripts/make_docx.py spec.json`。图片、源码及输出路径均相对 JSON 所在目录解析，须预建输出目录。格式见 `SKILL.md` 第 6 节。
+
+## 生成与验证
+
+- 在 Windows 上启动 Python **之前**设置 `$env:PROTEUS_HOME = 'E:\Tools\Proteus\8.17'`（按实际安装路径调整）。模块导入时就会确定 `DATA/LIBRARY` 和 `BIN/PDS.EXE` 的默认路径。生成工程还需 `DATA/TEMPLATES/DEFAULT.DTF` 或 `PROTEUS_TEMPLATE_PDSPRJ` 指向的有效模板。
+- `python scripts/build_examples.py --only e1_key --out proj/gen` 只生成工程。用 `add_minimal_system(sch, program="e1_key.hex")` 保留晶振、复位和 EA 接线，另行编译固件并把 `.hex` 放在 `.pdsprj` 旁。改固件路径时重新生成工程，直接替换 `ROOT.DSN` 内的字符串会破坏偏移表。
+- 布线后再增改器件或连接，须重跑 `sch.layout_and_route()` 或用 `kit.save(sch, path, auto_route=True)`。`add()` 和 `connect()` 不会清除已有的 `sch.routing`，默认保存会复用它。
+- `vendor/proteus-auto/tests/` 下三个脚本都依赖真实器件库，断言写在 `main()` 中。直接运行单项，如 `python vendor/proteus-auto/tests/test_autorouter.py`，pytest 不会收集这些断言。
+- 在 Windows 桌面用 `python prq.py verify out/e1_key.pdsprj --manifest examples/e1_key/manifest.json --frames` 验收副本。按时间与引脚变化判读执行，按键另测。旧 `sch.build_and_verify()` 会重建同名工程，ERC 零值需复核原图。

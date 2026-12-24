@@ -1,0 +1,208 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "无 MCU，固件检查不适用",
+      "status": "untested"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {},
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "inputs": {
+    "manifest": "a330e478e4e0555c9550dbc98ef88c01c449e4e4101c8bb05060bb89726460a2",
+    "project": "a60db81bcc6a8d0a560a059201e8e81911160dbe79dc06b5fd72641ba2a9a97a"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 4,
+    "ground_pin_count": 4,
+    "junction_count": 3,
+    "power_pin_count": 3,
+    "property_count": 1,
+    "signal_net_count": 6,
+    "terminal_count": 7,
+    "wire_count": 19
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "5aac97490c3f4cb795dff079b18d7144",
+  "sdf": {
+    "design": "counter.pdsprj",
+    "exportedAtNs": 1798123251070508100,
+    "extra": [],
+    "file": "counter.SDF",
+    "hiddenPowerPins": {
+      "U1": {
+        "GND": "8",
+        "VCC": "16"
+      },
+      "U2": {
+        "GND": "7",
+        "VCC": "14"
+      }
+    },
+    "missing": [],
+    "sha256": "2b7a22198ad75c6c4cd434c971cef8451249d008833357ffb23739992d5f0171",
+    "singlePins": {
+      "#00008": [
+        "U1",
+        "OP",
+        "RCO"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=4, nets=9]",
+    "supplies": {
+      "+5V": [
+        [
+          "+5V",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "IP",
+          "LOAD"
+        ],
+        [
+          "U1",
+          "IP",
+          "ENT"
+        ],
+        [
+          "U1",
+          "IP",
+          "ENP"
+        ]
+      ],
+      "GND": [
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "U2:A",
+          "PP",
+          "GND"
+        ],
+        [
+          "U1",
+          "PP",
+          "GND"
+        ],
+        [
+          "U1",
+          "IP",
+          "D3"
+        ],
+        [
+          "U1",
+          "IP",
+          "D2"
+        ],
+        [
+          "U1",
+          "IP",
+          "D1"
+        ],
+        [
+          "U1",
+          "IP",
+          "D0"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VCC",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "U2:A",
+          "PP",
+          "VCC"
+        ],
+        [
+          "U1",
+          "PP",
+          "VCC"
+        ]
+      ]
+    },
+    "unresolved": []
+  },
+  "version": "0.2.0",
+  "window": {
+    "pid": 9020,
+    "title": "counter - Proteus 8 Professional - 原理图绘制"
+  }
+}

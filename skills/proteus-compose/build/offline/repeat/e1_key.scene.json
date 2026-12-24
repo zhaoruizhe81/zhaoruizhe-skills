@@ -1,0 +1,4820 @@
+{
+  "components": {
+    "C1": {
+      "at": [
+        -32.0,
+        5.0
+      ],
+      "bbox": [
+        -33.0,
+        4.0,
+        -31.0,
+        6.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-49ef4acfab37fcb630a5",
+          "number": "",
+          "root": [
+            -33.0,
+            5.0
+          ],
+          "tip": [
+            -34.0,
+            5.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -31.0,
+            5.0
+          ],
+          "tip": [
+            -30.0,
+            5.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "22pF"
+      },
+      "rotation": 0
+    },
+    "C2": {
+      "at": [
+        -32.0,
+        -5.0
+      ],
+      "bbox": [
+        -33.0,
+        -6.0,
+        -31.0,
+        -4.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-92559679920eaeacbe56",
+          "number": "",
+          "root": [
+            -33.0,
+            -5.0
+          ],
+          "tip": [
+            -34.0,
+            -5.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -31.0,
+            -5.0
+          ],
+          "tip": [
+            -30.0,
+            -5.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "22pF"
+      },
+      "rotation": 0
+    },
+    "GND1": {
+      "at": [
+        -30.0,
+        -9.0
+      ],
+      "bbox": [
+        -31.0,
+        -10.0,
+        -29.0,
+        -8.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -30.0,
+            -9.0
+          ],
+          "tip": [
+            -30.0,
+            -8.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "GND2": {
+      "at": [
+        -6.0,
+        -10.0
+      ],
+      "bbox": [
+        -7.0,
+        -11.0,
+        -5.0,
+        -9.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -6.0,
+            -10.0
+          ],
+          "tip": [
+            -6.0,
+            -9.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "GND3": {
+      "at": [
+        -32.0,
+        10.0
+      ],
+      "bbox": [
+        -33.0,
+        9.0,
+        -31.0,
+        11.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -32.0,
+            10.0
+          ],
+          "tip": [
+            -32.0,
+            11.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "GND4": {
+      "at": [
+        -24.0,
+        10.0
+      ],
+      "bbox": [
+        -25.0,
+        9.0,
+        -23.0,
+        11.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -24.0,
+            10.0
+          ],
+          "tip": [
+            -24.0,
+            11.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "GND5": {
+      "at": [
+        -16.0,
+        10.0
+      ],
+      "bbox": [
+        -17.0,
+        9.0,
+        -15.0,
+        11.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -16.0,
+            10.0
+          ],
+          "tip": [
+            -16.0,
+            11.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "GND6": {
+      "at": [
+        -8.0,
+        10.0
+      ],
+      "bbox": [
+        -9.0,
+        9.0,
+        -7.0,
+        11.0
+      ],
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "direction": "U",
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "root": [
+            -8.0,
+            10.0
+          ],
+          "tip": [
+            -8.0,
+            11.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "K1": {
+      "at": [
+        -34.0,
+        14.0
+      ],
+      "bbox": [
+        -35.5,
+        13.7,
+        -32.5,
+        15.3
+      ],
+      "device": "BUTTON",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-e1b2178699d856327c09",
+          "number": "",
+          "root": [
+            -35.5,
+            14.0
+          ],
+          "tip": [
+            -36.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -32.5,
+            14.0
+          ],
+          "tip": [
+            -31.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "K2": {
+      "at": [
+        -26.0,
+        14.0
+      ],
+      "bbox": [
+        -27.5,
+        13.7,
+        -24.5,
+        15.3
+      ],
+      "device": "BUTTON",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-7a0b39d97d7626aac4ad",
+          "number": "",
+          "root": [
+            -27.5,
+            14.0
+          ],
+          "tip": [
+            -28.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -24.5,
+            14.0
+          ],
+          "tip": [
+            -23.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "K3": {
+      "at": [
+        -18.0,
+        14.0
+      ],
+      "bbox": [
+        -19.5,
+        13.7,
+        -16.5,
+        15.3
+      ],
+      "device": "BUTTON",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-9362696ccaa9fe8e41f9",
+          "number": "",
+          "root": [
+            -19.5,
+            14.0
+          ],
+          "tip": [
+            -20.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -16.5,
+            14.0
+          ],
+          "tip": [
+            -15.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "K4": {
+      "at": [
+        -10.0,
+        14.0
+      ],
+      "bbox": [
+        -11.5,
+        13.7,
+        -8.5,
+        15.3
+      ],
+      "device": "BUTTON",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-92e51971cb03b788f806",
+          "number": "",
+          "root": [
+            -11.5,
+            14.0
+          ],
+          "tip": [
+            -12.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "GND",
+          "number": "",
+          "root": [
+            -8.5,
+            14.0
+          ],
+          "tip": [
+            -7.5,
+            14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED1": {
+      "at": [
+        33.0,
+        10.0
+      ],
+      "bbox": [
+        31.8,
+        8.8,
+        34.2,
+        11.2
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-01c8c7ea6d6dcc992737",
+          "number": "",
+          "root": [
+            33.0,
+            11.0
+          ],
+          "tip": [
+            33.0,
+            12.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-b2eb4c4d328eeb77b4d9",
+          "number": "",
+          "root": [
+            33.0,
+            9.0
+          ],
+          "tip": [
+            33.0,
+            8.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED2": {
+      "at": [
+        33.0,
+        4.0
+      ],
+      "bbox": [
+        31.8,
+        2.8,
+        34.2,
+        5.2
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-f906ef5b551cc29680c5",
+          "number": "",
+          "root": [
+            33.0,
+            5.0
+          ],
+          "tip": [
+            33.0,
+            6.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-d2db5f918b578faeed82",
+          "number": "",
+          "root": [
+            33.0,
+            3.0
+          ],
+          "tip": [
+            33.0,
+            2.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED3": {
+      "at": [
+        33.0,
+        -2.0
+      ],
+      "bbox": [
+        31.8,
+        -3.2,
+        34.2,
+        -0.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-e8365709d192e67e1d97",
+          "number": "",
+          "root": [
+            33.0,
+            -1.0
+          ],
+          "tip": [
+            33.0,
+            0.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-9afbc33e7ae11de43427",
+          "number": "",
+          "root": [
+            33.0,
+            -3.0
+          ],
+          "tip": [
+            33.0,
+            -4.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED4": {
+      "at": [
+        33.0,
+        -8.0
+      ],
+      "bbox": [
+        31.8,
+        -9.2,
+        34.2,
+        -6.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-c4ae6b850956dd19d31b",
+          "number": "",
+          "root": [
+            33.0,
+            -7.0
+          ],
+          "tip": [
+            33.0,
+            -6.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-d5957258e9ec3fce095b",
+          "number": "",
+          "root": [
+            33.0,
+            -9.0
+          ],
+          "tip": [
+            33.0,
+            -10.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED5": {
+      "at": [
+        33.0,
+        -14.0
+      ],
+      "bbox": [
+        31.8,
+        -15.2,
+        34.2,
+        -12.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-c22831f97749ecabf4b8",
+          "number": "",
+          "root": [
+            33.0,
+            -13.0
+          ],
+          "tip": [
+            33.0,
+            -12.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-7d98b02e0d2d61ffe612",
+          "number": "",
+          "root": [
+            33.0,
+            -15.0
+          ],
+          "tip": [
+            33.0,
+            -16.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED6": {
+      "at": [
+        33.0,
+        -20.0
+      ],
+      "bbox": [
+        31.8,
+        -21.2,
+        34.2,
+        -18.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-cb07b1732779a1c6e854",
+          "number": "",
+          "root": [
+            33.0,
+            -19.0
+          ],
+          "tip": [
+            33.0,
+            -18.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-0362514ab3fcb437c1fc",
+          "number": "",
+          "root": [
+            33.0,
+            -21.0
+          ],
+          "tip": [
+            33.0,
+            -22.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED7": {
+      "at": [
+        33.0,
+        -26.0
+      ],
+      "bbox": [
+        31.8,
+        -27.2,
+        34.2,
+        -24.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-d81b3ca2a2ca4c9372f9",
+          "number": "",
+          "root": [
+            33.0,
+            -25.0
+          ],
+          "tip": [
+            33.0,
+            -24.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-d6dd4a4244caa0cce4b0",
+          "number": "",
+          "root": [
+            33.0,
+            -27.0
+          ],
+          "tip": [
+            33.0,
+            -28.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "LED8": {
+      "at": [
+        33.0,
+        -32.0
+      ],
+      "bbox": [
+        31.8,
+        -33.2,
+        34.2,
+        -30.8
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "direction": "U",
+          "hidden": false,
+          "net": "net-f1f0f4ecd1a2195147d0",
+          "number": "",
+          "root": [
+            33.0,
+            -31.0
+          ],
+          "tip": [
+            33.0,
+            -30.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "K": {
+          "direction": "D",
+          "hidden": false,
+          "net": "net-5f3794de1a033d2307d1",
+          "number": "",
+          "root": [
+            33.0,
+            -33.0
+          ],
+          "tip": [
+            33.0,
+            -34.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR1": {
+      "at": [
+        -10.0,
+        -9.0
+      ],
+      "bbox": [
+        -10.5,
+        -10.0,
+        -9.5,
+        -8.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            -10.0,
+            -9.0
+          ],
+          "tip": [
+            -10.0,
+            -10.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR10": {
+      "at": [
+        41.0,
+        -11.0
+      ],
+      "bbox": [
+        40.5,
+        -12.0,
+        41.5,
+        -10.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            -11.0
+          ],
+          "tip": [
+            41.0,
+            -12.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR11": {
+      "at": [
+        41.0,
+        -17.0
+      ],
+      "bbox": [
+        40.5,
+        -18.0,
+        41.5,
+        -16.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            -17.0
+          ],
+          "tip": [
+            41.0,
+            -18.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR12": {
+      "at": [
+        41.0,
+        -23.0
+      ],
+      "bbox": [
+        40.5,
+        -24.0,
+        41.5,
+        -22.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            -23.0
+          ],
+          "tip": [
+            41.0,
+            -24.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR13": {
+      "at": [
+        41.0,
+        -29.0
+      ],
+      "bbox": [
+        40.5,
+        -30.0,
+        41.5,
+        -28.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            -29.0
+          ],
+          "tip": [
+            41.0,
+            -30.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR2": {
+      "at": [
+        -37.0,
+        24.0
+      ],
+      "bbox": [
+        -37.5,
+        23.0,
+        -36.5,
+        25.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            -37.0,
+            24.0
+          ],
+          "tip": [
+            -37.0,
+            23.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR3": {
+      "at": [
+        -29.0,
+        24.0
+      ],
+      "bbox": [
+        -29.5,
+        23.0,
+        -28.5,
+        25.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            -29.0,
+            24.0
+          ],
+          "tip": [
+            -29.0,
+            23.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR4": {
+      "at": [
+        -21.0,
+        24.0
+      ],
+      "bbox": [
+        -21.5,
+        23.0,
+        -20.5,
+        25.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            -21.0,
+            24.0
+          ],
+          "tip": [
+            -21.0,
+            23.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR5": {
+      "at": [
+        -13.0,
+        24.0
+      ],
+      "bbox": [
+        -13.5,
+        23.0,
+        -12.5,
+        25.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            -13.0,
+            24.0
+          ],
+          "tip": [
+            -13.0,
+            23.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR6": {
+      "at": [
+        41.0,
+        13.0
+      ],
+      "bbox": [
+        40.5,
+        12.0,
+        41.5,
+        14.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            13.0
+          ],
+          "tip": [
+            41.0,
+            12.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR7": {
+      "at": [
+        41.0,
+        7.0
+      ],
+      "bbox": [
+        40.5,
+        6.0,
+        41.5,
+        8.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            7.0
+          ],
+          "tip": [
+            41.0,
+            6.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR8": {
+      "at": [
+        41.0,
+        1.0
+      ],
+      "bbox": [
+        40.5,
+        0.0,
+        41.5,
+        2.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            1.0
+          ],
+          "tip": [
+            41.0,
+            0.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR9": {
+      "at": [
+        41.0,
+        -5.0
+      ],
+      "bbox": [
+        40.5,
+        -6.0,
+        41.5,
+        -4.0
+      ],
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "direction": "D",
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "root": [
+            41.0,
+            -5.0
+          ],
+          "tip": [
+            41.0,
+            -6.0
+          ],
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {},
+      "rotation": 0
+    },
+    "R1": {
+      "at": [
+        44.0,
+        10.0
+      ],
+      "bbox": [
+        43.0,
+        9.6,
+        46.0,
+        10.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-01c8c7ea6d6dcc992737",
+          "number": "",
+          "root": [
+            43.0,
+            10.0
+          ],
+          "tip": [
+            42.0,
+            10.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            10.0
+          ],
+          "tip": [
+            47.0,
+            10.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R10": {
+      "at": [
+        -26.0,
+        21.0
+      ],
+      "bbox": [
+        -27.0,
+        20.6,
+        -24.0,
+        21.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-7a0b39d97d7626aac4ad",
+          "number": "",
+          "root": [
+            -27.0,
+            21.0
+          ],
+          "tip": [
+            -28.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            -24.0,
+            21.0
+          ],
+          "tip": [
+            -23.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "R11": {
+      "at": [
+        -18.0,
+        21.0
+      ],
+      "bbox": [
+        -19.0,
+        20.6,
+        -16.0,
+        21.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-9362696ccaa9fe8e41f9",
+          "number": "",
+          "root": [
+            -19.0,
+            21.0
+          ],
+          "tip": [
+            -20.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            -16.0,
+            21.0
+          ],
+          "tip": [
+            -15.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "R12": {
+      "at": [
+        -10.0,
+        21.0
+      ],
+      "bbox": [
+        -11.0,
+        20.6,
+        -8.0,
+        21.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-92e51971cb03b788f806",
+          "number": "",
+          "root": [
+            -11.0,
+            21.0
+          ],
+          "tip": [
+            -12.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            -8.0,
+            21.0
+          ],
+          "tip": [
+            -7.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "R2": {
+      "at": [
+        44.0,
+        4.0
+      ],
+      "bbox": [
+        43.0,
+        3.6,
+        46.0,
+        4.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-f906ef5b551cc29680c5",
+          "number": "",
+          "root": [
+            43.0,
+            4.0
+          ],
+          "tip": [
+            42.0,
+            4.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            4.0
+          ],
+          "tip": [
+            47.0,
+            4.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R3": {
+      "at": [
+        44.0,
+        -2.0
+      ],
+      "bbox": [
+        43.0,
+        -2.4,
+        46.0,
+        -1.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-e8365709d192e67e1d97",
+          "number": "",
+          "root": [
+            43.0,
+            -2.0
+          ],
+          "tip": [
+            42.0,
+            -2.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -2.0
+          ],
+          "tip": [
+            47.0,
+            -2.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R4": {
+      "at": [
+        44.0,
+        -8.0
+      ],
+      "bbox": [
+        43.0,
+        -8.4,
+        46.0,
+        -7.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-c4ae6b850956dd19d31b",
+          "number": "",
+          "root": [
+            43.0,
+            -8.0
+          ],
+          "tip": [
+            42.0,
+            -8.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -8.0
+          ],
+          "tip": [
+            47.0,
+            -8.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R5": {
+      "at": [
+        44.0,
+        -14.0
+      ],
+      "bbox": [
+        43.0,
+        -14.4,
+        46.0,
+        -13.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-c22831f97749ecabf4b8",
+          "number": "",
+          "root": [
+            43.0,
+            -14.0
+          ],
+          "tip": [
+            42.0,
+            -14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -14.0
+          ],
+          "tip": [
+            47.0,
+            -14.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R6": {
+      "at": [
+        44.0,
+        -20.0
+      ],
+      "bbox": [
+        43.0,
+        -20.4,
+        46.0,
+        -19.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-cb07b1732779a1c6e854",
+          "number": "",
+          "root": [
+            43.0,
+            -20.0
+          ],
+          "tip": [
+            42.0,
+            -20.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -20.0
+          ],
+          "tip": [
+            47.0,
+            -20.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R7": {
+      "at": [
+        44.0,
+        -26.0
+      ],
+      "bbox": [
+        43.0,
+        -26.4,
+        46.0,
+        -25.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-d81b3ca2a2ca4c9372f9",
+          "number": "",
+          "root": [
+            43.0,
+            -26.0
+          ],
+          "tip": [
+            42.0,
+            -26.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -26.0
+          ],
+          "tip": [
+            47.0,
+            -26.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R8": {
+      "at": [
+        44.0,
+        -32.0
+      ],
+      "bbox": [
+        43.0,
+        -32.4,
+        46.0,
+        -31.6
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "lights",
+      "origin": "/modules/1",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-f1f0f4ecd1a2195147d0",
+          "number": "",
+          "root": [
+            43.0,
+            -32.0
+          ],
+          "tip": [
+            42.0,
+            -32.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            46.0,
+            -32.0
+          ],
+          "tip": [
+            47.0,
+            -32.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "220"
+      },
+      "rotation": 0
+    },
+    "R9": {
+      "at": [
+        -34.0,
+        21.0
+      ],
+      "bbox": [
+        -35.0,
+        20.6,
+        -32.0,
+        21.4
+      ],
+      "device": "RES",
+      "kind": "component",
+      "module": "keys",
+      "origin": "/modules/0",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-e1b2178699d856327c09",
+          "number": "",
+          "root": [
+            -35.0,
+            21.0
+          ],
+          "tip": [
+            -36.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "VCC",
+          "number": "",
+          "root": [
+            -32.0,
+            21.0
+          ],
+          "tip": [
+            -31.0,
+            21.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "U1": {
+      "at": [
+        0.0,
+        0.0
+      ],
+      "bbox": [
+        0.0,
+        -27.0,
+        14.0,
+        0.0
+      ],
+      "device": "AT89C51",
+      "kind": "component",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "$EA$": {
+          "direction": "L",
+          "hidden": false,
+          "net": "VCC",
+          "number": "31",
+          "root": [
+            0.0,
+            -15.0
+          ],
+          "tip": [
+            -2.0,
+            -15.0
+          ],
+          "type": "INPUT",
+          "use": null
+        },
+        "$PSEN$": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-dbf866a854c3299c8085",
+          "number": "29",
+          "root": [
+            0.0,
+            -13.0
+          ],
+          "tip": [
+            -2.0,
+            -13.0
+          ],
+          "type": "OUTPUT",
+          "use": null
+        },
+        "ALE": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-3a47169674f965f3e61d",
+          "number": "30",
+          "root": [
+            0.0,
+            -14.0
+          ],
+          "tip": [
+            -2.0,
+            -14.0
+          ],
+          "type": "OUTPUT",
+          "use": null
+        },
+        "GND": {
+          "hidden": true,
+          "net": "GND",
+          "number": "20",
+          "type": "POWER",
+          "use": null
+        },
+        "P0.0/AD0": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-6450056f4a8734c01efb",
+          "number": "39",
+          "root": [
+            14.0,
+            -1.0
+          ],
+          "tip": [
+            16.0,
+            -1.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.1/AD1": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-ca1e2c7d4f578130d3b6",
+          "number": "38",
+          "root": [
+            14.0,
+            -2.0
+          ],
+          "tip": [
+            16.0,
+            -2.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.2/AD2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-94fae250754bd8e65f12",
+          "number": "37",
+          "root": [
+            14.0,
+            -3.0
+          ],
+          "tip": [
+            16.0,
+            -3.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.3/AD3": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-0e38603b3723e86730b4",
+          "number": "36",
+          "root": [
+            14.0,
+            -4.0
+          ],
+          "tip": [
+            16.0,
+            -4.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.4/AD4": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-439be69efb3de543305f",
+          "number": "35",
+          "root": [
+            14.0,
+            -5.0
+          ],
+          "tip": [
+            16.0,
+            -5.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.5/AD5": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-7a2461109dec986e7bd4",
+          "number": "34",
+          "root": [
+            14.0,
+            -6.0
+          ],
+          "tip": [
+            16.0,
+            -6.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.6/AD6": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-1243ca2a7e703fa9b189",
+          "number": "33",
+          "root": [
+            14.0,
+            -7.0
+          ],
+          "tip": [
+            16.0,
+            -7.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P0.7/AD7": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-bd0da046a370712ad992",
+          "number": "32",
+          "root": [
+            14.0,
+            -8.0
+          ],
+          "tip": [
+            16.0,
+            -8.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P1.0": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-e1b2178699d856327c09",
+          "number": "1",
+          "root": [
+            0.0,
+            -19.0
+          ],
+          "tip": [
+            -2.0,
+            -19.0
+          ],
+          "type": "BIDIR",
+          "use": "keys"
+        },
+        "P1.1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-7a0b39d97d7626aac4ad",
+          "number": "2",
+          "root": [
+            0.0,
+            -20.0
+          ],
+          "tip": [
+            -2.0,
+            -20.0
+          ],
+          "type": "BIDIR",
+          "use": "keys"
+        },
+        "P1.2": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-9362696ccaa9fe8e41f9",
+          "number": "3",
+          "root": [
+            0.0,
+            -21.0
+          ],
+          "tip": [
+            -2.0,
+            -21.0
+          ],
+          "type": "BIDIR",
+          "use": "keys"
+        },
+        "P1.3": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-92e51971cb03b788f806",
+          "number": "4",
+          "root": [
+            0.0,
+            -22.0
+          ],
+          "tip": [
+            -2.0,
+            -22.0
+          ],
+          "type": "BIDIR",
+          "use": "keys"
+        },
+        "P1.4": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-adbc90b1f59ca9a74a2d",
+          "number": "5",
+          "root": [
+            0.0,
+            -23.0
+          ],
+          "tip": [
+            -2.0,
+            -23.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P1.5": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-34b30e446b14de5da961",
+          "number": "6",
+          "root": [
+            0.0,
+            -24.0
+          ],
+          "tip": [
+            -2.0,
+            -24.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P1.6": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-44974aca4edf47ac61be",
+          "number": "7",
+          "root": [
+            0.0,
+            -25.0
+          ],
+          "tip": [
+            -2.0,
+            -25.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P1.7": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-f06bc867a1b31f9fe639",
+          "number": "8",
+          "root": [
+            0.0,
+            -26.0
+          ],
+          "tip": [
+            -2.0,
+            -26.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.0/A8": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-3bea0fd953c072410df3",
+          "number": "21",
+          "root": [
+            14.0,
+            -10.0
+          ],
+          "tip": [
+            16.0,
+            -10.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.1/A9": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-cd608d2eecac267bc589",
+          "number": "22",
+          "root": [
+            14.0,
+            -11.0
+          ],
+          "tip": [
+            16.0,
+            -11.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.2/A10": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-d211b59a6d963a861a91",
+          "number": "23",
+          "root": [
+            14.0,
+            -12.0
+          ],
+          "tip": [
+            16.0,
+            -12.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.3/A11": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-fca503cf1c4becee1420",
+          "number": "24",
+          "root": [
+            14.0,
+            -13.0
+          ],
+          "tip": [
+            16.0,
+            -13.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.4/A12": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-90185898e537087c00e7",
+          "number": "25",
+          "root": [
+            14.0,
+            -14.0
+          ],
+          "tip": [
+            16.0,
+            -14.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.5/A13": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-6b485b1f26236803b18f",
+          "number": "26",
+          "root": [
+            14.0,
+            -15.0
+          ],
+          "tip": [
+            16.0,
+            -15.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.6/A14": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-f628886a75ac85d5accf",
+          "number": "27",
+          "root": [
+            14.0,
+            -16.0
+          ],
+          "tip": [
+            16.0,
+            -16.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P2.7/A15": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-8ff5d707b9dc11a31007",
+          "number": "28",
+          "root": [
+            14.0,
+            -17.0
+          ],
+          "tip": [
+            16.0,
+            -17.0
+          ],
+          "type": "BIDIR",
+          "use": null
+        },
+        "P3.0/RXD": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-b2eb4c4d328eeb77b4d9",
+          "number": "10",
+          "root": [
+            14.0,
+            -19.0
+          ],
+          "tip": [
+            16.0,
+            -19.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.1/TXD": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-d2db5f918b578faeed82",
+          "number": "11",
+          "root": [
+            14.0,
+            -20.0
+          ],
+          "tip": [
+            16.0,
+            -20.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.2/$INT0$": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-9afbc33e7ae11de43427",
+          "number": "12",
+          "root": [
+            14.0,
+            -21.0
+          ],
+          "tip": [
+            16.0,
+            -21.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.3/$INT1$": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-d5957258e9ec3fce095b",
+          "number": "13",
+          "root": [
+            14.0,
+            -22.0
+          ],
+          "tip": [
+            16.0,
+            -22.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.4/T0": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-7d98b02e0d2d61ffe612",
+          "number": "14",
+          "root": [
+            14.0,
+            -23.0
+          ],
+          "tip": [
+            16.0,
+            -23.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.5/T1": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-0362514ab3fcb437c1fc",
+          "number": "15",
+          "root": [
+            14.0,
+            -24.0
+          ],
+          "tip": [
+            16.0,
+            -24.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.6/$WR$": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-d6dd4a4244caa0cce4b0",
+          "number": "16",
+          "root": [
+            14.0,
+            -25.0
+          ],
+          "tip": [
+            16.0,
+            -25.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "P3.7/$RD$": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-5f3794de1a033d2307d1",
+          "number": "17",
+          "root": [
+            14.0,
+            -26.0
+          ],
+          "tip": [
+            16.0,
+            -26.0
+          ],
+          "type": "BIDIR",
+          "use": "led_bar"
+        },
+        "RST": {
+          "direction": "L",
+          "hidden": false,
+          "net": "GND",
+          "number": "9",
+          "root": [
+            0.0,
+            -8.0
+          ],
+          "tip": [
+            -2.0,
+            -8.0
+          ],
+          "type": "INPUT",
+          "use": null
+        },
+        "VCC": {
+          "hidden": true,
+          "net": "VCC",
+          "number": "40",
+          "type": "POWER",
+          "use": null
+        },
+        "XTAL1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-49ef4acfab37fcb630a5",
+          "number": "19",
+          "root": [
+            0.0,
+            -1.0
+          ],
+          "tip": [
+            -2.0,
+            -1.0
+          ],
+          "type": "INPUT",
+          "use": null
+        },
+        "XTAL2": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-92559679920eaeacbe56",
+          "number": "18",
+          "root": [
+            0.0,
+            -4.0
+          ],
+          "tip": [
+            -2.0,
+            -4.0
+          ],
+          "type": "OUTPUT",
+          "use": null
+        }
+      },
+      "properties": {
+        "CLOCK": "12000000",
+        "PROGRAM": "e1_key.hex"
+      },
+      "rotation": 0
+    },
+    "Y1": {
+      "at": [
+        -22.0,
+        0.0
+      ],
+      "bbox": [
+        -23.0,
+        -1.5,
+        -21.0,
+        1.5
+      ],
+      "device": "CRYSTAL",
+      "kind": "component",
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "pins": {
+        "1": {
+          "direction": "L",
+          "hidden": false,
+          "net": "net-49ef4acfab37fcb630a5",
+          "number": "",
+          "root": [
+            -23.0,
+            0.0
+          ],
+          "tip": [
+            -24.0,
+            0.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        },
+        "2": {
+          "direction": "R",
+          "hidden": false,
+          "net": "net-92559679920eaeacbe56",
+          "number": "",
+          "root": [
+            -21.0,
+            0.0
+          ],
+          "tip": [
+            -20.0,
+            0.0
+          ],
+          "type": "PASSIVE",
+          "use": null
+        }
+      },
+      "properties": {
+        "FREQ": "12MHz",
+        "VALUE": "12MHz"
+      },
+      "rotation": 0
+    }
+  },
+  "designId": "f15145c872967d4db595fcd32544a568f55f816e702aa62ed4c754544778eb80",
+  "digest": "2e00399f13f277143756b7b99de5fdefbcab6ac6d4e10b5c16296a0462c1a940",
+  "electricalDigest": "aa593e90708abe932613be30cb1b32be4c8bb0e0a9c134697416b9e91becbad8",
+  "generatorVersion": "0.2.0",
+  "inputs": {
+    "library": "cb72a5ef10b686b7db4de34c193b4f463ac38b9970e4049c028d390710fbd980",
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392"
+  },
+  "kind": "scene",
+  "libraries": {
+    "ACTIVE.LIB": "89f293f4c02ef7f0e6fe34373f13ebdf8d8b0f2a90443d8f72a22640b78f2749",
+    "DEVICE.LIB": "a3be10331f33b1afe7f7e427df2fe98e4096365dc6201bbd73cef904fe821a3c",
+    "MCS8051.LIB": "ab8df11b0ce9dba292a8e59f869149582a703ec086a17606fe208f755c639aec",
+    "SYSTEM.LIB": "9c2d0947a7f791ed851a56383c442f8af062f6ad237f5d681093bc562c8c9ab7"
+  },
+  "manifest": {
+    "mcu": {
+      "clockHz": 12000000,
+      "device": "AT89C51",
+      "firmware": "firmware/e1_key.hex",
+      "minimalSystem": true,
+      "ref": "U1"
+    },
+    "modules": [
+      {
+        "active": "low",
+        "count": 4,
+        "id": "keys",
+        "port": "P1",
+        "pullOhm": 10000,
+        "start": 0,
+        "target": "U1",
+        "type": "keys"
+      },
+      {
+        "active": "low",
+        "count": 8,
+        "id": "lights",
+        "port": "P3",
+        "resistanceOhm": 220,
+        "start": 0,
+        "target": "U1",
+        "type": "led_bar"
+      }
+    ],
+    "name": "e1_key",
+    "schemaVersion": 1
+  },
+  "name": "e1_key",
+  "nets": [
+    {
+      "aliases": [
+        "GND",
+        "VSS",
+        "0V",
+        "GROUND"
+      ],
+      "id": "GND",
+      "pins": [
+        "C1.2",
+        "C2.2",
+        "GND1.GROUND",
+        "GND2.GROUND",
+        "GND3.GROUND",
+        "GND4.GROUND",
+        "GND5.GROUND",
+        "GND6.GROUND",
+        "K1.2",
+        "K2.2",
+        "K3.2",
+        "K4.2",
+        "U1.GND",
+        "U1.RST"
+      ],
+      "supply": "GND"
+    },
+    {
+      "aliases": [
+        "VCC",
+        "VDD",
+        "+5V",
+        "VCC/VDD"
+      ],
+      "id": "VCC",
+      "pins": [
+        "PWR1.POWER",
+        "PWR10.POWER",
+        "PWR11.POWER",
+        "PWR12.POWER",
+        "PWR13.POWER",
+        "PWR2.POWER",
+        "PWR3.POWER",
+        "PWR4.POWER",
+        "PWR5.POWER",
+        "PWR6.POWER",
+        "PWR7.POWER",
+        "PWR8.POWER",
+        "PWR9.POWER",
+        "R1.2",
+        "R10.2",
+        "R11.2",
+        "R12.2",
+        "R2.2",
+        "R3.2",
+        "R4.2",
+        "R5.2",
+        "R6.2",
+        "R7.2",
+        "R8.2",
+        "R9.2",
+        "U1.$EA$",
+        "U1.VCC"
+      ],
+      "supply": "VCC"
+    },
+    {
+      "id": "net-01c8c7ea6d6dcc992737",
+      "pins": [
+        "LED1.A",
+        "R1.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-0362514ab3fcb437c1fc",
+      "pins": [
+        "LED6.K",
+        "U1.P3.5/T1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-0e38603b3723e86730b4",
+      "pins": [
+        "U1.P0.3/AD3"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-1243ca2a7e703fa9b189",
+      "pins": [
+        "U1.P0.6/AD6"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-34b30e446b14de5da961",
+      "pins": [
+        "U1.P1.5"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-3a47169674f965f3e61d",
+      "pins": [
+        "U1.ALE"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-3bea0fd953c072410df3",
+      "pins": [
+        "U1.P2.0/A8"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-439be69efb3de543305f",
+      "pins": [
+        "U1.P0.4/AD4"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-44974aca4edf47ac61be",
+      "pins": [
+        "U1.P1.6"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-49ef4acfab37fcb630a5",
+      "pins": [
+        "C1.1",
+        "U1.XTAL1",
+        "Y1.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-5f3794de1a033d2307d1",
+      "pins": [
+        "LED8.K",
+        "U1.P3.7/$RD$"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-6450056f4a8734c01efb",
+      "pins": [
+        "U1.P0.0/AD0"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-6b485b1f26236803b18f",
+      "pins": [
+        "U1.P2.5/A13"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-7a0b39d97d7626aac4ad",
+      "pins": [
+        "K2.1",
+        "R10.1",
+        "U1.P1.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-7a2461109dec986e7bd4",
+      "pins": [
+        "U1.P0.5/AD5"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-7d98b02e0d2d61ffe612",
+      "pins": [
+        "LED5.K",
+        "U1.P3.4/T0"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-8ff5d707b9dc11a31007",
+      "pins": [
+        "U1.P2.7/A15"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-90185898e537087c00e7",
+      "pins": [
+        "U1.P2.4/A12"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-92559679920eaeacbe56",
+      "pins": [
+        "C2.1",
+        "U1.XTAL2",
+        "Y1.2"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-92e51971cb03b788f806",
+      "pins": [
+        "K4.1",
+        "R12.1",
+        "U1.P1.3"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-9362696ccaa9fe8e41f9",
+      "pins": [
+        "K3.1",
+        "R11.1",
+        "U1.P1.2"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-94fae250754bd8e65f12",
+      "pins": [
+        "U1.P0.2/AD2"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-9afbc33e7ae11de43427",
+      "pins": [
+        "LED3.K",
+        "U1.P3.2/$INT0$"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-adbc90b1f59ca9a74a2d",
+      "pins": [
+        "U1.P1.4"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-b2eb4c4d328eeb77b4d9",
+      "pins": [
+        "LED1.K",
+        "U1.P3.0/RXD"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-bd0da046a370712ad992",
+      "pins": [
+        "U1.P0.7/AD7"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-c22831f97749ecabf4b8",
+      "pins": [
+        "LED5.A",
+        "R5.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-c4ae6b850956dd19d31b",
+      "pins": [
+        "LED4.A",
+        "R4.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-ca1e2c7d4f578130d3b6",
+      "pins": [
+        "U1.P0.1/AD1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-cb07b1732779a1c6e854",
+      "pins": [
+        "LED6.A",
+        "R6.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-cd608d2eecac267bc589",
+      "pins": [
+        "U1.P2.1/A9"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-d211b59a6d963a861a91",
+      "pins": [
+        "U1.P2.2/A10"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-d2db5f918b578faeed82",
+      "pins": [
+        "LED2.K",
+        "U1.P3.1/TXD"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-d5957258e9ec3fce095b",
+      "pins": [
+        "LED4.K",
+        "U1.P3.3/$INT1$"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-d6dd4a4244caa0cce4b0",
+      "pins": [
+        "LED7.K",
+        "U1.P3.6/$WR$"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-d81b3ca2a2ca4c9372f9",
+      "pins": [
+        "LED7.A",
+        "R7.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-dbf866a854c3299c8085",
+      "pins": [
+        "U1.$PSEN$"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-e1b2178699d856327c09",
+      "pins": [
+        "K1.1",
+        "R9.1",
+        "U1.P1.0"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-e8365709d192e67e1d97",
+      "pins": [
+        "LED3.A",
+        "R3.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-f06bc867a1b31f9fe639",
+      "pins": [
+        "U1.P1.7"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-f1f0f4ecd1a2195147d0",
+      "pins": [
+        "LED8.A",
+        "R8.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-f628886a75ac85d5accf",
+      "pins": [
+        "U1.P2.6/A14"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-f906ef5b551cc29680c5",
+      "pins": [
+        "LED2.A",
+        "R2.1"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-fca503cf1c4becee1420",
+      "pins": [
+        "U1.P2.3/A11"
+      ],
+      "supply": null
+    }
+  ],
+  "routes": [
+    {
+      "junctions": [
+        [
+          -25.0,
+          3.0
+        ]
+      ],
+      "net": "net-49ef4acfab37fcb630a5",
+      "pins": [
+        "C1.1",
+        "U1.XTAL1",
+        "Y1.1"
+      ],
+      "polylines": [
+        [
+          [
+            -24.0,
+            0.0
+          ],
+          [
+            -25.0,
+            0.0
+          ],
+          [
+            -25.0,
+            3.0
+          ],
+          [
+            -3.0,
+            3.0
+          ],
+          [
+            -3.0,
+            -1.0
+          ],
+          [
+            -2.0,
+            -1.0
+          ]
+        ],
+        [
+          [
+            -34.0,
+            5.0
+          ],
+          [
+            -35.0,
+            5.0
+          ],
+          [
+            -35.0,
+            3.0
+          ],
+          [
+            -25.0,
+            3.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -29.5,
+          -5.0
+        ]
+      ],
+      "net": "GND",
+      "pins": [
+        "C1.2",
+        "C2.2",
+        "GND1.GROUND"
+      ],
+      "polylines": [
+        [
+          [
+            -30.0,
+            -5.0
+          ],
+          [
+            -29.5,
+            -5.0
+          ],
+          [
+            -29.5,
+            -7.0
+          ],
+          [
+            -30.0,
+            -7.0
+          ],
+          [
+            -30.0,
+            -8.0
+          ]
+        ],
+        [
+          [
+            -30.0,
+            5.0
+          ],
+          [
+            -29.5,
+            5.0
+          ],
+          [
+            -29.5,
+            -5.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -19.0,
+          -3.0
+        ]
+      ],
+      "net": "net-92559679920eaeacbe56",
+      "pins": [
+        "C2.1",
+        "U1.XTAL2",
+        "Y1.2"
+      ],
+      "polylines": [
+        [
+          [
+            -20.0,
+            0.0
+          ],
+          [
+            -19.0,
+            0.0
+          ],
+          [
+            -19.0,
+            -4.0
+          ],
+          [
+            -2.0,
+            -4.0
+          ]
+        ],
+        [
+          [
+            -34.0,
+            -5.0
+          ],
+          [
+            -35.0,
+            -5.0
+          ],
+          [
+            -35.0,
+            -3.0
+          ],
+          [
+            -19.0,
+            -3.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "GND",
+      "pins": [
+        "GND2.GROUND",
+        "U1.RST"
+      ],
+      "polylines": [
+        [
+          [
+            -2.0,
+            -8.0
+          ],
+          [
+            -6.0,
+            -8.0
+          ],
+          [
+            -6.0,
+            -9.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "GND",
+      "pins": [
+        "GND3.GROUND",
+        "K1.2"
+      ],
+      "polylines": [
+        [
+          [
+            -31.5,
+            14.0
+          ],
+          [
+            -30.5,
+            14.0
+          ],
+          [
+            -30.5,
+            12.0
+          ],
+          [
+            -32.0,
+            12.0
+          ],
+          [
+            -32.0,
+            11.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "GND",
+      "pins": [
+        "GND4.GROUND",
+        "K2.2"
+      ],
+      "polylines": [
+        [
+          [
+            -23.5,
+            14.0
+          ],
+          [
+            -22.5,
+            14.0
+          ],
+          [
+            -22.5,
+            12.0
+          ],
+          [
+            -24.0,
+            12.0
+          ],
+          [
+            -24.0,
+            11.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "GND",
+      "pins": [
+        "GND5.GROUND",
+        "K3.2"
+      ],
+      "polylines": [
+        [
+          [
+            -15.5,
+            14.0
+          ],
+          [
+            -14.5,
+            14.0
+          ],
+          [
+            -14.5,
+            12.0
+          ],
+          [
+            -16.0,
+            12.0
+          ],
+          [
+            -16.0,
+            11.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "GND",
+      "pins": [
+        "GND6.GROUND",
+        "K4.2"
+      ],
+      "polylines": [
+        [
+          [
+            -7.5,
+            14.0
+          ],
+          [
+            -6.5,
+            14.0
+          ],
+          [
+            -6.5,
+            12.0
+          ],
+          [
+            -8.0,
+            12.0
+          ],
+          [
+            -8.0,
+            11.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -37.0,
+          14.0
+        ]
+      ],
+      "net": "net-e1b2178699d856327c09",
+      "pins": [
+        "K1.1",
+        "R9.1",
+        "U1.P1.0"
+      ],
+      "polylines": [
+        [
+          [
+            -36.0,
+            21.0
+          ],
+          [
+            -37.0,
+            21.0
+          ],
+          [
+            -37.0,
+            14.0
+          ],
+          [
+            -36.5,
+            14.0
+          ]
+        ],
+        [
+          [
+            -2.0,
+            -19.0
+          ],
+          [
+            -37.0,
+            -19.0
+          ],
+          [
+            -37.0,
+            14.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -29.0,
+          14.0
+        ]
+      ],
+      "net": "net-7a0b39d97d7626aac4ad",
+      "pins": [
+        "K2.1",
+        "R10.1",
+        "U1.P1.1"
+      ],
+      "polylines": [
+        [
+          [
+            -28.0,
+            21.0
+          ],
+          [
+            -29.0,
+            21.0
+          ],
+          [
+            -29.0,
+            14.0
+          ],
+          [
+            -28.5,
+            14.0
+          ]
+        ],
+        [
+          [
+            -2.0,
+            -20.0
+          ],
+          [
+            -3.0,
+            -20.0
+          ],
+          [
+            -3.0,
+            -5.0
+          ],
+          [
+            -29.0,
+            -5.0
+          ],
+          [
+            -29.0,
+            14.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -21.0,
+          14.0
+        ]
+      ],
+      "net": "net-9362696ccaa9fe8e41f9",
+      "pins": [
+        "K3.1",
+        "R11.1",
+        "U1.P1.2"
+      ],
+      "polylines": [
+        [
+          [
+            -20.0,
+            21.0
+          ],
+          [
+            -21.0,
+            21.0
+          ],
+          [
+            -21.0,
+            14.0
+          ],
+          [
+            -20.5,
+            14.0
+          ]
+        ],
+        [
+          [
+            -2.0,
+            -21.0
+          ],
+          [
+            -18.0,
+            -21.0
+          ],
+          [
+            -18.0,
+            12.0
+          ],
+          [
+            -21.0,
+            12.0
+          ],
+          [
+            -21.0,
+            14.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [
+        [
+          -13.0,
+          14.0
+        ]
+      ],
+      "net": "net-92e51971cb03b788f806",
+      "pins": [
+        "K4.1",
+        "R12.1",
+        "U1.P1.3"
+      ],
+      "polylines": [
+        [
+          [
+            -12.0,
+            21.0
+          ],
+          [
+            -13.0,
+            21.0
+          ],
+          [
+            -13.0,
+            14.0
+          ],
+          [
+            -12.5,
+            14.0
+          ]
+        ],
+        [
+          [
+            -2.0,
+            -22.0
+          ],
+          [
+            -13.0,
+            -22.0
+          ],
+          [
+            -13.0,
+            14.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-01c8c7ea6d6dcc992737",
+      "pins": [
+        "LED1.A",
+        "R1.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            10.0
+          ],
+          [
+            36.0,
+            10.0
+          ],
+          [
+            36.0,
+            13.0
+          ],
+          [
+            33.0,
+            13.0
+          ],
+          [
+            33.0,
+            12.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-b2eb4c4d328eeb77b4d9",
+      "pins": [
+        "LED1.K",
+        "U1.P3.0/RXD"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -19.0
+          ],
+          [
+            26.0,
+            -19.0
+          ],
+          [
+            26.0,
+            7.5
+          ],
+          [
+            33.0,
+            7.5
+          ],
+          [
+            33.0,
+            8.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-f906ef5b551cc29680c5",
+      "pins": [
+        "LED2.A",
+        "R2.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            4.0
+          ],
+          [
+            36.0,
+            4.0
+          ],
+          [
+            36.0,
+            7.0
+          ],
+          [
+            33.0,
+            7.0
+          ],
+          [
+            33.0,
+            6.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-d2db5f918b578faeed82",
+      "pins": [
+        "LED2.K",
+        "U1.P3.1/TXD"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -20.0
+          ],
+          [
+            27.0,
+            -20.0
+          ],
+          [
+            27.0,
+            1.5
+          ],
+          [
+            33.0,
+            1.5
+          ],
+          [
+            33.0,
+            2.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-e8365709d192e67e1d97",
+      "pins": [
+        "LED3.A",
+        "R3.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -2.0
+          ],
+          [
+            36.0,
+            -2.0
+          ],
+          [
+            36.0,
+            1.0
+          ],
+          [
+            33.0,
+            1.0
+          ],
+          [
+            33.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-9afbc33e7ae11de43427",
+      "pins": [
+        "LED3.K",
+        "U1.P3.2/$INT0$"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -21.0
+          ],
+          [
+            28.0,
+            -21.0
+          ],
+          [
+            28.0,
+            -4.5
+          ],
+          [
+            33.0,
+            -4.5
+          ],
+          [
+            33.0,
+            -4.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-c4ae6b850956dd19d31b",
+      "pins": [
+        "LED4.A",
+        "R4.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -8.0
+          ],
+          [
+            36.0,
+            -8.0
+          ],
+          [
+            36.0,
+            -5.0
+          ],
+          [
+            33.0,
+            -5.0
+          ],
+          [
+            33.0,
+            -6.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-d5957258e9ec3fce095b",
+      "pins": [
+        "LED4.K",
+        "U1.P3.3/$INT1$"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -22.0
+          ],
+          [
+            17.0,
+            -22.0
+          ],
+          [
+            17.0,
+            -11.0
+          ],
+          [
+            32.5,
+            -11.0
+          ],
+          [
+            32.5,
+            -10.5
+          ],
+          [
+            33.0,
+            -10.5
+          ],
+          [
+            33.0,
+            -10.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-c22831f97749ecabf4b8",
+      "pins": [
+        "LED5.A",
+        "R5.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -14.0
+          ],
+          [
+            36.0,
+            -14.0
+          ],
+          [
+            36.0,
+            -11.0
+          ],
+          [
+            33.0,
+            -11.0
+          ],
+          [
+            33.0,
+            -12.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-7d98b02e0d2d61ffe612",
+      "pins": [
+        "LED5.K",
+        "U1.P3.4/T0"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -23.0
+          ],
+          [
+            29.0,
+            -23.0
+          ],
+          [
+            29.0,
+            -16.5
+          ],
+          [
+            33.0,
+            -16.5
+          ],
+          [
+            33.0,
+            -16.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-cb07b1732779a1c6e854",
+      "pins": [
+        "LED6.A",
+        "R6.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -20.0
+          ],
+          [
+            36.0,
+            -20.0
+          ],
+          [
+            36.0,
+            -17.0
+          ],
+          [
+            33.0,
+            -17.0
+          ],
+          [
+            33.0,
+            -18.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-0362514ab3fcb437c1fc",
+      "pins": [
+        "LED6.K",
+        "U1.P3.5/T1"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -24.0
+          ],
+          [
+            30.0,
+            -24.0
+          ],
+          [
+            30.0,
+            -22.5
+          ],
+          [
+            33.0,
+            -22.5
+          ],
+          [
+            33.0,
+            -22.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-d81b3ca2a2ca4c9372f9",
+      "pins": [
+        "LED7.A",
+        "R7.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -26.0
+          ],
+          [
+            36.0,
+            -26.0
+          ],
+          [
+            36.0,
+            -23.0
+          ],
+          [
+            33.0,
+            -23.0
+          ],
+          [
+            33.0,
+            -24.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-d6dd4a4244caa0cce4b0",
+      "pins": [
+        "LED7.K",
+        "U1.P3.6/$WR$"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -25.0
+          ],
+          [
+            30.0,
+            -25.0
+          ],
+          [
+            30.0,
+            -28.5
+          ],
+          [
+            33.0,
+            -28.5
+          ],
+          [
+            33.0,
+            -28.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-f1f0f4ecd1a2195147d0",
+      "pins": [
+        "LED8.A",
+        "R8.1"
+      ],
+      "polylines": [
+        [
+          [
+            42.0,
+            -32.0
+          ],
+          [
+            36.0,
+            -32.0
+          ],
+          [
+            36.0,
+            -29.0
+          ],
+          [
+            33.0,
+            -29.0
+          ],
+          [
+            33.0,
+            -30.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "net-5f3794de1a033d2307d1",
+      "pins": [
+        "LED8.K",
+        "U1.P3.7/$RD$"
+      ],
+      "polylines": [
+        [
+          [
+            16.0,
+            -26.0
+          ],
+          [
+            17.0,
+            -26.0
+          ],
+          [
+            17.0,
+            -35.0
+          ],
+          [
+            33.0,
+            -35.0
+          ],
+          [
+            33.0,
+            -34.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR1.POWER",
+        "U1.$EA$"
+      ],
+      "polylines": [
+        [
+          [
+            -2.0,
+            -15.0
+          ],
+          [
+            -10.0,
+            -15.0
+          ],
+          [
+            -10.0,
+            -10.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR10.POWER",
+        "R5.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -14.0
+          ],
+          [
+            48.0,
+            -14.0
+          ],
+          [
+            48.0,
+            -12.0
+          ],
+          [
+            42.0,
+            -12.0
+          ],
+          [
+            42.0,
+            -13.0
+          ],
+          [
+            41.0,
+            -13.0
+          ],
+          [
+            41.0,
+            -12.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR11.POWER",
+        "R6.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -20.0
+          ],
+          [
+            48.0,
+            -20.0
+          ],
+          [
+            48.0,
+            -18.0
+          ],
+          [
+            42.0,
+            -18.0
+          ],
+          [
+            42.0,
+            -19.0
+          ],
+          [
+            41.0,
+            -19.0
+          ],
+          [
+            41.0,
+            -18.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR12.POWER",
+        "R7.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -26.0
+          ],
+          [
+            48.0,
+            -26.0
+          ],
+          [
+            48.0,
+            -24.0
+          ],
+          [
+            42.0,
+            -24.0
+          ],
+          [
+            42.0,
+            -25.0
+          ],
+          [
+            41.0,
+            -25.0
+          ],
+          [
+            41.0,
+            -24.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR13.POWER",
+        "R8.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -32.0
+          ],
+          [
+            48.0,
+            -32.0
+          ],
+          [
+            48.0,
+            -30.0
+          ],
+          [
+            42.0,
+            -30.0
+          ],
+          [
+            42.0,
+            -31.0
+          ],
+          [
+            41.0,
+            -31.0
+          ],
+          [
+            41.0,
+            -30.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR2.POWER",
+        "R9.2"
+      ],
+      "polylines": [
+        [
+          [
+            -31.0,
+            21.0
+          ],
+          [
+            -30.0,
+            21.0
+          ],
+          [
+            -30.0,
+            23.0
+          ],
+          [
+            -36.0,
+            23.0
+          ],
+          [
+            -36.0,
+            22.0
+          ],
+          [
+            -37.0,
+            22.0
+          ],
+          [
+            -37.0,
+            23.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR3.POWER",
+        "R10.2"
+      ],
+      "polylines": [
+        [
+          [
+            -23.0,
+            21.0
+          ],
+          [
+            -22.0,
+            21.0
+          ],
+          [
+            -22.0,
+            23.0
+          ],
+          [
+            -28.0,
+            23.0
+          ],
+          [
+            -28.0,
+            22.0
+          ],
+          [
+            -29.0,
+            22.0
+          ],
+          [
+            -29.0,
+            23.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR4.POWER",
+        "R11.2"
+      ],
+      "polylines": [
+        [
+          [
+            -15.0,
+            21.0
+          ],
+          [
+            -14.0,
+            21.0
+          ],
+          [
+            -14.0,
+            23.0
+          ],
+          [
+            -20.0,
+            23.0
+          ],
+          [
+            -20.0,
+            22.0
+          ],
+          [
+            -21.0,
+            22.0
+          ],
+          [
+            -21.0,
+            23.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR5.POWER",
+        "R12.2"
+      ],
+      "polylines": [
+        [
+          [
+            -7.0,
+            21.0
+          ],
+          [
+            -6.0,
+            21.0
+          ],
+          [
+            -6.0,
+            23.0
+          ],
+          [
+            -12.0,
+            23.0
+          ],
+          [
+            -12.0,
+            22.0
+          ],
+          [
+            -13.0,
+            22.0
+          ],
+          [
+            -13.0,
+            23.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR6.POWER",
+        "R1.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            10.0
+          ],
+          [
+            48.0,
+            10.0
+          ],
+          [
+            48.0,
+            12.0
+          ],
+          [
+            42.0,
+            12.0
+          ],
+          [
+            42.0,
+            11.0
+          ],
+          [
+            41.0,
+            11.0
+          ],
+          [
+            41.0,
+            12.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR7.POWER",
+        "R2.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            4.0
+          ],
+          [
+            48.0,
+            4.0
+          ],
+          [
+            48.0,
+            6.0
+          ],
+          [
+            42.0,
+            6.0
+          ],
+          [
+            42.0,
+            5.0
+          ],
+          [
+            41.0,
+            5.0
+          ],
+          [
+            41.0,
+            6.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR8.POWER",
+        "R3.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -2.0
+          ],
+          [
+            48.0,
+            -2.0
+          ],
+          [
+            48.0,
+            0.0
+          ],
+          [
+            42.0,
+            0.0
+          ],
+          [
+            42.0,
+            -1.0
+          ],
+          [
+            41.0,
+            -1.0
+          ],
+          [
+            41.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "junctions": [],
+      "net": "VCC",
+      "pins": [
+        "PWR9.POWER",
+        "R4.2"
+      ],
+      "polylines": [
+        [
+          [
+            47.0,
+            -8.0
+          ],
+          [
+            48.0,
+            -8.0
+          ],
+          [
+            48.0,
+            -6.0
+          ],
+          [
+            42.0,
+            -6.0
+          ],
+          [
+            42.0,
+            -7.0
+          ],
+          [
+            41.0,
+            -7.0
+          ],
+          [
+            41.0,
+            -6.0
+          ]
+        ]
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "units": "grid",
+  "yAxis": "up"
+}

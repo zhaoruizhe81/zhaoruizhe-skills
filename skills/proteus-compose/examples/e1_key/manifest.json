@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "e1_key",
+  "mcu": {
+    "ref": "U1",
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "minimalSystem": true,
+    "firmware": "firmware/e1_key.hex"
+  },
+  "modules": [
+    {"id": "keys", "type": "keys", "target": "U1", "port": "P1", "start": 0, "count": 4, "active": "low", "pullOhm": 10000},
+    {"id": "lights", "type": "led_bar", "target": "U1", "port": "P3", "start": 0, "count": 8, "active": "low", "resistanceOhm": 220}
+  ]
+}

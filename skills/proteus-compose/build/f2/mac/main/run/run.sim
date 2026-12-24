@@ -1,0 +1,14 @@
+conf
+set hw vcd[0] output "pins.vcd"
+set hw vcd[0] add port1_value
+set hw vcd[0] add port3_value
+set hw vcd[0] start
+set error memory on
+state
+dump /h rom 0 0xfff 16
+step 6000 ms
+state
+info hw port[1]
+info hw port[3]
+set hw vcd[0] stop
+quit

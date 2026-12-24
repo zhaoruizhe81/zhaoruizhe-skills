@@ -1,0 +1,19 @@
+{
+  "schemaVersion":2, "name":"按住输出脉冲，释放后关断", "durationMs":50,
+  "actions":[
+    {"atMs":5,"peripheral":"trigger","state":"pressed"},
+    {"atMs":35,"peripheral":"trigger","state":"released"}
+  ],
+  "expect":[
+    {"peripheral":"indicator","fromMs":1,"untilMs":4,"state":"off"},
+    {"peripheral":"trigger","fromMs":6,"untilMs":34,"state":"pressed"},
+    {"peripheral":"indicator","fromMs":6,"untilMs":34,"state":"on"},
+    {"peripheral":"enabled","fromMs":6,"untilMs":34,"state":"on"},
+    {"peripheral":"drive","fromMs":6,"untilMs":34,"frequencyHz":1000,"hzTolerance":40,"dutyPercent":25,"dutyTolerance":2},
+    {"peripheral":"passive","fromMs":6,"untilMs":34,"frequencyHz":1000,"hzTolerance":40},
+    {"peripheral":"trigger","fromMs":37,"untilMs":50,"state":"released"},
+    {"peripheral":"indicator","fromMs":37,"untilMs":50,"state":"off"},
+    {"peripheral":"enabled","fromMs":37,"untilMs":50,"state":"off"},
+    {"peripheral":"passive","fromMs":37,"untilMs":50,"state":"off"}
+  ]
+}

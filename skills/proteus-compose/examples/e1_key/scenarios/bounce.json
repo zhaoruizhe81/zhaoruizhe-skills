@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1, "name": "bounce_then_stable", "durationMs": 3950,
+  "actions": [
+    {"atMs":3000, "key":"K1", "state":"pressed"},
+    {"atMs":3002, "key":"K1", "state":"released"},
+    {"atMs":3020, "key":"K1", "state":"pressed"},
+    {"atMs":3022, "key":"K1", "state":"released"},
+    {"atMs":3040, "key":"K1", "state":"pressed"},
+    {"atMs":3140, "key":"K1", "state":"released"}
+  ],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":3040, "holds":"FF", "requireReads":true},
+    {"signal":"U1.P3", "afterAction":4, "firstWithinMs":30, "requireReads":true,
+     "sequence":["FE","FD","FB","F7"], "stepMs":250, "toleranceMs":5}
+  ]
+}

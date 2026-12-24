@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "at89c51",
+  "device": "AT89C51",
+  "architecture": "mcs51",
+  "package": "DIP40",
+  "programBytes": 4096,
+  "clocksPerCycle": 12,
+  "ports": {
+    "P0": {"sfr": 128, "pins": [39,38,37,36,35,34,33,32], "functions": ["AD0","AD1","AD2","AD3","AD4","AD5","AD6","AD7"], "openDrain": true, "pullup": false},
+    "P1": {"sfr": 144, "pins": [1,2,3,4,5,6,7,8], "functions": ["","","","","","","",""], "openDrain": false, "pullup": true},
+    "P2": {"sfr": 160, "pins": [21,22,23,24,25,26,27,28], "functions": ["A8","A9","A10","A11","A12","A13","A14","A15"], "openDrain": false, "pullup": true},
+    "P3": {"sfr": 176, "pins": [10,11,12,13,14,15,16,17], "functions": ["RXD","TXD","$INT0$","$INT1$","T0","T1","$WR$","$RD$"], "openDrain": false, "pullup": true}
+  },
+  "systemPins": {"RST": 9, "XTAL2": 18, "XTAL1": 19, "GND": 20, "$PSEN$": 29, "ALE": 30, "$EA$": 31, "VCC": 40}
+}

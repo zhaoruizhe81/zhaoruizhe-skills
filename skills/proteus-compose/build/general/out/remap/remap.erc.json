@@ -1,0 +1,111 @@
+{
+  "coverage": {
+    "components": 8,
+    "nets": 39,
+    "pins": 60,
+    "rules": {
+      "KEY.BIAS": {
+        "pass": 1
+      },
+      "KEY.CONNECTION": {
+        "pass": 1
+      },
+      "MCU.CAP_PATH": {
+        "pass": 2
+      },
+      "MCU.CAP_VALUE": {
+        "pass": 2
+      },
+      "MCU.CLOCK": {
+        "pass": 1
+      },
+      "MCU.CRYSTAL": {
+        "pass": 1
+      },
+      "MCU.EA": {
+        "pass": 1
+      },
+      "MCU.POWER": {
+        "pass": 2
+      },
+      "MCU.RST": {
+        "pass": 1
+      },
+      "MODULE.IO": {
+        "pass": 1
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 2
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 39
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 39
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 39
+      }
+    },
+    "singlePins": {
+      "U5.$PSEN$": "unusedOutput",
+      "U5.ALE": "unusedOutput",
+      "U5.P0.0/AD0": "unusedBidir",
+      "U5.P0.1/AD1": "unusedBidir",
+      "U5.P0.2/AD2": "unusedBidir",
+      "U5.P0.3/AD3": "unusedBidir",
+      "U5.P0.4/AD4": "unusedBidir",
+      "U5.P0.5/AD5": "unusedBidir",
+      "U5.P0.6/AD6": "unusedBidir",
+      "U5.P0.7/AD7": "unusedBidir",
+      "U5.P1.0": "unusedBidir",
+      "U5.P1.1": "unusedBidir",
+      "U5.P1.2": "unusedBidir",
+      "U5.P1.3": "unusedBidir",
+      "U5.P1.4": "unusedBidir",
+      "U5.P1.6": "unusedBidir",
+      "U5.P1.7": "unusedBidir",
+      "U5.P2.0/A8": "unusedBidir",
+      "U5.P2.1/A9": "unusedBidir",
+      "U5.P2.2/A10": "unusedBidir",
+      "U5.P2.4/A12": "unusedBidir",
+      "U5.P2.5/A13": "unusedBidir",
+      "U5.P2.6/A14": "unusedBidir",
+      "U5.P2.7/A15": "unusedBidir",
+      "U5.P3.0/RXD": "unusedBidir",
+      "U5.P3.1/TXD": "unusedBidir",
+      "U5.P3.2/$INT0$": "unusedBidir",
+      "U5.P3.3/$INT1$": "unusedBidir",
+      "U5.P3.4/T0": "unusedBidir",
+      "U5.P3.5/T1": "unusedBidir",
+      "U5.P3.6/$WR$": "unusedBidir",
+      "U5.P3.7/$RD$": "unusedBidir"
+    }
+  },
+  "designId": "c5fb3faa5335e01a49cfce064999c0f290d3363608da33a1f89c27354d898273",
+  "digest": "cfd4ccff9e3e2744f973a1fbe4a7ec153d221bf7e2bcfa5613d37ececeb2c5d8",
+  "electricalDigest": "4406ad4b48264e4e42e6a67da6c8691b222fb4ed9b5637ab0640f21a09065e86",
+  "generatorVersion": "0.2.0",
+  "issues": [],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "pass",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "pass",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

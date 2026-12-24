@@ -1,0 +1,13 @@
+{"readWindows":[],"type":"start","unit":"us","version":1}
+{"atUs":0,"signal":"U1.P1","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U1.P3","type":"pin","value":"FF"}
+{"atUs":443,"signal":"U1.P3","type":"pin","value":"FE"}
+{"atUs":126379,"signal":"U1.P3","type":"pin","value":"FD"}
+{"atUs":252319,"signal":"U1.P3","type":"pin","value":"FB"}
+{"atUs":378263,"signal":"U1.P3","type":"pin","value":"F7"}
+{"atUs":504211,"signal":"U1.P3","type":"pin","value":"EF"}
+{"atUs":630163,"signal":"U1.P3","type":"pin","value":"DF"}
+{"atUs":756119,"signal":"U1.P3","type":"pin","value":"BF"}
+{"atUs":882079,"signal":"U1.P3","type":"pin","value":"7F"}
+{"atUs":1008002,"signal":"U1.P3","type":"pin","value":"FF"}
+{"endUs":6000001,"type":"end"}

@@ -1,0 +1,386 @@
+{
+  "coverage": {
+    "components": 13,
+    "nets": 46,
+    "pins": 75,
+    "rules": {
+      "MCU.CAP_PATH": {
+        "pass": 2
+      },
+      "MCU.CAP_VALUE": {
+        "pass": 2
+      },
+      "MCU.CLOCK": {
+        "pass": 1
+      },
+      "MCU.CRYSTAL": {
+        "pass": 1
+      },
+      "MCU.EA": {
+        "pass": 1
+      },
+      "MCU.POWER": {
+        "pass": 2
+      },
+      "MCU.RST": {
+        "pass": 1
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 2,
+        "untested": 10
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 46
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 46
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 46
+      }
+    },
+    "singlePins": {
+      "U1.$PSEN$": "unusedOutput",
+      "U1.ALE": "unusedOutput",
+      "U1.P0.0/AD0": "unusedBidir",
+      "U1.P0.1/AD1": "unusedBidir",
+      "U1.P0.2/AD2": "unusedBidir",
+      "U1.P0.3/AD3": "unusedBidir",
+      "U1.P0.4/AD4": "unusedBidir",
+      "U1.P0.5/AD5": "unusedBidir",
+      "U1.P0.6/AD6": "unusedBidir",
+      "U1.P0.7/AD7": "unusedBidir",
+      "U1.P2.2/A10": "unusedBidir",
+      "U1.P2.3/A11": "unusedBidir",
+      "U1.P2.4/A12": "unusedBidir",
+      "U1.P2.5/A13": "unusedBidir",
+      "U1.P2.6/A14": "unusedBidir",
+      "U1.P2.7/A15": "unusedBidir",
+      "U1.P3.0/RXD": "unusedBidir",
+      "U1.P3.1/TXD": "unusedBidir",
+      "U1.P3.2/$INT0$": "unusedBidir",
+      "U1.P3.3/$INT1$": "unusedBidir",
+      "U1.P3.4/T0": "unusedBidir",
+      "U1.P3.5/T1": "unusedBidir",
+      "U1.P3.6/$WR$": "unusedBidir",
+      "U1.P3.7/$RD$": "unusedBidir"
+    }
+  },
+  "designId": "a8cdde6f396849c2fb71c5239ca20ba0c8119757c76359edc7c117f16cbc359e",
+  "digest": "e4a0656c47ed87785d6a63abdb1222278b37f73fe11b8f45dc5f016c2d79111c",
+  "electricalDigest": "d14e38d0a1c491c841f9b7a97a2e4662a00cfb54900e8259eb3e15e7864fcbea",
+  "generatorVersion": "0.2.0",
+  "issues": [
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.1"
+        ],
+        "types": {
+          "DS1.1": "INPUT",
+          "U1.P2.0/A8": "BIDIR"
+        }
+      },
+      "fingerprint": "be6a7e7887e5882df3d7eb2ba23b6a7acb2bdfa6c893e6c23f1dccaf1352ad51",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-073cffeeab4cbbd53328"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.1",
+        "U1.P2.0/A8"
+      ],
+      "refs": [
+        "DS1",
+        "U1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.2"
+        ],
+        "types": {
+          "DS1.2": "INPUT",
+          "U1.P2.1/A9": "BIDIR"
+        }
+      },
+      "fingerprint": "04a2a2bb62a193c5ecb64dc74eec678144c6cbe91c09d6a1428064667824b27c",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-de92c6c29bb7613a7d4d"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.2",
+        "U1.P2.1/A9"
+      ],
+      "refs": [
+        "DS1",
+        "U1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.A"
+        ],
+        "types": {
+          "DS1.A": "INPUT",
+          "R1.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "295c00fe90f8e85b55c349405c197261b2fd0526fa447600effd7034ef1ea120",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-bb42b4a234728b6f4f2d"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.A",
+        "R1.2"
+      ],
+      "refs": [
+        "DS1",
+        "R1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.B"
+        ],
+        "types": {
+          "DS1.B": "INPUT",
+          "R2.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "940e9ec76c44cfa53344a9d7473dd47e2d9e0a6c17669ac07ed4bd73c2829062",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-587cc0df65930c2efddb"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.B",
+        "R2.2"
+      ],
+      "refs": [
+        "DS1",
+        "R2"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.C"
+        ],
+        "types": {
+          "DS1.C": "INPUT",
+          "R3.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "25a520a0e2d0e26cb8b92d6e6ace1a57837c8269b23d8c3426592a652fd258ee",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-fa6fe2144d7bcedea95b"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.C",
+        "R3.2"
+      ],
+      "refs": [
+        "DS1",
+        "R3"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.D"
+        ],
+        "types": {
+          "DS1.D": "INPUT",
+          "R4.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "f35cdb7d78f724e60eb68c4d998073092ace5609744cf9149357f442a6ed0ac1",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-d3b0c9d90c37c818f2e2"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.D",
+        "R4.2"
+      ],
+      "refs": [
+        "DS1",
+        "R4"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.E"
+        ],
+        "types": {
+          "DS1.E": "INPUT",
+          "R5.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "bc8b9806270d7af7221767f0f3949db484eec6137c26e985702f6c58d41a8492",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-1fb823f323c6f0448060"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.E",
+        "R5.2"
+      ],
+      "refs": [
+        "DS1",
+        "R5"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.F"
+        ],
+        "types": {
+          "DS1.F": "INPUT",
+          "R6.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "c991c0555548b0d3861cb91a2d5db77abea5e38eca268d905946b0760e1aa165",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-cd00c97a8c62d35490a8"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.F",
+        "R6.2"
+      ],
+      "refs": [
+        "DS1",
+        "R6"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.G"
+        ],
+        "types": {
+          "DS1.G": "INPUT",
+          "R7.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "2a5dc23b6521b04fbd27287a655d9c9ad8ac2d443946ec482e82d4b01cbb96c5",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-7e59078eee103f9614e4"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.G",
+        "R7.2"
+      ],
+      "refs": [
+        "DS1",
+        "R7"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "DS1.H"
+        ],
+        "types": {
+          "DS1.H": "INPUT",
+          "R8.2": "PASSIVE"
+        }
+      },
+      "fingerprint": "de896a0980c1e300252a49472b24df7eff8021297e183faad878a1b466e8c26b",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-9064ce46cc61cbdb6a7d"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "DS1.H",
+        "R8.2"
+      ],
+      "refs": [
+        "DS1",
+        "R8"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    }
+  ],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "untested",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "untested",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

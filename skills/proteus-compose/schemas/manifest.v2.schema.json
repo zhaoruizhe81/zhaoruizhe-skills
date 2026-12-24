@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proteus Compose v2 · 器件、网络与可选单片机",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 2},
+    "name": {"$ref": "#/$defs/path", "not": {"pattern": "/"}},
+    "mcu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "device", "clockHz", "minimalSystem", "firmware"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/ref"},
+        "device": {"const": "AT89C51"},
+        "profile": {"const": "at89c51"},
+        "clockHz": {"$ref": "#/$defs/positive"},
+        "minimalSystem": {"const": true},
+        "firmware": {"$ref": "#/$defs/path", "pattern": "(^|/)[^/]+\\.[Hh][Ee][Xx]$"}
+      }
+    },
+    "modules": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/module"},
+      "allOf": [
+        {"contains": {"properties": {"type": {"const": "keys"}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"type": {"const": "led_bar"}}}, "minContains": 0, "maxContains": 1}
+      ]
+    },
+    "components": {"type": "array", "items": {"$ref": "#/$defs/component"}},
+    "nets": {"type": "array", "items": {"$ref": "#/$defs/net"}},
+    "peripherals": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/peripheral"},
+      "description": "可选外设声明；非空时必须声明 mcu。"
+    },
+    "power_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 VCC 端子。"},
+    "ground_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 GND 端子。"}
+  },
+  "if": {"required": ["mcu"]},
+  "else": {
+    "required": ["components"],
+    "properties": {"components": {"minItems": 1}, "modules": {"maxItems": 0}, "peripherals": {"maxItems": 0}}
+  },
+  "$comment": "load_manifest 还检查重复键、整数写法、符号链接、大小写归一后的属性名、模块 ID 和目标、自动位号、端点归属及 MCU 别名。器件和实际引脚另用器件库核验。外设由运行时核对 ID 唯一性、引脚归属，矩阵键盘的 rows/columns/keys 尺寸与键标签唯一性，以及期望与实际外设类型、状态、时间窗和显示/PWM 参数的匹配。",
+  "$defs": {
+    "positive": {"type": "integer", "minimum": 1},
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff<>:\"\\\\|?*{}]"},
+          {"pattern": "(^|/)[\\s/]|[\\s.](?:/|$)|/$"},
+          {"pattern": "(^|/)(?:[Cc][Oo][Nn](?:[Ii][Nn]\\$|[Oo][Uu][Tt]\\$)?|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|(?:[Cc][Oo][Mm]|[Ll][Pp][Tt])[1-9¹²³]) *(?:\\.|/|$)"}
+        ]
+      }
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 248,
+      "not": {"pattern": "^(?:(?:PWR|GND|VCC)(?:_?[0-9]+)?|POWER|GROUND)$"}
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "not": {"pattern": "^\\s|\\s$|[{}\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff]"}
+    },
+    "dsnText": {"$ref": "#/$defs/text", "pattern": "^[\\u0020-\\u007e\\u00a0-\\u00ff]+$"},
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "device"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/ref"},
+        "device": {"$ref": "#/$defs/dsnText", "maxLength": 250, "not": {"enum": ["POWER", "GROUND", "+5V", "VCC", "GND"]}},
+        "part": {"type": "string", "pattern": "^[A-Z]$", "maxLength": 1},
+        "value": {"$ref": "#/$defs/dsnText", "maxLength": 250},
+        "properties": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?![Ss][Uu][Bb][Pp][Aa][Rr][Tt]$)[a-zA-Z][a-zA-Z0-9_]*$",
+            "not": {"enum": ["REF", "REFERENCE", "DEVICE", "PART", "SUBPART", "PACKAGE", "SUBCKT", "PRIMITIVE", "MODEL", "MODFILE", "MODDLL", "DLL", "PROGRAM", "MANUALEDITS", "HIDDENPROPS", "EID", "ELEMENTS", "PINSWAP", "PRIMTYPE", "ITFMOD", "CODEGEN"]}
+          },
+          "properties": {"VALUE": {"$ref": "#/$defs/dsnText", "maxLength": 250}},
+          "additionalProperties": {"$ref": "#/$defs/dsnText"}
+        },
+        "at": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+        "rotation": {"type": "integer", "enum": [0, 90, 180, 270]},
+        "layerHint": {"type": "integer"}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["value"]},
+          "then": {"properties": {"properties": {"properties": {"VALUE": false}}}}
+        },
+        {
+          "if": {"properties": {"device": {"pattern": "^[Dd][Cc][Ll][Oo][Cc][Kk]$"}}},
+          "then": {"properties": {"rotation": {"const": 0}, "part": {"const": "A"}}}
+        },
+        {
+          "if": {"properties": {"device": {"pattern": "^[Cc][Ll][Oo][Cc][Kk]$"}}},
+          "else": {"properties": {"properties": {"propertyNames": {"not": {"pattern": "^[Cc][Ll][Oo][Cc][Kk]$"}}}}}
+        }
+      ]
+    },
+    "pin": {
+      "$ref": "#/$defs/text",
+      "pattern": "^[A-Z][A-Z0-9_]*\\.[^\\s.](?:\\S*[^\\s.])?$",
+      "description": "首个点分隔位号与引脚，例如 D1.K、U5.P2.3 或 U5.24。"
+    },
+    "supplyPins": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/pin"}},
+    "pins": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {"oneOf": [{"$ref": "#/$defs/pin"}, {"enum": ["VCC", "GND"]}]},
+      "contains": {"enum": ["VCC", "GND"]},
+      "minContains": 0,
+      "maxContains": 1
+    },
+    "net": {
+      "oneOf": [
+        {"$ref": "#/$defs/pins"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "pins"],
+          "properties": {
+            "name": {"$ref": "#/$defs/text", "not": {"pattern": "^(N\\$|VCC_PWR|GND_GND)"}},
+            "pins": {"$ref": "#/$defs/pins"}
+          }
+        }
+      ]
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "target", "port", "start", "count", "active"],
+      "properties": {
+        "id": {"type": "string", "pattern": "\\S", "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff]"}},
+        "type": {"enum": ["keys", "led_bar"]},
+        "target": {"$ref": "#/$defs/ref", "description": "必须等于 mcu.ref。"},
+        "port": {"enum": ["P0", "P1", "P2", "P3"]},
+        "start": {"type": "integer", "minimum": 0, "maximum": 7},
+        "count": {"type": "integer", "minimum": 1, "maximum": 8},
+        "active": {"enum": ["low", "high"]},
+        "pullOhm": {"$ref": "#/$defs/positive"},
+        "resistanceOhm": {"$ref": "#/$defs/positive"}
+      },
+      "if": {"properties": {"type": {"const": "keys"}}},
+      "then": {"required": ["pullOhm"], "properties": {"resistanceOhm": false}},
+      "else": {"required": ["resistanceOhm"], "properties": {"pullOhm": false}},
+      "allOf": [
+        {"if": {"properties": {"start": {"const": 1}}}, "then": {"properties": {"count": {"maximum": 7}}}},
+        {"if": {"properties": {"start": {"const": 2}}}, "then": {"properties": {"count": {"maximum": 6}}}},
+        {"if": {"properties": {"start": {"const": 3}}}, "then": {"properties": {"count": {"maximum": 5}}}},
+        {"if": {"properties": {"start": {"const": 4}}}, "then": {"properties": {"count": {"maximum": 4}}}},
+        {"if": {"properties": {"start": {"const": 5}}}, "then": {"properties": {"count": {"maximum": 3}}}},
+        {"if": {"properties": {"start": {"const": 6}}}, "then": {"properties": {"count": {"maximum": 2}}}},
+        {"if": {"properties": {"start": {"const": 7}}}, "then": {"properties": {"count": {"maximum": 1}}}}
+      ]
+    },
+    "peripheralId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+    },
+    "peripheralPin": {
+      "type": "string",
+      "pattern": "^(?:net:.+|[A-Z][A-Z0-9_]*\\.\\S+)$",
+      "description": "与 scenario.v2 的 signal 同格式。"
+    },
+    "peripheralPinList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/peripheralPin"}
+    },
+    "peripheral": {
+      "oneOf": [
+        {"$ref": "#/$defs/levelPeripheral"},
+        {"$ref": "#/$defs/buzzerPeripheral"},
+        {"$ref": "#/$defs/matrixKeypadPeripheral"},
+        {"$ref": "#/$defs/sevenSegmentPeripheral"}
+      ]
+    },
+    "levelPeripheral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "pin", "active"],
+      "properties": {
+        "id": {"$ref": "#/$defs/peripheralId"},
+        "type": {"enum": ["led", "button", "pwm"]},
+        "pin": {"$ref": "#/$defs/peripheralPin"},
+        "active": {"enum": ["low", "high"]}
+      }
+    },
+    "buzzerPeripheral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "pin", "active", "mode"],
+      "properties": {
+        "id": {"$ref": "#/$defs/peripheralId"},
+        "type": {"const": "buzzer"},
+        "pin": {"$ref": "#/$defs/peripheralPin"},
+        "active": {"enum": ["low", "high"]},
+        "mode": {"enum": ["active", "passive"]}
+      }
+    },
+    "matrixKeypadPeripheral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "rows", "columns", "keys"],
+      "properties": {
+        "id": {"$ref": "#/$defs/peripheralId"},
+        "type": {"const": "matrix_keypad"},
+        "rows": {"$ref": "#/$defs/peripheralPinList"},
+        "columns": {"$ref": "#/$defs/peripheralPinList"},
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "sevenSegmentPeripheral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "segments", "segmentActive"],
+      "properties": {
+        "id": {"$ref": "#/$defs/peripheralId"},
+        "type": {"const": "seven_segment"},
+        "segments": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/peripheralPin"}
+        },
+        "segmentActive": {"enum": ["low", "high"]},
+        "digits": {"$ref": "#/$defs/peripheralPinList"},
+        "digitActive": {"enum": ["low", "high"]}
+      },
+      "dependentRequired": {
+        "digits": ["digitActive"],
+        "digitActive": ["digits"]
+      }
+    }
+  }
+}

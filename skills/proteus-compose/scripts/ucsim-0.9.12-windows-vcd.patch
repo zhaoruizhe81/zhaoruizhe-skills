@@ -1,0 +1,12 @@
+diff --git a/src/core/sim.src/vcd.cc b/src/core/sim.src/vcd.cc
+--- a/src/core/sim.src/vcd.cc
++++ b/src/core/sim.src/vcd.cc
+@@ -299,7 +299,7 @@ cl_vcd::open_vcd(class cl_console_base *con)
+     }
+   else if (filename && filename[0] != '|')
+     {
+-      if ((fd= fopen(filename, "we")) == NULL)
++      if ((fd= fopen(filename, "w")) == NULL)
+         con->dd_printf("%s: %s\n", filename, strerror(errno));
+     }
+   else

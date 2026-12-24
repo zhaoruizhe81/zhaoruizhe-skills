@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "ports": [
+      "U1.P1",
+      "U1.P3"
+    ],
+    "drive": "P1 active low, released=FF",
+    "stepAllowanceUs": 4,
+    "totalAllowanceUs": 50,
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "examples/e1_key/firmware/e1_key.hex",
+    "override": false,
+    "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "loadedBytes": 227,
+    "normalizedSha256": "c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a",
+    "reachableInstructions": 128
+  },
+  "binding": {
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+    "scenario": "a0326c0ed399af533962c28154692d19a0168b441363c208cc5af799443f2a11",
+    "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+    "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+  },
+  "scenario": "idle",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": 19,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      6000001
+    ],
+    "pc": [
+      "000000",
+      "0000d1"
+    ],
+    "clocks": [
+      0,
+      72000012
+    ],
+    "romSha256": "378e52d8fa1753dd35fd5fcb950526be6a0c5d3968834594cc008363bf189420",
+    "instructions": 3004384,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF FF FF"
+    },
+    "files": {
+      "input.hex": "c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a",
+      "pins.vcd": "63e54ce552c7d58b59e059ed8461399b97414ba8a7b51ba232af8b572b270da9",
+      "run.sim": "3f37bd906cc838ec1a19c829fba6d27fa849e047163daa55fa284b20e4c65425",
+      "console.log": "6b26918d389a42b267a3e6aba0594964f833df86e882d332f67e7eddb5640c0d",
+      "observed.json": "c8a9de12a7f8000744ab122647e392ae0179246023c58d081053565c6738772f"
+    }
+  },
+  "traceSha256": "e5963ce92f97fd3d86fd9bd358c218ae072210594c9a57cbd40e56314bf9c081",
+  "observations": {
+    "actions": [],
+    "endUs": 6000001,
+    "readWindows": [
+      [
+        0,
+        6000001
+      ]
+    ],
+    "readCount": 598,
+    "transitions": {
+      "U1.P1": 0,
+      "U1.P3": 9
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 0,
+          "untilMs": 2500,
+          "firstWithinMs": 30,
+          "sequence": [
+            "FE",
+            "FD",
+            "FB",
+            "F7",
+            "EF",
+            "DF",
+            "BF",
+            "7F",
+            "FF"
+          ],
+          "stepMs": 250,
+          "toleranceMs": 5
+        },
+        "actual": {
+          "fromUs": 0,
+          "untilUs": 2500000,
+          "initial": "FF",
+          "events": [
+            [
+              443,
+              "FE"
+            ],
+            [
+              251379,
+              "FD"
+            ],
+            [
+              502319,
+              "FB"
+            ],
+            [
+              753263,
+              "F7"
+            ],
+            [
+              1004211,
+              "EF"
+            ],
+            [
+              1255163,
+              "DF"
+            ],
+            [
+              1506119,
+              "BF"
+            ],
+            [
+              1757079,
+              "7F"
+            ],
+            [
+              2008002,
+              "FF"
+            ]
+          ],
+          "observedUntilUs": 2500000,
+          "firstResponseUs": 443,
+          "intervalsUs": [
+            250936,
+            250940,
+            250944,
+            250948,
+            250952,
+            250956,
+            250960,
+            250923
+          ],
+          "tailUs": 491998
+        },
+        "status": "pass"
+      },
+      {
+        "index": 1,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 2500,
+          "untilMs": 6000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 2500000,
+          "untilUs": 6000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 6000000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 2,
+        "signal": "U1.P1",
+        "expected": {
+          "signal": "U1.P1",
+          "fromMs": 0,
+          "untilMs": 6000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 0,
+          "untilUs": 6000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 6000000
+        },
+        "status": "pass"
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

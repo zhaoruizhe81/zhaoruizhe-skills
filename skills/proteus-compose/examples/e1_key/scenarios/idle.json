@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1, "name": "idle", "durationMs": 6000, "actions": [],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":0, "untilMs":2500, "firstWithinMs":30,
+     "sequence":["FE","FD","FB","F7","EF","DF","BF","7F","FF"], "stepMs":250, "toleranceMs":5},
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":6000, "holds":"FF"},
+    {"signal":"U1.P1", "fromMs":0, "untilMs":6000, "holds":"FF"}
+  ]
+}

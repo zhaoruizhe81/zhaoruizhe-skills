@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1, "name": "combo_release", "durationMs": 3600,
+  "actions": [
+    {"atMs":3000, "key":"K1", "state":"pressed"},
+    {"atMs":3000, "key":"K2", "state":"pressed"},
+    {"atMs":3100, "key":"K1", "state":"released"},
+    {"atMs":3100, "key":"K2", "state":"released"}
+  ],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":3600, "holds":"FF"},
+    {"signal":"U1.P1", "fromMs":3001, "untilMs":3100, "holds":"FC"},
+    {"signal":"U1.P1", "fromMs":3101, "untilMs":3600, "holds":"FF"}
+  ]
+}

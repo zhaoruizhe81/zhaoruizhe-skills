@@ -1,0 +1,251 @@
+{
+  "rounds": 1,
+  "cases": {
+    "idle": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "a0326c0ed399af533962c28154692d19a0168b441363c208cc5af799443f2a11",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "e5963ce92f97fd3d86fd9bd358c218ae072210594c9a57cbd40e56314bf9c081",
+      "evaluation": "438b807d82c20383356430c54e86d80e36b65aa7111616b03c16b8c96bbb4b55",
+      "firstDifference": null
+    },
+    "k1": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "1a9224b850797ca8d45809b90a18da896a5eddab5500b5fa7ffcdeb6722e72ce",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "f6c5014d3687e2d740121d81dd7485ed3a4617bd2c7a99f6b361277233fde2ee",
+      "evaluation": "cc8b500aaf3464a2040435303524de71de6972ff058424189be6228be1935e53",
+      "firstDifference": null
+    },
+    "k2": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "d6d0573c3a0299c313894862198300f90879e0f6960a6c393d791d8aa03be524",
+      "evaluation": "c2d4ed33cb513d0250e62d8f6e03791f655a80e434f562c68b57de7f17d108cb",
+      "firstDifference": null
+    },
+    "k3": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "410ddf58abd02b1728f6a8523598e36522c77b66336135a2ca21c3854b0140b6",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "025aae5f0dd0932af327c331c50effbb7054a622de2052e597aa83baa2f3e6f8",
+      "evaluation": "109a55485f5accd8dff5e9d2e25a6fe673defa68fb83181237317eb88045c2ac",
+      "firstDifference": null
+    },
+    "k4": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "a22797d1e6e98881d5e558c951c336ac90bcfe19976b2f35b0d2dc3aba15c3a9",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "d7f494992b5eb51d7ee0265c82201f7fe8e62e40a1ed206a0c6f6df336c705c2",
+      "evaluation": "b1d7833287ca5d73a440fc2c7e6abc76587d998548c3c227d2dbe8fa0ed471aa",
+      "firstDifference": null
+    },
+    "switch": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "d0bb720ca35d29fd56769ca2ab613104c434b08aadcf7a9edb3d64c8089a232e",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "cbd9c2dc845fa84bff9428f0b619447f838d0262e883d18ed1efd3f96ce0e7f1",
+      "evaluation": "6eb7beab8b12f55803c52f6979a1e2ef873817736c63ee5196a5852dfa02fc6f",
+      "firstDifference": null
+    },
+    "combo": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "15cd387d7d8e63aee6566f144db046005af4b9d56b90937dbeca66e6ec9659e5",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "b9d8c164797ae5ede0f7710dd99466e52494c64f2f50c5f1be60aa6ba7f3918b",
+      "evaluation": "aad0c2bb00b80d001785ab2ea339f8bea384bc28f2127c33af054d9cbf4e1a09",
+      "firstDifference": null
+    },
+    "release": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "e0a30832a4d36d65299e531dfe2dfec43fe3dfabdaadfcc5f036db38bd3dec5a",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "0144e1eae29bdc0f981c17126284a51d552308deda8ddd889ef194fcb9f532da",
+      "evaluation": "b83945862b908aeb0d4c4bf923b32e8067155c51a924cbc9701e68dcf19208cf",
+      "firstDifference": null
+    },
+    "pulse": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "c9ebd10591d56eb4c0675a151e3f1be80b298ee83a99bef2bc42691adc09bc01",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "f1982806309636c8270a13a485181dab8a0e4d7327b07a0fdce9f1a40fa3c726",
+      "evaluation": "f32a480c83a394b20ae7f9134acb758644031e001b0feca3df796db8cb5fa696",
+      "firstDifference": null
+    },
+    "bounce": {
+      "exitCode": 0,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "e17cfad2f51d7cd9d427e7a9ac24d2f6a512f01ffde19fdb3db3a01c8bd23554",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "7929aa8f080d35937b1aa0399f4594e13baab97e7ee2c782388f19769dc66520",
+      "evaluation": "43ad43296dd9c4e3d67b87a82e10d7120a9120671b18ade550372354f6a8bde7",
+      "firstDifference": null
+    },
+    "constant": {
+      "exitCode": 1,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "a0326c0ed399af533962c28154692d19a0168b441363c208cc5af799443f2a11",
+        "firmware": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "1605cf8d4b0d6b3a1e0042feb7585610d946427208e974df3ed84faf8fddcf7e",
+      "evaluation": "003d95bf959f50f26d14d62f9638f1427079145432c539966ac8d84aabbf55d5",
+      "firstDifference": {
+        "kind": "timeout",
+        "atUs": 255390,
+        "expected": "FD",
+        "actual": "FE",
+        "differentBits": [
+          0,
+          1
+        ],
+        "stepIndex": 1,
+        "index": 0,
+        "signal": "U1.P3"
+      }
+    },
+    "wrong_dir": {
+      "exitCode": 1,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+        "firmware": "b813048e594294e5a760a829c224862989fe0246ba746ec254a3f5b82f9d212e",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "de293c0e25f74871466497f1ae23ac345ced7e797185bee5e866db4f754a34f2",
+      "evaluation": "49d0e3d7c616af4f751eff363ddc18530ac45fbdcd70a6378f7764a84c37820d",
+      "firstDifference": {
+        "kind": "sequence",
+        "atUs": 3011692,
+        "expected": "7F",
+        "actual": "FE",
+        "differentBits": [
+          0,
+          7
+        ],
+        "stepIndex": 0,
+        "index": 1,
+        "signal": "U1.P3"
+      }
+    },
+    "half_time": {
+      "exitCode": 1,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "a0326c0ed399af533962c28154692d19a0168b441363c208cc5af799443f2a11",
+        "firmware": "aaad7978622cbe26a1deae425984ddc2af1f7e0d582c44a5b28083012ea6d8b1",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "600442db17e60e2cc4a41cfdeb532585272abb848b8b937e7ac393b0e229c6c8",
+      "evaluation": "acfbe741202f24fa819c80f599b1a3d765403eb098c5cffedad4ca57994cc765",
+      "firstDifference": {
+        "kind": "early",
+        "atUs": 126379,
+        "expected": "FE",
+        "actual": "FD",
+        "differentBits": [
+          0,
+          1
+        ],
+        "stepIndex": 1,
+        "earliestUs": 245443,
+        "index": 0,
+        "signal": "U1.P3"
+      }
+    },
+    "disconnected": {
+      "exitCode": 3,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "50122b26342c903f78af18020e905d979f5c4ae947fbdeba73c1dc56b99423e9",
+      "evaluation": "185a0df3cb941cc0c78990be6efb1e3b92fa28369fef22db236a396355dbfc34",
+      "firstDifference": null
+    },
+    "truncated": {
+      "exitCode": 3,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "c8dbeed938b6aa43833998abf1e4063bc8af1cd4144f3a47fed020552e2cf24e",
+      "evaluation": "27e0fef953b3f0c749fb832b42fe6133ddb4b98972078176dc08e518e2455228",
+      "firstDifference": null
+    },
+    "unknown": {
+      "exitCode": 3,
+      "binding": {
+        "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+        "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+        "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+        "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+      },
+      "trace": "c6a921d2fb117315e74891f4ee4b952c5083a7311b5c2c538e9f56e088602b6c",
+      "evaluation": "10f8cecf2ba389e688a8ee5b5a5ff5957311ab5b4ad0d21194f54631a0d2e302",
+      "firstDifference": null
+    }
+  },
+  "status": "pass"
+}

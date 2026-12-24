@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2, "name": "outputs",
+  "mcu": {"ref":"U1", "device":"AT89C51", "minimalSystem":true, "clockHz":12000000, "firmware":"outputs.hex"},
+  "modules": [
+    {"id":"keys", "type":"keys", "target":"U1", "port":"P2", "start":3, "count":1, "active":"low", "pullOhm":10000},
+    {"id":"lights", "type":"led_bar", "target":"U1", "port":"P1", "start":5, "count":1, "active":"low", "resistanceOhm":1000}
+  ],
+  "components": [
+    {"ref":"LS1","device":"SOUNDER","at":[27,-6]},
+    {"ref":"BZ1","device":"BUZZER","properties":{"VNOM":"5V","LOAD":"2200"},"at":[27,-20]}
+  ],
+  "nets": [
+    {"name":"drive", "pins":["U1.P3.0","LS1.1"]}, ["LS1.2","GND"],
+    ["VCC","BZ1.1"], ["BZ1.2","U1.P3.1"]
+  ],
+  "peripherals": [
+    {"id":"trigger","type":"button","pin":"K1.1","active":"low"},
+    {"id":"indicator","type":"led","pin":"LED1.K","active":"low"},
+    {"id":"drive","type":"pwm","pin":"net:drive","active":"high"},
+    {"id":"passive","type":"buzzer","mode":"passive","pin":"LS1.1","active":"high"},
+    {"id":"enabled","type":"buzzer","mode":"active","pin":"BZ1.2","active":"low"}
+  ]
+}

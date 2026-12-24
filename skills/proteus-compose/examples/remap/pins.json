@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "name": "mirror_raw",
+  "durationMs": 20,
+  "actions": [
+    {"atMs": 0, "pin": "U5.P2.3/A11", "state": "low"},
+    {"atMs": 0, "pin": "U5.P3.1", "state": "low"},
+    {"atMs": 10, "pin": "U5.24", "state": "released"},
+    {"atMs": 10, "pin": "U5.P3.1/TXD", "state": "released"}
+  ],
+  "expect": [
+    {"signal": "U5.P3", "fromMs": 1, "untilMs": 9, "holds": "FD"},
+    {"signal": "U5.P1", "fromMs": 1, "untilMs": 9, "holds": "DF"},
+    {"signal": "U5.P1", "fromMs": 11, "untilMs": 20, "holds": "FF"}
+  ]
+}

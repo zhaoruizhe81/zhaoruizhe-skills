@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 2,
+  "name": "逐键扫描与松开消隐",
+  "durationMs": 200,
+  "actions": [
+    {
+      "atMs": 5,
+      "peripheral": "pad",
+      "key": "0",
+      "state": "pressed"
+    },
+    {
+      "atMs": 12,
+      "peripheral": "pad",
+      "key": "0",
+      "state": "released"
+    },
+    {
+      "atMs": 17,
+      "peripheral": "pad",
+      "key": "1",
+      "state": "pressed"
+    },
+    {
+      "atMs": 24,
+      "peripheral": "pad",
+      "key": "1",
+      "state": "released"
+    },
+    {
+      "atMs": 29,
+      "peripheral": "pad",
+      "key": "2",
+      "state": "pressed"
+    },
+    {
+      "atMs": 36,
+      "peripheral": "pad",
+      "key": "2",
+      "state": "released"
+    },
+    {
+      "atMs": 41,
+      "peripheral": "pad",
+      "key": "3",
+      "state": "pressed"
+    },
+    {
+      "atMs": 48,
+      "peripheral": "pad",
+      "key": "3",
+      "state": "released"
+    },
+    {
+      "atMs": 53,
+      "peripheral": "pad",
+      "key": "4",
+      "state": "pressed"
+    },
+    {
+      "atMs": 60,
+      "peripheral": "pad",
+      "key": "4",
+      "state": "released"
+    },
+    {
+      "atMs": 65,
+      "peripheral": "pad",
+      "key": "5",
+      "state": "pressed"
+    },
+    {
+      "atMs": 72,
+      "peripheral": "pad",
+      "key": "5",
+      "state": "released"
+    },
+    {
+      "atMs": 77,
+      "peripheral": "pad",
+      "key": "6",
+      "state": "pressed"
+    },
+    {
+      "atMs": 84,
+      "peripheral": "pad",
+      "key": "6",
+      "state": "released"
+    },
+    {
+      "atMs": 89,
+      "peripheral": "pad",
+      "key": "7",
+      "state": "pressed"
+    },
+    {
+      "atMs": 96,
+      "peripheral": "pad",
+      "key": "7",
+      "state": "released"
+    },
+    {
+      "atMs": 101,
+      "peripheral": "pad",
+      "key": "8",
+      "state": "pressed"
+    },
+    {
+      "atMs": 108,
+      "peripheral": "pad",
+      "key": "8",
+      "state": "released"
+    },
+    {
+      "atMs": 113,
+      "peripheral": "pad",
+      "key": "9",
+      "state": "pressed"
+    },
+    {
+      "atMs": 120,
+      "peripheral": "pad",
+      "key": "9",
+      "state": "released"
+    },
+    {
+      "atMs": 125,
+      "peripheral": "pad",
+      "key": "A",
+      "state": "pressed"
+    },
+    {
+      "atMs": 132,
+      "peripheral": "pad",
+      "key": "A",
+      "state": "released"
+    },
+    {
+      "atMs": 137,
+      "peripheral": "pad",
+      "key": "B",
+      "state": "pressed"
+    },
+    {
+      "atMs": 144,
+      "peripheral": "pad",
+      "key": "B",
+      "state": "released"
+    },
+    {
+      "atMs": 149,
+      "peripheral": "pad",
+      "key": "C",
+      "state": "pressed"
+    },
+    {
+      "atMs": 156,
+      "peripheral": "pad",
+      "key": "C",
+      "state": "released"
+    },
+    {
+      "atMs": 161,
+      "peripheral": "pad",
+      "key": "D",
+      "state": "pressed"
+    },
+    {
+      "atMs": 168,
+      "peripheral": "pad",
+      "key": "D",
+      "state": "released"
+    },
+    {
+      "atMs": 173,
+      "peripheral": "pad",
+      "key": "E",
+      "state": "pressed"
+    },
+    {
+      "atMs": 180,
+      "peripheral": "pad",
+      "key": "E",
+      "state": "released"
+    },
+    {
+      "atMs": 185,
+      "peripheral": "pad",
+      "key": "F",
+      "state": "pressed"
+    },
+    {
+      "atMs": 192,
+      "peripheral": "pad",
+      "key": "F",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "peripheral": "pad",
+      "fromMs": 6,
+      "untilMs": 11,
+      "pressedKeys": [
+        "0"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 8,
+      "untilMs": 12,
+      "display": "0"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 15,
+      "untilMs": 17,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 18,
+      "untilMs": 23,
+      "pressedKeys": [
+        "1"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 20,
+      "untilMs": 24,
+      "display": "1"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 27,
+      "untilMs": 29,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 30,
+      "untilMs": 35,
+      "pressedKeys": [
+        "2"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 32,
+      "untilMs": 36,
+      "display": "2"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 39,
+      "untilMs": 41,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 42,
+      "untilMs": 47,
+      "pressedKeys": [
+        "3"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 44,
+      "untilMs": 48,
+      "display": "3"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 51,
+      "untilMs": 53,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 54,
+      "untilMs": 59,
+      "pressedKeys": [
+        "4"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 56,
+      "untilMs": 60,
+      "display": "4"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 63,
+      "untilMs": 65,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 66,
+      "untilMs": 71,
+      "pressedKeys": [
+        "5"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 68,
+      "untilMs": 72,
+      "display": "5"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 75,
+      "untilMs": 77,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 78,
+      "untilMs": 83,
+      "pressedKeys": [
+        "6"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 80,
+      "untilMs": 84,
+      "display": "6"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 87,
+      "untilMs": 89,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 90,
+      "untilMs": 95,
+      "pressedKeys": [
+        "7"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 92,
+      "untilMs": 96,
+      "display": "7"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 99,
+      "untilMs": 101,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 102,
+      "untilMs": 107,
+      "pressedKeys": [
+        "8"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 104,
+      "untilMs": 108,
+      "display": "8"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 111,
+      "untilMs": 113,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 114,
+      "untilMs": 119,
+      "pressedKeys": [
+        "9"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 116,
+      "untilMs": 120,
+      "display": "9"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 123,
+      "untilMs": 125,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 126,
+      "untilMs": 131,
+      "pressedKeys": [
+        "A"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 128,
+      "untilMs": 132,
+      "display": "A"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 135,
+      "untilMs": 137,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 138,
+      "untilMs": 143,
+      "pressedKeys": [
+        "B"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 140,
+      "untilMs": 144,
+      "display": "B"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 147,
+      "untilMs": 149,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 150,
+      "untilMs": 155,
+      "pressedKeys": [
+        "C"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 152,
+      "untilMs": 156,
+      "display": "C"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 159,
+      "untilMs": 161,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 162,
+      "untilMs": 167,
+      "pressedKeys": [
+        "D"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 164,
+      "untilMs": 168,
+      "display": "D"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 171,
+      "untilMs": 173,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 174,
+      "untilMs": 179,
+      "pressedKeys": [
+        "E"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 176,
+      "untilMs": 180,
+      "display": "E"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 183,
+      "untilMs": 185,
+      "display": " "
+    },
+    {
+      "peripheral": "pad",
+      "fromMs": 186,
+      "untilMs": 191,
+      "pressedKeys": [
+        "F"
+      ]
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 188,
+      "untilMs": 192,
+      "display": "F"
+    },
+    {
+      "peripheral": "digit",
+      "fromMs": 195,
+      "untilMs": 197,
+      "display": " "
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+---
+name: proteus-compose
+description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计与改版、数字逻辑实验、51 单片机课程设计、Keil HEX 测试、网表与 ERC 复核、仿真附图和 Word 实验报告。支持 AT89C51 按键、LED、矩阵键盘、七段数码管、PWM 和蜂鸣器驱动的离线波形断言与复判。
+---
+
+# Proteus Compose · 声明式电路设计与仿真
+
+## JSON 入口
+
+在包含 `prq.py` 的技能目录下执行命令，使用 Python 3.10 或更高版本。跨目录调用时，给 `prq.py` 和输入、输出传入明确路径。固件路径相对清单文件解析。[快速开始](README.md)提供无需安装 Proteus 的复判示例。
+
+按键、LED、矩阵键盘、七段数码管、PWM 和蜂鸣器驱动可用 [v2 数字外设](references/digital-peripherals.md)描述。选取[示例工程](examples/digital/README.md)，在清单 `peripherals` 绑定信号，在测试场景写动作和断言。用 `simulate` 核对 HEX 的数字波形，报告中单列 `verify` 取得的原生网表和 ERC。亮度、实际电流、声响及 Proteus 画布交互需另行验证。
+
+新电路优先使用[清单与场景 v2](references/manifest-v2.md)。纯逻辑参考[计数器](examples/counter/manifest.json)，模块与独立器件混用参考[增加 LED 支路](examples/e1_key/mixed.json)，更换 MCU 位号或端口参考[换脚工程](examples/remap/manifest.json)和[按键场景](examples/remap/press.json)。已有[四键八灯 v1](examples/e1_key/README.md)可按[原字段](references/manifest.md)继续使用。清单尚未覆盖的器件行为见第 2–3 节的 Python 接口。
+
+```powershell
+python prq.py validate examples/e1_key/manifest.json --syntax-only
+$env:PROTEUS_HOME = 'E:\Tools\Proteus\8.17'
+python prq.py compose examples/e1_key/manifest.json -o out/e1_key.pdsprj
+python prq.py verify out/e1_key.pdsprj --manifest examples/e1_key/manifest.json --frames
+```
+
+第一行可在 Mac 离线执行。构建使用仓库内的引擎、真实库、模板和 Pillow。声明 `mcu` 时另需已有 HEX。验证需要 Windows 交互桌面、pywin32 和 Windows OCR。`verify` 只打开成品副本，核对网表和 ERC。`--frames` 另取四帧 200 DPI 原图与仿真时间供判读。上电自检、输入响应分别记录，未实测项保留 `untested`。
+
+**日常检查和出图无需启动 Proteus。** 有库端用 `python prq.py snapshot examples/e1_key/manifest.json -o snapshots`，或在 `compose` 时加 `--snapshots`。之后 Mac 和 Windows 都能只用 Python 标准库复核该版电路。
+
+```sh
+python prq.py check snapshots/e1_key.electrical.json --manifest examples/e1_key/manifest.json -o review/e1_key.erc.json
+python prq.py render snapshots/e1_key.scene.json --manifest examples/e1_key/manifest.json -o review/e1_key.svg
+python prq.py render snapshots/e1_key.scene.json --erc review/e1_key.erc.json -o review/e1_key.marked.svg
+```
+
+清单或库变化后重新导出。检查 `checks.offlineErc.active` 的未豁免告警，尤其是端口总负载。`check` 允许带告警通过。原生 ERC、仿真和功能结论分别记录。见[示例与退出码](examples/e1_key/README.md#offline)和[两版证据](build/offline/README.md)。
+
+**离线测按键和时序。** 用 `python -S prq.py simulate examples/e1_key/manifest.json --scenario examples/e1_key/scenarios/k2.json --sim /path/to/ucsim_51 -o out/k2`。换固件用 `--hex`，核对接线用 `--electrical`。复判时用 `--replay out/k2` 替换 `--sim` 和路径，指定新输出目录。检查 `simulate.report.json` 中的 `checks.offlineExecution`、`checks.offlineInput`、`checks.offlineFunction` 与 `evaluation.firstDifference`。缺少所需采样时标记 `untested`。见[可直接复判的示例](examples/e1_key/README.md#simulate)、[模型限制](build/f2/README.md)和[双端记录](build/m4a/README.md)。
+
+**8.17 手改阻值后，先使用 Tools → Netlist Compiler 导出新 SDF，再另存，关闭重开检查 Resistance。** 实测直接保存时，图纸和元件数据库可能保留不同的值。
+
+## 0. 原生工程与验证
+
+`.pdsprj` 是 ZIP 容器。生成器在 `ROOT.DSN` 和 `ROOT.CDB` 中保存图纸、器件与属性。用 `compose` 生成并严格回读，修改器件或接线后从清单重新生成。没有信号证据时，工程能打开也要保留固件执行和功能的待验状态。
+
+构建 AT89C51 示例时，检查以下四项。
+
+1. `PROTEUS_HOME` 必须指向**带版本号**的 Proteus 安装目录
+2. MCU 必须接齐晶振 + 22pF×2 + RST→GND + EA→VCC
+3. 固件 `PROGRAM` 写相对文件名，`.hex` 与工程放同一目录
+4. 涉及画布坐标操作前，先把 Proteus 窗口最大化
+
+`circuit_kit.add_minimal_system()` 负责最小系统接线。构建前配置安装路径，交付前核对工程与固件。
+
+- **不要用脚本二进制改 `ROOT.DSN` 里的字符串**。工程有偏移表，字符串长度一变就错位，Proteus 打开即崩 `ISIS.DLL [00038BC8]`。改路径走 GUI 或者重新生成。
+- **用段选和位选信号复核读数**。部分 7SEG 模型在画布上持续显示 `8`，可用 `simulate` 解码显示值和刷新率。详见 `references/pitfalls.md` 第 3 条。
+
+---
+
+## 1. 环境
+
+分两类机器，职责不同：
+
+| 机器 | 能做什么 |
+|---|---|
+| 装了 Proteus 的 Windows | 生成电路、跑原生仿真、导出网表与截图。安装 Keil 后可编译 C51 |
+| Python 3.10+ | 校验清单语法、检查快照、出 SVG、复判轨迹。新采集需 uCsim，Word 报告需 python-docx |
+
+`Schematic()` 构造时要扫本机 `.LIB` 建引脚表，所以**电路生成这一半必须在装了 Proteus 的机器上跑**。
+
+### 依赖
+
+```powershell
+# 器件库定位，必须显式设，否则会扫到别的版本库
+$env:PROTEUS_HOME = 'E:\Tools\Proteus\8.17'
+```
+
+`prq.py` 使用随附的 `vendor/proteus-auto/`。旧入口 `scripts/build_examples.py` 另可通过 `PROTEUS_AUTO_HOME` 指定外部引擎。
+
+Python 侧：`core/` 是纯标准库（`driver.py` 需要 `pywin32`），`preview.py` 需要 `Pillow`，文档侧需要 `python-docx`。
+
+Windows 上用同一个解释器安装依赖和运行命令，例如 `python -m pip install Pillow pywin32 python-docx`。
+
+### 目录约定
+
+```
+<work>/
+  src/            # .c 源码与生成的 .hex
+  proj/gen/       # 生成的 .pdsprj，跑仿真时把 .hex 也放这里
+  report/         # docx/pdf 与原理图 PNG
+```
+
+---
+
+## 2. 最小可跑流程
+
+先跑通这一个，再谈别的。它验证了整条链路是否通畅。
+
+```python
+import os, sys
+SKILL = r'<skill 的绝对路径>'          # 含 SKILL.md 的那个目录
+sys.path.insert(0, os.path.join(SKILL, 'vendor', 'proteus-auto'))
+sys.path.insert(0, os.path.join(SKILL, 'scripts'))
+
+from core.schematic import Schematic
+from circuit_kit import add_minimal_system, add_keys, add_led_bar, save
+
+sch = Schematic("demo")
+u1 = add_minimal_system(sch, program="demo.hex")   # MCU + 晶振 + RST + EA
+add_keys(sch, u1, port="P1", count=4)              # 4 键接 P1.0~P1.3
+add_led_bar(sch, u1, port="P3", count=8)           # 8 LED 接 P3.0~P3.7
+
+sch.layout_and_route()
+save(sch, r"E:\Projects\Proteus\proj\gen\demo.pdsprj")
+```
+
+跑起来后立刻检查工程体积：**~17KB 说明器件库是对的，~5.9KB 说明 `PROTEUS_HOME` 没生效**。这个数值比任何日志都直接。
+
+`scripts/build_examples.py` 已经把四个实验（独立键盘 / 矩阵键盘 / 数码管动态 / 秒表）写成完整可改的示例。首次真机跑通时四个工程的体积是：
+
+```
+e1_key.pdsprj        18222 bytes
+e2_matrix.pdsprj     18189 bytes
+e3_scan.pdsprj       17943 bytes
+e4_stopwatch.pdsprj  17123 bytes
+```
+
+四个都在 Proteus 8.17 里正常打开，标题显示 `xxx - Proteus 8 Professional - Schematic Capture`，没有 `VGDVC.DLL` 崩溃。拿它们当起点改，比自己从零拼省事得多。
+
+然后写个最小固件（下面第 4 节），编译，把 `.hex` 丢进 `proj/gen/`，打开工程按 F12。程序在跑的话，引脚方块会变色。
+
+---
+
+## 3. 电路生成
+
+### 3.1 用 circuit_kit 拼常用的几种
+
+```python
+from circuit_kit import (add_minimal_system, add_keys, add_led_bar,
+                         add_matrix_keypad, add_7seg_static, add_7seg_mpx8,
+                         ep, ports, pin_name, save)
+```
+
+| 函数 | 用途 |
+|---|---|
+| `add_minimal_system(sch, program=...)` | MCU + 晶振 + 22pF×2 + RST + EA，四样齐备 |
+| `add_keys(...)` | 一组独立按键，自带 10k 上拉/下拉 |
+| `add_led_bar(...)` | 一排 LED + 限流电阻，默认低电平点亮 |
+| `add_matrix_keypad(...)` | 4×4 矩阵，行在 P1 高四位、列在低四位 |
+| `add_7seg_static(...)` | 单只数码管，每段串限流电阻 |
+| `add_7seg_mpx8(...)` | 8 位动态扫描，段选/位选直连 |
+
+位号冲突是真会报错的。按键上拉默认从 `R9` 起，就是因为 LED 限流占用 `R1~R8`。自己排位号时记住这条。
+
+每张原理图独立记录电源和地终端的位号计数。
+
+### 3.2 不够用就手写
+
+kit 只覆盖最高频的几种。碰到它没封装的器件，直接调 `Schematic` 原语，写法很直白：
+
+```python
+sch.add("LS1", "SOUNDER", at=(40, 0))
+sch.connect("LS1.1", ep(u1, "P3.2"))
+sch.tie_ground("LS1.2", ref="GND_1")
+```
+
+`connect()` 会校验引脚名并把前缀匹配规范化，写错了立刻报错并列出该器件的全部可用引脚——比打开 Proteus 看引脚图快。完整 API 见 `references/proteus-auto-api.md`。
+
+### 3.3 布线失败的处理
+
+`layout_and_route()` 失败会抛 `RuntimeError`，错误信息里带诊断，形如：
+
+```
+网络 N$007 共 3 个引脚，跨度 18.0 x 4.5 格
+单网络并行线估算需要约 9 格通道
+失败引脚所在器件 RP1 与最近的 U1 之间间隙约 6.0 格
+建议把 RP1 或 U1 沿空白方向拉开 至少 7 格
+```
+
+照着改 `at=` 坐标把器件拉开。经验值：**器件之间留 15~20 个网格单位**。这是几何约束，不是算法能绕过的——已经做过 gap 扫描验证，几何够时新旧算法都一轮布通。
+
+三端一网（`DS1.A` + `P0.0` + `R1.1` 一次 `connect`）比拆成两次成功率高，布线器能一次规划走线。
+
+---
+
+## 4. 固件
+
+### 4.1 编译
+
+```powershell
+$env:PATH = 'C:\Keil_v5\C51\BIN;' + $env:PATH
+Set-Location E:\Projects\Proteus\src
+& C51.EXE e1_key.c
+& BL51.EXE 'e1_key.OBJ TO e1_key'    # 输出名不带扩展
+& OH51.EXE e1_key                     # 产出 e1_key.hex
+```
+
+`BL51` 的输出文件**没有扩展名**，`OH51` 读的就是它。漏了这步会以为编译失败。
+
+### 4.2 固件必须适配仿真环境
+
+保留题目要求的按键逻辑。可单独安排上电自检，结束后等待按键。验收按键时同时记录按下、释放时的输入电平和对应输出，区分窗口失焦、按键未命中和程序错误。仅观察到上电流水时，报告只写已验证上电自检的对应阶段。
+
+如果真的需要按键，优先用 `Shift+Pause` 停止 → 鼠标悬停按键按 `Space` 锁存 → `F12` 运行。Stop 之后 actuator 保留状态，按下状态能带进仿真。
+
+### 4.3 一个容易漏的 bug
+
+扫描式键处理里，`keyval` 置位后一定要清掉，否则松手后最后一次功能无限重复：
+
+```c
+switch (keyval) {
+    case 1: forward();  break;
+    case 2: backward(); break;
+    ...
+}
+keyval = 0;      /* ← 漏这行，功能就锁死了 */
+```
+
+因为四个功能本身都是循环视觉效果，看起来像正常的流水灯，很难发现。但「按 K2 切到反向」这种切换在松手后无法判断是否生效。
+
+---
+
+## 5. 真机验证
+
+验收已发布的清单工程使用上面的 `verify`。以下旧接口会重建同名工程并保存，仅在单独开发目录使用。旧接口返回 ERC 为零时仍需复核原始对话框。
+
+```python
+from core.driver import ProteusDriver
+drv = ProteusDriver()
+art = drv.build_and_verify(sch, out_dir, tag="e1_key", sim_seconds=2.2)
+print(art.pdsprj_path, art.sdf_result, art.erc_errors, art.elapsed_sec)
+```
+
+它做的事：打开 Proteus → **最大化窗口** → 导出原生 `.SDF` 网表 → 与你 `connect()` 出来的期望网表做 100% 集合比对 → ERC → 跑仿真 → 导出 300DPI PNG。
+
+那条「最大化窗口」不是可有可无的礼貌动作。窗口没最大化时画布底边约在 y≈1010 而任务栏从 y≈1040 起，按旧坐标点播放键会点在任务栏上，表现为「仿真完全没启动」。
+
+### 怎么确认程序真的在跑
+
+**不要相信**这三样，程序完全没执行时它们都正常：仿真日志的 `0 Message(s)`、底部的 `ANIMATING` 计时、`CPU load`。
+
+可靠信号只有两个：
+
+1. 放大看引脚方块颜色：红=高、蓝=低、灰=浮空。程序在写 IO 才会变色。
+2. 换一个必然产生视觉变化的固件（如 P0 方波）连拍比对。
+
+状态栏也能区分：编辑态显示 `Left click the mouse to manually select a co-ordinate origin`，运行态才有 `ANIMATING: mm:ss`。但这只证明界面状态，仍要用上面两条复核。
+
+### 截图工具
+
+用 `verify --frames` 保存四帧原图和对应的时间栏。裁剪时保留原图，注明每帧的仿真时间。
+
+放大判读引脚时裁剪窗口要留足左边距，电平小方块容易被切掉。MCP 自带截图工具的 `region` 在部分机器上不生效，别依赖它。
+
+---
+
+## 6. 报告与附图
+
+用 `scripts/make_docx.py`，JSON 驱动，改内容不用改脚本：
+
+```bash
+python scripts/make_docx.py spec.json
+```
+
+```json
+{
+  "documents": [{
+    "out": "../report/实验一-独立键盘.docx",
+    "title": "实验一  独立键盘控制实验",
+    "subtitle": "单片机原理与应用",
+    "footer": "姓名（手写）：____________        附图页",
+    "figures": [{"file": "../report/sch_e1_crop.png",
+                 "caption": "图 1  独立键盘与 LED 显示电路"}],
+    "notes": ["K1~K4 接 P1.0~P1.3，低电平有效，外部 10k 上拉。"],
+    "code": {"source": "../src/e1_key.c", "entry": "main",
+             "heading": "附：主程序代码", "max_lines": 30}
+  }]
+}
+```
+
+相对路径一律相对 spec 文件所在目录解析，所以 spec 放哪都能跑。
+
+排版已经调好：A4、上下边距 1.8cm、左右 2.2cm、正文 10.5pt（中文宋体 / 西文 Times）、图宽 16.2cm、图注 9pt、代码 8.5pt 行距 11pt（压到 11pt 才能一页放 30 行代码）。中文字体必须手动设 `w:eastAsia`，否则会回落默认字体——`_set_font()` 已经处理。
+
+单页附图的常规构成：标题 + 图 + 图注 + 引脚说明 + 关键代码 + 手写姓名栏。一份实验一页，别塞太多。
+
+---
+
+## 7. 数码管画面与引脚电平不一致
+
+**7SEG 数码管画布不跟随电平。** 引脚电平实测正确，画布恒定显示 `8`。MPX8-CA / MPX8-CC / MPX1-CC / COM-CAT-GRN 四种器件，配 P0 直连、10k/1k/220Ω 上拉、独立电阻，全部无效。同一工程里 LED、SOUNDER、示波器都正常。
+
+记录器件型号和引脚电平，再用[双位扫描示例](examples/digital/README.md)检查段序、共阳或共阴极性、位选和消隐时序。报告中区分离线解码值和实际画面。
+
+其余坑（`GVDVC.DLL` 崩溃、`ISIS.DLL` 崩溃、`Reports Uploading` 挡启动、控件 ID 全是 256、输入法吃按键……）全部收在 `references/pitfalls.md`，按「现象 → 真因 → 处理」组织，报错信息可以直接搜。
+
+---
+
+## 8. 交付
+
+一般的作业交付物：
+
+```
+单片机实验报告-<题目>.zip
+  ├─ 实验报告.docx        # 完整报告，七段结构
+  ├─ 仿真附图.docx        # 原理图 + 说明，单页
+  ├─ src/*.c              # 源码
+  └─ proj/*.pdsprj + *.hex # 工程与固件同目录，双击可跑
+```
+
+打包前检查生成报告与回读结果。含 MCU 的工程还要确认 `.hex` 与 `.pdsprj` 在同一目录，`PROGRAM` 使用相对文件名。纯逻辑工程可省略固件。
+
+客户只要截图文档时就不必带工程，一份 Word 更省事。
+
+---
+
+## 参考
+
+- `references/pitfalls.md` —— 踩坑速查，按报错/现象索引
+- `references/proteus-auto-api.md` —— `Schematic` / `DsnBuilder` / `ProteusDriver` 完整接口与引脚速查
+- `scripts/circuit_kit.py` —— 高频电路接线器
+- `scripts/build_examples.py` —— 四个典型实验的完整可改示例
+- `scripts/make_docx.py` —— JSON 驱动的报告/附图生成

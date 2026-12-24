@@ -1,0 +1,547 @@
+{
+  "components": {
+    "CLK1": {
+      "device": "CLOCK",
+      "kind": "component",
+      "module": "CLK1",
+      "origin": "/components/3",
+      "part": "A",
+      "pins": {
+        "*": {
+          "hidden": false,
+          "net": "net-5a65549c60c915a7774e",
+          "number": "",
+          "type": "OUTPUT",
+          "use": null
+        }
+      },
+      "properties": {
+        "CLOCK": "2Hz"
+      }
+    },
+    "DISP1": {
+      "device": "7SEG-BCD",
+      "kind": "component",
+      "module": "DISP1",
+      "origin": "/components/2",
+      "part": "A",
+      "pins": {
+        "D0": {
+          "hidden": false,
+          "net": "net-66f242bd5814eb0ea356",
+          "number": "",
+          "type": "INPUT",
+          "use": null
+        },
+        "D1": {
+          "hidden": false,
+          "net": "net-0f5cc41546796e0ba619",
+          "number": "",
+          "type": "INPUT",
+          "use": null
+        },
+        "D2": {
+          "hidden": false,
+          "net": "net-cfa218f809d13103f144",
+          "number": "",
+          "type": "INPUT",
+          "use": null
+        },
+        "D3": {
+          "hidden": false,
+          "net": "net-83bb96ca051a9e203d50",
+          "number": "",
+          "type": "INPUT",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "GND1": {
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "GND1",
+      "origin": "/ground_pins/0",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "GND2": {
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "GND2",
+      "origin": "/ground_pins/1",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "GND3": {
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "GND3",
+      "origin": "/ground_pins/2",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "GND4": {
+      "device": "GROUND",
+      "kind": "terminal",
+      "module": "GND4",
+      "origin": "/ground_pins/3",
+      "part": "A",
+      "pins": {
+        "GROUND": {
+          "hidden": false,
+          "net": "GND",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "PWR1": {
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "PWR1",
+      "origin": "/power_pins/0",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "PWR2": {
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "PWR2",
+      "origin": "/power_pins/1",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "PWR3": {
+      "device": "POWER",
+      "kind": "terminal",
+      "module": "PWR3",
+      "origin": "/power_pins/2",
+      "part": "A",
+      "pins": {
+        "POWER": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "1",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "U1": {
+      "device": "74LS160",
+      "kind": "component",
+      "module": "U1",
+      "origin": "/components/0",
+      "part": "A",
+      "pins": {
+        "CLK": {
+          "hidden": false,
+          "net": "net-5a65549c60c915a7774e",
+          "number": "2",
+          "type": "INPUT",
+          "use": null
+        },
+        "D0": {
+          "hidden": false,
+          "net": "GND",
+          "number": "3",
+          "type": "INPUT",
+          "use": null
+        },
+        "D1": {
+          "hidden": false,
+          "net": "GND",
+          "number": "4",
+          "type": "INPUT",
+          "use": null
+        },
+        "D2": {
+          "hidden": false,
+          "net": "GND",
+          "number": "5",
+          "type": "INPUT",
+          "use": null
+        },
+        "D3": {
+          "hidden": false,
+          "net": "GND",
+          "number": "6",
+          "type": "INPUT",
+          "use": null
+        },
+        "ENP": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "7",
+          "type": "INPUT",
+          "use": null
+        },
+        "ENT": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "10",
+          "type": "INPUT",
+          "use": null
+        },
+        "GND": {
+          "hidden": true,
+          "net": "GND",
+          "number": "8",
+          "type": "POWER",
+          "use": null
+        },
+        "LOAD": {
+          "hidden": false,
+          "net": "VCC",
+          "number": "9",
+          "type": "INPUT",
+          "use": null
+        },
+        "MR": {
+          "hidden": false,
+          "net": "net-aaa325c2b5669264e9b5",
+          "number": "1",
+          "type": "INPUT",
+          "use": null
+        },
+        "Q0": {
+          "hidden": false,
+          "net": "net-66f242bd5814eb0ea356",
+          "number": "14",
+          "type": "OUTPUT",
+          "use": null
+        },
+        "Q1": {
+          "hidden": false,
+          "net": "net-0f5cc41546796e0ba619",
+          "number": "13",
+          "type": "OUTPUT",
+          "use": null
+        },
+        "Q2": {
+          "hidden": false,
+          "net": "net-cfa218f809d13103f144",
+          "number": "12",
+          "type": "OUTPUT",
+          "use": null
+        },
+        "Q3": {
+          "hidden": false,
+          "net": "net-83bb96ca051a9e203d50",
+          "number": "11",
+          "type": "OUTPUT",
+          "use": null
+        },
+        "RCO": {
+          "hidden": false,
+          "net": "net-6381ce64ba4b0f695c29",
+          "number": "15",
+          "type": "OUTPUT",
+          "use": null
+        },
+        "VCC": {
+          "hidden": true,
+          "net": "VCC",
+          "number": "16",
+          "type": "POWER",
+          "use": null
+        }
+      },
+      "properties": {}
+    },
+    "U2": {
+      "device": "74LS10",
+      "kind": "component",
+      "module": "U2",
+      "origin": "/components/1",
+      "part": "A",
+      "pins": {
+        "A": {
+          "hidden": false,
+          "net": "net-66f242bd5814eb0ea356",
+          "number": "1",
+          "type": "INPUT",
+          "use": null
+        },
+        "B": {
+          "hidden": false,
+          "net": "net-0f5cc41546796e0ba619",
+          "number": "2",
+          "type": "INPUT",
+          "use": null
+        },
+        "C": {
+          "hidden": false,
+          "net": "net-cfa218f809d13103f144",
+          "number": "13",
+          "type": "INPUT",
+          "use": null
+        },
+        "GND": {
+          "hidden": true,
+          "net": "GND",
+          "number": "7",
+          "type": "POWER",
+          "use": null
+        },
+        "VCC": {
+          "hidden": true,
+          "net": "VCC",
+          "number": "14",
+          "type": "POWER",
+          "use": null
+        },
+        "Y": {
+          "hidden": false,
+          "net": "net-aaa325c2b5669264e9b5",
+          "number": "12",
+          "type": "OUTPUT",
+          "use": null
+        }
+      },
+      "properties": {}
+    }
+  },
+  "designId": "0febc1fa4d5a43a56c0a99b780c9669faa55624978d7b6eb8e9531a9e6178efb",
+  "digest": "653050b458605e98fd45bb0dea54bfabf47a54572687742028e3f7892cdee64c",
+  "generatorVersion": "0.2.0",
+  "inputs": {
+    "library": "756a0dab22d11f0329f7c14c5f504b91361645dffa44488d5376f57a4b5aeb15",
+    "manifest": "68933f1ef2bf68684e2d44879708b390f4ecea015082a89e4e9cc5fc329f2e7f"
+  },
+  "kind": "electrical",
+  "libraries": {
+    "74LS.LIB": "cc5757665660aa89cfadeb4a73bd2ff6f61df5dd3b213b7154e352e87eb7afa6",
+    "ACTIVE.LIB": "89f293f4c02ef7f0e6fe34373f13ebdf8d8b0f2a90443d8f72a22640b78f2749",
+    "DISPLAY.LIB": "c080778078b4528cd8b9d4d008666aaa5a64c96fa86f2d2bd568c5b7aaf4625a",
+    "SYSTEM.LIB": "9c2d0947a7f791ed851a56383c442f8af062f6ad237f5d681093bc562c8c9ab7"
+  },
+  "manifest": {
+    "components": [
+      {
+        "device": "74LS160",
+        "ref": "U1"
+      },
+      {
+        "device": "74LS10",
+        "part": "A",
+        "ref": "U2"
+      },
+      {
+        "device": "7SEG-BCD",
+        "ref": "DISP1"
+      },
+      {
+        "device": "CLOCK",
+        "properties": {
+          "CLOCK": "2Hz"
+        },
+        "ref": "CLK1"
+      }
+    ],
+    "ground_pins": [
+      "U1.D0",
+      "U1.D1",
+      "U1.D2",
+      "U1.D3"
+    ],
+    "name": "counter",
+    "nets": [
+      {
+        "name": "clock",
+        "pins": [
+          "CLK1.*",
+          "U1.CLK"
+        ]
+      },
+      [
+        "U1.Q0",
+        "U2.A",
+        "DISP1.D0"
+      ],
+      [
+        "U1.Q1",
+        "U2.B",
+        "DISP1.D1"
+      ],
+      [
+        "U1.Q2",
+        "U2.C",
+        "DISP1.D2"
+      ],
+      [
+        "U1.Q3",
+        "DISP1.D3"
+      ],
+      [
+        "U2.Y",
+        "U1.MR"
+      ]
+    ],
+    "power_pins": [
+      "U1.ENP",
+      "U1.ENT",
+      "U1.LOAD"
+    ],
+    "schemaVersion": 2
+  },
+  "name": "counter",
+  "nets": [
+    {
+      "aliases": [
+        "GND",
+        "VSS",
+        "0V",
+        "GROUND"
+      ],
+      "id": "GND",
+      "pins": [
+        "GND1.GROUND",
+        "GND2.GROUND",
+        "GND3.GROUND",
+        "GND4.GROUND",
+        "U1.D0",
+        "U1.D1",
+        "U1.D2",
+        "U1.D3",
+        "U1.GND",
+        "U2.GND"
+      ],
+      "supply": "GND"
+    },
+    {
+      "aliases": [
+        "VCC",
+        "VDD",
+        "+5V",
+        "VCC/VDD"
+      ],
+      "id": "VCC",
+      "pins": [
+        "PWR1.POWER",
+        "PWR2.POWER",
+        "PWR3.POWER",
+        "U1.ENP",
+        "U1.ENT",
+        "U1.LOAD",
+        "U1.VCC",
+        "U2.VCC"
+      ],
+      "supply": "VCC"
+    },
+    {
+      "id": "net-0f5cc41546796e0ba619",
+      "name": "N$002",
+      "pins": [
+        "DISP1.D1",
+        "U1.Q1",
+        "U2.B"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-5a65549c60c915a7774e",
+      "name": "clock",
+      "pins": [
+        "CLK1.*",
+        "U1.CLK"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-6381ce64ba4b0f695c29",
+      "pins": [
+        "U1.RCO"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-66f242bd5814eb0ea356",
+      "name": "N$001",
+      "pins": [
+        "DISP1.D0",
+        "U1.Q0",
+        "U2.A"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-83bb96ca051a9e203d50",
+      "name": "N$004",
+      "pins": [
+        "DISP1.D3",
+        "U1.Q3"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-aaa325c2b5669264e9b5",
+      "name": "N$005",
+      "pins": [
+        "U1.MR",
+        "U2.Y"
+      ],
+      "supply": null
+    },
+    {
+      "id": "net-cfa218f809d13103f144",
+      "name": "N$003",
+      "pins": [
+        "DISP1.D2",
+        "U1.Q2",
+        "U2.C"
+      ],
+      "supply": null
+    }
+  ],
+  "schemaVersion": 1
+}

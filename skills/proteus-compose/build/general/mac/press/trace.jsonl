@@ -1,0 +1,12 @@
+{"readWindows":[],"type":"start","unit":"us","version":1}
+{"atUs":0,"signal":"U5.P0","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P1","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P2","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P3","type":"pin","value":"FF"}
+{"atUs":5000,"signal":"U5.P2","type":"pin","value":"F7"}
+{"atMs":5,"atUs":5000,"confirmed":true,"edge":"F7","expected":"F7","external":"F7","key":"input.K1","latch":"FF","mask":"08","pins":"F7","port":"U5.P2","requestedUs":5000,"state":"pressed","type":"action"}
+{"atUs":5002,"signal":"U5.P1","type":"pin","value":"DF"}
+{"atUs":15000,"signal":"U5.P2","type":"pin","value":"FF"}
+{"atMs":15,"atUs":15000,"confirmed":true,"edge":"FF","expected":"FF","external":"FF","key":"K1","latch":"FF","mask":"08","pins":"FF","port":"U5.P2","requestedUs":15000,"state":"released","type":"action"}
+{"atUs":15002,"signal":"U5.P1","type":"pin","value":"FF"}
+{"endUs":30000,"type":"end"}

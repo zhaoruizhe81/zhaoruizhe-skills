@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "ports": [
+      "U1.P0",
+      "U1.P1",
+      "U1.P2",
+      "U1.P3"
+    ],
+    "mapping": {
+      "profile": "at89c51",
+      "profileDigest": "a5a37df4f0dce669f2f5e45d933261f84e893abc4db5317b32c8ed01bb8f7dc9",
+      "ports": {
+        "U1.P0": "P0",
+        "U1.P1": "P1",
+        "U1.P2": "P2",
+        "U1.P3": "P3"
+      },
+      "physicalPins": {
+        "U1.P0.0": 39,
+        "U1.P0.1": 38,
+        "U1.P0.2": 37,
+        "U1.P0.3": 36,
+        "U1.P0.4": 35,
+        "U1.P0.5": 34,
+        "U1.P0.6": 33,
+        "U1.P0.7": 32,
+        "U1.P1.0": 1,
+        "U1.P1.1": 2,
+        "U1.P1.2": 3,
+        "U1.P1.3": 4,
+        "U1.P1.4": 5,
+        "U1.P1.5": 6,
+        "U1.P1.6": 7,
+        "U1.P1.7": 8,
+        "U1.P2.0": 21,
+        "U1.P2.1": 22,
+        "U1.P2.2": 23,
+        "U1.P2.3": 24,
+        "U1.P2.4": 25,
+        "U1.P2.5": 26,
+        "U1.P2.6": 27,
+        "U1.P2.7": 28,
+        "U1.P3.0": 10,
+        "U1.P3.1": 11,
+        "U1.P3.2": 12,
+        "U1.P3.3": 13,
+        "U1.P3.4": 14,
+        "U1.P3.5": 15,
+        "U1.P3.6": 16,
+        "U1.P3.7": 17
+      },
+      "aliases": {
+        "K1.1": "U1.P2.3",
+        "R9.1": "U1.P2.3",
+        "LED1.K": "U1.P1.5",
+        "LS1.1": "U1.P3.0",
+        "net:drive": "U1.P3.0",
+        "BZ1.2": "U1.P3.1"
+      },
+      "uses": {
+        "U1.P2.3": "keys",
+        "U1.P1.5": "led_bar"
+      },
+      "released": {
+        "U1.P0": 255,
+        "U1.P1": 255,
+        "U1.P2": 255,
+        "U1.P3": 255
+      },
+      "fixed": []
+    },
+    "capabilities": {
+      "engine": "uCsim 0.9.12 C51",
+      "profiles": [
+        "at89c51"
+      ],
+      "clockHz": 12000000,
+      "clocksPerCycle": 12,
+      "programBytes": 4096,
+      "ports": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "stepAllowanceUs": 4,
+      "totalAllowanceUs": 50,
+      "drive": [
+        "low",
+        "released"
+      ],
+      "cpuReads": "P1 at verified firmware sites only"
+    },
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "<local>/manifest.json",
+    "manifestSnapshotSha256": "671e52e2a277f498743827dda2ba572511350ed85aa328af3e2dd96009f73be9",
+    "firmware": "<local>/outputs.hex",
+    "override": false,
+    "sha256": "1137aa831ffdb1bf27ad5d0465e8d78b1d24a56b56964963eb9e3fa21b0fc26b",
+    "loadedBytes": 71,
+    "normalizedSha256": "33fa7a516dc2f270250afcddd215a55fd9e5901f5c54dc53484fdcb075e8d797",
+    "reachableInstructions": 33
+  },
+  "binding": {
+    "manifest": "6003dcce51b56e4b8deab7428176b87a920e4f342e731be7d29d004e262d89d6",
+    "scenario": "a28b5fc8633e5f9e710da54a9efd5aa6b634779ad450567ebaf07d5b70cf167c",
+    "firmware": "1137aa831ffdb1bf27ad5d0465e8d78b1d24a56b56964963eb9e3fa21b0fc26b",
+    "model": "7480d4cc7412c7274c9a2c7bf348ef2f29418a31ab89d0efd6003ef2589bc9ec",
+    "electrical": "57c5bc7dc277c596b87dd349a4229a6fc7ac94a97a53d77ddc4b1142def2b955"
+  },
+  "scenario": "按住输出脉冲，释放后关断",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      5001,
+      35001,
+      50001
+    ],
+    "pc": [
+      "000000",
+      "000025",
+      "000035",
+      "000029"
+    ],
+    "clocks": [
+      0,
+      60012,
+      420012,
+      600012
+    ],
+    "romSha256": "9dc24d1de63a13fcd7ae05c5c9c20227522992cbf823ada986317777391f8aae",
+    "instructions": 29465,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port0_value": "FF FF FF",
+      "port1_value": "FF FF FF",
+      "port2_value": "FF FF FF",
+      "port3_value": "FF FE FE"
+    },
+    "files": {
+      "input.hex": "33fa7a516dc2f270250afcddd215a55fd9e5901f5c54dc53484fdcb075e8d797",
+      "pins.vcd": "124f4840329e7b85599274d57aaca4e744bb6e9b5c188797309ff4ec1ba80621",
+      "run.sim": "bd1b2ff69d9dc3a91f2d5e7795b477a64768b965982b2e195ad55015ea98bf86",
+      "console.log": "fc9051b95760a08b6029ca570cda9cf384ea5f3b85e87e81dc0300e783469b18",
+      "observed.json": "1b77fa8f0b29bbf1b415ac60de967ac6b233d057b307231f9d9580d3ed1e7829"
+    }
+  },
+  "traceSha256": "cb52e2d02c7458b3e3b60b462753bf1aa387d1c499f91b7cd62a5e6061cb40a1",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 5,
+        "peripheral": "trigger",
+        "state": "pressed",
+        "requestedUs": 5000,
+        "atUs": 5001,
+        "expected": "F7",
+        "external": "F7",
+        "pins": "F7",
+        "latch": "FF",
+        "edge": "F7",
+        "confirmed": true,
+        "port": "U1.P2",
+        "mask": "08"
+      },
+      {
+        "atMs": 35,
+        "peripheral": "trigger",
+        "state": "released",
+        "requestedUs": 35000,
+        "atUs": 35001,
+        "expected": "FF",
+        "external": "FF",
+        "pins": "FF",
+        "latch": "FF",
+        "edge": "FF",
+        "confirmed": true,
+        "port": "U1.P2",
+        "mask": "08"
+      }
+    ],
+    "endUs": 50001,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P0": 0,
+      "U1.P1": 2,
+      "U1.P2": 2,
+      "U1.P3": 63,
+      "K1.1": 2,
+      "LED1.K": 2,
+      "net:drive": 61,
+      "LS1.1": 61,
+      "BZ1.2": 2
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 1,
+          "untilMs": 4,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 4000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 1,
+        "peripheral": "trigger",
+        "type": "button",
+        "expected": {
+          "peripheral": "trigger",
+          "fromMs": 6,
+          "untilMs": 34,
+          "state": "pressed"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 34000,
+          "transitions": 0,
+          "active": "low",
+          "state": "pressed"
+        }
+      },
+      {
+        "index": 2,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 6,
+          "untilMs": 34,
+          "state": "on"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 34000,
+          "transitions": 0,
+          "active": "low",
+          "state": "on"
+        }
+      },
+      {
+        "index": 3,
+        "peripheral": "enabled",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "enabled",
+          "fromMs": 6,
+          "untilMs": 34,
+          "state": "on"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 34000,
+          "pin": "BZ1.2",
+          "active": "low",
+          "initial": 0,
+          "edgeCount": 0,
+          "state": "on"
+        }
+      },
+      {
+        "index": 4,
+        "peripheral": "drive",
+        "type": "pwm",
+        "expected": {
+          "peripheral": "drive",
+          "fromMs": 6,
+          "untilMs": 34,
+          "frequencyHz": 1000,
+          "hzTolerance": 40,
+          "dutyPercent": 25,
+          "dutyTolerance": 2
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 34000,
+          "pin": "net:drive",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 56,
+          "periodsUs": [
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002
+          ],
+          "activeUs": [
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250
+          ],
+          "frequencyHz": 998.003992015968,
+          "dutyPercent": 24.9500998003992,
+          "firstActiveEdgeUs": 6013,
+          "cycleCount": 27,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 33067,
+          "tailUs": 933
+        }
+      },
+      {
+        "index": 5,
+        "peripheral": "passive",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "passive",
+          "fromMs": 6,
+          "untilMs": 34,
+          "frequencyHz": 1000,
+          "hzTolerance": 40
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 34000,
+          "pin": "LS1.1",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 56,
+          "periodsUs": [
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002,
+            1002
+          ],
+          "activeUs": [
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250
+          ],
+          "frequencyHz": 998.003992015968,
+          "dutyPercent": 24.9500998003992,
+          "firstActiveEdgeUs": 6013,
+          "cycleCount": 27,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 33067,
+          "tailUs": 933
+        }
+      },
+      {
+        "index": 6,
+        "peripheral": "trigger",
+        "type": "button",
+        "expected": {
+          "peripheral": "trigger",
+          "fromMs": 37,
+          "untilMs": 50,
+          "state": "released"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 37000,
+          "untilUs": 50000,
+          "transitions": 0,
+          "active": "low",
+          "state": "released"
+        }
+      },
+      {
+        "index": 7,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 37,
+          "untilMs": 50,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 37000,
+          "untilUs": 50000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 8,
+        "peripheral": "enabled",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "enabled",
+          "fromMs": 37,
+          "untilMs": 50,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 37000,
+          "untilUs": 50000,
+          "pin": "BZ1.2",
+          "active": "low",
+          "initial": 1,
+          "edgeCount": 0,
+          "state": "off"
+        }
+      },
+      {
+        "index": 9,
+        "peripheral": "passive",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "passive",
+          "fromMs": 37,
+          "untilMs": 50,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 37000,
+          "untilUs": 50000,
+          "pin": "LS1.1",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 0,
+          "state": "off"
+        }
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

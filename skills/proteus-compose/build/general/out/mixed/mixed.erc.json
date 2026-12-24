@@ -1,0 +1,1024 @@
+{
+  "coverage": {
+    "components": 30,
+    "nets": 47,
+    "pins": 118,
+    "rules": {
+      "KEY.BIAS": {
+        "pass": 4
+      },
+      "KEY.CONNECTION": {
+        "pass": 4
+      },
+      "LED.POLARITY": {
+        "pass": 8
+      },
+      "LED.SERIES": {
+        "pass": 8
+      },
+      "LOAD.CHIP": {
+        "untested": 1
+      },
+      "LOAD.LED": {
+        "warning": 8
+      },
+      "LOAD.PIN": {
+        "warning": 8
+      },
+      "LOAD.PORT": {
+        "warning": 1
+      },
+      "MCU.CAP_PATH": {
+        "pass": 2
+      },
+      "MCU.CAP_VALUE": {
+        "pass": 2
+      },
+      "MCU.CLOCK": {
+        "pass": 1
+      },
+      "MCU.CRYSTAL": {
+        "pass": 1
+      },
+      "MCU.EA": {
+        "pass": 1
+      },
+      "MCU.POWER": {
+        "pass": 2
+      },
+      "MCU.RST": {
+        "pass": 1
+      },
+      "MODULE.IO": {
+        "pass": 12
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 2
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 47
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 47
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 47
+      }
+    },
+    "singlePins": {
+      "U1.$PSEN$": "unusedOutput",
+      "U1.ALE": "unusedOutput",
+      "U1.P0.0/AD0": "unusedBidir",
+      "U1.P0.1/AD1": "unusedBidir",
+      "U1.P0.2/AD2": "unusedBidir",
+      "U1.P0.3/AD3": "unusedBidir",
+      "U1.P0.4/AD4": "unusedBidir",
+      "U1.P0.5/AD5": "unusedBidir",
+      "U1.P0.6/AD6": "unusedBidir",
+      "U1.P0.7/AD7": "unusedBidir",
+      "U1.P1.4": "unusedBidir",
+      "U1.P1.5": "unusedBidir",
+      "U1.P1.6": "unusedBidir",
+      "U1.P1.7": "unusedBidir",
+      "U1.P2.1/A9": "unusedBidir",
+      "U1.P2.2/A10": "unusedBidir",
+      "U1.P2.3/A11": "unusedBidir",
+      "U1.P2.4/A12": "unusedBidir",
+      "U1.P2.5/A13": "unusedBidir",
+      "U1.P2.6/A14": "unusedBidir",
+      "U1.P2.7/A15": "unusedBidir"
+    }
+  },
+  "designId": "7d35bd81cf4c05c9167dc7c8a9cc0aa1217fd74f7f894948405429946c746e90",
+  "digest": "a146d957e2c7b339f2815193e82132950ea992baac7af61ce171ddacc4c7716b",
+  "electricalDigest": "a30833d1786e891d0d4a0b6d3d4d4e774a956875e7488a9beb5dedc72237d190",
+  "generatorVersion": "0.2.0",
+  "issues": [
+    {
+      "evidence": {
+        "estimatedMa": null,
+        "knownSubtotalMa": 101.81818181818181,
+        "limitMa": 71,
+        "otherOutputs": [
+          "U1.P2.0/A8"
+        ],
+        "scenario": "allOn",
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0
+      },
+      "fingerprint": "5945ff2b6f84a8f13c30b787216c3ed326f75a555a6fbb2075e948bfab124154",
+      "message": "U1 全部输出 缺少完整的电流估算参数或限值",
+      "nets": [
+        "VCC",
+        "net-01c8c7ea6d6dcc992737",
+        "net-0362514ab3fcb437c1fc",
+        "net-5f3794de1a033d2307d1",
+        "net-7d98b02e0d2d61ffe612",
+        "net-9afbc33e7ae11de43427",
+        "net-b2eb4c4d328eeb77b4d9",
+        "net-c22831f97749ecabf4b8",
+        "net-c4ae6b850956dd19d31b",
+        "net-cb07b1732779a1c6e854",
+        "net-d2db5f918b578faeed82",
+        "net-d5957258e9ec3fce095b",
+        "net-d6dd4a4244caa0cce4b0",
+        "net-d81b3ca2a2ca4c9372f9",
+        "net-e8365709d192e67e1d97",
+        "net-f1f0f4ecd1a2195147d0",
+        "net-f906ef5b551cc29680c5"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED1.A",
+        "LED1.K",
+        "LED2.A",
+        "LED2.K",
+        "LED3.A",
+        "LED3.K",
+        "LED4.A",
+        "LED4.K",
+        "LED5.A",
+        "LED5.K",
+        "LED6.A",
+        "LED6.K",
+        "LED7.A",
+        "LED7.K",
+        "LED8.A",
+        "LED8.K",
+        "R1.1",
+        "R1.2",
+        "R2.1",
+        "R2.2",
+        "R3.1",
+        "R3.2",
+        "R4.1",
+        "R4.2",
+        "R5.1",
+        "R5.2",
+        "R6.1",
+        "R6.2",
+        "R7.1",
+        "R7.2",
+        "R8.1",
+        "R8.2",
+        "U1.P3.0/RXD",
+        "U1.P3.1/TXD",
+        "U1.P3.2/$INT0$",
+        "U1.P3.3/$INT1$",
+        "U1.P3.4/T0",
+        "U1.P3.5/T1",
+        "U1.P3.6/$WR$",
+        "U1.P3.7/$RD$"
+      ],
+      "refs": [
+        "LED1",
+        "LED2",
+        "LED3",
+        "LED4",
+        "LED5",
+        "LED6",
+        "LED7",
+        "LED8",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "U1"
+      ],
+      "rule": "LOAD.CHIP",
+      "severity": "untested",
+      "suggestion": "核对供电、LED 型号、VF、IMAX、限流路径及其他同时工作的负载。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED1",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "ab0c961fb165c3d60584cab735200c9e769137e839328a90fd6addc17ab38ff3",
+      "message": "LED1 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-01c8c7ea6d6dcc992737",
+        "net-b2eb4c4d328eeb77b4d9"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED1.A",
+        "LED1.K",
+        "R1.1",
+        "R1.2",
+        "U1.P3.0/RXD"
+      ],
+      "refs": [
+        "LED1",
+        "R1",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED2",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "c077e5b1c4b9838b99cd09f90e0c4f536f604a26af7d2960027f3d2b493ca8a6",
+      "message": "LED2 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-d2db5f918b578faeed82",
+        "net-f906ef5b551cc29680c5"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED2.A",
+        "LED2.K",
+        "R2.1",
+        "R2.2",
+        "U1.P3.1/TXD"
+      ],
+      "refs": [
+        "LED2",
+        "R2",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED3",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "af035242abba0e87f97c6be0b302f7ae4209b8ec1d25dd0f61e5444f61eb2f97",
+      "message": "LED3 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-9afbc33e7ae11de43427",
+        "net-e8365709d192e67e1d97"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED3.A",
+        "LED3.K",
+        "R3.1",
+        "R3.2",
+        "U1.P3.2/$INT0$"
+      ],
+      "refs": [
+        "LED3",
+        "R3",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED4",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "5a21aac1e90758a182a53ed4369cbc4c22826a80d935c6b1b1333e8cce101a40",
+      "message": "LED4 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-c4ae6b850956dd19d31b",
+        "net-d5957258e9ec3fce095b"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED4.A",
+        "LED4.K",
+        "R4.1",
+        "R4.2",
+        "U1.P3.3/$INT1$"
+      ],
+      "refs": [
+        "LED4",
+        "R4",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED5",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "07b4927f1e2f7dbbb928dcdd5c2abc81f6a172824ba3327b4464128cad49fb3c",
+      "message": "LED5 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-7d98b02e0d2d61ffe612",
+        "net-c22831f97749ecabf4b8"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED5.A",
+        "LED5.K",
+        "R5.1",
+        "R5.2",
+        "U1.P3.4/T0"
+      ],
+      "refs": [
+        "LED5",
+        "R5",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED6",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "4d3122b918969bc0effd574cd27856fd18f047aec0eed34b06437e147d994a51",
+      "message": "LED6 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-0362514ab3fcb437c1fc",
+        "net-cb07b1732779a1c6e854"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED6.A",
+        "LED6.K",
+        "R6.1",
+        "R6.2",
+        "U1.P3.5/T1"
+      ],
+      "refs": [
+        "LED6",
+        "R6",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED7",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "34b3ec9a4184b5d39b899a485bef02f55f452a73b931ec02cd14c0a7c111d2c0",
+      "message": "LED7 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-d6dd4a4244caa0cce4b0",
+        "net-d81b3ca2a2ca4c9372f9"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED7.A",
+        "LED7.K",
+        "R7.1",
+        "R7.2",
+        "U1.P3.6/$WR$"
+      ],
+      "refs": [
+        "LED7",
+        "R7",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED8",
+        "limitMa": 10,
+        "resistanceOhm": 220.0,
+        "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "f010e8343a4fc2b740714ebe9e1a53e2b2a2a869873f8f8e90dc6e483d4ca1d9",
+      "message": "LED8 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-5f3794de1a033d2307d1",
+        "net-f1f0f4ecd1a2195147d0"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED8.A",
+        "LED8.K",
+        "R8.1",
+        "R8.2",
+        "U1.P3.7/$RD$"
+      ],
+      "refs": [
+        "LED8",
+        "R8",
+        "U1"
+      ],
+      "rule": "LOAD.LED",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED1",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "6439619757db6243979a0c614273c18861377dc0cc2642d1947f914be0bc2a36",
+      "message": "U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-01c8c7ea6d6dcc992737",
+        "net-b2eb4c4d328eeb77b4d9"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED1.A",
+        "LED1.K",
+        "R1.1",
+        "R1.2",
+        "U1.P3.0/RXD"
+      ],
+      "refs": [
+        "LED1",
+        "R1",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED2",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "8d1f51ede17517e2d05c3620cf101c05a1668c502cdf22b5f037b9c0bbffc48d",
+      "message": "U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-d2db5f918b578faeed82",
+        "net-f906ef5b551cc29680c5"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED2.A",
+        "LED2.K",
+        "R2.1",
+        "R2.2",
+        "U1.P3.1/TXD"
+      ],
+      "refs": [
+        "LED2",
+        "R2",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED3",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "66228a1974e94fa2b271be9a4519bb181bfdc298b04b66631612cbb16e8fb10b",
+      "message": "U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-9afbc33e7ae11de43427",
+        "net-e8365709d192e67e1d97"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED3.A",
+        "LED3.K",
+        "R3.1",
+        "R3.2",
+        "U1.P3.2/$INT0$"
+      ],
+      "refs": [
+        "LED3",
+        "R3",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED4",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "8e7de21ef1648da143dead527d3104ed107e71e665192f20944aa903307ac7b3",
+      "message": "U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-c4ae6b850956dd19d31b",
+        "net-d5957258e9ec3fce095b"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED4.A",
+        "LED4.K",
+        "R4.1",
+        "R4.2",
+        "U1.P3.3/$INT1$"
+      ],
+      "refs": [
+        "LED4",
+        "R4",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED5",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "8b88d31dd940373cc9a02b1829137f973b6d38d2e688c82fa53e0a4a279fef8b",
+      "message": "U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-7d98b02e0d2d61ffe612",
+        "net-c22831f97749ecabf4b8"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED5.A",
+        "LED5.K",
+        "R5.1",
+        "R5.2",
+        "U1.P3.4/T0"
+      ],
+      "refs": [
+        "LED5",
+        "R5",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED6",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "0fc39097d4ba1aa657506ccd36c47f2f95519f7769cab438e13f86f6a53d17fc",
+      "message": "U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-0362514ab3fcb437c1fc",
+        "net-cb07b1732779a1c6e854"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED6.A",
+        "LED6.K",
+        "R6.1",
+        "R6.2",
+        "U1.P3.5/T1"
+      ],
+      "refs": [
+        "LED6",
+        "R6",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED7",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "22e899edb64692906e140a9392084fbb591bbbc8533cd317d15c879c82aca406",
+      "message": "U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-d6dd4a4244caa0cce4b0",
+        "net-d81b3ca2a2ca4c9372f9"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED7.A",
+        "LED7.K",
+        "R7.1",
+        "R7.2",
+        "U1.P3.6/$WR$"
+      ],
+      "refs": [
+        "LED7",
+        "R7",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED8",
+        "limitMa": 10,
+        "otherLoad": false,
+        "resistanceOhm": 220.0,
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0,
+        "vfV": 2.2
+      },
+      "fingerprint": "efefb0c9ca7dd96919b434b8cb650e8298040ff6d7e7205b653d34aaf92fc852",
+      "message": "U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA",
+      "nets": [
+        "VCC",
+        "net-5f3794de1a033d2307d1",
+        "net-f1f0f4ecd1a2195147d0"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED8.A",
+        "LED8.K",
+        "R8.1",
+        "R8.2",
+        "U1.P3.7/$RD$"
+      ],
+      "refs": [
+        "LED8",
+        "R8",
+        "U1"
+      ],
+      "rule": "LOAD.PIN",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "estimatedMa": 101.81818181818181,
+        "knownSubtotalMa": 101.81818181818181,
+        "limitMa": 15,
+        "otherOutputs": [],
+        "scenario": "allOn",
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0
+      },
+      "fingerprint": "b62b23adba9383bf0f90d36c7d95880d431ea122f7113a6606133675320ee786",
+      "message": "P3 全亮 估算需求 101.8 mA 超过 15 mA",
+      "nets": [
+        "VCC",
+        "net-01c8c7ea6d6dcc992737",
+        "net-0362514ab3fcb437c1fc",
+        "net-5f3794de1a033d2307d1",
+        "net-7d98b02e0d2d61ffe612",
+        "net-9afbc33e7ae11de43427",
+        "net-b2eb4c4d328eeb77b4d9",
+        "net-c22831f97749ecabf4b8",
+        "net-c4ae6b850956dd19d31b",
+        "net-cb07b1732779a1c6e854",
+        "net-d2db5f918b578faeed82",
+        "net-d5957258e9ec3fce095b",
+        "net-d6dd4a4244caa0cce4b0",
+        "net-d81b3ca2a2ca4c9372f9",
+        "net-e8365709d192e67e1d97",
+        "net-f1f0f4ecd1a2195147d0",
+        "net-f906ef5b551cc29680c5"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED1.A",
+        "LED1.K",
+        "LED2.A",
+        "LED2.K",
+        "LED3.A",
+        "LED3.K",
+        "LED4.A",
+        "LED4.K",
+        "LED5.A",
+        "LED5.K",
+        "LED6.A",
+        "LED6.K",
+        "LED7.A",
+        "LED7.K",
+        "LED8.A",
+        "LED8.K",
+        "R1.1",
+        "R1.2",
+        "R2.1",
+        "R2.2",
+        "R3.1",
+        "R3.2",
+        "R4.1",
+        "R4.2",
+        "R5.1",
+        "R5.2",
+        "R6.1",
+        "R6.2",
+        "R7.1",
+        "R7.2",
+        "R8.1",
+        "R8.2",
+        "U1.P3.0/RXD",
+        "U1.P3.1/TXD",
+        "U1.P3.2/$INT0$",
+        "U1.P3.3/$INT1$",
+        "U1.P3.4/T0",
+        "U1.P3.5/T1",
+        "U1.P3.6/$WR$",
+        "U1.P3.7/$RD$"
+      ],
+      "refs": [
+        "LED1",
+        "LED2",
+        "LED3",
+        "LED4",
+        "LED5",
+        "LED6",
+        "LED7",
+        "LED8",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "U1"
+      ],
+      "rule": "LOAD.PORT",
+      "severity": "warning",
+      "suggestion": "复核最坏工况，调整限流电阻、同时点亮数量或使用外部驱动。",
+      "waived": false
+    }
+  ],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {
+      "formula": "I (mA) = 1000 × max(0, VCC − VF) / R (Ω)",
+      "ignored": "忽略输出低电平压降、LED 串联内阻及器件离散性。未实测同时点亮情况和电流。",
+      "limitSource": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10 (注 1)",
+      "scope": "按键作输入，仅估算声明的低有效 LED 稳态灌电流。单灯取最大支路，全亮按未舍入值求和。",
+      "supplySource": "清单 v2 的 5 V 单电源假设",
+      "supplyV": 5.0
+    },
+    "branches": [
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED1",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.0/RXD",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED2",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.1/TXD",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED3",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.2/$INT0$",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED4",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.3/$INT1$",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED5",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.4/T0",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED6",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.5/T1",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED7",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.6/$WR$",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      },
+      {
+        "estimatedMa": 12.727272727272727,
+        "led": "LED8",
+        "ledLimitMa": 10,
+        "ledStatus": "warning",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P3.7/$RD$",
+        "pinLimitMa": 10,
+        "pinStatus": "warning",
+        "port": "P3",
+        "resistanceOhm": 220.0,
+        "vfV": 2.2
+      }
+    ],
+    "chip": {
+      "count": 8,
+      "estimatedMa": null,
+      "knownSubtotalMa": 101.81818181818181,
+      "limitMa": 71,
+      "otherOutputs": [
+        "U1.P2.0/A8"
+      ],
+      "status": "untested"
+    },
+    "ports": {
+      "P3": {
+        "count": 8,
+        "estimatedMa": 101.81818181818181,
+        "knownSubtotalMa": 101.81818181818181,
+        "limitMa": 15,
+        "otherOutputs": [],
+        "status": "warning"
+      }
+    },
+    "scenarios": {
+      "allOn": {
+        "count": 8,
+        "estimatedMa": null
+      },
+      "singleOn": {
+        "count": 1,
+        "estimatedMa": 12.727272727272727
+      }
+    }
+  },
+  "rawStatus": "untested",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "untested",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

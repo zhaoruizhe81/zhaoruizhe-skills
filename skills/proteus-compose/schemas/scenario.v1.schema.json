@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proteus Compose v1 · 四键八灯离线场景",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "durationMs", "actions", "expect"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "name": {"type": "string", "pattern": "\\S"},
+    "durationMs": {"$ref": "#/$defs/positive"},
+    "actions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/action"},
+      "description": "从复位起按毫秒排序，可留空。同刻各键合并为一次 P1 外部驱动变化。"
+    },
+    "expect": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"oneOf": [{"$ref": "#/$defs/holds"}, {"$ref": "#/$defs/sequence"}]}
+    }
+  },
+  "$comment": "load_scenario 另查重复字段、清单与接线、动作顺序及状态、时间范围、动作下标、步间容差和周期一致性。",
+  "$defs": {
+    "positive": {"type": "integer", "minimum": 1},
+    "nonnegative": {"type": "integer", "minimum": 0},
+    "byte": {"type": "string", "pattern": "^[0-9A-F]{2}$", "maxLength": 2},
+    "signal": {"enum": ["U1.P1", "U1.P3"]},
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "key", "state"],
+      "properties": {
+        "atMs": {"$ref": "#/$defs/nonnegative", "description": "必须早于 durationMs。"},
+        "key": {
+          "type": "string",
+          "pattern": "^(?:\\s*\\S.*\\.)?K[1-4]$",
+          "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff]"},
+          "description": "K1 至 K4，可带清单中的 keys 模块 ID 和点号前缀。"
+        },
+        "state": {"enum": ["pressed", "released"]}
+      }
+    },
+    "holds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "fromMs", "untilMs", "holds"],
+      "properties": {
+        "signal": {"$ref": "#/$defs/signal"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "holds": {"$ref": "#/$defs/byte", "description": "在 [fromMs, untilMs) 内保持的端口值。"},
+        "requireReads": {"type": "boolean"}
+      }
+    },
+    "sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "sequence", "firstWithinMs"],
+      "oneOf": [{"required": ["fromMs"]}, {"required": ["afterAction"]}],
+      "properties": {
+        "signal": {"$ref": "#/$defs/signal"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "afterAction": {"$ref": "#/$defs/nonnegative", "description": "原始动作的零基下标，从该动作实际生效时起算。"},
+        "untilMs": {"$ref": "#/$defs/positive", "description": "省略时取 durationMs。"},
+        "sequence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/byte"},
+          "description": "逐项匹配连续有效变化，相邻两项必须不同。"
+        },
+        "firstWithinMs": {"$ref": "#/$defs/nonnegative"},
+        "stepMs": {"$ref": "#/$defs/positive"},
+        "toleranceMs": {"$ref": "#/$defs/nonnegative", "description": "必须小于 stepMs。"},
+        "cycleSteps": {"$ref": "#/$defs/positive", "description": "必须小于序列长度，每隔指定步数回到同值。"},
+        "requireReads": {"type": "boolean"}
+      },
+      "if": {"properties": {"sequence": {"minItems": 2}}},
+      "then": {"required": ["stepMs", "toleranceMs"]},
+      "else": {"properties": {"cycleSteps": false}},
+      "dependentRequired": {"stepMs": ["toleranceMs"], "toleranceMs": ["stepMs"]}
+    }
+  }
+}

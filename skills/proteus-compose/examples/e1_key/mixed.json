@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "name": "mixed",
+  "mcu": {"ref": "U1", "profile": "at89c51", "device": "AT89C51", "clockHz": 12000000,
+          "minimalSystem": true, "firmware": "firmware/e1_key.hex"},
+  "modules": [
+    {"id": "keys", "type": "keys", "target": "U1", "port": "P1", "start": 0, "count": 4, "active": "low", "pullOhm": 10000},
+    {"id": "lights", "type": "led_bar", "target": "U1", "port": "P3", "start": 0, "count": 8, "active": "low", "resistanceOhm": 220}
+  ],
+  "components": [
+    {"ref": "D1", "device": "LED-RED", "at": [17, 19]},
+    {"ref": "R13", "device": "RES", "value": "470", "at": [28, 19], "rotation": 90}
+  ],
+  "nets": [
+    ["VCC", "R13.1"], ["R13.2", "D1.A"],
+    {"name": "status", "pins": ["D1.K", "U1.P2.0"]}
+  ]
+}

@@ -1,0 +1,16 @@
+{"readWindows":[],"type":"start","unit":"us","version":1}
+{"atUs":0,"signal":"U5.P0","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P1","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P2","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P2","type":"pin","value":"F7"}
+{"atUs":0,"signal":"U5.P3","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U5.P3","type":"pin","value":"FD"}
+{"atMs":0,"atUs":0,"confirmed":true,"edge":"F7","expected":"F7","external":"F7","latch":"FF","mask":"08","pin":"U5.P2.3/A11","pins":"F7","port":"U5.P2","requestedUs":0,"state":"low","type":"action"}
+{"atMs":0,"atUs":0,"confirmed":true,"edge":"FD","expected":"FD","external":"FD","latch":"FF","mask":"02","pin":"U5.P3.1","pins":"FD","port":"U5.P3","requestedUs":0,"state":"low","type":"action"}
+{"atUs":2,"signal":"U5.P1","type":"pin","value":"DF"}
+{"atUs":10000,"signal":"U5.P2","type":"pin","value":"FF"}
+{"atUs":10000,"signal":"U5.P3","type":"pin","value":"FF"}
+{"atMs":10,"atUs":10000,"confirmed":true,"edge":"FF","expected":"FF","external":"FF","latch":"FF","mask":"08","pin":"U5.24","pins":"FF","port":"U5.P2","requestedUs":10000,"state":"released","type":"action"}
+{"atMs":10,"atUs":10000,"confirmed":true,"edge":"FF","expected":"FF","external":"FF","latch":"FF","mask":"02","pin":"U5.P3.1/TXD","pins":"FF","port":"U5.P3","requestedUs":10000,"state":"released","type":"action"}
+{"atUs":10002,"signal":"U5.P1","type":"pin","value":"FF"}
+{"endUs":20000,"type":"end"}

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "untested",
+    "offlineFunction": "untested",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "externalInput": "released",
+    "signals": [
+      "port1_value",
+      "port3_value"
+    ]
+  },
+  "requestedMs": 10,
+  "checkStartup": false,
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "tests/fixtures/sparse.hex",
+    "override": true,
+    "sha256": "ca628bd4b2374f484a12ef041770ddc56571391d6bb048d6371a5b48efec6da2",
+    "loadedBytes": 8,
+    "normalizedSha256": "cc83d674666bf81cf523fd3824a5e6b0f10bd6f90673e1db418988f39b36c2bc",
+    "reachableInstructions": 3
+  },
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      10000
+    ],
+    "pc": [
+      "000000",
+      "000103"
+    ],
+    "clocks": [
+      0,
+      120000
+    ],
+    "romSha256": "d8cb1ba2e31ee061cb4dbd7bd3918b43c3da2fe427d590d5c3d7a059c7d2346c",
+    "instructions": 5000,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF AA AA"
+    },
+    "vcdSha256": "e8e895769a814aca33da52173ef2262a89d8c044a467aad6617c8f6e76efb2ec"
+  },
+  "status": "pass",
+  "exitCode": 0
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1, "name": "switch_long_press", "durationMs": 8200,
+  "actions": [
+    {"atMs":3000, "key":"K1", "state":"pressed"},
+    {"atMs":3100, "key":"K1", "state":"released"},
+    {"atMs":6000, "key":"K2", "state":"pressed"},
+    {"atMs":7000, "key":"K2", "state":"released"}
+  ],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":3000, "holds":"FF"},
+    {"signal":"U1.P3", "afterAction":0, "untilMs":6000, "firstWithinMs":30,
+     "sequence":["FE","FD","FB","F7","EF","DF","BF","7F","FE","FD","FB","F7"], "stepMs":250, "toleranceMs":5, "cycleSteps":8},
+    {"signal":"U1.P3", "afterAction":2, "firstWithinMs":30,
+     "sequence":["7F","BF","DF","EF","F7","FB","FD","FE","7F"], "stepMs":250, "toleranceMs":5, "cycleSteps":8}
+  ]
+}

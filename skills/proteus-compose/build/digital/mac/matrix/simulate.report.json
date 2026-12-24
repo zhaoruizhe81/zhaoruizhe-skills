@@ -1,0 +1,547 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "ports": [
+      "U1.P0",
+      "U1.P1",
+      "U1.P2",
+      "U1.P3"
+    ],
+    "mapping": {
+      "profile": "at89c51",
+      "profileDigest": "a5a37df4f0dce669f2f5e45d933261f84e893abc4db5317b32c8ed01bb8f7dc9",
+      "ports": {
+        "U1.P0": "P0",
+        "U1.P1": "P1",
+        "U1.P2": "P2",
+        "U1.P3": "P3"
+      },
+      "physicalPins": {
+        "U1.P0.0": 39,
+        "U1.P0.1": 38,
+        "U1.P0.2": 37,
+        "U1.P0.3": 36,
+        "U1.P0.4": 35,
+        "U1.P0.5": 34,
+        "U1.P0.6": 33,
+        "U1.P0.7": 32,
+        "U1.P1.0": 1,
+        "U1.P1.1": 2,
+        "U1.P1.2": 3,
+        "U1.P1.3": 4,
+        "U1.P1.4": 5,
+        "U1.P1.5": 6,
+        "U1.P1.6": 7,
+        "U1.P1.7": 8,
+        "U1.P2.0": 21,
+        "U1.P2.1": 22,
+        "U1.P2.2": 23,
+        "U1.P2.3": 24,
+        "U1.P2.4": 25,
+        "U1.P2.5": 26,
+        "U1.P2.6": 27,
+        "U1.P2.7": 28,
+        "U1.P3.0": 10,
+        "U1.P3.1": 11,
+        "U1.P3.2": 12,
+        "U1.P3.3": 13,
+        "U1.P3.4": 14,
+        "U1.P3.5": 15,
+        "U1.P3.6": 16,
+        "U1.P3.7": 17
+      },
+      "aliases": {
+        "K0.1": "U1.P1.4",
+        "K1.1": "U1.P1.4",
+        "K2.1": "U1.P1.4",
+        "K3.1": "U1.P1.4",
+        "K4.1": "U1.P1.5",
+        "K5.1": "U1.P1.5",
+        "K6.1": "U1.P1.5",
+        "K7.1": "U1.P1.5",
+        "K8.1": "U1.P1.6",
+        "K9.1": "U1.P1.6",
+        "KA.1": "U1.P1.6",
+        "KB.1": "U1.P1.6",
+        "KC.1": "U1.P1.7",
+        "KD.1": "U1.P1.7",
+        "KE.1": "U1.P1.7",
+        "KF.1": "U1.P1.7",
+        "K0.2": "U1.P1.0",
+        "K4.2": "U1.P1.0",
+        "K8.2": "U1.P1.0",
+        "KC.2": "U1.P1.0",
+        "K1.2": "U1.P1.1",
+        "K5.2": "U1.P1.1",
+        "K9.2": "U1.P1.1",
+        "KD.2": "U1.P1.1",
+        "K2.2": "U1.P1.2",
+        "K6.2": "U1.P1.2",
+        "KA.2": "U1.P1.2",
+        "KE.2": "U1.P1.2",
+        "K3.2": "U1.P1.3",
+        "K7.2": "U1.P1.3",
+        "KB.2": "U1.P1.3",
+        "KF.2": "U1.P1.3",
+        "R1.1": "U1.P2.0",
+        "R2.1": "U1.P2.1",
+        "R3.1": "U1.P2.2",
+        "R4.1": "U1.P2.3",
+        "R5.1": "U1.P2.4",
+        "R6.1": "U1.P2.5",
+        "R7.1": "U1.P2.6"
+      },
+      "uses": {},
+      "released": {
+        "U1.P0": 255,
+        "U1.P1": 255,
+        "U1.P2": 255,
+        "U1.P3": 255
+      },
+      "fixed": []
+    },
+    "capabilities": {
+      "engine": "uCsim 0.9.12 C51",
+      "profiles": [
+        "at89c51"
+      ],
+      "clockHz": 12000000,
+      "clocksPerCycle": 12,
+      "programBytes": 4096,
+      "ports": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "stepAllowanceUs": 4,
+      "totalAllowanceUs": 50,
+      "drive": [
+        "low",
+        "released"
+      ],
+      "cpuReads": "P1 at verified firmware sites only"
+    },
+    "engine": "uCsim 0.9.12 C51",
+    "matrix": {
+      "id": "pad",
+      "keys": [
+        [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        [
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        [
+          "8",
+          "9",
+          "A",
+          "B"
+        ],
+        [
+          "C",
+          "D",
+          "E",
+          "F"
+        ]
+      ],
+      "rows": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "rowsPort": "U1.P1",
+      "columns": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "columnsPort": "U1.P1"
+    }
+  },
+  "input": {
+    "manifest": "<local>/manifest.json",
+    "manifestSnapshotSha256": "95305dfda7f3fb2a5ab778c25636dba28b5425263d68fde87d01f9252aee9ec5",
+    "firmware": "<local>/matrix.hex",
+    "override": false,
+    "sha256": "9b62a801f8ca81265e29bc883fc289dd94eb09c6cc0d41e70e327876e03a6c5e",
+    "loadedBytes": 142,
+    "normalizedSha256": "d4be4da769895616a214c0c7cf3331ddbbfd946cc50aa13b60af6816659ab6eb",
+    "reachableInstructions": 65
+  },
+  "binding": {
+    "manifest": "d74ccc376311e0e419d72da17b5e3a4932bf8cbe24c2aa550a3b38b5c6f2bfc1",
+    "scenario": "3aa2191af562742f36ae216faf5c6c9ad0a95fb58eacb2ec29ed003513933455",
+    "firmware": "9b62a801f8ca81265e29bc883fc289dd94eb09c6cc0d41e70e327876e03a6c5e",
+    "model": "d5010998a640180e3770f4fd938cd1563d671a46d551b5e7f76715ed299bae8a",
+    "electrical": "ea0310a2b9e424ed50040466e1b7960fdb5477bff9cec2aaca50c4d7b4466440"
+  },
+  "scenario": "扫描 5 和 A，松开消隐",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "matrixSites": [
+      83
+    ],
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      5000,
+      18000,
+      25001,
+      40002,
+      50002
+    ],
+    "pc": [
+      "000000",
+      "00005d",
+      "00005d",
+      "00000c",
+      "00005d",
+      "00005d"
+    ],
+    "clocks": [
+      0,
+      60000,
+      216000,
+      300012,
+      480024,
+      600024
+    ],
+    "romSha256": "9a0316bb89bba9726897ba5cf42ef6c8457bf278880ac59d948e248a014d2f6c",
+    "instructions": 26254,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port0_value": "FF FF FF",
+      "port1_value": "FF DF DF",
+      "port2_value": "FF FF FF",
+      "port3_value": "FF FF FF"
+    },
+    "files": {
+      "input.hex": "d4be4da769895616a214c0c7cf3331ddbbfd946cc50aa13b60af6816659ab6eb",
+      "pins.vcd": "e6002403eaf2781a24e5d5053cd94ce74bb3aeb0c860e3fa5d25f5416d67e70d",
+      "run.sim": "8f65eef39669c2ee17bd7a9d41046e6f8c2df9d366e38de3a5d4540b9efbe382",
+      "console.log": "cf7afac71b58d6cd236cccb4c708da94a478e48ee36b7e291b913c3ea294a39e",
+      "observed.json": "2d0d7af2680f54bdd44a61ecc26e58ac2adba9f3a29f3b322da85fe66ee4cdbc"
+    }
+  },
+  "traceSha256": "168bf3876d3d5fa06a6b7ed2a7cddff75a07d4eab6a478422154b2d0563fa1f4",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 5,
+        "peripheral": "pad",
+        "key": "5",
+        "state": "pressed",
+        "requestedUs": 5000,
+        "atUs": 5000,
+        "port": "U1.P1",
+        "external": "FF",
+        "pins": "7F",
+        "latch": "7F",
+        "confirmed": true,
+        "sampleUs": 5378
+      },
+      {
+        "atMs": 18,
+        "peripheral": "pad",
+        "key": "5",
+        "state": "released",
+        "requestedUs": 18000,
+        "atUs": 18000,
+        "port": "U1.P1",
+        "external": "FF",
+        "pins": "BF",
+        "latch": "BF",
+        "confirmed": true,
+        "sampleUs": 18608
+      },
+      {
+        "atMs": 25,
+        "peripheral": "pad",
+        "key": "A",
+        "state": "pressed",
+        "requestedUs": 25000,
+        "atUs": 25001,
+        "port": "U1.P1",
+        "external": "FF",
+        "pins": "7F",
+        "latch": "7F",
+        "confirmed": true,
+        "sampleUs": 25480
+      },
+      {
+        "atMs": 40,
+        "peripheral": "pad",
+        "key": "A",
+        "state": "released",
+        "requestedUs": 40000,
+        "atUs": 40002,
+        "port": "U1.P1",
+        "external": "FF",
+        "pins": "7F",
+        "latch": "7F",
+        "confirmed": true,
+        "sampleUs": 40632
+      }
+    ],
+    "endUs": 50002,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P0": 0,
+      "U1.P1": 270,
+      "U1.P2": 4,
+      "U1.P3": 0,
+      "matrix.external": 60,
+      "matrix.latch": 210,
+      "K0.1": 106,
+      "K4.1": 105,
+      "K8.1": 104,
+      "KC.1": 104,
+      "K0.2": 0,
+      "K1.2": 28,
+      "K2.2": 32,
+      "K3.2": 0,
+      "R1.1": 4,
+      "R2.1": 2,
+      "R3.1": 4,
+      "R4.1": 2,
+      "R5.1": 2,
+      "R6.1": 4,
+      "R7.1": 4
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 1,
+          "untilMs": 4,
+          "pressedKeys": []
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 4000,
+          "pressedKeys": [],
+          "visits": [
+            3,
+            3,
+            4,
+            4
+          ]
+        }
+      },
+      {
+        "index": 1,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 6,
+          "untilMs": 17,
+          "pressedKeys": [
+            "5"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 17000,
+          "pressedKeys": [
+            "5"
+          ],
+          "visits": [
+            12,
+            12,
+            12,
+            12
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 8,
+          "untilMs": 17,
+          "display": "5"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 8000,
+          "untilUs": 17000,
+          "display": "5"
+        }
+      },
+      {
+        "index": 3,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 21,
+          "untilMs": 24,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 21000,
+          "untilUs": 24000,
+          "display": " "
+        }
+      },
+      {
+        "index": 4,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 26,
+          "untilMs": 39,
+          "pressedKeys": [
+            "A"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 26000,
+          "untilUs": 39000,
+          "pressedKeys": [
+            "A"
+          ],
+          "visits": [
+            14,
+            14,
+            14,
+            14
+          ]
+        }
+      },
+      {
+        "index": 5,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 28,
+          "untilMs": 39,
+          "display": "A"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 28000,
+          "untilUs": 39000,
+          "display": "A"
+        }
+      },
+      {
+        "index": 6,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 41,
+          "untilMs": 50,
+          "pressedKeys": []
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 41000,
+          "untilUs": 50000,
+          "pressedKeys": [],
+          "visits": [
+            10,
+            10,
+            9,
+            10
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 43,
+          "untilMs": 50,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 43000,
+          "untilUs": 50000,
+          "display": " "
+        }
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

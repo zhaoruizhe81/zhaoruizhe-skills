@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Windows",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "ports": [
+      "U5.P0",
+      "U5.P1",
+      "U5.P2",
+      "U5.P3"
+    ],
+    "mapping": {
+      "profile": "at89c51",
+      "profileDigest": "a5a37df4f0dce669f2f5e45d933261f84e893abc4db5317b32c8ed01bb8f7dc9",
+      "ports": {
+        "U5.P0": "P0",
+        "U5.P1": "P1",
+        "U5.P2": "P2",
+        "U5.P3": "P3"
+      },
+      "physicalPins": {
+        "U5.P0.0": 39,
+        "U5.P0.1": 38,
+        "U5.P0.2": 37,
+        "U5.P0.3": 36,
+        "U5.P0.4": 35,
+        "U5.P0.5": 34,
+        "U5.P0.6": 33,
+        "U5.P0.7": 32,
+        "U5.P1.0": 1,
+        "U5.P1.1": 2,
+        "U5.P1.2": 3,
+        "U5.P1.3": 4,
+        "U5.P1.4": 5,
+        "U5.P1.5": 6,
+        "U5.P1.6": 7,
+        "U5.P1.7": 8,
+        "U5.P2.0": 21,
+        "U5.P2.1": 22,
+        "U5.P2.2": 23,
+        "U5.P2.3": 24,
+        "U5.P2.4": 25,
+        "U5.P2.5": 26,
+        "U5.P2.6": 27,
+        "U5.P2.7": 28,
+        "U5.P3.0": 10,
+        "U5.P3.1": 11,
+        "U5.P3.2": 12,
+        "U5.P3.3": 13,
+        "U5.P3.4": 14,
+        "U5.P3.5": 15,
+        "U5.P3.6": 16,
+        "U5.P3.7": 17
+      },
+      "aliases": {
+        "K1.1": "U5.P2.3",
+        "R9.1": "U5.P2.3",
+        "D1.K": "U5.P1.5",
+        "net:mirror": "U5.P1.5"
+      },
+      "uses": {
+        "U5.P2.3": "keys"
+      },
+      "released": {
+        "U5.P0": 255,
+        "U5.P1": 255,
+        "U5.P2": 255,
+        "U5.P3": 255
+      },
+      "fixed": []
+    },
+    "capabilities": {
+      "engine": "uCsim 0.9.12 C51",
+      "profiles": [
+        "at89c51"
+      ],
+      "clockHz": 12000000,
+      "clocksPerCycle": 12,
+      "programBytes": 4096,
+      "ports": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "stepAllowanceUs": 4,
+      "totalAllowanceUs": 50,
+      "drive": [
+        "low",
+        "released"
+      ],
+      "cpuReads": "P1 at verified firmware sites only"
+    },
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples\\remap\\manifest.json",
+    "manifestSnapshotSha256": "d7fc4da0e33d073b06f3378318c71505a03430d033f204b44f3defd3eebcd5cc",
+    "firmware": "examples\\remap\\mirror.hex",
+    "override": false,
+    "sha256": "708738f4318d8e70fd1d67918ff03efaef8d277a3b8ae189bdd49a248e832412",
+    "loadedBytes": 6,
+    "normalizedSha256": "708738f4318d8e70fd1d67918ff03efaef8d277a3b8ae189bdd49a248e832412",
+    "reachableInstructions": 3
+  },
+  "binding": {
+    "manifest": "512985d495d4636b275ccd0a59011483baefadf5e9411b503b684b49f8808c1e",
+    "scenario": "79db4257d034d5199d302e1b27d7f5ea9afc0b837eda0be81cac676bf5cd6878",
+    "firmware": "708738f4318d8e70fd1d67918ff03efaef8d277a3b8ae189bdd49a248e832412",
+    "model": "a04a8dfe07af8528867785e25b42e7a4c3b7880e9502d72fd3478b1452bd69fb",
+    "electrical": "3372899c4329c81960d3acf2c08c71c8d859af6ff3d9d7c4d9deda4309fd3178"
+  },
+  "scenario": "mirror_key",
+  "engine": {
+    "path": "<local>/ucsim_51.exe",
+    "version": "0.9.12",
+    "sha256": "e0a2a9ceba6a6086998fbcef49bb19c0cf3d9f9e0c4f0468428f97241ac599ce",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      5000,
+      15000,
+      30000
+    ],
+    "pc": [
+      "000000",
+      "000000",
+      "000000",
+      "000000"
+    ],
+    "clocks": [
+      0,
+      60000,
+      180000,
+      360000
+    ],
+    "romSha256": "0cc186b0d45326e7a307fd4588b5fe2306e2d3e3b5aa1fddc7ac2bcf9ffd4985",
+    "instructions": 18000,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port0_value": "FF FF FF",
+      "port1_value": "FF FF FF",
+      "port2_value": "FF FF FF",
+      "port3_value": "FF FF FF"
+    },
+    "files": {
+      "input.hex": "708738f4318d8e70fd1d67918ff03efaef8d277a3b8ae189bdd49a248e832412",
+      "pins.vcd": "42361b75724341729c1c156f086c510cce26c26f7d282e127006b6e30834f720",
+      "run.sim": "17ddaf635b9c1b9b946a1eae8d85681b0afcd0272a3030fce222a3c76522b434",
+      "console.log": "279f5c33d0b5129170e72374c576eb7020e56f65af95604855ca5abfc8cde2f4",
+      "observed.json": "7c53b7a6c1ca8fb13585c3e3255ccc9d4c20f683bc857f7997de3e7c1e697c9c"
+    }
+  },
+  "traceSha256": "a5c728af84deaeb63d0679c0f188a9f7a06c553af8f10468493670aa2ee9724b",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 5,
+        "key": "input.K1",
+        "state": "pressed",
+        "requestedUs": 5000,
+        "atUs": 5000,
+        "expected": "F7",
+        "external": "F7",
+        "pins": "F7",
+        "latch": "FF",
+        "edge": "F7",
+        "confirmed": true,
+        "port": "U5.P2",
+        "mask": "08"
+      },
+      {
+        "atMs": 15,
+        "key": "K1",
+        "state": "released",
+        "requestedUs": 15000,
+        "atUs": 15000,
+        "expected": "FF",
+        "external": "FF",
+        "pins": "FF",
+        "latch": "FF",
+        "edge": "FF",
+        "confirmed": true,
+        "port": "U5.P2",
+        "mask": "08"
+      }
+    ],
+    "endUs": 30000,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U5.P0": 0,
+      "U5.P1": 2,
+      "U5.P2": 2,
+      "U5.P3": 0,
+      "U5.24": 2,
+      "net:mirror": 2,
+      "U5.P1.5": 2,
+      "D1.K": 2
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U5.P2",
+        "expected": {
+          "signal": "U5.P2",
+          "fromMs": 6,
+          "untilMs": 14,
+          "holds": "F7"
+        },
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 14000,
+          "initial": "F7",
+          "events": [],
+          "observedUntilUs": 14000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 1,
+        "signal": "U5.24",
+        "expected": {
+          "signal": "U5.24",
+          "fromMs": 6,
+          "untilMs": 14,
+          "holds": "00"
+        },
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 14000,
+          "initial": "00",
+          "events": [],
+          "observedUntilUs": 14000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 2,
+        "signal": "net:mirror",
+        "expected": {
+          "signal": "net:mirror",
+          "afterAction": 0,
+          "sequence": [
+            "00",
+            "01"
+          ],
+          "firstWithinMs": 1,
+          "stepMs": 10,
+          "toleranceMs": 1
+        },
+        "actual": {
+          "fromUs": 5000,
+          "untilUs": 30000,
+          "initial": "01",
+          "events": [
+            [
+              5002,
+              "00"
+            ],
+            [
+              15002,
+              "01"
+            ]
+          ],
+          "observedUntilUs": 30000,
+          "firstResponseUs": 2,
+          "intervalsUs": [
+            10000
+          ],
+          "tailUs": 14998
+        },
+        "status": "pass"
+      },
+      {
+        "index": 3,
+        "signal": "U5.P1.5",
+        "expected": {
+          "signal": "U5.P1.5",
+          "fromMs": 16,
+          "untilMs": 30,
+          "holds": "01"
+        },
+        "actual": {
+          "fromUs": 16000,
+          "untilUs": 30000,
+          "initial": "01",
+          "events": [],
+          "observedUntilUs": 30000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 4,
+        "signal": "D1.K",
+        "expected": {
+          "signal": "D1.K",
+          "fromMs": 6,
+          "untilMs": 14,
+          "holds": "00"
+        },
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 14000,
+          "initial": "00",
+          "events": [],
+          "observedUntilUs": 14000
+        },
+        "status": "pass"
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

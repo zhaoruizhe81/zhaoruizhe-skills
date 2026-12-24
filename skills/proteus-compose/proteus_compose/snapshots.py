@@ -1,0 +1,264 @@
+"""Free-standing circuit data. Consumers do not import the Proteus engine."""
+from __future__ import annotations
+
+from copy import deepcopy
+from hashlib import sha256
+import json
+import math
+
+from . import __version__
+from .pipeline import digest, dump, resolved
+
+# The v1 board has exactly one 5 V rail. These aliases do not generalize to multi-supply designs.
+SUPPLY_ALIASES = {'VCC': ['VCC', 'VDD', '+5V', 'VCC/VDD'], 'GND': ['GND', 'VSS', '0V', 'GROUND']}
+
+
+def fingerprint(value):
+    raw = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    return sha256(raw.encode('utf-8')).hexdigest()
+
+
+def seal(kind, **fields):
+    doc = dict(schemaVersion=1, kind=kind, generatorVersion=__version__, **fields)
+    doc['digest'] = fingerprint(doc)
+    return doc
+
+
+def _library(sch):
+    files = {'SYSTEM.LIB'} | {part.footprint.library for part in sch.components.values()}
+    return {name: digest(sch.scanner.lib_dir / name) for name in sorted(files)}
+
+
+def _pin_use(manifest):
+    uses = {}
+    for module in manifest.get('modules', []):
+        for bit in range(module['start'], module['start'] + module['count']):
+            uses[f"{module['target']}.{module['port']}.{bit}"] = module['type']
+    return uses
+
+
+def electrical(manifest, sch, origins):
+    """Include unused physical pins and explicit terminals, even when unrouted."""
+    model = resolved(manifest, sch, origins)
+    components = model['components']
+    uses = _pin_use(manifest)
+    unassigned = {}
+    rails = {'VCC': [], 'GND': []}
+    for ref, part in sorted(sch.components.items()):
+        comp = components[ref]
+        for key in ('at', 'rotation', 'layerHint'):
+            del comp[key]
+        comp['pins'] = pins = {}
+        fp = part.footprint
+        for p in fp.pins:
+            if not p.name or p.name in pins:
+                raise ValueError(f'{ref} 引脚名为空或重复 {p.name!r}')
+            number = fp.subpart_pins.get(part.part, {}).get(p.name, p.number)
+            pins[p.name] = dict(number=str(number), type=p.pin_type_name, hidden=p.hidden)
+        for name, number in fp.hidden_power_pins.items():
+            pins.setdefault(name, dict(number=str(number), type='POWER', hidden=True))
+        for name, pin in pins.items():
+            endpoint = f'{ref}.{name}'
+            pin['use'] = uses.get(endpoint.split('/')[0])
+            rail = next((key for key, names in SUPPLY_ALIASES.items() if name.upper() in names), None)
+            if pin['hidden'] and rail:
+                rails[rail].append(endpoint)
+            else:
+                unassigned[endpoint] = pin
+
+    groups = []
+    names = {}
+    for n in sch.nets:
+        if n.is_power and n.is_ground:
+            raise ValueError(f'电源与地短接 {n.name}')
+        ends = sorted(map(str, n.pins))
+        for ep in ends:
+            if unassigned.pop(ep, None) is None:
+                raise ValueError(f'重复或未知端点 {ep}')
+        if n.is_power or n.is_ground:
+            rails['VCC' if n.is_power else 'GND'].extend(ends)
+        else:
+            groups.append((None, ends))
+            if manifest['schemaVersion'] == 2:
+                names[tuple(ends)] = n.name
+    groups.extend((None, [ep]) for ep in unassigned)
+    groups.extend((key, sorted(ends)) for key, ends in rails.items() if ends)
+    nets = []
+    for supply, ends in groups:
+        net_id = supply or 'net-' + fingerprint(ends)[:20]
+        nets.append(dict(id=net_id, supply=supply, pins=ends))
+        if tuple(ends) in names:
+            nets[-1]['name'] = names[tuple(ends)]
+        if supply:
+            nets[-1]['aliases'] = SUPPLY_ALIASES[supply].copy()
+        for ep in ends:
+            ref, name = ep.split('.', 1)
+            components[ref]['pins'][name]['net'] = net_id
+    libs = _library(sch)
+    inputs = dict(manifest=fingerprint(manifest), library=fingerprint(libs))
+    data = dict(name=sch.name, manifest=manifest, inputs=inputs, libraries=libs,
+                components=components, nets=sorted(nets, key=lambda n: n['id']))
+    if manifest['schemaVersion'] == 2:
+        from .signals import CircuitMap
+        CircuitMap(manifest).verify(data)
+    return seal('electrical', designId=fingerprint(data), **data)
+
+
+def scene(elec, sch):
+    """Keep physically separate supply branches distinct on the printed sheet."""
+    if sch.routing is None:
+        raise ValueError('场景需要最终布线')
+    components = deepcopy(elec['components'])
+    for ref, part in sch.components.items():
+        comp = components[ref]
+        comp.update(at=part.pos, rotation=part.rotation, bbox=part.world_bbox())
+        for name, pin in comp['pins'].items():
+            if not pin['hidden']:
+                _, root, tip, direction = part.pin_world_info(name)
+                pin.update(root=root, tip=tip, direction=direction)
+    routes = []
+    for n in sch.nets:
+        routed = sch.routing.routed_nets[n.name]
+        first = n.pins[0]
+        net = components[first.ref]['pins'][first.pin]['net']
+        routes.append(dict(net=net, pins=sorted(map(str, n.pins)),
+                           polylines=routed.polylines, junctions=sorted(routed.junctions)))
+    header = {k: elec[k] for k in ('name', 'designId', 'inputs', 'libraries', 'manifest', 'nets')}
+    return seal('scene', **header, components=components, units='grid', yAxis='up', electricalDigest=elec['digest'],
+                routes=sorted(routes, key=lambda r: r['pins']))
+
+
+def _geometry(doc, pins, routed):
+    def point(coords, size=2):
+        if (len(coords) != size or any(type(v) not in (int, float) or not math.isfinite(v)
+                                      for v in coords)):
+            raise ValueError(f'无效场景坐标 {coords}')
+        return tuple(coords)
+
+    if doc['units'] != 'grid' or doc['yAxis'] != 'up':
+        raise ValueError('场景单位或坐标方向不符')
+    for comp in doc['components'].values():
+        point(comp['at'])
+        x0, y0, x1, y1 = point(comp['bbox'], 4)
+        if x0 > x1 or y0 > y1 or comp['rotation'] not in (0, 90, 180, 270):
+            raise ValueError('器件边界或旋转角度不符')
+        for pin in comp['pins'].values():
+            if not pin['hidden']:
+                point(pin['tip'])
+                point(pin['root'])
+                if pin['direction'] not in ('L', 'R', 'U', 'D'):
+                    raise ValueError('场景引脚方向无效')
+    seen = set()
+    for route in doc['routes']:
+        ends = route['pins']
+        if len(ends) < 2 or seen.intersection(ends) or len(set(ends)) != len(ends):
+            raise ValueError(f'布线端点缺失或重复 {ends}')
+        seen.update(ends)
+        vertices = set()
+        for line in route['polylines']:
+            if len(line) < 2:
+                raise ValueError('折线缺少端点')
+            vertices.update(point(p) for p in line)
+            for a, b in zip(line, line[1:]):
+                if a[0] != b[0] and a[1] != b[1]:
+                    raise ValueError(f'存在非正交导线 {a} → {b}')
+        for joint in route['junctions']:
+            point(joint)
+        for ep in ends:
+            if pins[ep]['net'] != route['net'] or tuple(pins[ep]['tip']) not in vertices:
+                raise ValueError(f'导线与端口错位或网络不符 {ep}')
+    if seen != routed:
+        raise ValueError(f'场景布线端点不完整 {sorted(seen ^ routed)}')
+
+
+def _validate_model(doc):
+    if doc['inputs'] != dict(manifest=fingerprint(doc['manifest']), library=fingerprint(doc['libraries'])):
+        raise ValueError('清单或库摘要过期')
+    parts = deepcopy(doc['components'])
+    pins = {}
+    for ref, comp in parts.items():
+        if doc['kind'] == 'scene':
+            for key in ('at', 'rotation', 'bbox'):
+                del comp[key]
+        if (not all(comp[k] for k in ('part', 'pins', 'origin', 'device', 'module', 'kind'))
+                or not isinstance(comp['properties'], dict)):
+            raise ValueError(f'器件数据不完整 {ref}')
+        for name, pin in comp['pins'].items():
+            if (not pin['type'] or not isinstance(pin['number'], str) or type(pin['hidden']) is not bool
+                    or pin['use'] not in (None, 'keys', 'led_bar')):
+                raise ValueError(f'引脚数据不完整 {ref}.{name}')
+            pins[f'{ref}.{name}'] = doc['components'][ref]['pins'][name]
+            if doc['kind'] == 'scene' and not pin['hidden']:
+                for key in ('tip', 'root', 'direction'):
+                    del pin[key]
+    endpoints, routed, ids = set(), set(), set()
+    for net in doc['nets']:
+        ends = net['pins']
+        if not ends or net['id'] in ids or net['supply'] not in (None, 'VCC', 'GND'):
+            raise ValueError(f'网络缺失、重复或电源类型不符 {net["id"]}')
+        if net['supply'] and (net['id'] != net['supply'] or net['aliases'] != SUPPLY_ALIASES[net['supply']]):
+            raise ValueError(f'供电别名不符 {net["id"]}')
+        ids.add(net['id'])
+        for ep in ends:
+            if ep in endpoints or pins[ep]['net'] != net['id']:
+                raise ValueError(f'端点重复或归属有误 {ep}')
+            endpoints.add(ep)
+            if not pins[ep]['hidden'] and len(ends) > 1:
+                routed.add(ep)
+    if not pins or endpoints != pins.keys():
+        raise ValueError('网络表未覆盖全部引脚')
+    base = {k: doc[k] for k in ('name', 'manifest', 'inputs', 'libraries', 'nets')}
+    if fingerprint(dict(base, components=parts)) != doc['designId']:
+        raise ValueError('电气设计摘要不一致')
+    if doc['kind'] == 'scene':
+        original = seal('electrical', **base, components=parts, designId=doc['designId'])
+        if original['digest'] != doc['electricalDigest']:
+            raise ValueError('场景与电气快照摘要不符')
+        _geometry(doc, pins, routed)
+
+
+def _unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('重复的 JSON 字段')
+    return obj
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=_unique)
+
+
+def load(path, kind, manifest=None):
+    doc = read_json(path)
+    try:
+        if (doc['kind'] != kind or type(doc['schemaVersion']) is not int or doc['schemaVersion'] != 1
+                or doc['generatorVersion'] != __version__):
+            raise ValueError(f'{path.name} 需要 {kind} v1，生成器 {__version__}，请重新导出')
+        if doc['digest'] != fingerprint({k: v for k, v in doc.items() if k != 'digest'}):
+            raise ValueError(f'{path.name} 内容摘要不符，请重新导出')
+        if kind == 'erc':
+            if (not doc['designId'] or not doc['electricalDigest'] or not isinstance(doc['issues'], list)
+                    or doc['status'] not in ('pass', 'fail', 'untested')):
+                raise ValueError('离线 ERC 报告不完整')
+            for issue in doc['issues']:
+                if (not issue['rule'] or not isinstance(issue['pins'], list) or type(issue['waived']) is not bool
+                        or issue['severity'] not in ('warning', 'error', 'untested', 'info')):
+                    raise ValueError('离线 ERC 诊断不完整')
+        else:
+            _validate_model(doc)
+            if manifest is not None and doc['inputs']['manifest'] != fingerprint(manifest):
+                raise ValueError('快照与指定清单不同版，请重新导出')
+    except (KeyError, TypeError, AttributeError, OverflowError) as exc:
+        raise ValueError(f'{path.name} 字段缺失或无效 {exc}') from exc
+    return doc
+
+
+def write_pair(project, elec, sch, *, electrical_only=False):
+    paths = [project.with_suffix('.electrical.json')]
+    dump(paths[0], elec)
+    load(paths[0], 'electrical')
+    if not electrical_only:
+        paths.append(project.with_suffix('.scene.json'))
+        dump(paths[1], scene(elec, sch))
+        load(paths[1], 'scene')
+    return paths

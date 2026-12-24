@@ -1,0 +1,66 @@
+{
+  "matrix": {
+    "exitCode": 0,
+    "assertions": 8,
+    "trace": "168bf3876d3d5fa06a6b7ed2a7cddff75a07d4eab6a478422154b2d0563fa1f4",
+    "firstDifference": null
+  },
+  "outputs": {
+    "exitCode": 0,
+    "assertions": 10,
+    "trace": "cb52e2d02c7458b3e3b60b462753bf1aa387d1c499f91b7cd62a5e6061cb40a1",
+    "firstDifference": null
+  },
+  "display": {
+    "exitCode": 0,
+    "assertions": 1,
+    "trace": "ca03274b22252ed8994a3f5d18a18018592baef3844a0845d4877f49b453d76b",
+    "firstDifference": null
+  },
+  "all-keys": {
+    "exitCode": 0,
+    "assertions": 48,
+    "trace": "43cee667d4206dd85a90c5d6588178ecb82e85efb965df387220a79b78d3e393",
+    "firstDifference": null
+  },
+  "wrong-digit": {
+    "exitCode": 1,
+    "assertions": 1,
+    "trace": "ca03274b22252ed8994a3f5d18a18018592baef3844a0845d4877f49b453d76b",
+    "firstDifference": {
+      "atUs": 2436,
+      "kind": "display",
+      "expected": "1",
+      "actual": "1.",
+      "index": 0,
+      "peripheral": "display"
+    }
+  },
+  "wrong-hz": {
+    "exitCode": 1,
+    "assertions": 10,
+    "trace": "cb52e2d02c7458b3e3b60b462753bf1aa387d1c499f91b7cd62a5e6061cb40a1",
+    "firstDifference": {
+      "atUs": 7015,
+      "kind": "frequencyHz",
+      "expected": 800,
+      "actual": 998.003992015968,
+      "index": 4,
+      "peripheral": "drive"
+    }
+  },
+  "wrong-key": {
+    "exitCode": 1,
+    "assertions": 8,
+    "trace": "168bf3876d3d5fa06a6b7ed2a7cddff75a07d4eab6a478422154b2d0563fa1f4",
+    "firstDifference": {
+      "atUs": 1110,
+      "kind": "matrixKey",
+      "key": "F",
+      "expected": true,
+      "actual": false,
+      "index": 0,
+      "peripheral": "pad"
+    }
+  }
+}

@@ -1,0 +1,399 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "已采集原始帧，待复核仿真时间和引脚电平",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "BL51.EXE": "<local>/BL51.EXE",
+      "C51.EXE": "<local>/C51.EXE",
+      "OH51.EXE": "<local>/OH51.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "frames": [
+    {
+      "file": "frame-0.png",
+      "runWallSeconds": 0.531,
+      "sha256": "fc73625e337a2662094e693641d9f1f080826a76869e8509c3ddc572c47176cf",
+      "timeImage": "time-0.png",
+      "timeSha256": "5261ef5a58f2c3cee595e7214cba579e0852e3b5b72ca0500d4321697cbacdff"
+    },
+    {
+      "file": "frame-1.png",
+      "runWallSeconds": 0.301,
+      "sha256": "098f268412f6564d9d300c874b9b604beebbdb27870e03755eae916fc05f1632",
+      "timeImage": "time-1.png",
+      "timeSha256": "6dfa2d41cee4353fc984a9f6adbb3cfd23411d9b7e3cf969364da69fc34a9a6e"
+    },
+    {
+      "file": "frame-2.png",
+      "runWallSeconds": 0.3,
+      "sha256": "098f268412f6564d9d300c874b9b604beebbdb27870e03755eae916fc05f1632",
+      "timeImage": "time-2.png",
+      "timeSha256": "cc9a5d7cef46185d003c6604c6cd861c17eb36cbcaf288af44c1c6ac5558052b"
+    },
+    {
+      "file": "frame-3.png",
+      "runWallSeconds": 0.3,
+      "sha256": "098f268412f6564d9d300c874b9b604beebbdb27870e03755eae916fc05f1632",
+      "timeImage": "time-3.png",
+      "timeSha256": "728a50469fb6ef36fcb7553acb1d4a2684fdb3e4d491c4f74770647da8c39a70"
+    }
+  ],
+  "inputs": {
+    "firmware": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+    "manifest": "6614b98d0511c5a013519b7f2b646a1ddc69737106c63373d5dc7dc6d663c8e4",
+    "project": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 28,
+    "ground_pin_count": 7,
+    "junction_count": 7,
+    "power_pin_count": 13,
+    "property_count": 18,
+    "signal_net_count": 22,
+    "terminal_count": 19,
+    "wire_count": 55
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "864f6907eba94bae9df95395a558698c",
+  "sdf": {
+    "design": "e1_key.pdsprj",
+    "exportedAtNs": 1798114159157348300,
+    "extra": [],
+    "file": "e1_key.SDF",
+    "hiddenPowerPins": {
+      "U1": {
+        "GND": "20",
+        "VCC": "40"
+      }
+    },
+    "missing": [],
+    "sha256": "1523e788cc8df790c64f888644247466ee8832f64ed028132e427f2817aeaa5a",
+    "singlePins": {
+      "#00002": [
+        "U1",
+        "OP",
+        "ALE"
+      ],
+      "#00004": [
+        "U1",
+        "OP",
+        "$PSEN$"
+      ],
+      "#00006": [
+        "U1",
+        "IO",
+        "P0.0/AD0"
+      ],
+      "#00007": [
+        "U1",
+        "IO",
+        "P0.1/AD1"
+      ],
+      "#00008": [
+        "U1",
+        "IO",
+        "P0.2/AD2"
+      ],
+      "#00009": [
+        "U1",
+        "IO",
+        "P0.3/AD3"
+      ],
+      "#00010": [
+        "U1",
+        "IO",
+        "P0.4/AD4"
+      ],
+      "#00011": [
+        "U1",
+        "IO",
+        "P0.5/AD5"
+      ],
+      "#00012": [
+        "U1",
+        "IO",
+        "P0.6/AD6"
+      ],
+      "#00013": [
+        "U1",
+        "IO",
+        "P0.7/AD7"
+      ],
+      "#00018": [
+        "U1",
+        "IO",
+        "P1.4"
+      ],
+      "#00019": [
+        "U1",
+        "IO",
+        "P1.5"
+      ],
+      "#00020": [
+        "U1",
+        "IO",
+        "P1.6"
+      ],
+      "#00021": [
+        "U1",
+        "IO",
+        "P1.7"
+      ],
+      "#00032": [
+        "U1",
+        "IO",
+        "P2.7/A15"
+      ],
+      "#00033": [
+        "U1",
+        "IO",
+        "P2.0/A8"
+      ],
+      "#00034": [
+        "U1",
+        "IO",
+        "P2.1/A9"
+      ],
+      "#00035": [
+        "U1",
+        "IO",
+        "P2.2/A10"
+      ],
+      "#00036": [
+        "U1",
+        "IO",
+        "P2.3/A11"
+      ],
+      "#00037": [
+        "U1",
+        "IO",
+        "P2.4/A12"
+      ],
+      "#00038": [
+        "U1",
+        "IO",
+        "P2.5/A13"
+      ],
+      "#00039": [
+        "U1",
+        "IO",
+        "P2.6/A14"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=28, nets=46]",
+    "supplies": {
+      "+5V": [
+        [
+          "+5V",
+          "PR",
+          ""
+        ],
+        [
+          "R8",
+          "PS",
+          "2"
+        ],
+        [
+          "R7",
+          "PS",
+          "2"
+        ],
+        [
+          "R6",
+          "PS",
+          "2"
+        ],
+        [
+          "R5",
+          "PS",
+          "2"
+        ],
+        [
+          "R4",
+          "PS",
+          "2"
+        ],
+        [
+          "R3",
+          "PS",
+          "2"
+        ],
+        [
+          "R2",
+          "PS",
+          "2"
+        ],
+        [
+          "R1",
+          "PS",
+          "2"
+        ],
+        [
+          "R12",
+          "PS",
+          "2"
+        ],
+        [
+          "R11",
+          "PS",
+          "2"
+        ],
+        [
+          "R10",
+          "PS",
+          "2"
+        ],
+        [
+          "R9",
+          "PS",
+          "2"
+        ],
+        [
+          "U1",
+          "IP",
+          "$EA$"
+        ]
+      ],
+      "GND": [
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "K4",
+          "PS",
+          "2"
+        ],
+        [
+          "K3",
+          "PS",
+          "2"
+        ],
+        [
+          "K2",
+          "PS",
+          "2"
+        ],
+        [
+          "K1",
+          "PS",
+          "2"
+        ],
+        [
+          "C1",
+          "PS",
+          "2"
+        ],
+        [
+          "C2",
+          "PS",
+          "2"
+        ],
+        [
+          "U1",
+          "PP",
+          "GND"
+        ],
+        [
+          "U1",
+          "IP",
+          "RST"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VCC",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "PP",
+          "VCC"
+        ]
+      ]
+    },
+    "unresolved": []
+  },
+  "version": "0.1.0",
+  "window": {
+    "pid": 15136,
+    "title": "e1_key - Proteus 8 Professional - 原理图绘制"
+  }
+}

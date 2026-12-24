@@ -1,0 +1,28 @@
+{
+  "exitCode": 0,
+  "pc": [
+    "000012"
+  ],
+  "stopUs": [
+    6000001
+  ],
+  "hexSha256": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+  "signals": {
+    "port1_value": [
+      [
+        0,
+        "FF"
+      ]
+    ],
+    "port3_value": [
+      [
+        0,
+        "FF"
+      ],
+      [
+        390,
+        "FE"
+      ]
+    ]
+  }
+}

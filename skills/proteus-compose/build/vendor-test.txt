@@ -1,0 +1,6 @@
+test_autorouter.py 0
+[PASS] 自动布局与 A* 自动布线测试通过: 元件=6, 网络=8, 折点=31
+test_lib_scanner.py 0
+[PASS] Stage 1 全部 11 个目标器件几何与引脚断言 100% 通过！
+test_project_inspector.py 0
+[PASS] 故障工程智能查错诊断测试通过: ['7SEG_BIT_ORDER_REVERSED', 'FAKE_CONNECTION', 'FLOATING_CONTROL_PIN']

@@ -1,0 +1,5 @@
+{"readWindows":[],"type":"start","unit":"us","version":1}
+{"atUs":0,"signal":"U1.P1","type":"pin","value":"FF"}
+{"atUs":0,"signal":"U1.P3","type":"pin","value":"FF"}
+{"atUs":390,"signal":"U1.P3","type":"pin","value":"FE"}
+{"endUs":6000001,"type":"end"}

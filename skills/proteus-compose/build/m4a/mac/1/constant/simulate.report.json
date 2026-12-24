@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "ports": [
+      "U1.P1",
+      "U1.P3"
+    ],
+    "drive": "P1 active low, released=FF",
+    "stepAllowanceUs": 4,
+    "totalAllowanceUs": 50,
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "examples/e1_key/firmware/constant.hex",
+    "override": true,
+    "sha256": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+    "loadedBytes": 20,
+    "normalizedSha256": "9772bdb344b7c176fcc6ae1d9a6f251d2b1016261e727a4453408c5c1db78253",
+    "reachableInstructions": 9
+  },
+  "binding": {
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+    "scenario": "a0326c0ed399af533962c28154692d19a0168b441363c208cc5af799443f2a11",
+    "firmware": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+    "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+    "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+  },
+  "scenario": "idle",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      6000001
+    ],
+    "pc": [
+      "000000",
+      "000012"
+    ],
+    "clocks": [
+      0,
+      72000012
+    ],
+    "romSha256": "3de426cb23a341aac95a0177c88e0bf1f600083e9b411549940563cb59adfe0e",
+    "instructions": 3000065,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF FE FE"
+    },
+    "files": {
+      "input.hex": "9772bdb344b7c176fcc6ae1d9a6f251d2b1016261e727a4453408c5c1db78253",
+      "pins.vcd": "287904ce3918eb4f20e76aaf688b531cfb020e3cfb79bb2998d5ba02a69454d8",
+      "run.sim": "b6e50592079e5812b52be3bc15fd24145a10887d3382481fa82d5d094192a513",
+      "console.log": "70c628ebec21d91f1f3b49075f3b2da96761f94ac4cd565e4c5d398d120ee4fe",
+      "observed.json": "8edfa23a9c570b11e9358855e3691ffba73a75a1ddcbc0280b918eb124da46da"
+    }
+  },
+  "traceSha256": "1605cf8d4b0d6b3a1e0042feb7585610d946427208e974df3ed84faf8fddcf7e",
+  "observations": {
+    "actions": [],
+    "endUs": 6000001,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P1": 0,
+      "U1.P3": 1
+    }
+  },
+  "evaluation": {
+    "status": "fail",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 0,
+          "untilMs": 2500,
+          "firstWithinMs": 30,
+          "sequence": [
+            "FE",
+            "FD",
+            "FB",
+            "F7",
+            "EF",
+            "DF",
+            "BF",
+            "7F",
+            "FF"
+          ],
+          "stepMs": 250,
+          "toleranceMs": 5
+        },
+        "actual": {
+          "fromUs": 0,
+          "untilUs": 2500000,
+          "initial": "FF",
+          "events": [
+            [
+              390,
+              "FE"
+            ]
+          ],
+          "observedUntilUs": 2500000,
+          "firstResponseUs": 390,
+          "intervalsUs": [],
+          "tailUs": 2499610
+        },
+        "status": "fail",
+        "firstDifference": {
+          "kind": "timeout",
+          "atUs": 255390,
+          "expected": "FD",
+          "actual": "FE",
+          "differentBits": [
+            0,
+            1
+          ],
+          "stepIndex": 1,
+          "index": 0,
+          "signal": "U1.P3"
+        }
+      },
+      {
+        "index": 1,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 2500,
+          "untilMs": 6000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 2500000,
+          "untilUs": 6000000,
+          "initial": "FE",
+          "events": [],
+          "observedUntilUs": 6000000
+        },
+        "status": "fail",
+        "firstDifference": {
+          "kind": "holds",
+          "atUs": 2500000,
+          "expected": "FF",
+          "actual": "FE",
+          "differentBits": [
+            0
+          ],
+          "index": 1,
+          "signal": "U1.P3"
+        }
+      },
+      {
+        "index": 2,
+        "signal": "U1.P1",
+        "expected": {
+          "signal": "U1.P1",
+          "fromMs": 0,
+          "untilMs": 6000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 0,
+          "untilUs": 6000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 6000000
+        },
+        "status": "pass"
+      }
+    ],
+    "firstDifference": {
+      "kind": "timeout",
+      "atUs": 255390,
+      "expected": "FD",
+      "actual": "FE",
+      "differentBits": [
+        0,
+        1
+      ],
+      "stepIndex": 1,
+      "index": 0,
+      "signal": "U1.P3"
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

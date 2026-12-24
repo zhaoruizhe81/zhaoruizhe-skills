@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1, "name": "k4_flash", "durationMs": 4150,
+  "actions": [
+    {"atMs":3000, "key":"K4", "state":"pressed"},
+    {"atMs":3100, "key":"K4", "state":"released"}
+  ],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":3000, "holds":"FF"},
+    {"signal":"U1.P3", "afterAction":0, "firstWithinMs":30,
+     "sequence":["00","FF","00","FF","00"], "stepMs":250, "toleranceMs":5, "cycleSteps":2}
+  ]
+}

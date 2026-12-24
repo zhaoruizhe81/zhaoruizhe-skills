@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1, "name": "k3_alternate", "durationMs": 4150,
+  "actions": [
+    {"atMs":3000, "key":"K3", "state":"pressed"},
+    {"atMs":3100, "key":"K3", "state":"released"}
+  ],
+  "expect": [
+    {"signal":"U1.P3", "fromMs":2500, "untilMs":3000, "holds":"FF"},
+    {"signal":"U1.P3", "afterAction":0, "firstWithinMs":30,
+     "sequence":["AA","55","AA","55","AA"], "stepMs":250, "toleranceMs":5, "cycleSteps":2}
+  ]
+}

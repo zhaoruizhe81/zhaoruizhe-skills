@@ -1,0 +1,134 @@
+{
+  "errors": [],
+  "exitCode": 0,
+  "runs": {
+    "220": {
+      "hexSha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+      "project": "220\\e1_key.pdsprj",
+      "readback": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "netCount": 41
+      },
+      "resolved": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "netCount": 41
+      },
+      "resolvedToReadback": {},
+      "snapshots": {
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7",
+        "scene": "bbedb719c35136ea78c8eaae8d367cd11bd3e87584ac6c921670973b0fd24264"
+      }
+    },
+    "330": {
+      "hexSha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+      "project": "330\\e1_key.pdsprj",
+      "readback": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "diffFrom220": {
+          "R1.VALUE": [
+            "220",
+            "330"
+          ],
+          "R2.VALUE": [
+            "220",
+            "330"
+          ],
+          "R3.VALUE": [
+            "220",
+            "330"
+          ],
+          "R4.VALUE": [
+            "220",
+            "330"
+          ],
+          "R5.VALUE": [
+            "220",
+            "330"
+          ],
+          "R6.VALUE": [
+            "220",
+            "330"
+          ],
+          "R7.VALUE": [
+            "220",
+            "330"
+          ],
+          "R8.VALUE": [
+            "220",
+            "330"
+          ]
+        },
+        "netCount": 41
+      },
+      "resolved": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "diffFrom220": {
+          "R1.VALUE": [
+            "220",
+            "330"
+          ],
+          "R2.VALUE": [
+            "220",
+            "330"
+          ],
+          "R3.VALUE": [
+            "220",
+            "330"
+          ],
+          "R4.VALUE": [
+            "220",
+            "330"
+          ],
+          "R5.VALUE": [
+            "220",
+            "330"
+          ],
+          "R6.VALUE": [
+            "220",
+            "330"
+          ],
+          "R7.VALUE": [
+            "220",
+            "330"
+          ],
+          "R8.VALUE": [
+            "220",
+            "330"
+          ]
+        },
+        "netCount": 41
+      },
+      "resolvedToReadback": {},
+      "snapshots": {
+        "electrical": "ddcd3ce3e98d097ca0bccfcd55307635c9c8cc9c38132a82610c560d84d01059",
+        "scene": "67541f35748d6d076595482014eba9a90764e08071c60b7395433ada763edef1"
+      }
+    },
+    "repeat": {
+      "hexSha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+      "project": "repeat\\e1_key.pdsprj",
+      "readback": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "diffFrom220": {},
+        "netCount": 41
+      },
+      "resolved": {
+        "componentCount": 28,
+        "deviceDiff": {},
+        "diffFrom220": {},
+        "netCount": 41
+      },
+      "resolvedToReadback": {},
+      "snapshots": {
+        "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7",
+        "scene": "bbedb719c35136ea78c8eaae8d367cd11bd3e87584ac6c921670973b0fd24264"
+      }
+    }
+  },
+  "sourceHexSha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721"
+}

@@ -1,0 +1,10 @@
+# Preserve byte-level evidence across checkouts, including on Windows.
+build/** -text whitespace=cr-at-eol linguist-generated=true
+*.hex -text whitespace=cr-at-eol
+*.pdsprj binary
+*.zip binary
+*.png binary
+# Proteus pads the SDF section counts with spaces and terminates with a blank line.
+*.SDF -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+*.jsonl -text
+*.vcd -text

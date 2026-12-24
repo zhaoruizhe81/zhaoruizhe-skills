@@ -1,0 +1,26 @@
+{
+  "platform": "Windows",
+  "arch": "AMD64",
+  "python": "3.13.14",
+  "scriptSha256": "638244c1837b6faee0ac01938d3d4dabfa709c7674e480fd6b6656ac95f0df0a",
+  "engine": {
+    "path": "<local>/ucsim_51-stock.exe",
+    "version": "0.9.12",
+    "sha256": "79d9794e91f8c7cb4f6d03f08859b147f9754c907f76cece73c1c7f926a16011",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "reason": "calibration 引擎命令报错，检查 console.log",
+  "status": "untested",
+  "exitCode": 3
+}

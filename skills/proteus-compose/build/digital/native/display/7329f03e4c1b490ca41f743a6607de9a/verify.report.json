@@ -1,0 +1,299 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "BL51.EXE": "<local>/BL51.EXE",
+      "C51.EXE": "<local>/C51.EXE",
+      "OH51.EXE": "<local>/OH51.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "ebb76a9f5df4b560e88408fe7af070b9b631a99694c0e7c6bb9929fb655f063c",
+    "manifest": "923d7821946751078b698da85dc9d8ce9c967cf3a1c095404c8b40841343d212",
+    "project": "2674587913260b6edc0b0852010f56b210f9512c380cf6f10269963df92ad2d9"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 13,
+    "ground_pin_count": 3,
+    "junction_count": 3,
+    "power_pin_count": 1,
+    "property_count": 14,
+    "signal_net_count": 20,
+    "terminal_count": 3,
+    "wire_count": 29
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "7329f03e4c1b490ca41f743a6607de9a",
+  "sdf": {
+    "design": "display.pdsprj",
+    "exportedAtNs": 1798124960780749600,
+    "extra": [],
+    "file": "display.SDF",
+    "hiddenPowerPins": {
+      "U1": {
+        "GND": "20",
+        "VCC": "40"
+      }
+    },
+    "missing": [],
+    "sha256": "25b3a26fbeb257979dd00eccdf57f979a31428796639df7693c84f7998e20459",
+    "singlePins": {
+      "#00020": [
+        "U1",
+        "OP",
+        "ALE"
+      ],
+      "#00022": [
+        "U1",
+        "OP",
+        "$PSEN$"
+      ],
+      "#00024": [
+        "U1",
+        "IO",
+        "P0.0/AD0"
+      ],
+      "#00025": [
+        "U1",
+        "IO",
+        "P0.1/AD1"
+      ],
+      "#00026": [
+        "U1",
+        "IO",
+        "P0.2/AD2"
+      ],
+      "#00027": [
+        "U1",
+        "IO",
+        "P0.3/AD3"
+      ],
+      "#00028": [
+        "U1",
+        "IO",
+        "P0.4/AD4"
+      ],
+      "#00029": [
+        "U1",
+        "IO",
+        "P0.5/AD5"
+      ],
+      "#00030": [
+        "U1",
+        "IO",
+        "P0.6/AD6"
+      ],
+      "#00031": [
+        "U1",
+        "IO",
+        "P0.7/AD7"
+      ],
+      "#00032": [
+        "U1",
+        "IO",
+        "P3.0/RXD"
+      ],
+      "#00033": [
+        "U1",
+        "IO",
+        "P3.1/TXD"
+      ],
+      "#00034": [
+        "U1",
+        "IO",
+        "P3.2/$INT0$"
+      ],
+      "#00035": [
+        "U1",
+        "IO",
+        "P3.3/$INT1$"
+      ],
+      "#00036": [
+        "U1",
+        "IO",
+        "P3.4/T0"
+      ],
+      "#00037": [
+        "U1",
+        "IO",
+        "P3.7/$RD$"
+      ],
+      "#00038": [
+        "U1",
+        "IO",
+        "P3.6/$WR$"
+      ],
+      "#00039": [
+        "U1",
+        "IO",
+        "P3.5/T1"
+      ],
+      "#00042": [
+        "U1",
+        "IO",
+        "P2.7/A15"
+      ],
+      "#00043": [
+        "U1",
+        "IO",
+        "P2.2/A10"
+      ],
+      "#00044": [
+        "U1",
+        "IO",
+        "P2.3/A11"
+      ],
+      "#00045": [
+        "U1",
+        "IO",
+        "P2.4/A12"
+      ],
+      "#00046": [
+        "U1",
+        "IO",
+        "P2.5/A13"
+      ],
+      "#00047": [
+        "U1",
+        "IO",
+        "P2.6/A14"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=13, nets=46]",
+    "supplies": {
+      "+5V": [
+        [
+          "+5V",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "IP",
+          "$EA$"
+        ]
+      ],
+      "GND": [
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "C1",
+          "PS",
+          "2"
+        ],
+        [
+          "C2",
+          "PS",
+          "2"
+        ],
+        [
+          "U1",
+          "PP",
+          "GND"
+        ],
+        [
+          "U1",
+          "IP",
+          "RST"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VCC",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "PP",
+          "VCC"
+        ]
+      ]
+    },
+    "unresolved": []
+  },
+  "version": "0.2.0",
+  "window": {
+    "pid": 15948,
+    "title": "display - Proteus 8 Professional - 原理图绘制"
+  }
+}

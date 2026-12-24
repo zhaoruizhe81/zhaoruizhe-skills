@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "name": "counter",
+  "components": [
+    {"ref": "U1", "device": "74LS160"},
+    {"ref": "U2", "device": "74LS10", "part": "A"},
+    {"ref": "DISP1", "device": "7SEG-BCD"},
+    {"ref": "CLK1", "device": "CLOCK", "properties": {"CLOCK": "2Hz"}}
+  ],
+  "power_pins": ["U1.ENP", "U1.ENT", "U1.LOAD"],
+  "ground_pins": ["U1.D0", "U1.D1", "U1.D2", "U1.D3"],
+  "nets": [
+    {"name": "clock", "pins": ["CLK1.*", "U1.CLK"]},
+    ["U1.Q0", "U2.A", "DISP1.D0"],
+    ["U1.Q1", "U2.B", "DISP1.D1"],
+    ["U1.Q2", "U2.C", "DISP1.D2"],
+    ["U1.Q3", "DISP1.D3"],
+    ["U2.Y", "U1.MR"]
+  ]
+}

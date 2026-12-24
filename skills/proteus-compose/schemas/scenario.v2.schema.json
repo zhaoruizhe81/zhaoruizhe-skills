@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proteus Compose v2 · GPIO 数字场景",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "durationMs", "actions", "expect"],
+  "properties": {
+    "schemaVersion": {"const": 2},
+    "name": {"type": "string", "pattern": "\\S"},
+    "durationMs": {"$ref": "#/$defs/positive"},
+    "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},
+    "expect": {
+      "type": "array", "minItems": 1,
+      "items": {"oneOf": [
+        {"$ref": "#/$defs/hold"}, {"$ref": "#/$defs/sequence"}, {"$ref": "#/$defs/peripheralExpect"}
+      ]}
+    }
+  },
+  "$comment": "清单与场景同版。运行时还验证信号映射、动作顺序与冲突、单脚 00/01、时间窗及周期。外设动作与断言由运行时核对 peripheral 引用、外设类型与状态匹配、矩阵标签、时间窗、刷新率与占空比配对及取值范围。",
+  "$defs": {
+    "positive": {"type": "integer", "minimum": 1},
+    "nonnegative": {"type": "integer", "minimum": 0},
+    "byte": {"type": "string", "pattern": "^[0-9A-F]{2}$", "maxLength": 2},
+    "signal": {"type": "string", "pattern": "^(?:net:.+|[A-Z][A-Z0-9_]*\\.\\S+)$"},
+    "peripheralId": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"},
+    "peripheralName": {"type": "string", "minLength": 1},
+    "action": {
+      "type": "object", "additionalProperties": false, "required": ["atMs", "state"],
+      "properties": {
+        "atMs": {"$ref": "#/$defs/nonnegative"},
+        "key": {"type": "string"},
+        "pin": {"$ref": "#/$defs/signal"},
+        "peripheral": {"$ref": "#/$defs/peripheralId"},
+        "state": {"type": "string"}
+      },
+      "oneOf": [
+        {
+          "required": ["key"],
+          "properties": {
+            "pin": false, "peripheral": false,
+            "key": {"type": "string", "pattern": "^(?:.*\\.)?K[1-8]$"},
+            "state": {"enum": ["pressed", "released"]}
+          }
+        },
+        {
+          "required": ["pin"],
+          "properties": {"key": false, "peripheral": false, "state": {"enum": ["low", "released"]}}
+        },
+        {
+          "required": ["peripheral"],
+          "properties": {
+            "pin": false,
+            "key": {"$ref": "#/$defs/peripheralName"},
+            "state": {"enum": ["pressed", "released"]}
+          }
+        }
+      ]
+    },
+    "hold": {
+      "type": "object", "additionalProperties": false,
+      "required": ["signal", "fromMs", "untilMs", "holds"],
+      "properties": {
+        "signal": {"$ref": "#/$defs/signal"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "holds": {"$ref": "#/$defs/byte"},
+        "requireReads": {"type": "boolean"}
+      }
+    },
+    "sequence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["signal", "sequence", "firstWithinMs"],
+      "oneOf": [{"required": ["fromMs"]}, {"required": ["afterAction"]}],
+      "properties": {
+        "signal": {"$ref": "#/$defs/signal"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "afterAction": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "sequence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/byte"}},
+        "firstWithinMs": {"$ref": "#/$defs/nonnegative"},
+        "stepMs": {"$ref": "#/$defs/positive"},
+        "toleranceMs": {"$ref": "#/$defs/nonnegative"},
+        "cycleSteps": {"$ref": "#/$defs/positive"},
+        "requireReads": {"type": "boolean"}
+      },
+      "if": {"properties": {"sequence": {"minItems": 2}}},
+      "then": {"required": ["stepMs", "toleranceMs"]},
+      "else": {"properties": {"cycleSteps": false}},
+      "dependentRequired": {"stepMs": ["toleranceMs"], "toleranceMs": ["stepMs"]}
+    },
+    "peripheralExpect": {
+      "oneOf": [
+        {"$ref": "#/$defs/peripheralStateExpect"},
+        {"$ref": "#/$defs/peripheralKeysExpect"},
+        {"$ref": "#/$defs/peripheralDisplayExpect"},
+        {"$ref": "#/$defs/peripheralPulseExpect"}
+      ]
+    },
+    "peripheralStateExpect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["peripheral", "fromMs", "untilMs", "state"],
+      "properties": {
+        "peripheral": {"$ref": "#/$defs/peripheralId"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "state": {"enum": ["on", "off", "pressed", "released"]}
+      }
+    },
+    "peripheralKeysExpect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["peripheral", "fromMs", "untilMs", "pressedKeys"],
+      "properties": {
+        "peripheral": {"$ref": "#/$defs/peripheralId"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "pressedKeys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/peripheralName"}
+        }
+      }
+    },
+    "peripheralDisplayExpect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["peripheral", "fromMs", "untilMs", "display"],
+      "properties": {
+        "peripheral": {"$ref": "#/$defs/peripheralId"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "display": {"type": "string"},
+        "minRefreshHz": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "peripheralPulseExpect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["peripheral", "fromMs", "untilMs", "frequencyHz", "hzTolerance"],
+      "properties": {
+        "peripheral": {"$ref": "#/$defs/peripheralId"},
+        "fromMs": {"$ref": "#/$defs/nonnegative"},
+        "untilMs": {"$ref": "#/$defs/positive"},
+        "frequencyHz": {"type": "number", "exclusiveMinimum": 0},
+        "hzTolerance": {"type": "number", "minimum": 0},
+        "dutyPercent": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 100},
+        "dutyTolerance": {"type": "number", "minimum": 0, "maximum": 100}
+      },
+      "dependentRequired": {
+        "dutyPercent": ["dutyTolerance"],
+        "dutyTolerance": ["dutyPercent"]
+      }
+    }
+  }
+}

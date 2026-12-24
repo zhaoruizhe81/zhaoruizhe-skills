@@ -1,0 +1,19 @@
+{
+  "schemaVersion":2, "name":"扫描 5 和 A，松开消隐", "durationMs":50,
+  "actions":[
+    {"atMs":5,"peripheral":"pad","key":"5","state":"pressed"},
+    {"atMs":18,"peripheral":"pad","key":"5","state":"released"},
+    {"atMs":25,"peripheral":"pad","key":"A","state":"pressed"},
+    {"atMs":40,"peripheral":"pad","key":"A","state":"released"}
+  ],
+  "expect":[
+    {"peripheral":"pad","fromMs":1,"untilMs":4,"pressedKeys":[]},
+    {"peripheral":"pad","fromMs":6,"untilMs":17,"pressedKeys":["5"]},
+    {"peripheral":"digit","fromMs":8,"untilMs":17,"display":"5"},
+    {"peripheral":"digit","fromMs":21,"untilMs":24,"display":" "},
+    {"peripheral":"pad","fromMs":26,"untilMs":39,"pressedKeys":["A"]},
+    {"peripheral":"digit","fromMs":28,"untilMs":39,"display":"A"},
+    {"peripheral":"pad","fromMs":41,"untilMs":50,"pressedKeys":[]},
+    {"peripheral":"digit","fromMs":43,"untilMs":50,"display":" "}
+  ]
+}

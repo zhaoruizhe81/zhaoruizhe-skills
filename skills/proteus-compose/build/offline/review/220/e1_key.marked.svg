@@ -1,0 +1,1154 @@
+<svg font-family="Arial, Helvetica, DejaVu Sans, sans-serif" stroke-linejoin="round" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" viewBox="-792 -555 1786 1289" width="1786" height="1289">
+  <rect x="-792" y="-555" width="1786" height="1289" fill="white" />
+  <title>e1_key</title>
+  <g id="wires" stroke="#09685e" stroke-width="2.2" fill="none">
+    <g data-net="net-49ef4acfab37fcb630a5">
+      <polyline points="-480,0 -500,0 -500,-60 -60,-60 -60,20 -40,20" />
+      <polyline points="-680,-100 -700,-100 -700,-60 -500,-60" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-600,100 -590,100 -590,140 -600,140 -600,160" />
+      <polyline points="-600,-100 -590,-100 -590,100" />
+    </g>
+    <g data-net="net-92559679920eaeacbe56">
+      <polyline points="-400,0 -380,0 -380,80 -40,80" />
+      <polyline points="-680,100 -700,100 -700,60 -380,60" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-40,160 -120,160 -120,180" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-630,-280 -610,-280 -610,-240 -640,-240 -640,-220" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-470,-280 -450,-280 -450,-240 -480,-240 -480,-220" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-310,-280 -290,-280 -290,-240 -320,-240 -320,-220" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-150,-280 -130,-280 -130,-240 -160,-240 -160,-220" />
+    </g>
+    <g data-net="net-e1b2178699d856327c09">
+      <polyline points="-720,-420 -740,-420 -740,-280 -730,-280" />
+      <polyline points="-40,380 -740,380 -740,-280" />
+    </g>
+    <g data-net="net-7a0b39d97d7626aac4ad">
+      <polyline points="-560,-420 -580,-420 -580,-280 -570,-280" />
+      <polyline points="-40,400 -60,400 -60,100 -580,100 -580,-280" />
+    </g>
+    <g data-net="net-9362696ccaa9fe8e41f9">
+      <polyline points="-400,-420 -420,-420 -420,-280 -410,-280" />
+      <polyline points="-40,420 -360,420 -360,-240 -420,-240 -420,-280" />
+    </g>
+    <g data-net="net-92e51971cb03b788f806">
+      <polyline points="-240,-420 -260,-420 -260,-280 -250,-280" />
+      <polyline points="-40,440 -260,440 -260,-280" />
+    </g>
+    <g data-net="net-01c8c7ea6d6dcc992737">
+      <polyline points="840,-200 720,-200 720,-260 660,-260 660,-240" />
+    </g>
+    <g data-net="net-b2eb4c4d328eeb77b4d9">
+      <polyline points="320,380 520,380 520,-150 660,-150 660,-160" />
+    </g>
+    <g data-net="net-f906ef5b551cc29680c5">
+      <polyline points="840,-80 720,-80 720,-140 660,-140 660,-120" />
+    </g>
+    <g data-net="net-d2db5f918b578faeed82">
+      <polyline points="320,400 540,400 540,-30 660,-30 660,-40" />
+    </g>
+    <g data-net="net-e8365709d192e67e1d97">
+      <polyline points="840,40 720,40 720,-20 660,-20 660,0" />
+    </g>
+    <g data-net="net-9afbc33e7ae11de43427">
+      <polyline points="320,420 560,420 560,90 660,90 660,80" />
+    </g>
+    <g data-net="net-c4ae6b850956dd19d31b">
+      <polyline points="840,160 720,160 720,100 660,100 660,120" />
+    </g>
+    <g data-net="net-d5957258e9ec3fce095b">
+      <polyline points="320,440 340,440 340,220 650,220 650,210 660,210 660,200" />
+    </g>
+    <g data-net="net-c22831f97749ecabf4b8">
+      <polyline points="840,280 720,280 720,220 660,220 660,240" />
+    </g>
+    <g data-net="net-7d98b02e0d2d61ffe612">
+      <polyline points="320,460 580,460 580,330 660,330 660,320" />
+    </g>
+    <g data-net="net-cb07b1732779a1c6e854">
+      <polyline points="840,400 720,400 720,340 660,340 660,360" />
+    </g>
+    <g data-net="net-0362514ab3fcb437c1fc">
+      <polyline points="320,480 600,480 600,450 660,450 660,440" />
+    </g>
+    <g data-net="net-d81b3ca2a2ca4c9372f9">
+      <polyline points="840,520 720,520 720,460 660,460 660,480" />
+    </g>
+    <g data-net="net-d6dd4a4244caa0cce4b0">
+      <polyline points="320,500 600,500 600,570 660,570 660,560" />
+    </g>
+    <g data-net="net-f1f0f4ecd1a2195147d0">
+      <polyline points="840,640 720,640 720,580 660,580 660,600" />
+    </g>
+    <g data-net="net-5f3794de1a033d2307d1">
+      <polyline points="320,520 340,520 340,700 660,700 660,680" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-40,300 -200,300 -200,200" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,280 960,280 960,240 840,240 840,260 820,260 820,240" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,400 960,400 960,360 840,360 840,380 820,380 820,360" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,520 960,520 960,480 840,480 840,500 820,500 820,480" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,640 960,640 960,600 840,600 840,620 820,620 820,600" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-620,-420 -600,-420 -600,-460 -720,-460 -720,-440 -740,-440 -740,-460" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-460,-420 -440,-420 -440,-460 -560,-460 -560,-440 -580,-440 -580,-460" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-300,-420 -280,-420 -280,-460 -400,-460 -400,-440 -420,-440 -420,-460" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-140,-420 -120,-420 -120,-460 -240,-460 -240,-440 -260,-440 -260,-460" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,-200 960,-200 960,-240 840,-240 840,-220 820,-220 820,-240" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,-80 960,-80 960,-120 840,-120 840,-100 820,-100 820,-120" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,40 960,40 960,0 840,0 840,20 820,20 820,0" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="940,160 960,160 960,120 840,120 840,140 820,140 820,120" />
+    </g>
+  </g>
+  <g id="crossings" stroke="#09685e" stroke-width="2.2" fill="none">
+    <line x1="-593.6" y1="-60" x2="-586.4" y2="-60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-590" y1="-63.6" x2="-590" y2="-56.4" />
+    <circle cx="-590" cy="-63.6" r="3.2" fill="white" stroke="none" />
+    <path d="M-593.6 -60 a3.6 3.6 0 0 1 7.2 0" />
+    <line x1="-593.6" y1="60" x2="-586.4" y2="60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-590" y1="56.4" x2="-590" y2="63.6" />
+    <circle cx="-590" cy="56.4" r="3.2" fill="white" stroke="none" />
+    <path d="M-593.6 60 a3.6 3.6 0 0 1 7.2 0" />
+    <line x1="-583.6" y1="-60" x2="-576.4" y2="-60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-580" y1="-63.6" x2="-580" y2="-56.4" />
+    <circle cx="-580" cy="-63.6" r="3.2" fill="white" stroke="none" />
+    <path d="M-583.6 -60 a3.6 3.6 0 0 1 7.2 0" />
+    <line x1="-583.6" y1="60" x2="-576.4" y2="60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-580" y1="56.4" x2="-580" y2="63.6" />
+    <circle cx="-580" cy="56.4" r="3.2" fill="white" stroke="none" />
+    <path d="M-583.6 60 a3.6 3.6 0 0 1 7.2 0" />
+    <line x1="-365.5" y1="-60" x2="-354.5" y2="-60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-360" y1="-65.5" x2="-360" y2="-54.5" />
+    <circle cx="-360" cy="-65.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-365.5 -60 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-365.5" y1="80" x2="-354.5" y2="80" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-360" y1="74.5" x2="-360" y2="85.5" />
+    <circle cx="-360" cy="74.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-365.5 80 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-365.5" y1="100" x2="-354.5" y2="100" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-360" y1="94.5" x2="-360" y2="105.5" />
+    <circle cx="-360" cy="94.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-365.5 100 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-365.5" y1="380" x2="-354.5" y2="380" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-360" y1="374.5" x2="-360" y2="385.5" />
+    <circle cx="-360" cy="374.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-365.5 380 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-265.5" y1="-60" x2="-254.5" y2="-60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-260" y1="-65.5" x2="-260" y2="-54.5" />
+    <circle cx="-260" cy="-65.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-265.5 -60 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-265.5" y1="80" x2="-254.5" y2="80" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-260" y1="74.5" x2="-260" y2="85.5" />
+    <circle cx="-260" cy="74.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-265.5 80 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-265.5" y1="100" x2="-254.5" y2="100" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-260" y1="94.5" x2="-260" y2="105.5" />
+    <circle cx="-260" cy="94.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-265.5 100 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-265.5" y1="380" x2="-254.5" y2="380" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-260" y1="374.5" x2="-260" y2="385.5" />
+    <circle cx="-260" cy="374.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-265.5 380 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-265.5" y1="420" x2="-254.5" y2="420" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-260" y1="414.5" x2="-260" y2="425.5" />
+    <circle cx="-260" cy="414.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-265.5 420 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-65.5" y1="160" x2="-54.5" y2="160" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-60" y1="154.5" x2="-60" y2="165.5" />
+    <circle cx="-60" cy="154.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-65.5 160 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-65.5" y1="300" x2="-54.5" y2="300" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-60" y1="294.5" x2="-60" y2="305.5" />
+    <circle cx="-60" cy="294.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-65.5 300 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-65.5" y1="380" x2="-54.5" y2="380" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-60" y1="374.5" x2="-60" y2="385.5" />
+    <circle cx="-60" cy="374.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-65.5 380 a5.5 5.5 0 0 1 11 0" />
+    <line x1="334.5" y1="380" x2="345.5" y2="380" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="340" y1="374.5" x2="340" y2="385.5" />
+    <circle cx="340" cy="374.5" r="3.2" fill="white" stroke="none" />
+    <path d="M334.5 380 a5.5 5.5 0 0 1 11 0" />
+    <line x1="334.5" y1="400" x2="345.5" y2="400" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="340" y1="394.5" x2="340" y2="405.5" />
+    <circle cx="340" cy="394.5" r="3.2" fill="white" stroke="none" />
+    <path d="M334.5 400 a5.5 5.5 0 0 1 11 0" />
+    <line x1="334.5" y1="420" x2="345.5" y2="420" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="340" y1="414.5" x2="340" y2="425.5" />
+    <circle cx="340" cy="414.5" r="3.2" fill="white" stroke="none" />
+    <path d="M334.5 420 a5.5 5.5 0 0 1 11 0" />
+    <line x1="514.5" y1="220" x2="525.5" y2="220" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="520" y1="214.5" x2="520" y2="225.5" />
+    <circle cx="520" cy="214.5" r="3.2" fill="white" stroke="none" />
+    <path d="M514.5 220 a5.5 5.5 0 0 1 11 0" />
+    <line x1="534.5" y1="220" x2="545.5" y2="220" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="540" y1="214.5" x2="540" y2="225.5" />
+    <circle cx="540" cy="214.5" r="3.2" fill="white" stroke="none" />
+    <path d="M534.5 220 a5.5 5.5 0 0 1 11 0" />
+    <line x1="554.5" y1="220" x2="565.5" y2="220" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="560" y1="214.5" x2="560" y2="225.5" />
+    <circle cx="560" cy="214.5" r="3.2" fill="white" stroke="none" />
+    <path d="M554.5 220 a5.5 5.5 0 0 1 11 0" />
+  </g>
+  <g id="junctions" fill="#09685e">
+    <circle cx="-500" cy="-60" r="4.6" data-net="net-49ef4acfab37fcb630a5" />
+    <circle cx="-590" cy="100" r="4.6" data-net="GND" />
+    <circle cx="-380" cy="60" r="4.6" data-net="net-92559679920eaeacbe56" />
+    <circle cx="-740" cy="-280" r="4.6" data-net="net-e1b2178699d856327c09" />
+    <circle cx="-580" cy="-280" r="4.6" data-net="net-7a0b39d97d7626aac4ad" />
+    <circle cx="-420" cy="-280" r="4.6" data-net="net-9362696ccaa9fe8e41f9" />
+    <circle cx="-260" cy="-280" r="4.6" data-net="net-92e51971cb03b788f806" />
+  </g>
+  <g id="components" stroke="#172f46" stroke-width="2.6" fill="none">
+    <g data-ref="C1" data-device="CAP">
+      <line x1="-660" y1="-100" x2="-680" y2="-100" stroke="#172f46" stroke-width="2.2" data-pin="C1.1" data-number="" data-net="net-49ef4acfab37fcb630a5" />
+      <line x1="-620" y1="-100" x2="-600" y2="-100" stroke="#172f46" stroke-width="2.2" data-pin="C1.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -640 -100)">
+        <line x1="-20" y1="0" x2="-5.5" y2="0" />
+        <line x1="-5.5" y1="-17" x2="-5.5" y2="17" stroke-width="3.2" />
+        <line x1="20" y1="0" x2="5.5" y2="0" />
+        <line x1="5.5" y1="-17" x2="5.5" y2="17" stroke-width="3.2" />
+      </g>
+      <text x="-669.3" y="-128.86" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">C1</text>
+      <text x="-620.09" y="-129.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">22pF</text>
+    </g>
+    <g data-ref="C2" data-device="CAP">
+      <line x1="-660" y1="100" x2="-680" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="C2.1" data-number="" data-net="net-92559679920eaeacbe56" />
+      <line x1="-620" y1="100" x2="-600" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="C2.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -640 100)">
+        <line x1="-20" y1="0" x2="-5.5" y2="0" />
+        <line x1="-5.5" y1="-17" x2="-5.5" y2="17" stroke-width="3.2" />
+        <line x1="20" y1="0" x2="5.5" y2="0" />
+        <line x1="5.5" y1="-17" x2="5.5" y2="17" stroke-width="3.2" />
+      </g>
+      <text x="-679.3" y="143.14" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">C2</text>
+      <text x="-630.09" y="142.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">22pF</text>
+    </g>
+    <g data-ref="GND1" data-device="GROUND">
+      <line x1="-600" y1="180" x2="-600" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="GND1.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -600 180)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND2" data-device="GROUND">
+      <line x1="-120" y1="200" x2="-120" y2="180" stroke="#172f46" stroke-width="2.2" data-pin="GND2.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -120 200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND3" data-device="GROUND">
+      <line x1="-640" y1="-200" x2="-640" y2="-220" stroke="#172f46" stroke-width="2.2" data-pin="GND3.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -640 -200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND4" data-device="GROUND">
+      <line x1="-480" y1="-200" x2="-480" y2="-220" stroke="#172f46" stroke-width="2.2" data-pin="GND4.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -480 -200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND5" data-device="GROUND">
+      <line x1="-320" y1="-200" x2="-320" y2="-220" stroke="#172f46" stroke-width="2.2" data-pin="GND5.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -320 -200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND6" data-device="GROUND">
+      <line x1="-160" y1="-200" x2="-160" y2="-220" stroke="#172f46" stroke-width="2.2" data-pin="GND6.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -160 -200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="K1" data-device="BUTTON">
+      <line x1="-710" y1="-280" x2="-730" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K1.1" data-number="" data-net="net-e1b2178699d856327c09" />
+      <line x1="-650" y1="-280" x2="-630" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K1.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -680 -280)">
+        <circle cx="-30" cy="0" r="5" fill="white" />
+        <circle cx="30" cy="0" r="5" fill="white" />
+        <line x1="-30" y1="-14" x2="30" y2="-14" stroke-width="3" />
+        <path d="M-14 -14 V-24 H14 V-14" />
+      </g>
+      <text x="-680" y="-314.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">K1</text>
+    </g>
+    <g data-ref="K2" data-device="BUTTON">
+      <line x1="-550" y1="-280" x2="-570" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K2.1" data-number="" data-net="net-7a0b39d97d7626aac4ad" />
+      <line x1="-490" y1="-280" x2="-470" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K2.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -520 -280)">
+        <circle cx="-30" cy="0" r="5" fill="white" />
+        <circle cx="30" cy="0" r="5" fill="white" />
+        <line x1="-30" y1="-14" x2="30" y2="-14" stroke-width="3" />
+        <path d="M-14 -14 V-24 H14 V-14" />
+      </g>
+      <text x="-520" y="-314.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">K2</text>
+    </g>
+    <g data-ref="K3" data-device="BUTTON">
+      <line x1="-390" y1="-280" x2="-410" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K3.1" data-number="" data-net="net-9362696ccaa9fe8e41f9" />
+      <line x1="-330" y1="-280" x2="-310" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K3.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -360 -280)">
+        <circle cx="-30" cy="0" r="5" fill="white" />
+        <circle cx="30" cy="0" r="5" fill="white" />
+        <line x1="-30" y1="-14" x2="30" y2="-14" stroke-width="3" />
+        <path d="M-14 -14 V-24 H14 V-14" />
+      </g>
+      <text x="-360" y="-314.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">K3</text>
+    </g>
+    <g data-ref="K4" data-device="BUTTON">
+      <line x1="-230" y1="-280" x2="-250" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K4.1" data-number="" data-net="net-92e51971cb03b788f806" />
+      <line x1="-170" y1="-280" x2="-150" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K4.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -200 -280)">
+        <circle cx="-30" cy="0" r="5" fill="white" />
+        <circle cx="30" cy="0" r="5" fill="white" />
+        <line x1="-30" y1="-14" x2="30" y2="-14" stroke-width="3" />
+        <path d="M-14 -14 V-24 H14 V-14" />
+      </g>
+      <text x="-200" y="-314.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">K4</text>
+    </g>
+    <g data-ref="LED1" data-device="LED-GREEN">
+      <line x1="660" y1="-220" x2="660" y2="-240" stroke="#172f46" stroke-width="2.2" data-pin="LED1.A" data-number="" data-net="net-01c8c7ea6d6dcc992737" />
+      <line x1="660" y1="-180" x2="660" y2="-160" stroke="#172f46" stroke-width="2.2" data-pin="LED1.K" data-number="" data-net="net-b2eb4c4d328eeb77b4d9" />
+      <g transform="matrix(0 1 -1 0 660 -200)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="-229.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="-161.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="-174.54" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED1</text>
+    </g>
+    <g data-ref="LED2" data-device="LED-GREEN">
+      <line x1="660" y1="-100" x2="660" y2="-120" stroke="#172f46" stroke-width="2.2" data-pin="LED2.A" data-number="" data-net="net-f906ef5b551cc29680c5" />
+      <line x1="660" y1="-60" x2="660" y2="-40" stroke="#172f46" stroke-width="2.2" data-pin="LED2.K" data-number="" data-net="net-d2db5f918b578faeed82" />
+      <g transform="matrix(0 1 -1 0 660 -80)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="-109.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="-41.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="-54.54" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED2</text>
+    </g>
+    <g data-ref="LED3" data-device="LED-GREEN">
+      <line x1="660" y1="20" x2="660" y2="0" stroke="#172f46" stroke-width="2.2" data-pin="LED3.A" data-number="" data-net="net-e8365709d192e67e1d97" />
+      <line x1="660" y1="60" x2="660" y2="80" stroke="#172f46" stroke-width="2.2" data-pin="LED3.K" data-number="" data-net="net-9afbc33e7ae11de43427" />
+      <g transform="matrix(0 1 -1 0 660 40)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="10.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="78.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="65.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED3</text>
+    </g>
+    <g data-ref="LED4" data-device="LED-GREEN">
+      <line x1="660" y1="140" x2="660" y2="120" stroke="#172f46" stroke-width="2.2" data-pin="LED4.A" data-number="" data-net="net-c4ae6b850956dd19d31b" />
+      <line x1="660" y1="180" x2="660" y2="200" stroke="#172f46" stroke-width="2.2" data-pin="LED4.K" data-number="" data-net="net-d5957258e9ec3fce095b" />
+      <g transform="matrix(0 1 -1 0 660 160)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="130.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="198.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="185.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED4</text>
+    </g>
+    <g data-ref="LED5" data-device="LED-GREEN">
+      <line x1="660" y1="260" x2="660" y2="240" stroke="#172f46" stroke-width="2.2" data-pin="LED5.A" data-number="" data-net="net-c22831f97749ecabf4b8" />
+      <line x1="660" y1="300" x2="660" y2="320" stroke="#172f46" stroke-width="2.2" data-pin="LED5.K" data-number="" data-net="net-7d98b02e0d2d61ffe612" />
+      <g transform="matrix(0 1 -1 0 660 280)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="250.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="318.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="305.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED5</text>
+    </g>
+    <g data-ref="LED6" data-device="LED-GREEN">
+      <line x1="660" y1="380" x2="660" y2="360" stroke="#172f46" stroke-width="2.2" data-pin="LED6.A" data-number="" data-net="net-cb07b1732779a1c6e854" />
+      <line x1="660" y1="420" x2="660" y2="440" stroke="#172f46" stroke-width="2.2" data-pin="LED6.K" data-number="" data-net="net-0362514ab3fcb437c1fc" />
+      <g transform="matrix(0 1 -1 0 660 400)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="370.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="438.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="425.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED6</text>
+    </g>
+    <g data-ref="LED7" data-device="LED-GREEN">
+      <line x1="660" y1="500" x2="660" y2="480" stroke="#172f46" stroke-width="2.2" data-pin="LED7.A" data-number="" data-net="net-d81b3ca2a2ca4c9372f9" />
+      <line x1="660" y1="540" x2="660" y2="560" stroke="#172f46" stroke-width="2.2" data-pin="LED7.K" data-number="" data-net="net-d6dd4a4244caa0cce4b0" />
+      <g transform="matrix(0 1 -1 0 660 520)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="490.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="558.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="545.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED7</text>
+    </g>
+    <g data-ref="LED8" data-device="LED-GREEN">
+      <line x1="660" y1="620" x2="660" y2="600" stroke="#172f46" stroke-width="2.2" data-pin="LED8.A" data-number="" data-net="net-f1f0f4ecd1a2195147d0" />
+      <line x1="660" y1="660" x2="660" y2="680" stroke="#172f46" stroke-width="2.2" data-pin="LED8.K" data-number="" data-net="net-5f3794de1a033d2307d1" />
+      <g transform="matrix(0 1 -1 0 660 640)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="644" y="610.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="644" y="678.76" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="717.31" y="665.46" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">LED8</text>
+    </g>
+    <g data-ref="PWR1" data-device="POWER">
+      <line x1="-200" y1="180" x2="-200" y2="200" stroke="#a13827" stroke-width="2.2" data-pin="PWR1.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -200 180)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-200" y="152.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR10" data-device="POWER">
+      <line x1="820" y1="220" x2="820" y2="240" stroke="#a13827" stroke-width="2.2" data-pin="PWR10.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 220)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="192.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR11" data-device="POWER">
+      <line x1="820" y1="340" x2="820" y2="360" stroke="#a13827" stroke-width="2.2" data-pin="PWR11.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 340)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="312.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR12" data-device="POWER">
+      <line x1="820" y1="460" x2="820" y2="480" stroke="#a13827" stroke-width="2.2" data-pin="PWR12.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 460)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="432.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR13" data-device="POWER">
+      <line x1="820" y1="580" x2="820" y2="600" stroke="#a13827" stroke-width="2.2" data-pin="PWR13.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 580)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="552.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR2" data-device="POWER">
+      <line x1="-740" y1="-480" x2="-740" y2="-460" stroke="#a13827" stroke-width="2.2" data-pin="PWR2.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -740 -480)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-740" y="-507.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR3" data-device="POWER">
+      <line x1="-580" y1="-480" x2="-580" y2="-460" stroke="#a13827" stroke-width="2.2" data-pin="PWR3.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -580 -480)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-580" y="-507.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR4" data-device="POWER">
+      <line x1="-420" y1="-480" x2="-420" y2="-460" stroke="#a13827" stroke-width="2.2" data-pin="PWR4.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -420 -480)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-420" y="-507.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR5" data-device="POWER">
+      <line x1="-260" y1="-480" x2="-260" y2="-460" stroke="#a13827" stroke-width="2.2" data-pin="PWR5.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -260 -480)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-260" y="-507.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR6" data-device="POWER">
+      <line x1="820" y1="-260" x2="820" y2="-240" stroke="#a13827" stroke-width="2.2" data-pin="PWR6.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 -260)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="-287.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR7" data-device="POWER">
+      <line x1="820" y1="-140" x2="820" y2="-120" stroke="#a13827" stroke-width="2.2" data-pin="PWR7.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 -140)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="-167.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR8" data-device="POWER">
+      <line x1="820" y1="-20" x2="820" y2="0" stroke="#a13827" stroke-width="2.2" data-pin="PWR8.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 -20)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="-47.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR9" data-device="POWER">
+      <line x1="820" y1="100" x2="820" y2="120" stroke="#a13827" stroke-width="2.2" data-pin="PWR9.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 820 100)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="820" y="72.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="R1" data-device="RES">
+      <line x1="860" y1="-200" x2="840" y2="-200" stroke="#172f46" stroke-width="2.2" data-pin="R1.1" data-number="" data-net="net-01c8c7ea6d6dcc992737" />
+      <line x1="920" y1="-200" x2="940" y2="-200" stroke="#172f46" stroke-width="2.2" data-pin="R1.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 -200)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="-216.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R1</text>
+      <text x="890" y="-171.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R10" data-device="RES">
+      <line x1="-540" y1="-420" x2="-560" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R10.1" data-number="" data-net="net-7a0b39d97d7626aac4ad" />
+      <line x1="-480" y1="-420" x2="-460" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R10.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 -510 -420)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="-510" y="-436.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R10</text>
+      <text x="-510" y="-391.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">10kΩ</text>
+    </g>
+    <g data-ref="R11" data-device="RES">
+      <line x1="-380" y1="-420" x2="-400" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R11.1" data-number="" data-net="net-9362696ccaa9fe8e41f9" />
+      <line x1="-320" y1="-420" x2="-300" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R11.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 -350 -420)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="-350" y="-436.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R11</text>
+      <text x="-350" y="-391.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">10kΩ</text>
+    </g>
+    <g data-ref="R12" data-device="RES">
+      <line x1="-220" y1="-420" x2="-240" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R12.1" data-number="" data-net="net-92e51971cb03b788f806" />
+      <line x1="-160" y1="-420" x2="-140" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R12.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 -190 -420)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="-190" y="-436.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R12</text>
+      <text x="-190" y="-391.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">10kΩ</text>
+    </g>
+    <g data-ref="R2" data-device="RES">
+      <line x1="860" y1="-80" x2="840" y2="-80" stroke="#172f46" stroke-width="2.2" data-pin="R2.1" data-number="" data-net="net-f906ef5b551cc29680c5" />
+      <line x1="920" y1="-80" x2="940" y2="-80" stroke="#172f46" stroke-width="2.2" data-pin="R2.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 -80)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="-96.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R2</text>
+      <text x="890" y="-51.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R3" data-device="RES">
+      <line x1="860" y1="40" x2="840" y2="40" stroke="#172f46" stroke-width="2.2" data-pin="R3.1" data-number="" data-net="net-e8365709d192e67e1d97" />
+      <line x1="920" y1="40" x2="940" y2="40" stroke="#172f46" stroke-width="2.2" data-pin="R3.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 40)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="23.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R3</text>
+      <text x="890" y="68.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R4" data-device="RES">
+      <line x1="860" y1="160" x2="840" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="R4.1" data-number="" data-net="net-c4ae6b850956dd19d31b" />
+      <line x1="920" y1="160" x2="940" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="R4.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 160)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="143.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R4</text>
+      <text x="890" y="188.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R5" data-device="RES">
+      <line x1="860" y1="280" x2="840" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="R5.1" data-number="" data-net="net-c22831f97749ecabf4b8" />
+      <line x1="920" y1="280" x2="940" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="R5.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 280)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="263.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R5</text>
+      <text x="890" y="308.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R6" data-device="RES">
+      <line x1="860" y1="400" x2="840" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="R6.1" data-number="" data-net="net-cb07b1732779a1c6e854" />
+      <line x1="920" y1="400" x2="940" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="R6.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 400)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="383.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R6</text>
+      <text x="890" y="428.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R7" data-device="RES">
+      <line x1="860" y1="520" x2="840" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="R7.1" data-number="" data-net="net-d81b3ca2a2ca4c9372f9" />
+      <line x1="920" y1="520" x2="940" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="R7.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 520)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="503.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R7</text>
+      <text x="890" y="548.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R8" data-device="RES">
+      <line x1="860" y1="640" x2="840" y2="640" stroke="#172f46" stroke-width="2.2" data-pin="R8.1" data-number="" data-net="net-f1f0f4ecd1a2195147d0" />
+      <line x1="920" y1="640" x2="940" y2="640" stroke="#172f46" stroke-width="2.2" data-pin="R8.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 890 640)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="890" y="623.64" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R8</text>
+      <text x="890" y="668.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">220 Ω</text>
+    </g>
+    <g data-ref="R9" data-device="RES">
+      <line x1="-700" y1="-420" x2="-720" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R9.1" data-number="" data-net="net-e1b2178699d856327c09" />
+      <line x1="-640" y1="-420" x2="-620" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R9.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 -670 -420)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="-670" y="-436.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R9</text>
+      <text x="-670" y="-391.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">10kΩ</text>
+    </g>
+    <g data-ref="U1" data-device="AT89C51">
+      <line x1="0" y1="300" x2="-40" y2="300" stroke="#172f46" stroke-width="2.2" data-pin="U1.$EA$" data-number="31" data-net="VCC" />
+      <line x1="0" y1="260" x2="-40" y2="260" stroke="#172f46" stroke-width="2.2" data-pin="U1.$PSEN$" data-number="29" data-net="net-dbf866a854c3299c8085" />
+      <line x1="0" y1="280" x2="-40" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="U1.ALE" data-number="30" data-net="net-3a47169674f965f3e61d" />
+      <line x1="280" y1="20" x2="320" y2="20" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.0/AD0" data-number="39" data-net="net-6450056f4a8734c01efb" />
+      <line x1="280" y1="40" x2="320" y2="40" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.1/AD1" data-number="38" data-net="net-ca1e2c7d4f578130d3b6" />
+      <line x1="280" y1="60" x2="320" y2="60" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.2/AD2" data-number="37" data-net="net-94fae250754bd8e65f12" />
+      <line x1="280" y1="80" x2="320" y2="80" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.3/AD3" data-number="36" data-net="net-0e38603b3723e86730b4" />
+      <line x1="280" y1="100" x2="320" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.4/AD4" data-number="35" data-net="net-439be69efb3de543305f" />
+      <line x1="280" y1="120" x2="320" y2="120" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.5/AD5" data-number="34" data-net="net-7a2461109dec986e7bd4" />
+      <line x1="280" y1="140" x2="320" y2="140" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.6/AD6" data-number="33" data-net="net-1243ca2a7e703fa9b189" />
+      <line x1="280" y1="160" x2="320" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="U1.P0.7/AD7" data-number="32" data-net="net-bd0da046a370712ad992" />
+      <line x1="0" y1="380" x2="-40" y2="380" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.0" data-number="1" data-net="net-e1b2178699d856327c09" />
+      <line x1="0" y1="400" x2="-40" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.1" data-number="2" data-net="net-7a0b39d97d7626aac4ad" />
+      <line x1="0" y1="420" x2="-40" y2="420" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.2" data-number="3" data-net="net-9362696ccaa9fe8e41f9" />
+      <line x1="0" y1="440" x2="-40" y2="440" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.3" data-number="4" data-net="net-92e51971cb03b788f806" />
+      <line x1="0" y1="460" x2="-40" y2="460" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.4" data-number="5" data-net="net-adbc90b1f59ca9a74a2d" />
+      <line x1="0" y1="480" x2="-40" y2="480" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.5" data-number="6" data-net="net-34b30e446b14de5da961" />
+      <line x1="0" y1="500" x2="-40" y2="500" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.6" data-number="7" data-net="net-44974aca4edf47ac61be" />
+      <line x1="0" y1="520" x2="-40" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="U1.P1.7" data-number="8" data-net="net-f06bc867a1b31f9fe639" />
+      <line x1="280" y1="200" x2="320" y2="200" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.0/A8" data-number="21" data-net="net-3bea0fd953c072410df3" />
+      <line x1="280" y1="220" x2="320" y2="220" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.1/A9" data-number="22" data-net="net-cd608d2eecac267bc589" />
+      <line x1="280" y1="240" x2="320" y2="240" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.2/A10" data-number="23" data-net="net-d211b59a6d963a861a91" />
+      <line x1="280" y1="260" x2="320" y2="260" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.3/A11" data-number="24" data-net="net-fca503cf1c4becee1420" />
+      <line x1="280" y1="280" x2="320" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.4/A12" data-number="25" data-net="net-90185898e537087c00e7" />
+      <line x1="280" y1="300" x2="320" y2="300" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.5/A13" data-number="26" data-net="net-6b485b1f26236803b18f" />
+      <line x1="280" y1="320" x2="320" y2="320" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.6/A14" data-number="27" data-net="net-f628886a75ac85d5accf" />
+      <line x1="280" y1="340" x2="320" y2="340" stroke="#172f46" stroke-width="2.2" data-pin="U1.P2.7/A15" data-number="28" data-net="net-8ff5d707b9dc11a31007" />
+      <line x1="280" y1="380" x2="320" y2="380" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.0/RXD" data-number="10" data-net="net-b2eb4c4d328eeb77b4d9" />
+      <line x1="280" y1="400" x2="320" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.1/TXD" data-number="11" data-net="net-d2db5f918b578faeed82" />
+      <line x1="280" y1="420" x2="320" y2="420" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.2/$INT0$" data-number="12" data-net="net-9afbc33e7ae11de43427" />
+      <line x1="280" y1="440" x2="320" y2="440" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.3/$INT1$" data-number="13" data-net="net-d5957258e9ec3fce095b" />
+      <line x1="280" y1="460" x2="320" y2="460" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.4/T0" data-number="14" data-net="net-7d98b02e0d2d61ffe612" />
+      <line x1="280" y1="480" x2="320" y2="480" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.5/T1" data-number="15" data-net="net-0362514ab3fcb437c1fc" />
+      <line x1="280" y1="500" x2="320" y2="500" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.6/$WR$" data-number="16" data-net="net-d6dd4a4244caa0cce4b0" />
+      <line x1="280" y1="520" x2="320" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="U1.P3.7/$RD$" data-number="17" data-net="net-5f3794de1a033d2307d1" />
+      <line x1="0" y1="160" x2="-40" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="U1.RST" data-number="9" data-net="GND" />
+      <line x1="0" y1="20" x2="-40" y2="20" stroke="#172f46" stroke-width="2.2" data-pin="U1.XTAL1" data-number="19" data-net="net-49ef4acfab37fcb630a5" />
+      <line x1="0" y1="80" x2="-40" y2="80" stroke="#172f46" stroke-width="2.2" data-pin="U1.XTAL2" data-number="18" data-net="net-92559679920eaeacbe56" />
+      <rect x="0" y="0" width="280" height="540" fill="#f1f6fa" />
+      <text x="19.23" y="305.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">EA</text>
+      <line x1="9" y1="291.42" x2="29.46" y2="291.42" stroke-width="1.2" />
+      <text x="-20" y="294.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">31</text>
+      <text x="29.46" y="265.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">PSEN</text>
+      <line x1="9" y1="251.42" x2="49.92" y2="251.42" stroke-width="1.2" />
+      <text x="-20" y="254.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">29</text>
+      <text x="24.345" y="285.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">ALE</text>
+      <text x="-20" y="274.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">30</text>
+      <text x="230.08" y="25.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.0/AD0</text>
+      <text x="300" y="14.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">39</text>
+      <text x="230.08" y="45.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.1/AD1</text>
+      <text x="300" y="34.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">38</text>
+      <text x="230.08" y="65.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.2/AD2</text>
+      <text x="300" y="54.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">37</text>
+      <text x="230.08" y="85.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.3/AD3</text>
+      <text x="300" y="74.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">36</text>
+      <text x="230.08" y="105.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.4/AD4</text>
+      <text x="300" y="94.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">35</text>
+      <text x="230.08" y="125.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.5/AD5</text>
+      <text x="300" y="114.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+      <text x="230.08" y="145.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.6/AD6</text>
+      <text x="300" y="134.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">33</text>
+      <text x="230.08" y="165.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.7/AD7</text>
+      <text x="300" y="154.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">32</text>
+      <text x="29.46" y="385.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.0</text>
+      <text x="-20" y="374.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1</text>
+      <text x="29.46" y="405.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.1</text>
+      <text x="-20" y="394.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2</text>
+      <text x="29.46" y="425.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.2</text>
+      <text x="-20" y="414.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">3</text>
+      <text x="29.46" y="445.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.3</text>
+      <text x="-20" y="434.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">4</text>
+      <text x="29.46" y="465.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.4</text>
+      <text x="-20" y="454.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">5</text>
+      <text x="29.46" y="485.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.5</text>
+      <text x="-20" y="474.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">6</text>
+      <text x="29.46" y="505.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.6</text>
+      <text x="-20" y="494.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">7</text>
+      <text x="29.46" y="525.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.7</text>
+      <text x="-20" y="514.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">8</text>
+      <text x="235.195" y="205.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.0/A8</text>
+      <text x="300" y="194.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">21</text>
+      <text x="235.195" y="225.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.1/A9</text>
+      <text x="300" y="214.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">22</text>
+      <text x="230.08" y="245.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.2/A10</text>
+      <text x="300" y="234.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">23</text>
+      <text x="230.08" y="265.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.3/A11</text>
+      <text x="300" y="254.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">24</text>
+      <text x="230.08" y="285.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.4/A12</text>
+      <text x="300" y="274.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">25</text>
+      <text x="230.08" y="305.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.5/A13</text>
+      <text x="300" y="294.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">26</text>
+      <text x="230.08" y="325.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.6/A14</text>
+      <text x="300" y="314.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">27</text>
+      <text x="230.08" y="345.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.7/A15</text>
+      <text x="300" y="334.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">28</text>
+      <text x="230.08" y="385.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.0/RXD</text>
+      <text x="300" y="374.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">10</text>
+      <text x="230.08" y="405.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.1/TXD</text>
+      <text x="300" y="394.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">11</text>
+      <text x="224.965" y="425.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.2/INT0</text>
+      <line x1="230.08" y1="411.42" x2="271" y2="411.42" stroke-width="1.2" />
+      <text x="300" y="414.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">12</text>
+      <text x="224.965" y="445.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.3/INT1</text>
+      <line x1="230.08" y1="431.42" x2="271" y2="431.42" stroke-width="1.2" />
+      <text x="300" y="434.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">13</text>
+      <text x="235.195" y="465.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.4/T0</text>
+      <text x="300" y="454.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">14</text>
+      <text x="235.195" y="485.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.5/T1</text>
+      <text x="300" y="474.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">15</text>
+      <text x="235.195" y="505.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.6/WR</text>
+      <line x1="250.54" y1="491.42" x2="271" y2="491.42" stroke-width="1.2" />
+      <text x="300" y="494.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">16</text>
+      <text x="235.195" y="525.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.7/RD</text>
+      <line x1="250.54" y1="511.42" x2="271" y2="511.42" stroke-width="1.2" />
+      <text x="300" y="514.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">17</text>
+      <text x="24.345" y="165.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">RST</text>
+      <text x="-20" y="154.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">9</text>
+      <text x="34.575" y="25.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">XTAL1</text>
+      <text x="-20" y="14.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">19</text>
+      <text x="34.575" y="85.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">XTAL2</text>
+      <text x="-20" y="74.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">18</text>
+      <text x="140" y="-8.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">U1</text>
+      <text x="140" y="561.8" font-size="20" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">AT89C51</text>
+    </g>
+    <g data-ref="Y1" data-device="CRYSTAL">
+      <line x1="-460" y1="0" x2="-480" y2="0" stroke="#172f46" stroke-width="2.2" data-pin="Y1.1" data-number="" data-net="net-49ef4acfab37fcb630a5" />
+      <line x1="-420" y1="0" x2="-400" y2="0" stroke="#172f46" stroke-width="2.2" data-pin="Y1.2" data-number="" data-net="net-92559679920eaeacbe56" />
+      <g transform="matrix(1 0 0 1 -440 0)">
+        <line x1="-20" y1="-27" x2="-20" y2="27" stroke-width="3.2" />
+        <line x1="20" y1="-27" x2="20" y2="27" stroke-width="3.2" />
+        <rect x="-10" y="-19" width="20" height="38" fill="#ecf3f8" />
+      </g>
+      <text x="-440" y="-38.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">Y1</text>
+      <text x="-440" y="50.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">12MHz</text>
+    </g>
+  </g>
+<g id="erc" fill="none">
+  <g data-endpoint="LED1.A" data-severity="warning">
+    <title>LED1.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED1.A · LOAD.LED · LED1 估算需求 12.7 mA 超过 10 mA
+LED1.A · LOAD.PIN · U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA
+LED1.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="-240" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="-240" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED1.K" data-severity="warning">
+    <title>LED1.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED1.K · LOAD.LED · LED1 估算需求 12.7 mA 超过 10 mA
+LED1.K · LOAD.PIN · U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA
+LED1.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="-160" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="-160" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED2.A" data-severity="warning">
+    <title>LED2.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED2.A · LOAD.LED · LED2 估算需求 12.7 mA 超过 10 mA
+LED2.A · LOAD.PIN · U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA
+LED2.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="-120" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="-120" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED2.K" data-severity="warning">
+    <title>LED2.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED2.K · LOAD.LED · LED2 估算需求 12.7 mA 超过 10 mA
+LED2.K · LOAD.PIN · U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA
+LED2.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="-40" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="-40" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED3.A" data-severity="warning">
+    <title>LED3.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED3.A · LOAD.LED · LED3 估算需求 12.7 mA 超过 10 mA
+LED3.A · LOAD.PIN · U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA
+LED3.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="0" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="0" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED3.K" data-severity="warning">
+    <title>LED3.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED3.K · LOAD.LED · LED3 估算需求 12.7 mA 超过 10 mA
+LED3.K · LOAD.PIN · U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA
+LED3.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="80" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="80" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED4.A" data-severity="warning">
+    <title>LED4.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED4.A · LOAD.LED · LED4 估算需求 12.7 mA 超过 10 mA
+LED4.A · LOAD.PIN · U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA
+LED4.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="120" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="120" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED4.K" data-severity="warning">
+    <title>LED4.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED4.K · LOAD.LED · LED4 估算需求 12.7 mA 超过 10 mA
+LED4.K · LOAD.PIN · U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA
+LED4.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="200" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="200" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED5.A" data-severity="warning">
+    <title>LED5.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED5.A · LOAD.LED · LED5 估算需求 12.7 mA 超过 10 mA
+LED5.A · LOAD.PIN · U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA
+LED5.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="240" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="240" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED5.K" data-severity="warning">
+    <title>LED5.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED5.K · LOAD.LED · LED5 估算需求 12.7 mA 超过 10 mA
+LED5.K · LOAD.PIN · U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA
+LED5.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="320" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="320" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED6.A" data-severity="warning">
+    <title>LED6.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED6.A · LOAD.LED · LED6 估算需求 12.7 mA 超过 10 mA
+LED6.A · LOAD.PIN · U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA
+LED6.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="360" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="360" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED6.K" data-severity="warning">
+    <title>LED6.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED6.K · LOAD.LED · LED6 估算需求 12.7 mA 超过 10 mA
+LED6.K · LOAD.PIN · U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA
+LED6.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="440" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="440" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED7.A" data-severity="warning">
+    <title>LED7.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED7.A · LOAD.LED · LED7 估算需求 12.7 mA 超过 10 mA
+LED7.A · LOAD.PIN · U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA
+LED7.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="480" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="480" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED7.K" data-severity="warning">
+    <title>LED7.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED7.K · LOAD.LED · LED7 估算需求 12.7 mA 超过 10 mA
+LED7.K · LOAD.PIN · U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA
+LED7.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="560" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="560" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED8.A" data-severity="warning">
+    <title>LED8.A · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED8.A · LOAD.LED · LED8 估算需求 12.7 mA 超过 10 mA
+LED8.A · LOAD.PIN · U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA
+LED8.A · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="600" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="600" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="LED8.K" data-severity="warning">
+    <title>LED8.K · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+LED8.K · LOAD.LED · LED8 估算需求 12.7 mA 超过 10 mA
+LED8.K · LOAD.PIN · U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA
+LED8.K · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="660" cy="680" r="7" stroke="white" stroke-width="5" />
+    <circle cx="660" cy="680" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R1.1" data-severity="warning">
+    <title>R1.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R1.1 · LOAD.LED · LED1 估算需求 12.7 mA 超过 10 mA
+R1.1 · LOAD.PIN · U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA
+R1.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="-200" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="-200" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R1.2" data-severity="warning">
+    <title>R1.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R1.2 · LOAD.LED · LED1 估算需求 12.7 mA 超过 10 mA
+R1.2 · LOAD.PIN · U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA
+R1.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="-200" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="-200" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R2.1" data-severity="warning">
+    <title>R2.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R2.1 · LOAD.LED · LED2 估算需求 12.7 mA 超过 10 mA
+R2.1 · LOAD.PIN · U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA
+R2.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="-80" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="-80" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R2.2" data-severity="warning">
+    <title>R2.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R2.2 · LOAD.LED · LED2 估算需求 12.7 mA 超过 10 mA
+R2.2 · LOAD.PIN · U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA
+R2.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="-80" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="-80" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R3.1" data-severity="warning">
+    <title>R3.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R3.1 · LOAD.LED · LED3 估算需求 12.7 mA 超过 10 mA
+R3.1 · LOAD.PIN · U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA
+R3.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="40" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="40" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R3.2" data-severity="warning">
+    <title>R3.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R3.2 · LOAD.LED · LED3 估算需求 12.7 mA 超过 10 mA
+R3.2 · LOAD.PIN · U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA
+R3.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="40" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="40" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R4.1" data-severity="warning">
+    <title>R4.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R4.1 · LOAD.LED · LED4 估算需求 12.7 mA 超过 10 mA
+R4.1 · LOAD.PIN · U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA
+R4.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="160" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="160" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R4.2" data-severity="warning">
+    <title>R4.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R4.2 · LOAD.LED · LED4 估算需求 12.7 mA 超过 10 mA
+R4.2 · LOAD.PIN · U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA
+R4.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="160" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="160" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R5.1" data-severity="warning">
+    <title>R5.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R5.1 · LOAD.LED · LED5 估算需求 12.7 mA 超过 10 mA
+R5.1 · LOAD.PIN · U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA
+R5.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="280" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="280" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R5.2" data-severity="warning">
+    <title>R5.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R5.2 · LOAD.LED · LED5 估算需求 12.7 mA 超过 10 mA
+R5.2 · LOAD.PIN · U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA
+R5.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="280" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="280" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R6.1" data-severity="warning">
+    <title>R6.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R6.1 · LOAD.LED · LED6 估算需求 12.7 mA 超过 10 mA
+R6.1 · LOAD.PIN · U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA
+R6.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="400" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="400" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R6.2" data-severity="warning">
+    <title>R6.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R6.2 · LOAD.LED · LED6 估算需求 12.7 mA 超过 10 mA
+R6.2 · LOAD.PIN · U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA
+R6.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="400" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="400" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R7.1" data-severity="warning">
+    <title>R7.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R7.1 · LOAD.LED · LED7 估算需求 12.7 mA 超过 10 mA
+R7.1 · LOAD.PIN · U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA
+R7.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="520" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="520" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R7.2" data-severity="warning">
+    <title>R7.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R7.2 · LOAD.LED · LED7 估算需求 12.7 mA 超过 10 mA
+R7.2 · LOAD.PIN · U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA
+R7.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="520" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="520" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R8.1" data-severity="warning">
+    <title>R8.1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R8.1 · LOAD.LED · LED8 估算需求 12.7 mA 超过 10 mA
+R8.1 · LOAD.PIN · U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA
+R8.1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="840" cy="640" r="7" stroke="white" stroke-width="5" />
+    <circle cx="840" cy="640" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="R8.2" data-severity="warning">
+    <title>R8.2 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+R8.2 · LOAD.LED · LED8 估算需求 12.7 mA 超过 10 mA
+R8.2 · LOAD.PIN · U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA
+R8.2 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="940" cy="640" r="7" stroke="white" stroke-width="5" />
+    <circle cx="940" cy="640" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.0/RXD" data-severity="warning">
+    <title>U1.P3.0/RXD · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.0/RXD · LOAD.LED · LED1 估算需求 12.7 mA 超过 10 mA
+U1.P3.0/RXD · LOAD.PIN · U1.P3.0/RXD 估算需求 12.7 mA 超过 10 mA
+U1.P3.0/RXD · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="380" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="380" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.1/TXD" data-severity="warning">
+    <title>U1.P3.1/TXD · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.1/TXD · LOAD.LED · LED2 估算需求 12.7 mA 超过 10 mA
+U1.P3.1/TXD · LOAD.PIN · U1.P3.1/TXD 估算需求 12.7 mA 超过 10 mA
+U1.P3.1/TXD · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="400" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="400" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.2/$INT0$" data-severity="warning">
+    <title>U1.P3.2/$INT0$ · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.2/$INT0$ · LOAD.LED · LED3 估算需求 12.7 mA 超过 10 mA
+U1.P3.2/$INT0$ · LOAD.PIN · U1.P3.2/$INT0$ 估算需求 12.7 mA 超过 10 mA
+U1.P3.2/$INT0$ · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="420" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="420" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.3/$INT1$" data-severity="warning">
+    <title>U1.P3.3/$INT1$ · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.3/$INT1$ · LOAD.LED · LED4 估算需求 12.7 mA 超过 10 mA
+U1.P3.3/$INT1$ · LOAD.PIN · U1.P3.3/$INT1$ 估算需求 12.7 mA 超过 10 mA
+U1.P3.3/$INT1$ · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="440" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="440" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.4/T0" data-severity="warning">
+    <title>U1.P3.4/T0 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.4/T0 · LOAD.LED · LED5 估算需求 12.7 mA 超过 10 mA
+U1.P3.4/T0 · LOAD.PIN · U1.P3.4/T0 估算需求 12.7 mA 超过 10 mA
+U1.P3.4/T0 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="460" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="460" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.5/T1" data-severity="warning">
+    <title>U1.P3.5/T1 · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.5/T1 · LOAD.LED · LED6 估算需求 12.7 mA 超过 10 mA
+U1.P3.5/T1 · LOAD.PIN · U1.P3.5/T1 估算需求 12.7 mA 超过 10 mA
+U1.P3.5/T1 · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="480" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="480" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.6/$WR$" data-severity="warning">
+    <title>U1.P3.6/$WR$ · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.6/$WR$ · LOAD.LED · LED7 估算需求 12.7 mA 超过 10 mA
+U1.P3.6/$WR$ · LOAD.PIN · U1.P3.6/$WR$ 估算需求 12.7 mA 超过 10 mA
+U1.P3.6/$WR$ · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="500" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="500" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+  <g data-endpoint="U1.P3.7/$RD$" data-severity="warning">
+    <title>U1.P3.7/$RD$ · LOAD.CHIP · U1 全部输出 估算需求 101.8 mA 超过 71 mA
+U1.P3.7/$RD$ · LOAD.LED · LED8 估算需求 12.7 mA 超过 10 mA
+U1.P3.7/$RD$ · LOAD.PIN · U1.P3.7/$RD$ 估算需求 12.7 mA 超过 10 mA
+U1.P3.7/$RD$ · LOAD.PORT · P3 全亮 估算需求 101.8 mA 超过 15 mA</title>
+    <circle cx="320" cy="520" r="7" stroke="white" stroke-width="5" />
+    <circle cx="320" cy="520" r="7" stroke="#b75402" stroke-width="3.5" />
+  </g>
+</g>
+</svg>

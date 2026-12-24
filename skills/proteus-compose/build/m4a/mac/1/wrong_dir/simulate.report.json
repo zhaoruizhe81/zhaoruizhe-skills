@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "ports": [
+      "U1.P1",
+      "U1.P3"
+    ],
+    "drive": "P1 active low, released=FF",
+    "stepAllowanceUs": 4,
+    "totalAllowanceUs": 50,
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "tests/fixtures/wrong_dir.hex",
+    "override": true,
+    "sha256": "b813048e594294e5a760a829c224862989fe0246ba746ec254a3f5b82f9d212e",
+    "loadedBytes": 227,
+    "normalizedSha256": "a6465ceb3d93d0d597ba069323ae9037aea7aed589980d22ba2925a9428b7988",
+    "reachableInstructions": 128
+  },
+  "binding": {
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+    "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+    "firmware": "b813048e594294e5a760a829c224862989fe0246ba746ec254a3f5b82f9d212e",
+    "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+    "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+  },
+  "scenario": "k2_reverse",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      3000001,
+      3100002,
+      5200002
+    ],
+    "pc": [
+      "000000",
+      "0000d1",
+      "0000d1",
+      "0000d1"
+    ],
+    "clocks": [
+      0,
+      36000012,
+      37200024,
+      62400024
+    ],
+    "romSha256": "d47e38be22e78d94169292615f31e7e59a774a4639cc82c8a9fbcb5bead465f1",
+    "instructions": 2603876,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF FE FE"
+    },
+    "files": {
+      "input.hex": "a6465ceb3d93d0d597ba069323ae9037aea7aed589980d22ba2925a9428b7988",
+      "pins.vcd": "5f7d118a18eb00e9b39ad4353435832b3e0497816f7d58d8e41241a9fadd171c",
+      "run.sim": "3d27b0ab6b06133d6801f65c99326e7bd91cd27a67c444bdb256543f617f4e55",
+      "console.log": "3a9fd3aa74296a7940b7627f6422adcd598f6328db57013c602ef6373ecfc8ef",
+      "observed.json": "c9cac3ec71e9d8600a371769f79ca3f8fafbdd8cde6f32250bddf6886c235322"
+    }
+  },
+  "traceSha256": "de293c0e25f74871466497f1ae23ac345ced7e797185bee5e866db4f754a34f2",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 3000,
+        "key": "K2",
+        "state": "pressed",
+        "requestedUs": 3000000,
+        "atUs": 3000001,
+        "expected": "FD",
+        "external": "FD",
+        "pins": "FD",
+        "latch": "FF",
+        "edge": "FD",
+        "confirmed": true
+      },
+      {
+        "atMs": 3100,
+        "key": "K2",
+        "state": "released",
+        "requestedUs": 3100000,
+        "atUs": 3100002,
+        "expected": "FF",
+        "external": "FF",
+        "pins": "FF",
+        "latch": "FF",
+        "edge": "FF",
+        "confirmed": true
+      }
+    ],
+    "endUs": 5200002,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P1": 2,
+      "U1.P3": 18
+    }
+  },
+  "evaluation": {
+    "status": "fail",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 2500,
+          "untilMs": 3000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 2500000,
+          "untilUs": 3000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 3000000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 1,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "afterAction": 0,
+          "firstWithinMs": 30,
+          "sequence": [
+            "7F",
+            "BF",
+            "DF",
+            "EF",
+            "F7",
+            "FB",
+            "FD",
+            "FE",
+            "7F"
+          ],
+          "stepMs": 250,
+          "toleranceMs": 5,
+          "cycleSteps": 8
+        },
+        "actual": {
+          "fromUs": 3000001,
+          "untilUs": 5200000,
+          "initial": "FF",
+          "events": [
+            [
+              3011692,
+              "FE"
+            ],
+            [
+              3262634,
+              "FD"
+            ],
+            [
+              3513568,
+              "FB"
+            ],
+            [
+              3764506,
+              "F7"
+            ],
+            [
+              4015448,
+              "EF"
+            ],
+            [
+              4266394,
+              "DF"
+            ],
+            [
+              4517344,
+              "BF"
+            ],
+            [
+              4768298,
+              "7F"
+            ],
+            [
+              5019224,
+              "FE"
+            ]
+          ],
+          "observedUntilUs": 5200000,
+          "firstResponseUs": 11691,
+          "intervalsUs": [
+            250942,
+            250934,
+            250938,
+            250942,
+            250946,
+            250950,
+            250954,
+            250926
+          ],
+          "tailUs": 180776,
+          "periodsUs": [],
+          "frequencyHz": null
+        },
+        "status": "fail",
+        "firstDifference": {
+          "kind": "sequence",
+          "atUs": 3011692,
+          "expected": "7F",
+          "actual": "FE",
+          "differentBits": [
+            0,
+            7
+          ],
+          "stepIndex": 0,
+          "index": 1,
+          "signal": "U1.P3"
+        }
+      }
+    ],
+    "firstDifference": {
+      "kind": "sequence",
+      "atUs": 3011692,
+      "expected": "7F",
+      "actual": "FE",
+      "differentBits": [
+        0,
+        7
+      ],
+      "stepIndex": 0,
+      "index": 1,
+      "signal": "U1.P3"
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

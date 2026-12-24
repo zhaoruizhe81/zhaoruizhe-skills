@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "ports": [
+      "U1.P0",
+      "U1.P1",
+      "U1.P2",
+      "U1.P3"
+    ],
+    "mapping": {
+      "profile": "at89c51",
+      "profileDigest": "a5a37df4f0dce669f2f5e45d933261f84e893abc4db5317b32c8ed01bb8f7dc9",
+      "ports": {
+        "U1.P0": "P0",
+        "U1.P1": "P1",
+        "U1.P2": "P2",
+        "U1.P3": "P3"
+      },
+      "physicalPins": {
+        "U1.P0.0": 39,
+        "U1.P0.1": 38,
+        "U1.P0.2": 37,
+        "U1.P0.3": 36,
+        "U1.P0.4": 35,
+        "U1.P0.5": 34,
+        "U1.P0.6": 33,
+        "U1.P0.7": 32,
+        "U1.P1.0": 1,
+        "U1.P1.1": 2,
+        "U1.P1.2": 3,
+        "U1.P1.3": 4,
+        "U1.P1.4": 5,
+        "U1.P1.5": 6,
+        "U1.P1.6": 7,
+        "U1.P1.7": 8,
+        "U1.P2.0": 21,
+        "U1.P2.1": 22,
+        "U1.P2.2": 23,
+        "U1.P2.3": 24,
+        "U1.P2.4": 25,
+        "U1.P2.5": 26,
+        "U1.P2.6": 27,
+        "U1.P2.7": 28,
+        "U1.P3.0": 10,
+        "U1.P3.1": 11,
+        "U1.P3.2": 12,
+        "U1.P3.3": 13,
+        "U1.P3.4": 14,
+        "U1.P3.5": 15,
+        "U1.P3.6": 16,
+        "U1.P3.7": 17
+      },
+      "aliases": {
+        "R1.1": "U1.P1.0",
+        "R2.1": "U1.P1.1",
+        "R3.1": "U1.P1.2",
+        "R4.1": "U1.P1.3",
+        "R5.1": "U1.P1.4",
+        "R6.1": "U1.P1.5",
+        "R7.1": "U1.P1.6",
+        "R8.1": "U1.P1.7",
+        "DS1.1": "U1.P2.0",
+        "DS1.2": "U1.P2.1"
+      },
+      "uses": {},
+      "released": {
+        "U1.P0": 255,
+        "U1.P1": 255,
+        "U1.P2": 255,
+        "U1.P3": 255
+      },
+      "fixed": []
+    },
+    "capabilities": {
+      "engine": "uCsim 0.9.12 C51",
+      "profiles": [
+        "at89c51"
+      ],
+      "clockHz": 12000000,
+      "clocksPerCycle": 12,
+      "programBytes": 4096,
+      "ports": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "stepAllowanceUs": 4,
+      "totalAllowanceUs": 50,
+      "drive": [
+        "low",
+        "released"
+      ],
+      "cpuReads": "P1 at verified firmware sites only"
+    },
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "<local>/manifest.json",
+    "manifestSnapshotSha256": "8556f30325332dc69345477a9e37f359839da7b38f5aae7f3c851796250f0e39",
+    "firmware": "<local>/display.hex",
+    "override": false,
+    "sha256": "ebb76a9f5df4b560e88408fe7af070b9b631a99694c0e7c6bb9929fb655f063c",
+    "loadedBytes": 60,
+    "normalizedSha256": "6e949c9801a316da60af84a5fd2025420229d2f1dfc3374223c0c4c60df6db7a",
+    "reachableInstructions": 24
+  },
+  "binding": {
+    "manifest": "142381507233ff01a2897e7e98c51c3fdfd59619349942877498a76831b57d7b",
+    "scenario": "766a0fcd83f61047e8376f5eafc7fd1b7710f28202ef1a0fd60f872ca1f417b5",
+    "firmware": "ebb76a9f5df4b560e88408fe7af070b9b631a99694c0e7c6bb9929fb655f063c",
+    "model": "e0973d3b0927f922cdf9b10f9060c690f85fbd7289e0bfab3d77a06b348726a8",
+    "electrical": "7289abbdc6708160fc00529ff2d6c524ee0a09721afd1285841c20ed2ef0d75d"
+  },
+  "scenario": "两位共阴数码管的扫描与小数点",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": null,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      36001
+    ],
+    "pc": [
+      "000000",
+      "00002a"
+    ],
+    "clocks": [
+      0,
+      432012
+    ],
+    "romSha256": "96e9e01dc3cf6d53955a0a27ebb126dbab86439a02d85a9ad0baba1e0699bbd5",
+    "instructions": 18117,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port0_value": "FF FF FF",
+      "port1_value": "FF 86 86",
+      "port2_value": "FF FE FE",
+      "port3_value": "FF FF FF"
+    },
+    "files": {
+      "input.hex": "6e949c9801a316da60af84a5fd2025420229d2f1dfc3374223c0c4c60df6db7a",
+      "pins.vcd": "ea0aba09d87baf6be281a6ac5426160576f00fd691e88699fe33fc013026ce98",
+      "run.sim": "ce6734dacd6c8c7d0a973e06958376d434ca39c05037a584aa84f1d0c1cf9b24",
+      "console.log": "511205d57d43f779fe14f87844ac94f1a4795fa993c63443051005c04d2f9d67",
+      "observed.json": "4a7495ab6984bf96b872325b1f6d19e0e0b00bcc2a97f16a2158ee77862fdbcf"
+    }
+  },
+  "traceSha256": "ca03274b22252ed8994a3f5d18a18018592baef3844a0845d4877f49b453d76b",
+  "observations": {
+    "actions": [],
+    "endUs": 36001,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P0": 0,
+      "U1.P1": 35,
+      "U1.P2": 69,
+      "U1.P3": 0,
+      "R1.1": 35,
+      "R2.1": 0,
+      "R3.1": 34,
+      "R4.1": 35,
+      "R5.1": 35,
+      "R6.1": 1,
+      "R7.1": 35,
+      "R8.1": 34,
+      "DS1.1": 35,
+      "DS1.2": 34
+    }
+  },
+  "evaluation": {
+    "status": "fail",
+    "assertions": [
+      {
+        "index": 0,
+        "peripheral": "display",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "display",
+          "fromMs": 2,
+          "untilMs": 36,
+          "display": "12",
+          "minRefreshHz": 400
+        },
+        "status": "fail",
+        "actual": {
+          "fromUs": 2000,
+          "untilUs": 36000,
+          "display": "1.2",
+          "visits": [
+            1,
+            0
+          ],
+          "refreshHz": null
+        },
+        "firstDifference": {
+          "atUs": 2436,
+          "kind": "display",
+          "expected": "1",
+          "actual": "1.",
+          "index": 0,
+          "peripheral": "display"
+        }
+      }
+    ],
+    "firstDifference": {
+      "atUs": 2436,
+      "kind": "display",
+      "expected": "1",
+      "actual": "1.",
+      "index": 0,
+      "peripheral": "display"
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

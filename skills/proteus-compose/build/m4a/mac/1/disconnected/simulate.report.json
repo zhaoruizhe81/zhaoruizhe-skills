@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "untested",
+    "offlineFunction": "untested",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "ports": [
+      "U1.P1",
+      "U1.P3"
+    ],
+    "drive": "P1 active low, released=FF",
+    "stepAllowanceUs": 4,
+    "totalAllowanceUs": 50,
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "examples/e1_key/firmware/e1_key.hex",
+    "override": false,
+    "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "loadedBytes": 227,
+    "normalizedSha256": "c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a",
+    "reachableInstructions": 128
+  },
+  "binding": {
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+    "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+    "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+    "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+  },
+  "scenario": "k2_reverse",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "readSite": 19,
+    "initialDrive": false,
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      3000001,
+      3100002,
+      5200002
+    ],
+    "pc": [
+      "000000",
+      "0000d1",
+      "0000d1",
+      "0000d1"
+    ],
+    "clocks": [
+      0,
+      36000012,
+      37200024,
+      62400024
+    ],
+    "romSha256": "378e52d8fa1753dd35fd5fcb950526be6a0c5d3968834594cc008363bf189420",
+    "instructions": 2603821,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF FF FF"
+    },
+    "files": {
+      "input.hex": "c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a",
+      "pins.vcd": "d47b55711f6a116020598ec2d871583463604cb0cdb51e3c0d6346eff8ba19e0",
+      "run.sim": "0a7cb01d338a6bdfe740e68c99dfda1abc09ddc297b0206ec8947eadcbdfac2c",
+      "console.log": "6a715efa1e697a7a99f77109d9326a60bff1c9add61c15ee8d750e66c03f4b58",
+      "observed.json": "50c2860460a8c8a5ac3a1eb5e3b5ef5296aa4aacfb5c30e910989b66cf740ecf"
+    }
+  },
+  "traceSha256": "50122b26342c903f78af18020e905d979f5c4ae947fbdeba73c1dc56b99423e9",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 3000,
+        "key": "K2",
+        "state": "pressed",
+        "requestedUs": 3000000,
+        "atUs": 3000001,
+        "expected": "FD",
+        "external": "FF",
+        "pins": "FF",
+        "latch": "FF",
+        "edge": null,
+        "confirmed": false
+      },
+      {
+        "atMs": 3100,
+        "key": "K2",
+        "state": "released",
+        "requestedUs": 3100000,
+        "atUs": 3100002,
+        "expected": "FF",
+        "external": "FF",
+        "pins": "FF",
+        "latch": "FF",
+        "edge": null,
+        "confirmed": false
+      }
+    ],
+    "endUs": 5200002,
+    "readWindows": [
+      [
+        0,
+        5200002
+      ]
+    ],
+    "readCount": 519,
+    "transitions": {
+      "U1.P1": 0,
+      "U1.P3": 9
+    }
+  },
+  "evaluation": {
+    "status": "untested",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 2500,
+          "untilMs": 3000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 2500000,
+          "untilUs": 3000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 3000000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 1,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "afterAction": 0,
+          "firstWithinMs": 30,
+          "sequence": [
+            "7F",
+            "BF",
+            "DF",
+            "EF",
+            "F7",
+            "FB",
+            "FD",
+            "FE",
+            "7F"
+          ],
+          "stepMs": 250,
+          "toleranceMs": 5,
+          "cycleSteps": 8
+        },
+        "actual": {
+          "fromUs": null,
+          "untilUs": 5200000
+        },
+        "status": "untested",
+        "reason": "动作 0 未证实"
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 3,
+  "status": "untested"
+}

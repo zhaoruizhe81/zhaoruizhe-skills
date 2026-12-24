@@ -1,0 +1,4 @@
+{
+  "schemaVersion":2, "name":"两位共阴数码管的扫描与小数点", "durationMs":36, "actions":[],
+  "expect":[{"peripheral":"display","fromMs":2,"untilMs":36,"display":"1.2","minRefreshHz":400}]
+}

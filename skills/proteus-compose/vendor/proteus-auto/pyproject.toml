@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proteus-auto"
+version = "0.1.0"
+description = "Declarative Python Schematic API, Sugiyama Auto-Layout, A* Obstacle-Avoiding Orthogonal Auto-Router, Native .pdsprj Synthesizer & MCP Server for Proteus 8.x"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "awaire" }
+]
+keywords = [
+    "proteus",
+    "eda",
+    "schematic",
+    "autorouter",
+    "vsm-simulation",
+    "pdsprj",
+    "mcp-server",
+    "ai-agent"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+dependencies = [
+    "numpy>=1.24.0",
+    "Pillow>=10.0.0",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.scripts]
+proteus-mcp = "mcp_server:main"
+
+[tool.setuptools]
+packages = ["core"]
+py-modules = ["mcp_server"]

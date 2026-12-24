@@ -1,0 +1,82 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "缺少同目录 HEX 或与清单指定固件不同",
+      "status": "fail"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "BL51.EXE": "<local>/BL51.EXE",
+      "C51.EXE": "<local>/C51.EXE",
+      "OH51.EXE": "<local>/OH51.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "error": "缺少同目录 HEX 或与清单指定固件不同",
+  "exitCode": 1,
+  "inputs": {
+    "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "manifest": "6614b98d0511c5a013519b7f2b646a1ddc69737106c63373d5dc7dc6d663c8e4"
+  },
+  "published": [],
+  "reportPath": "<local>/verify.report.json",
+  "runId": "a53a6e773c0b44608ccb76d3e13bd4f9",
+  "version": "0.1.0"
+}

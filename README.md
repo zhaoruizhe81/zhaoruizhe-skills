@@ -64,6 +64,12 @@ cp -R "skills/$skill" "$skill_dir/"
 | [orange-homework](skills/orange-homework/SKILL.md) | 创建和验证 Orange `.ows` 工作流，导出组件图和模型评估指标。 |
 | [powerbi-pbip](skills/powerbi-pbip/SKILL.md) | 从 JSON 生成 Power BI 报表工程，支持数据模型、DAX 度量值和多页报表。 |
 
+### 电路设计与仿真
+
+| 技能 | 用途 |
+| --- | --- |
+| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成可编辑的 Proteus `.pdsprj` 工程，检查网表和电气规则，绘制 SVG 原理图，离线测试 AT89C51 固件与数字外设。[快速开始](skills/proteus-compose/README.md) · [示例工程](skills/proteus-compose/examples/digital/README.md) |
+
 ### 网络实验与安全分析
 
 | 技能 | 用途 |

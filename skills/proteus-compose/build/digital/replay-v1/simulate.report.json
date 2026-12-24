@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "ports": [
+      "U1.P1",
+      "U1.P3"
+    ],
+    "drive": "P1 active low, released=FF",
+    "stepAllowanceUs": 4,
+    "totalAllowanceUs": 50,
+    "engine": "uCsim 0.9.12 C51"
+  },
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "examples/e1_key/firmware/e1_key.hex",
+    "override": false,
+    "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "loadedBytes": 227,
+    "normalizedSha256": "c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a",
+    "reachableInstructions": 128
+  },
+  "binding": {
+    "manifest": "9008a779ef751614c26f1a05048378cb029f03c00daa3e7b03e9834530e58392",
+    "scenario": "fd6383ab68aeae7e67b93b70962784ec3058224d041e390263db130119b4a930",
+    "firmware": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
+    "model": "86bc83ee4caa7951364f7d357d471bdc0847968f5214997e457db0af2d4253bb",
+    "electrical": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
+  },
+  "scenario": "k2_reverse",
+  "replay": {
+    "source": "build/m4a/mac/1/k2",
+    "engine": {
+      "path": "<local>/ucsim_51",
+      "version": "0.9.12",
+      "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+      "args": [
+        "-q",
+        "-R",
+        "1",
+        "-t",
+        "C51",
+        "-X",
+        "12000000",
+        "input.hex"
+      ],
+      "stdin": "exec \"run.sim\"\nquit\n",
+      "cpu": "51 CMOS"
+    },
+    "sourceTraceSha256": "d6d0573c3a0299c313894862198300f90879e0f6960a6c393d791d8aa03be524"
+  },
+  "traceSha256": "d6d0573c3a0299c313894862198300f90879e0f6960a6c393d791d8aa03be524",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 3000,
+        "atUs": 3000001,
+        "confirmed": true,
+        "edge": "FD",
+        "expected": "FD",
+        "external": "FD",
+        "key": "K2",
+        "latch": "FF",
+        "pins": "FD",
+        "requestedUs": 3000000,
+        "state": "pressed"
+      },
+      {
+        "atMs": 3100,
+        "atUs": 3100002,
+        "confirmed": true,
+        "edge": "FF",
+        "expected": "FF",
+        "external": "FF",
+        "key": "K2",
+        "latch": "FF",
+        "pins": "FF",
+        "requestedUs": 3100000,
+        "state": "released"
+      }
+    ],
+    "endUs": 5200002,
+    "readWindows": [
+      [
+        0,
+        5200002
+      ]
+    ],
+    "readCount": 519,
+    "transitions": {
+      "U1.P1": 2,
+      "U1.P3": 18
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "fromMs": 2500,
+          "untilMs": 3000,
+          "holds": "FF"
+        },
+        "actual": {
+          "fromUs": 2500000,
+          "untilUs": 3000000,
+          "initial": "FF",
+          "events": [],
+          "observedUntilUs": 3000000
+        },
+        "status": "pass"
+      },
+      {
+        "index": 1,
+        "signal": "U1.P3",
+        "expected": {
+          "signal": "U1.P3",
+          "afterAction": 0,
+          "firstWithinMs": 30,
+          "sequence": [
+            "7F",
+            "BF",
+            "DF",
+            "EF",
+            "F7",
+            "FB",
+            "FD",
+            "FE",
+            "7F"
+          ],
+          "stepMs": 250,
+          "toleranceMs": 5,
+          "cycleSteps": 8
+        },
+        "actual": {
+          "fromUs": 3000001,
+          "untilUs": 5200000,
+          "initial": "FF",
+          "events": [
+            [
+              3011692,
+              "7F"
+            ],
+            [
+              3262634,
+              "BF"
+            ],
+            [
+              3513568,
+              "DF"
+            ],
+            [
+              3764506,
+              "EF"
+            ],
+            [
+              4015448,
+              "F7"
+            ],
+            [
+              4266394,
+              "FB"
+            ],
+            [
+              4517344,
+              "FD"
+            ],
+            [
+              4768298,
+              "FE"
+            ],
+            [
+              5019224,
+              "7F"
+            ]
+          ],
+          "observedUntilUs": 5200000,
+          "firstResponseUs": 11691,
+          "intervalsUs": [
+            250942,
+            250934,
+            250938,
+            250942,
+            250946,
+            250950,
+            250954,
+            250926
+          ],
+          "tailUs": 180776,
+          "periodsUs": [
+            2007532
+          ],
+          "frequencyHz": 0.4981240647720684
+        },
+        "status": "pass"
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

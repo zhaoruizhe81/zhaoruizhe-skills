@@ -1,0 +1,150 @@
+{
+  "changedLabels": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8"
+  ],
+  "markerPositionsMatch": true,
+  "mixedVersionsRejected": true,
+  "overlayPreservesBase": true,
+  "repeatIdentical": true,
+  "runs": {
+    "220": {
+      "designId": "f15145c872967d4db595fcd32544a568f55f816e702aa62ed4c754544778eb80",
+      "files": {
+        "e1_key.erc.json": "024e032b4b2f2a0a89b59fa072cd10196f09c8a48d970e6098dae5646e081ae0",
+        "e1_key.marked.svg": "58992f1dd3c76e7e2c5f6623a0e7682c315641562f09e7ee7edcbbf2ebe76c94",
+        "e1_key.svg": "96e2f0ffdac60f5a740d5b5bff00a9955ed5a544bcd867c4a6e3762fcdd9303e"
+      },
+      "geometry": {
+        "components": 28,
+        "crossings": 22,
+        "junctions": 7,
+        "labels": 149,
+        "markers": 0,
+        "polylines": 48,
+        "routes": 41,
+        "terminals": 19,
+        "unknownSymbols": [],
+        "unplacedIssues": [],
+        "viewBox": [
+          -792,
+          -555,
+          1786,
+          1289
+        ],
+        "visiblePins": 111,
+        "warnings": []
+      },
+      "loads": {
+        "allOn": {
+          "count": 8,
+          "estimatedMa": 101.81818181818181
+        },
+        "singleOn": {
+          "count": 1,
+          "estimatedMa": 12.727272727272727
+        }
+      },
+      "markers": 40,
+      "warnings": {
+        "LOAD.CHIP": 1,
+        "LOAD.LED": 8,
+        "LOAD.PIN": 8,
+        "LOAD.PORT": 1
+      }
+    },
+    "330": {
+      "designId": "7348bb720a778b1ebe63beaec5604b013caae2ae70928a858b94da2b942dd1fd",
+      "files": {
+        "e1_key.erc.json": "3af0bd320d09787231129ac235f138396bd40c8fdd29075c130a858be2541a2a",
+        "e1_key.marked.svg": "d78b4bbce0c1d5220f97a625101d3d37ada71f275b2d69404b3df54d23eefe9f",
+        "e1_key.svg": "94662403289ad5878a85f087a71bc63fe4d9b33aa7b6db8ccd2a6c9acdaba0a2"
+      },
+      "geometry": {
+        "components": 28,
+        "crossings": 22,
+        "junctions": 7,
+        "labels": 149,
+        "markers": 0,
+        "polylines": 48,
+        "routes": 41,
+        "terminals": 19,
+        "unknownSymbols": [],
+        "unplacedIssues": [],
+        "viewBox": [
+          -792,
+          -555,
+          1786,
+          1289
+        ],
+        "visiblePins": 111,
+        "warnings": []
+      },
+      "loads": {
+        "allOn": {
+          "count": 8,
+          "estimatedMa": 67.87878787878788
+        },
+        "singleOn": {
+          "count": 1,
+          "estimatedMa": 8.484848484848484
+        }
+      },
+      "markers": 40,
+      "warnings": {
+        "LOAD.PORT": 1
+      }
+    },
+    "repeat": {
+      "designId": "f15145c872967d4db595fcd32544a568f55f816e702aa62ed4c754544778eb80",
+      "files": {
+        "e1_key.erc.json": "024e032b4b2f2a0a89b59fa072cd10196f09c8a48d970e6098dae5646e081ae0",
+        "e1_key.marked.svg": "58992f1dd3c76e7e2c5f6623a0e7682c315641562f09e7ee7edcbbf2ebe76c94",
+        "e1_key.svg": "96e2f0ffdac60f5a740d5b5bff00a9955ed5a544bcd867c4a6e3762fcdd9303e"
+      },
+      "geometry": {
+        "components": 28,
+        "crossings": 22,
+        "junctions": 7,
+        "labels": 149,
+        "markers": 0,
+        "polylines": 48,
+        "routes": 41,
+        "terminals": 19,
+        "unknownSymbols": [],
+        "unplacedIssues": [],
+        "viewBox": [
+          -792,
+          -555,
+          1786,
+          1289
+        ],
+        "visiblePins": 111,
+        "warnings": []
+      },
+      "loads": {
+        "allOn": {
+          "count": 8,
+          "estimatedMa": 101.81818181818181
+        },
+        "singleOn": {
+          "count": 1,
+          "estimatedMa": 12.727272727272727
+        }
+      },
+      "markers": 40,
+      "warnings": {
+        "LOAD.CHIP": 1,
+        "LOAD.LED": 8,
+        "LOAD.PIN": 8,
+        "LOAD.PORT": 1
+      }
+    }
+  }
+}

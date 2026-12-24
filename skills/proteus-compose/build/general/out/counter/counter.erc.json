@@ -1,0 +1,106 @@
+{
+  "coverage": {
+    "components": 4,
+    "nets": 9,
+    "pins": 34,
+    "rules": {
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 6
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 9
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 9
+      },
+      "NET.PIN_TYPE": {
+        "untested": 2
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 9
+      }
+    },
+    "singlePins": {
+      "U1.RCO": "unusedOutput"
+    }
+  },
+  "designId": "0febc1fa4d5a43a56c0a99b780c9669faa55624978d7b6eb8e9531a9e6178efb",
+  "digest": "0f16334496338ee7bcd313432a1a7b3bb7fc78a743e4a4bb7499a1aa6b06f4de",
+  "electricalDigest": "653050b458605e98fd45bb0dea54bfabf47a54572687742028e3f7892cdee64c",
+  "generatorVersion": "0.2.0",
+  "issues": [
+    {
+      "evidence": {
+        "types": {
+          "U1.GND": "POWER",
+          "U2.GND": "POWER"
+        }
+      },
+      "fingerprint": "1880061c19df0490abaa4e6079a34971b2cd37e9c74411848da48de2a2f4f1d9",
+      "message": "引脚类型或电源方向未知",
+      "nets": [
+        "GND"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "U1.GND",
+        "U2.GND"
+      ],
+      "refs": [
+        "U1",
+        "U2"
+      ],
+      "rule": "NET.PIN_TYPE",
+      "severity": "untested",
+      "suggestion": "补充器件手册中的方向与用途。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "types": {
+          "U1.VCC": "POWER",
+          "U2.VCC": "POWER"
+        }
+      },
+      "fingerprint": "a10ea7a7cd3ce790f121836d53563623bc368a9dd0bab5ae93d397cfbd31e086",
+      "message": "引脚类型或电源方向未知",
+      "nets": [
+        "VCC"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "U1.VCC",
+        "U2.VCC"
+      ],
+      "refs": [
+        "U1",
+        "U2"
+      ],
+      "rule": "NET.PIN_TYPE",
+      "severity": "untested",
+      "suggestion": "补充器件手册中的方向与用途。",
+      "waived": false
+    }
+  ],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "untested",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "untested",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

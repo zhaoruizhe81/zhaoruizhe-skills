@@ -1,0 +1,153 @@
+{
+  "platform": "Darwin",
+  "arch": "arm64",
+  "python": "3.14.10",
+  "scriptSha256": "638244c1837b6faee0ac01938d3d4dabfa709c7674e480fd6b6656ac95f0df0a",
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5",
+    "unsafeProbeFirstRead": {
+      "watch-sfr": "FF",
+      "break-read": "FF"
+    }
+  },
+  "idle": {
+    "startup": {
+      "status": "pass",
+      "offUs": 2008002
+    },
+    "endUs": 6000001,
+    "nativeSamples": [
+      [
+        0,
+        "FF"
+      ],
+      [
+        200000,
+        "FE"
+      ],
+      [
+        450000,
+        "FD"
+      ],
+      [
+        650000,
+        "FB"
+      ]
+    ]
+  },
+  "constant": {
+    "startup": {
+      "status": "fail",
+      "index": 2,
+      "expected": "FD",
+      "held": "FE",
+      "deadlineUs": 255390
+    },
+    "endUs": 6000001,
+    "nativeSamples": [
+      [
+        0,
+        "FF"
+      ],
+      [
+        200000,
+        "FE"
+      ],
+      [
+        400000,
+        "FE"
+      ],
+      [
+        600000,
+        "FE"
+      ]
+    ]
+  },
+  "k2": {
+    "startup": {
+      "status": "pass",
+      "offUs": 2008002
+    },
+    "endUs": 6000002,
+    "pressReleaseUs": [
+      3000001,
+      3100002
+    ],
+    "scheduleErrorUs": [
+      1,
+      2
+    ],
+    "firstResponseUs": 11691,
+    "stepRangeUs": [
+      250926,
+      250954
+    ],
+    "cycleUs": 2007532,
+    "sequence": [
+      "7F",
+      "BF",
+      "DF",
+      "EF",
+      "F7",
+      "FB",
+      "FD",
+      "FE",
+      "7F",
+      "BF",
+      "DF",
+      "EF"
+    ],
+    "cpuReadsUs": [
+      [
+        3001606,
+        "FD"
+      ],
+      [
+        3011639,
+        "FD"
+      ],
+      [
+        3102003,
+        "FF"
+      ]
+    ],
+    "p1ExternalPinsLatch": [
+      "FD FD FF",
+      "FF FF FF"
+    ]
+  },
+  "status": "pass",
+  "exitCode": 0
+}

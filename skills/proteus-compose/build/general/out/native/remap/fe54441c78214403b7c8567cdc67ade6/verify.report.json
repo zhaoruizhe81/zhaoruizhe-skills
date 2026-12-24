@@ -1,0 +1,354 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "BL51.EXE": "<local>/BL51.EXE",
+      "C51.EXE": "<local>/C51.EXE",
+      "OH51.EXE": "<local>/OH51.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "708738f4318d8e70fd1d67918ff03efaef8d277a3b8ae189bdd49a248e832412",
+    "manifest": "c2c903a28242499853044f6ec3d0d70c4e877cf3d42893b11305b9748c25f8dc",
+    "project": "4fa19f035eaf5ac35b0d50f8db7f77874387f01992388426edef34f2b00794c5"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 8,
+    "ground_pin_count": 4,
+    "junction_count": 4,
+    "power_pin_count": 3,
+    "property_count": 8,
+    "signal_net_count": 5,
+    "terminal_count": 6,
+    "wire_count": 19
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "fe54441c78214403b7c8567cdc67ade6",
+  "sdf": {
+    "design": "remap.pdsprj",
+    "exportedAtNs": 1798123282019379300,
+    "extra": [],
+    "file": "remap.SDF",
+    "hiddenPowerPins": {
+      "U5": {
+        "GND": "20",
+        "VCC": "40"
+      }
+    },
+    "missing": [],
+    "sha256": "f76db982d83254533a98253a612b4140f6a57ad30255942f91b2bc810c7fec71",
+    "singlePins": {
+      "#00005": [
+        "U5",
+        "OP",
+        "ALE"
+      ],
+      "#00007": [
+        "U5",
+        "OP",
+        "$PSEN$"
+      ],
+      "#00009": [
+        "U5",
+        "IO",
+        "P0.0/AD0"
+      ],
+      "#00010": [
+        "U5",
+        "IO",
+        "P0.1/AD1"
+      ],
+      "#00011": [
+        "U5",
+        "IO",
+        "P0.2/AD2"
+      ],
+      "#00012": [
+        "U5",
+        "IO",
+        "P0.3/AD3"
+      ],
+      "#00013": [
+        "U5",
+        "IO",
+        "P0.4/AD4"
+      ],
+      "#00014": [
+        "U5",
+        "IO",
+        "P0.5/AD5"
+      ],
+      "#00015": [
+        "U5",
+        "IO",
+        "P0.6/AD6"
+      ],
+      "#00016": [
+        "U5",
+        "IO",
+        "P0.7/AD7"
+      ],
+      "#00017": [
+        "U5",
+        "IO",
+        "P1.0"
+      ],
+      "#00018": [
+        "U5",
+        "IO",
+        "P1.1"
+      ],
+      "#00019": [
+        "U5",
+        "IO",
+        "P1.2"
+      ],
+      "#00020": [
+        "U5",
+        "IO",
+        "P1.3"
+      ],
+      "#00021": [
+        "U5",
+        "IO",
+        "P1.4"
+      ],
+      "#00022": [
+        "U5",
+        "IO",
+        "P1.6"
+      ],
+      "#00023": [
+        "U5",
+        "IO",
+        "P1.7"
+      ],
+      "#00024": [
+        "U5",
+        "IO",
+        "P3.0/RXD"
+      ],
+      "#00025": [
+        "U5",
+        "IO",
+        "P3.1/TXD"
+      ],
+      "#00026": [
+        "U5",
+        "IO",
+        "P3.2/$INT0$"
+      ],
+      "#00027": [
+        "U5",
+        "IO",
+        "P3.3/$INT1$"
+      ],
+      "#00028": [
+        "U5",
+        "IO",
+        "P3.4/T0"
+      ],
+      "#00029": [
+        "U5",
+        "IO",
+        "P3.7/$RD$"
+      ],
+      "#00030": [
+        "U5",
+        "IO",
+        "P3.6/$WR$"
+      ],
+      "#00031": [
+        "U5",
+        "IO",
+        "P3.5/T1"
+      ],
+      "#00034": [
+        "U5",
+        "IO",
+        "P2.7/A15"
+      ],
+      "#00035": [
+        "U5",
+        "IO",
+        "P2.0/A8"
+      ],
+      "#00036": [
+        "U5",
+        "IO",
+        "P2.1/A9"
+      ],
+      "#00037": [
+        "U5",
+        "IO",
+        "P2.2/A10"
+      ],
+      "#00039": [
+        "U5",
+        "IO",
+        "P2.4/A12"
+      ],
+      "#00040": [
+        "U5",
+        "IO",
+        "P2.5/A13"
+      ],
+      "#00041": [
+        "U5",
+        "IO",
+        "P2.6/A14"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=8, nets=39]",
+    "supplies": {
+      "+5V": [
+        [
+          "+5V",
+          "PR",
+          ""
+        ],
+        [
+          "R9",
+          "PS",
+          "2"
+        ],
+        [
+          "U5",
+          "IP",
+          "$EA$"
+        ],
+        [
+          "R1",
+          "PS",
+          "1"
+        ]
+      ],
+      "GND": [
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "K1",
+          "PS",
+          "2"
+        ],
+        [
+          "C1",
+          "PS",
+          "2"
+        ],
+        [
+          "C2",
+          "PS",
+          "2"
+        ],
+        [
+          "U5",
+          "PP",
+          "GND"
+        ],
+        [
+          "U5",
+          "IP",
+          "RST"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VCC",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "U5",
+          "PP",
+          "VCC"
+        ]
+      ]
+    },
+    "unresolved": []
+  },
+  "version": "0.2.0",
+  "window": {
+    "pid": 27072,
+    "title": "remap - Proteus 8 Professional - 原理图绘制"
+  }
+}

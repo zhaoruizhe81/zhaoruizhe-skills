@@ -1,0 +1,89 @@
+{
+  "coverage": {
+    "components": 28,
+    "nets": 45,
+    "pins": 104,
+    "rules": {
+      "MCU.CAP_PATH": {
+        "pass": 2
+      },
+      "MCU.CAP_VALUE": {
+        "pass": 2
+      },
+      "MCU.CLOCK": {
+        "pass": 1
+      },
+      "MCU.CRYSTAL": {
+        "pass": 1
+      },
+      "MCU.EA": {
+        "pass": 1
+      },
+      "MCU.POWER": {
+        "pass": 2
+      },
+      "MCU.RST": {
+        "pass": 1
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 2
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 45
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 45
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 45
+      }
+    },
+    "singlePins": {
+      "U1.$PSEN$": "unusedOutput",
+      "U1.ALE": "unusedOutput",
+      "U1.P0.0/AD0": "unusedBidir",
+      "U1.P0.1/AD1": "unusedBidir",
+      "U1.P0.2/AD2": "unusedBidir",
+      "U1.P0.3/AD3": "unusedBidir",
+      "U1.P0.4/AD4": "unusedBidir",
+      "U1.P0.5/AD5": "unusedBidir",
+      "U1.P0.6/AD6": "unusedBidir",
+      "U1.P0.7/AD7": "unusedBidir",
+      "U1.P2.7/A15": "unusedBidir",
+      "U1.P3.0/RXD": "unusedBidir",
+      "U1.P3.1/TXD": "unusedBidir",
+      "U1.P3.2/$INT0$": "unusedBidir",
+      "U1.P3.3/$INT1$": "unusedBidir",
+      "U1.P3.4/T0": "unusedBidir",
+      "U1.P3.5/T1": "unusedBidir",
+      "U1.P3.6/$WR$": "unusedBidir",
+      "U1.P3.7/$RD$": "unusedBidir"
+    }
+  },
+  "designId": "1f4f183c7ad0db78ab1e35b768c57fb01e093a222f249d42707a869057ea526b",
+  "digest": "ee490e05911d6c7f11e3c199941f0dc0c364c360712021564f38d114e5d672d5",
+  "electricalDigest": "cedc26a4dbf11f85307684f4475b26d36c6ecd4a862e0c86f332e739f24cde0b",
+  "generatorVersion": "0.2.0",
+  "issues": [],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "pass",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "pass",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

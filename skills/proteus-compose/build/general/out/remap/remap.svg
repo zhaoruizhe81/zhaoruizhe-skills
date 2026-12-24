@@ -1,0 +1,317 @@
+<svg font-family="Arial, Helvetica, DejaVu Sans, sans-serif" stroke-linejoin="round" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" viewBox="-792 -555 1486 1175" width="1486" height="1175">
+  <rect x="-792" y="-555" width="1486" height="1175" fill="white" />
+  <title>remap</title>
+  <g id="wires" stroke="#09685e" stroke-width="2.2" fill="none">
+    <g data-net="net-89c5d3d4faa0e7e442e2">
+      <polyline points="-480,0 -500,0 -500,-60 -60,-60 -60,20 -40,20" />
+      <polyline points="-680,-100 -700,-100 -700,-60 -500,-60" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-600,100 -580,100 -580,140 -600,140 -600,160" />
+      <polyline points="-600,-100 -590,-100 -590,-80 -580,-80 -580,100" />
+    </g>
+    <g data-net="net-eebde578e626bcae0828">
+      <polyline points="-400,0 -380,0 -380,80 -40,80" />
+      <polyline points="-680,100 -700,100 -700,60 -380,60" />
+    </g>
+    <g data-net="net-75cb053e9545d0474b55">
+      <polyline points="360,-200 360,-240 660,-240 660,-160 640,-160" />
+    </g>
+    <g data-net="net-1b21d214c7aaadd5b2a2">
+      <polyline points="-40,480 -60,480 -60,560 360,560 360,-120" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-40,160 -120,160 -120,180" />
+    </g>
+    <g data-net="GND">
+      <polyline points="-630,-280 -610,-280 -610,-230 -640,-230 -640,-220" />
+    </g>
+    <g data-net="net-97c8a167964347822a84">
+      <polyline points="-720,-420 -740,-420 -740,-280 -730,-280" />
+      <polyline points="320,260 340,260 340,-100 -580,-100 -580,-240 -740,-240 -740,-280" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-40,300 -200,300 -200,200" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="-620,-420 -600,-420 -600,-460 -720,-460 -720,-440 -740,-440 -740,-460" />
+    </g>
+    <g data-net="VCC">
+      <polyline points="540,-160 460,-160 460,-180" />
+    </g>
+  </g>
+  <g id="crossings" stroke="#09685e" stroke-width="2.2" fill="none">
+    <line x1="-614.6" y1="-240" x2="-605.4" y2="-240" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-610" y1="-244.6" x2="-610" y2="-235.4" />
+    <circle cx="-610" cy="-244.6" r="3.2" fill="white" stroke="none" />
+    <path d="M-614.6 -240 a4.6 4.6 0 0 1 9.2 0" />
+    <line x1="-585.5" y1="-60" x2="-574.5" y2="-60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-580" y1="-65.5" x2="-580" y2="-54.5" />
+    <circle cx="-580" cy="-65.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-585.5 -60 a5.5 5.5 0 0 1 11 0" />
+    <line x1="-585.5" y1="60" x2="-574.5" y2="60" stroke="white" stroke-width="3.2" stroke-linecap="butt" />
+    <line x1="-580" y1="54.5" x2="-580" y2="65.5" />
+    <circle cx="-580" cy="54.5" r="3.2" fill="white" stroke="none" />
+    <path d="M-585.5 60 a5.5 5.5 0 0 1 11 0" />
+  </g>
+  <g id="junctions" fill="#09685e">
+    <circle cx="-500" cy="-60" r="4.6" data-net="net-89c5d3d4faa0e7e442e2" />
+    <circle cx="-580" cy="100" r="4.6" data-net="GND" />
+    <circle cx="-380" cy="60" r="4.6" data-net="net-eebde578e626bcae0828" />
+    <circle cx="-740" cy="-280" r="4.6" data-net="net-97c8a167964347822a84" />
+  </g>
+  <g id="components" stroke="#172f46" stroke-width="2.6" fill="none">
+    <g data-ref="C1" data-device="CAP">
+      <line x1="-660" y1="-100" x2="-680" y2="-100" stroke="#172f46" stroke-width="2.2" data-pin="C1.1" data-number="" data-net="net-89c5d3d4faa0e7e442e2" />
+      <line x1="-620" y1="-100" x2="-600" y2="-100" stroke="#172f46" stroke-width="2.2" data-pin="C1.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -640 -100)">
+        <line x1="-20" y1="0" x2="-5.5" y2="0" />
+        <line x1="-5.5" y1="-17" x2="-5.5" y2="17" stroke-width="3.2" />
+        <line x1="20" y1="0" x2="5.5" y2="0" />
+        <line x1="5.5" y1="-17" x2="5.5" y2="17" stroke-width="3.2" />
+      </g>
+      <text x="-669.3" y="-128.86" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">C1</text>
+      <text x="-620.09" y="-129.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">22pF</text>
+    </g>
+    <g data-ref="C2" data-device="CAP">
+      <line x1="-660" y1="100" x2="-680" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="C2.1" data-number="" data-net="net-eebde578e626bcae0828" />
+      <line x1="-620" y1="100" x2="-600" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="C2.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -640 100)">
+        <line x1="-20" y1="0" x2="-5.5" y2="0" />
+        <line x1="-5.5" y1="-17" x2="-5.5" y2="17" stroke-width="3.2" />
+        <line x1="20" y1="0" x2="5.5" y2="0" />
+        <line x1="5.5" y1="-17" x2="5.5" y2="17" stroke-width="3.2" />
+      </g>
+      <text x="-679.3" y="143.14" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">C2</text>
+      <text x="-630.09" y="142.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">22pF</text>
+    </g>
+    <g data-ref="D1" data-device="LED-GREEN">
+      <line x1="360" y1="-180" x2="360" y2="-200" stroke="#172f46" stroke-width="2.2" data-pin="D1.A" data-number="" data-net="net-75cb053e9545d0474b55" />
+      <line x1="360" y1="-140" x2="360" y2="-120" stroke="#172f46" stroke-width="2.2" data-pin="D1.K" data-number="" data-net="net-1b21d214c7aaadd5b2a2" />
+      <g transform="matrix(0 1 -1 0 360 -160)">
+        <circle cx="0" cy="0" r="19" stroke="#00734c" fill="#ecfaf4" stroke-width="1.6" />
+        <line x1="-20" y1="0" x2="-10" y2="0" />
+        <line x1="10" y1="0" x2="20" y2="0" />
+        <polygon points="-10,-12 10,0 -10,12" fill="#00734c" stroke="#00734c" />
+        <line x1="10" y1="-12" x2="10" y2="12" stroke-width="3" data-role="cathode" />
+        <line x1="-9" y1="-21" x2="-20" y2="-37" stroke="#00734c" />
+        <polygon points="-21,-39 -13,-34 -20,-29" stroke="none" fill="#00734c" />
+        <line x1="5" y1="-21" x2="-6" y2="-37" stroke="#00734c" />
+        <polygon points="-7,-39 1,-34 -6,-29" stroke="none" fill="#00734c" />
+      </g>
+      <text x="344" y="-189.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">A</text>
+      <text x="344" y="-121.24" font-size="14" fill="#00734c" stroke="none" text-anchor="middle" data-role="polarity" font-weight="bold">K</text>
+      <text x="402.49" y="-134.54" font-size="19" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">D1</text>
+    </g>
+    <g data-ref="GND1" data-device="GROUND">
+      <line x1="-600" y1="180" x2="-600" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="GND1.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -600 180)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND2" data-device="GROUND">
+      <line x1="-120" y1="200" x2="-120" y2="180" stroke="#172f46" stroke-width="2.2" data-pin="GND2.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -120 200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="GND3" data-device="GROUND">
+      <line x1="-640" y1="-200" x2="-640" y2="-220" stroke="#172f46" stroke-width="2.2" data-pin="GND3.GROUND" data-number="1" data-net="GND" />
+      <g transform="matrix(0 1 -1 0 -640 -200)">
+        <line x1="0" y1="-18" x2="0" y2="18" />
+        <line x1="8" y1="-11" x2="8" y2="11" />
+        <line x1="16" y1="-4" x2="16" y2="4" />
+      </g>
+    </g>
+    <g data-ref="K1" data-device="BUTTON">
+      <line x1="-710" y1="-280" x2="-730" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K1.1" data-number="" data-net="net-97c8a167964347822a84" />
+      <line x1="-650" y1="-280" x2="-630" y2="-280" stroke="#172f46" stroke-width="2.2" data-pin="K1.2" data-number="" data-net="GND" />
+      <g transform="matrix(1 0 0 1 -680 -280)">
+        <circle cx="-30" cy="0" r="5" fill="white" />
+        <circle cx="30" cy="0" r="5" fill="white" />
+        <line x1="-30" y1="-14" x2="30" y2="-14" stroke-width="3" />
+        <path d="M-14 -14 V-24 H14 V-14" />
+      </g>
+      <text x="-680" y="-314.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">K1</text>
+    </g>
+    <g data-ref="PWR1" data-device="POWER">
+      <line x1="-200" y1="180" x2="-200" y2="200" stroke="#a13827" stroke-width="2.2" data-pin="PWR1.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -200 180)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-200" y="152.44" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR2" data-device="POWER">
+      <line x1="-740" y1="-480" x2="-740" y2="-460" stroke="#a13827" stroke-width="2.2" data-pin="PWR2.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 -740 -480)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="-740" y="-507.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="PWR3" data-device="POWER">
+      <line x1="460" y1="-200" x2="460" y2="-180" stroke="#a13827" stroke-width="2.2" data-pin="PWR3.POWER" data-number="1" data-net="VCC" />
+      <g transform="matrix(0 -1 1 0 460 -200)">
+        <polygon points="0,-10 19,0 0,10" stroke="#a13827" />
+      </g>
+      <text x="425.5" y="-194.56" font-size="16" fill="#a13827" stroke="none" text-anchor="middle" data-role="supply" font-weight="bold">VCC</text>
+    </g>
+    <g data-ref="R1" data-device="RES">
+      <line x1="560" y1="-160" x2="540" y2="-160" stroke="#172f46" stroke-width="2.2" data-pin="R1.1" data-number="" data-net="VCC" />
+      <line x1="620" y1="-160" x2="640" y2="-160" stroke="#172f46" stroke-width="2.2" data-pin="R1.2" data-number="" data-net="net-75cb053e9545d0474b55" />
+      <g transform="matrix(1 0 0 1 590 -160)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="590" y="-176.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R1</text>
+      <text x="590" y="-131.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">1kΩ</text>
+    </g>
+    <g data-ref="R9" data-device="RES">
+      <line x1="-700" y1="-420" x2="-720" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R9.1" data-number="" data-net="net-97c8a167964347822a84" />
+      <line x1="-640" y1="-420" x2="-620" y2="-420" stroke="#172f46" stroke-width="2.2" data-pin="R9.2" data-number="" data-net="VCC" />
+      <g transform="matrix(1 0 0 1 -670 -420)">
+        <rect x="-30" y="-8" width="60" height="16" fill="white" />
+      </g>
+      <text x="-670" y="-436.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">R9</text>
+      <text x="-670" y="-391.88" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">10kΩ</text>
+    </g>
+    <g data-ref="U5" data-device="AT89C51">
+      <line x1="0" y1="300" x2="-40" y2="300" stroke="#172f46" stroke-width="2.2" data-pin="U5.$EA$" data-number="31" data-net="VCC" />
+      <line x1="0" y1="260" x2="-40" y2="260" stroke="#172f46" stroke-width="2.2" data-pin="U5.$PSEN$" data-number="29" data-net="net-aa56177e6dc7f554c77e" />
+      <line x1="0" y1="280" x2="-40" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="U5.ALE" data-number="30" data-net="net-12e03fc14a5b11c24072" />
+      <line x1="280" y1="20" x2="320" y2="20" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.0/AD0" data-number="39" data-net="net-8c476541797309fbc549" />
+      <line x1="280" y1="40" x2="320" y2="40" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.1/AD1" data-number="38" data-net="net-2c3701f88250ca449dcc" />
+      <line x1="280" y1="60" x2="320" y2="60" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.2/AD2" data-number="37" data-net="net-fda2ae146297dcb568c9" />
+      <line x1="280" y1="80" x2="320" y2="80" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.3/AD3" data-number="36" data-net="net-e10fb8981ae37443dd89" />
+      <line x1="280" y1="100" x2="320" y2="100" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.4/AD4" data-number="35" data-net="net-3043dfac60225a0c3711" />
+      <line x1="280" y1="120" x2="320" y2="120" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.5/AD5" data-number="34" data-net="net-d280fb4650e5c97e6c09" />
+      <line x1="280" y1="140" x2="320" y2="140" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.6/AD6" data-number="33" data-net="net-0e79904f712ce7dffe41" />
+      <line x1="280" y1="160" x2="320" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="U5.P0.7/AD7" data-number="32" data-net="net-79bff6f6295b818c4398" />
+      <line x1="0" y1="380" x2="-40" y2="380" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.0" data-number="1" data-net="net-803ffa1cb3cec1718126" />
+      <line x1="0" y1="400" x2="-40" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.1" data-number="2" data-net="net-b13610c748c65f86fc6f" />
+      <line x1="0" y1="420" x2="-40" y2="420" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.2" data-number="3" data-net="net-4ea70f2ecb3f222346b5" />
+      <line x1="0" y1="440" x2="-40" y2="440" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.3" data-number="4" data-net="net-d9748631af31eaf679ed" />
+      <line x1="0" y1="460" x2="-40" y2="460" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.4" data-number="5" data-net="net-3d226cf591969605a1b0" />
+      <line x1="0" y1="480" x2="-40" y2="480" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.5" data-number="6" data-net="net-1b21d214c7aaadd5b2a2" />
+      <line x1="0" y1="500" x2="-40" y2="500" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.6" data-number="7" data-net="net-bc11d61e1516a686ff14" />
+      <line x1="0" y1="520" x2="-40" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="U5.P1.7" data-number="8" data-net="net-488f2221a4d2671f19a7" />
+      <line x1="280" y1="200" x2="320" y2="200" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.0/A8" data-number="21" data-net="net-0678d8938f1212d00036" />
+      <line x1="280" y1="220" x2="320" y2="220" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.1/A9" data-number="22" data-net="net-abca00a791a97aa09c06" />
+      <line x1="280" y1="240" x2="320" y2="240" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.2/A10" data-number="23" data-net="net-befa9e44922d9a0dc342" />
+      <line x1="280" y1="260" x2="320" y2="260" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.3/A11" data-number="24" data-net="net-97c8a167964347822a84" />
+      <line x1="280" y1="280" x2="320" y2="280" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.4/A12" data-number="25" data-net="net-e51b0519d57eaccf9868" />
+      <line x1="280" y1="300" x2="320" y2="300" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.5/A13" data-number="26" data-net="net-3639fea289111accd807" />
+      <line x1="280" y1="320" x2="320" y2="320" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.6/A14" data-number="27" data-net="net-1fc182e09bdc5c71395c" />
+      <line x1="280" y1="340" x2="320" y2="340" stroke="#172f46" stroke-width="2.2" data-pin="U5.P2.7/A15" data-number="28" data-net="net-6bade7d8990d94ba9fbd" />
+      <line x1="280" y1="380" x2="320" y2="380" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.0/RXD" data-number="10" data-net="net-b95f64795f8ac8d4f5ed" />
+      <line x1="280" y1="400" x2="320" y2="400" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.1/TXD" data-number="11" data-net="net-112864a105333c915f95" />
+      <line x1="280" y1="420" x2="320" y2="420" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.2/$INT0$" data-number="12" data-net="net-85dcb34ced406bc08af4" />
+      <line x1="280" y1="440" x2="320" y2="440" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.3/$INT1$" data-number="13" data-net="net-1990b15e9e7c9f239840" />
+      <line x1="280" y1="460" x2="320" y2="460" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.4/T0" data-number="14" data-net="net-eadb3b973aadbe061f24" />
+      <line x1="280" y1="480" x2="320" y2="480" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.5/T1" data-number="15" data-net="net-e0ba4bff061b07218787" />
+      <line x1="280" y1="500" x2="320" y2="500" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.6/$WR$" data-number="16" data-net="net-18bb6b377bbe0430cf19" />
+      <line x1="280" y1="520" x2="320" y2="520" stroke="#172f46" stroke-width="2.2" data-pin="U5.P3.7/$RD$" data-number="17" data-net="net-5e5f5b8cb6994f7708d3" />
+      <line x1="0" y1="160" x2="-40" y2="160" stroke="#172f46" stroke-width="2.2" data-pin="U5.RST" data-number="9" data-net="GND" />
+      <line x1="0" y1="20" x2="-40" y2="20" stroke="#172f46" stroke-width="2.2" data-pin="U5.XTAL1" data-number="19" data-net="net-89c5d3d4faa0e7e442e2" />
+      <line x1="0" y1="80" x2="-40" y2="80" stroke="#172f46" stroke-width="2.2" data-pin="U5.XTAL2" data-number="18" data-net="net-eebde578e626bcae0828" />
+      <rect x="0" y="0" width="280" height="540" fill="#f1f6fa" />
+      <text x="19.23" y="305.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">EA</text>
+      <line x1="9" y1="291.42" x2="29.46" y2="291.42" stroke-width="1.2" />
+      <text x="-20" y="294.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">31</text>
+      <text x="29.46" y="265.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">PSEN</text>
+      <line x1="9" y1="251.42" x2="49.92" y2="251.42" stroke-width="1.2" />
+      <text x="-20" y="254.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">29</text>
+      <text x="24.345" y="285.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">ALE</text>
+      <text x="-20" y="274.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">30</text>
+      <text x="230.08" y="25.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.0/AD0</text>
+      <text x="300" y="14.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">39</text>
+      <text x="230.08" y="45.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.1/AD1</text>
+      <text x="300" y="34.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">38</text>
+      <text x="230.08" y="65.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.2/AD2</text>
+      <text x="300" y="54.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">37</text>
+      <text x="230.08" y="85.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.3/AD3</text>
+      <text x="300" y="74.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">36</text>
+      <text x="230.08" y="105.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.4/AD4</text>
+      <text x="300" y="94.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">35</text>
+      <text x="230.08" y="125.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.5/AD5</text>
+      <text x="300" y="114.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+      <text x="230.08" y="145.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.6/AD6</text>
+      <text x="300" y="134.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">33</text>
+      <text x="230.08" y="165.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P0.7/AD7</text>
+      <text x="300" y="154.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">32</text>
+      <text x="29.46" y="385.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.0</text>
+      <text x="-20" y="374.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1</text>
+      <text x="29.46" y="405.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.1</text>
+      <text x="-20" y="394.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2</text>
+      <text x="29.46" y="425.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.2</text>
+      <text x="-20" y="414.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">3</text>
+      <text x="29.46" y="445.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.3</text>
+      <text x="-20" y="434.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">4</text>
+      <text x="29.46" y="465.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.4</text>
+      <text x="-20" y="454.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">5</text>
+      <text x="29.46" y="485.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.5</text>
+      <text x="-20" y="474.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">6</text>
+      <text x="29.46" y="505.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.6</text>
+      <text x="-20" y="494.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">7</text>
+      <text x="29.46" y="525.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P1.7</text>
+      <text x="-20" y="514.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">8</text>
+      <text x="235.195" y="205.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.0/A8</text>
+      <text x="300" y="194.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">21</text>
+      <text x="235.195" y="225.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.1/A9</text>
+      <text x="300" y="214.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">22</text>
+      <text x="230.08" y="245.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.2/A10</text>
+      <text x="300" y="234.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">23</text>
+      <text x="230.08" y="265.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.3/A11</text>
+      <text x="300" y="254.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">24</text>
+      <text x="230.08" y="285.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.4/A12</text>
+      <text x="300" y="274.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">25</text>
+      <text x="230.08" y="305.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.5/A13</text>
+      <text x="300" y="294.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">26</text>
+      <text x="230.08" y="325.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.6/A14</text>
+      <text x="300" y="314.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">27</text>
+      <text x="230.08" y="345.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P2.7/A15</text>
+      <text x="300" y="334.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">28</text>
+      <text x="230.08" y="385.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.0/RXD</text>
+      <text x="300" y="374.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">10</text>
+      <text x="230.08" y="405.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.1/TXD</text>
+      <text x="300" y="394.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">11</text>
+      <text x="224.965" y="425.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.2/INT0</text>
+      <line x1="230.08" y1="411.42" x2="271" y2="411.42" stroke-width="1.2" />
+      <text x="300" y="414.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">12</text>
+      <text x="224.965" y="445.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.3/INT1</text>
+      <line x1="230.08" y1="431.42" x2="271" y2="431.42" stroke-width="1.2" />
+      <text x="300" y="434.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">13</text>
+      <text x="235.195" y="465.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.4/T0</text>
+      <text x="300" y="454.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">14</text>
+      <text x="235.195" y="485.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.5/T1</text>
+      <text x="300" y="474.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">15</text>
+      <text x="235.195" y="505.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.6/WR</text>
+      <line x1="250.54" y1="491.42" x2="271" y2="491.42" stroke-width="1.2" />
+      <text x="300" y="494.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">16</text>
+      <text x="235.195" y="525.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">P3.7/RD</text>
+      <line x1="250.54" y1="511.42" x2="271" y2="511.42" stroke-width="1.2" />
+      <text x="300" y="514.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">17</text>
+      <text x="24.345" y="165.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">RST</text>
+      <text x="-20" y="154.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">9</text>
+      <text x="34.575" y="25.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">XTAL1</text>
+      <text x="-20" y="14.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">19</text>
+      <text x="34.575" y="85.61" font-size="16.5" fill="#172f46" stroke="none" text-anchor="middle" data-role="pin-name" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">XTAL2</text>
+      <text x="-20" y="74.42" font-size="13" fill="#354f6b" stroke="none" text-anchor="middle" data-role="pin-number" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">18</text>
+      <text x="140" y="-8.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">U5</text>
+      <text x="140" y="582.8" font-size="20" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">AT89C51</text>
+    </g>
+    <g data-ref="Y1" data-device="CRYSTAL">
+      <line x1="-460" y1="0" x2="-480" y2="0" stroke="#172f46" stroke-width="2.2" data-pin="Y1.1" data-number="" data-net="net-89c5d3d4faa0e7e442e2" />
+      <line x1="-420" y1="0" x2="-400" y2="0" stroke="#172f46" stroke-width="2.2" data-pin="Y1.2" data-number="" data-net="net-eebde578e626bcae0828" />
+      <g transform="matrix(1 0 0 1 -440 0)">
+        <line x1="-20" y1="-27" x2="-20" y2="27" stroke-width="3.2" />
+        <line x1="20" y1="-27" x2="20" y2="27" stroke-width="3.2" />
+        <rect x="-10" y="-19" width="20" height="38" fill="#ecf3f8" />
+      </g>
+      <text x="-440" y="-38.36" font-size="21" fill="#172f46" stroke="none" text-anchor="middle" data-role="ref" font-weight="bold">Y1</text>
+      <text x="-440" y="50.12" font-size="18" fill="#354f6b" stroke="none" text-anchor="middle" data-role="value">12MHz</text>
+    </g>
+  </g>
+</svg>

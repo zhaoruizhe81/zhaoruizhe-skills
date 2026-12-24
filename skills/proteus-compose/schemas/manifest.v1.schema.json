@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proteus Compose v1 · AT89C51",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "mcu", "modules"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "name": {"$ref": "#/$defs/path", "not": {"pattern": "/"}},
+    "mcu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "device", "clockHz", "minimalSystem", "firmware"],
+      "properties": {
+        "ref": {"const": "U1"},
+        "device": {"const": "AT89C51"},
+        "clockHz": {"$ref": "#/$defs/positive"},
+        "minimalSystem": {"const": true},
+        "firmware": {"$ref": "#/$defs/path", "pattern": "(^|/)[^/]+\\.[Hh][Ee][Xx]$"}
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {"$ref": "#/$defs/module"},
+      "allOf": [
+        {"contains": {"properties": {"type": {"const": "keys"}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"properties": {"type": {"const": "led_bar"}}}, "minContains": 0, "maxContains": 1}
+      ],
+      "$comment": "load_manifest also checks unique module IDs and exclusive IO ownership."
+    }
+  },
+  "$defs": {
+    "positive": {"type": "integer", "minimum": 1},
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff<>:\"\\\\|?*{}]"},
+          {"pattern": "(^|/)[\\s/]|[\\s.](?:/|$)|/$"},
+          {"pattern": "(^|/)(?:[Cc][Oo][Nn](?:[Ii][Nn]\\$|[Oo][Uu][Tt]\\$)?|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|(?:[Cc][Oo][Mm]|[Ll][Pp][Tt])[1-9¹²³]) *(?:\\.|/|$)"}
+        ]
+      }
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "target", "port", "start", "count", "active"],
+      "properties": {
+        "id": {"type": "string", "pattern": "\\S", "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff]"}},
+        "type": {"enum": ["keys", "led_bar"]},
+        "target": {"const": "U1"},
+        "port": {"enum": ["P0", "P1", "P2", "P3"]},
+        "start": {"type": "integer", "minimum": 0, "maximum": 7},
+        "count": {"type": "integer", "minimum": 1, "maximum": 8},
+        "active": {"enum": ["low", "high"]},
+        "pullOhm": {"$ref": "#/$defs/positive"},
+        "resistanceOhm": {"$ref": "#/$defs/positive"}
+      },
+      "if": {"properties": {"type": {"const": "keys"}}},
+      "then": {"required": ["pullOhm"], "properties": {"resistanceOhm": false}},
+      "else": {"required": ["resistanceOhm"], "properties": {"pullOhm": false}},
+      "allOf": [
+        {"if": {"properties": {"start": {"const": 1}}}, "then": {"properties": {"count": {"maximum": 7}}}},
+        {"if": {"properties": {"start": {"const": 2}}}, "then": {"properties": {"count": {"maximum": 6}}}},
+        {"if": {"properties": {"start": {"const": 3}}}, "then": {"properties": {"count": {"maximum": 5}}}},
+        {"if": {"properties": {"start": {"const": 4}}}, "then": {"properties": {"count": {"maximum": 4}}}},
+        {"if": {"properties": {"start": {"const": 5}}}, "then": {"properties": {"count": {"maximum": 3}}}},
+        {"if": {"properties": {"start": {"const": 6}}}, "then": {"properties": {"count": {"maximum": 2}}}},
+        {"if": {"properties": {"start": {"const": 7}}}, "then": {"properties": {"count": {"maximum": 1}}}}
+      ]
+    }
+  }
+}

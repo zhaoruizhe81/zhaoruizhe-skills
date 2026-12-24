@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "untested",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "clockHz": 12000000,
+    "clocksPerCycle": 12,
+    "cycleUs": 1,
+    "externalInput": "released",
+    "signals": [
+      "port1_value",
+      "port3_value"
+    ]
+  },
+  "requestedMs": 6000,
+  "checkStartup": true,
+  "input": {
+    "manifest": "examples/e1_key/manifest.json",
+    "manifestSnapshotSha256": "490f7ddad52377a27a19589270825a6a8e6c5b0c7d78a67d46c741d5006cb68f",
+    "firmware": "examples/e1_key/firmware/constant.hex",
+    "override": true,
+    "sha256": "04b366a1d2d0185d78d51aa01f2ef759192576da6e19b4c1ece1455e740386d6",
+    "loadedBytes": 20,
+    "normalizedSha256": "9772bdb344b7c176fcc6ae1d9a6f251d2b1016261e727a4453408c5c1db78253",
+    "reachableInstructions": 9
+  },
+  "engine": {
+    "path": "<local>/ucsim_51",
+    "version": "0.9.12",
+    "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+    "args": [
+      "-q",
+      "-R",
+      "1",
+      "-t",
+      "C51",
+      "-X",
+      "12000000",
+      "input.hex"
+    ],
+    "stdin": "exec \"run.sim\"\nquit\n",
+    "cpu": "51 CMOS"
+  },
+  "calibration": {
+    "timerMarkerUs": 10006,
+    "p3WidthUs": 10,
+    "p3WriteUs": [
+      5,
+      10,
+      15
+    ],
+    "writeOffsetUs": [
+      -1,
+      -1
+    ],
+    "p1ExternalPinsLatch": [
+      "FE FC FD",
+      "FF FD FD"
+    ],
+    "ram": "FE FD A5"
+  },
+  "run": {
+    "processExitCode": 0,
+    "stopUs": [
+      0,
+      6000001
+    ],
+    "pc": [
+      "000000",
+      "000012"
+    ],
+    "clocks": [
+      0,
+      72000012
+    ],
+    "romSha256": "3de426cb23a341aac95a0177c88e0bf1f600083e9b411549940563cb59adfe0e",
+    "instructions": 3000065,
+    "stopReason": "duration",
+    "stopMessage": "(104) Breakpoint",
+    "finalExternalPinsLatch": {
+      "port1_value": "FF FF FF",
+      "port3_value": "FF FE FE"
+    },
+    "vcdSha256": "287904ce3918eb4f20e76aaf688b531cfb020e3cfb79bb2998d5ba02a69454d8"
+  },
+  "startup": {
+    "status": "fail",
+    "index": 2,
+    "expected": "FD",
+    "held": "FE",
+    "deadlineUs": 255390
+  },
+  "stage": "offlineFunction",
+  "reason": "P3 上电自检未通过 {'status': 'fail', 'index': 2, 'expected': 'FD', 'held': 'FE', 'deadlineUs': 255390}",
+  "status": "fail",
+  "exitCode": 1
+}

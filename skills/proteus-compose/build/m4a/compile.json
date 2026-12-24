@@ -1,0 +1,38 @@
+{
+  "wrong_dir": {
+    "commands": [
+      [
+        "C51.EXE",
+        "wrong_dir.c"
+      ],
+      [
+        "BL51.EXE",
+        "wrong_dir.OBJ TO wrong_dir"
+      ],
+      [
+        "OH51.EXE",
+        "wrong_dir"
+      ]
+    ],
+    "source": "1854542c5e17e8741a388167ce8df80611d6092a8d83a6109b25073eabbfa6e1",
+    "sha256": "b813048e594294e5a760a829c224862989fe0246ba746ec254a3f5b82f9d212e"
+  },
+  "half_time": {
+    "commands": [
+      [
+        "C51.EXE",
+        "half_time.c"
+      ],
+      [
+        "BL51.EXE",
+        "half_time.OBJ TO half_time"
+      ],
+      [
+        "OH51.EXE",
+        "half_time"
+      ]
+    ],
+    "source": "64d6020a2e17592df159beea4a5df3b471b0fd2e0b04b6f72ed2e8203d1bd1f9",
+    "sha256": "aaad7978622cbe26a1deae425984ddc2af1f7e0d582c44a5b28083012ea6d8b1"
+  }
+}

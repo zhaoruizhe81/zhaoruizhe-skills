@@ -1,0 +1,245 @@
+{
+  "coverage": {
+    "components": 10,
+    "nets": 39,
+    "pins": 66,
+    "rules": {
+      "KEY.BIAS": {
+        "pass": 1
+      },
+      "KEY.CONNECTION": {
+        "pass": 1
+      },
+      "LED.POLARITY": {
+        "pass": 1
+      },
+      "LED.SERIES": {
+        "pass": 1
+      },
+      "LOAD.CHIP": {
+        "untested": 1
+      },
+      "LOAD.LED": {
+        "pass": 1
+      },
+      "LOAD.PIN": {
+        "pass": 1
+      },
+      "LOAD.PORT": {
+        "pass": 1
+      },
+      "MCU.CAP_PATH": {
+        "pass": 2
+      },
+      "MCU.CAP_VALUE": {
+        "pass": 2
+      },
+      "MCU.CLOCK": {
+        "pass": 1
+      },
+      "MCU.CRYSTAL": {
+        "pass": 1
+      },
+      "MCU.EA": {
+        "pass": 1
+      },
+      "MCU.POWER": {
+        "pass": 2
+      },
+      "MCU.RST": {
+        "pass": 1
+      },
+      "MODULE.IO": {
+        "pass": 2
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "pass": 2,
+        "untested": 1
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 39
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 39
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 39
+      }
+    },
+    "singlePins": {
+      "U1.$PSEN$": "unusedOutput",
+      "U1.ALE": "unusedOutput",
+      "U1.P0.0/AD0": "unusedBidir",
+      "U1.P0.1/AD1": "unusedBidir",
+      "U1.P0.2/AD2": "unusedBidir",
+      "U1.P0.3/AD3": "unusedBidir",
+      "U1.P0.4/AD4": "unusedBidir",
+      "U1.P0.5/AD5": "unusedBidir",
+      "U1.P0.6/AD6": "unusedBidir",
+      "U1.P0.7/AD7": "unusedBidir",
+      "U1.P1.0": "unusedBidir",
+      "U1.P1.1": "unusedBidir",
+      "U1.P1.2": "unusedBidir",
+      "U1.P1.3": "unusedBidir",
+      "U1.P1.4": "unusedBidir",
+      "U1.P1.6": "unusedBidir",
+      "U1.P1.7": "unusedBidir",
+      "U1.P2.0/A8": "unusedBidir",
+      "U1.P2.1/A9": "unusedBidir",
+      "U1.P2.2/A10": "unusedBidir",
+      "U1.P2.4/A12": "unusedBidir",
+      "U1.P2.5/A13": "unusedBidir",
+      "U1.P2.6/A14": "unusedBidir",
+      "U1.P2.7/A15": "unusedBidir",
+      "U1.P3.2/$INT0$": "unusedBidir",
+      "U1.P3.3/$INT1$": "unusedBidir",
+      "U1.P3.4/T0": "unusedBidir",
+      "U1.P3.5/T1": "unusedBidir",
+      "U1.P3.6/$WR$": "unusedBidir",
+      "U1.P3.7/$RD$": "unusedBidir"
+    }
+  },
+  "designId": "228817d50cb57563bca29a11eb891a3360548e96b3c4a6ebe204fd2dcb01989c",
+  "digest": "e92ad0fc279c02a3bf2b1b2d37ac3c14fc2e078d74311fc611c974c480f5b924",
+  "electricalDigest": "fff10e6d2eb77441080be71fdb36ed6b052660fbb974f70f9723fe32c962bec8",
+  "generatorVersion": "0.2.0",
+  "issues": [
+    {
+      "evidence": {
+        "estimatedMa": null,
+        "knownSubtotalMa": 2.8,
+        "limitMa": 71,
+        "otherOutputs": [
+          "U1.P3.0/RXD",
+          "U1.P3.1/TXD"
+        ],
+        "scenario": "allOn",
+        "source": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+        "supplyV": 5.0
+      },
+      "fingerprint": "bfa04615c8fc152aff2490b50ee88fd7e0a1d4a34a0fe61b261b839bed1953df",
+      "message": "U1 全部输出 缺少完整的电流估算参数或限值",
+      "nets": [
+        "VCC",
+        "net-01c8c7ea6d6dcc992737",
+        "net-fd5c35d210380406d495"
+      ],
+      "origin": "/modules/1",
+      "pins": [
+        "LED1.A",
+        "LED1.K",
+        "R1.1",
+        "R1.2",
+        "U1.P1.5"
+      ],
+      "refs": [
+        "LED1",
+        "R1",
+        "U1"
+      ],
+      "rule": "LOAD.CHIP",
+      "severity": "untested",
+      "suggestion": "核对供电、LED 型号、VF、IMAX、限流路径及其他同时工作的负载。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "LS1.1"
+        ],
+        "types": {
+          "LS1.1": "INPUT",
+          "U1.P3.0/RXD": "BIDIR"
+        }
+      },
+      "fingerprint": "46329f418ec123d2c581da83b4ea455690a1783eb07a70caf59a389ba3f39510",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-4874cdca52345d36aa28"
+      ],
+      "origin": "/components/0",
+      "pins": [
+        "LS1.1",
+        "U1.P3.0/RXD"
+      ],
+      "refs": [
+        "LS1",
+        "U1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    }
+  ],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {
+      "formula": "I (mA) = 1000 × max(0, VCC − VF) / R (Ω)",
+      "ignored": "忽略输出低电平压降、LED 串联内阻及器件离散性。未实测同时点亮情况和电流。",
+      "limitSource": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10 (注 1)",
+      "scope": "按键作输入，仅估算声明的低有效 LED 稳态灌电流。单灯取最大支路，全亮按未舍入值求和。",
+      "supplySource": "清单 v2 的 5 V 单电源假设",
+      "supplyV": 5.0
+    },
+    "branches": [
+      {
+        "estimatedMa": 2.8,
+        "led": "LED1",
+        "ledLimitMa": 10,
+        "ledStatus": "pass",
+        "modelSource": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21",
+        "pin": "U1.P1.5",
+        "pinLimitMa": 10,
+        "pinStatus": "pass",
+        "port": "P1",
+        "resistanceOhm": 1000.0,
+        "vfV": 2.2
+      }
+    ],
+    "chip": {
+      "count": 1,
+      "estimatedMa": null,
+      "knownSubtotalMa": 2.8,
+      "limitMa": 71,
+      "otherOutputs": [
+        "U1.P3.0/RXD",
+        "U1.P3.1/TXD"
+      ],
+      "status": "untested"
+    },
+    "ports": {
+      "P1": {
+        "count": 1,
+        "estimatedMa": 2.8,
+        "knownSubtotalMa": 2.8,
+        "limitMa": 15,
+        "otherOutputs": [],
+        "status": "pass"
+      }
+    },
+    "scenarios": {
+      "allOn": {
+        "count": 1,
+        "estimatedMa": null
+      },
+      "singleOn": {
+        "count": 1,
+        "estimatedMa": 2.8
+      }
+    }
+  },
+  "rawStatus": "untested",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "untested",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

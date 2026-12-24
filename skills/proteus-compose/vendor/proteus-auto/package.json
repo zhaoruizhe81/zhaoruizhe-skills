@@ -1,0 +1,17 @@
+{
+  "name": "dsh-proteus-auto",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness (Cordis) & Node plugin for Proteus 8.x: zero-COM native .pdsprj schematic synthesis, 50,000+ part .LIB scanner, Sugiyama auto-layout, A* obstacle-avoiding auto-router, formal .SDF netlist verifier & 300 DPI VSM simulation exporter.",
+  "main": "index.js",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "proteus",
+    "eda",
+    "schematic",
+    "autorouter",
+    "mcp"
+  ]
+}

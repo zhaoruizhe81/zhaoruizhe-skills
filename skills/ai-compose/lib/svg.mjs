@@ -111,7 +111,6 @@ function viewport(attrs) {
   const width = attrs.width === undefined ? box?.[2] ?? 300 : length(attrs.width)
   const height = attrs.height === undefined ? box?.[3] ?? 150 : length(attrs.height)
   if (positive(width) > 16383 || positive(height) > 16383) fail('画板超出 16383 pt 预算')
-  if (Math.ceil(width * 2) * Math.ceil(height * 2) > 16_000_000) fail('画板预览超出 1600 万像素预算')
   const [x, y, w, h] = box ?? [0, 0, width, height]
   let sx = width / positive(w), sy = height / positive(h)
   const aspect = (attrs.preserveAspectRatio ?? 'xMidYMid').trim()

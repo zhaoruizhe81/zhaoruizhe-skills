@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { getValue, readAiBytes, textToArt,rasterToRgba } from 'ai-file'
 import { sha } from './resources.mjs'
 import { inspect, textPayload } from './inspect.mjs'
 import { pdfBytes } from './pdf.mjs'
+import { previewSize, inkPixels } from './pages.mjs'
+import { overview } from './overview.mjs'
+import { boardCheck } from './board-check.mjs'
+import { checkText } from './text-check.mjs'
 
 function run(command, args, input) {
   const proc = spawnSync(command, args, { input, maxBuffer: 64 << 20, timeout: 30000 })
@@ -14,13 +18,13 @@ function run(command, args, input) {
   return proc.stdout
 }
 
-function render(file, { width, height },page) {
-  const w = Math.ceil(width * 2), h = Math.ceil(height * 2)
-  const ppm = run('pdftoppm', ['-singlefile','-f',String(page),'-l',String(page), '-r', '144', file])
+function render(file, { width, height },page,trim=false) {
+  const {w,h,dpi} = previewSize(width,height)
+  const ppm = run('pdftoppm', ['-singlefile','-f',String(page),'-l',String(page), '-r', String(dpi), ...(trim?['-cropbox']:[]), file])
   const header = Buffer.from(`P6\n${w} ${h}\n255\n`)
   assert.ok(ppm.subarray(0, header.length).equals(header) && ppm.length === header.length + 3*w*h,
     `预览应为 ${w} × ${h} px`)
-  return { ppm, pixels: ppm.subarray(header.length), w, h }
+  return { ppm, pixels: ppm.subarray(header.length), w, h, dpi }
 }
 
 function rgb(color) {
@@ -43,6 +47,7 @@ function structure(doc, scene, rows) {
       const a = actual[actual.length - index - 1]
       const type = obj.type ?? 'layer'
       const row = { id: obj.id, name: obj.name, parent, index, type, visible: obj.visible, locked: obj.locked, differences: [] }
+      if (boards.length>1 && obj.boardIndex!=null) row.boardIndex=obj.boardIndex
       rows.push(row)
       function check(field, got, expected, tolerance = 0) {
         const same = (left, right) => Array.isArray(right)
@@ -170,7 +175,43 @@ function independent(pgf, scene, reference) {
   return { paths, texts, layers: lbs.length, states }
 }
 
-export async function verify({ file, dir, scene, font, native, report, preview }) {
+function preflightScene(scene,font){
+  const result=boardCheck(scene,font)
+  for(const item of checkText(scene,font))result.issues.push({severity:'warning',...item})
+  return result
+}
+
+function checkInk(preflight,board,i,pixels){
+  const nonWhite=inkPixels(pixels)
+  if(!nonWhite && !board.allowBlank)preflight.issues.push({code:'blank-page',severity:'error',boardIndex:i,
+    message:`画板 ${i+1}「${board.name}」预览全白，请检查对象位置和显隐。有意留白可在此板设置 allowBlank`})
+  return {nonWhite,blank:!nonWhite,allowBlank:!!board.allowBlank}
+}
+
+export async function checkPrint(file,scene,font){
+  const preflight=preflightScene(scene,font)
+  const boards=scene.boards??[scene.board]
+  const {PDFDocument}=await import('pdf-lib')
+  const pdf=await PDFDocument.load(readFileSync(file),{updateMetadata:false})
+  assert.equal(pdf.getPageCount(),boards.length)
+  // 只改临时校样的 CropBox，避免出血区或邻页图形掩盖裁切后全白的页面。
+  for(const page of pdf.getPages()){
+    const {x,y,width,height}=page.getTrimBox()
+    page.setCropBox(x,y,width,height)
+  }
+  const proof=join(dirname(file),'trim.pdf')
+  writeFileSync(proof,await pdf.save({useObjectStreams:false}),{flag:'wx'})
+  for(const [i,board] of boards.entries()){
+    const {pixels,w,h,dpi}=render(proof,board,i+1,true)
+    Object.assign(preflight.pages[i],{dpi,pixels:[w,h],...checkInk(preflight,board,i,pixels)})
+  }
+  const errors=preflight.issues.filter(issue=>issue.severity==='error')
+  if(errors.length)throw Object.assign(Error(errors.map(x=>x.message).join('\n')),{code:'AIQ_MISMATCH'})
+  preflight.status=preflight.issues.some(i=>i.severity==='warning')||scene.warnings.length?'warnings':'passed'
+  return preflight
+}
+
+export async function verify({ file, dir, scene, font, native, report, preview, sheet }) {
   const bytes = readFileSync(file)
   const expected = Buffer.from(readAiBytes(native).container.stream)
   function record(key, fn) {
@@ -199,27 +240,48 @@ export async function verify({ file, dir, scene, font, native, report, preview }
     return { count: report.objects.length, tolerancePt: .01 }
   })
   const ref = join(dir, 'expected.pdf')
+  const preflight=report.preflight=preflightScene(scene,font)
+  report.warnings=[...new Set([...report.warnings,...preflight.issues.filter(x=>x.severity==='warning').map(x=>x.message)])]
   writeFileSync(ref, await pdfBytes(scene, font, null))
   record('pdfRender', () => {
     const boards=scene.boards??[scene.board]
     const page = JSON.parse(run('qpdf', ['--json', '--json-key=pages', '--json-key=qpdf', file]))
     assert.equal(page.pages.length, boards.length)
-    const results=[]
-    for(const [i,board] of boards.entries()){
-    const dict = page.qpdf[1][`obj:${page.pages[i].object}`].value
-    const box = [0, 0, board.width, board.height]
-    assert.deepEqual(dict['/MediaBox'], box)
-    assert.deepEqual(dict['/CropBox'] ?? box, box)
-    const { ppm, pixels, w, h } = render(file, board,i+1)
-    const target = render(ref, board,i+1)
-    assert.ok(pixels.equals(target.pixels), 'PDF 画面与清单重新绘制结果不一致')
-    if (preview&&i===0) writeFileSync(preview, run('pnmtopng', [], ppm))
-    results.push({dpi:144,pixels:[w,h],pixelSha256:sha(pixels),mediaBox:box})
+    const results=report.checks.pdfRender.pages=[]
+    const grid=boards.length>1?overview(boards):null
+    function checkPage(board,i){
+      const dict = page.qpdf[1][`obj:${page.pages[i].object}`].value
+      const box = [0, 0, board.width, board.height]
+      assert.deepEqual(dict['/MediaBox'], box, 'MediaBox 尺寸不符')
+      assert.deepEqual(dict['/CropBox'] ?? box, box, 'CropBox 尺寸不符')
+      assert.equal((dict['/Rotate']??0)%360,0,'页面旋转不符')
+      assert.equal(dict['/UserUnit']??1,1,'页面单位不符')
+      const { ppm, pixels, w, h, dpi } = render(file, board,i+1)
+      assert.ok(pixels.equals(render(ref, board,i+1).pixels), 'PDF 画面与清单重新绘制结果不一致')
+      const ink=checkInk(preflight,board,i,pixels)
+      const text=f=>run('pdftotext',['-f',String(i+1),'-l',String(i+1),'-enc','UTF-8','-raw',f,'-'])
+      assert.ok(text(file).equals(text(ref)), 'PDF 文字层与清单不一致')
+      if(preview&&i===0)writeFileSync(preview,run('pnmtopng',[],ppm))
+      grid?.add(i,pixels,w,h)
+      return {dpi,pixels:[w,h],pixelSha256:sha(pixels),mediaBox:box,...ink}
     }
-    const text = f => run('pdftotext', ['-enc', 'UTF-8', '-raw', f, '-'])
-    assert.ok(text(file).equals(text(ref)), 'PDF 文字层与清单不一致')
-    return {...results[0],pages:results}
+    const errors=[]
+    for(const [i,board] of boards.entries()){
+      try { results.push(checkPage(board,i)) }
+      catch(e){
+        if(e.syscall||e.code==='ERR_CHILD_PROCESS_STDIO_MAXBUFFER')throw e
+        errors.push(`画板 ${i+1}「${board.name}」${e.message.slice(0,512)}`)
+        results.push({error:errors.at(-1)})
+      }
+    }
+    if(errors.length)throw Error(errors.join('\n'))
+    if(!grid)return {...results[0]}
+    const png=grid.finish()
+    if(sheet)writeFileSync(sheet,png)
+    return {...results[0],overviewSha256:sha(png)}
   })
   const failures = Object.entries(report.checks).filter(([, v]) => v.status === 'failed')
-  if (failures.length) throw Error(failures.map(([key,v]) => `${key} ${v.differences.join(' ')}`).join('\n'))
+  const errors=preflight.issues.filter(x=>x.severity==='error')
+  preflight.status=errors.length?'failed':failures.length?'incomplete':report.warnings.length?'warnings':'passed'
+  if(failures.length||errors.length)throw Error([...errors.map(x=>x.message),...failures.map(([key,v])=>`${key} ${v.differences.join(' ')}`)].join('\n'))
 }

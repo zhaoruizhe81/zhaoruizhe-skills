@@ -51,7 +51,7 @@ function parse() {
 function initial(opts) {
   const checks = {}
   for (const [key, basis] of Object.entries({ structure: 'ai-file 逐对象回读及清单对照', privateData: 'qpdf、独立解压、PGF 记录和重新生成的原生流',
-    pdfRender: 'Poppler 144 dpi 全像素和文字层与清单重绘对照', visualReview: '待人工目检', webEdit: '待 Web 编辑及导出重开', desktopEdit: '待桌面编辑及另存重开' })) {
+    pdfRender: 'Poppler 逐页自适应分辨率，比较全部预览像素和文字层', visualReview: '待人工目检', webEdit: '待 Web 编辑及导出重开', desktopEdit: '待桌面编辑及另存重开' })) {
     const local = ['structure', 'privateData', 'pdfRender'].includes(key)
     checks[key] = { status: 'untested', basis, differences: [], environment: local ? 'local' : null,
       evidence: local ? [opts.file, ...(opts.build && key === 'pdfRender' ? [opts.preview] : [])] : [] }
@@ -98,10 +98,11 @@ async function main(opts) {
     const native = nativeBytes(scene)
     const draft = build ? join(dir, 'draft.ai') : file
     const image = build ? join(dir, 'preview.png') : null
+    const sheet = build && scene.boards?.length>1 ? join(dir,'overview.png') : null
     if (build) writeFileSync(draft, await pdfBytes(scene, font, native))
     if (statSync(draft).size > 32 << 20) throw Error('AI 文件超过 32 MiB 复查预算')
     report.input.aiSha256 = digest(draft)
-    await verify({ file: draft, dir, scene, font, native, report, preview: image })
+    await verify({ file: draft, dir, scene, font, native, report, preview: image, sheet })
     if (report.input.aiSha256 !== digest(draft) || report.input.sha256 !== digest(manifest)) throw Error('复查期间文件已改变，请重新执行')
     code = 2
     const entries = []
@@ -109,6 +110,12 @@ async function main(opts) {
     if (build) {
       report.artifacts.preview = { path: preview, sha256: digest(image) }
       entries.push([draft, file], [image, preview])
+      if(sheet){
+        const path=stem+'.overview.png'
+        report.artifacts.overview={path,sha256:report.checks.pdfRender.overviewSha256}
+        report.checks.pdfRender.evidence.push(path)
+        entries.push([sheet,path])
+      }
     }
     report.status = opts.requireAdobe ? 'review' : 'local-passed'
     report.exitCode = opts.requireAdobe ? 3 : 0
@@ -124,6 +131,7 @@ async function main(opts) {
     report.status = 'failed'
     report.exitCode = code
     report.error = e.message.slice(0, 3000)
+    if (e.issue) report.preflight = { status: 'failed', issues: [e.issue] }
     report.artifacts = {}
     if (build) for (const item of Object.values(report.checks)) item.evidence = []
     const failure = `${stem}.failed-${report.runId}.json`
@@ -144,5 +152,5 @@ try {
   }
 } catch (error) {
   process.stderr.write(error.message + '\n')
-  process.exitCode = 2
+  process.exitCode = error.issue || error.code === 'AIQ_MISMATCH' ? 1 : 2
 }

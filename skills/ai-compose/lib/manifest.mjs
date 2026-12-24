@@ -1,5 +1,6 @@
 import polygonClipping from 'polygon-clipping'
 import {knownFont} from './typography.mjs'
+import {textFailure} from './text-check.mjs'
 
 const FONT = 'SourceHanSansCN-Regular'
 const MAX_NODES = 20_000
@@ -188,36 +189,44 @@ function bake(commands, path, t, explicit) {
 }
 
 // 求一维三次贝塞尔的内部极值。手柄越界时曲线本身仍可能完全在画板内。
-function curveOutside(p0, p1, p2, p3, low, high) {
-  if (p1 >= low && p1 <= high && p2 >= low && p2 <= high) return false
+function curveExtrema(p0, p1, p2, p3, extend) {
+  if (p1 >= Math.min(p0,p3) && p1 <= Math.max(p0,p3) && p2 >= Math.min(p0,p3) && p2 <= Math.max(p0,p3)) return
   const a = p3 - 3 * p2 + 3 * p1 - p0, b = p2 - 2 * p1 + p0, c = p1 - p0
   const delta = b * b - a * c
-  if (delta <= 0) return false
+  if (delta <= 0) return
   const q = -b - Math.sign(b || 1) * Math.sqrt(delta)
   const roots = a === 0 ? [c / q] : [q / a, c / q]
   for (const t of roots) {
     if (t > 0 && t < 1) {
       const value = ((a * t + 3 * b) * t + 3 * c) * t + p0
-      if (value < low || value > high) return true
+      extend(value)
     }
   }
-  return false
 }
 
-function outside(commands, board, stroke) {
-  const low = (stroke?.width ?? 0) / 2 - 1e-8
-  const right = board.width - low, bottom = board.height - low
+export function pathBounds(commands, stroke) {
+  let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity
+  const extendX=v=>{left=Math.min(left,v);right=Math.max(right,v)}
+  const extendY=v=>{top=Math.min(top,v);bottom=Math.max(bottom,v)}
   let x, y
   for (const cmd of commands) {
     if (cmd[0] === 'Z') break
     const endX = cmd.at(-2), endY = cmd.at(-1)
-    if (endX < low || endX > right || endY < low || endY > bottom) return true
-    if (cmd[0] === 'C' && (curveOutside(x, cmd[1], cmd[3], endX, low, right) ||
-        curveOutside(y, cmd[2], cmd[4], endY, low, bottom))) return true
+    extendX(endX);extendY(endY)
+    if (cmd[0] === 'C') {
+      curveExtrema(x, cmd[1], cmd[3], endX, extendX)
+      curveExtrema(y, cmd[2], cmd[4], endY, extendY)
+    }
     x = endX
     y = endY
   }
-  return false
+  const pad=(stroke?.width??0)/2
+  return [left-pad,top-pad,right+pad,bottom+pad]
+}
+
+function outside(commands, board, stroke) {
+  const [x,y,r,b]=pathBounds(commands,stroke)
+  return x < -1e-8 || y < -1e-8 || r > board.width+1e-8 || b > board.height+1e-8
 }
 
 function singlePath(node, path, t, state) {
@@ -382,7 +391,7 @@ function shape(node, path, t, state) {
 
 function textItem(node, path, t, state) {
   const { font = FONT, fill = '#000000' } = node
-  if (font !== FONT && !knownFont(font)) fail(`${path}.font`, `字体未配置，请指定 ${FONT} 或通过 AI_FONTS 加载 ${font}`)
+  if (font !== FONT && !knownFont(font)) fail(`${path}.font`, `${node.id} 字体未配置，请指定 ${FONT} 或通过 AI_FONTS 加载 ${font}`)
   if (node.tracking !== undefined && (!Number.isInteger(node.tracking)||node.tracking < -1000||node.tracking>10000)) fail(`${path}.tracking`,'请指定 −1000 到 10000 的整数')
   const text = singleLine(node.text, `${path}.text`, 4096)
   state.text += text.length
@@ -395,7 +404,7 @@ function textItem(node, path, t, state) {
 }
 
 /** 校验 v1 JSON，保留面板次序，将局部几何烘焙到画板左上角坐标系。 */
-export function normalize(input) {
+export function normalize(input,owner) {
   fields(input, '$', ['version', 'board', 'layers'])
   if (input.version !== 1) fail('$.version', '请使用清单版本 1（数字）')
   fields(input.board, '$.board', ['name', 'width', 'height'])
@@ -407,7 +416,7 @@ export function normalize(input) {
   const ids = new Map()
   const state = { board, commands: 0, text: 0, warnings: [] }
 
-  function visit(node, path, parent, depth) {
+  function visit(node, path, parent, depth, boardIndex) {
     const layer = depth === 0
     const type = layer ? 'layer' : node?.type
     if (layer) fields(node, path, [...common, 'children'])
@@ -420,6 +429,7 @@ export function normalize(input) {
       fields(node, path, [...common, 'type', 'transform', ...geometry[type], ...paint])
     }
     const id = singleLine(node.id, `${path}.id`)
+    if(depth===1 && typeof owner==='function')boardIndex=owner(id)
     if (ids.has(id)) fail(`${path}.id`, `标识 ${id} 与 ${ids.get(id)}.id 重复，请设置全局唯一标识`)
     if (ids.size >= MAX_NODES) fail(path, `超出预算，请将图层和对象总数缩减到 ${MAX_NODES} 以内`)
     ids.set(id, path)
@@ -430,7 +440,7 @@ export function normalize(input) {
     if (layer || type === 'group') {
       if (depth > MAX_DEPTH) fail(path, `请将嵌套组缩减到 ${MAX_DEPTH} 层以内`)
       list(node.children, `${path}.children`, MAX_NODES - ids.size)
-      const children = Array.from(node.children, (child, i) => visit(child, `${path}.children[${i}]`, t, depth + 1))
+      const children = Array.from(node.children, (child, i) => visit(child, `${path}.children[${i}]`, t, depth + 1, boardIndex))
       if (!layer && flag(node.clipGroup, `${path}.clipGroup`, false)) {
         if (children.length < 2) fail(`${path}.children`, '剪切组须有首项蒙版和至少一个内容对象')
         const mask = children[0]
@@ -442,8 +452,9 @@ export function normalize(input) {
       }
       return layer ? { ...base, children } : { type, ...base, children }
     }
-    const item = type === 'text' ? textItem(node, path, t, state) : shape(node, path, t, state)
-    return { ...base, ...item }
+    if(type!=='text')return {...base,...shape(node,path,t,state)}
+    try { return {...base,...textItem(node,path,t,state)} }
+    catch(error){throw owner?textFailure(error,id,boardIndex):error}
   }
 
   const layers = Array.from(input.layers, (layer, i) => visit(layer, `$.layers[${i}]`, identity, 0))

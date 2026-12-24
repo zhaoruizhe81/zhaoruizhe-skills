@@ -154,7 +154,7 @@ test('v2、隐藏对象上的扩展字段、未知类型和超预算画板明确
     [m => { m.layers[0].children[0].fill = { type: 'linear' } }, /sun.*fill/],
     [m => { m.layers[0].children[0].stroke = { dash: [1, 2] } }, /sun.*stroke.dash/],
     [m => { m.layers[0].children[0] = { ...manifest('title').layers[0].children[0], tracking: 50 } }, /title.*tracking/],
-    [m => { m.board.width = m.board.height = 4000 }, /1600 万/],
+    [m => { m.board.width = m.board.height = 16384 }, /16383/],
   ]) {
     const m = manifest('minimal')
     edit(m)

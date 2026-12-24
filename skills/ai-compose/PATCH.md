@@ -43,7 +43,7 @@ node bin/aiq.mjs patch work/original/poster.ai --manifest examples/poster.json -
 
 1. 检查原稿发布锁、工具版本、生成批次、成功状态、三项本地检查和文件摘要。用原清单在临时目录重新生成，对照画板、对象、资源、预览和整个 AI 文件。仅允许 PDF 中两处一致的 `LastModified` 时间与重建结果不同。遇到未知数据、外部重存或环境差异导致的重建不一致时停止。报告没有数字签名，此检查验证可复现性，不证明作者身份。
 2. `verify` 只在临时副本上执行。原目录已有的 `.verify.json` 原样保留。按变更重建新版并再次执行 `verify`，核对生成批次、资源、对象顺序、父级及所有非目标对象记录。重排文字时同步生成原生字形、位置、范围和 PDF 字体子集。
-3. `diff` 比较两版 AI 的 144 dpi 画面。核对输入及像素摘要，再独占创建输出目录。示例会发布 `poster.json`、`poster.ai`、`poster.preview.png`、`poster.report.json`、`poster.verify.json`、`poster.heatmap.png`，最后写 `poster.patch.json`。若进程意外终止，缺少改稿结果的目录应视为未完成，重试时请换目录。
+3. `diff` 比较两版 AI 的画面，最高 144 dpi，大稿自动降档。核对输入及像素摘要，再独占创建输出目录。示例会发布 `poster.json`、`poster.ai`、`poster.preview.png`、`poster.report.json`、`poster.verify.json`、`poster.heatmap.png`，最后写 `poster.patch.json`。若进程意外终止，缺少改稿结果的目录应视为未完成，重试时请换目录。
 
 结果中 `targets` 列出目标，`unchanged` 统计核对一致的其他节点，`checks` 记录复查批次，`artifacts` 记录发布时各文件的路径和摘要。以后单独运行 `verify` 会更新 `.verify.json`，产生新的批次和摘要。
 

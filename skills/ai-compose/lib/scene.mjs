@@ -45,19 +45,26 @@ export async function compile(input,root) {
   const {boards,components={},swatches={},guides,ppi=96,gap=20,...m}=structuredClone(input)
   if(!Number.isFinite(ppi)||ppi<=0||ppi>10000)throw Error('ppi 无效')
   const pt=v=>points(v,ppi), img=images(root)
+  const owners=new Map(), blank=new Set()
+  function blankPolicy(board,i){
+    if(!Object.hasOwn(board,'allowBlank'))return
+    if(typeof board.allowBlank!=='boolean')throw Error(`画板 ${i+1} 的 allowBlank 须为布尔值`)
+    if(board.allowBlank)blank.add(i)
+    delete board.allowBlank
+  }
   let view, count=0
   if(boards!==undefined){
     if(m.board||!Array.isArray(boards)||!boards.length||boards.length>32||pt(gap)<0)throw Error('boards 须为 1–32 项，与 board 互斥')
     let x=0
     view=boards.map((b,i)=>{
+      blankPolicy(b,i)
       const {name,width,height,...extra}=b
       if(Object.keys(extra).length||typeof name!=='string'||!name.trim()||name.length>256||/[\x00-\x1f]/.test(name)||pt(width)<=0||pt(height)<=0)throw Error(`boards[${i}] 无效`)
       const board={name,width:pt(width),height:pt(height),x,y:0}; x+=board.width+pt(gap);return board
     })
     m.board={name:view[0].name,width:view.at(-1).x+view.at(-1).width,height:Math.max(...view.map(b=>b.height))}
-  }else if(m.board) units(m.board,pt)
+  }else if(m.board) { blankPolicy(m.board,0); units(m.board,pt) }
   if(!m.board||!Array.isArray(m.layers))throw Error('清单需要 board 或 boards 以及 layers')
-  if((view??[m.board]).reduce((n,b)=>n+Math.ceil(b.width*2)*Math.ceil(b.height*2),0)>16000000)throw Error('预览累计超过 1600 万像素')
   const swatch=color=>{
     if(typeof color!=='string'||!color.startsWith('$'))return color
     const key=color.slice(1)
@@ -105,13 +112,21 @@ export async function compile(input,root) {
     if(node.boardIndex!==undefined) {
       const b=view?.[node.boardIndex]
       if(!Number.isInteger(node.boardIndex)||!b||depth!==1)throw Error(`${node.id}.boardIndex 仅供顶层对象使用`)
+      owners.set(node.id,node.boardIndex)
       node.transform={...node.transform,x:(node.transform?.x??0)+b.x};delete node.boardIndex
     }
     return node.type==='image'?img.expand(node):node
   }
   m.layers=m.layers.map(l=>visit(l,0))
   const {expandText}=await import('./typography.mjs')
-  const scene=normalize(await expandText(m,root))
+  const owner=id=>view?.length>1?owners.get(id):0
+  const scene=normalize(await expandText(m,root,owner),owner)
+  function assign(node,index){
+    if(index!==undefined)node.boardIndex=index
+    for(const child of node.children??[])assign(child,index)
+  }
+  for(const layer of scene.layers)for(const item of layer.children)assign(item,owner(item.id))
+  for(const i of blank)(view??[scene.board])[i].allowBlank=true
   if(view)scene.boards=view
   if(guides!==undefined){
     const result={}

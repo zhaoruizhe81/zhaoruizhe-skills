@@ -1,0 +1,222 @@
+{
+  "history": {
+    "date": "2026-12-24", "platform": "Illustrator Web Beta / macOS", "build": null,
+    "source": "WEB.md", "reopenFromDisk": "untested", "editAfterReopen": "untested", "desktop": "untested"
+  },
+  "adobe": [
+    {
+      "id": "D", "file": "inkscape/layers_and_sublayers.ai",
+      "sha256": "b8064e9da8f3b909a363a1b1d02b4c2ff0a5d2be721fe7194e359cc628c9c5d4",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "evidence": ["m1-SYF1a0/web/D-layers.png"] },
+      "expected": {
+        "pdf": { "creator": "Adobe Illustrator 27.3 (Windows)", "pages": 1, "mediaBox": [0,0,595.276,841.89],
+          "contentSha256": "f2c16f076da5aa776a899a6fbb3bb04cf65cc7cee8dc1cbcaf18d92053b5b3dd", "placeholder": false, "text": "" },
+        "native": {
+          "pgfSha256": "bfad8ab48724678315ad1d5498986f7ccba28b1182a48eadb3848eb0a258a2d4",
+          "blocks": 12, "creatorVersion": 27, "boards": [["Artboard 1",0,0,595.276,-841.89]], "view": "37",
+          "layers": [
+            ["Layer 1",true,[["Sublayer 1_1",true,[]],["Sublayer 1_2",false,[]],
+              {"group":[{"path":[5,0,true,46.71441,-149.24748]},{"path":[4,0,true,547.42466,-147.89041]}]}]],
+            ["Layer 2",true,[["Sublayer 2_1",true,[["Sublayer 2_1_1",true,[]]]]]]
+          ],
+          "objects": { "layer": 6, "group": 1, "path": 2 }, "hiddenPaths": [], "txt2Bytes": 70510, "stories": []
+        }
+      }
+    },
+    {
+      "id": "multi-export", "file": "ai2svelte/multi-export.ai",
+      "sha256": "a099405c0d0f3a8faa180d80672cc526b3b2bd7dfe25740bbec83e86ff23fd61",
+      "web": { "firstOpen": "untested", "firstEdit": "untested", "saveOrExport": "untested", "evidence": [] },
+      "expected": {
+        "pdf": { "creator": "Adobe Illustrator 31.0 (Macintosh)", "pages": 1, "mediaBox": [0,0,800,450],
+          "contentSha256": "47778f5a827deea55fa55b6081cd85dbf188eacb75ff234ebc71253828d2cb05", "placeholder": false, "text": "sharedoneveryexportSTEPONESTEPTWOSTEPTHREE" },
+        "native": {
+          "pgfSha256": "3aa181a694d1dcda852af747c44243077672d8c4c8b1b220de273384ead6a79b",
+          "blocks": 3, "creatorVersion": 31, "boards": [["md",0,450,800,0]], "view": "77777",
+          "layers": [
+            ["base",true,[{"path":[5,0,true,0,0]},{"text":0}]],
+            ["step1",true,[{"path":[5,0,true,60,190]}]], ["label1",true,[{"text":1}]],
+            ["step2:svg",true,[{"path":[5,4,true,300,290]},{"text":2}]],
+            ["step3",true,[{"path":[5,0,true,540,190]},{"text":3}]]
+          ],
+          "objects": { "layer": 5, "path": 4, "text": 4 }, "hiddenPaths": [], "txt2Bytes": 117373,
+          "stories": [
+            {"text":"shared on every export","font":"MyriadPro-Regular","size":20,"anchor":[7831,8376],"offset":[0,0],"space":1,"advance":4.23974},
+            {"text":"STEP ONE","font":"MyriadPro-Regular","size":32,"anchor":[7851,8266],"offset":[0,0],"space":1,"advance":6.78369},
+            {"text":"STEP TWO","font":"MyriadPro-Regular","size":32,"anchor":[8091,8266],"offset":[0,0],"space":1,"advance":6.7832},
+            {"text":"STEP THREE","font":"MyriadPro-Regular","size":32,"anchor":[8331,8266],"offset":[0,0],"space":1,"advance":6.7832}
+          ]
+        }
+      }
+    },
+    {
+      "id": "layers", "file": "ai2svelte/layers.ai",
+      "sha256": "617b15b83e3ac7229c1a8f57d5b1f7dc41f19b857c1c595e9d182ac74c71e481",
+      "web": { "firstOpen": "untested", "firstEdit": "untested", "saveOrExport": "untested", "evidence": [] },
+      "expected": {
+        "pdf": { "creator": "Adobe Illustrator 31.0 (Macintosh)", "pages": 1, "mediaBox": [0,0,400,250],
+          "contentSha256": "30b0ea40566f95387ba22264463c896559cfa3d321d875b5b0ded454662bdb7c", "placeholder": true, "text": null },
+        "native": {
+          "pgfSha256": "92af39a2def6d4cdd3d7671a59953c3f3802af6447c7f83501af55a8bc58b63d",
+          "blocks": 3, "creatorVersion": 31, "boards": [["wide:600,fixed",0,500,800,0],["narrow:image_only",900,500,1300,250]], "view": "7777777",
+          "layers": [
+            ["bg",true,[{"path":[5,0,true,0,0]},{"path":[5,0,true,900,250]}]],
+            ["blocks:div",true,[{"path":[5,0,true,40,340]},{"path":[5,0,true,260,340]},{"path":[5,0,true,480,340]},
+              {"path":[5,0,true,920,420]},{"path":[5,0,true,1030,420]},{"path":[5,0,true,1140,420]}]],
+            ["pins:symbol",true,[{"path":[5,4,true,550,400]},{"path":[5,4,true,650,400]},{"path":[5,4,true,1175,450]},{"path":[5,4,true,1225,450]}]],
+            ["raster:png",true,[{"path":[5,4,true,60,200]},{"path":[5,0,true,220,160]},{"path":[5,4,true,930,350]},{"path":[5,0,true,1010,330]}]],
+            ["vec:svg",true,[{"path":[2,0,false,340,240]},{"path":[5,0,true,540,160]},{"path":[2,0,false,1070,370]},{"path":[5,0,true,1170,330]}]],
+            ["slot:snippet",true,[{"path":[5,0,true,660,160]},{"path":[5,0,true,1230,330]}]],
+            ["label",true,[{"text":0},{"text":1},{"text":2},{"text":3},{"text":4},{"text":5}]]
+          ],
+          "objects": { "layer": 7, "path": 22, "text": 6 },
+          "hiddenPaths": ["bh","bh_00000080179218510945285680000009702731863031074750_"], "txt2Bytes": 121087,
+          "stories": [
+            {"text":"Layers fixture","font":"ArialMT","size":28,"anchor":[7791,8441],"offset":[40,-89.95605],"space":3,"advance":7.7793},
+            {"text":"Tags, notes and artboards","font":"ArialMT","size":16,"anchor":[7791,8441],"offset":[40.01172,-44.95605],"space":3,"advance":4.44532},
+            {"text":"Braces {a} & <b>","font":"ArialMT","size":12,"anchor":[7791,8441],"offset":[40,-17.95605],"space":3,"advance":3.33399},
+            {"text":"Layers fixture","font":"ArialMT","size":14,"anchor":[7791,8441],"offset":[920,-289.95605],"space":3,"advance":3.88965},
+            {"text":"Tags, notes and artboards","font":"ArialMT","size":8,"anchor":[7791,8441],"offset":[920.01172,-267.45605],"space":3,"advance":2.22265},
+            {"text":"Braces {a} & <b>","font":"ArialMT","size":6,"anchor":[7791,8441],"offset":[920,-253.95605],"space":3,"advance":1.66699}
+          ]
+        }
+      }
+    }
+  ],
+  "web": [
+    {
+      "id": "A", "file": "m1-f1DsVG/controls/A-native.ai",
+      "sha256": "65b6292ead648fbf773218d8f948fd487dabd0a8a2f07d2188cf518575f705d2",
+      "web": { "firstOpen": "passed", "firstEdit": "passed", "saveOrExport": "trial-prompt",
+        "note": "标题带星号。显示隐藏层，移动星形锚点并改为紫色。",
+        "evidence": ["m1-f1DsVG/web/A-open.png","m1-f1DsVG/web/A-edited.png","m1-f1DsVG/web/A-login-save.png","m1-f1DsVG/web/A-login-export.png"] },
+      "expected": {
+        "pdf": { "creator": "ai-file", "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "6ae8d6402f19f2e258d7d8ee6888fc7c6188cb692a6e97387988e6e17bcc6b33", "placeholder": false, "text": "" },
+        "native": { "pgfSha256": "5a4cd4a92625d8c6796d7a75e48f3fa297352241c4d4444286190c3a83a8f2e8",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "67",
+          "layers": [["圆形",true,[{"path":[5,4,true,115,-80]}]],["隐藏星形·青岚七号",false,[{"path":[11,0,true,175,-40]}]]],
+          "objects": {"layer":2,"path":2}, "hiddenPaths": [], "txt2Bytes": 0, "stories": [] }
+      }
+    },
+    {
+      "id": "B", "file": "m1-f1DsVG/diagnostic/B-MISMATCH-DO-NOT-DELIVER.ai",
+      "sha256": "c6c392f4d953a5954da52b69ce234ddc3e61dd36cd626d66709346d17f52473e",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested",
+        "note": "仅诊断，禁止交付。标题带星号，初开见红圆，揭示隐藏层可见星形。",
+        "evidence": ["m1-f1DsVG/web/B-open.png","m1-f1DsVG/web/B-layers.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "ac1e9e71015c3288c8ed43581a656b6d4ee1746337f74c6d05a0d305829bfe8f", "placeholder": false, "text": "" },
+        "native": { "pgfSha256": "5a4cd4a92625d8c6796d7a75e48f3fa297352241c4d4444286190c3a83a8f2e8",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "67",
+          "layers": [["圆形",true,[{"path":[5,4,true,115,-80]}]],["隐藏星形·青岚七号",false,[{"path":[11,0,true,175,-40]}]]],
+          "objects": {"layer":2,"path":2}, "hiddenPaths": [], "txt2Bytes": 0, "stories": [] }
+      }
+    },
+    {
+      "id": "C", "file": "m1-SYF1a0/controls/C-pdf-only.ai",
+      "sha256": "e4e8727b0c494ba087fc20ddb30901d7dd0fabbdbef8682fc0b1f17d10bd779b",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "note": "纯 PDF 导入为蓝矩形路径。", "evidence": ["m1-SYF1a0/web/C-open.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "ac1e9e71015c3288c8ed43581a656b6d4ee1746337f74c6d05a0d305829bfe8f", "placeholder": false, "text": "" },
+        "native": null
+      }
+    },
+    {
+      "id": "shift-0", "file": "m1-f1DsVG/vectors/shift-0.ai",
+      "sha256": "8764089f8840becc4e5290d260601c84bdce2559509fcae6a52ca0f236d51f28",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "evidence": ["m1-f1DsVG/web/shift-0-layers.png"] },
+      "expected": {
+        "pdf": { "creator": "ai-file", "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "8226f5061545d88a04ffac25b95708a64a1031dee425e3cffbf98c1d83277481", "placeholder": false, "text": "" },
+        "native": { "pgfSha256": "a392562da265034ddcfb84bc7f1c7b723f0322530a6b383c3ad9c44659c4549a",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["图形",true,[{"group":[{"path":[5,0,true,20,-20]},{"path":[5,4,true,163,-80]}]}]]],
+          "objects": {"layer":1,"group":1,"path":2}, "hiddenPaths": [], "txt2Bytes": 0, "stories": [] }
+      }
+    },
+    {
+      "id": "shift-20", "file": "m1-f1DsVG/vectors/shift-20.ai",
+      "sha256": "94f176e7105cf5721e80f857f0e40a8f61b6cd0bef273fe5066e60a3b1e2c1f8",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "evidence": ["m1-f1DsVG/web/shift-20-layers.png"] },
+      "expected": {
+        "pdf": { "creator": "ai-file", "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "9edc70a0a97c7818b07c7060d9bcf495a0c078cda1fadadc0def1dae040881c0", "placeholder": false, "text": "" },
+        "native": { "pgfSha256": "5d9a8ea5e9d7cbb70632021a1bd9d27799e495dc2903389c6a639684ea1e3204",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["图形",true,[{"group":[{"path":[5,0,true,20,-20]},{"path":[5,4,true,183,-80]}]}]]],
+          "objects": {"layer":1,"group":1,"path":2}, "hiddenPaths": [], "txt2Bytes": 0, "stories": [] }
+      }
+    },
+    {
+      "id": "blank", "file": "m1-7l2YzB/text/blank.ai",
+      "sha256": "329a03d75283d0be1c9b979839f480e97efad65e071a4288b02a209cd12ea70e",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "evidence": ["m1-7l2YzB/web/blank-open.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "placeholder": false, "text": "" },
+        "native": { "pgfSha256": "b7552ace5130143208847c64d4a72da752730ea396e51eb25e5452c7c6ddeac9",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["标题",true,[]]], "objects": {"layer":1}, "hiddenPaths": [], "txt2Bytes": 0, "stories": [] }
+      }
+    },
+    {
+      "id": "english", "file": "m1-7l2YzB/text/english.ai",
+      "sha256": "73b86e569e1d245de518d617340c4357d21752576c321724ce989a6b74d6defa",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested", "evidence": ["m1-7l2YzB/web/english-selected.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "e6bbb9f239a0e970564d914faa5400e467f562fd9b772a16c4c0c62fa13a65a7", "placeholder": false, "text": "City2026" },
+        "native": { "pgfSha256": "93a0d2e7fb28e0ec617d9d7c091654e1d470f2f97b829ee1264b7cdb6290a66f",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["标题",true,[{"text":0}]]], "objects": {"layer":1,"text":1}, "hiddenPaths": [], "txt2Bytes": 1748,
+          "stories": [{"text":"City 2026","font":"SourceHanSansCN-Regular","size":22,"anchor":[8085.5,8201.5],"offset":[0,0],"space":1,"advance":4.928}] }
+      }
+    },
+    {
+      "id": "chinese-original", "file": "m1-SYF1a0/text/chinese.ai",
+      "sha256": "17fdc6be3a410e2565b48c40410ed75245d5e8118640c30c906f767b9554478d",
+      "web": { "firstOpen": "failed", "firstEdit": "untested", "saveOrExport": "untested", "note": "原版提示 Can't open file。", "evidence": ["m1-SYF1a0/web/Chinese-open.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "1677c33a1589653d5c3e00efcbacdc6e26689a3dd12e59642067a3597b519d76", "placeholder": false, "text": "山海2026" },
+        "native": { "pgfSha256": "725cd64a8165b4944014d2b060676e67c85c751746c0494f92fd987502d97768",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["标题",true,[{"text":0}]]], "objects": {"layer":1,"text":1}, "hiddenPaths": [], "txt2Bytes": 1236,
+          "stories": [{"text":"山海 2026","font":"SourceHanSansCN-Regular","size":22,"anchor":[14,90],"offset":[0,0],"space":1,"advance":4.928}] }
+      }
+    },
+    {
+      "id": "chinese", "file": "m1-7l2YzB/text/chinese.ai",
+      "sha256": "f3d93119ed3aa0e16221c31a210533e07c68f40cda2af55f26675758e0e6a3ff",
+      "web": { "firstOpen": "passed", "firstEdit": "passed", "saveOrExport": "trial-prompt",
+        "note": "改为山海之间 2027，同一会话再改混排并撤销。",
+        "evidence": ["m1-7l2YzB/web/chinese-open.png","m1-7l2YzB/web/chinese-result.png","m1-7l2YzB/web/chinese-restored.png","m1-7l2YzB/web/chinese-export.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "1677c33a1589653d5c3e00efcbacdc6e26689a3dd12e59642067a3597b519d76", "placeholder": false, "text": "山海2026" },
+        "native": { "pgfSha256": "9e0ae1dab132f720960ba0d6a3f07f2b1376c8a9bae45e67243c9edceac10989",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["标题",true,[{"text":0}]]], "objects": {"layer":1,"text":1}, "hiddenPaths": [], "txt2Bytes": 1722,
+          "stories": [{"text":"山海 2026","font":"SourceHanSansCN-Regular","size":22,"anchor":[8085.5,8201.5],"offset":[0,0],"space":1,"advance":4.928}] }
+      }
+    },
+    {
+      "id": "mixed", "file": "m1-7l2YzB/text/mixed.ai",
+      "sha256": "ff017c012fec38c66e6699d6c2ec7e50115ea24372275c2df8a2ddff002f382f",
+      "web": { "firstOpen": "passed", "firstEdit": "untested", "saveOrExport": "untested",
+        "note": "初开短暂显示方框，重新导入原件并等待后字形完整。",
+        "evidence": ["m1-7l2YzB/web/mixed-open.png","m1-7l2YzB/web/mixed-settled.png"] },
+      "expected": {
+        "pdf": { "creator": null, "pages": 1, "mediaBox": [0,0,240,160],
+          "contentSha256": "a55ffcf7b4403f1467dc048c8a7deb48271bfb3992589b7aea2251df3dce0c13", "placeholder": false, "text": "山海，City2028！" },
+        "native": { "pgfSha256": "bda64abe6d7f054f0710832516febfe50d3659c26f5f004fc57f57775635259d",
+          "blocks": 1, "creatorVersion": 30, "boards": [["正面",0,0,240,-160]], "view": "7",
+          "layers": [["标题",true,[{"text":0}]]], "objects": {"layer":1,"text":1}, "hiddenPaths": [], "txt2Bytes": 1799,
+          "stories": [{"text":"山海，City 2028！","font":"SourceHanSansCN-Regular","size":22,"anchor":[8085.5,8201.5],"offset":[0,0],"space":1,"advance":4.928}] }
+      }
+    }
+  ]
+}

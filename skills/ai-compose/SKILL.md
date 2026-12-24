@@ -18,5 +18,5 @@ node "$ROOT/bin/aiq.mjs" verify "$JOB/design.ai" --manifest "$JOB/design.json"
 ```
 
 4. 逐条处理 `warnings`。核对生成 `runId` 与复查 `generation.runId`、`artifacts.ai.sha256` 和三个本地检查项。失败时读取本轮 `*.failed-*.json` 或标准错误，不交付同名旧文件。中断恢复见 `README.md`。外部文件先 `inspect`，仅对符合 `PATCH.md` 的本版原稿用 `patch` 另存，并按 `VISUAL.md` 复核热图。
-5. 打开本轮 `.preview.png`，多画板用 `render -p` 补看其余各页。检查整幅、阅读尺寸、边缘、文字、遮挡和显隐。目检结论单独说明。交付清单、`.ai`、预览和报告。`package --assets` 只复制许可分发的素材。印刷副本按 `PRINT.md` 使用已确认色值和 ICC，检查出血内容与页面框，区分 RGB 原稿和印刷 PDF。
+5. 打开本轮 `.preview.png`，多画板先看 `.overview.png` 的顺序和留白，再用 `render -p` 逐页看细节。核对 `checks.pdfRender.pages` 和 `preflight.issues`，按 `TEXT-CHECK.md` 定位文字重叠、溢出和遮挡。不为消除错误随意开启 `allowBlank` 或移除 `boardIndex`。目检结论单独说明。交付清单、`.ai`、预览、多板总览和报告。`package --assets` 只复制许可分发的素材。印刷副本按 `PRINT.md` 检查裁切框和出血，区分 RGB 原稿和印刷 PDF。
 6. `.ai` 的 PDF 画面和原生数据需要分开核对。`local-passed` 只说明本地检查通过。用户要求原生验收时，按 `README.md` 的编辑动作在指定 Adobe 版本中导出副本、关闭、从磁盘重开并再次编辑。使用网页或云端前确认该文件的上传授权，保留原始输出和编辑副本。禁止默认开通付费试用或宣称未测版本已通过。

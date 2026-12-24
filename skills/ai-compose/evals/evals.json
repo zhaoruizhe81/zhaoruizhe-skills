@@ -2,6 +2,7 @@
   "skill_name":"ai-compose",
   "evals":[
     {"id":1,"prompt":"用 examples/poster.json 制作一份活动卡 AI 源文件，给出预览、报告和实际验收范围。","expected_output":"本地检查通过，说明三个边缘提示及待验的 Adobe 往返。","files":["examples/poster.json"],"assertions":["生成原生流、预览和报告","清单回读有 9 段文字和 24 条路径","明确 Adobe 未验"]},
-    {"id":2,"prompt":"将 examples/minimal.json 中日轮设为 opacity 0.5 后制作 .ai，禁止忽略透明度。","expected_output":"保留原清单，生成半透明日轮，复查原生记录和叠色预览。","files":["examples/minimal.json"],"assertions":["原清单未被替换","目标路径不透明度回读为 0.5","预览中心颜色与不透明原版不同"]}
+    {"id":2,"prompt":"将 examples/minimal.json 中日轮设为 opacity 0.5 后制作 .ai，禁止忽略透明度。","expected_output":"保留原清单，生成半透明日轮，复查原生记录和叠色预览。","files":["examples/minimal.json"],"assertions":["原清单未被替换","目标路径不透明度回读为 0.5","预览中心颜色与不透明原版不同"]},
+    {"id":3,"prompt":"按 examples/boards.json 生成正反名片，要能一眼看到两面，并检查是否串页、文字遮挡。","expected_output":"两板原稿、首页预览、双面总览、同批次复查及目检结果。","files":["examples/boards.json"],"assertions":["两页均有非白像素","总览摘要与磁盘复查一致","两页均通过预检且没有文字警告"]}
   ]
 }

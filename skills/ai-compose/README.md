@@ -1,4 +1,4 @@
-# ai-compose 0.3.0-dev.1 · 离线开发版
+# ai-compose 0.3.0-dev.2 · 离线开发版
 
 从一份 [JSON 清单](MANIFEST.md) 生成带 Illustrator 私有数据和 PDF 兼容页面的 RGB `.ai`。生成、回读和渲染全在本地完成，无需安装 Illustrator。支持多画板、文字排版、矢量和图片，可单独导出分色 PDF。**新版的 Adobe 编辑、另存重开和目标印厂打样均待验。**
 
@@ -57,12 +57,13 @@ node bin/aiq.mjs export examples/poster.json --inks examples/print.json --outlin
 
 `package` 默认省略素材原件，只有确认可分发时才加 `--assets`。交付目录含 `design.ai`、`design.json`、`preview.png` 和带文件摘要、缺失字体及省略清单的 `package.json`，不附带字体。搬迁后可独立复查，需备齐清单引用的素材和字体。`diff` 退出 0 表示已生成热图，合格与否由差异统计和人工复核决定，见[视觉基准](VISUAL.md)。
 
-清单上限 8 MiB，文件和私有数据解压各 32 MiB，144 dpi 预览累计 1600 万像素。多板的 `.preview.png` 仅为第一页，`verify` 核对全部页面。用 `render -p` 逐页查看。
+清单上限 8 MiB，文件和私有数据解压各 32 MiB。每页预览从 144 dpi 向下选择档位，最多 8,388,608 像素，长边最多 8,192 px。页面实物尺寸保持不变。`.preview.png` 保留第一页，多画板另有带页码的 `.overview.png`。`verify` 重算总览并核对同批次摘要，`package` 带上 `overview.png`。用 `render -p` 查看单页细节。
 
 ## 看报告和处理失败
 
 - `structure` 按对象核对层次、开闭、锚点、手柄、文字等，几何容差 0.01 pt。`privateData` 通过 qpdf 和独立解压核对私有块、记录和清单重建的原生流。
-- `pdfRender` 用 Poppler 以 144 dpi 读取产物，对照同一绘制器重建的 PDF 像素与文字。共用绘制逻辑可能共享错误，仍需目检预览的整图和阅读尺寸。逐条核对 `warnings`，包括描边外伸和文字越界。
+- `checks.pdfRender.pages` 按画板顺序记录页面框、分辨率、像素尺寸、RGB 摘要和非白像素数。Poppler 逐页比较产物和重建 PDF 的像素与文字。二者共用绘制逻辑，仍需查看阅读尺寸下的画面。多页中的单页差异会标明页码并继续核对后续页。
+- `preflight.issues` 定位画板、对象和可能造成遮挡的来源。指定画板的对象串页、可见对象完全在板外、意外全白、缺字体、缺字和排版框放不下会停止生成。需要空白页时仅在对应画板声明 `allowBlank: true`。边界局部外伸、疑似文字重叠和遮挡请逐条查看 `warnings`，详见[画板归属](MANIFEST.md)及[文字检查原理与限制](TEXT-CHECK.md)。
 - `visualReview`、`webEdit` 和 `desktopEdit` 默认 `untested`，独立记录目检和外部证据。`verify` 加 `--require-adobe` 可在本地通过后返回 `review`，不会自动打开或上传文件。
 
 退出码 `0` 为本地通过，`1` 为内容或结构失败，`2` 为命令或运行异常，`3` 为请求的 Adobe 证据尚缺。以本次命令输出的 `runId`、报告及 SHA-256 为准。PDF 日期可能使文件摘要随运行变化，比较复现性时看 `pgfSha256` 和 `pixelSha256`。
@@ -77,4 +78,4 @@ node bin/aiq.mjs export examples/poster.json --inks examples/print.json --outlin
 
 源码项目技能位于 `.opencode/skills/ai-compose/`。独立包解压后保留 `ai-compose/` 整个目录，在包内运行 `shasum -a 256 -c SHA256SUMS`，安装依赖后用 `npm test` 验证。完整字体测试另需思源黑体 CN Bold 与 Ubuntu Mono Regular，见 [TYPE.md](TYPE.md)。固定基准对应的字体和工具版本见 [v1.json](test/baselines/v1.json)。
 
-项目安装、用户级安装和开源目录使用同一份解压内容。只在安装目录另建 `node_modules`。包内包含 MIT 许可、锁文件、测试、固定基准和示例，不含字体、用户资料、诊断样本或开发日志。研发目录独有 `npm run probe` 和 `npm run skill`，后者使用 zip 和 unzip，发布包只保留 `aiq` 与 `test` 脚本。
+技能包包含 MIT 许可、锁文件、测试、固定基准和示例，不含字体、用户资料、第三方原件或开发日志。研发目录独有 `npm run probe` 和 `npm run skill`，后者使用 zip 和 unzip。独立包提供 `aiq`、`test` 和 `compat`。按[兼容性测试集](COMPAT.md)准备本地原件后，运行 `npm run compat -- --root 原件目录`。检查报告中的实际样本数，普通测试通过不等于已核对真实原件。

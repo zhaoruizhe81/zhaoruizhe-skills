@@ -52,4 +52,6 @@ pdftotext -raw poster-print.pdf -
 
 测试用 pdf-lib 解压回读内容流和 ICC，用 qpdf 检查文件结构，用 Poppler 检查字体、文字提取和渲染。完整海报回归会在临时目录实跑两种 CLI 导出并检查间隔号。真实 ICC 测试默认用上面的系统文件，其他环境可设置 `AI_PRINT_TEST_ICC`。缺少系统 ICC 且未指定路径时跳过该项，缺少系统 Arial.ttf 时跳过混合字体用例。
 
+CLI 在发布 PDF 前按 `TrimBox` 渲染临时校样。仅出血区有颜色的页面仍会报空白，明确留白请在对应画板设置 `allowBlank: true`。`preflight.pages` 列出每张裁切后画面的非白像素数，`preflight.issues` 列出画板和文字问题。检查出血区相邻图案是否误入仍需查看原尺寸 PDF。
+
 导出结果含文件大小、SHA-256、页数、色彩空间、专色名、ICC 摘要和警告。`press: "untested"` 表示仍需在目标环境检查分色预览、专色版、实际尺寸、出血覆盖和打样色差。

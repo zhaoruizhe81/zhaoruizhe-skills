@@ -19,7 +19,7 @@ node bin/aiq.mjs diff "$job/title.ai" examples/title.json -o "$job/svg.png"
 
 | 输入 | 处理方法 | 限制 |
 | --- | --- | --- |
-| 两侧 `.ai` / `.pdf` | Poppler `pdfinfo` 预检，`pdftoppm` 按 CropBox 以 144 dpi 渲染 | 单页、32 MiB，AI 须含 PDF 兼容页面 |
+| 两侧 `.ai` / `.pdf` | Poppler `pdfinfo` 预检，`pdftoppm` 按 CropBox 渲染，最高 144 dpi，大稿自动降档 | 单页、32 MiB，AI 须含 PDF 兼容页面 |
 | 两侧 `.png` | Netpbm `pngtopam` 铺白，必要时用 `ppmtoppm`、`pamdepth` 转 8 位 RGB | 原像素尺寸、128 MiB |
 | 仅右侧 `.json` | 清单独立绘制 SVG，`rsvg-convert` 栅格化 | 原始 v1、8 MiB，1 pt 对应 2 px，字形轮廓合计最多 32 MiB |
 

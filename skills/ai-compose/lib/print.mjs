@@ -203,13 +203,15 @@ async function textRenderer(pdf, board, texts, outline) {
   return { draw, embedded }
 }
 
-async function publish(file, bytes) {
+async function publish(file, bytes, check) {
   const dir = await mkdtemp(join(dirname(file), '.aiq-print-'))
   try {
     const temp = join(dir, 'page.pdf')
     await writeFile(temp, bytes, { flag: 'wx' })
+    const preflight = await check?.(temp)
     // 同目录硬链接只发布完整文件，并发创建、旧文件和悬空符号链接均不会被替换。
     await link(temp, file)
+    return preflight
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -276,7 +278,10 @@ export async function exportPrint(scene, options) {
   else if (!icc) warnings.push('未嵌入 ICC 输出条件')
   if (bleed) warnings.push('出血区使用原画布内容，请检查边缘是否铺满及相邻画板是否串入')
   const file = resolve(output)
-  await publish(file, data)
-  return { output: file, outline, pages: boards.length, bleed, colorSpace: inks === undefined ? 'RGB' : 'CMYK',
+  const preflight = await publish(file, data, options.check)
+  for (const issue of preflight?.issues ?? []) {
+    if (issue.severity === 'warning' && !warnings.includes(issue.message)) warnings.push(issue.message)
+  }
+  return { output: file, outline, preflight, pages: boards.length, bleed, colorSpace: inks === undefined ? 'RGB' : 'CMYK',
     spots: colors.used(), profile: icc, sha256: sha(data), bytes: data.length, warnings, press: 'untested' }
 }

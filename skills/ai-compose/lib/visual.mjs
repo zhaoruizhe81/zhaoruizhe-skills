@@ -3,6 +3,7 @@ import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, stat
 import { dirname, extname, join, resolve } from 'node:path'
 import { normalize } from './manifest.mjs'
 import { FONT, readFontFace, sha } from './resources.mjs'
+import { previewSize } from './pages.mjs'
 
 function run(command, args, input) {
   const p = spawnSync(command, args, { input, timeout: 30000, maxBuffer: 96 << 20 })
@@ -41,8 +42,8 @@ function pdf(bytes) {
   if (!/^Pages:\s+1\s*$/m.test(info)) throw Error('画面对照仅支持单页 PDF 或 AI')
   const size = /^Page size:\s+([\d.e+-]+) x ([\d.e+-]+) pts/m.exec(info)
   if (!size) throw Error('未读到 PDF 页面尺寸')
-  budget(Math.ceil(2 * size[1]), Math.ceil(2 * size[2]))
-  return ppm(run('pdftoppm', ['-singlefile', '-cropbox', '-r', '144', '-'], bytes))
+  const {dpi}=previewSize(+size[1],+size[2])
+  return ppm(run('pdftoppm', ['-singlefile', '-cropbox', '-r', String(dpi), '-'], bytes))
 }
 
 function transform({ x = 0, y = 0, scale = 1, rotate = 0, origin: [ox, oy] = [0, 0] }) {
@@ -83,7 +84,7 @@ function checkVersion(input) {
 function svg(input) {
   checkVersion(input)
   normalize(input) // 只做 v1 字段及预算校验。几何、变换和顺序均从原始清单读取。
-  const width = Math.ceil(input.board.width * 2), height = Math.ceil(input.board.height * 2)
+  const {w:width,h:height,dpi}=previewSize(input.board.width,input.board.height)
   budget(width, height)
   let font, size = 0
   const defs = new Map()
@@ -131,7 +132,7 @@ function svg(input) {
     return n.transform ? `<g transform="${transform(n.transform)}">${body}</g>` : body
   }
   const body = input.layers.toReversed().map(draw).join('')
-  const source = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}"><defs>${[...defs.values()].join('')}</defs><g transform="scale(2)" stroke-miterlimit="10">${body}</g></svg>`
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}"><defs>${[...defs.values()].join('')}</defs><g transform="scale(${dpi/72})" stroke-miterlimit="10">${body}</g></svg>`
   const image = png(run('rsvg-convert', ['--background-color=white'], source))
   if (image.width !== width || image.height !== height) throw Error('SVG 栅格尺寸不符')
   return { ...image, fontSha256: font?.info.sha256 }

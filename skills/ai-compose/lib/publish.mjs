@@ -157,7 +157,7 @@ export function recoverPublication(lock, layouts, confirm) {
     if (state === 'prepared') {
       const valid = hash => typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)
       if (!Array.isArray(before) || !Array.isArray(after) || before.length !== targets.length || after.length !== targets.length ||
-          before.some(h => h !== null && !valid(h)) || after.some((h, i) => i === layout.remove ? h !== null : !valid(h))) {
+          before.some(h => h !== null && !valid(h)) || after.some((h, i) => i === layout.remove ? h !== null : !(i===layout.optional && h===null) && !valid(h))) {
         throw Error(`发布摘要证据不完整 ${lock}`)
       }
       before.forEach((old, i) => allowed.add(`${i}.${old === null ? 'absent' : 'previous'}`))

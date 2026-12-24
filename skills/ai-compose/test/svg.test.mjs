@@ -181,6 +181,6 @@ test('输入字节、属性、深度、节点、变换、路径及画板预算',
   assert.throws(() => children(`<path d="M0 0${'h1'.repeat(50_000)}"/>`.repeat(4)), /指令超出预算/)
   assert.throws(() => children('<path transform="scale(2)" d="M0 0L6000000 0"/>'), /数值/)
   assert.throws(() => parse('<svg width="16384"/>'), /画板/)
-  assert.throws(() => parse('<svg width="2000" height="2000.1"/>'), /预览/)
+  assert.equal(parse('<svg width="2000" height="2000.1"><rect width="10" height="10"/></svg>').board.height,2000.1)
   assert.throws(() => parse('<svg viewBox="0 0 0 1"/>'), /正数/)
 })

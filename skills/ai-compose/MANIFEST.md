@@ -56,6 +56,8 @@ node --input-type=module -e 'import {readFileSync} from "node:fs"; import {dirna
 ## 扩展字段
 
 - [双面名片](examples/boards.json) 使用 `boards` 替代 `board`。1–32 个画板按数组顺序从左向右排，顶部对齐，`gap` 默认 20 pt。图层直接子对象可用从零开始的 `boardIndex` 指定局部原点。省略时用整幅坐标，可跨板。`render -p` 页码从 1 开始。
+- 局部对象及其组内后代继承所属画板。可见对象完全落在板外或间隙会报 `off-board`，指定归属却伸入另一板会报 `cross-board`。有意共享时省略 `boardIndex` 并给出全局坐标，报告将列出 `shared` 涉及的板。局部出血可延伸到间隙，注意保留足够的 `gap`。预检用曲线极值、描边、图片、字形和剪切范围的轴对齐边界估算，斜线、孔洞和异形剪切可能需要目检。
+- `board` 或 `boards` 中每项可单独设置 `allowBlank: true`。默认逐页检查白底渲染，完全白色的页面会报 `blank-page`，包括隐藏全部内容或只画白色。仅在有意留白时开启。该项仍保留跨板、字体和其他检查。
 - 数值长度默认 pt。画板、坐标、宽高、字号、行距和路径坐标也可写带单位的字符串，如 `"90mm"`、`"5.4cm"`、`"1in"`、`"12pt"` 或 `"96px"`。换算按 72 pt/in，顶层 `ppi` 默认 96。`guides.x` 和 `guides.y` 是坐标数组，`grid`、`safe`、`bleed` 是非负长度，仅记入报告。印刷出血单独设 `--bleed`。
 - 顶层 `swatches` 以名称保存 RGB 色值，用 `$名称` 引用。`components` 以名称保存对象数组。`type: "instance"` 通过 `component` 引用，`overrides` 按组件内 ID 覆盖 `fill, text, size, stroke, visible, src`。子 ID 加实例前缀。组件和色板在重新生成时联动。
 - `group.layout` 可排列无变换的矩形或图片，从组内原点开始。`axis` 取 `x` 或 `y`，`align` 取 `start`、`center`、`end`，`gap` 为固定间距，指定 `span` 时按总长度分配剩余间距。用组变换整体定位。
@@ -68,7 +70,7 @@ node --input-type=module -e 'import {readFileSync} from "node:fs"; import {dirna
 
 | 位置 | 必填 | 可选及默认值 |
 | --- | --- | --- |
-| 文档 | `version` 固定为数字 `1`，`board` 为单个画板，`layers` 至少有一层 | 无 |
+| 文档 | `version` 固定为数字 `1`，`board` 为单个画板，`layers` 至少有一层 | 画板接受布尔值 `allowBlank`，多个画板使用 `boards` 替代 `board` |
 | 画板 | `name`、正数 `width` 和 `height` | 无 |
 | 图层 | `id`、`name`、`children` 数组，可为空 | `visible` 默认 `true`，`locked` 默认 `false` |
 | 每个子对象 | `id`、`type` 及下表对应的必填字段 | `name` 默认取 `id`，`visible` 和 `locked` 同图层，`transform` 默认恒等变换 |

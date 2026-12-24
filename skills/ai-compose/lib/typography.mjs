@@ -5,6 +5,7 @@ import {
   setTextMatrix, showText,
 } from 'pdf-lib'
 import { FONT, checkFont, defaultFontPath, embedSubset, fontMetrics, openFont, readFontFace, sha } from './resources.mjs'
+import { measureText, textFailure } from './text-check.mjs'
 
 const extras = () => [...new Set((process.env.AI_FONTS || '').split(delimiter).filter(Boolean)
   .map(path => resolve(path)))].filter(path => path !== resolve(defaultFontPath()))
@@ -269,18 +270,22 @@ function layoutBlock(node, lookup, budget) {
 }
 
 /** 在 normalize 前使用。字体的相对路径始终以进程工作目录为准，清单不指定磁盘路径。 */
-export function expandText(input, baseDir) {
+export function expandText(input, baseDir, owner) {
   if (!Array.isArray(input?.layers)) return input
   const lookup = registry(), budget = { nodes: 0, chars: 0 }
-  function visit(node, depth) {
+  function visit(node, depth, boardIndex) {
+    if (depth === 1 && owner) boardIndex = owner(node?.id)
     if (++budget.nodes > 20_000 || depth > 33) throw new RangeError('文字展开前对象数量或嵌套深度超出预算')
     if (node?.type === 'text' && depth > 0) {
       if (['runs', 'weight', 'leading', 'align', 'width', 'height', 'maxLines', 'tracking'].some(key => Object.hasOwn(node, key)) ||
-          (typeof node.text === 'string' && /[\r\n\u2028\u2029]/.test(node.text))) return layoutBlock(node, lookup, budget)
+          (typeof node.text === 'string' && /[\r\n\u2028\u2029]/.test(node.text))) {
+        try { return layoutBlock(node, lookup, budget) }
+        catch (error) { throw owner ? textFailure(error, node.id, boardIndex) : error }
+      }
       if (typeof node.text === 'string') budget.chars += node.text.length
     }
     if (!Array.isArray(node?.children)) return node
-    return { ...node, children: node.children.map(child => visit(child, depth + 1)) }
+    return { ...node, children: node.children.map(child => visit(child, depth + 1, boardIndex)) }
   }
   return { ...input, layers: input.layers.map(layer => visit(layer, 0)) }
 }
@@ -291,33 +296,30 @@ function rotation(degrees) {
   return degrees % 90 === 0 ? pair.map(Math.round) : pair
 }
 
-function overflows({ x, y, rotate, metrics, glyphs }, board) {
-  const [cos, sin] = rotation(rotate)
-  const last = glyphs.at(-1)
-  for (const dx of [0, last.x + last.advance]) {
-    for (const dy of [-metrics.ascent, metrics.descent]) {
-      const px = x + dx * cos - dy * sin
-      const py = y + dx * sin + dy * cos
-      if (px < -1e-8 || py < -1e-8 || px > board.width + 1e-8 || py > board.height + 1e-8) return true
-    }
-  }
-  return false
-}
-
 export function prepareFonts(scene) {
   const used = new Map(), lookup = registry(), warnings = new Set(scene.warnings)
-  function visit(nodes) {
+  const textGeometry = new Map(), outlines = new Map(), budget = { remaining: 500_000 }
+  function visit(nodes, visible = true) {
     for (const node of nodes) {
-      if (node.children) visit(node.children)
+      const shown = visible && node.visible !== false
+      if (node.children) visit(node.children, shown)
       if (node.type !== 'text') continue
-      const { face, bytes, info } = lookup(node.font, node.id)
-      if (!used.has(node.font)) used.set(node.font, { bytes, info })
-      const { tracking = 0 } = node
-      checkTracking(tracking, node.id)
-      node.glyphs = shape(face, node.text, node.size, tracking, node.id)
-      node.metrics = fontMetrics(face, node.size)
-      const warning = `${node.id}.text 文字度量框超出画板，请检查基线、字号和旋转角度`
-      if (!warnings.has(warning) && overflows(node, scene.board)) {
+      let face
+      try {
+        const font = lookup(node.font, node.id)
+        face = font.face
+        if (!used.has(node.font)) used.set(node.font, { bytes: font.bytes, info: font.info })
+        const { tracking = 0 } = node
+        checkTracking(tracking, node.id)
+        node.glyphs = shape(face, node.text, node.size, tracking, node.id)
+        node.metrics = fontMetrics(face, node.size)
+      } catch (error) { throw textFailure(error, node.id, node.boardIndex) }
+      if (!shown) continue
+      if (!outlines.has(node.font)) outlines.set(node.font, new Map())
+      const geometry = measureText(node, face, outlines.get(node.font), budget, scene.boards ?? [scene.board])
+      textGeometry.set(node.id, geometry)
+      const warning = geometry.overflow?.message
+      if (warning && !warnings.has(warning)) {
         warnings.add(warning)
         scene.warnings.push(warning)
       }
@@ -325,7 +327,7 @@ export function prepareFonts(scene) {
   }
   visit(scene.layers)
   if (!used.size) return null
-  return { ...used.values().next().value, byName: used, infos: Array.from(used.values(), entry => entry.info) }
+  return { ...used.values().next().value, byName: used, infos: Array.from(used.values(), entry => entry.info), textGeometry }
 }
 
 /** texts 按 PDF 绘制顺序传入，只含可见点文字。最后一页画完后由调用方 normalizeCff(pdf)。 */

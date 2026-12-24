@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync, statSync, mkdirSync, copyFileSync } from 'node:fs'
 import { dirname, resolve, join, extname } from 'node:path'
 import { parseArgs } from 'node:util'
+import { previewSize } from './pages.mjs'
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'))
 const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -63,14 +64,15 @@ async function describe(file) {
 
 function render(file,output,page) {
   need(Number.isSafeInteger(page)&&page>=1,'页码从 1 开始')
-  const args=['-f',String(page),'-l',String(page),'-singlefile','-png','-r','144']
   const meta=execFileSync('pdfinfo',['-f',String(page),'-l',String(page),file],{encoding:'utf8',timeout:10000})
   const size=meta.match(/size:\s+([\d.]+) x ([\d.]+) pts/)
-  need(size&&Math.ceil(+size[1]*2)*Math.ceil(+size[2]*2)<=16000000,'预览尺寸无效或超过 1600 万像素')
+  need(size,'预览尺寸无效')
+  const {dpi}=previewSize(+size[1],+size[2])
+  const args=['-f',String(page),'-l',String(page),'-singlefile','-png','-r',String(dpi)]
   const png=execFileSync('pdftoppm',[...args,file],{maxBuffer:70<<20,timeout:30000})
   need(png.subarray(1,4).toString()==='PNG','渲染未返回 PNG')
   writeFileSync(output,png,{flag:'wx'})
-  return {output,page,dpi:144,sha256:digest(output)}
+  return {output,page,dpi,sha256:digest(output)}
 }
 
 async function pack(file,manifest,output,allow) {
@@ -82,6 +84,11 @@ async function pack(file,manifest,output,allow) {
   const available=fonts().filter(o=>o.available).map(o=>o.postScriptName)
   const missingFonts=[...new Set(r.objects.map(o=>o.font).filter(n=>n&&!available.includes(n)))]
   const assets=r.assets??[], files=[['design.ai',file],['design.json',manifest],['preview.png',preview]]
+  if(r.boards?.length>1){
+    const path=stem+'.overview.png', item=r.artifacts.overview
+    need(item?.path===path && item.sha256===r.checks.pdfRender.overviewSha256 && digest(path)===item.sha256,'多画板总览缺失或与报告不符')
+    files.push(['overview.png',path])
+  }
   if(allow){
     const {compile}=await import('./scene.mjs')
     const source=await compile(read(manifest),dirname(manifest))
@@ -101,7 +108,7 @@ async function pack(file,manifest,output,allow) {
     for(const [name,source] of files) {
       const dest=join(output,name); mkdirSync(dirname(dest),{recursive:true}); copyFileSync(source,dest,1)
       const hash=digest(dest)
-      const expected=name==='design.ai'?r.artifacts.ai.sha256:name==='design.json'?r.input.sha256:name==='preview.png'?r.artifacts.preview.sha256:assets.find(a=>a.src===name).sha256
+      const expected=name==='design.ai'?r.artifacts.ai.sha256:name==='design.json'?r.input.sha256:name==='preview.png'?r.artifacts.preview.sha256:name==='overview.png'&&r.artifacts.overview?r.artifacts.overview.sha256:assets.find(a=>a.src===name).sha256
       need(hash===expected,'打包时输入变化'); summary.files.push({name,sha256:hash})
     }
     need(!existsSync(stem+'.aiq-lock')&&digest(report)===stamp,'打包期间生成批次发生变化')
@@ -147,8 +154,10 @@ export async function runTool([cmd,...args],pkg) {
     case 'patch':need(v.changes,'请指定 --changes'); result=await (await import('./patch.mjs')).patch(file,resolve(v.manifest),resolve(v.changes),out);break
     case 'export':{
       const scene=await (await import('./scene.mjs')).compile(read(file),dirname(file))
-      ;(await import('./pdf.mjs')).prepareFonts(scene)
-      result=await (await import('./print.mjs')).exportPrint(scene,{output:out,outline:!!v.outline,profile:v.profile,bleed:Number(v.bleed??0),inks:v.inks&&read(v.inks)});break
+      const font=(await import('./pdf.mjs')).prepareFonts(scene)
+      const {checkPrint}=await import('./verify.mjs')
+      const check=path=>checkPrint(path,scene,font)
+      result=await (await import('./print.mjs')).exportPrint(scene,{check,output:out,outline:!!v.outline,profile:v.profile,bleed:Number(v.bleed??0),inks:v.inks&&read(v.inks)});break
     }
     case 'package':result=await pack(file,resolve(v.manifest),out,v.assets);break
   }

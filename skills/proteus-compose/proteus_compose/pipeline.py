@@ -55,7 +55,11 @@ def firmware(source, manifest):
     if not path.is_file() or not path.stat().st_size:
         raise ValueError(f'/mcu/firmware 文件缺失或为空 {path}')
     try:
-        parse_hex(path.read_bytes())
+        if manifest['mcu'].get('device') in ('STM32F103C8', 'BLUEPILL'):
+            from .arm_image import load_arm_image
+            load_arm_image(path.read_bytes(), path.suffix.lower())
+        else:
+            parse_hex(path.read_bytes())
     except ValueError as exc:
         raise ValueError(f'/mcu/firmware {exc}') from exc
     return path
@@ -70,13 +74,18 @@ def environment(report, need_template, *, with_firmware=True):
     lib = Path(lib_scanner.DEFAULT_LIB_DIR).resolve()
     home = lib.parent.parent
     template = Path(DEFAULT_TEMPLATE_PDSPRJ).resolve() if DEFAULT_TEMPLATE_PDSPRJ else home / 'DATA/TEMPLATES/DEFAULT.DTF'
-    keil = Path(os.environ.get('KEIL_C51_BIN', 'E:/Tools/Keil_v5/C51/BIN'))
+    if with_firmware == 'arm':
+        keil = Path(os.environ.get('KEIL_ARM_BIN', 'E:/Tools/Keil_v5/ARM/ARMCC/bin'))
+        tools = ('ARMCC.EXE', 'ARMLINK.EXE', 'FROMELF.EXE')
+    else:
+        keil = Path(os.environ.get('KEIL_C51_BIN', 'E:/Tools/Keil_v5/C51/BIN'))
+        tools = ('C51.EXE', 'BL51.EXE', 'OH51.EXE')
     report['environment'] = dict(core=str(Path(lib_scanner.__file__).parent), python=sys.version.split()[0],
                                  home=str(home), library=str(lib), template=str(template),
                                  libraryFound=(lib / 'SYSTEM.LIB').is_file(), templateFound=template.is_file(),
                                  guiFound=(home / 'BIN/PDS.EXE').is_file(),
                                  keil={x: shutil.which(x) or (str(keil / x) if (keil / x).is_file() else None)
-                                       for x in ('C51.EXE', 'BL51.EXE', 'OH51.EXE')} if with_firmware else {})
+                                       for x in tools} if with_firmware else {})
     if os.environ.get('PROTEUS_HOME') and Path(os.environ['PROTEUS_HOME']).resolve() != home:
         raise OSError('PROTEUS_HOME 与实际库路径不符，请在启动前设置环境变量')
     if not report['environment']['libraryFound']:
@@ -103,7 +112,8 @@ def resolved(manifest, sch, origins):
                                at=part.pos, rotation=part.rotation, layerHint=part.layer_hint)
     nets = []
     for net in sch.nets:
-        row = dict(supply='VCC' if net.is_power else 'GND' if net.is_ground else None,
+        row = dict(supply=sch.rail(net) if hasattr(sch, 'rail') else (
+                       'VCC' if net.is_power else 'GND' if net.is_ground else None),
                    pins=sorted(map(str, net.pins)))
         if v2:
             row['name'] = net.name
@@ -140,7 +150,7 @@ def generate(stage, output, fw, sch, model, report, electrical=None):
 
     def inspect():
         if fw is not None and digest(stage / fw.name) != report['inputs']['firmware']:
-            raise ValueError('HEX 摘要不一致')
+            raise ValueError('固件摘要不一致')
         return readback(project, sch)
 
     check(report, 'generate', write)
@@ -165,7 +175,7 @@ def publish(stage, output, report, replace, sch):
             if not replace or not receipt.is_file() or receipt.is_symlink():
                 raise ValueError(f'目标已存在，请另选输出目录 {old}')
             prior = json.loads(receipt.read_text(encoding='utf-8'))['artifacts']
-            if any(n.lower().endswith('.hex') and n not in files for n in prior):
+            if any(n.lower().endswith(('.hex', '.axf', '.elf')) and n not in files for n in prior):
                 raise ValueError('本次固件文件集合已变化，请另选发布目录以保留旧固件')
             if output.with_suffix('.scene.json').name in prior and output.with_suffix('.scene.json').name not in files:
                 raise ValueError('上次构建附带快照，请加 --snapshots 同步更新或另选目录')

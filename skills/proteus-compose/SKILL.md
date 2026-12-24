@@ -1,6 +1,6 @@
 ---
 name: proteus-compose
-description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计与改版、数字逻辑实验、51 单片机课程设计、Keil HEX 测试、网表与 ERC 复核、仿真附图和 Word 实验报告。支持 AT89C51 按键、LED、矩阵键盘、七段数码管、PWM 和蜂鸣器驱动的离线波形断言与复判。
+description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计、STM32F103C8T6 与 Blue Pill、数字逻辑与 51 单片机课程设计、Keil HEX、ELF、AXF、网表和 ERC 复核、仿真附图及 Word 实验报告。支持 AT89C51 和 STM32 离线波形断言与复判，含 GPIO、按键、数码管、PWM，以及 STM32 HAL 时钟、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
 ---
 
 # Proteus Compose · 声明式电路设计与仿真
@@ -8,6 +8,10 @@ description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程�
 ## JSON 入口
 
 在包含 `prq.py` 的技能目录下执行命令，使用 Python 3.10 或更高版本。跨目录调用时，给 `prq.py` 和输入、输出传入明确路径。固件路径相对清单文件解析。[快速开始](README.md)提供无需安装 Proteus 的复判示例。
+
+**STM32 工程**从[裸片与 Blue Pill 示例](examples/stm32/README.md)选择清单。用 v2 的 `components` 和 `nets` 声明外接器件，核对封装、3.3 V 供电、启动和时钟。`compose` 支持 ARM HEX、ELF、AXF。`verify` 校验原生网表与 ERC，Proteus 功能结论另看[按键与闪灯记录](build/stm32/README.md)。
+
+**STM32 离线仿真**使用 `python -m pip install unicorn==2.1.4` 后运行 `python prq.py simulate examples/stm32/pll.manifest.json --scenario examples/stm32/scenarios/pll.json -o out/pll`。复判已有记录可不安装依赖，改用 `python -S`，增加 `--replay build/stm32-offline/windows/1/pll` 并换新输出目录。虚拟设备写在场景里。先查 `checks.offlineExecution`、`offlineInput`、`offlineFunction`，再读 `evaluation.firstDifference`。参阅[边界和参数](references/stm32-offline.md)、[外设接线与用例](examples/stm32/lab/README.md)和[两端实测](build/stm32-offline/README.md)。仅 8051 使用 `--sim` 指定 uCsim。
 
 按键、LED、矩阵键盘、七段数码管、PWM 和蜂鸣器驱动可用 [v2 数字外设](references/digital-peripherals.md)描述。选取[示例工程](examples/digital/README.md)，在清单 `peripherals` 绑定信号，在测试场景写动作和断言。用 `simulate` 核对 HEX 的数字波形，报告中单列 `verify` 取得的原生网表和 ERC。亮度、实际电流、声响及 Proteus 画布交互需另行验证。
 
@@ -20,7 +24,7 @@ python prq.py compose examples/e1_key/manifest.json -o out/e1_key.pdsprj
 python prq.py verify out/e1_key.pdsprj --manifest examples/e1_key/manifest.json --frames
 ```
 
-第一行可在 Mac 离线执行。构建使用仓库内的引擎、真实库、模板和 Pillow。声明 `mcu` 时另需已有 HEX。验证需要 Windows 交互桌面、pywin32 和 Windows OCR。`verify` 只打开成品副本，核对网表和 ERC。`--frames` 另取四帧 200 DPI 原图与仿真时间供判读。上电自检、输入响应分别记录，未实测项保留 `untested`。
+第一行可在 Mac 离线执行。构建使用仓库内的引擎、真实库、模板和 Pillow。声明 `mcu` 时需要目标架构的已编译固件。验证需要 Windows 交互桌面、pywin32 和 Windows OCR。`verify` 只打开成品副本，核对网表和 ERC。`--frames` 另取四帧 200 DPI 原图与仿真时间供判读。上电自检、输入响应分别记录，未实测项保留 `untested`。
 
 **日常检查和出图无需启动 Proteus。** 有库端用 `python prq.py snapshot examples/e1_key/manifest.json -o snapshots`，或在 `compose` 时加 `--snapshots`。之后 Mac 和 Windows 都能只用 Python 标准库复核该版电路。
 
@@ -61,7 +65,7 @@ python prq.py render snapshots/e1_key.scene.json --erc review/e1_key.erc.json -o
 | 机器 | 能做什么 |
 |---|---|
 | 装了 Proteus 的 Windows | 生成电路、跑原生仿真、导出网表与截图。安装 Keil 后可编译 C51 |
-| Python 3.10+ | 校验清单语法、检查快照、出 SVG、复判轨迹。新采集需 uCsim，Word 报告需 python-docx |
+| Python 3.10+ | 校验清单语法、检查快照、出 SVG、复判轨迹。8051 新采集需 uCsim，STM32 需 Unicorn，Word 报告需 python-docx |
 
 `Schematic()` 构造时要扫本机 `.LIB` 建引脚表，所以**电路生成这一半必须在装了 Proteus 的机器上跑**。
 
@@ -305,7 +309,7 @@ python scripts/make_docx.py spec.json
   └─ proj/*.pdsprj + *.hex # 工程与固件同目录，双击可跑
 ```
 
-打包前检查生成报告与回读结果。含 MCU 的工程还要确认 `.hex` 与 `.pdsprj` 在同一目录，`PROGRAM` 使用相对文件名。纯逻辑工程可省略固件。
+打包前检查生成报告与回读结果。含 MCU 的工程还要确认 `PROGRAM` 指定的固件和 `.pdsprj` 在同一目录，属性仅写文件名。纯逻辑工程可省略固件。
 
 客户只要截图文档时就不必带工程，一份 Word 更省事。
 

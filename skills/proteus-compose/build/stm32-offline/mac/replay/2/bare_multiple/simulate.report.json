@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PD0",
+      "PD1"
+    ],
+    "pulls": {
+      "PA0": 1
+    }
+  },
+  "scenario": "gpio_high_bits",
+  "input": {
+    "file": "button.hex",
+    "sha256": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7",
+    "override": false,
+    "loadedBytes": 200
+  },
+  "binding": {
+    "manifest": "e599257ed38749d0878e6205d5b6d43378a0e22eea50eca573df0f0fd38fb20d",
+    "scenario": "216da550197ede030b48a817507415b8346f9d7250f63b552f60bdd750a12263",
+    "firmware": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7",
+    "model": "9b04138a5ef4f3c73f4903619829d701c524a41937aabf17b27a461060d75253",
+    "electrical": null
+  },
+  "replay": {
+    "traceSha256": "e9a32fe3f1c22b607114e9e0ee1bdd44a53fb3e84335d8f39da8a057f6c58622",
+    "sourcePlatform": "Darwin"
+  },
+  "traceSha256": "e9a32fe3f1c22b607114e9e0ee1bdd44a53fb3e84335d8f39da8a057f6c58622",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PA",
+          "mask": 4097,
+          "value": 0,
+          "fromMs": 16,
+          "untilMs": 40
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 16000,
+          "value": 0,
+          "mask": 4097
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PB",
+          "mask": 32768,
+          "value": 32768,
+          "fromMs": 16,
+          "untilMs": 40
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 16000,
+          "value": 32768,
+          "mask": 32768
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PA",
+          "mask": 4097,
+          "value": 4096,
+          "fromMs": 41,
+          "untilMs": 55
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 41000,
+          "value": 4096,
+          "mask": 4097
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 3,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PB",
+          "mask": 32768,
+          "value": 0,
+          "fromMs": 41,
+          "untilMs": 55
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 41000,
+          "value": 0,
+          "mask": 32768
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 4,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PA",
+          "mask": 4097,
+          "value": 4097,
+          "fromMs": 56,
+          "untilMs": 80
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 56000,
+          "value": 4097,
+          "mask": 4097
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 5,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PC",
+          "mask": 8192,
+          "value": 0,
+          "fromMs": 22,
+          "untilMs": 55
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 22000,
+          "value": 0,
+          "mask": 8192
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 6,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PC",
+          "mask": 8192,
+          "value": 8192,
+          "fromMs": 62,
+          "untilMs": 80
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 62000,
+          "value": 8192,
+          "mask": 8192
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "atUs": 15000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 1,
+        "atUs": 15000,
+        "pin": "PA12",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 2,
+        "atUs": 15000,
+        "pin": "PB15",
+        "confirmed": true,
+        "level": 1
+      },
+      {
+        "index": 3,
+        "atUs": 40000,
+        "pin": "PA12",
+        "confirmed": true,
+        "level": 1
+      },
+      {
+        "index": 4,
+        "atUs": 40000,
+        "pin": "PB15",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 5,
+        "atUs": 55000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 1
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

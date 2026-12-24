@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "name": "hse",
+  "mcu": {"ref":"U1", "device":"STM32F103C8", "profile":"stm32f103c8t6",
+          "clockSource":"HSE", "clockHz":8000000, "minimalSystem":true, "firmware":"firmware/hse_blink.axf"},
+  "components": [
+    {"ref":"D1", "device":"LED-GREEN", "at":[25,-11]},
+    {"ref":"R2", "device":"RES", "value":"1k", "at":[36,-8]},
+    {"ref":"R3", "device":"RES", "value":"10k", "at":[-15,-4]}
+  ],
+  "nets": [
+    ["3V3","R2.2"], ["R2.1","D1.A"], ["D1.K","U1.2"],
+    ["5V","R3.1"], ["GND","R3.2"]
+  ]
+}

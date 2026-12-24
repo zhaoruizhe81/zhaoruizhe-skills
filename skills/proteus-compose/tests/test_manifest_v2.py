@@ -45,7 +45,8 @@ class ManifestV2Tests(unittest.TestCase):
         self.assertEqual(fields["schemaVersion"]["const"], 2)
         self.assertEqual(set(schema["required"]), {"schemaVersion", "name"})
         self.assertEqual(set(fields["mcu"]["required"]), set(MCU))
-        self.assertEqual(fields["mcu"]["properties"]["profile"]["const"], "at89c51")
+        self.assertEqual(set(fields["mcu"]["properties"]["profile"]["enum"]),
+                         {"at89c51", "stm32f103c8t6", "bluepill"})
         component = schema["$defs"]["component"]
         self.assertEqual(set(component["required"]), {"ref", "device"})
         names = component["properties"]["properties"]["propertyNames"]

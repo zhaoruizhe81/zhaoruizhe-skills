@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Windows",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PD0",
+      "PD1"
+    ],
+    "pulls": {}
+  },
+  "scenario": "wrong-pwm",
+  "input": {
+    "file": "digital.hex",
+    "sha256": "dc2cc657f9669328b78db2686c3702411d1546fa32e43f86ec1354876dc98287",
+    "override": false,
+    "loadedBytes": 576
+  },
+  "binding": {
+    "manifest": "bc1aa7e71619f3afdee9942c5d1ad786e1c99ea1c7a3c5db38dea527151713b1",
+    "scenario": "cec86178846adad02498adeade3587d480339aa7d0cf349087b6bf3212d48051",
+    "firmware": "dc2cc657f9669328b78db2686c3702411d1546fa32e43f86ec1354876dc98287",
+    "model": "f3030b064f4e392c22b8e91b7c96160e0210010e943daee79d0ea492781f8c2e",
+    "electrical": null
+  },
+  "replay": {
+    "traceSha256": "2e8be8f1a9654ea076f516e30031feea0ddd1d08050b8bd0de09b2636a6353ff",
+    "sourcePlatform": "Windows"
+  },
+  "traceSha256": "2e8be8f1a9654ea076f516e30031feea0ddd1d08050b8bd0de09b2636a6353ff",
+  "evaluation": {
+    "status": "fail",
+    "results": [
+      {
+        "index": 0,
+        "peripheral": "trigger",
+        "type": "button",
+        "expected": {
+          "peripheral": "trigger",
+          "fromMs": 1,
+          "untilMs": 4,
+          "state": "released"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 4000,
+          "transitions": 0,
+          "active": "low",
+          "state": "released"
+        }
+      },
+      {
+        "index": 1,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 1,
+          "untilMs": 4,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 4000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 2,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 1,
+          "untilMs": 7,
+          "pressedKeys": []
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 7000,
+          "pressedKeys": [],
+          "visits": [
+            4,
+            4
+          ]
+        }
+      },
+      {
+        "index": 3,
+        "peripheral": "trigger",
+        "type": "button",
+        "expected": {
+          "peripheral": "trigger",
+          "fromMs": 6,
+          "untilMs": 20,
+          "state": "pressed"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 20000,
+          "transitions": 0,
+          "active": "low",
+          "state": "pressed"
+        }
+      },
+      {
+        "index": 4,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 7,
+          "untilMs": 20,
+          "state": "on"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 7000,
+          "untilUs": 20000,
+          "transitions": 0,
+          "active": "low",
+          "state": "on"
+        }
+      },
+      {
+        "index": 5,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 9,
+          "untilMs": 17,
+          "pressedKeys": [
+            "4"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 9000,
+          "untilUs": 17000,
+          "pressedKeys": [
+            "4"
+          ],
+          "visits": [
+            4,
+            5
+          ]
+        }
+      },
+      {
+        "index": 6,
+        "peripheral": "display",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "display",
+          "fromMs": 2,
+          "untilMs": 27,
+          "display": "12",
+          "minRefreshHz": 400
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 2000,
+          "untilUs": 27000,
+          "display": "12",
+          "visits": [
+            13,
+            13
+          ],
+          "refreshHz": 507.61421319796955
+        }
+      },
+      {
+        "index": 7,
+        "peripheral": "drive",
+        "type": "pwm",
+        "expected": {
+          "peripheral": "drive",
+          "fromMs": 7,
+          "untilMs": 20,
+          "frequencyHz": 1000,
+          "hzTolerance": 100,
+          "dutyPercent": 50,
+          "dutyTolerance": 4
+        },
+        "status": "fail",
+        "actual": {
+          "fromUs": 7000,
+          "untilUs": 20000,
+          "pin": "U1.PA10",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 27,
+          "periodsUs": [
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985
+          ],
+          "activeUs": [
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254
+          ],
+          "frequencyHz": 1015.2284263959391,
+          "dutyPercent": 25.78680203045685,
+          "firstActiveEdgeUs": 7012,
+          "cycleCount": 13,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 19817,
+          "tailUs": 183
+        },
+        "firstDifference": {
+          "atUs": 7997,
+          "kind": "dutyPercent",
+          "expected": 50,
+          "actual": 25.78680203045685,
+          "index": 7,
+          "peripheral": "drive"
+        }
+      },
+      {
+        "index": 8,
+        "peripheral": "passive",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "passive",
+          "fromMs": 7,
+          "untilMs": 20,
+          "frequencyHz": 1000,
+          "hzTolerance": 100
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 7000,
+          "untilUs": 20000,
+          "pin": "U1.PA10",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 27,
+          "periodsUs": [
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985,
+            985
+          ],
+          "activeUs": [
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254,
+            254
+          ],
+          "frequencyHz": 1015.2284263959391,
+          "dutyPercent": 25.78680203045685,
+          "firstActiveEdgeUs": 7012,
+          "cycleCount": 13,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 19817,
+          "tailUs": 183
+        }
+      },
+      {
+        "index": 9,
+        "peripheral": "enabled",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "enabled",
+          "fromMs": 7,
+          "untilMs": 20,
+          "state": "on"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 7000,
+          "untilUs": 20000,
+          "pin": "U1.PA11",
+          "active": "high",
+          "initial": 1,
+          "edgeCount": 0,
+          "state": "on"
+        }
+      },
+      {
+        "index": 10,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 19,
+          "untilMs": 27,
+          "pressedKeys": []
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 19000,
+          "untilUs": 27000,
+          "pressedKeys": [],
+          "visits": [
+            4,
+            5
+          ]
+        }
+      },
+      {
+        "index": 11,
+        "peripheral": "trigger",
+        "type": "button",
+        "expected": {
+          "peripheral": "trigger",
+          "fromMs": 22,
+          "untilMs": 27,
+          "state": "released"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 22000,
+          "untilUs": 27000,
+          "transitions": 0,
+          "active": "low",
+          "state": "released"
+        }
+      },
+      {
+        "index": 12,
+        "peripheral": "indicator",
+        "type": "led",
+        "expected": {
+          "peripheral": "indicator",
+          "fromMs": 23,
+          "untilMs": 27,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 23000,
+          "untilUs": 27000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 13,
+        "peripheral": "enabled",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "enabled",
+          "fromMs": 23,
+          "untilMs": 27,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 23000,
+          "untilUs": 27000,
+          "pin": "U1.PA11",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 0,
+          "state": "off"
+        }
+      },
+      {
+        "index": 14,
+        "peripheral": "passive",
+        "type": "buzzer",
+        "expected": {
+          "peripheral": "passive",
+          "fromMs": 23,
+          "untilMs": 27,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 23000,
+          "untilUs": 27000,
+          "pin": "U1.PA10",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 0,
+          "state": "off"
+        }
+      },
+      {
+        "index": 15,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 4
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871168,
+          "atUs": 28000,
+          "kind": "ram",
+          "value": 4,
+          "written": true
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "atUs": 5000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 1,
+        "atUs": 8000,
+        "pin": "PB9",
+        "confirmed": true,
+        "readUs": 8964,
+        "level": 0
+      },
+      {
+        "index": 2,
+        "atUs": 18000,
+        "pin": "PB9",
+        "confirmed": true,
+        "readUs": 18814,
+        "level": 1
+      },
+      {
+        "index": 3,
+        "atUs": 21000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 1
+      }
+    ],
+    "firstDifference": {
+      "atUs": 7997,
+      "kind": "dutyPercent",
+      "expected": 50,
+      "actual": 25.78680203045685,
+      "index": 7,
+      "peripheral": "drive"
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

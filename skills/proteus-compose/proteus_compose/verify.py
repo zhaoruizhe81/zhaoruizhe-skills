@@ -143,12 +143,19 @@ def inspect_sdf(project, sch, report, start):
     supplies = {}
     singles = {}
     unresolved = []
+    unbonded = []
     # A package can contain multiple gates. Comparing only the base ref hides a swapped unit.
     for raw in sdf.parts:
         ref, _, unit = raw.partition(':')
         inst = sch.components.get(ref)
         if inst and (unit or 'A') != inst.part:
             raise ValueError(f'SDF 子件不符 {raw}，预期 {ref}:{inst.part}')
+        if inst and inst.device in ('STM32F103C8', 'BLUEPILL'):
+            if sdf.parts[raw] != inst.device:
+                raise ValueError(f'SDF 型号不符 {raw}')
+            for key in ('PROGRAM', 'PACKAGE', 'OSC', 'CLOCK_SCALE'):
+                if key in inst.properties and inst.properties[key] != sdf.properties[raw].get(key):
+                    raise ValueError(f'SDF {raw}.{key} 不符')
     for net, entries in sdf.nets.items():
         if any(kind in ('PT', 'PR') for _, kind, _ in entries):
             supplies[net] = entries
@@ -162,6 +169,10 @@ def inspect_sdf(project, sch, report, start):
                 unresolved.append([net, raw, kind, pin])
                 continue
             fp = sch.components[ref].footprint
+            if pin in getattr(fp, 'unavailable_pins', ()) and len(entries) == 1:
+                unbonded.append(f'{raw}.{pin}')
+                singles.pop(net, None)
+                continue
             if pin in fp.hidden_power_pins or pin in fp.hidden_power_pins.values():
                 continue
             try:
@@ -170,7 +181,7 @@ def inspect_sdf(project, sch, report, start):
                 unresolved.append([net, raw, kind, pin])
     report['sdf'] = dict(file=path.name, sha256=digest(path), design=sdf.design,
                          summary=result.summary_line, missing=[sorted(x) for x in result.missing_nets],
-                         supplies=supplies, singlePins=singles, unresolved=unresolved,
+                         supplies=supplies, singlePins=singles, unresolved=unresolved, unbonded=sorted(unbonded),
                          hiddenPowerPins={r: c.footprint.hidden_power_pins for r, c in sch.components.items()
                                           if c.footprint.hidden_power_pins},
                          extra=[sorted(x) for x in result.extra_nets], exportedAtNs=path.stat().st_mtime_ns)
@@ -335,13 +346,13 @@ def verify(project: Path, fw: Path | None, sch, run, report, frames=False):
     if project.suffix.lower() != '.pdsprj' or not project.is_file():
         raise ValueError('缺少 .pdsprj')
     if fw is not None and (not files[1].is_file() or digest(files[1]) != report['inputs']['firmware']):
-        reason = '缺少同目录 HEX 或与清单指定固件不同'
+        reason = '缺少同目录固件或与清单指定固件不同'
         report['checks']['firmware'] = dict(status='fail', reason=reason)
         raise ValueError(reason)
     before = {p.name: digest(p) for p in files}
     report['inputs']['project'] = before[project.name]
     if fw is not None and before[fw.name] != report['inputs']['firmware']:
-        raise ValueError('复制前 HEX 已变化')
+        raise ValueError('复制前固件已变化')
     for p in files:
         shutil.copyfile(p, run / p.name)
         if digest(run / p.name) != before[p.name]:

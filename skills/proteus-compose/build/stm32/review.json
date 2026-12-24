@@ -1,0 +1,117 @@
+{
+  "timeSource": "逐帧人工读取 Proteus 原图底部 ANIMATING 栏，单位为仿真毫秒。坐标仅适用于本批裁剪图，原点在左上角。",
+  "projects": {
+    "bare": {
+      "inputs": {
+        "bare.pdsprj": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+        "button.hex": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=15, nets=56]",
+      "nativeReport": "native/bare/35ca03cf233349258c9dcd81af778fd9/verify.report.json",
+      "ercImageSha256": "baf96dd5bce4661ce67ef26fbf7ec8e1193951a9fa9ee00f30c299021b3d8cbe"
+    },
+    "board": {
+      "inputs": {
+        "board.pdsprj": "8ffebd9ac0200a4f4313b8a3b7d4a712330d5952dfbbe42159e19458aa956a54",
+        "button.elf": "780a8ac59a836a85260260e0a4b725c97a8182b355cd6381148247b84e9c00c1"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=5, nets=36]",
+      "nativeReport": "native/board/d7b5005fa60a461eab34809b4dcdc795/verify.report.json",
+      "ercImageSha256": "4e3a7fcb02654ca95e810ab6db053e3f3f220bd0a4ab05a517b20bf986d4bb9b"
+    },
+    "bare_blink": {
+      "inputs": {
+        "bare_blink.pdsprj": "b7d467195dba57eb3ef58279610a20ea7f7c26fa69f7ac117790f1c5e2c1d9eb",
+        "blink.elf": "b4000f3dcf589af06b1588e67983f81f7e0fab28ffb5d9004ca0637af1f78a93"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=13, nets=56]",
+      "nativeReport": "native/bare_blink/2f8d11dccfd1460a99ed2698f1a5886f/verify.report.json",
+      "ercImageSha256": "d93c46cc05dd270205a4f0374d8daaa7f57be43b573563bc8a7028d9b65be50b"
+    },
+    "board_blink": {
+      "inputs": {
+        "board_blink.pdsprj": "1753a9589d0a3b028b1bc308cc01b5134fa34f41d349d8c96ef2d0a388fe0d69",
+        "blink.hex": "6317fd13526582269aa8d5d3b7a58f9eb8c67bc8aa16616b857597bb02952633"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=3, nets=36]",
+      "nativeReport": "native/board_blink/1bbb3732d02946b68fbf91fbe3fedd6f/verify.report.json",
+      "ercImageSha256": "082cd51652b30b4d9f3a003f7d46628f71c873d4c176944d976817ee760d5bc1"
+    },
+    "hse": {
+      "inputs": {
+        "hse.pdsprj": "c1c8805028077b318e91d23d6b60b7f78419b57fd3bbc84c22db78c334082842",
+        "hse_blink.axf": "bfed6fbd4781c12dd35ad3091beae2a7013d3d846caf7c83ea4a0f41afd85230"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=16, nets=57]",
+      "nativeReport": "native/hse/5fd294d788714087a7ecd427ada18e3f/verify.report.json",
+      "ercImageSha256": "ae6cce6dacb84b18e55c058944202087e707a5c69bbca141b9c7089ecfed1215"
+    }
+  },
+  "runs": {
+    "bare": {
+      "frames": 9,
+      "pc13": "HHLLLHHHH",
+      "ledOn": "001110000",
+      "samplesSha256": "d6cb7fa9b7172090133c3855d3528ef9bce4f0cf6c6ad4febfcd586010138de1",
+      "pa0": "HHLLLHHHH"
+    },
+    "board": {
+      "frames": 9,
+      "pc13": "HHLLLHHHH",
+      "ledOn": "001110000",
+      "samplesSha256": "757dbc9791c57770b4930e9bdc2e4a1e6ea0f4514e831be1bba823c60aba1e0a",
+      "pa0": "HHLLLHHHH"
+    },
+    "bare_blink": {
+      "frames": 24,
+      "pc13": "LHHLLHHLLHHLLHHHLLHHLLHH",
+      "ledOn": "100110011001100011001100",
+      "samplesSha256": "be4c15516744bf8d6802301835bfe08fe94c43ca96f6b6844d217329d9498e11",
+      "observedEdges": 11,
+      "cycles": 5,
+      "meanPeriodBracketMs": [
+        490.0,
+        540.0
+      ]
+    },
+    "board_blink": {
+      "frames": 24,
+      "pc13": "LHHLLHHHLLHLLLHHLLHHLLHH",
+      "ledOn": "100110001101110011001100",
+      "samplesSha256": "d05bcbebfac9b5eea8c51499775926dd526f3f8612c9b7685618b979300f8fc9",
+      "observedEdges": 11,
+      "cycles": 5,
+      "meanPeriodBracketMs": [
+        470.0,
+        530.0
+      ]
+    },
+    "hse": {
+      "frames": 24,
+      "pc13": "LLHHLLHHLLHLLHHLLHHLLHHL",
+      "ledOn": "110011001101100110011001",
+      "samplesSha256": "277ca410a500b07d630c9677eb3c946e8ed256305a8615f717a4bc3123ed4536",
+      "observedEdges": 12,
+      "cycles": 5,
+      "meanPeriodBracketMs": [
+        460.0,
+        510.0
+      ]
+    },
+    "control_bare": {
+      "frames": 7,
+      "pc13": "HHHHHHH",
+      "ledOn": "0000000",
+      "samplesSha256": "973413cb794dc35060c4895552a8b81add337699eb5dc43f9bff4fd4ecc1ff06",
+      "pa0": "HHHHHHH"
+    },
+    "control_board": {
+      "frames": 7,
+      "pc13": "HHHHHHH",
+      "ledOn": "0000000",
+      "samplesSha256": "f8d4c62499dc79b8c8099afb87bdb67d1bacd1afccc64be15e08d3cd2e767d62",
+      "pa0": "HHHHHHH"
+    }
+  },
+  "frames": 104
+}

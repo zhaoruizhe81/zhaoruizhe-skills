@@ -1,0 +1,8 @@
+*.c text eol=lf
+*.h text eol=lf
+*.sct text eol=lf
+*.ps1 text eol=lf
+sources.sha256.txt text eol=lf
+build.txt -text whitespace=cr-at-eol
+licenses/* -text
+*.elf binary

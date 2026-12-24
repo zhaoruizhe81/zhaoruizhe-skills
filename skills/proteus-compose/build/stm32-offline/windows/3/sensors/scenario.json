@@ -1,0 +1,135 @@
+{
+  "name": "sensors",
+  "durationMs": 850,
+  "sensors": {
+    "ds18b20": {
+      "pin": "PA1",
+      "temperatureC": 23.5,
+      "conversionUs": 750000
+    },
+    "dht11": {
+      "pin": "PA2",
+      "temperatureC": 24,
+      "humidityPct": 61
+    },
+    "adc": {
+      "channel": 0,
+      "vrefMv": 3300,
+      "steps": [
+        {
+          "atUs": 0,
+          "mv": 0
+        },
+        {
+          "atUs": 500,
+          "mv": 1650
+        },
+        {
+          "atUs": 1500,
+          "mv": 3299
+        },
+        {
+          "atUs": 2500,
+          "mv": 825
+        }
+      ]
+    }
+  },
+  "expect": [
+    {
+      "type": "adc",
+      "channel": 0,
+      "vrefMv": 3300,
+      "bits": 12,
+      "tolerance": 1,
+      "samples": [
+        {
+          "fromUs": 0,
+          "untilUs": 500,
+          "mv": 0,
+          "value": 0
+        },
+        {
+          "fromUs": 500,
+          "untilUs": 1500,
+          "mv": 1650,
+          "value": 2048
+        },
+        {
+          "fromUs": 1500,
+          "untilUs": 2500,
+          "mv": 3299,
+          "value": 4094
+        },
+        {
+          "fromUs": 2500,
+          "untilUs": 3500,
+          "mv": 825,
+          "value": 1024
+        }
+      ]
+    },
+    {
+      "type": "ds18b20",
+      "pin": "PA1",
+      "temperatureC": 23.5,
+      "conversionUs": 750000
+    },
+    {
+      "type": "dht11",
+      "pin": "PA2",
+      "temperatureC": 24,
+      "humidityPct": 61
+    },
+    {
+      "type": "ram",
+      "address": 536871168,
+      "value": 0
+    },
+    {
+      "type": "ram",
+      "address": 536871172,
+      "value": 2048
+    },
+    {
+      "type": "ram",
+      "address": 536871176,
+      "value": 4094
+    },
+    {
+      "type": "ram",
+      "address": 536871180,
+      "value": 1024
+    },
+    {
+      "type": "ram",
+      "address": 536871184,
+      "value": 376
+    },
+    {
+      "type": "ram",
+      "address": 536871188,
+      "value": 0
+    },
+    {
+      "type": "ram",
+      "address": 536871192,
+      "value": 24
+    },
+    {
+      "type": "ram",
+      "address": 536871196,
+      "value": 61
+    },
+    {
+      "type": "ram",
+      "address": 536871200,
+      "value": 0
+    },
+    {
+      "type": "ram",
+      "address": 536871204,
+      "value": 42330
+    }
+  ]
+}

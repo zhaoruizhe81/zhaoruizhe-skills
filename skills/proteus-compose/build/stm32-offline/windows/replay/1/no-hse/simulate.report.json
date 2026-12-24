@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Windows",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15"
+    ],
+    "pulls": {}
+  },
+  "scenario": "no-hse",
+  "input": {
+    "file": "pll.hex",
+    "sha256": "61932e00b0352723892eb241f893909a8063600a64cd8dbd81bd6d495962c9ad",
+    "override": false,
+    "loadedBytes": 4160
+  },
+  "binding": {
+    "manifest": "ca490b271d5c2e78cc40b7510e8451acc7cd1cc3d3c2acb2530f4f445429d930",
+    "scenario": "9a27390f0e9e6b54fcc861897f0678d5749f7cc8488f54c63af33e45aa857ba7",
+    "firmware": "61932e00b0352723892eb241f893909a8063600a64cd8dbd81bd6d495962c9ad",
+    "model": "4093e9b4cf97f1968117040ce3eb73360b2e6162b78f8d5fd8ab8b0d065b99f8",
+    "electrical": null
+  },
+  "replay": {
+    "traceSha256": "bfd1e3ff5ec8b6d14f0c239f06fdf4b0ef3f6890d77d0b303ac3aa612475af51",
+    "sourcePlatform": "Windows"
+  },
+  "traceSha256": "bfd1e3ff5ec8b6d14f0c239f06fdf4b0ef3f6890d77d0b303ac3aa612475af51",
+  "evaluation": {
+    "status": "fail",
+    "results": [
+      {
+        "index": 0,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "PLL",
+          "hclkHz": 72000000,
+          "pclk1Hz": 36000000,
+          "pclk2Hz": 72000000,
+          "tim2Hz": 72000000
+        },
+        "status": "fail",
+        "actual": {
+          "atUs": 39,
+          "cfgr": 0,
+          "cr": 65667,
+          "hclkHz": 8000000,
+          "kind": "clock",
+          "pclk1Hz": 8000000,
+          "pclk2Hz": 8000000,
+          "source": "HSI",
+          "sysclkHz": 8000000,
+          "tim2Hz": 8000000
+        },
+        "firstDifference": {
+          "atUs": 39,
+          "kind": "source",
+          "expected": "PLL",
+          "actual": "HSI",
+          "index": 0
+        }
+      },
+      {
+        "index": 1,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 2147483650
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871168,
+          "atUs": 104000,
+          "kind": "ram",
+          "value": 2147483650,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871172,
+          "value": 3
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871172,
+          "atUs": 104000,
+          "kind": "ram",
+          "value": 3,
+          "written": true
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": {
+      "atUs": 39,
+      "kind": "source",
+      "expected": "PLL",
+      "actual": "HSI",
+      "index": 0
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

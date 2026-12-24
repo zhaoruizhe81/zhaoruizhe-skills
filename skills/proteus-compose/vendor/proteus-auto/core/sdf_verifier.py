@@ -34,6 +34,7 @@ class SdfNetlist:
     design: str
     parts: Dict[str, str] = field(default_factory=dict)  # ref -> device_type
     nets: Dict[str, List[Tuple[str, str, str]]] = field(default_factory=dict)  # net -> [(ref, ptype, pin)]
+    properties: Dict[str, Dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -69,6 +70,7 @@ def parse_sdf_file(sdf_path: str | Path) -> SdfNetlist:
             break
 
     parts: Dict[str, str] = {}
+    properties = {}
     nets: Dict[str, List[Tuple[str, str, str]]] = {}
 
     section = ""
@@ -100,6 +102,8 @@ def parse_sdf_file(sdf_path: str | Path) -> SdfNetlist:
                 ref = cols[0].strip().upper()
                 dev = cols[1].strip().upper()
                 parts[ref] = dev
+                properties[ref] = {k.strip().upper(): v.strip() for c in cols[3:] if '=' in c
+                                   for k, v in [c.split('=', 1)]}
 
         elif section == "NETLIST":
             cols = [c.strip() for c in s.split(",")]
@@ -116,12 +120,53 @@ def parse_sdf_file(sdf_path: str | Path) -> SdfNetlist:
                 elif len(cols) == 2:
                     nets[cur_net].append((cols[0].upper(), cols[1].upper(), ""))
 
-    return SdfNetlist(header=header, design=design, parts=parts, nets=nets)
+    return SdfNetlist(header=header, design=design, parts=parts, nets=nets, properties=properties)
 
 
 def _normalize_ref_base(ref: str) -> str:
     """将多子件位号 `U1:A` 规范化为基础位号 `U1`。"""
     return ref.split(":", 1)[0].strip().upper()
+
+
+def _arm_expected(sch):
+    rails = {k: set() for k in ('3V3', '5V', 'GND')}
+    hidden = {'VDD': '3V3', 'VSS': 'GND', 'VCC': '5V', 'GND': 'GND'}
+    parts = {r for r, c in sch.components.items() if c.footprint.kind == 'component'}
+    nets, seen = set(), set()
+    for net in sch.nets:
+        pins = {(p.ref, p.pin.upper()) for p in net.pins if p.ref in parts}
+        seen.update(pins)
+        rail = sch.rail(net)
+        if rail:
+            rails[rail].update(pins)
+        elif pins:
+            nets.add(frozenset(pins))
+    for ref in parts:
+        fp = sch.components[ref].footprint
+        for name in fp.hidden_power_pins:
+            rails[hidden[name.upper()]].add((ref, name.upper()))
+        # ISIS emits one unconnected node for each unbonded slot on the shared die symbol.
+        for name in [p.name for p in fp.visible_pins()] + list(fp.unavailable_pins):
+            pair = (ref, name.upper())
+            if pair not in seen:
+                nets.add(frozenset([pair]))
+    nets.update(frozenset(pins | {('@RAIL', name)}) for name, pins in rails.items() if pins)
+    return parts, nets
+
+
+def _arm_actual(sdf):
+    aliases = {'+3.3V': '3V3', 'VCC/VDD': '3V3', 'VDD': '3V3', '+5V': '5V',
+               'VCC': '5V', 'GND': 'GND', 'VSS': 'GND'}
+    nets = set()
+    for entries in sdf.nets.values():
+        members = {(_normalize_ref_base(ref), pin) for ref, kind, pin in entries
+                   if kind not in ('PR', 'PT', 'GT', 'IT', 'OT')}
+        if not members:
+            continue
+        members.update(('@RAIL', aliases.get(ref, ref)) for ref, kind, pin in entries if kind in ('PR', 'PT'))
+        # Never merge separate SDF nets, even if both carry the same power label.
+        nets.add(frozenset(members))
+    return {_normalize_ref_base(ref) for ref in sdf.parts}, nets
 
 
 def _build_expected_sets(sch: Schematic) -> Tuple[Set[str], Set[FrozenSet[PinPair]]]:
@@ -134,6 +179,8 @@ def _build_expected_sets(sch: Schematic) -> Tuple[Set[str], Set[FrozenSet[PinPai
       若连了 `DCLOCK` 与 2 个芯片引脚（如图 6 `U1.CLK` & `U2.CLK`），在 SDF 中表现为含这 2 个引脚的同一网络！
     - 所有芯片的隐藏电源脚（如 `VCC`, `GND`）自动并入全局 `VCC` 与 `GND` 网络。
     """
+    if getattr(sch, 'arm', False):
+        return _arm_expected(sch)
     expected_parts: Set[str] = set()
     vcc_set: Set[PinPair] = set()
     gnd_set: Set[PinPair] = set()
@@ -198,6 +245,8 @@ def _build_expected_sets(sch: Schematic) -> Tuple[Set[str], Set[FrozenSet[PinPai
 
 def _build_actual_sets(sch: Schematic, sdf: SdfNetlist) -> Tuple[Set[str], Set[FrozenSet[PinPair]]]:
     """将解析后的原生 `.SDF` 网表归一化为标准 `(REF_BASE, CANONICAL_PIN_NAME)` 等价类集合。"""
+    if getattr(sch, 'arm', False):
+        return _arm_actual(sdf)
     actual_parts = {_normalize_ref_base(r) for r in sdf.parts}
     vcc_set: Set[PinPair] = set()
     gnd_set: Set[PinPair] = set()

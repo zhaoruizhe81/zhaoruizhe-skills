@@ -51,7 +51,8 @@ class Schematic:
         """向原理图添加一个器件、激励源或电源/地终端。"""
         if ref in self.components:
             raise ValueError(f"位号 '{ref}' 已存在")
-        fp = self.scanner.scan_device(device)
+        package = (properties or {}).get('PACKAGE') if device.upper() == 'STM32F103C8' else None
+        fp = self.scanner.scan_device(device, package=package) if package else self.scanner.scan_device(device)
         inst = ComponentInstance(
             ref=ref,
             device=fp.name,

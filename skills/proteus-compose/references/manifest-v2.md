@@ -8,6 +8,7 @@
 | 现有模块加支路 | [四键八灯加红灯](../examples/e1_key/mixed.json) | 在 P2.0 增加 D1 和 R13，指定位置与方向 |
 | 更换位号、端口和按键 | [换脚工程](../examples/remap/manifest.json) | U5 的 P2.3 输入，P1.5 输出，[按键](../examples/remap/press.json)及[多口同步输入](../examples/remap/pins.json) |
 | 数字外设 | [矩阵键盘、数码管和脉冲输出](../examples/digital/README.md) | 用 [peripherals](digital-peripherals.md) 绑定引脚，在场景中检查按键、段码、刷新率、PWM 或蜂鸣器驱动 |
+| STM32F103C8T6 或 Blue Pill | [五份工程清单](../examples/stm32/README.md) | 裸片或开发板的供电、时钟、ARM 固件、原生按键与闪灯 |
 
 ## 从清单生成工程
 
@@ -34,7 +35,8 @@ python -S prq.py render out/remap/remap.scene.json --erc out/remap/remap.erc.jso
 用[清单 Schema](../schemas/manifest.v2.schema.json)检查字段。`validate --syntax-only` 还检查重名、端口范围、重复占用和相对路径。库内器件、符号引脚和布局由有库端复核。
 
 - `name` 为工程名。省略 `mcu` 时至少声明一个 `components` 器件，不使用按键或灯组模块，构建不需要 Keil 和 HEX。
-- `mcu` 使用[AT89C51 配置](../profiles/at89c51.json)。`ref` 可换，`profile` 可填 `at89c51`，`device` 填 `AT89C51`，`clockHz` 为 `12000000`，`minimalSystem` 为 `true`。`firmware` 指向清单目录内的相对路径。发布时工程和 HEX 同目录。
+- `mcu` 选择 [AT89C51](../profiles/at89c51.json) 时，`ref` 可换，`profile` 可填 `at89c51`，`device` 填 `AT89C51`，`clockHz` 为 `12000000`，`minimalSystem` 为 `true`。`firmware` 指向清单目录内的相对路径。发布时工程和 HEX 同目录。
+- STM32 使用 `STM32F103C8` 配 `stm32f103c8t6` 或 `BLUEPILL` 配 `bluepill`，`clockHz` 为 `8000000`，`minimalSystem` 为 `true`。使用显式器件与网络，区分 `3V3`、`5V`、`GND`。支持 `.hex`、`.elf`、`.axf`，详见[两种目标的引脚与时钟](../examples/stm32/README.md)。下文模块与输入示例面向 8051。STM32 的虚拟外设、总线和注入值见[离线场景](stm32-offline.md)。
 - `modules` 可省略，`keys` 与 `led_bar` 各至多一组。`target` 对应 MCU 位号。`port` 取 P0–P3，`start` 从 0 计，连续 `count` 位须在同一端口内。`active` 取 `low` 或 `high`。上拉或下拉电阻使用 `pullOhm`，灯组限流电阻使用 `resistanceOhm`。
 - 每个 `components` 项必填 `ref`、`device`，可选 `value`、字符串字典 `properties`、`part`、`at`、`rotation`、`layerHint`。`part` 默认 A，一个位号当前只声明一个单元。`at` 是网格坐标 `[x,y]`，整体居中后按相对位置复核。`rotation` 可取 0、90、180、270。`layerHint` 是整数布局提示。
 - `nets` 每项为至少两个端点的数组，或带 `name` 与 `pins` 的对象。三端同网一次写全。`VCC`、`GND` 可放入端点数组，也可将器件端点列入 `power_pins`、`ground_pins`。同一物理脚只声明一次，最小系统和模块已经占用的端点也遵守此规则。

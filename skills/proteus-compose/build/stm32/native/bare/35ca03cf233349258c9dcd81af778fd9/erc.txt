@@ -1,0 +1,31 @@
+#I ： ISIS ReIease 3 · 二 7 · 02 （ Bu ld 37 二 59 ） （ 0 ） Labcente E 二 ec 乜 :on cs 二 990 一 20
+
+#I ： Compi1ing design [local]
+
+0 = 0002 ， 0000000E
+
+已 二 已 CTRI(¯ 不 RU 二 已 5 0 三 已 CK
+
+Design ：
+
+D00 · ·
+
+Äuthor ：
+
+Created ：
+
+Modified ：
+
+<NONE>
+
+< 0 已 >
+
+< 0 巳 >
+
+202E / 二 二 / 2 二
+
+202E / 二 2 / 25
+
+e 乜 1 s 乜 gene rated OK ·
+
+0 ERC errors found ·

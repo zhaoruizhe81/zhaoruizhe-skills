@@ -1,0 +1,71 @@
+Start: 2026-12-25T00:23:53.4832009+08:00
+Directory: <local>/rebuild
+Tools: E:\Tools\Keil_v5\ARM\ARMCC\bin
+> armcc.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armcc [4d0efa]
+> armlink.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armlink [4d0efa]
+> fromelf.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: fromelf [4d0efa]
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 -c -Drun=start_hse ..\..\startup.c -o startup.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 -c ..\..\hse_blink.c -o hse_blink.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 -c ..\..\blink.c -o blink.o
+> armlink.exe --cpu=Cortex-M3 --no_scanlib --entry=Reset_Handler --scatter ..\..\stm32f103c8.sct --info=sizes startup.o hse_blink.o blink.o --output hse_blink.axf
+
+==============================================================================
+
+Image component sizes
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Object Name
+
+        40          8          0          0          0         84   blink.o
+        44          4          0          0          0         68   hse_blink.o
+        48          8         64          0          0         88   startup.o
+
+    ----------------------------------------------------------------------
+       132         20         64          0          0        240   Object Totals
+         0          0          0          0          0          0   (incl. Generated)
+         0          0          0          0          0          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+         0          0          0          0          0          0   Library Totals
+         0          0          0          0          0          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+
+==============================================================================
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   
+
+       132         20         64          0          0        188   Grand Totals
+       132         20         64          0          0        188   ELF Image Totals
+       132         20         64          0          0          0   ROM Totals
+
+==============================================================================
+
+    Total RO  Size (Code + RO Data)                  196 (   0.19kB)
+    Total RW  Size (RW Data + ZI Data)                 0 (   0.00kB)
+    Total ROM Size (Code + RO Data + RW Data)        196 (   0.19kB)
+
+==============================================================================
+
+> fromelf.exe --bin --output hse_blink.bin hse_blink.axf
+> fromelf.exe --text -c --output hse_blink.dis hse_blink.axf
+SHA256:
+EAD58D677818DF0FBC19DD2E4D9D979C0CAB964691EF0F1787FF6FE6B847580A  build_hse.ps1  2048 bytes
+5E883A7D9422F6A1774FF95A20A9CB02595F6154DFF14933C661D5505BF2BC55  stm32f103c8.sct  129 bytes
+83FC7FDDF81C6FD48A2C838A6FD1A53DDA4D5644EEA922B34826904A92C9879B  board.h  823 bytes
+49AB58382C03A3D2E54F46995A0DBFB26B6AD01996E82E99D38D4ACAB0813A50  startup.c  744 bytes
+A56CD88CEE5838AFB3784CB11597661F8795DAA3940B569628AB3939416F2D75  hse_blink.c  631 bytes
+B0B4583AD7D9152FF9B944A0CA9F52D4574709D6B7265A6DD55541E9E62366FE  blink.c  201 bytes
+BFED6FBD4781C12DD35AD3091BEAE2A7013D3D846CAF7C83EA4A0F41AFD85230  hse_blink.axf  2048 bytes
+93B81A9C0A1473CE8A33A7D5038742CB36155E1409B3512A9FC3906F3F65E3B8  hse_blink.bin  196 bytes
+Success: 2026-12-25T00:23:54.1677017+08:00

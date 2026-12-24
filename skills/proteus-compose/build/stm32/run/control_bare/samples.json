@@ -1,0 +1,53 @@
+{
+  "button": null,
+  "inputs": {
+    "bare.pdsprj": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+    "button.hex": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7"
+  },
+  "originalsUnchanged": true,
+  "pid": 27372,
+  "samples": [
+    {
+      "down": false,
+      "file": "screen-00.png",
+      "index": 0,
+      "sha256": "2545d3e49d15e25870532607761f836eae7969c634c9bb9c2ae0aca63ba31770"
+    },
+    {
+      "down": false,
+      "file": "screen-01.png",
+      "index": 1,
+      "sha256": "f16bf33fb8dfd3603dc61628166042f4272ce18636c084aefa689a90453643a9"
+    },
+    {
+      "down": false,
+      "file": "screen-02.png",
+      "index": 2,
+      "sha256": "4d9016b16141312a13d1fa6d1e129d02433e46813b68dc399af8508f9d2d6a88"
+    },
+    {
+      "down": false,
+      "file": "screen-03.png",
+      "index": 3,
+      "sha256": "e362767b778cfc646a49a6e22eafa1560c011da7d9a2c7013b0cce92b83ea1e7"
+    },
+    {
+      "down": false,
+      "file": "screen-04.png",
+      "index": 4,
+      "sha256": "afa334fdd4596ebceaa6a2467efe5eae80933c97fb4202068c11a310a2164a59"
+    },
+    {
+      "down": false,
+      "file": "screen-05.png",
+      "index": 5,
+      "sha256": "0daa435e2b4723b0141fe5ff6f45a3e82aaa0b362c75b92a8c6a1f037219558e"
+    },
+    {
+      "down": false,
+      "file": "screen-06.png",
+      "index": 6,
+      "sha256": "a7514213c3a162161ae895764dbe39679dfad4074dd471a6581de1fe195a05cc"
+    }
+  ]
+}

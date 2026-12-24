@@ -1,0 +1,108 @@
+{
+  "name": "wrong-spi",
+  "durationMs": 30,
+  "bus": {
+    "uart": {
+      "baud": 9600,
+      "frame": "8N1",
+      "rx": [
+        {
+          "atUs": 5000,
+          "byte": 165
+        }
+      ]
+    },
+    "i2c": {
+      "scl": "PB6",
+      "sda": "PB7",
+      "devices": {
+        "0x50": {
+          "read": [
+            190,
+            239
+          ]
+        }
+      }
+    },
+    "spi": {
+      "cs": "PA4",
+      "sck": "PA5",
+      "miso": "PA6",
+      "mosi": "PA7",
+      "mode": 0,
+      "bitOrder": "msb",
+      "read": [
+        54,
+        195
+      ]
+    }
+  },
+  "expect": [
+    {
+      "type": "uart",
+      "baud": 9600,
+      "baudTolerance": 5,
+      "frame": "8N1",
+      "tx": [
+        85,
+        1,
+        90
+      ],
+      "rx": [
+        165
+      ],
+      "order": "TTRT",
+      "timeoutUs": 5000
+    },
+    {
+      "type": "i2c",
+      "address": 80,
+      "directions": "WR",
+      "write": [
+        18
+      ],
+      "read": [
+        190,
+        239
+      ],
+      "restarts": 1,
+      "acks": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "stop": true
+    },
+    {
+      "type": "spi",
+      "cs": "PA4",
+      "mode": 3,
+      "bitOrder": "msb",
+      "write": [
+        159,
+        0
+      ],
+      "read": [
+        54,
+        195
+      ]
+    },
+    {
+      "type": "ram",
+      "address": 536871168,
+      "value": 165
+    },
+    {
+      "type": "ram",
+      "address": 536871172,
+      "value": 48879
+    },
+    {
+      "type": "ram",
+      "address": 536871176,
+      "value": 14019
+    }
+  ]
+}

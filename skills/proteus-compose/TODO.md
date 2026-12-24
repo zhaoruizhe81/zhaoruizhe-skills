@@ -1,12 +1,14 @@
 # Proteus Compose 实施清单
 
+**STM32 扩展（21/21）**　[目标与调研依据](GOAL.md#stm32) · [一、工程生成（8/8）](#stm32-project) · [二、离线执行（6/6）](#stm32-offline) · [三、通信与传感器（7/7）](#stm32-devices)。下列 STM32 任务独立编号，原有 51 和通用化进度保留。
+
 目标与清单示例见 [GOAL.md](GOAL.md)。四键八灯已完成 M1 和 M2 的 2.1–2.4，见[复现步骤](examples/e1_key/README.md)与[实测记录](build/README.md)。M2 仍缺 2.5 换目录整套重放。旧脚本保留作对照。
 
 **通用化第一阶段**　五项已完成，见[清单与场景 v2](references/manifest-v2.md)和[三例验收](build/general/README.md)。M3 仍有 3.3–3.5 待做。
 
 **常用数字外设**　第二阶段已完成，见[字段与模型范围](references/digital-peripherals.md)、[三份示例](examples/digital/README.md)和[跨平台验收](build/digital/README.md)。
 
-**离线固件测试**　[三项 P0](#firmware)已完成。`prq.py simulate` 支持更换 HEX、施加 JSON 按键、核对数字信号和无引擎复判。[双端验收](build/m4a/README.md)覆盖四键八灯。Proteus 工程内的按键复测仍列在 M4b。
+**离线固件测试**　[8051 三项 P0](#firmware)已完成。`prq.py simulate` 支持更换 HEX、施加 JSON 按键、核对数字信号和无引擎复判。[双端验收](build/m4a/README.md)覆盖四键八灯。Proteus 工程内的按键复测仍列在 M4b。
 
 **离线工具已验收**　[离线 ERC 与 SVG](#offline)已在四键八灯样例上通过跨平台复核，见[验收记录](build/offline/README.md)和[开源源码索引](references/offline-erc-svg.md)。M2 的桌面验收条件保持不变。
 
@@ -140,6 +142,52 @@ v1 四键八灯和 [v2 三例](build/general/README.md)均可使用快照。`sna
 - [x] **R4 验收图纸。** 对照 Proteus 样例原图复核器件与走线。两版 SVG 仅 R1–R8 阻值文字不同，几何相同。未将 SVG 的标签坐标写回 DSN。
 - [x] **E + R 联合验收。** C2 容量错误标到对应引脚。移除诊断层后底图保持一致，跨版叠加报错。CLI 输出 SVG，其他格式、主题和更多器件另排。
 
+<a id="stm32"></a>
+## STM32 扩展 · 实施与验收
+
+首批 STM32F103C8T6 裸片与 Blue Pill 已通过 Windows 上的 Proteus 8.17.37159 原生验收。见[五份工程和固件](build/stm32/stm32-examples.zip)、[重建方法](examples/stm32/README.md)和[验收报告](build/stm32/README.md)。
+
+第二、三阶段沿用第一阶段的固件，并加入真实 HAL 和五组外设程序。参阅[运行与复判指南](references/stm32-offline.md)、[外设用例](examples/stm32/lab/README.md)和[双端验收记录](build/stm32-offline/README.md)。
+
+<a id="stm32-project"></a>
+### 第一阶段 · STM32 工程生成（8/8）
+
+- [x] **STM1.1 多封装引脚解析与校验。** [扫描器](vendor/proteus-auto/core/lib_scanner.py)按 `PACKAGE` 选择 `*PINOUT`，支持带引号和无引号的脚名、`*` 未引出脚及 `24/36/48` 等同名多脚。通过[封装与缓存测试](tests/test_stm32_packages.py)和[符号回读测试](tests/test_stm32_symbol.py)。真库核对 LQFP48 全部 48 个位置，禁止使用 PC0、PD2 等未引出脚及不存在的封装。
+- [x] **STM1.2 STM32F103C8T6 芯片配置。** [芯片配置](profiles/stm32f103c8t6.json)登记 Cortex-M3、64 KiB Flash、20 KiB SRAM、GPIO 和复用功能。PA0、`PA0-WKUP`、10 脚指向同一端点，重复占用和越界编号报错。旧 AT89C51 DIP40 继续通过回归。
+- [x] **STM1.3 Blue Pill 开发板配置。** [板级配置](profiles/bluepill.json)登记排针、PC13 低有效 LED、启动、板载晶振和供电。`BLUEPILL` 使用板级模型，另接 VBAT 和清单中的外设，区分符号脚号与排针位置。外接 D1 用于观测，板载 LED 未单独目测。
+- [x] **STM1.4 3.3 V 多电源网络。** 清单、展开、快照、SVG、回读、SDF 和离线 ERC 保持 3.3 V、5 V 与地独立。核对 `VDD/VSS`、`VDDA/VSSA`、`VBAT`，覆盖电源误并、漏接、非耐压脚接 5 V 的[反例](tests/test_stm32_erc.py)。旧版 5 V 快照仍可复核。
+- [x] **STM1.5 STM32 最小系统自动生成。** [最小系统](proteus_compose/stm32.py)补齐供电、去耦、启动偏置、复位及可选晶振，保留 SWD。验证 HSI 与 HSE 启动、`OSC` 和 `CLOCK_SCALE`，检查启动悬空、缺件与调试口冲突。
+- [x] **STM1.6 ARM HEX、ELF、AXF 固件支持。** [ARM 装载器](proteus_compose/arm_image.py)校验扩展地址、架构和装载段、Flash、栈顶和 Thumb 复位入口。两个 HSI 程序逐一核对[三种格式和 Keil Flash 摘要](examples/stm32/firmware/README.md)，HSE 使用 AXF。覆盖错架构、越界、截断和缺文件。`PROGRAM` 只写同目录文件名。参考 [Labcenter 固件格式说明](https://www.labcenter.com/compilers/)。
+- [x] **STM1.7 Proteus 原生生成、回读、SDF、ERC。** 五份成品副本均通过严格回读、原生 SDF 逐网比对和 ERC，原件摘要不变。保留原生 ERC 原图。[真库反例](tests/test_stm32_integration.py)将 PA0 换为 PA1，回读报告能指出两个端点。
+- [x] **STM1.8 LED 与独立按键真实运行。** [七组运行记录](build/stm32/review.json)共 104 帧。两个目标均有按下、保持、松开和无输入对照，PA0、PC13 与外接 D1 同屏。三组闪灯各记录至少五个周期。人工标定位置、读取仿真时间，脚本操作按键并复核电平。见[原图拼接](build/stm32/evidence.png)。
+
+**阶段交付**　每个目标保留清单、固件源码与构建命令、实测固件、可编辑工程、预览、回读差异、SDF、ERC 和运行记录。按目标与格式列通过范围，板级样例不能代替裸片验收。
+
+<a id="stm32-offline"></a>
+### 第二阶段 · STM32 离线执行（6/6）
+
+- [x] **STM2.1 Renode 技术验证。** 在 Mac 和 Windows 上分别对[上游 F103 平台](https://github.com/renode/renode/blob/v1.17.1/platforms/cpus/stm32f103.repl)与 [F103x8 候选方案](https://github.com/renode/renode/pull/1125)运行三份固件，每组冷启动三轮。[原始记录与版本摘要](build/stm32-offline/renode/README.md)显示，8 MHz 程序设定的 250 ms 翻转间隔实际约 27.78 ms，TIM2 也未跟随分频。正式后端采用 Unicorn 2.1.4 和仓库内的 F103 时钟、寄存器与外设模型。
+- [x] **STM2.2 ARM 固件加载与启动检查。** [执行器](proteus_compose/arm_backend.py)复用 ARM 装载结果，核对 64 KiB Flash、20 KiB SRAM、复位向量、初始 SP、PC 和起止证据。覆盖[错误入口和异常停机](tests/test_arm_execution.py)、缺采样、损坏轨迹与 RAM 写入不全。
+- [x] **STM2.3 GPIO 输入激励与输出采样。** 记录方向、外部驱动、锁存和输入值。核对按下、释放、未按、[同刻 PA0、PA12、PB15](examples/stm32/scenarios/multiple.json)及 16 位掩码。未证实的输入保留待验。五份工程均已绑定电气快照重跑。
+- [x] **STM2.4 HAL 初始化与时钟验证。** [Keil HAL 固件](examples/stm32/hal/README.md)通过 HSI 与 HSE + PLL 启动、RCC 就绪和切换、总线分频及 RAM 标记核对。同一固件的外部时钟减半，实测 PWM 频率随之减半。缺失晶振时读到 HAL 超时码。
+- [x] **STM2.5 SysTick、EXTI、TIM、PWM。** [独立判定](proteus_compose/arm_review.py)核对 SysTick、EXTI0 下降沿及 PB0 响应、TIM2 溢出和 CH2 PWM1。按实际时钟树、PSC、ARR、CCR 计算周期和占空比。错边沿、错分频、错占空比均定位到目标断言。轨迹分辨率 1 µs。
+- [x] **STM2.6 复用六类数字外设断言。** [STM32 数字场景](examples/stm32/lab/digital.json)沿用按键、LED、矩阵键盘、七段数码管、PWM 和蜂鸣器的[既有判据](references/digital-peripherals.md)。六类均有正反例，缺矩阵列采样时标为待验。历史 8051 v1、v2 及 16 键轨迹复判通过。
+
+**阶段交付**　[双端报告](build/stm32-offline/README.md)列出模型能力、时钟对照、原始轨迹和首次偏差。原生和离线状态独立。运行方法见[离线执行指南](references/stm32-offline.md)。
+
+<a id="stm32-devices"></a>
+### 第三阶段 · 常用通信与传感器（7/7）
+
+- [x] **STM3.1 UART 串口收发与协议断言。** [USART1 9600 8N1](examples/stm32/lab/bus.json)按时刻注入 RX，核对 TX/RX 顺序、应答、超时和 RAM。覆盖错字节、接收错误、漏帧和迟到应答。
+- [x] **STM3.2 I²C、SPI 总线。** [软件总线](proteus_compose/arm_bus.py)记录双向事务，检查地址、方向、起止、重复起始、ACK/NACK、片选、模式和位序。错误地址和错误模式均被检出。另换从机数据并检查程序读数。
+- [x] **STM3.3 OLED SSD1306。** [I²C 示例](examples/stm32/lab/displays.json)从初始化、寻址和显存写入重建 8×8 像素，与独立图案对照。错误页、列均能定位。未覆盖 SPI 接屏。
+- [x] **STM3.4 LCD1602。** 四位模式采集 RS、E、D4–D7，复核初始化、时序、光标及两行文本。[显示回归](tests/test_arm_display.py)包含半字节互换和缺少使能脉冲。未覆盖八位模式。
+- [x] **STM3.5 DS18B20、DHT11。** [协议与 RAM 断言](examples/stm32/lab/sensors.json)核对复位应答、转换、位宽、CRC 和校验和。各测缺席、超时、坏校验，同时检查固件错误处理。
+- [x] **STM3.6 ADC 电压输入。** 按通道、参考电压、12 位量化和采样窗口检查零点、中点、近满量程与阶跃。[负例](tests/test_arm_sensors.py)覆盖通道错误、参考电压不符和缺采样。未测实物噪声与精度。
+- [x] **STM3.7 舵机、步进电机、直流电机驱动。** [三组控制信号](examples/stm32/lab/motors.json)实测脉宽、STEP/DIR、PWM 频率和占空比，覆盖反向、少脉冲、错误脉宽。实际转角、转速、转矩及负载电流未测。
+
+**阶段交付**　[五组程序和场景](examples/stm32/lab/README.md)附源码和 Keil 实编 HEX。两阶段共 17 个正例、33 个反例，正例每端三轮。[Mac](build/stm32-offline/mac/results.json) 和 [Windows](build/stm32-offline/windows/results.json) 各 84 组记录逐一复判，轨迹逐字节相同。
+
 ## 独立扩展任务
 
 | 启动条件 | 工作与验收 |
@@ -147,7 +195,7 @@ v1 四键八灯和 [v2 三例](build/general/README.md)均可使用快照。`sna
 | M1 后需要从源码交付 | 接入 Keil C51 → BL51 → OH51，在隔离的源码目录编译，保留相对头文件和无扩展名的链接产物。删除旧 HEX 后故意引入编译错误，确认未发布旧固件。见 [编译约定](references/pitfalls.md#L242) |
 | M2 后需要从 Mac 调度 | 先提供 `doctor`、`search`、`inspect`，区分库、模板、桌面与编译环境。再让 Windows 执行相同 CLI，单桌面串行仿真，用摘要核对往返文件和失败重试 |
 | M2 后需要作业报告 | 将本轮证据映射到 [现有 Word 脚本](scripts/make_docx.py#L124) 的输入。禁止把预览当仿真图，检查图注、固件版本和未验项。新目录解包复跑一次 |
-| M3 后出现重复需求 | 按案例增加 LCD、传感器、其他 MCU、独立 `preview` 或只读 `diagnose`。新增 `extract` 前先量化可还原字段与丢失对象，禁止把初步提取结果用于覆盖原件 |
+| M3 后出现重复需求 | LCD 与传感器见 [STM32 第三阶段](#stm32-devices)。其他 MCU、独立 `preview` 或只读 `diagnose` 按案例评估。新增 `extract` 前先量化可还原字段与丢失对象，禁止把初步提取结果用于覆盖原件 |
 
 ## 验证记录与交接
 

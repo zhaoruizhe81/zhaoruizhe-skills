@@ -1,0 +1,31 @@
+[01:30:18.9403] [INFO] Loaded monitor commands from: <local>/monitor.py
+Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)
+
+(monitor) i $CWD/case.resc
+[01:30:18.9869] [INFO] Including script(s): <local>/case.resc
+[01:30:18.9913] [INFO] System bus created.
+[01:30:19.4409] [WARNING] Translation cache size 536870912 is larger than maximum allowed 134217728. It will be clamped to maximum
+[01:30:19.5456] [INFO] sysbus: Loaded SVD: <local>/chip.svd. Name: STM32F103. Description: STM32F103.
+[01:30:19.5559] [INFO] sysbus: Loading block of 196 bytes length at 0x8000000.
+META 0 0 536891392 134217793 268435456 536870912 72000000 10000000
+[01:30:19.6065] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[01:30:19.6088] [INFO] cpu: Setting initial values: PC = 0x8000041, SP = 0x20005000.
+[01:30:19.6094] [INFO] machine-0: Machine started.
+GPIOC 0 16 8192
+[01:30:19.6196] [WARNING] gpioPortC: Trying to set the state of the input pin #13
+GPIOC 0 4 2097152
+[01:30:19.6818] [INFO] machine-0: Machine paused.
+SAMPLE 1000000 0x800008a 167903363 0 0 2097152 0 0 0 0 0
+[01:30:19.6872] [INFO] machine-0: Machine resumed.
+[01:30:19.6928] [INFO] machine-0: Machine paused.
+SAMPLE 1100000 0x800008a 167903363 0 0 2097152 0 0 0 0 0
+TIM2 1100000 0 0
+[01:30:19.6974] [INFO] machine-0: Machine resumed.
+[01:30:19.7026] [INFO] machine-0: Machine paused.
+TIM2 1200000 1000 0
+[01:30:19.7085] [INFO] machine-0: Machine resumed.
+[01:30:19.7145] [INFO] machine-0: Machine paused.
+TIM2 1300000 2000 0
+BOUNDS 2774181210 1520786085
+Renode is quitting
+[01:30:19.7297] [INFO] machine-0: Disposed.

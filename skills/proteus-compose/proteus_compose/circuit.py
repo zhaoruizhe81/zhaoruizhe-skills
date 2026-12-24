@@ -57,6 +57,10 @@ def _add_system(sch, manifest, modules):
     firmware = mcu["firmware"] if manifest["schemaVersion"] == 1 else mcu.get("firmware", "")
     program = firmware.replace("\\", "/").rsplit("/", 1)[-1]
     sch.origin = "/mcu"
+    if mcu['device'] in ('STM32F103C8', 'BLUEPILL'):
+        from .stm32 import add_system
+        add_system(sch, mcu, program)
+        return
     try:
         controller = kit.add_minimal_system(
             sch, ref=mcu["ref"], device=mcu["device"], clock=str(hz),

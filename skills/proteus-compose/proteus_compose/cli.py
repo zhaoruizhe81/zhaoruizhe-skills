@@ -34,10 +34,10 @@ def parse_args(argv):
     render.add_argument('--erc', type=Path, help='叠加同版离线 ERC 诊断')
     for command in (check, render):
         command.add_argument('--manifest', type=Path, help='额外核对当前清单，拒绝过期快照')
-    digital = sub.add_parser('simulate', help='离线执行 8051 按键场景或复判已保存的轨迹')
+    digital = sub.add_parser('simulate', help='离线执行 8051 或 STM32F103C8 场景，或复判轨迹')
     digital.add_argument('manifest', type=Path)
-    digital.add_argument('--scenario', type=Path, required=True, help='按键和数字断言 JSON')
-    digital.add_argument('--hex', type=Path, help='覆盖清单指定的固件')
+    digital.add_argument('--scenario', type=Path, required=True, help='输入和断言 JSON')
+    digital.add_argument('--hex', '--firmware', type=Path, help='指定 HEX，STM32 也接受 ELF 和 AXF')
     digital.add_argument('--electrical', type=Path, help='复核同版电气快照中的物理接线')
     backend = digital.add_mutually_exclusive_group()
     backend.add_argument('--sim', type=Path, help='uCsim 0.9.12 路径，默认查 UCSIM_51 和 PATH')
@@ -67,8 +67,9 @@ def execute(args, report, run):
     elif args.command != 'snapshot':
         fw = p.check(report, 'firmware', lambda: p.firmware(source, manifest))
         report['inputs']['firmware'] = p.digest(fw)
+    arm = manifest.get('mcu', {}).get('device') in ('STM32F103C8', 'BLUEPILL')
     p.check(report, 'library', lambda: p.environment(report, args.command == 'compose',
-                                                     with_firmware='mcu' in manifest))
+                                                     with_firmware='arm' if arm else 'mcu' in manifest))
     from .circuit import build_circuit
     sch, origins = p.check(report, 'expand', lambda: build_circuit(manifest))
     elec = None

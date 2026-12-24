@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 8000000,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15"
+    ],
+    "pulls": {}
+  },
+  "scenario": "hse",
+  "input": {
+    "file": "hse_blink.axf",
+    "sha256": "bfed6fbd4781c12dd35ad3091beae2a7013d3d846caf7c83ea4a0f41afd85230",
+    "override": false,
+    "loadedBytes": 196
+  },
+  "binding": {
+    "manifest": "294a1f234d48b70255e68702c08b3ab0fd3ef1f8f76e32961a7f14c66cc96068",
+    "scenario": "c35da31cd28a151e8082162adccdb04c3332b9f7d82a3927678d494edf96703d",
+    "firmware": "bfed6fbd4781c12dd35ad3091beae2a7013d3d846caf7c83ea4a0f41afd85230",
+    "model": "7d66d2a23f9e6bc1843d29cf1785a402cd23d50afb9e9bd0db350fb3500692e4",
+    "electrical": null
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M3"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536891392,
+    "reset": 134217793,
+    "pc": 134217792,
+    "flashSha256": "9482c3b95ce20274616a7ea09ed187c046aa900464f053c88aaddba023248184",
+    "instructions": 121,
+    "stopPc": 134217914,
+    "endUs": 3100000
+  },
+  "traceSha256": "30594925f0cf452f254d9b6f68a585524acab440e140792cacf7f553625fb805",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "HSE",
+          "hclkHz": 8000000,
+          "pclk1Hz": 8000000,
+          "pclk2Hz": 8000000,
+          "tim2Hz": 8000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 3,
+          "kind": "clock",
+          "cr": 196739,
+          "cfgr": 5,
+          "source": "HSE",
+          "sysclkHz": 8000000,
+          "hclkHz": 8000000,
+          "pclk1Hz": 8000000,
+          "pclk2Hz": 8000000,
+          "tim2Hz": 8000000
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "systick",
+        "expected": {
+          "type": "systick",
+          "periodNs": 250000000,
+          "toleranceNs": 1000,
+          "reload": 1999999
+        },
+        "status": "pass",
+        "actual": {
+          "config": {
+            "atUs": 3000004,
+            "kind": "systick",
+            "reload": 1999999,
+            "hclkHz": 8000000,
+            "divider": 1
+          },
+          "theoreticalNs": 250000000.0,
+          "samples": 12,
+          "minNs": 250000000,
+          "maxNs": 250000000,
+          "meanNs": 250000000.0
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "peripheral": "wave",
+        "type": "pwm",
+        "expected": {
+          "peripheral": "wave",
+          "fromMs": 2,
+          "untilMs": 3100,
+          "frequencyHz": 2,
+          "hzTolerance": 0.001,
+          "dutyPercent": 50,
+          "dutyTolerance": 0.01
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 2000,
+          "untilUs": 3100000,
+          "pin": "U1.PC13",
+          "active": "low",
+          "initial": 1,
+          "edgeCount": 12,
+          "periodsUs": [
+            500000,
+            500000,
+            500000,
+            500000,
+            500000
+          ],
+          "activeUs": [
+            250000,
+            250000,
+            250000,
+            250000,
+            250000
+          ],
+          "frequencyHz": 2.0,
+          "dutyPercent": 50.0,
+          "firstActiveEdgeUs": 250005,
+          "cycleCount": 5,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 2750005,
+          "tailUs": 349995
+        }
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

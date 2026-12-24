@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "name": "remap",
+  "mcu": {
+    "ref": "U5",
+    "device": "AT89C51",
+    "profile": "at89c51",
+    "clockHz": 12000000,
+    "minimalSystem": true,
+    "firmware": "mirror.hex"
+  },
+  "modules": [
+    {
+      "id": "input",
+      "type": "keys",
+      "target": "U5",
+      "port": "P2",
+      "start": 3,
+      "count": 1,
+      "active": "low",
+      "pullOhm": 10000
+    }
+  ],
+  "components": [
+    {
+      "ref": "R1",
+      "device": "RES",
+      "value": "1k",
+      "at": [
+        29,
+        8
+      ]
+    },
+    {
+      "ref": "D1",
+      "device": "LED-GREEN",
+      "at": [
+        18,
+        8
+      ]
+    }
+  ],
+  "power_pins": [
+    "R1.1"
+  ],
+  "nets": [
+    [
+      "R1.2",
+      "D1.A"
+    ],
+    {
+      "name": "mirror",
+      "pins": [
+        "D1.K",
+        "U5.6"
+      ]
+    }
+  ]
+}

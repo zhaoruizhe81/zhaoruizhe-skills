@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "name": "sensors",
+  "mcu": {
+    "ref": "U1",
+    "device": "STM32F103C8",
+    "profile": "stm32f103c8t6",
+    "clockSource": "HSI",
+    "clockHz": 8000000,
+    "minimalSystem": true,
+    "firmware": "sensors.hex"
+  }
+}

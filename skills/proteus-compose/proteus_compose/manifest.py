@@ -60,15 +60,16 @@ def _filename(value, path):
         raise ValueError(f"{path}: 文件名为空、含非法字符或使用了保留名")
 
 
-def _firmware(value, directory):
+def _firmware(value, directory, extensions=(".hex",)):
     field = "/mcu/firmware"
     if not isinstance(value, str):
         raise ValueError(f"{field}: 必须是相对路径字符串")
     parts = value.split("/")
     for part in parts:
         _filename(part, field)
-    if len(parts[-1]) <= 4 or not parts[-1].lower().endswith(".hex"):
-        raise ValueError(f"{field}: 必须指定 .hex 文件")
+    filename = parts[-1].lower()
+    if not any(len(filename) > len(ext) and filename.endswith(ext) for ext in extensions):
+        raise ValueError(f"{field}: 必须指定 {'、'.join(extensions)} 文件")
     # Follow existing links, but allow the firmware or its directory to be absent.
     try:
         root = directory.resolve()

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "name": "gpio_high_bits",
+  "durationMs": 80,
+  "actions": [
+    {
+      "atMs": 15,
+      "pin": "U1.PA0",
+      "state": "low"
+    },
+    {
+      "atMs": 15,
+      "pin": "U1.PA12",
+      "state": "low"
+    },
+    {
+      "atMs": 15,
+      "pin": "U1.PB15",
+      "state": "high"
+    },
+    {
+      "atMs": 40,
+      "pin": "U1.PA12",
+      "state": "high"
+    },
+    {
+      "atMs": 40,
+      "pin": "U1.PB15",
+      "state": "low"
+    },
+    {
+      "atMs": 55,
+      "pin": "U1.PA0",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "type": "port",
+      "port": "PA",
+      "mask": 4097,
+      "value": 0,
+      "fromMs": 16,
+      "untilMs": 40
+    },
+    {
+      "type": "port",
+      "port": "PB",
+      "mask": 32768,
+      "value": 32768,
+      "fromMs": 16,
+      "untilMs": 40
+    },
+    {
+      "type": "port",
+      "port": "PA",
+      "mask": 4097,
+      "value": 4096,
+      "fromMs": 41,
+      "untilMs": 55
+    },
+    {
+      "type": "port",
+      "port": "PB",
+      "mask": 32768,
+      "value": 0,
+      "fromMs": 41,
+      "untilMs": 55
+    },
+    {
+      "type": "port",
+      "port": "PA",
+      "mask": 4097,
+      "value": 4097,
+      "fromMs": 56,
+      "untilMs": 80
+    },
+    {
+      "type": "port",
+      "port": "PC",
+      "mask": 8192,
+      "value": 0,
+      "fromMs": 22,
+      "untilMs": 55
+    },
+    {
+      "type": "port",
+      "port": "PC",
+      "mask": 8192,
+      "value": 8192,
+      "fromMs": 62,
+      "untilMs": 80
+    }
+  ]
+}

@@ -22,7 +22,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-from core.lib_scanner import DEFAULT_LIB_DIR, GRID_UNIT, ProteusLibScanner, discover_proteus_home
+from core.lib_scanner import (
+    DEFAULT_LIB_DIR, DEFAULT_PACKAGES, GRID_UNIT, DeviceFootprint, ProteusLibScanner,
+    discover_proteus_home, static_device_records,
+)
 from core.models import ComponentInstance, Point2D, RoutingResult
 from core.schematic import Schematic
 
@@ -207,13 +210,48 @@ def _extract_raw_device_from_lib(
                 po_blob = data[po_off : po_off + po_len]
                 pinout_tuple = (po_name, po_ts, po_blob)
 
-        m_comp = re.search(r"\{\*COMPONENT\}\s*(.*?)(?:\{\*|\Z)", txt, re.S)
+        m_comp = re.search(r"\{\*COMPONENT\}\s*(.*?)(?:\{\*|^\*PINOUT|\Z)", txt, re.S | re.M)
         if m_comp:
             lines = [ln.strip() for ln in m_comp.group(1).splitlines() if ln.strip().startswith("{")]
             if lines:
                 default_props = "\n".join(lines) + "\n"
 
     return real_name, ts, dev_blob, pinout_tuple, default_props, n_frames
+
+
+def _package_symbol(blob: bytes, fp: DeviceFootprint) -> bytes:
+    """按封装重建静态 DEVICE 的显示编号，保留图形帧、槽位、几何和模型属性。"""
+    head, records, props = static_device_records(blob)
+    if [name for _, name, _ in records] != [pin.name for pin in fp.pins]:
+        raise ValueError(f"{fp.name} DEVICE PIN 槽位与器件库不符")
+    pins = bytearray()
+    for prefix, name, _ in records:
+        number = "" if name in fp.unavailable_pins else fp.package_pins[name][0]
+        pins += prefix + name.encode("latin1") + b"\0" + number.encode("ascii") + b"\0"
+    # frame_len 只覆盖本体图元。可变长 PIN 表影响 DEVICE 总长和属性区起点。
+    offset = len(head) + len(pins)
+    return struct.pack("<II", offset + len(props), offset) + head[8:] + pins + props
+
+
+def _read_dsn_table(dsn: bytes, start: int) -> tuple[dict[str, tuple[int, bytes]], int]:
+    """按条目长度读取 DSN 符号表或器件表，保留时间戳和原始定义。"""
+    entries = {}
+    pos = start
+    while pos < len(dsn):
+        size = dsn[pos]
+        if not size:
+            return entries, pos
+        stamp = pos + 1 + size
+        name = dsn[pos + 1:stamp].decode("latin1")
+        if stamp + 8 > len(dsn) or name in entries:
+            raise ValueError(f"DSN 定义截断或重名 {name!r} @ {pos}")
+        ts, length = struct.unpack_from("<II", dsn, stamp)
+        end = stamp + 4 + length
+        if length < 4 or end > len(dsn):
+            raise ValueError(f"DSN 定义长度异常 {name!r} @ {pos}")
+        entries[name] = (ts, dsn[stamp + 4:end])
+        pos = end
+    raise ValueError("DSN 符号或器件表未正常结束")
 
 
 def _merge_properties(default_props: str, overrides: Dict[str, str]) -> str:
@@ -406,11 +444,11 @@ class DsnBuilder:
 
         # 2. 解析模板 ROOT.DSN 的精确节区边界
         sym_start = dsn_tpl.find(b"\xfe\xff") + 2
-        existing_syms, sym_end_null = self._scan_table(dsn_tpl, sym_start, is_device=False)
+        existing_syms, sym_end_null = _read_dsn_table(dsn_tpl, sym_start)
         dev_marker = sym_end_null + 1
         assert dsn_tpl[dev_marker : dev_marker + 2] == b"\xfe\xff", "模板 DSN 器件表标志异常"
         dev_start = dev_marker + 2
-        existing_devs, dev_end_null = self._scan_table(dsn_tpl, dev_start, is_device=True)
+        devices, dev_end_null = _read_dsn_table(dsn_tpl, dev_start)
 
         c1_tpl = dsn_tpl.find(b"ISIS CIRCUIT FILE", dev_end_null)
         c2_tpl = dsn_tpl.find(b"ISIS CIRCUIT FILE", c1_tpl + 20)
@@ -429,6 +467,7 @@ class DsnBuilder:
         # 3. 收集并从本地 .LIB 提取缺失的符号与器件定义块
         needed_syms: Set[str] = set()
         needed_devs: Dict[str, Tuple[str, int, bytes, Optional[Tuple[str, int, bytes]], str, int]] = {}
+        packaged: dict[str, DeviceFootprint] = {}
 
         for inst in sch.components.values():
             if inst.footprint.kind == "generator":
@@ -439,10 +478,18 @@ class DsnBuilder:
             else:
                 for p in inst.footprint.pins:
                     needed_syms.add(p.pin_symbol)
-                if inst.device.upper() not in needed_devs:
-                    needed_devs[inst.device.upper()] = _extract_raw_device_from_lib(
-                        sch.scanner, inst.device
-                    )
+                key = inst.device.upper()
+                if key == "STM32F103C8":
+                    fp = packaged.setdefault(key, inst.footprint)
+                    if fp.package != inst.footprint.package:
+                        raise ValueError(f"同一张图的 {key} 共用 DEVICE 定义，封装须一致")
+                if key not in needed_devs:
+                    name, ts, blob, po, defaults, frames = _extract_raw_device_from_lib(sch.scanner, inst.device)
+                    if key in packaged and packaged[key].package == DEFAULT_PACKAGES[key]:
+                        blob = _package_symbol(blob, packaged[key])
+                        defaults = _merge_properties(defaults, {"PACKAGE": packaged[key].package})
+                        devices[name] = (ts, blob)
+                    needed_devs[key] = name, ts, blob, po, defaults, frames
 
         extra_sym_chunks = bytearray()
         for sym in sorted(needed_syms):
@@ -453,20 +500,16 @@ class DsnBuilder:
                 ts, blob = extracted
                 sb = sym.encode("latin1")
                 extra_sym_chunks += struct.pack("<B", len(sb)) + sb + struct.pack("<I", ts) + blob
-                existing_syms.add(sym)
 
-        extra_dev_chunks = bytearray()
-        for dev_key, (real_name, ts, dev_blob, po_tuple, _dprops, _nframes) in needed_devs.items():
-            if real_name not in existing_devs:
-                nb = real_name.encode("latin1")
-                extra_dev_chunks += struct.pack("<B", len(nb)) + nb + struct.pack("<I", ts) + dev_blob
-                existing_devs.add(real_name)
+        for real_name, ts, dev_blob, po_tuple, _dprops, _nframes in needed_devs.values():
+            devices.setdefault(real_name, (ts, dev_blob))
             if po_tuple is not None:
                 po_name, po_ts, po_blob = po_tuple
-                if po_name not in existing_devs:
-                    pb = po_name.encode("latin1")
-                    extra_dev_chunks += struct.pack("<B", len(pb)) + pb + struct.pack("<I", po_ts) + po_blob
-                    existing_devs.add(po_name)
+                devices.setdefault(po_name, (po_ts, po_blob))
+        device_chunks = bytearray()
+        for name, (ts, blob) in devices.items():
+            nb = name.encode("latin1")
+            device_chunks += struct.pack("<B", len(nb)) + nb + struct.pack("<I", ts) + blob
 
         # 4. 计算居中平移量，使整个原理图落在 A4 纸张视觉中央 (0, 0) 附近
         shift_x, shift_y = self._compute_centering_shift(sch)
@@ -492,8 +535,8 @@ class DsnBuilder:
         prefix_before_pre4 = (
             dsn_tpl[:sym_end_null]
             + bytes(extra_sym_chunks)
-            + dsn_tpl[sym_end_null:dev_end_null]
-            + bytes(extra_dev_chunks)
+            + dsn_tpl[sym_end_null:dev_start]
+            + bytes(device_chunks)
             + b"\x00"
         )
         c1_new = len(prefix_before_pre4) + 4
@@ -536,6 +579,8 @@ class DsnBuilder:
         out = Path(out_pdsprj)
         out.parent.mkdir(parents=True, exist_ok=True)
         tpl_files["ROOT.DSN"] = final_dsn
+        if getattr(sch, 'power_script', None):
+            tpl_files['SCRIPTS/PWRRAILS.DAT'] = sch.power_script
         tpl_files["ROOT.CDB"] = cdb_new
 
         # 更新 PROJECT.XML 时间戳避免缓存冲突
@@ -627,21 +672,6 @@ class DsnBuilder:
         pkg_buf += b"\x00\x00\x00\x00"
 
         return bytes(hdr) + bytes(inst_buf) + bytes(pkg_buf)
-
-    @staticmethod
-    def _scan_table(dsn: bytes, start: int, is_device: bool) -> Tuple[Set[str], int]:
-        names: Set[str] = set()
-        pos = start
-        while pos < len(dsn):
-            nlen = dsn[pos]
-            if nlen == 0:
-                return names, pos
-            nm = dsn[pos + 1 : pos + 1 + nlen].decode("latin1", errors="ignore")
-            blen = struct.unpack_from("<I", dsn, pos + 1 + nlen + 4)[0]
-            step = 1 + nlen + 4 + blen
-            names.add(nm)
-            pos += step
-        raise RuntimeError("模板 ROOT.DSN 符号/器件表未正常结束")
 
     @staticmethod
     def _compute_centering_shift(sch: Schematic) -> Tuple[float, float]:
@@ -889,7 +919,7 @@ class DsnBuilder:
                 is_pwr = inst.device.upper() == "POWER"
                 sym = "$TERPOWER" if is_pwr else "$TERGROUND"
                 sb = sym.encode("latin1")
-                lbl_txt = "+5V" if is_pwr else ""
+                lbl_txt = inst.properties.get('LABEL', '+5V') if is_pwr else ''
 
                 buf.append(0x10)
                 buf += struct.pack("<iiHHB", ox_nm, oy_nm, 0, 0, len(sb)) + sb

@@ -1,0 +1,7 @@
+{
+  "schemaVersion":2,"name":"hse","durationMs":3100,
+  "peripherals":[{"id":"wave","type":"pwm","pin":"U1.PC13","active":"low"}],
+  "expect":[{"type":"clock","source":"HSE","hclkHz":8000000,"pclk1Hz":8000000,"pclk2Hz":8000000,"tim2Hz":8000000},
+            {"type":"systick","periodNs":250000000,"toleranceNs":1000,"reload":1999999},
+            {"peripheral":"wave","fromMs":2,"untilMs":3100,"frequencyHz":2,"hzTolerance":0.001,"dutyPercent":50,"dutyTolerance":0.01}]
+}

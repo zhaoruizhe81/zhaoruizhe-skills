@@ -5,11 +5,13 @@ import json
 from collections import Counter, defaultdict
 
 from .erc_loads import estimate, quantity
+from .erc_stm32 import check_stm32
 from .profiles import profile_for
 
 
 RULE_VERSION = 1
-TERMINALS = {"POWER": "VCC", "GROUND": "GND"}
+VOLTAGES = {"3V3": 3.3, "5V": 5.0, "VCC": 5.0, "GND": 0.0}
+POWER_LABELS = {"VDD": "3V3", "+3.3V": "3V3", "+5V": "5V"}
 CONDITIONAL = {"BIDIR", "TRISTATE", "OPEN_COLLECTOR", "OPEN_EMITTER", "OPEN_DRAIN"}
 KNOWN_TYPES = CONDITIONAL | {"INPUT", "OUTPUT", "PASSIVE", "POWER"}
 GPIO_SOURCE = "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=3"
@@ -77,8 +79,11 @@ class _Circuit:
         self.single = {}
         self.nets = {}
         self.rail = {}
+        self.voltage = {}
+        has_voltages = any(n["supply"] in ("3V3", "5V") or "voltage" in n for n in electrical["nets"])
         self.on = {}
         self.uses = {}
+        self.system_pins = {}
         self.branches = []
         self.missing_sinks = []
         for net in electrical["nets"]:
@@ -87,6 +92,8 @@ class _Circuit:
                 raise ValueError(f"重复网络标识 {key}")
             self.nets[key] = sorted(net["pins"])
             self.rail[key] = net["supply"]
+            if has_voltages and net["supply"]:
+                self.voltage[key] = net.get("voltage")
             for ep in net["pins"]:
                 if ep in self.on:
                     raise ValueError(f"重复端点 {ep}，与已有网络 {self.on[ep]} 冲突")
@@ -97,6 +104,7 @@ class _Circuit:
         self.test("NET.COVERAGE", True if self.pins and not mismatch else None, mismatch,
                   "快照缺少引脚或两处网络记录不一致", "核对引脚的 net 字段与 nets 列表。",
                   mismatch=sorted(mismatch), pinCount=len(self.pins))
+        self.terminals = {key: self.supply_terminals(key) for key in self.nets}
 
     def test(self, rule, ok, pins, message, suggestion, *, origin=None, severity="error", **evidence):
         """True 通过，False 产生指定级别的诊断，None 表示缺证据。"""
@@ -118,6 +126,8 @@ class _Circuit:
             net = self.on[ep]
             context.append([ep, part["device"], part.get("part"), pin.get("number"), pin["type"],
                             self.rail[net], self.nets[net], part.get("properties", {})])
+            if net in self.voltage:
+                context[-1].append(self.voltage[net])
         identity = [RULE_VERSION, rule, severity, context, evidence]
         payload = json.dumps(identity, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.issues.append(dict(rule=rule, severity=severity, message=message, suggestion=suggestion,
@@ -161,24 +171,51 @@ class _Circuit:
                     result[ref] = self.rail[other] if self.ohms(ref) else None
         return result
 
+    def supply_terminals(self, key):
+        members, terminals = self.nets[key], {}
+        rail = self.rail[key]
+        for ep in members:
+            ref = _ref(ep)
+            device = self.device(ref)
+            if device == "GROUND":
+                terminals[ep] = "GND"
+            elif device == "POWER":
+                label = self.prop(ref, "LABEL")
+                # 旧 51 快照把 VDD 作为 VCC 别名。STM32 的 VDD 绑定到独立 3.3 V 轨。
+                supply = POWER_LABELS.get(str(label))
+                if rail == "VCC" and (supply == "5V" or (label == "VDD" and not self.voltage)):
+                    supply = "VCC"
+                elif rail in ("3V3", "5V") and not supply:
+                    self.test("NET.SUPPLY_LABEL", None if not label else False, [ep],
+                              "电源端子缺少有效电压标签", "核对 POWER 的 LABEL 为 VDD 或 +5V，旧快照也接受 +3.3V。",
+                              label=label, supply=rail)
+                    supply = rail
+                terminals[ep] = supply or "VCC"
+        supplies = set(terminals.values()) | ({rail} if rail else set())
+        self.test("NET.SUPPLY_SHORT", len(supplies) < 2, terminals or members,
+                  "不同电源轨短接", "分开各电压的电源网络和地线。", supplies=sorted(supplies))
+        if terminals and not rail:
+            self.test("NET.SUPPLY", None, terminals, "电源网络缺少供电标识", "核对供电合并记录。")
+        if key in self.voltage:
+            voltage = self.voltage[key]
+            ok = type(voltage) in (int, float) and voltage == VOLTAGES.get(rail)
+            self.test("NET.VOLTAGE", None if voltage is None else ok, terminals or members,
+                      f"{rail} 网络电压缺失或不符", "核对供电标识和 voltage 字段。",
+                      supply=rail, expectedV=VOLTAGES.get(rail), actualV=voltage)
+        return terminals
+
     def network(self, key):
         members = self.nets[key]
         types = {ep: self.pins[ep]["type"].upper() for ep in members}
-        terminals = {ep: TERMINALS[self.device(_ref(ep))] for ep in members
-                     if self.device(_ref(ep)) in TERMINALS}
+        terminals = self.terminals[key]
         rail = self.rail[key]
-        supplies = set(terminals.values()) | ({rail} if rail else set())
-        self.test("NET.SUPPLY_SHORT", len(supplies) < 2, terminals or members,
-                  "电源与地短接", "分开 VCC 和 GND 网络。", supplies=sorted(supplies))
-        if terminals and not rail:
-            self.test("NET.SUPPLY", None, terminals, "电源网络缺少供电标识", "核对供电合并记录。")
 
         unknown = []
         inputs = []
         outputs = []
         conditional = []
         for ep, kind in types.items():
-            if ep in terminals:
+            if ep in terminals or ep in self.system_pins:
                 continue
             mcu = _ref(ep) == self.mcu_ref
             name = _name(ep)
@@ -200,7 +237,7 @@ class _Circuit:
                       "补充器件手册中的方向与用途。", types={p: types[p] for p in unknown})
         if len(members) == 1 and not rail:
             ep = members[0]
-            role = self.uses.get(ep)
+            role = self.uses.get(ep) or self.system_pins.get(ep)
             if not role:
                 role = {"OUTPUT": "unusedOutput", "BIDIR": "unusedBidir",
                         "INPUT": "requiredInput"}.get(types[ep], "other")
@@ -328,7 +365,9 @@ class _Circuit:
                                   origin=path, low=low, ohms=ohms, valid=path_ok and topology))
 
     def modules(self):
-        if self.mcu.get("minimalSystem"):
+        if self.mcu.get("device") in ("STM32F103C8", "BLUEPILL"):
+            check_stm32(self)
+        elif self.mcu.get("minimalSystem"):
             if self.mcu_ref:
                 self.minimal(self.mcu)
             else:
@@ -372,5 +411,8 @@ def check(electrical: dict, waivers: list | None = None) -> dict:
     coverage = dict(components=sum(p.get("kind") != "terminal" for p in circuit.parts.values()),
                     nets=len(circuit.nets), pins=len(circuit.pins), singlePins=dict(sorted(circuit.single.items())),
                     rules={r: dict(counts) for r, counts in sorted(circuit.rules.items())})
+    if circuit.voltage:
+        coverage["supplies"] = {k: dict(supply=circuit.rail[k], voltage=v)
+                                for k, v in sorted(circuit.voltage.items())}
     return dict(status=_status(i for i in issues if not i["waived"]), rawStatus=_status(issues),
                 ruleVersion=RULE_VERSION, issues=issues, waivers=reviewed, coverage=coverage, loads=loads)

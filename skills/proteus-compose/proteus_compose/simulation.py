@@ -124,9 +124,6 @@ def judge(spec, trace, report):
 
 
 def simulate(args, *, engine: Engine | None = None):
-    if engine is None:
-        from .ucsim_backend import UcsimEngine
-        engine = UcsimEngine()
     out = args.output
     out.mkdir(parents=True)
     checks = dict.fromkeys(('input', 'calibration', 'offlineExecution', 'offlineInput',
@@ -137,6 +134,15 @@ def simulate(args, *, engine: Engine | None = None):
     try:
         manifest = load_manifest(args.manifest)
         require('mcu' in manifest, '纯逻辑工程不适用固件仿真')
+        if manifest['mcu']['device'] in ('STM32F103C8', 'BLUEPILL'):
+            require(engine is None or getattr(engine, 'capabilities', {}).get('architecture') == 'cortex-m3',
+                    '引擎未声明 Cortex-M3 支持')
+            from .arm_simulation import simulate_arm
+            return simulate_arm(args, manifest, engine, report)
+        require(manifest['mcu']['device'] == 'AT89C51', '当前后端无对应架构')
+        if engine is None:
+            from .ucsim_backend import UcsimEngine
+            engine = UcsimEngine()
         mapping = CircuitMap(manifest)
         electrical_digest = sha(args.electrical.read_bytes()) if args.electrical else None
         spec = load_scenario(args.scenario, manifest, args.electrical)

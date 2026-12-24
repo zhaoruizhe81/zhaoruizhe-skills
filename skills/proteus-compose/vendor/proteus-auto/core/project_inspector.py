@@ -30,8 +30,8 @@ from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from core.dsn_builder import WIRE_STYLE_HEADER, _component_ref, _dclock_labels, _dclock_properties
-from core.lib_scanner import GRID_UNIT, ProteusLibScanner
+from core.dsn_builder import WIRE_STYLE_HEADER, _component_ref, _dclock_labels, _dclock_properties, _read_dsn_table
+from core.lib_scanner import DEFAULT_PACKAGES, GRID_UNIT, DeviceFootprint, ProteusLibScanner, static_device_records
 from core.models import ComponentInstance, Point2D
 from core.schematic import Schematic
 
@@ -231,6 +231,25 @@ class ProteusProjectInspector:
         return out
 
     @staticmethod
+    def _check_package_symbol(dsn: bytes, sheet: int, fp: DeviceFootprint) -> None:
+        # 原生画布显示的是嵌入 DEVICE 的 PIN 字符串，CDB 与库扫描结果一致仍可能画错。
+        marker = dsn.find(b"\xfe\xff", 0, sheet)
+        if marker < 0:
+            raise ValueError("缺少 DSN 符号表")
+        _, end = _read_dsn_table(dsn, marker + 2)
+        if not dsn.startswith(b"\xfe\xff", end + 1):
+            raise ValueError("缺少 DSN 器件表")
+        devices, end = _read_dsn_table(dsn, end + 3)
+        if end + 5 != sheet or fp.name not in devices:
+            raise ValueError(f"嵌入 DEVICE {fp.name} 缺失或表边界异常")
+        _, slots, _ = static_device_records(devices[fp.name][1])
+        if len(slots) != len(fp.pins):
+            raise ValueError("嵌入 DEVICE 引脚数不符")
+        for index, ((_, name, number), pin) in enumerate(zip(slots, fp.pins)):
+            if (name, number) != (pin.name, pin.number):
+                raise ValueError(f"嵌入 DEVICE 槽位 {index} 预期 {pin.name}={pin.number!r}，实际 {name}={number!r}")
+
+    @staticmethod
     def _read_archive(path: Path, strict: bool) -> Tuple[bytes, bytes]:
         with zipfile.ZipFile(path, "r") as zf:
             cdb = b""
@@ -415,7 +434,15 @@ class ProteusProjectInspector:
 
                 pin_states: List[ExtractedPinState] = []
                 try:
-                    fp = self.scanner.scan_device(dev_name)
+                    if dev_name == 'STM32F103C8':
+                        package = self._parse_props_dict(props_str, strict=strict).get('PACKAGE')
+                        if strict and not package:
+                            raise ValueError('STM32F103C8 缺少封装')
+                        fp = self.scanner.scan_device(dev_name, package=package)
+                        if strict and fp.package == DEFAULT_PACKAGES[dev_name]:
+                            self._check_package_symbol(dsn, c1, fp)
+                    else:
+                        fp = self.scanner.scan_device(dev_name)
                     temp_inst = ComponentInstance(
                         ref=ref_base,
                         device=fp.name,
@@ -498,7 +525,7 @@ class ProteusProjectInspector:
                     raise IncompleteInspection(f"未知终端 {sym_name!r} @ {pos}")
                 p += slen + 6  # skip \x0d\x00\x00\x00\x00\x00
                 lbl_txt, p = self._consume_label(dsn, p, strict=strict)
-                if strict and lbl_txt != ("+5V" if sym_name == "$TERPOWER" else ""):
+                if strict and lbl_txt not in (("+5V", "VDD") if sym_name == "$TERPOWER" else ("",)):
                     raise ValueError(f"终端 {sym_name} 标签异常 {lbl_txt!r} @ {pos}")
                 w_ptr = struct.unpack_from("<I", dsn, p)[0]
                 p += 4
@@ -797,7 +824,10 @@ class ProteusProjectInspector:
         for idx, (_root, members) in enumerate(sorted(groups.items(), key=lambda kv: sorted(kv[1])), start=1):
             is_vcc = any(pin_lookup[m][0].device == "POWER" for m in members)
             is_gnd = any(pin_lookup[m][0].device == "GROUND" for m in members)
-            net_type = "POWER (+5V)" if is_vcc else ("GROUND (GND)" if is_gnd else "SIGNAL")
+            labels = {pin_lookup[m][0].properties['LABEL'] for m in members if pin_lookup[m][0].device == 'POWER'}
+            if len(labels) > 1:
+                raise ValueError(f'不同供电电压短接 {sorted(labels)}')
+            net_type = f"POWER ({next(iter(labels))})" if is_vcc else ("GROUND (GND)" if is_gnd else "SIGNAL")
             reconstructed_nets.append(
                 {
                     "net_id": f"NET_{idx:02d}",

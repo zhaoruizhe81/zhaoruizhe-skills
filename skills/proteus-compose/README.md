@@ -2,6 +2,14 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**STM32F103C8T6 与 Blue Pill** 支持生成[五份可编辑工程](build/stm32/stm32-examples.zip)，加载 ARM HEX、ELF、AXF，并在 Mac 和 Windows [离线执行固件](references/stm32-offline.md)。[独立验证包](build/stm32-offline/stm32-offline.zip)含运行代码、示例和 84 组可复判轨迹。从[外设示例](examples/stm32/lab/README.md)可测试通信、显示、传感器和电机驱动。原生 [Proteus 按键与闪灯](build/stm32/README.md)和[离线验收](build/stm32-offline/README.md)分别记录。
+
+无需安装 Proteus 或仿真引擎即可试一次 STM32 串口、I²C 和 SPI 复判。在仓库根目录用 Python 3.10+ 指定一个新输出目录。
+
+```sh
+python -S prq.py simulate examples/stm32/lab/bus.manifest.json --scenario examples/stm32/lab/bus.json --replay build/stm32-offline/windows/1/bus -o out/bus-review
+```
+
 ![4×4 矩阵键盘与七段数码管原理图](build/digital/matrix.png)
 
 ## 先试 16 个键
@@ -40,6 +48,6 @@ python prq.py verify out/matrix/matrix.pdsprj --manifest examples/digital/matrix
 
 从[技能合集](https://github.com/zhaoruizhe81/zhaoruizhe-skills#安装)安装 `proteus-compose`。保留整个目录，升级时将旧版移出客户端的技能目录，避免重复加载。运行 `python -B -m unittest discover -s tests` 可检查安装副本。缺少 Proteus 器件库时，依赖真库的测试会跳过。
 
-离线固件测试当前使用 uCsim 0.9.12，按 AT89C51、12 MHz、12T、4 KiB 程序空间建模。数字信号能验证固件驱动，实际电流、亮度、声音及 Proteus 画布交互需要单独测量。发布包只保留复验所需的部分记录，报告中的本机路径已做替换。Proteus、器件库、Keil 和模拟器可执行文件需另行安装。
+AT89C51 离线执行使用 uCsim 0.9.12，按 12 MHz、12T、4 KiB 程序空间建模。STM32F103C8 使用 Unicorn 2.1.4 和仓库中的 F103 外设模型。数字信号能验证固件驱动，实际电流、亮度、声音和机械响应需要单独测量。按需安装 Proteus、器件库、Keil 或仿真引擎。
 
 工程生成使用随附的 [proteus-auto](https://github.com/AwAIreE/proteus-auto)，原作者 awaire，保留 [MIT 许可](vendor/proteus-auto/LICENSE)。本项目调整了工程写入、布线信息读取和严格回读等逻辑。其他资料来源见[电气规则与绘图调研](references/offline-erc-svg.md)和[8051 仿真调研](references/offline-8051.md)。

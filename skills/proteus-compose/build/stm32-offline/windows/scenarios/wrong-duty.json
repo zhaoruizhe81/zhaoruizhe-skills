@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "name": "wrong-duty",
+  "durationMs": 15,
+  "peripherals": [
+    {
+      "id": "ch2",
+      "type": "pwm",
+      "pin": "U1.PA1",
+      "active": "high"
+    }
+  ],
+  "actions": [
+    {
+      "atMs": 4,
+      "pin": "U1.PA0",
+      "state": "low"
+    },
+    {
+      "atMs": 6,
+      "pin": "U1.PA0",
+      "state": "released"
+    },
+    {
+      "atMs": 9,
+      "pin": "U1.PA0",
+      "state": "low"
+    },
+    {
+      "atMs": 12,
+      "pin": "U1.PA0",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "type": "clock",
+      "source": "HSI",
+      "hclkHz": 8000000,
+      "pclk1Hz": 4000000,
+      "pclk2Hz": 8000000,
+      "tim2Hz": 8000000
+    },
+    {
+      "type": "ram",
+      "address": 536871168,
+      "value": 8
+    },
+    {
+      "type": "ram",
+      "address": 536871172,
+      "value": 0
+    },
+    {
+      "type": "ram",
+      "address": 536871176,
+      "value": 8000000
+    },
+    {
+      "type": "ram",
+      "address": 536871180,
+      "value": 4000000
+    },
+    {
+      "type": "ram",
+      "address": 536871184,
+      "value": 8000000
+    },
+    {
+      "type": "ram",
+      "address": 536871192,
+      "value": 2
+    },
+    {
+      "type": "ram",
+      "address": 536871204,
+      "value": 16845312
+    },
+    {
+      "type": "systick",
+      "periodNs": 1000000,
+      "toleranceNs": 1000,
+      "reload": 7999
+    },
+    {
+      "type": "timer",
+      "periodNs": 1000000,
+      "toleranceNs": 1000,
+      "psc": 7,
+      "arr": 999,
+      "ccr": 250
+    },
+    {
+      "type": "exti",
+      "pin": "PA0",
+      "edge": "falling",
+      "count": 2,
+      "responsePin": "PB0",
+      "withinUs": 25
+    },
+    {
+      "peripheral": "ch2",
+      "fromMs": 1,
+      "untilMs": 15,
+      "frequencyHz": 1000,
+      "hzTolerance": 2,
+      "dutyPercent": 50,
+      "dutyTolerance": 0.2
+    }
+  ]
+}

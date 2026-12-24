@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 2,
+  "name": "bare",
+  "mcu": {
+    "ref": "U1",
+    "device": "STM32F103C8",
+    "profile": "stm32f103c8t6",
+    "clockSource": "HSI",
+    "clockHz": 8000000,
+    "minimalSystem": true,
+    "firmware": "firmware/button.hex"
+  },
+  "components": [
+    {
+      "ref": "K1",
+      "device": "BUTTON",
+      "at": [
+        -17,
+        -5
+      ]
+    },
+    {
+      "ref": "R1",
+      "device": "PULLUP",
+      "at": [
+        -17,
+        3
+      ]
+    },
+    {
+      "ref": "D1",
+      "device": "LED-GREEN",
+      "at": [
+        25,
+        -13
+      ]
+    },
+    {
+      "ref": "R2",
+      "device": "RES",
+      "value": "1k",
+      "at": [
+        33,
+        -9
+      ]
+    },
+    {
+      "ref": "R3",
+      "device": "RES",
+      "value": "100k",
+      "at": [
+        25,
+        -22
+      ]
+    }
+  ],
+  "nets": [
+    [
+      "3V3",
+      "R1.1"
+    ],
+    [
+      "GND",
+      "K1.1"
+    ],
+    {
+      "name": "key",
+      "pins": [
+        "K1.2",
+        "R1.2",
+        "U1.PA0"
+      ]
+    },
+    [
+      "3V3",
+      "R2.2"
+    ],
+    [
+      "R2.1",
+      "D1.A"
+    ],
+    {
+      "name": "led",
+      "pins": [
+        "D1.K",
+        "U1.PC13"
+      ]
+    },
+    [
+      "U1.PD0",
+      "R3.1"
+    ],
+    [
+      "GND",
+      "R3.2"
+    ]
+  ]
+}

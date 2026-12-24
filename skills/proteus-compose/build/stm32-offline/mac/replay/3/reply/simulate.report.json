@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PD0",
+      "PD1"
+    ],
+    "pulls": {}
+  },
+  "scenario": "reply",
+  "input": {
+    "file": "bus.hex",
+    "sha256": "15203e52cf38ba223587b896c7f16d6271e515e60e1e5592d7cfadb056512308",
+    "override": false,
+    "loadedBytes": 964
+  },
+  "binding": {
+    "manifest": "364ed02a17ab80b20b5f0c3df2b95692760bb1151041493fcbb7d90f47236060",
+    "scenario": "2ca0173c5941ba3281f172ea7e45179244c558fea173abda401df9f7002b6519",
+    "firmware": "15203e52cf38ba223587b896c7f16d6271e515e60e1e5592d7cfadb056512308",
+    "model": "f3030b064f4e392c22b8e91b7c96160e0210010e943daee79d0ea492781f8c2e",
+    "electrical": null
+  },
+  "replay": {
+    "traceSha256": "5ef604345fe3b883addc5160b32429c63b8ceb047e5b0d56c7c0361d96b7a0a2",
+    "sourcePlatform": "Darwin"
+  },
+  "traceSha256": "5ef604345fe3b883addc5160b32429c63b8ceb047e5b0d56c7c0361d96b7a0a2",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "uart",
+        "expected": {
+          "type": "uart",
+          "baud": 9600,
+          "baudTolerance": 5,
+          "frame": "8N1",
+          "tx": [
+            85,
+            1,
+            237
+          ],
+          "rx": [
+            18
+          ],
+          "order": "TTRT",
+          "timeoutUs": 5000
+        },
+        "status": "pass",
+        "actual": {
+          "tx": [
+            85,
+            1,
+            237
+          ],
+          "rx": [
+            18
+          ],
+          "order": "TTRT",
+          "frames": [
+            {
+              "atUs": 1052,
+              "baud": 9603.841536614646,
+              "byte": 85,
+              "dir": "tx",
+              "frame": "8N1",
+              "kind": "uart",
+              "startUs": 10
+            },
+            {
+              "atUs": 2093,
+              "baud": 9603.841536614646,
+              "byte": 1,
+              "dir": "tx",
+              "frame": "8N1",
+              "kind": "uart",
+              "startUs": 1052
+            },
+            {
+              "atUs": 6042,
+              "baud": 9603.841536614646,
+              "byte": 18,
+              "dir": "rx",
+              "frame": "8N1",
+              "kind": "uart",
+              "startUs": 5000,
+              "wireBaud": 9600,
+              "wireFrame": "8N1"
+            },
+            {
+              "atUs": 7087,
+              "baud": 9603.841536614646,
+              "byte": 237,
+              "dir": "tx",
+              "frame": "8N1",
+              "kind": "uart",
+              "startUs": 6045
+            }
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "i2c",
+        "expected": {
+          "type": "i2c",
+          "address": 80,
+          "directions": "WR",
+          "write": [
+            18
+          ],
+          "read": [
+            18,
+            52
+          ],
+          "restarts": 1,
+          "acks": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "stop": true
+        },
+        "status": "pass",
+        "actual": {
+          "acks": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "address": 80,
+          "atUs": 7955,
+          "byteUs": [
+            7284,
+            7460,
+            7662,
+            7796,
+            7929
+          ],
+          "directions": "WR",
+          "kind": "i2c",
+          "read": [
+            18,
+            52
+          ],
+          "restarts": 1,
+          "slots": "AWARR",
+          "start": true,
+          "startUs": 7110,
+          "stop": true,
+          "write": [
+            18
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "spi",
+        "expected": {
+          "type": "spi",
+          "cs": "PA4",
+          "mode": 0,
+          "bitOrder": "msb",
+          "write": [
+            159,
+            0
+          ],
+          "read": [
+            171,
+            205
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 8223,
+          "bitOrder": "msb",
+          "byteUs": [
+            8088,
+            8212
+          ],
+          "cs": "PA4",
+          "edges": 32,
+          "idle": 0,
+          "kind": "spi",
+          "mode": 0,
+          "observedPhase": 0,
+          "read": [
+            171,
+            205
+          ],
+          "startUs": 7973,
+          "write": [
+            159,
+            0
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 3,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 18
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871168,
+          "atUs": 30000,
+          "kind": "ram",
+          "value": 18,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 4,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871172,
+          "value": 4660
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871172,
+          "atUs": 30000,
+          "kind": "ram",
+          "value": 4660,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 5,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871176,
+          "value": 43981
+        },
+        "status": "pass",
+        "actual": {
+          "address": 536871176,
+          "atUs": 30000,
+          "kind": "ram",
+          "value": 43981,
+          "written": true
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

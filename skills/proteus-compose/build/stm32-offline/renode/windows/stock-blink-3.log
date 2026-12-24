@@ -1,0 +1,46 @@
+[00:59:37.9519] [INFO] Loaded monitor commands from: <local>/monitor.py
+Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)
+
+(monitor) i $CWD/case.resc
+[00:59:38.1266] [INFO] Including script(s): <local>/case.resc
+[00:59:38.1490] [INFO] System bus created.
+[00:59:39.2031] [INFO] sysbus: Loaded SVD: <local>/chip.svd. Name: STM32F103. Description: STM32F103.
+[00:59:39.2509] [INFO] sysbus: Loading block of 152 bytes length at 0x8000000.
+META 0 0 536891392 134217793 268435456 536870912 72000000 10000000
+[00:59:39.4548] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[00:59:39.4630] [INFO] cpu: Setting initial values: PC = 0x8000041, SP = 0x20005000.
+[00:59:39.4653] [INFO] machine-0: Machine started.
+GPIOC 0 16 8192
+[00:59:39.5029] [WARNING] gpioPortC: Trying to set the state of the input pin #13
+GPIOC 0 4 2097152
+[00:59:39.5213] [INFO] machine-0: Machine paused.
+SAMPLE 1000000 0x800008e 167903363 0 0 2097152 0 0 0 1999999 0
+[00:59:39.5402] [INFO] machine-0: Machine resumed.
+[00:59:39.5416] [INFO] machine-0: Machine paused.
+SAMPLE 27777000 0x800008e 167903363 0 0 2097152 0 0 0 1999999 0
+[00:59:39.5434] [INFO] machine-0: Machine resumed.
+GPIOC 27777770 12 8192
+[00:59:39.5579] [INFO] machine-0: Machine paused.
+SAMPLE 27778000 0x800008e 167903363 0 0 2097152 0 8192 1 1999999 0
+[00:59:39.5605] [INFO] machine-0: Machine resumed.
+GPIOC 55555530 12 0
+[00:59:39.5630] [INFO] machine-0: Machine paused.
+SAMPLE 56000000 0x800008e 167903363 0 0 2097152 0 0 0 1999999 0
+[00:59:39.5646] [INFO] machine-0: Machine resumed.
+GPIOC 83333300 12 8192
+[00:59:39.5767] [INFO] machine-0: Machine paused.
+SAMPLE 84000000 0x800008e 167903363 0 0 2097152 0 8192 1 1999999 0
+[00:59:39.5786] [INFO] machine-0: Machine resumed.
+GPIOC 111111060 12 0
+[00:59:39.6067] [INFO] machine-0: Machine paused.
+SAMPLE 112000000 0x800008e 167903363 0 0 2097152 0 0 0 1999999 0
+TIM2 112000000 0 0
+[00:59:39.6249] [INFO] machine-0: Machine resumed.
+[00:59:39.6250] [INFO] machine-0: Machine paused.
+TIM2 112100000 1000 0
+[00:59:39.6457] [INFO] machine-0: Machine resumed.
+[00:59:39.6459] [INFO] machine-0: Machine paused.
+TIM2 112200000 2000 0
+BOUNDS 2774181210 1520786085
+Renode is quitting
+[00:59:39.7069] [INFO] machine-0: Disposed.

@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Windows",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PD0",
+      "PD1"
+    ],
+    "pulls": {
+      "PA0": 1
+    }
+  },
+  "scenario": "idle",
+  "input": {
+    "file": "button.hex",
+    "sha256": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7",
+    "override": false,
+    "loadedBytes": 200
+  },
+  "binding": {
+    "manifest": "e599257ed38749d0878e6205d5b6d43378a0e22eea50eca573df0f0fd38fb20d",
+    "scenario": "9dc29e781c93361bf69aa884e1a2e858dcc1742ea959db430aaa7591aa2ffb8b",
+    "firmware": "74bdee8b9da599bb4bcce85eddbbc8d5bd1419d61ea8f6c71fb9a777a4ec25c7",
+    "model": "9b04138a5ef4f3c73f4903619829d701c524a41937aabf17b27a461060d75253",
+    "electrical": null
+  },
+  "replay": {
+    "traceSha256": "f5b0272762d716372b90ef10c4a8d532d1365c85901548663896c591898a3d70",
+    "sourcePlatform": "Windows"
+  },
+  "traceSha256": "f5b0272762d716372b90ef10c4a8d532d1365c85901548663896c591898a3d70",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PA",
+          "mask": 1,
+          "value": 1,
+          "fromMs": 1,
+          "untilMs": 100
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 1000,
+          "value": 1,
+          "mask": 1
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "port",
+        "expected": {
+          "type": "port",
+          "port": "PC",
+          "mask": 8192,
+          "value": 8192,
+          "fromMs": 1,
+          "untilMs": 100
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 1000,
+          "value": 8192,
+          "mask": 8192
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

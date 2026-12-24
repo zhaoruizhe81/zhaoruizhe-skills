@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "k2_reverse",
+  "durationMs": 5200,
+  "actions": [
+    {
+      "atMs": 3000,
+      "key": "K2",
+      "state": "pressed"
+    },
+    {
+      "atMs": 3100,
+      "key": "K2",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "signal": "U1.P3",
+      "fromMs": 2500,
+      "untilMs": 3000,
+      "holds": "FF"
+    },
+    {
+      "signal": "U1.P3",
+      "afterAction": 0,
+      "firstWithinMs": 30,
+      "sequence": [
+        "7F",
+        "BF",
+        "DF",
+        "EF",
+        "F7",
+        "FB",
+        "FD",
+        "FE",
+        "7F"
+      ],
+      "stepMs": 250,
+      "toleranceMs": 5,
+      "cycleSteps": 8
+    }
+  ]
+}

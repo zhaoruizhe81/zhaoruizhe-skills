@@ -1,0 +1,1684 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "untested",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "device": "AT89C51",
+    "ports": [
+      "U1.P0",
+      "U1.P1",
+      "U1.P2",
+      "U1.P3"
+    ],
+    "mapping": {
+      "profile": "at89c51",
+      "profileDigest": "a5a37df4f0dce669f2f5e45d933261f84e893abc4db5317b32c8ed01bb8f7dc9",
+      "ports": {
+        "U1.P0": "P0",
+        "U1.P1": "P1",
+        "U1.P2": "P2",
+        "U1.P3": "P3"
+      },
+      "physicalPins": {
+        "U1.P0.0": 39,
+        "U1.P0.1": 38,
+        "U1.P0.2": 37,
+        "U1.P0.3": 36,
+        "U1.P0.4": 35,
+        "U1.P0.5": 34,
+        "U1.P0.6": 33,
+        "U1.P0.7": 32,
+        "U1.P1.0": 1,
+        "U1.P1.1": 2,
+        "U1.P1.2": 3,
+        "U1.P1.3": 4,
+        "U1.P1.4": 5,
+        "U1.P1.5": 6,
+        "U1.P1.6": 7,
+        "U1.P1.7": 8,
+        "U1.P2.0": 21,
+        "U1.P2.1": 22,
+        "U1.P2.2": 23,
+        "U1.P2.3": 24,
+        "U1.P2.4": 25,
+        "U1.P2.5": 26,
+        "U1.P2.6": 27,
+        "U1.P2.7": 28,
+        "U1.P3.0": 10,
+        "U1.P3.1": 11,
+        "U1.P3.2": 12,
+        "U1.P3.3": 13,
+        "U1.P3.4": 14,
+        "U1.P3.5": 15,
+        "U1.P3.6": 16,
+        "U1.P3.7": 17
+      },
+      "aliases": {
+        "K0.1": "U1.P1.4",
+        "K1.1": "U1.P1.4",
+        "K2.1": "U1.P1.4",
+        "K3.1": "U1.P1.4",
+        "K4.1": "U1.P1.5",
+        "K5.1": "U1.P1.5",
+        "K6.1": "U1.P1.5",
+        "K7.1": "U1.P1.5",
+        "K8.1": "U1.P1.6",
+        "K9.1": "U1.P1.6",
+        "KA.1": "U1.P1.6",
+        "KB.1": "U1.P1.6",
+        "KC.1": "U1.P1.7",
+        "KD.1": "U1.P1.7",
+        "KE.1": "U1.P1.7",
+        "KF.1": "U1.P1.7",
+        "K0.2": "U1.P1.0",
+        "K4.2": "U1.P1.0",
+        "K8.2": "U1.P1.0",
+        "KC.2": "U1.P1.0",
+        "K1.2": "U1.P1.1",
+        "K5.2": "U1.P1.1",
+        "K9.2": "U1.P1.1",
+        "KD.2": "U1.P1.1",
+        "K2.2": "U1.P1.2",
+        "K6.2": "U1.P1.2",
+        "KA.2": "U1.P1.2",
+        "KE.2": "U1.P1.2",
+        "K3.2": "U1.P1.3",
+        "K7.2": "U1.P1.3",
+        "KB.2": "U1.P1.3",
+        "KF.2": "U1.P1.3",
+        "R1.1": "U1.P2.0",
+        "R2.1": "U1.P2.1",
+        "R3.1": "U1.P2.2",
+        "R4.1": "U1.P2.3",
+        "R5.1": "U1.P2.4",
+        "R6.1": "U1.P2.5",
+        "R7.1": "U1.P2.6"
+      },
+      "uses": {},
+      "released": {
+        "U1.P0": 255,
+        "U1.P1": 255,
+        "U1.P2": 255,
+        "U1.P3": 255
+      },
+      "fixed": []
+    },
+    "capabilities": {
+      "engine": "uCsim 0.9.12 C51",
+      "profiles": [
+        "at89c51"
+      ],
+      "clockHz": 12000000,
+      "clocksPerCycle": 12,
+      "programBytes": 4096,
+      "ports": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "stepAllowanceUs": 4,
+      "totalAllowanceUs": 50,
+      "drive": [
+        "low",
+        "released"
+      ],
+      "cpuReads": "P1 at verified firmware sites only"
+    },
+    "engine": "uCsim 0.9.12 C51",
+    "matrix": {
+      "id": "pad",
+      "keys": [
+        [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        [
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        [
+          "8",
+          "9",
+          "A",
+          "B"
+        ],
+        [
+          "C",
+          "D",
+          "E",
+          "F"
+        ]
+      ],
+      "rows": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "rowsPort": "U1.P1",
+      "columns": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "columnsPort": "U1.P1"
+    }
+  },
+  "input": {
+    "manifest": "examples/digital/matrix/manifest.json",
+    "manifestSnapshotSha256": "95305dfda7f3fb2a5ab778c25636dba28b5425263d68fde87d01f9252aee9ec5",
+    "firmware": "examples/digital/matrix/matrix.hex",
+    "override": false,
+    "sha256": "9b62a801f8ca81265e29bc883fc289dd94eb09c6cc0d41e70e327876e03a6c5e",
+    "loadedBytes": 142,
+    "normalizedSha256": "d4be4da769895616a214c0c7cf3331ddbbfd946cc50aa13b60af6816659ab6eb",
+    "reachableInstructions": 65
+  },
+  "binding": {
+    "manifest": "d74ccc376311e0e419d72da17b5e3a4932bf8cbe24c2aa550a3b38b5c6f2bfc1",
+    "scenario": "431e305cfd7fa6d846c6570a9e27b2f06648de23510e6b49b566c1d232443714",
+    "firmware": "9b62a801f8ca81265e29bc883fc289dd94eb09c6cc0d41e70e327876e03a6c5e",
+    "model": "d5010998a640180e3770f4fd938cd1563d671a46d551b5e7f76715ed299bae8a",
+    "electrical": "ea0310a2b9e424ed50040466e1b7960fdb5477bff9cec2aaca50c4d7b4466440"
+  },
+  "scenario": "逐键扫描与松开消隐",
+  "replay": {
+    "source": "build/digital/mac/all-keys",
+    "engine": {
+      "path": "<local>/ucsim_51",
+      "version": "0.9.12",
+      "sha256": "2617109d71d09bf5ef0692d1e4565787c7b0c8f40d1718a95a9f41d6c7cb581b",
+      "args": [
+        "-q",
+        "-R",
+        "1",
+        "-t",
+        "C51",
+        "-X",
+        "12000000",
+        "input.hex"
+      ],
+      "stdin": "exec \"run.sim\"\nquit\n",
+      "cpu": "51 CMOS"
+    },
+    "sourceTraceSha256": "43cee667d4206dd85a90c5d6588178ecb82e85efb965df387220a79b78d3e393"
+  },
+  "traceSha256": "43cee667d4206dd85a90c5d6588178ecb82e85efb965df387220a79b78d3e393",
+  "observations": {
+    "actions": [
+      {
+        "atMs": 5,
+        "atUs": 5000,
+        "confirmed": true,
+        "external": "FF",
+        "key": "0",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 5000,
+        "state": "pressed",
+        "sampleUs": 5142
+      },
+      {
+        "atMs": 12,
+        "atUs": 12000,
+        "confirmed": true,
+        "external": "FF",
+        "key": "0",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 12000,
+        "state": "released",
+        "sampleUs": 12686
+      },
+      {
+        "atMs": 17,
+        "atUs": 17000,
+        "confirmed": true,
+        "external": "FF",
+        "key": "1",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 17000,
+        "state": "pressed",
+        "sampleUs": 17426
+      },
+      {
+        "atMs": 24,
+        "atUs": 24001,
+        "confirmed": true,
+        "external": "FF",
+        "key": "1",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 24000,
+        "state": "released",
+        "sampleUs": 24041
+      },
+      {
+        "atMs": 29,
+        "atUs": 29001,
+        "confirmed": true,
+        "external": "FB",
+        "key": "2",
+        "latch": "EF",
+        "peripheral": "pad",
+        "pins": "EB",
+        "port": "U1.P1",
+        "requestedUs": 29000,
+        "state": "pressed",
+        "sampleUs": 29002
+      },
+      {
+        "atMs": 36,
+        "atUs": 36002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "2",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 36000,
+        "state": "released",
+        "sampleUs": 36358
+      },
+      {
+        "atMs": 41,
+        "atUs": 41002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "3",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 41000,
+        "state": "pressed",
+        "sampleUs": 41098
+      },
+      {
+        "atMs": 48,
+        "atUs": 48002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "3",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 48000,
+        "state": "released",
+        "sampleUs": 48690
+      },
+      {
+        "atMs": 53,
+        "atUs": 53002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "4",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 53000,
+        "state": "pressed",
+        "sampleUs": 53666
+      },
+      {
+        "atMs": 60,
+        "atUs": 60002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "4",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 60000,
+        "state": "released",
+        "sampleUs": 60267
+      },
+      {
+        "atMs": 65,
+        "atUs": 65002,
+        "confirmed": true,
+        "external": "FF",
+        "key": "5",
+        "latch": "EF",
+        "peripheral": "pad",
+        "pins": "EF",
+        "port": "U1.P1",
+        "requestedUs": 65000,
+        "state": "pressed",
+        "sampleUs": 65007
+      },
+      {
+        "atMs": 72,
+        "atUs": 72003,
+        "confirmed": true,
+        "external": "FF",
+        "key": "5",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 72000,
+        "state": "released",
+        "sampleUs": 72567
+      },
+      {
+        "atMs": 77,
+        "atUs": 77003,
+        "confirmed": true,
+        "external": "FF",
+        "key": "6",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 77000,
+        "state": "pressed",
+        "sampleUs": 77307
+      },
+      {
+        "atMs": 84,
+        "atUs": 84004,
+        "confirmed": true,
+        "external": "FF",
+        "key": "6",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 84000,
+        "state": "released",
+        "sampleUs": 84005
+      },
+      {
+        "atMs": 89,
+        "atUs": 89004,
+        "confirmed": true,
+        "external": "FF",
+        "key": "7",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 89000,
+        "state": "pressed",
+        "sampleUs": 89624
+      },
+      {
+        "atMs": 96,
+        "atUs": 96005,
+        "confirmed": true,
+        "external": "FF",
+        "key": "7",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 96000,
+        "state": "released",
+        "sampleUs": 96267
+      },
+      {
+        "atMs": 101,
+        "atUs": 101005,
+        "confirmed": true,
+        "external": "FF",
+        "key": "8",
+        "latch": "EF",
+        "peripheral": "pad",
+        "pins": "EF",
+        "port": "U1.P1",
+        "requestedUs": 101000,
+        "state": "pressed",
+        "sampleUs": 101243
+      },
+      {
+        "atMs": 108,
+        "atUs": 108006,
+        "confirmed": true,
+        "external": "FF",
+        "key": "8",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 108000,
+        "state": "released",
+        "sampleUs": 108007
+      },
+      {
+        "atMs": 113,
+        "atUs": 113006,
+        "confirmed": true,
+        "external": "FF",
+        "key": "9",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7F",
+        "port": "U1.P1",
+        "requestedUs": 113000,
+        "state": "pressed",
+        "sampleUs": 113532
+      },
+      {
+        "atMs": 120,
+        "atUs": 120007,
+        "confirmed": true,
+        "external": "FF",
+        "key": "9",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 120000,
+        "state": "released",
+        "sampleUs": 120147
+      },
+      {
+        "atMs": 125,
+        "atUs": 125007,
+        "confirmed": true,
+        "external": "FB",
+        "key": "A",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BB",
+        "port": "U1.P1",
+        "requestedUs": 125000,
+        "state": "pressed",
+        "sampleUs": 125008
+      },
+      {
+        "atMs": 132,
+        "atUs": 132007,
+        "confirmed": true,
+        "external": "FF",
+        "key": "A",
+        "latch": "EF",
+        "peripheral": "pad",
+        "pins": "EF",
+        "port": "U1.P1",
+        "requestedUs": 132000,
+        "state": "released",
+        "sampleUs": 132463
+      },
+      {
+        "atMs": 137,
+        "atUs": 137007,
+        "confirmed": true,
+        "external": "FF",
+        "key": "B",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 137000,
+        "state": "pressed",
+        "sampleUs": 137203
+      },
+      {
+        "atMs": 144,
+        "atUs": 144008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "B",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 144000,
+        "state": "released",
+        "sampleUs": 144009
+      },
+      {
+        "atMs": 149,
+        "atUs": 149008,
+        "confirmed": true,
+        "external": "FE",
+        "key": "C",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "7E",
+        "port": "U1.P1",
+        "requestedUs": 149000,
+        "state": "pressed",
+        "sampleUs": 149009
+      },
+      {
+        "atMs": 156,
+        "atUs": 156008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "C",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 156000,
+        "state": "released",
+        "sampleUs": 156366
+      },
+      {
+        "atMs": 161,
+        "atUs": 161008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "D",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 161000,
+        "state": "pressed",
+        "sampleUs": 161106
+      },
+      {
+        "atMs": 168,
+        "atUs": 168008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "D",
+        "latch": "EF",
+        "peripheral": "pad",
+        "pins": "EF",
+        "port": "U1.P1",
+        "requestedUs": 168000,
+        "state": "released",
+        "sampleUs": 168666
+      },
+      {
+        "atMs": 173,
+        "atUs": 173008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "E",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 173000,
+        "state": "pressed",
+        "sampleUs": 173406
+      },
+      {
+        "atMs": 180,
+        "atUs": 180008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "E",
+        "latch": "BF",
+        "peripheral": "pad",
+        "pins": "BF",
+        "port": "U1.P1",
+        "requestedUs": 180000,
+        "state": "released",
+        "sampleUs": 180035
+      },
+      {
+        "atMs": 185,
+        "atUs": 185008,
+        "confirmed": true,
+        "external": "F7",
+        "key": "F",
+        "latch": "7F",
+        "peripheral": "pad",
+        "pins": "77",
+        "port": "U1.P1",
+        "requestedUs": 185000,
+        "state": "pressed",
+        "sampleUs": 185009
+      },
+      {
+        "atMs": 192,
+        "atUs": 192008,
+        "confirmed": true,
+        "external": "FF",
+        "key": "F",
+        "latch": "DF",
+        "peripheral": "pad",
+        "pins": "DF",
+        "port": "U1.P1",
+        "requestedUs": 192000,
+        "state": "released",
+        "sampleUs": 192366
+      }
+    ],
+    "endUs": 200008,
+    "readWindows": [],
+    "readCount": 0,
+    "transitions": {
+      "U1.P0": 0,
+      "U1.P1": 1090,
+      "U1.P2": 32,
+      "U1.P3": 0,
+      "matrix.external": 246,
+      "matrix.latch": 844,
+      "K0.1": 422,
+      "K4.1": 422,
+      "K8.1": 422,
+      "KC.1": 421,
+      "K0.2": 62,
+      "K1.2": 60,
+      "K2.2": 62,
+      "K3.2": 62,
+      "R1.1": 24,
+      "R2.1": 20,
+      "R3.1": 24,
+      "R4.1": 22,
+      "R5.1": 20,
+      "R6.1": 22,
+      "R7.1": 24
+    }
+  },
+  "evaluation": {
+    "status": "pass",
+    "assertions": [
+      {
+        "index": 0,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 6,
+          "untilMs": 11,
+          "pressedKeys": [
+            "0"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 11000,
+          "pressedKeys": [
+            "0"
+          ],
+          "visits": [
+            6,
+            5,
+            5,
+            6
+          ]
+        }
+      },
+      {
+        "index": 1,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 8,
+          "untilMs": 12,
+          "display": "0"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 8000,
+          "untilUs": 12000,
+          "display": "0"
+        }
+      },
+      {
+        "index": 2,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 15,
+          "untilMs": 17,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 15000,
+          "untilUs": 17000,
+          "display": " "
+        }
+      },
+      {
+        "index": 3,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 18,
+          "untilMs": 23,
+          "pressedKeys": [
+            "1"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 18000,
+          "untilUs": 23000,
+          "pressedKeys": [
+            "1"
+          ],
+          "visits": [
+            5,
+            5,
+            6,
+            6
+          ]
+        }
+      },
+      {
+        "index": 4,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 20,
+          "untilMs": 24,
+          "display": "1"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 20000,
+          "untilUs": 24000,
+          "display": "1"
+        }
+      },
+      {
+        "index": 5,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 27,
+          "untilMs": 29,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 27000,
+          "untilUs": 29000,
+          "display": " "
+        }
+      },
+      {
+        "index": 6,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 30,
+          "untilMs": 35,
+          "pressedKeys": [
+            "2"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 30000,
+          "untilUs": 35000,
+          "pressedKeys": [
+            "2"
+          ],
+          "visits": [
+            5,
+            6,
+            6,
+            5
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 32,
+          "untilMs": 36,
+          "display": "2"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 32000,
+          "untilUs": 36000,
+          "display": "2"
+        }
+      },
+      {
+        "index": 8,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 39,
+          "untilMs": 41,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 39000,
+          "untilUs": 41000,
+          "display": " "
+        }
+      },
+      {
+        "index": 9,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 42,
+          "untilMs": 47,
+          "pressedKeys": [
+            "3"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 42000,
+          "untilUs": 47000,
+          "pressedKeys": [
+            "3"
+          ],
+          "visits": [
+            6,
+            5,
+            5,
+            6
+          ]
+        }
+      },
+      {
+        "index": 10,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 44,
+          "untilMs": 48,
+          "display": "3"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 44000,
+          "untilUs": 48000,
+          "display": "3"
+        }
+      },
+      {
+        "index": 11,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 51,
+          "untilMs": 53,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 51000,
+          "untilUs": 53000,
+          "display": " "
+        }
+      },
+      {
+        "index": 12,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 54,
+          "untilMs": 59,
+          "pressedKeys": [
+            "4"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 54000,
+          "untilUs": 59000,
+          "pressedKeys": [
+            "4"
+          ],
+          "visits": [
+            5,
+            5,
+            6,
+            6
+          ]
+        }
+      },
+      {
+        "index": 13,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 56,
+          "untilMs": 60,
+          "display": "4"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 56000,
+          "untilUs": 60000,
+          "display": "4"
+        }
+      },
+      {
+        "index": 14,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 63,
+          "untilMs": 65,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 63000,
+          "untilUs": 65000,
+          "display": " "
+        }
+      },
+      {
+        "index": 15,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 66,
+          "untilMs": 71,
+          "pressedKeys": [
+            "5"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 66000,
+          "untilUs": 71000,
+          "pressedKeys": [
+            "5"
+          ],
+          "visits": [
+            5,
+            6,
+            6,
+            5
+          ]
+        }
+      },
+      {
+        "index": 16,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 68,
+          "untilMs": 72,
+          "display": "5"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 68000,
+          "untilUs": 72000,
+          "display": "5"
+        }
+      },
+      {
+        "index": 17,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 75,
+          "untilMs": 77,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 75000,
+          "untilUs": 77000,
+          "display": " "
+        }
+      },
+      {
+        "index": 18,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 78,
+          "untilMs": 83,
+          "pressedKeys": [
+            "6"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 78000,
+          "untilUs": 83000,
+          "pressedKeys": [
+            "6"
+          ],
+          "visits": [
+            6,
+            6,
+            5,
+            6
+          ]
+        }
+      },
+      {
+        "index": 19,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 80,
+          "untilMs": 84,
+          "display": "6"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 80000,
+          "untilUs": 84000,
+          "display": "6"
+        }
+      },
+      {
+        "index": 20,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 87,
+          "untilMs": 89,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 87000,
+          "untilUs": 89000,
+          "display": " "
+        }
+      },
+      {
+        "index": 21,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 90,
+          "untilMs": 95,
+          "pressedKeys": [
+            "7"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 90000,
+          "untilUs": 95000,
+          "pressedKeys": [
+            "7"
+          ],
+          "visits": [
+            5,
+            5,
+            6,
+            6
+          ]
+        }
+      },
+      {
+        "index": 22,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 92,
+          "untilMs": 96,
+          "display": "7"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 92000,
+          "untilUs": 96000,
+          "display": "7"
+        }
+      },
+      {
+        "index": 23,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 99,
+          "untilMs": 101,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 99000,
+          "untilUs": 101000,
+          "display": " "
+        }
+      },
+      {
+        "index": 24,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 102,
+          "untilMs": 107,
+          "pressedKeys": [
+            "8"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 102000,
+          "untilUs": 107000,
+          "pressedKeys": [
+            "8"
+          ],
+          "visits": [
+            5,
+            6,
+            6,
+            5
+          ]
+        }
+      },
+      {
+        "index": 25,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 104,
+          "untilMs": 108,
+          "display": "8"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 104000,
+          "untilUs": 108000,
+          "display": "8"
+        }
+      },
+      {
+        "index": 26,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 111,
+          "untilMs": 113,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 111000,
+          "untilUs": 113000,
+          "display": " "
+        }
+      },
+      {
+        "index": 27,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 114,
+          "untilMs": 119,
+          "pressedKeys": [
+            "9"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 114000,
+          "untilUs": 119000,
+          "pressedKeys": [
+            "9"
+          ],
+          "visits": [
+            6,
+            6,
+            5,
+            6
+          ]
+        }
+      },
+      {
+        "index": 28,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 116,
+          "untilMs": 120,
+          "display": "9"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 116000,
+          "untilUs": 120000,
+          "display": "9"
+        }
+      },
+      {
+        "index": 29,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 123,
+          "untilMs": 125,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 123000,
+          "untilUs": 125000,
+          "display": " "
+        }
+      },
+      {
+        "index": 30,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 126,
+          "untilMs": 131,
+          "pressedKeys": [
+            "A"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 126000,
+          "untilUs": 131000,
+          "pressedKeys": [
+            "A"
+          ],
+          "visits": [
+            5,
+            5,
+            6,
+            6
+          ]
+        }
+      },
+      {
+        "index": 31,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 128,
+          "untilMs": 132,
+          "display": "A"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 128000,
+          "untilUs": 132000,
+          "display": "A"
+        }
+      },
+      {
+        "index": 32,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 135,
+          "untilMs": 137,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 135000,
+          "untilUs": 137000,
+          "display": " "
+        }
+      },
+      {
+        "index": 33,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 138,
+          "untilMs": 143,
+          "pressedKeys": [
+            "B"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 138000,
+          "untilUs": 143000,
+          "pressedKeys": [
+            "B"
+          ],
+          "visits": [
+            5,
+            6,
+            6,
+            5
+          ]
+        }
+      },
+      {
+        "index": 34,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 140,
+          "untilMs": 144,
+          "display": "B"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 140000,
+          "untilUs": 144000,
+          "display": "B"
+        }
+      },
+      {
+        "index": 35,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 147,
+          "untilMs": 149,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 147000,
+          "untilUs": 149000,
+          "display": " "
+        }
+      },
+      {
+        "index": 36,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 150,
+          "untilMs": 155,
+          "pressedKeys": [
+            "C"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 150000,
+          "untilUs": 155000,
+          "pressedKeys": [
+            "C"
+          ],
+          "visits": [
+            6,
+            6,
+            5,
+            5
+          ]
+        }
+      },
+      {
+        "index": 37,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 152,
+          "untilMs": 156,
+          "display": "C"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 152000,
+          "untilUs": 156000,
+          "display": "C"
+        }
+      },
+      {
+        "index": 38,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 159,
+          "untilMs": 161,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 159000,
+          "untilUs": 161000,
+          "display": " "
+        }
+      },
+      {
+        "index": 39,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 162,
+          "untilMs": 167,
+          "pressedKeys": [
+            "D"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 162000,
+          "untilUs": 167000,
+          "pressedKeys": [
+            "D"
+          ],
+          "visits": [
+            5,
+            5,
+            6,
+            6
+          ]
+        }
+      },
+      {
+        "index": 40,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 164,
+          "untilMs": 168,
+          "display": "D"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 164000,
+          "untilUs": 168000,
+          "display": "D"
+        }
+      },
+      {
+        "index": 41,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 171,
+          "untilMs": 173,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 171000,
+          "untilUs": 173000,
+          "display": " "
+        }
+      },
+      {
+        "index": 42,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 174,
+          "untilMs": 179,
+          "pressedKeys": [
+            "E"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 174000,
+          "untilUs": 179000,
+          "pressedKeys": [
+            "E"
+          ],
+          "visits": [
+            5,
+            6,
+            6,
+            5
+          ]
+        }
+      },
+      {
+        "index": 43,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 176,
+          "untilMs": 180,
+          "display": "E"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 176000,
+          "untilUs": 180000,
+          "display": "E"
+        }
+      },
+      {
+        "index": 44,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 183,
+          "untilMs": 185,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 183000,
+          "untilUs": 185000,
+          "display": " "
+        }
+      },
+      {
+        "index": 45,
+        "peripheral": "pad",
+        "type": "matrix_keypad",
+        "expected": {
+          "peripheral": "pad",
+          "fromMs": 186,
+          "untilMs": 191,
+          "pressedKeys": [
+            "F"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 186000,
+          "untilUs": 191000,
+          "pressedKeys": [
+            "F"
+          ],
+          "visits": [
+            6,
+            6,
+            5,
+            5
+          ]
+        }
+      },
+      {
+        "index": 46,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 188,
+          "untilMs": 192,
+          "display": "F"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 188000,
+          "untilUs": 192000,
+          "display": "F"
+        }
+      },
+      {
+        "index": 47,
+        "peripheral": "digit",
+        "type": "seven_segment",
+        "expected": {
+          "peripheral": "digit",
+          "fromMs": 195,
+          "untilMs": 197,
+          "display": " "
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 195000,
+          "untilUs": 197000,
+          "display": " "
+        }
+      }
+    ],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

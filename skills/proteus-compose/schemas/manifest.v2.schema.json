@@ -13,11 +13,32 @@
       "required": ["ref", "device", "clockHz", "minimalSystem", "firmware"],
       "properties": {
         "ref": {"$ref": "#/$defs/ref"},
-        "device": {"const": "AT89C51"},
-        "profile": {"const": "at89c51"},
+        "device": {"enum": ["AT89C51", "STM32F103C8", "BLUEPILL"]},
+        "profile": {"enum": ["at89c51", "stm32f103c8t6", "bluepill"]},
         "clockHz": {"$ref": "#/$defs/positive"},
+        "clockSource": {"enum": ["HSI", "HSE"]},
         "minimalSystem": {"const": true},
-        "firmware": {"$ref": "#/$defs/path", "pattern": "(^|/)[^/]+\\.[Hh][Ee][Xx]$"}
+        "firmware": {"$ref": "#/$defs/path"}
+      },
+      "if": {"properties": {"device": {"const": "AT89C51"}}},
+      "then": {
+        "properties": {
+          "profile": {"const": "at89c51"},
+          "clockSource": false,
+          "firmware": {"pattern": "(^|/)[^/]+\\.[Hh][Ee][Xx]$"}
+        }
+      },
+      "else": {
+        "required": ["profile"],
+        "properties": {
+          "ref": {"not": {"pattern": "^SYS"}},
+          "clockHz": {"const": 8000000, "description": "HSI 或 HSE 的输入源频率，单位 Hz。"},
+          "clockSource": {"default": "HSI"},
+          "firmware": {"pattern": "(^|/)[^/]+\\.(?:[Hh][Ee][Xx]|[Ee][Ll][Ff]|[Aa][Xx][Ff])$"}
+        },
+        "if": {"properties": {"device": {"const": "BLUEPILL"}}},
+        "then": {"properties": {"profile": {"const": "bluepill"}, "clockSource": {"const": "HSI"}}},
+        "else": {"properties": {"profile": {"const": "stm32f103c8t6"}}}
       }
     },
     "modules": {
@@ -34,15 +55,37 @@
     "peripherals": {
       "type": "array",
       "items": {"$ref": "#/$defs/peripheral"},
-      "description": "可选外设声明；非空时必须声明 mcu。"
+      "description": "非空外设声明目前只支持 AT89C51。"
     },
     "power_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 VCC 端子。"},
     "ground_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 GND 端子。"}
   },
-  "if": {"required": ["mcu"]},
+  "if": {
+    "required": ["mcu"],
+    "properties": {"mcu": {"properties": {"device": {"enum": ["STM32F103C8", "BLUEPILL"]}}}}
+  },
+  "then": {
+    "properties": {
+      "modules": {"maxItems": 0},
+      "peripherals": {"maxItems": 0},
+      "components": {"items": {"properties": {"ref": {"not": {"pattern": "^SYS"}}}}},
+      "nets": {"items": {"properties": {"name": {"not": {"pattern": "^(3V3_PWR|5V_PWR)"}}}}}
+    }
+  },
   "else": {
-    "required": ["components"],
-    "properties": {"components": {"minItems": 1}, "modules": {"maxItems": 0}, "peripherals": {"maxItems": 0}}
+    "properties": {
+      "nets": {
+        "items": {
+          "items": {"$ref": "#/$defs/legacyEndpoint"},
+          "properties": {"pins": {"items": {"$ref": "#/$defs/legacyEndpoint"}}}
+        }
+      }
+    },
+    "if": {"required": ["mcu"]},
+    "else": {
+      "required": ["components"],
+      "properties": {"components": {"minItems": 1}, "modules": {"maxItems": 0}, "peripherals": {"maxItems": 0}}
+    }
   },
   "$comment": "load_manifest 还检查重复键、整数写法、符号链接、大小写归一后的属性名、模块 ID 和目标、自动位号、端点归属及 MCU 别名。器件和实际引脚另用器件库核验。外设由运行时核对 ID 唯一性、引脚归属，矩阵键盘的 rows/columns/keys 尺寸与键标签唯一性，以及期望与实际外设类型、状态、时间窗和显示/PWM 参数的匹配。",
   "$defs": {
@@ -76,7 +119,7 @@
       "required": ["ref", "device"],
       "properties": {
         "ref": {"$ref": "#/$defs/ref"},
-        "device": {"$ref": "#/$defs/dsnText", "maxLength": 250, "not": {"enum": ["POWER", "GROUND", "+5V", "VCC", "GND"]}},
+        "device": {"$ref": "#/$defs/dsnText", "maxLength": 250, "not": {"enum": ["POWER", "GROUND", "+5V", "VCC", "GND", "3V3", "5V"]}},
         "part": {"type": "string", "pattern": "^[A-Z]$", "maxLength": 1},
         "value": {"$ref": "#/$defs/dsnText", "maxLength": 250},
         "properties": {
@@ -110,15 +153,17 @@
     "pin": {
       "$ref": "#/$defs/text",
       "pattern": "^[A-Z][A-Z0-9_]*\\.[^\\s.](?:\\S*[^\\s.])?$",
-      "description": "首个点分隔位号与引脚，例如 D1.K、U5.P2.3 或 U5.24。"
+      "description": "首个点分隔位号与引脚，例如 D1.K、U5.P2.3、U1.PA0-WKUP、U1.PA.0 或 U1.10。"
     },
+    "rail": {"enum": ["VCC", "GND", "3V3", "5V"], "description": "仅 STM32 支持 3V3 和 5V。VCC 保持 5 V 语义。"},
+    "legacyEndpoint": {"not": {"enum": ["3V3", "5V"]}},
     "supplyPins": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/pin"}},
     "pins": {
       "type": "array",
       "minItems": 2,
       "uniqueItems": true,
-      "items": {"oneOf": [{"$ref": "#/$defs/pin"}, {"enum": ["VCC", "GND"]}]},
-      "contains": {"enum": ["VCC", "GND"]},
+      "items": {"oneOf": [{"$ref": "#/$defs/pin"}, {"$ref": "#/$defs/rail"}]},
+      "contains": {"$ref": "#/$defs/rail"},
       "minContains": 0,
       "maxContains": 1
     },

@@ -1,0 +1,17 @@
+LR_FLASH 0x08000000 0x10000
+{
+    ER_FLASH 0x08000000 0x10000
+    {
+        startup.o (RESET, +First)
+        .ANY (+RO)
+    }
+    RW_DATA 0x20000000 0x100
+    {
+        .ANY (+RW)
+    }
+    ZI_DATA 0x20000100 0x4b00
+    {
+        probe.o (TRACE, +First)
+        .ANY (+ZI)
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "schemaVersion":2, "name":"hal_pll",
+  "mcu":{"ref":"U1","device":"STM32F103C8","profile":"stm32f103c8t6",
+         "clockSource":"HSE","clockHz":8000000,"minimalSystem":true,"firmware":"hal/pll.hex"}
+}

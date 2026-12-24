@@ -1,0 +1,255 @@
+{
+  "system": "Windows",
+  "release": "10.0.26300",
+  "arch": "AMD64",
+  "python": "3.13.14",
+  "repeat": 3,
+  "flags": [
+    "--disable-gui",
+    "--console",
+    "--plain",
+    "--config",
+    "local.cfg",
+    "case.resc",
+    "-e",
+    "quit"
+  ],
+  "sources": {
+    "stm32f103.repl": [
+      "https://raw.githubusercontent.com/renode/renode/e91f8232b77f0b73d8f0804da6d2b231be4af046/platforms/cpus/stm32f103.repl",
+      "63c4a3f5ec1d349a2dfa9e219c0952f78fcc887d31b6669bff217816bb750c31"
+    ],
+    "stm32f103x8.repl": [
+      "https://raw.githubusercontent.com/renode/renode/9efb56e59cbd48e25f1c5b409a11afc035a2a9de/platforms/cpus/stm32f103x8.repl",
+      "31ced2f2d26e714326155fc9c953bd464ac9e9ce09a75d0a836fb29ae50e26c3"
+    ],
+    "STM32F103.svd.gz": [
+      "https://dl.antmicro.com/projects/renode/svd/STM32F103.svd.gz",
+      "c8f03172f4dee4c233b450a7ac49d7e44e75fb4097e8c462b0d028489a39b5ec"
+    ]
+  },
+  "localSha256": {
+    "stm32f103.repl": "109f33043d4e3a54bb204ba502d74388b26267fe148238d57b23e9b90e3e6fbb",
+    "stm32f103x8.repl": "b801058d6cab473cf91eb55c4b522f7146026f6604ac7786794e3e8a1275c356",
+    "chip.svd": "f12c0f9c3cd5c9071f1fc1a9d53b6f9d54d4ee097387c950fb7162711ec1e17e",
+    "blink.elf": "b4000f3dcf589af06b1588e67983f81f7e0fab28ffb5d9004ca0637af1f78a93",
+    "hse_blink.axf": "bfed6fbd4781c12dd35ad3091beae2a7013d3d846caf7c83ea4a0f41afd85230",
+    "button.elf": "780a8ac59a836a85260260e0a4b725c97a8182b355cd6381148247b84e9c00c1"
+  },
+  "runs": {
+    "stock-blink-1.log": {
+      "sha256": "b794dc4dc25e0c49849b032221223f73f63afe35255c3dbfb68ffc5b3258ef8d",
+      "exitCode": 0,
+      "rescSha256": "d37d38b1aafec99263160601fa9a0fdcea239644e1e22d55e1e3ceee56b60e6a"
+    },
+    "stock-hse_blink-1.log": {
+      "sha256": "fcfbf6f0331e05b2b078a78b7ded4d21e344fb0aab183c5e60aec0d857655990",
+      "exitCode": 0,
+      "rescSha256": "6ab39552696aae15cccaa1de03cf154bd3077cc1a2555dd0cfae2023c441a869"
+    },
+    "stock-button-1.log": {
+      "sha256": "e830c5bd74ca6e58ff3847c004e3a9c10ceeb816b440aeebbcaeb9102dbb0c5f",
+      "exitCode": 0,
+      "rescSha256": "59c13aef808202b1927e3b84f4c05c96bda1ea459cddb5132d90fd42950f5675"
+    },
+    "pr1125-blink-1.log": {
+      "sha256": "20220c76964cf3fef09815bda32beef63203b24f9dfe5c266ffe5cd1d53a8002",
+      "exitCode": 0,
+      "rescSha256": "857e867caf8dc004486b1c4319328f19bee04985b9fe951dad1144a2d77161e0"
+    },
+    "pr1125-hse_blink-1.log": {
+      "sha256": "1319e3294a8e9a5ec131c3dbde2f4d2336f25d90e6b516c888d377a2b8205ae0",
+      "exitCode": 0,
+      "rescSha256": "50ae3a73bedccedb60212b5319da8dac62c64162a130cdbf2febda0bfda27e31"
+    },
+    "pr1125-button-1.log": {
+      "sha256": "eac2e367e6b5cca68ace3cb3aa764907d3be0a3ad9e8b36a036c5ce3859c64f0",
+      "exitCode": 0,
+      "rescSha256": "b8df87b4f2c21fb3e28e312ffa67bc70ee7922647e53db878b18dff0a305b08c"
+    },
+    "stock-blink-2.log": {
+      "sha256": "ca031ee2e5aa9e42d044ca6783ae1db15182f1d423038d700072addda40399ca",
+      "exitCode": 0,
+      "rescSha256": "d37d38b1aafec99263160601fa9a0fdcea239644e1e22d55e1e3ceee56b60e6a"
+    },
+    "stock-hse_blink-2.log": {
+      "sha256": "698a5c3e84f0873e1adfcef118aa9ab38ff17ddfb22b5f2e703521e083fe4c16",
+      "exitCode": 0,
+      "rescSha256": "6ab39552696aae15cccaa1de03cf154bd3077cc1a2555dd0cfae2023c441a869"
+    },
+    "stock-button-2.log": {
+      "sha256": "36e2818f9ae2c0f572f600d044707d5f2a4b4fdea353ea10323d1b5ab32ea9e5",
+      "exitCode": 0,
+      "rescSha256": "59c13aef808202b1927e3b84f4c05c96bda1ea459cddb5132d90fd42950f5675"
+    },
+    "pr1125-blink-2.log": {
+      "sha256": "a1eb67b67ff9bf93537ef672b5da257629841fb1606bd4daa2d8c5caccbb4245",
+      "exitCode": 0,
+      "rescSha256": "857e867caf8dc004486b1c4319328f19bee04985b9fe951dad1144a2d77161e0"
+    },
+    "pr1125-hse_blink-2.log": {
+      "sha256": "1be63181d51b7917f424ad901997c2b1c69cdcef080adaef3b258e78e25fbc98",
+      "exitCode": 0,
+      "rescSha256": "50ae3a73bedccedb60212b5319da8dac62c64162a130cdbf2febda0bfda27e31"
+    },
+    "pr1125-button-2.log": {
+      "sha256": "c292ea5ce9c05835120309d1c3bfe549e31c51ff0f8b6e479cafb096bfbb9f18",
+      "exitCode": 0,
+      "rescSha256": "b8df87b4f2c21fb3e28e312ffa67bc70ee7922647e53db878b18dff0a305b08c"
+    },
+    "stock-blink-3.log": {
+      "sha256": "8bfd057fb6e5f6dce5c98395d36c32d03ebf79b34f24aa623feda40b61c2fa08",
+      "exitCode": 0,
+      "rescSha256": "d37d38b1aafec99263160601fa9a0fdcea239644e1e22d55e1e3ceee56b60e6a"
+    },
+    "stock-hse_blink-3.log": {
+      "sha256": "0adceed3dff4ae1a3817335fdf01b28b64cb9489bd82a2bb2be299b24122dc85",
+      "exitCode": 0,
+      "rescSha256": "6ab39552696aae15cccaa1de03cf154bd3077cc1a2555dd0cfae2023c441a869"
+    },
+    "stock-button-3.log": {
+      "sha256": "28a0ea7f8e073b0de5848ee08dd13a7e450cf670a9a720e9ddd7a3d6811d4ae7",
+      "exitCode": 0,
+      "rescSha256": "59c13aef808202b1927e3b84f4c05c96bda1ea459cddb5132d90fd42950f5675"
+    },
+    "pr1125-blink-3.log": {
+      "sha256": "c92bc2eb9438ae446bc84e8d5c94bf48d4e49b434e67a76abc287dde83b3657b",
+      "exitCode": 0,
+      "rescSha256": "857e867caf8dc004486b1c4319328f19bee04985b9fe951dad1144a2d77161e0"
+    },
+    "pr1125-hse_blink-3.log": {
+      "sha256": "5e335d590aa168d891423f92730dfd2401ca2d00e45f70f61ae430411e9f7f84",
+      "exitCode": 0,
+      "rescSha256": "50ae3a73bedccedb60212b5319da8dac62c64162a130cdbf2febda0bfda27e31"
+    },
+    "pr1125-button-3.log": {
+      "sha256": "ea5091d2cfba419521735b575fe7ba48c98dfaa140c54052e5d788df7e5302a7",
+      "exitCode": 0,
+      "rescSha256": "b8df87b4f2c21fb3e28e312ffa67bc70ee7922647e53db878b18dff0a305b08c"
+    }
+  },
+  "version": "Renode v1.17.1\n  build: 1.17.1+20261123gite91f8232b\n  build type: Release\n  runtime: .NET 10.0.14",
+  "summary": {
+    "stock-blink": {
+      "pc13": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "lastPC": "0x800008e",
+      "systickReload": 1999999,
+      "cfgr": "0x0",
+      "odrWriteNs": [
+        27777770,
+        55555530,
+        83333300,
+        111111060
+      ],
+      "tim2Increments": [
+        1000,
+        1000
+      ],
+      "cfgrAfterHpre": "0x0"
+    },
+    "stock-hse_blink": {
+      "pc13": [
+        0,
+        0
+      ],
+      "lastPC": "0x800008a",
+      "systickReload": 0,
+      "cfgr": "0x0",
+      "odrWriteNs": [],
+      "tim2Increments": [
+        1000,
+        1000
+      ],
+      "cfgrAfterHpre": "0x0"
+    },
+    "stock-button": {
+      "pc13": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "lastPC": "0x80000b4",
+      "systickReload": 79999,
+      "cfgr": "0x0",
+      "odrWriteNs": [],
+      "tim2Increments": [
+        1000,
+        1000
+      ],
+      "cfgrAfterHpre": "0x0"
+    },
+    "pr1125-blink": {
+      "pc13": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "lastPC": "0x800008e",
+      "systickReload": 1999999,
+      "cfgr": "0x0",
+      "odrWriteNs": [
+        27777770,
+        55555530,
+        83333300,
+        111111060
+      ],
+      "tim2Increments": [
+        7200,
+        7200
+      ],
+      "cfgrAfterHpre": "0x80"
+    },
+    "pr1125-hse_blink": {
+      "pc13": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "lastPC": "0x80000ba",
+      "systickReload": 1999999,
+      "cfgr": "0x5",
+      "odrWriteNs": [
+        27777770,
+        55555530,
+        83333300,
+        111111060
+      ],
+      "tim2Increments": [
+        7200,
+        7200
+      ],
+      "cfgrAfterHpre": "0x85"
+    },
+    "pr1125-button": {
+      "pc13": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "lastPC": "0x80000b4",
+      "systickReload": 79999,
+      "cfgr": "0x0",
+      "odrWriteNs": [],
+      "tim2Increments": [
+        7200,
+        7200
+      ],
+      "cfgrAfterHpre": "0x80"
+    }
+  }
+}

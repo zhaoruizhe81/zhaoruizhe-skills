@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 2,
+  "name": "mirror_key",
+  "durationMs": 30,
+  "actions": [
+    {
+      "atMs": 5,
+      "key": "input.K1",
+      "state": "pressed"
+    },
+    {
+      "atMs": 15,
+      "key": "K1",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "signal": "U5.P2",
+      "fromMs": 6,
+      "untilMs": 14,
+      "holds": "F7"
+    },
+    {
+      "signal": "U5.24",
+      "fromMs": 6,
+      "untilMs": 14,
+      "holds": "00"
+    },
+    {
+      "signal": "net:mirror",
+      "afterAction": 0,
+      "sequence": [
+        "00",
+        "01"
+      ],
+      "firstWithinMs": 1,
+      "stepMs": 10,
+      "toleranceMs": 1
+    },
+    {
+      "signal": "U5.P1.5",
+      "fromMs": 16,
+      "untilMs": 30,
+      "holds": "01"
+    },
+    {
+      "signal": "D1.K",
+      "fromMs": 6,
+      "untilMs": 14,
+      "holds": "00"
+    }
+  ]
+}

@@ -2,11 +2,13 @@
 
 > 让 AI 把设计意图写成一份电路清单，让程序生成可编辑的 Proteus 工程，让每项验收结论都能追溯到实际测量或文件证据。
 
-**状态**　通用化前两阶段已完成。[清单 v2](references/manifest-v2.md)覆盖纯逻辑电路、模块混合接线和端口重映射，见[第一阶段验收](build/general/README.md)。[数字外设](references/digital-peripherals.md)可按键名、显示内容、频率及占空比验收固件。三份外设工程都通过 Proteus 8.17 原生网表与 ERC 核对，见[第二阶段验收](build/digital/README.md)。[四键八灯 v1](examples/e1_key/README.md)仍可直接使用。其余实验迁移、MCP 适配和 Proteus 工程内按键复验见[实施进度](TODO.md)。
+**STM32 工程与离线验收**　[五份工程](build/stm32/stm32-examples.zip)覆盖 STM32F103C8T6 裸片与 Blue Pill、HSI 与 HSE、ARM HEX、ELF 与 AXF。两种目标均在 Proteus 中[实测按键和闪灯](build/stm32/README.md)。Mac 和 Windows 均可[执行和复判固件](references/stm32-offline.md)，包括 [HAL 时钟与中断](examples/stm32/hal/README.md)、[通信、显示、传感器和电机驱动](examples/stm32/lab/README.md)。见[双端验收](build/stm32-offline/README.md)和[三阶段进度](TODO.md#stm32)。
+
+**已交付 · 51 与通用电路**　[清单 v2](references/manifest-v2.md)覆盖纯逻辑电路、模块混合接线和端口重映射，见[第一阶段验收](build/general/README.md)。[数字外设](references/digital-peripherals.md)可按键名、显示内容、频率及占空比验收固件。三份外设工程都通过 Proteus 8.17 原生网表与 ERC 核对，见[第二阶段验收](build/digital/README.md)。[四键八灯 v1](examples/e1_key/README.md)仍可直接使用。其余实验迁移、MCP 适配和 Proteus 工程内按键复验见[实施进度](TODO.md)。
 
 **离线复核**　已实现[电气检查与 SVG 原理图](#offline)。四键八灯的两版工程通过了 [Windows 原生验证和 Mac 离线复核](build/offline/README.md)。[开源项目与样例分析](references/offline-erc-svg.md)保留了算法出处和取舍。
 
-**离线固件测试**　`prq.py simulate` 可在 Mac 和 Windows 执行 HEX、按 JSON 场景驱动按键并检查数字端口。可直接[复判已有波形记录](examples/e1_key/README.md#simulate)，无需安装模拟器。见[四键八灯双端验收](build/m4a/README.md)。
+**离线固件测试**　`prq.py simulate` 可在 Mac 和 Windows 执行 AT89C51 的 HEX、按 JSON 场景驱动按键并检查数字端口。可直接[复判已有波形记录](examples/e1_key/README.md#simulate)，无需安装模拟器。见[四键八灯双端验收](build/m4a/README.md)。
 
 ## 1. 从下一次改动定义产品
 
@@ -56,7 +58,7 @@ M1、M2 先证明一条完整路径。自动编译、多平台调度、更多器
 }
 ```
 
-- **模块**描述用途。v1 要求声明 `mcu`，v2 的纯逻辑电路可省略 `mcu` 和固件。最小系统统一派生 `CLOCK` 与晶振值，并接入两只 22 pF、电源、复位和 EA。模块展开后可查每个位号来自哪一项。
+- **模块**描述用途。v1 要求声明 `mcu`，v2 的纯逻辑电路可省略 `mcu` 和固件。AT89C51 最小系统统一派生 `CLOCK` 与晶振值，并接入两只 22 pF、电源、复位和 EA。模块展开后可查每个位号来自哪一项。
 - **器件与网络**描述例外。`components` 声明 `ref/device/part/properties`，`nets` 用端点数组表示同网，`power_pins`、`ground_pins` 表示电源和地。允许引用模块展开的端点，显式位号冲突须报出双方来源。
 - **几何约束**控制排版。`at` 以网格为单位，`rotation` 使用 90° 的整数倍。生成器会整体居中，验收比较相对位置与方向。手工折点、分组和标签等能力按实测开放。
 
@@ -139,3 +141,26 @@ python prq.py verify build/e1_key.pdsprj --manifest examples/e1_key/manifest.jso
 **I1–I2、A1–A3 已通过双端验收。** [十个场景](examples/e1_key/scenarios)覆盖静置、四个单键、长按切换、组合与释放、短脉冲和抖动。两端各跑三轮，每轮另有三份错误固件和三种证据缺口。96 次冷启动和 96 次复判结论一致，见[实测时序与首次偏差](build/m4a/README.md)。
 
 **验收边界。** 每份场景配合同版清单，记录实际 HEX 摘要，可用电气快照复核位号与接线。v1 保留 P1、P3 与既有复判记录，v2 可采 P0–P3，按端口、单脚和命名网络断言。当前仅对已核实读取指令位置的四键八灯固件记录 CPU 采样。LED 亮度、灌电流、晶振起振、Proteus 按键模型和交付工程仍按各自证据验收。离线结果不得覆盖 `verify` 的 `execution`、`function` 或 ERC 记录。详见[分步任务](TODO.md#firmware)。
+
+<a id="stm32"></a>
+## 9. STM32 扩展目标
+
+以一份“按下 PA0 上的独立按键，PC13 的低有效 LED 点亮，松开熄灭”的需求贯穿前三个验证环节。先核对成品中的实际接线，再在 Proteus 中观察输入和响应，最后让离线引擎执行同一份固件并复判同一场景。设计者换用 Blue Pill 时只需选择板型并声明外接器件，板载 LED、时钟和供电由板级配置解释。
+
+| 阶段 | 用户拿到什么 | 通过的标志 |
+| --- | --- | --- |
+| [一 · STM32 工程生成](TODO.md#stm32-project) | STM32F103C8T6（LQFP48）和 Blue Pill 两种目标共五份可编辑工程、配套 ARM 固件和接线表 | 五份工程已换目录打开，严格回读、原生 SDF 和 ERC 通过。实测 PA0 按下与释放、PC13 及外接 D1 的响应和周期变化 |
+| [二 · STM32 离线执行](TODO.md#stm32-offline) | Mac、Windows 可重放的固件场景、输入与输出轨迹、时序报告 | 真实程序验证启动、HAL 时钟配置、GPIO、SysTick、EXTI0、TIM2、PWM。六类数字外设均有 STM32 正反例，Windows 的全部轨迹已在 Mac 用标准库复判 |
+| [三 · 常用通信与传感器](TODO.md#stm32-devices) | 可复用的通信、显示、传感器、模拟输入和电机控制场景 | 从总线记录、引脚采样和固件 RAM 还原通信、显示、读数及控制指令。两阶段合计 17 个正例和 33 个反例，两端 84 组采集轨迹逐字节一致 |
+
+### 先解决两个会让验收结论失真的问题
+
+**原理图符号和封装脚号要分别核对。** 本机 Proteus 8.17.37159 的 `CM3_STM32.LIB` 有 `STM32F103C8`，`BluePill.LIB` 有 `BLUEPILL`。C8 条目默认选用 QFN。指定 LQFP48 对应的 `QFP50P900X900X160-48` 后，库内封装表的 48 个位置与 [ST 官方引脚表](https://github.com/STMicroelectronics/STM32_open_pin_data/blob/master/mcu/STM32F103C%288-B%29Tx.xml)一致。旧扫描器沿用符号编号时，42 个一对一映射中有 34 个脚号不符。现在按封装表写入并严格回读，PC13 为 2 脚，PA0 为 10 脚。14 个未引出的符号脚保留槽位，禁止接线。
+
+**时序结论要有可复测的时钟依据。** [Renode 对照](build/stm32-offline/renode/README.md)中，8 MHz 程序设定的 250 ms 翻转间隔实际约 27.78 ms。正式执行使用 Unicorn 2.1.4 和[可随 RCC 配置改变频率的模型](proteus_compose/arm_clocks.py)。同一份 `pll.hex` 的外部时钟从 8 MHz 降到 4 MHz，固件报告的 HCLK 仍为 72 MHz，波形测得 PWM 从约 9 kHz 降至 4.5 kHz。报告分开保存固件自报值、时钟树和波形。无法观测时保留 `untested`。
+
+### 保持同一套工作流
+
+- 清单区分芯片、封装和开发板。引脚名、物理脚号、板上排针和命名网络都能追溯到同一信号。3.3 V、5 V 和地分别保存，按器件供电和引脚耐压检查。
+- `compose`、`verify`、`simulate` 延续各自职责。固件装载、时钟、GPIO 和采集按架构选择实现。沿用[外设判据](references/digital-peripherals.md)，将原生仿真与离线执行的版本、结果和证据分开存放。
+- 保留现有 v1/v2 清单、AT89C51 和纯逻辑工程、历史轨迹复判。每阶段列出已验证的型号、固件格式和外设模式。此次范围止于上述三阶段，其他 STM32 型号另行评估。

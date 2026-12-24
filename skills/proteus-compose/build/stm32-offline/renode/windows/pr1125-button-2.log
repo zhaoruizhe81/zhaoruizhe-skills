@@ -1,0 +1,47 @@
+[00:59:33.5314] [INFO] Loaded monitor commands from: <local>/monitor.py
+Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)
+
+(monitor) i $CWD/case.resc
+[00:59:33.7038] [INFO] Including script(s): <local>/case.resc
+[00:59:33.7222] [INFO] System bus created.
+[00:59:34.7714] [INFO] sysbus: Loaded SVD: <local>/chip.svd. Name: STM32F103. Description: STM32F103.
+[00:59:34.8005] [INFO] sysbus: Loading block of 200 bytes length at 0x8000000.
+META 536891392 134217793 536891392 134217793 20480 65536 72000000 72000000
+[00:59:35.0791] [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[00:59:35.0896] [INFO] cpu: Setting initial values: PC = 0x8000041, SP = 0x20005000.
+[00:59:35.0926] [INFO] machine-0: Machine started.
+GPIOC 0 16 8192
+[00:59:35.1628] [WARNING] gpioPortC: Trying to set the state of the input pin #13
+GPIOC 0 4 2097152
+GPIOA 0 0 0
+[00:59:35.1876] [INFO] machine-0: Machine paused.
+SAMPLE 1000000 0x80000b4 131 0 20 2097152 0 0 0 79999 1
+[00:59:35.2167] [INFO] machine-0: Machine resumed.
+GPIOA 1111100 8 1
+GPIOC 1111100 16 8192
+[00:59:35.2278] [INFO] machine-0: Machine paused.
+SAMPLE 2000000 0x80000b4 131 0 20 2097152 8192 8192 1 79999 1
+[00:59:35.2305] [INFO] machine-0: Machine resumed.
+GPIOA 2222200 8 0
+GPIOC 2222200 16 536870912
+GPIOA 3333300 8 0
+GPIOC 3333300 16 536870912
+[00:59:35.2323] [INFO] machine-0: Machine paused.
+SAMPLE 4000000 0x80000b4 131 0 20 2097152 0 0 0 79999 0
+[00:59:35.2372] [INFO] machine-0: Machine resumed.
+GPIOA 4444400 8 1
+GPIOC 4444400 16 8192
+GPIOA 5555490 8 1
+GPIOC 5555490 16 8192
+[00:59:35.2398] [INFO] machine-0: Machine paused.
+SAMPLE 6000000 0x80000b4 131 0 20 2097152 8192 8192 1 79999 1
+TIM2 6000000 0 0
+[00:59:35.2660] [INFO] machine-0: Machine resumed.
+[00:59:35.2662] [INFO] machine-0: Machine paused.
+TIM2 6100000 7200 0
+[00:59:35.2834] [INFO] machine-0: Machine resumed.
+[00:59:35.2836] [INFO] machine-0: Machine paused.
+TIM2 6200000 14400 128
+BOUNDS 0 0
+Renode is quitting
+[00:59:35.3375] [INFO] machine-0: Disposed.

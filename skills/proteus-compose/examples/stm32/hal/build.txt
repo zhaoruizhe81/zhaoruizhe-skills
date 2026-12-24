@@ -1,0 +1,136 @@
+Start 2026-12-25T00:56:55.0067896+08:00, PowerShell 7.6.11
+> armcc.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armcc [4d0efa]
+> armlink.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armlink [4d0efa]
+> fromelf.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: fromelf [4d0efa]
+69BE9F93179317C3A3FF079CD2E893A36F5BBB67D0DFDECBEB063AA6EB8C2391  build.ps1  5938 bytes
+A82C1295C31CD17BD6CB9454D6C95E7DAA883FA7AD0DF469735F86C365BE9F5E  sources.sha256.txt  3113 bytes
+704594A83A38DE8028ECF96EFEA631C8F4161BD9F715C66A6A7256711A8AF6D0  stm32f103c8.sct  282 bytes
+6DDCB36329C01A90F8DD7103F27E75CD80E0F5653BF9459E922987FA3D9DD222  stm32f1xx_hal_conf.h  804 bytes
+CD612A45F2FD4175A6A8D2910BDFA19C38AB3AB91470A622C5029875C5726DFC  startup.c  1461 bytes
+6E31AD00F310FAA28D70ADD61F57C1634CBC11BB783DEC4B45AEB6C8E497B8E4  probe.c  4734 bytes
+All vendor files verified against sources.sha256.txt
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c ../startup.c -o startup.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/device/Source/Templates/system_stm32f1xx.c -o system_stm32f1xx.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal.c -o stm32f1xx_hal.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_cortex.c -o stm32f1xx_hal_cortex.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_rcc.c -o stm32f1xx_hal_rcc.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_gpio.c -o stm32f1xx_hal_gpio.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_tim.c -o stm32f1xx_hal_tim.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_dma.c -o stm32f1xx_hal_dma.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c vendor/hal/Src/stm32f1xx_hal_tim_ex.c -o stm32f1xx_hal_tim_ex.o
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c -DUSE_HSE_PLL=0 ../probe.c -o probe.o
+> armlink.exe --cpu=Cortex-M3 --no_scanlib --entry=Reset_Handler --datacompressor off --scatter ../stm32f103c8.sct --info=sizes --map --symbols --list hsi.map startup.o system_stm32f1xx.o stm32f1xx_hal.o stm32f1xx_hal_cortex.o stm32f1xx_hal_rcc.o stm32f1xx_hal_gpio.o stm32f1xx_hal_tim.o stm32f1xx_hal_dma.o stm32f1xx_hal_tim_ex.o probe.o --output hsi.elf
+> fromelf.exe --i32 --output hsi.hex hsi.elf
+> fromelf.exe --bin --output hsi.bin hsi.elf
+> fromelf.exe --text -c --output hsi.dis hsi.elf
+    EXTI0_IRQHandler                         0x080000ed   Thumb Code     6  probe.o(i.EXTI0_IRQHandler)
+    HAL_GPIO_EXTI_Callback                   0x080000f5   Thumb Code    24  probe.o(i.HAL_GPIO_EXTI_Callback)
+    HAL_GPIO_EXTI_IRQHandler                 0x08000115   Thumb Code    18  stm32f1xx_hal_gpio.o(i.HAL_GPIO_EXTI_IRQHandler)
+    HAL_GPIO_Init                            0x0800012d   Thumb Code   426  stm32f1xx_hal_gpio.o(i.HAL_GPIO_Init)
+    HAL_GPIO_TogglePin                       0x080002f9   Thumb Code    16  stm32f1xx_hal_gpio.o(i.HAL_GPIO_TogglePin)
+    HAL_GPIO_WritePin                        0x08000309   Thumb Code    10  stm32f1xx_hal_gpio.o(i.HAL_GPIO_WritePin)
+    HAL_GetHalVersion                        0x08000315   Thumb Code     4  stm32f1xx_hal.o(i.HAL_GetHalVersion)
+    HAL_GetTick                              0x0800031d   Thumb Code     6  stm32f1xx_hal.o(i.HAL_GetTick)
+    HAL_IncTick                              0x08000329   Thumb Code    12  stm32f1xx_hal.o(i.HAL_IncTick)
+    HAL_Init                                 0x08000339   Thumb Code    32  stm32f1xx_hal.o(i.HAL_Init)
+    HAL_InitTick                             0x0800035d   Thumb Code    54  stm32f1xx_hal.o(i.HAL_InitTick)
+    HAL_MspInit                              0x0800039d   Thumb Code     2  stm32f1xx_hal.o(i.HAL_MspInit)
+    HAL_NVIC_EnableIRQ                       0x0800039f   Thumb Code    26  stm32f1xx_hal_cortex.o(i.HAL_NVIC_EnableIRQ)
+    HAL_NVIC_SetPriority                     0x080003b9   Thumb Code    60  stm32f1xx_hal_cortex.o(i.HAL_NVIC_SetPriority)
+    HAL_NVIC_SetPriorityGrouping             0x080003f9   Thumb Code    26  stm32f1xx_hal_cortex.o(i.HAL_NVIC_SetPriorityGrouping)
+    HAL_RCC_ClockConfig                      0x0800041d   Thumb Code   292  stm32f1xx_hal_rcc.o(i.HAL_RCC_ClockConfig)
+    HAL_RCC_GetHCLKFreq                      0x08000555   Thumb Code     6  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetHCLKFreq)
+    HAL_RCC_GetPCLK1Freq                     0x08000561   Thumb Code    20  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetPCLK1Freq)
+    HAL_RCC_GetPCLK2Freq                     0x08000581   Thumb Code    20  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetPCLK2Freq)
+    HAL_RCC_GetSysClockFreq                  0x080005a1   Thumb Code    58  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetSysClockFreq)
+    HAL_RCC_OscConfig                        0x080005ed   Thumb Code   770  stm32f1xx_hal_rcc.o(i.HAL_RCC_OscConfig)
+    HAL_SYSTICK_Config                       0x08000905   Thumb Code    40  stm32f1xx_hal_cortex.o(i.HAL_SYSTICK_Config)
+    HAL_TIM_PWM_ConfigChannel                0x0800092d   Thumb Code   204  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_ConfigChannel)
+    HAL_TIM_PWM_Init                         0x080009f9   Thumb Code    90  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_Init)
+    HAL_TIM_PWM_MspInit                      0x08000a53   Thumb Code     2  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_MspInit)
+    HAL_TIM_PWM_Start                        0x08000a55   Thumb Code   148  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_Start)
+    Reset_Handler                            0x08000af5   Thumb Code    48  startup.o(i.Reset_Handler)
+    SysTick_Handler                          0x08000b39   Thumb Code    34  probe.o(i.SysTick_Handler)
+    SystemClock_Config                       0x08000b65   Thumb Code    88  probe.o(i.SystemClock_Config)
+    SystemInit                               0x08000bc5   Thumb Code    10  system_stm32f1xx.o(i.SystemInit)
+    TIM2_IRQHandler                          0x08000bd5   Thumb Code    36  probe.o(i.TIM2_IRQHandler)
+    Unexpected_Handler                       0x08000de9   Thumb Code    18  probe.o(i.Unexpected_Handler)
+    run                                      0x08000fc1   Thumb Code    54  probe.o(i.run)
+    SystemCoreClock                          0x20000000   Data           4  system_stm32f1xx.o(.data)
+    uwTickFreq                               0x20000004   Data           1  stm32f1xx_hal.o(.data)
+    uwTickPrio                               0x20000008   Data           4  stm32f1xx_hal.o(.data)
+    uwTick                                   0x2000000c   Data           4  stm32f1xx_hal.o(.data)
+    probe                                    0x20000100   Data          40  probe.o(TRACE)
+  Image Entry point : 0x08000af5
+    Execution Region ER_FLASH (Base: 0x08000000, Size: 0x00001028, Max: 0x00010000, ABSOLUTE)
+    Execution Region RW_DATA (Base: 0x20000000, Size: 0x00000010, Max: 0x00000100, ABSOLUTE)
+    Execution Region ZI_DATA (Base: 0x20000100, Size: 0x000000b4, Max: 0x00004b00, ABSOLUTE)
+    Total RO  Size (Code + RO Data)                 4136 (   4.04kB)
+    Total RW  Size (RW Data + ZI Data)               196 (   0.19kB)
+    Total ROM Size (Code + RO Data + RW Data)       4152 (   4.05kB)
+8EEE875DC4A70270480E8B9B53235E320531015A21F198E2499871121ED5DDFB  hsi.elf  20204 bytes
+FD23C494B30AD87847D5BD030D0120BEDD8BAB8F327CEFB930AACFA4438940DC  hsi.hex  11735 bytes
+82B1BCE67D54161F23C2CD74FF0347D81A2F57E050F3976D020BA138D4741495  hsi.bin  4152 bytes
+> armcc.exe --cpu=Cortex-M3 --thumb --c99 -O2 --split_sections -DSTM32F103xB -DUSE_HAL_DRIVER -DUSER_VECT_TAB_ADDRESS -I.. -Ivendor/hal/Inc -Ivendor/device/Include -Ivendor/core/Include -c -DUSE_HSE_PLL=1 ../probe.c -o probe.o
+> armlink.exe --cpu=Cortex-M3 --no_scanlib --entry=Reset_Handler --datacompressor off --scatter ../stm32f103c8.sct --info=sizes --map --symbols --list pll.map startup.o system_stm32f1xx.o stm32f1xx_hal.o stm32f1xx_hal_cortex.o stm32f1xx_hal_rcc.o stm32f1xx_hal_gpio.o stm32f1xx_hal_tim.o stm32f1xx_hal_dma.o stm32f1xx_hal_tim_ex.o probe.o --output pll.elf
+> fromelf.exe --i32 --output pll.hex pll.elf
+> fromelf.exe --bin --output pll.bin pll.elf
+> fromelf.exe --text -c --output pll.dis pll.elf
+    EXTI0_IRQHandler                         0x080000ed   Thumb Code     6  probe.o(i.EXTI0_IRQHandler)
+    HAL_GPIO_EXTI_Callback                   0x080000f5   Thumb Code    24  probe.o(i.HAL_GPIO_EXTI_Callback)
+    HAL_GPIO_EXTI_IRQHandler                 0x08000115   Thumb Code    18  stm32f1xx_hal_gpio.o(i.HAL_GPIO_EXTI_IRQHandler)
+    HAL_GPIO_Init                            0x0800012d   Thumb Code   426  stm32f1xx_hal_gpio.o(i.HAL_GPIO_Init)
+    HAL_GPIO_TogglePin                       0x080002f9   Thumb Code    16  stm32f1xx_hal_gpio.o(i.HAL_GPIO_TogglePin)
+    HAL_GPIO_WritePin                        0x08000309   Thumb Code    10  stm32f1xx_hal_gpio.o(i.HAL_GPIO_WritePin)
+    HAL_GetHalVersion                        0x08000315   Thumb Code     4  stm32f1xx_hal.o(i.HAL_GetHalVersion)
+    HAL_GetTick                              0x0800031d   Thumb Code     6  stm32f1xx_hal.o(i.HAL_GetTick)
+    HAL_IncTick                              0x08000329   Thumb Code    12  stm32f1xx_hal.o(i.HAL_IncTick)
+    HAL_Init                                 0x08000339   Thumb Code    32  stm32f1xx_hal.o(i.HAL_Init)
+    HAL_InitTick                             0x0800035d   Thumb Code    54  stm32f1xx_hal.o(i.HAL_InitTick)
+    HAL_MspInit                              0x0800039d   Thumb Code     2  stm32f1xx_hal.o(i.HAL_MspInit)
+    HAL_NVIC_EnableIRQ                       0x0800039f   Thumb Code    26  stm32f1xx_hal_cortex.o(i.HAL_NVIC_EnableIRQ)
+    HAL_NVIC_SetPriority                     0x080003b9   Thumb Code    60  stm32f1xx_hal_cortex.o(i.HAL_NVIC_SetPriority)
+    HAL_NVIC_SetPriorityGrouping             0x080003f9   Thumb Code    26  stm32f1xx_hal_cortex.o(i.HAL_NVIC_SetPriorityGrouping)
+    HAL_RCC_ClockConfig                      0x0800041d   Thumb Code   292  stm32f1xx_hal_rcc.o(i.HAL_RCC_ClockConfig)
+    HAL_RCC_GetHCLKFreq                      0x08000555   Thumb Code     6  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetHCLKFreq)
+    HAL_RCC_GetPCLK1Freq                     0x08000561   Thumb Code    20  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetPCLK1Freq)
+    HAL_RCC_GetPCLK2Freq                     0x08000581   Thumb Code    20  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetPCLK2Freq)
+    HAL_RCC_GetSysClockFreq                  0x080005a1   Thumb Code    58  stm32f1xx_hal_rcc.o(i.HAL_RCC_GetSysClockFreq)
+    HAL_RCC_OscConfig                        0x080005ed   Thumb Code   770  stm32f1xx_hal_rcc.o(i.HAL_RCC_OscConfig)
+    HAL_SYSTICK_Config                       0x08000905   Thumb Code    40  stm32f1xx_hal_cortex.o(i.HAL_SYSTICK_Config)
+    HAL_TIM_PWM_ConfigChannel                0x0800092d   Thumb Code   204  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_ConfigChannel)
+    HAL_TIM_PWM_Init                         0x080009f9   Thumb Code    90  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_Init)
+    HAL_TIM_PWM_MspInit                      0x08000a53   Thumb Code     2  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_MspInit)
+    HAL_TIM_PWM_Start                        0x08000a55   Thumb Code   148  stm32f1xx_hal_tim.o(i.HAL_TIM_PWM_Start)
+    Reset_Handler                            0x08000af5   Thumb Code    48  startup.o(i.Reset_Handler)
+    SysTick_Handler                          0x08000b39   Thumb Code    34  probe.o(i.SysTick_Handler)
+    SystemClock_Config                       0x08000b65   Thumb Code    94  probe.o(i.SystemClock_Config)
+    SystemInit                               0x08000bcd   Thumb Code    10  system_stm32f1xx.o(i.SystemInit)
+    TIM2_IRQHandler                          0x08000bdd   Thumb Code    36  probe.o(i.TIM2_IRQHandler)
+    Unexpected_Handler                       0x08000df1   Thumb Code    18  probe.o(i.Unexpected_Handler)
+    run                                      0x08000fc9   Thumb Code    54  probe.o(i.run)
+    SystemCoreClock                          0x20000000   Data           4  system_stm32f1xx.o(.data)
+    uwTickFreq                               0x20000004   Data           1  stm32f1xx_hal.o(.data)
+    uwTickPrio                               0x20000008   Data           4  stm32f1xx_hal.o(.data)
+    uwTick                                   0x2000000c   Data           4  stm32f1xx_hal.o(.data)
+    probe                                    0x20000100   Data          40  probe.o(TRACE)
+  Image Entry point : 0x08000af5
+    Execution Region ER_FLASH (Base: 0x08000000, Size: 0x00001030, Max: 0x00010000, ABSOLUTE)
+    Execution Region RW_DATA (Base: 0x20000000, Size: 0x00000010, Max: 0x00000100, ABSOLUTE)
+    Execution Region ZI_DATA (Base: 0x20000100, Size: 0x000000b4, Max: 0x00004b00, ABSOLUTE)
+    Total RO  Size (Code + RO Data)                 4144 (   4.05kB)
+    Total RW  Size (RW Data + ZI Data)               196 (   0.19kB)
+    Total ROM Size (Code + RO Data + RW Data)       4160 (   4.06kB)
+F97BEAD14D57B3EE02C24860F87D1BFB1AF537E4C1BBE6F690D87FA53CE0B992  pll.elf  20216 bytes
+61932E00B0352723892EB241F893909A8063600A64CD8DBD81BD6D495962C9AD  pll.hex  11751 bytes
+9D9A0AC5C90C409E27692488BF5970CDBB1665107420A142981E82E4FFFC5CAF  pll.bin  4160 bytes
+Success 2026-12-25T00:56:59.8426479+08:00

@@ -1,0 +1,5 @@
+{
+  "schemaVersion":2,"name":"idle","durationMs":100,
+  "expect":[{"type":"port","port":"PA","mask":1,"value":1,"fromMs":1,"untilMs":100},
+            {"type":"port","port":"PC","mask":8192,"value":8192,"fromMs":1,"untilMs":100}]
+}

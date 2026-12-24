@@ -1,0 +1,328 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "6317fd13526582269aa8d5d3b7a58f9eb8c67bc8aa16616b857597bb02952633",
+    "manifest": "f787cf833e9f2142c190a768038b7bb2d0aebd767a8c99bb0a5d4dd75e41b327",
+    "project": "1753a9589d0a3b028b1bc308cc01b5134fa34f41d349d8c96ef2d0a388fe0d69"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 3,
+    "ground_pin_count": 0,
+    "junction_count": 0,
+    "power_pin_count": 2,
+    "property_count": 4,
+    "signal_net_count": 2,
+    "terminal_count": 2,
+    "wire_count": 4
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "1bbb3732d02946b68fbf91fbe3fedd6f",
+  "sdf": {
+    "design": "board_blink.pdsprj",
+    "exportedAtNs": 1798129525802544100,
+    "extra": [],
+    "file": "board_blink.SDF",
+    "hiddenPowerPins": {
+      "U1": {
+        "VDD": "",
+        "VSS": ""
+      }
+    },
+    "missing": [],
+    "sha256": "8eecdb4a2682e62af457e73944b65dc573b31531793ed9804661622d326024ef",
+    "singlePins": {
+      "#00003": [
+        "U1",
+        "IO",
+        "PB12"
+      ],
+      "#00004": [
+        "U1",
+        "IO",
+        "PB13"
+      ],
+      "#00005": [
+        "U1",
+        "IO",
+        "PB14"
+      ],
+      "#00006": [
+        "U1",
+        "IO",
+        "PB15"
+      ],
+      "#00007": [
+        "U1",
+        "IO",
+        "PA8"
+      ],
+      "#00008": [
+        "U1",
+        "IO",
+        "PA9"
+      ],
+      "#00009": [
+        "U1",
+        "IO",
+        "PA10"
+      ],
+      "#00010": [
+        "U1",
+        "IO",
+        "PA11"
+      ],
+      "#00011": [
+        "U1",
+        "IO",
+        "PA12"
+      ],
+      "#00012": [
+        "U1",
+        "IO",
+        "PA15"
+      ],
+      "#00013": [
+        "U1",
+        "IO",
+        "PB3"
+      ],
+      "#00014": [
+        "U1",
+        "IO",
+        "PB4"
+      ],
+      "#00015": [
+        "U1",
+        "IO",
+        "PB5"
+      ],
+      "#00016": [
+        "U1",
+        "IO",
+        "PB6"
+      ],
+      "#00017": [
+        "U1",
+        "IO",
+        "PB7"
+      ],
+      "#00018": [
+        "U1",
+        "IO",
+        "PB8"
+      ],
+      "#00019": [
+        "U1",
+        "IO",
+        "PB9"
+      ],
+      "#00020": [
+        "U1",
+        "IO",
+        "RESET"
+      ],
+      "#00021": [
+        "U1",
+        "IO",
+        "PB11"
+      ],
+      "#00022": [
+        "U1",
+        "IO",
+        "PB10"
+      ],
+      "#00023": [
+        "U1",
+        "IO",
+        "PB1"
+      ],
+      "#00024": [
+        "U1",
+        "IO",
+        "PB0"
+      ],
+      "#00025": [
+        "U1",
+        "IO",
+        "PA7"
+      ],
+      "#00026": [
+        "U1",
+        "IO",
+        "PA6"
+      ],
+      "#00027": [
+        "U1",
+        "IO",
+        "PA5"
+      ],
+      "#00028": [
+        "U1",
+        "IO",
+        "PA4"
+      ],
+      "#00029": [
+        "U1",
+        "IO",
+        "PA3"
+      ],
+      "#00030": [
+        "U1",
+        "IO",
+        "PA2"
+      ],
+      "#00031": [
+        "U1",
+        "IO",
+        "PA1"
+      ],
+      "#00032": [
+        "U1",
+        "IO",
+        "PA0"
+      ],
+      "#00033": [
+        "U1",
+        "IO",
+        "PC15"
+      ],
+      "#00034": [
+        "U1",
+        "IO",
+        "PC14"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=3, nets=36]",
+    "supplies": {
+      "GND": [
+        [
+          "VSS",
+          "PT",
+          ""
+        ],
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "PP",
+          "VSS"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VDD",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "U1",
+          "PP",
+          "VDD"
+        ],
+        [
+          "U1",
+          "PP",
+          "VBAT"
+        ],
+        [
+          "R2",
+          "PS",
+          "2"
+        ]
+      ]
+    },
+    "unbonded": [],
+    "unresolved": []
+  },
+  "version": "0.2.0",
+  "window": {
+    "pid": 21648,
+    "title": "board_blink - Proteus 8 Professional - 原理图绘制"
+  }
+}

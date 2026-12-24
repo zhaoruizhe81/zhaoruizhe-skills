@@ -3,7 +3,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 
 class Incomplete(Exception):
@@ -35,13 +35,17 @@ class RunPlan:
     matrix: dict | None = None
 
 
-class Engine(Protocol):
+Plan = TypeVar('Plan', contravariant=True)
+Capture = TypeVar('Capture', covariant=True)
+
+
+class Engine(Protocol[Plan, Capture]):
     capabilities: dict
 
     def identify(self, executable: Path | None) -> dict: ...
 
     def calibrate(self, out: Path) -> dict: ...
 
-    def capture(self, plan: RunPlan, out: Path, detail: dict) -> dict:
-        """返回 endUs、signals 整口波形、actions 实测输入、reads 和 readWindows。"""
+    def capture(self, plan: Plan, out: Path, detail: dict) -> Capture:
+        """8051 返回整口波形与动作记录，Cortex-M3 返回按虚拟时间排序的事件。"""
         ...

@@ -4,14 +4,14 @@ import re
 from sys import float_info
 
 from .manifest import (
-    _CONTROL, _MCU_FIELDS, _child, _fields, _filename, _mcu_settings, _modules,
+    _CONTROL, _MCU_FIELDS, _child, _choice, _fields, _filename, _firmware, _mcu_settings, _modules,
 )
 from .profiles import canonical_pin, profile_for
 
 
 _REF = re.compile(r"[A-Z][A-Z0-9_]*")
 _TERMINAL = re.compile(r"(?:PWR|GND|VCC)(?:_?[0-9]+)?|POWER|GROUND")
-_RAILS = ("VCC", "GND")
+_RAILS = ("VCC", "GND", "3V3", "5V")
 _RESERVED = {
     "REF", "REFERENCE", "DEVICE", "PART", "SUBPART", "PACKAGE", "SUBCKT", "PRIMITIVE",
     "MODEL", "MODFILE", "MODDLL", "DLL", "PROGRAM", "CLOCK", "MANUALEDITS", "HIDDENPROPS",
@@ -25,12 +25,14 @@ def _claim(owners, key, path, kind):
     owners[key] = path
 
 
-def _ref(ref, path, refs):
+def _ref(ref, path, refs, *, reserve_sys=False):
     # DSN 的 250 字节标签还需容纳多单元器件的 :A 后缀。
     if not isinstance(ref, str) or len(ref) > 248 or not _REF.fullmatch(ref):
         raise ValueError(f"{path}: 位号须以大写字母开头，仅含大写字母、数字和下划线")
     if _TERMINAL.fullmatch(ref):
         raise ValueError(f"{path}: {ref} 为电源或地保留位号")
+    if reserve_sys and ref.startswith("SYS"):
+        raise ValueError(f"{path}: {ref} 为 /mcu/minimalSystem 保留位号")
     _claim(refs, ref, path, "位号")
 
 
@@ -50,13 +52,13 @@ def _dsn_text(value, path, *, label=False):
         raise ValueError(f"{path}: DSN 标签上限为 250 字节")
 
 
-def _component(item, path, refs):
+def _component(item, path, refs, *, reserve_sys=False):
     _fields(item, path, ("ref", "device"), ("value", "properties", "part", "at", "rotation", "layerHint"))
-    _ref(item["ref"], f"{path}/ref", refs)
+    _ref(item["ref"], f"{path}/ref", refs, reserve_sys=reserve_sys)
     _dsn_text(item["device"], f"{path}/device", label=True)
     device = item["device"].upper()
     if device in ("POWER", "GROUND", "+5V", *_RAILS):
-        raise ValueError(f"{path}/device: 使用 VCC、GND 或供电引脚列表声明电源和地")
+        raise ValueError(f"{path}/device: 使用 3V3、5V、VCC、GND 或供电引脚列表声明电源和地")
     part = item.get("part", "A")
     if not isinstance(part, str) or not re.fullmatch(r"[A-Z]", part):
         raise ValueError(f"{path}/part: 必须是单个大写字母")
@@ -98,9 +100,39 @@ def _component(item, path, refs):
         _dsn_text(value, field, label=name == "VALUE")
 
 
+def _stm32_system(data, directory, refs, used):
+    mcu = data["mcu"]
+    _fields(mcu, "/mcu", (*_MCU_FIELDS, "profile"), ("clockSource",))
+    ref = mcu["ref"]
+    _ref(ref, "/mcu/ref", refs, reserve_sys=True)
+    profile = profile_for(data)
+    source = mcu.get("clockSource", "HSI")
+    _choice(source, "/mcu/clockSource", profile["clockSources"])
+    hz = profile["clockSources"][source]
+    if type(mcu["clockHz"]) is not int or mcu["clockHz"] != hz:
+        raise ValueError(f"/mcu/clockHz: {source} 源频率须为整数 {hz} Hz")
+    if mcu["minimalSystem"] is not True:
+        raise ValueError("/mcu/minimalSystem: 必须为 true")
+    _firmware(mcu["firmware"], directory, (".hex", ".elf", ".axf"))
+    for field in ("modules", "peripherals"):
+        if data.get(field):
+            raise ValueError(f"/{field}: STM32 当前仅支持显式 components 和 nets")
+
+    reserved = set(profile["systemPins"])
+    if profile["device"] == "STM32F103C8":
+        reserved.update(("PA.13", "PA.14", "PB.2"))  # SWD 和 BOOT1
+        if source == "HSE":
+            reserved.update(("PD.0", "PD.1"))
+    for pin in reserved:
+        used[f"{ref}.{pin}"] = "/mcu/minimalSystem"
+    return profile
+
+
 def _system(data, directory, refs, used):
     """按 circuit_kit 的编号规则登记最小系统和模块实际生成的器件。"""
     mcu = data["mcu"]
+    if isinstance(mcu, dict) and mcu.get("device") in ("STM32F103C8", "BLUEPILL"):
+        return _stm32_system(data, directory, refs, used)
     _fields(mcu, "/mcu", _MCU_FIELDS, ("profile",))
     ref = mcu["ref"]
     _ref(ref, "/mcu/ref", refs)
@@ -141,6 +173,11 @@ def _endpoint(ep, path, data, refs, profile):
         raise ValueError(f"{path}: 未知位号 {ref}")
     pin = pin.upper()
     if profile and ref == data["mcu"]["ref"]:
+        if profile["architecture"] == "cortex-m3":
+            try:
+                return canonical_pin(data, ep, strict=True)
+            except ValueError as exc:
+                raise ValueError(f"{path}: {exc}") from exc
         pin = pin.lstrip("/~").replace("$", "")
         for name, number in profile["systemPins"].items():
             if pin == str(number):
@@ -159,12 +196,14 @@ def _endpoint(ep, path, data, refs, profile):
 def _networks(data, refs, used, profile):
     names = {}
     supplies = {}
+    stm32 = profile is not None and profile["architecture"] == "cortex-m3"
+    vcc = "5V" if stm32 else "VCC"
 
     def connect(ep, path, rail):
         key = _endpoint(ep, path, data, refs, profile)
         if rail:
             if key in supplies and supplies[key] != rail:
-                raise ValueError(f"{path}: {key} 电源与地短接，已在 {used[key]} 声明")
+                raise ValueError(f"{path}: {key} 的 {rail} 与 {supplies[key]} 短接，已在 {used[key]} 声明")
             supplies[key] = rail
         _claim(used, key, path, "端点")
 
@@ -174,21 +213,25 @@ def _networks(data, refs, used, profile):
             _fields(net, path, ("name", "pins"))
             _text(net["name"], f"{path}/name")
             name = net["name"].upper()
-            if name.startswith(("N$", "VCC_PWR", "GND_GND")):
+            if name.startswith(("N$", "VCC_PWR", "GND_GND")) or (stm32 and name.startswith(("3V3_PWR", "5V_PWR"))):
                 raise ValueError(f"{path}/name: 保留的自动网络名 {name}")
             _claim(names, name, f"{path}/name", "网络名")
             net = net["pins"]
             path += "/pins"
         if not isinstance(net, list) or len(net) < 2:
             raise ValueError(f"{path}: 网络至少需要两个端点")
-        rails = [ep for ep in net if ep in _RAILS]
+        if not stm32:
+            for j, ep in enumerate(net):
+                if ep in ("3V3", "5V"):
+                    raise ValueError(f"{path}/{j}: 显式多电压仅支持 STM32 清单，请使用 VCC 或 GND")
+        rails = [vcc if ep == "VCC" else ep for ep in net if ep in _RAILS]
         if len(rails) > 1:
-            reason = "电源与地短接" if len(set(rails)) > 1 else "重复电源端点"
+            reason = f"供电端点 {'、'.join(rails)} 短接" if len(set(rails)) > 1 else "重复电源端点"
             raise ValueError(f"{path}: {reason}")
         for j, ep in enumerate(net):
             if ep not in _RAILS:
                 connect(ep, f"{path}/{j}", rails[0] if rails else None)
-    for field, rail in (("power_pins", "VCC"), ("ground_pins", "GND")):
+    for field, rail in (("power_pins", vcc), ("ground_pins", "GND")):
         for i, ep in enumerate(data.get(field, [])):
             connect(ep, f"/{field}/{i}", rail)
 
@@ -209,8 +252,9 @@ def validate_v2(data, directory):
         raise ValueError("/modules: 按键和灯组需要声明 /mcu")
     elif not data.get("components"):
         raise ValueError("/components: 未声明 /mcu 时至少需要一个器件")
+    stm32 = profile is not None and profile["architecture"] == "cortex-m3"
     for i, item in enumerate(data.get("components", [])):
-        _component(item, f"/components/{i}", refs)
+        _component(item, f"/components/{i}", refs, reserve_sys=stm32)
     _networks(data, refs, used, profile)
     if data.get('peripherals'):
         from .signals import CircuitMap

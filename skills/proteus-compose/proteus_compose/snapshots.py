@@ -8,9 +8,13 @@ import math
 
 from . import __version__
 from .pipeline import digest, dump, resolved
+from .stm32 import is_arm
 
 # The v1 board has exactly one 5 V rail. These aliases do not generalize to multi-supply designs.
 SUPPLY_ALIASES = {'VCC': ['VCC', 'VDD', '+5V', 'VCC/VDD'], 'GND': ['GND', 'VSS', '0V', 'GROUND']}
+ARM_ALIASES = {'3V3': ['3V3', '+3.3V', 'VDD', 'VDDA', 'VCC/VDD'],
+               '5V': ['5V', '+5V', 'VCC'], 'GND': ['GND', 'VSS', 'VSSA', '0V', 'GROUND']}
+VOLTAGE = {'3V3': 3.3, '5V': 5.0, 'GND': 0.0}
 
 
 def fingerprint(value):
@@ -43,7 +47,9 @@ def electrical(manifest, sch, origins):
     components = model['components']
     uses = _pin_use(manifest)
     unassigned = {}
-    rails = {'VCC': [], 'GND': []}
+    arm = is_arm(manifest)
+    aliases = ARM_ALIASES if arm else SUPPLY_ALIASES
+    rails = {k: [] for k in aliases}
     for ref, part in sorted(sch.components.items()):
         comp = components[ref]
         for key in ('at', 'rotation', 'layerHint'):
@@ -51,16 +57,21 @@ def electrical(manifest, sch, origins):
         comp['pins'] = pins = {}
         fp = part.footprint
         for p in fp.pins:
+            if p.name in getattr(fp, 'unavailable_pins', ()):
+                continue
             if not p.name or p.name in pins:
                 raise ValueError(f'{ref} 引脚名为空或重复 {p.name!r}')
             number = fp.subpart_pins.get(part.part, {}).get(p.name, p.number)
             pins[p.name] = dict(number=str(number), type=p.pin_type_name, hidden=p.hidden)
+            numbers = getattr(fp, 'package_pins', {}).get(p.name, ())
+            if len(numbers) > 1:
+                pins[p.name]['numbers'] = list(numbers)
         for name, number in fp.hidden_power_pins.items():
             pins.setdefault(name, dict(number=str(number), type='POWER', hidden=True))
         for name, pin in pins.items():
             endpoint = f'{ref}.{name}'
             pin['use'] = uses.get(endpoint.split('/')[0])
-            rail = next((key for key, names in SUPPLY_ALIASES.items() if name.upper() in names), None)
+            rail = next((key for key, names in aliases.items() if name.upper() in names), None)
             if pin['hidden'] and rail:
                 rails[rail].append(endpoint)
             else:
@@ -76,7 +87,7 @@ def electrical(manifest, sch, origins):
             if unassigned.pop(ep, None) is None:
                 raise ValueError(f'重复或未知端点 {ep}')
         if n.is_power or n.is_ground:
-            rails['VCC' if n.is_power else 'GND'].extend(ends)
+            rails[sch.rail(n) if arm else ('VCC' if n.is_power else 'GND')].extend(ends)
         else:
             groups.append((None, ends))
             if manifest['schemaVersion'] == 2:
@@ -90,7 +101,9 @@ def electrical(manifest, sch, origins):
         if tuple(ends) in names:
             nets[-1]['name'] = names[tuple(ends)]
         if supply:
-            nets[-1]['aliases'] = SUPPLY_ALIASES[supply].copy()
+            nets[-1]['aliases'] = aliases[supply].copy()
+            if arm:
+                nets[-1]['voltage'] = VOLTAGE[supply]
         for ep in ends:
             ref, name = ep.split('.', 1)
             components[ref]['pins'][name]['net'] = net_id
@@ -192,11 +205,14 @@ def _validate_model(doc):
                 for key in ('tip', 'root', 'direction'):
                     del pin[key]
     endpoints, routed, ids = set(), set(), set()
+    arm = is_arm(doc['manifest'])
+    aliases = ARM_ALIASES if arm else SUPPLY_ALIASES
     for net in doc['nets']:
         ends = net['pins']
-        if not ends or net['id'] in ids or net['supply'] not in (None, 'VCC', 'GND'):
+        if not ends or net['id'] in ids or net['supply'] not in (None, *aliases):
             raise ValueError(f'网络缺失、重复或电源类型不符 {net["id"]}')
-        if net['supply'] and (net['id'] != net['supply'] or net['aliases'] != SUPPLY_ALIASES[net['supply']]):
+        if net['supply'] and (net['id'] != net['supply'] or net['aliases'] != aliases[net['supply']]
+                              or arm and net.get('voltage') != VOLTAGE[net['supply']]):
             raise ValueError(f'供电别名不符 {net["id"]}')
         ids.add(net['id'])
         for ep in ends:

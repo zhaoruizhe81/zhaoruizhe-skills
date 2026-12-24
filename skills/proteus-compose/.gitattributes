@@ -1,6 +1,10 @@
 # Preserve byte-level evidence across checkouts, including on Windows.
 build/** -text whitespace=cr-at-eol linguist-generated=true
+# Renode's console stream uses CR CR LF. Its digest covers those bytes.
+build/stm32-offline/renode/**/*.log -text whitespace=-trailing-space
 *.hex -text whitespace=cr-at-eol
+*.elf binary
+*.axf binary
 *.pdsprj binary
 *.zip binary
 *.png binary

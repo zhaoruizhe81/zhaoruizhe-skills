@@ -68,7 +68,7 @@ cp -R "skills/$skill" "$skill_dir/"
 
 | 技能 | 用途 |
 | --- | --- |
-| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成可编辑的 Proteus `.pdsprj` 工程，检查网表和电气规则，绘制 SVG 原理图，离线测试 AT89C51 固件与数字外设。[快速开始](skills/proteus-compose/README.md) · [示例工程](skills/proteus-compose/examples/digital/README.md) |
+| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成可编辑的 Proteus 工程，检查网表与电气规则，绘制 SVG 原理图。支持 AT89C51 和 STM32F103C8 / Blue Pill 固件离线验证，覆盖数字外设、通信总线和传感器。[快速开始](skills/proteus-compose/README.md) · [51 示例](skills/proteus-compose/examples/digital/README.md) · [STM32 入门](skills/proteus-compose/examples/stm32/README.md) · [下载 STM32 离线包](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/stm32-offline/stm32-offline.zip) |
 
 ### 网络实验与安全分析
 

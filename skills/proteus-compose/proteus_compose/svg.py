@@ -14,8 +14,8 @@ POWER = '#a13827'
 GREEN = '#00734c'
 TERMINALS = ('POWER', 'GROUND')
 LEDS = {'LED-GREEN': GREEN, 'LED-RED': '#bd233e'}
-PASSIVES = ('RES', 'CAP', 'CRYSTAL', 'BUTTON', *LEDS)
-BLOCKS = ('AT89C51', '74LS160', '74LS10', '7SEG-BCD', '7SEG-COM-ANODE', '7SEG-MPX2-CC')
+PASSIVES = ('RES', 'PULLUP', 'CAP', 'CRYSTAL', 'BUTTON', *LEDS)
+BLOCKS = ('AT89C51', 'STM32F103C8', 'BLUEPILL', '74LS160', '74LS10', '7SEG-BCD', '7SEG-COM-ANODE', '7SEG-MPX2-CC')
 
 
 @dataclass
@@ -78,7 +78,7 @@ def _passive(sheet, group, device, box, pins):
     ux, uy = dx / length, dy / length
     symbol = _transform(group, (cx, cy), ux, uy)
     half = length / 2
-    if device == 'RES':
+    if device in ('RES', 'PULLUP'):
         add(symbol, 'rect', x=-half, y=-8, width=length, height=16, fill='white')
     elif device == 'BUTTON':
         for side in (-1, 1):
@@ -203,11 +203,13 @@ def _labels(sheet, group, comp, box, pins):
     if device in TERMINALS and not unknown:
         if device == 'POWER':
             pin = next(iter(pins.values()))
-            label = value or pin.net or 'VCC'
+            label = props.get('LABEL') or value or pin.net or 'VCC'
+            if label == 'VDD':
+                label = '3V3'
             sheet.text(group, label, 16, _positions(box, len(label) * 13, 16, 'TLRB'),
                        role='supply', color=POWER, bold=True)
         return
-    if device in BLOCKS:
+    if device in BLOCKS or device == 'PULLUP':
         value = device
     elif device == 'CLOCK' and not unknown:
         value = props.get('CLOCK', 'CLOCK')

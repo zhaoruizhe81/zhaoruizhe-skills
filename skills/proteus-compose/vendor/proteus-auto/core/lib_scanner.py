@@ -20,6 +20,40 @@ from typing import Dict, List, Optional, Tuple
 
 GRID_UNIT = 254000.0  # 100 thou = 1 标准网格
 
+# C8 的库默认属性为 QFN，工程使用的 STM32F103C8T6 则为 LQFP48。
+DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48"}
+
+
+def static_device_records(blob: bytes) -> tuple[bytes, list[tuple[bytes, str, str]], bytes]:
+    """解码 8.17 静态 DEVICE，返回头及图形帧、逐槽 PIN 记录和带长度的属性区。"""
+    if len(blob) < 28:
+        raise ValueError("DEVICE 头截断")
+    total, props, count, extra_frames, frame_len = struct.unpack_from("<IIHH4xI", blob)
+    start = 16 + frame_len
+    if (total != len(blob) or extra_frames or frame_len < 12 or not start <= props <= total - 4
+            or struct.unpack_from("<I", blob, props)[0] != total - props - 4
+            or not blob.startswith(b"{*DEVICE}", props + 4) or not blob.endswith(b"\0")):
+        raise ValueError("静态 DEVICE 帧或属性区边界异常")
+
+    # 图形帧之后紧跟 count 条 PIN，每条含 16 字节几何头及三个零结尾字符串。
+    records = []
+    pos = start
+    for slot in range(count):
+        sym = pos + 16
+        sym_end = blob.find(b"\0", sym, props)
+        name_end = blob.find(b"\0", sym_end + 1, props)
+        number_end = blob.find(b"\0", name_end + 1, props)
+        if (not blob.startswith(b"$PIN", sym) or sym_end < 0
+                or name_end <= sym_end + 1 or number_end <= name_end):
+            raise ValueError(f"DEVICE PIN 槽位 {slot} 异常 @ {pos}")
+        name = blob[sym_end + 1:name_end].decode("latin1")
+        number = blob[name_end + 1:number_end].decode("latin1")
+        records.append((blob[pos:sym_end + 1], name, number))
+        pos = number_end + 1
+    if pos != props:
+        raise ValueError(f"DEVICE PIN 表结束于 {pos}，属性区位于 {props}")
+    return blob[:start], records, blob[props:]
+
 
 def discover_proteus_home() -> Path:
     """自动探测本机安装的 Proteus 8 根目录（支持环境变量 PROTEUS_HOME 或常见安装路径）。"""
@@ -124,27 +158,40 @@ class DeviceFootprint:
     subpart_pins: Dict[str, Dict[str, str]] = field(default_factory=dict)
     description: str = ""
     pinout_name: str = ""
+    package: Optional[str] = None
+    package_pins: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    unavailable_pins: set[str] = field(default_factory=set)
 
     def visible_pins(self) -> List[PinInfo]:
-        """返回所有可见（非隐藏供电）引脚。"""
+        """排除隐藏供电和当前封装未引出的符号脚。"""
         return [p for p in self.pins if not p.hidden]
 
     def get_pin(self, key: str, part: str = "A") -> PinInfo:
         """按引脚名、引脚号或通用别名检索引脚。"""
         raw = str(key).strip()
         upper = raw.upper()
+        pins = self.pins
+        if self.unavailable_pins:
+            pins = [p for p in pins if p.name not in self.unavailable_pins]
 
         # 1. 精确匹配引脚名（含 $Q$ 等低有效写法）
-        for p in self.pins:
+        for p in pins:
             if p.name.upper() == upper:
                 return p
 
         # 2. 去掉低有效斜杠或美元符号后匹配（如 /Q -> $Q$, /CLR -> MR/R, /LOAD -> LOAD）
         norm = upper.lstrip("/~").replace("$", "")
-        for p in self.pins:
+        for p in pins:
             pnorm = p.name.upper().lstrip("/~").replace("$", "")
             if pnorm == norm:
                 return p
+
+        # 同一电源符号可对应多个焊盘，选包后只认封装表中的编号。
+        if self.package is not None:
+            for p in pins:
+                if raw in self.package_pins[p.name]:
+                    return p
+            raise KeyError(f"器件 {self.name} 封装 {self.package} 未引出引脚 '{key}'")
 
         # 3. 匹配多子件编号或默认引脚号
         part_map = self.subpart_pins.get(part.upper(), {})
@@ -163,6 +210,8 @@ class DeviceFootprint:
         """序列化为标准字典，便于缓存与审查。"""
         d = asdict(self)
         d["bbox"] = list(self.bbox)
+        d["package_pins"] = {name: list(numbers) for name, numbers in self.package_pins.items()}
+        d["unavailable_pins"] = sorted(self.unavailable_pins)
         for p in d["pins"]:
             p["root_xy"] = list(p["root_xy"])
             p["tip_xy"] = list(p["tip_xy"])
@@ -182,7 +231,7 @@ class ProteusLibScanner:
         self._dev_lib_indexes: Dict[str, Dict[str, int]] = {}
         self._dev_lib_bytes: Dict[str, bytes] = {}
         self._name_to_lib: Dict[str, str] = {}
-        self._footprint_cache: Dict[str, DeviceFootprint] = {}
+        self._footprint_cache: Dict[Tuple[str, Optional[str]], DeviceFootprint] = {}
 
         # 首先解析 SYSTEM.LIB，动态获取所有引脚符号的实际长度及内置终端/激励源几何
         self._load_system_symbols()
@@ -350,39 +399,33 @@ class ProteusLibScanner:
         """获取指定引脚符号的网格长度（动态读取自 SYSTEM.LIB）。"""
         return self._pin_lengths.get(pin_symbol, 2.0)
 
-    def scan_device(self, device_name: str) -> DeviceFootprint:
-        """动态扫描任意 Proteus 器件、激励源或终端的精确几何与引脚元数据。"""
+    def scan_device(self, device_name: str, package: Optional[str] = None) -> DeviceFootprint:
+        """按封装名选取内嵌 *PINOUT。省略时 C8 使用 LQFP48，其余沿用符号或多子件编号。"""
         key = device_name.strip().upper()
-        if key in self._footprint_cache:
-            return self._footprint_cache[key]
+        package = DEFAULT_PACKAGES.get(key) if package is None else package.strip().upper()
+        cache_key = (key, package)
+        if cache_key in self._footprint_cache:
+            return self._footprint_cache[cache_key]
 
         # 特殊内建终端与数字时钟激励源（来自 SYSTEM.LIB）
         if key in ("POWER", "VCC", "+5V"):
             fp = self._build_terminal_footprint("POWER", "$TERPOWER", "POWER", "D")
-            self._footprint_cache[key] = fp
-            return fp
-        if key in ("GROUND", "GND"):
+        elif key in ("GROUND", "GND"):
             fp = self._build_terminal_footprint("GROUND", "$TERGROUND", "GROUND", "U")
-            self._footprint_cache[key] = fp
-            return fp
-        if key == "DCLOCK":
+        elif key == "DCLOCK":
             fp = self._build_dclock_footprint()
-            self._footprint_cache[key] = fp
-            return fp
+        else:
+            lib_name = self._name_to_lib.get(key)
+            if not lib_name:
+                raise KeyError(f"在 {self.lib_dir} 中未找到器件 '{device_name}'")
+            entries = self._dev_lib_indexes[lib_name]
+            real_name = next(k for k in entries if k.upper() == key)
+            data = self._get_lib_bytes(lib_name)
+            fp = self._parse_device_entry(real_name, lib_name, data, entries[real_name], entries, package)
 
-        # 从已索引的 DEVICE LIBRARY 中查找
-        lib_name = self._name_to_lib.get(key)
-        if not lib_name:
-            raise KeyError(f"在 {self.lib_dir} 中未找到器件 '{device_name}'")
-
-        entries = self._dev_lib_indexes[lib_name]
-        # 找出精确大小写键名
-        real_name = next(k for k in entries if k.upper() == key)
-        data = self._get_lib_bytes(lib_name)
-        off = entries[real_name]
-
-        fp = self._parse_device_entry(real_name, lib_name, data, off, entries)
-        self._footprint_cache[key] = fp
+        if package is not None and fp.package is None:
+            raise ValueError(f"{key} 不支持封装 {package!r}")
+        self._footprint_cache[cache_key] = fp
         return fp
 
     def _build_terminal_footprint(
@@ -450,6 +493,7 @@ class ProteusLibScanner:
         data: bytes,
         off: int,
         entries: Dict[str, int],
+        package: Optional[str] = None,
     ) -> DeviceFootprint:
         total_len = struct.unpack_from("<I", data, off)[0]
         blob = data[off : off + total_len]
@@ -480,6 +524,9 @@ class ProteusLibScanner:
             plen = self.get_pin_length(sym)
             tip_xy = (_round_grid(gx + dx * plen), _round_grid(gy + dy * plen))
             is_hidden = (ptype == 7) or (pflag == 0)
+            # BluePill.LIB exposes VBAT on the header (flag 14), unlike VDD/VSS (12).
+            if real_name == 'BLUEPILL' and pname == 'VBAT' and pflag == 14:
+                is_hidden = False
 
             pin_info = PinInfo(
                 name=pname,
@@ -517,6 +564,7 @@ class ProteusLibScanner:
         prefix = "U"
         pinout_name = ""
         description = ""
+        txt = ""
         txt_pos = blob.find(b"{*DEVICE}")
         if txt_pos != -1:
             txt = blob[txt_pos:].split(b"\x00", 1)[0].decode("latin1", errors="ignore")
@@ -545,7 +593,7 @@ class ProteusLibScanner:
                 for k, v in po_power.items():
                     hidden_power.setdefault(k, v)
 
-        return DeviceFootprint(
+        fp = DeviceFootprint(
             name=real_name,
             library=lib_name,
             prefix=prefix,
@@ -558,6 +606,63 @@ class ProteusLibScanner:
             description=description,
             pinout_name=pinout_name,
         )
+        if package is not None:
+            self._apply_package_pinout(fp, txt, package)
+        return fp
+
+    @staticmethod
+    def _apply_package_pinout(fp: DeviceFootprint, txt: str, package: str) -> None:
+        """将所选单元件封装应用到新解析的符号，保持 DSN 引脚槽位和几何不变。"""
+        choices = []
+        selected = False
+        used = set()
+        for line in txt.splitlines():
+            # 8.17 同时存在 {PIN ...} 和只有右花括号的 PIN ...}。
+            line = line.strip().removeprefix("{").removesuffix("}").strip()
+            if line.startswith("*"):
+                header = re.fullmatch(r"\*PINOUT\s+(\S+)", line, re.I)
+                selected = False
+                if header:
+                    choices.append(header[1].upper())
+                    selected = choices[-1] == package
+                continue
+            if not selected:
+                continue
+            row = re.fullmatch(
+                r'(?:PIN|IP|OP|IO|BI|PS|OC|OE|TS|PP)\s+(?:"([^"]+)"|\(([^)]+)\)|([^\s="]+))\s*=\s*(.+)', line
+            )
+            if not row:
+                continue
+            name, value = row[1] or row[2] or row[3], row[4]
+            if name in fp.package_pins or name in fp.unavailable_pins:
+                raise ValueError(f"{fp.name} 封装 {package} 重复定义引脚 {name}")
+            if value == "*":
+                fp.unavailable_pins.add(name)
+                continue
+            numbers = tuple(n.strip() for n in value.split("/"))
+            for number in numbers:
+                if not number.isalnum() or number in used:
+                    raise ValueError(f"{fp.name} 封装 {package} 引脚 {name} 编号无效或重复 {number!r}")
+                used.add(number)
+            fp.package_pins[name] = numbers
+
+        if package not in choices:
+            raise ValueError(f"{fp.name} 未找到封装 {package!r}，可用封装 {choices}")
+        mismatch = {p.name for p in fp.pins} ^ (fp.package_pins.keys() | fp.unavailable_pins)
+        if mismatch or not fp.package_pins or fp.elements != 1:
+            raise ValueError(f"{fp.name} 封装 {package} 与单元件符号引脚不符 {sorted(mismatch)}")
+
+        fp.package = package
+        fp.hidden_power_pins.clear()
+        for pin in fp.pins:
+            if pin.name in fp.unavailable_pins:
+                # DSN 仍需输出该槽位的空导线指针，不将其当成供电脚。
+                pin.hidden = True
+                pin.number = ""
+            else:
+                pin.number = fp.package_pins[pin.name][0]
+                if pin.hidden:
+                    fp.hidden_power_pins[pin.name] = pin.number
 
     @staticmethod
     def _parse_pinout_text(

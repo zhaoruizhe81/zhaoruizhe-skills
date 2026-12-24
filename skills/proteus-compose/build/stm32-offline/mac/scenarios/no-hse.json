@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "no-hse",
+  "durationMs": 104,
+  "peripherals": [],
+  "actions": [],
+  "expect": [
+    {
+      "type": "clock",
+      "source": "PLL",
+      "hclkHz": 72000000,
+      "pclk1Hz": 36000000,
+      "pclk2Hz": 72000000,
+      "tim2Hz": 72000000
+    },
+    {
+      "type": "ram",
+      "address": 536871168,
+      "value": 2147483650
+    },
+    {
+      "type": "ram",
+      "address": 536871172,
+      "value": 3
+    }
+  ],
+  "hseHz": 0
+}

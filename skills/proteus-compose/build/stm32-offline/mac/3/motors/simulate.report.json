@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F103",
+    "architecture": "cortex-m3",
+    "version": 1,
+    "flashBytes": 65536,
+    "sramBytes": 20480,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f103c8t6",
+    "profileDigest": "996f5e8d65b971298c1d869a387275a1622ba0ec01aefe66b9728df8925c0d32",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB11",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PD0",
+      "PD1"
+    ],
+    "pulls": {}
+  },
+  "scenario": "motors",
+  "input": {
+    "file": "motors.hex",
+    "sha256": "9ec3e2e29d6b84667c0d888943c78c546b0904ebec6892c63e3b8b7e79018972",
+    "override": false,
+    "loadedBytes": 412
+  },
+  "binding": {
+    "manifest": "3bbfe9770b7931fb8f44667c9e03e03be892833de05d41d033e9934fe44c0275",
+    "scenario": "280a2bc76bbc039abeac0f03b0896b495ea15d83efe17efe9fc48e4932f833a7",
+    "firmware": "9ec3e2e29d6b84667c0d888943c78c546b0904ebec6892c63e3b8b7e79018972",
+    "model": "f3030b064f4e392c22b8e91b7c96160e0210010e943daee79d0ea492781f8c2e",
+    "electrical": null
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M3"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536891392,
+    "reset": 134217849,
+    "pc": 134217848,
+    "flashSha256": "ec0cb11c69897fc4fc432b9867fa7b34fffe22167af8a99e2f6a2af8dc447398",
+    "instructions": 1784,
+    "stopPc": 134217846,
+    "endUs": 46000
+  },
+  "traceSha256": "d47802ba3195635bc3c6adefed4517e61f0a7d327e5a484ad6f85865d1a9f90d",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "servo",
+        "expected": {
+          "type": "servo",
+          "pin": "PA1",
+          "fromMs": 1,
+          "untilMs": 46,
+          "frequencyHz": 50,
+          "hzTolerance": 2,
+          "pulseUs": 1500,
+          "toleranceUs": 30
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 1000,
+          "untilUs": 46000,
+          "pin": "PA1",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 6,
+          "periodsUs": [
+            20096,
+            20096
+          ],
+          "activeUs": [
+            1504,
+            1504
+          ],
+          "frequencyHz": 49.761146496815286,
+          "dutyPercent": 7.484076433121019,
+          "firstActiveEdgeUs": 2015,
+          "cycleCount": 2,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 42207,
+          "tailUs": 3793,
+          "pulseCount": 3,
+          "pulseUs": [
+            1504,
+            1504,
+            1504
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "stepper",
+        "expected": {
+          "type": "stepper",
+          "stepPin": "PA2",
+          "dirPin": "PA3",
+          "fromMs": 4,
+          "untilMs": 14,
+          "steps": 8,
+          "direction": 1
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 4000,
+          "untilUs": 14000,
+          "pin": "PA2",
+          "initial": 0,
+          "firstStepUs": 5025,
+          "lastStepUs": 12098,
+          "steps": 8,
+          "dirPin": "PA3",
+          "direction": 1
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "dc_motor",
+        "expected": {
+          "type": "dc_motor",
+          "pwmPin": "PA4",
+          "dirPin": "PA5",
+          "fromMs": 6,
+          "untilMs": 12,
+          "direction": 0,
+          "frequencyHz": 1000,
+          "hzTolerance": 70,
+          "dutyPercent": 25,
+          "dutyTolerance": 4
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 6000,
+          "untilUs": 12000,
+          "pin": "PA4",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 12,
+          "periodsUs": [
+            1011,
+            1010,
+            1010,
+            1011,
+            1010
+          ],
+          "activeUs": [
+            255,
+            255,
+            255,
+            255,
+            255
+          ],
+          "frequencyHz": 989.7070467141726,
+          "dutyPercent": 25.237529691211403,
+          "firstActiveEdgeUs": 6037,
+          "cycleCount": 5,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 11089,
+          "tailUs": 911,
+          "dirPin": "PA5",
+          "direction": 0
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 3,
+        "type": "stepper",
+        "expected": {
+          "type": "stepper",
+          "stepPin": "PA2",
+          "dirPin": "PA3",
+          "fromMs": 24,
+          "untilMs": 34,
+          "steps": 8,
+          "direction": 0
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 24000,
+          "untilUs": 34000,
+          "pin": "PA2",
+          "initial": 0,
+          "firstStepUs": 25121,
+          "lastStepUs": 32194,
+          "steps": 8,
+          "dirPin": "PA3",
+          "direction": 0
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 4,
+        "type": "dc_motor",
+        "expected": {
+          "type": "dc_motor",
+          "pwmPin": "PA4",
+          "dirPin": "PA5",
+          "fromMs": 26,
+          "untilMs": 32,
+          "direction": 1,
+          "frequencyHz": 1000,
+          "hzTolerance": 70,
+          "dutyPercent": 25,
+          "dutyTolerance": 4
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 26000,
+          "untilUs": 32000,
+          "pin": "PA4",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 12,
+          "periodsUs": [
+            1011,
+            1010,
+            1010,
+            1011,
+            1010
+          ],
+          "activeUs": [
+            255,
+            255,
+            255,
+            255,
+            255
+          ],
+          "frequencyHz": 989.7070467141726,
+          "dutyPercent": 25.237529691211403,
+          "firstActiveEdgeUs": 26133,
+          "cycleCount": 5,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 31185,
+          "tailUs": 815,
+          "dirPin": "PA5",
+          "direction": 1
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

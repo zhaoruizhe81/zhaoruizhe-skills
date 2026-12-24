@@ -1,0 +1,106 @@
+{
+  "coverage": {
+    "components": 3,
+    "nets": 36,
+    "pins": 42,
+    "rules": {
+      "MCU.POWER": {
+        "pass": 3
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 36
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 36
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 36
+      },
+      "NET.VOLTAGE": {
+        "pass": 2
+      },
+      "STM32.CLOCK": {
+        "pass": 1
+      },
+      "STM32.IO_5V": {
+        "pass": 15
+      },
+      "STM32.ONBOARD": {
+        "pass": 1
+      },
+      "STM32.RESET": {
+        "pass": 1
+      }
+    },
+    "singlePins": {
+      "U1.PA0": "unusedBidir",
+      "U1.PA1": "unusedBidir",
+      "U1.PA10": "unusedBidir",
+      "U1.PA11": "unusedBidir",
+      "U1.PA12": "unusedBidir",
+      "U1.PA15": "unusedBidir",
+      "U1.PA2": "unusedBidir",
+      "U1.PA3": "unusedBidir",
+      "U1.PA4": "unusedBidir",
+      "U1.PA5": "unusedBidir",
+      "U1.PA6": "unusedBidir",
+      "U1.PA7": "unusedBidir",
+      "U1.PA8": "unusedBidir",
+      "U1.PA9": "unusedBidir",
+      "U1.PB0": "unusedBidir",
+      "U1.PB1": "unusedBidir",
+      "U1.PB10": "unusedBidir",
+      "U1.PB11": "unusedBidir",
+      "U1.PB12": "unusedBidir",
+      "U1.PB13": "unusedBidir",
+      "U1.PB14": "unusedBidir",
+      "U1.PB15": "unusedBidir",
+      "U1.PB3": "unusedBidir",
+      "U1.PB4": "unusedBidir",
+      "U1.PB5": "unusedBidir",
+      "U1.PB6": "unusedBidir",
+      "U1.PB7": "unusedBidir",
+      "U1.PB8": "unusedBidir",
+      "U1.PB9": "unusedBidir",
+      "U1.PC14": "unusedBidir",
+      "U1.PC15": "unusedBidir",
+      "U1.RESET": "boardReset"
+    },
+    "supplies": {
+      "3V3": {
+        "supply": "3V3",
+        "voltage": 3.3
+      },
+      "GND": {
+        "supply": "GND",
+        "voltage": 0.0
+      }
+    }
+  },
+  "designId": "3686fc6b2c4a5406525da97e8d55137e44d6c0bef4d9095d34a84be217ec1e18",
+  "digest": "909b5e4cc19ffc0091d955325bd2e27d310880e45a790667e039c591a5eb0bac",
+  "electricalDigest": "47aa233bd776a79ae526218973829ee486865aa3711fdbf8da75d4ce5aae4f61",
+  "generatorVersion": "0.2.0",
+  "issues": [],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "pass",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "pass",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

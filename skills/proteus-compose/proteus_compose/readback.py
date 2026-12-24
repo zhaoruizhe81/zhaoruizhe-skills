@@ -2,6 +2,7 @@
 
 from collections import Counter
 from pathlib import Path
+from zipfile import ZipFile
 
 
 class IncompleteReadback(RuntimeError):
@@ -21,6 +22,19 @@ def check_project(path: Path, sch) -> dict:
     expected = {ref: c for ref, c in sch.components.items() if c.footprint.kind != "terminal"}
     actual = {c.ref: c for c in report.components if c.kind != "terminal"}
     errors = []
+    if getattr(sch, 'power_script', None):
+        with ZipFile(path) as project:
+            script = 'SCRIPTS/PWRRAILS.DAT'
+            if (project.namelist().count(script) != 1 or project.read(script) != sch.power_script
+                    or b'PWRRAILS.DAT' not in project.read('PROJECT.XML')):
+                errors.append('PWRRAILS.DAT 供电电压或隐藏脚绑定不符')
+        expected_power = {str(p): sch.rail(n) for n in sch.nets if n.is_power
+                          for p in n.pins if p.ref in expected}
+        actual_power = {ep: ('3V3' if n['type'] == 'POWER (VDD)' else '5V')
+                        for n in report.reconstructed_nets if n['type'].startswith('POWER')
+                        for ep in n['pins'] if ep.split('.', 1)[0] in actual}
+        if expected_power != actual_power:
+            errors.append(f'供电端点不符 {sorted(set(expected_power.items()) ^ set(actual_power.items()))}')
     for ref, count in Counter(c.ref for c in report.components).items():
         if count > 1:
             errors.append(f"重复位号 {ref}")

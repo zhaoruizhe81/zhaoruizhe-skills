@@ -7,6 +7,7 @@ from core.layout import _bboxes_overlap, _device_outer_bbox, _find_non_overlappi
 from core.schematic import Schematic
 
 from .profiles import canonical_pin
+from .stm32 import is_arm, power_script
 
 
 class _SourcedSchematic(Schematic):
@@ -48,6 +49,9 @@ class ManifestSchematic(_SourcedSchematic):
         self._pin_sources = {}
         self._net_sources = {}
         self._profile = {"mcu": dict(manifest["mcu"])} if "mcu" in manifest else {}
+        self.arm = is_arm(manifest)
+        if self.arm:
+            self.power_script = power_script()
         self._fixed = {c["ref"] for c in manifest.get("components", []) if "at" in c}
 
     def add(self, ref, device, *args, **kwargs):
@@ -80,7 +84,15 @@ class ManifestSchematic(_SourcedSchematic):
         if self._profile and isinstance(ep, str):
             ref, _, pin = canonical_pin(self._profile, ep).partition(".")
             if ref == self._profile["mcu"]["ref"] and pin.startswith("P") and "." in pin and "/" not in pin:
-                ep = kit.ep(self.components[ref], pin)
+                if self.arm:
+                    from .profiles import profile_for
+                    port, bit = pin.split('.')
+                    number = profile_for(self._profile)['ports'][port]['pins'][int(bit)]
+                    if number is None:
+                        raise ValueError(f'{ep} 未引出')
+                    ep = f'{ref}.{number}'
+                else:
+                    ep = kit.ep(self.components[ref], pin)
         resolved = self._parse_endpoint(ep)
         inst = self.components[resolved.ref]
         if inst.footprint.get_pin(resolved.pin, part=inst.part).hidden:
@@ -123,10 +135,24 @@ class ManifestSchematic(_SourcedSchematic):
         return net
 
     def _terminal(self, supply):
-        power = supply == "VCC"
+        power = supply != 'GND'
         ref = kit._next_term_ref(self, "PWR" if power else "GND")
-        self.add(ref, "POWER" if power else "GROUND")
+        props = {'LABEL': 'VDD' if supply == '3V3' else '+5V'} if power and self.arm else {}
+        self.add(ref, "POWER" if power else "GROUND", properties=props)
         return ref
+
+    def rail(self, net):
+        if net.is_ground:
+            return 'GND'
+        if not net.is_power:
+            return None
+        if not self.arm:
+            return 'VCC'
+        labels = {self.components[p.ref].properties['LABEL'] for p in net.pins
+                  if self.components[p.ref].device == 'POWER'}
+        if len(labels) != 1:
+            raise ValueError(f'{net.name} 电源轨冲突')
+        return '3V3' if labels == {'VDD'} else '5V'
 
     def add_connections(self, manifest):
         for i, spec in enumerate(manifest.get("nets", [])):
@@ -139,7 +165,9 @@ class ManifestSchematic(_SourcedSchematic):
             paths = [f"{path}/{j}" for j in range(len(pins))]
             supply = None
             for j, ep in enumerate(pins):
-                if ep in ("VCC", "GND"):
+                if ep in ("VCC", "GND", "3V3", "5V"):
+                    if ep in ('3V3', '5V') and not self.arm:
+                        raise ValueError(f'{paths[j]} 显式多电压仅支持 STM32 清单')
                     if supply:
                         reason = "电源与地短接" if ep != supply else "重复电源端点"
                         raise ValueError(f"{paths[j]} {reason} {ep}")

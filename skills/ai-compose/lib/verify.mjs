@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { getValue, readAiBytes, textToArt } from 'ai-file'
+import { getValue, readAiBytes, textToArt,rasterToRgba } from 'ai-file'
 import { sha } from './resources.mjs'
 import { inspect, textPayload } from './inspect.mjs'
 import { pdfBytes } from './pdf.mjs'
@@ -14,9 +14,9 @@ function run(command, args, input) {
   return proc.stdout
 }
 
-function render(file, { width, height }) {
+function render(file, { width, height },page) {
   const w = Math.ceil(width * 2), h = Math.ceil(height * 2)
-  const ppm = run('pdftoppm', ['-singlefile', '-r', '144', file])
+  const ppm = run('pdftoppm', ['-singlefile','-f',String(page),'-l',String(page), '-r', '144', file])
   const header = Buffer.from(`P6\n${w} ${h}\n255\n`)
   assert.ok(ppm.subarray(0, header.length).equals(header) && ppm.length === header.length + 3*w*h,
     `预览应为 ${w} × ${h} px`)
@@ -28,11 +28,14 @@ function rgb(color) {
 }
 
 function structure(doc, scene, rows) {
-  assert.equal(doc.artboards.length, 1)
+  const boards=scene.boards??[scene.board]
+  assert.equal(doc.artboards.length, boards.length)
   assert.equal(doc.warnings.length, 0, JSON.stringify(doc.warnings).slice(0, 512))
-  const art = doc.artboards[0]
-  const { name, width, height } = scene.board
-  assert.deepEqual([art.name, art.left, art.top, art.right, art.bottom], [name, 0, 0, width, -height])
+  for(const [i,{name,width,height,x=0,y=0}] of boards.entries()){
+    const art=doc.artboards[i]
+    assert.equal(art.name,name)
+    assert.ok([art.left-x,art.top+y,art.right-x-width,art.bottom+y+height].every(v=>Math.abs(v)<.001),`${name} 画板尺寸或位置有误`)
+  }
   const stories = new Set()
   function visit(nodes, actual, parent = null) {
     assert.equal(actual.length, nodes.length, `${parent ?? '画板'} 子对象数量不符`)
@@ -50,29 +53,60 @@ function structure(doc, scene, rows) {
           throw Error(`${obj.id}.${field} 与清单不符，实际 ${JSON.stringify(got)}，预期 ${JSON.stringify(expected)}`)
         }
       }
-      check('type', a.type, type)
+      check('type', a.type, obj.subpaths?'compound':type)
       check('id', a.dictionary && getValue(a.dictionary, 'ai-compose:id'), obj.id)
       check('name', type === 'layer' ? a.layerName : a.name, obj.name)
       check('visible', type === 'layer' ? a.visible : !a.hidden, obj.visible)
       check('locked', a.locked, obj.locked)
-      if (obj.children) visit(obj.children, a.children, obj.id)
+      if (obj.children) {
+        if(type==='group')check('clipGroup',!!a.clipGroup,!!obj.clipGroup)
+        if(obj.clipGroup)row.clipGroup=true
+        visit(obj.children, a.children, obj.id)
+      }
+      else if(type==='raster'){
+        check('matrix',a.matrix,obj.matrix,.000001)
+        check('image',[a.width,a.height,a.alphaChannels,a.linked,a.file],[obj.img.w,obj.img.h,obj.img.alpha,obj.linked,obj.linked?obj.src:''])
+        const decoded=rasterToRgba(a,doc.source)
+        check('rgba',sha(decoded.rgba),obj.img.rgbaHash)
+        Object.assign(row,{matrix:a.matrix,sha256:obj.img.hash,linked:obj.linked})
+      }
       else if (type === 'path') {
-        const closed = obj.commands.at(-1)[0] === 'Z'
-        const ops = closed ? obj.commands.slice(0, -1) : obj.commands.slice()
+        const parts=obj.subpaths??[obj.commands], actualParts=obj.subpaths?a.children:[a]
+        check('contours',actualParts.length,parts.length)
+        const all=[]
+        for(const [j,commands] of parts.entries()){
+        const part=actualParts[j],style=part.style
+        const closed = commands.at(-1)[0] === 'Z'
+        const ops = closed ? commands.slice(0, -1) : commands.slice()
+        all.push(ops)
         const [, x, y] = ops[0]
         if (closed && (ops.at(-1).at(-2) !== x || ops.at(-1).at(-1) !== y)) ops.push(['L', x, y])
-        check('closed', a.closed, closed)
-        check('segments', a.segments.length, ops.length)
-        for (const [i, s] of a.segments.entries()) {
+        check('closed', part.closed, closed)
+        check('clip', !!part.clip, !!obj.clip)
+        check('fillRule',style.fillRule,obj.fillRule??'nonzero')
+        check('opacity',style.blend.opacity,obj.opacity??1,.00001)
+        check('blendMode',style.blend.mode,obj.blendMode??'normal')
+        check('segments', part.segments.length, ops.length)
+        for (const [i, s] of part.segments.entries()) {
           const op = s.kind === 'curve' ? ['C', s.x1, -s.y1, s.x2, -s.y2] : [s.kind === 'move' ? 'M' : 'L']
           check(`segments[${i}]`, [...op, s.x, -s.y], ops[i], .01)
         }
         for (const key of ['fill', 'stroke']) {
-          const color = a.style[key]?.color
+          if(key==='fill'&&obj.fill&&typeof obj.fill==='object'){
+            const g=doc.gradients.get(style.fill.name),f=obj.fill
+            check('gradient',g?.type,f.type)
+            const [x,y]=f.from??f.center,dx=f.to?f.to[0]-x:f.radius,dy=f.to?f.to[1]-y:0
+            check('gradient.matrix',style.fill.matrix,[dx,-dy,dy,dx,x,-y],.001)
+            check('stops',g.stops.map(s=>[s.offset,s.color.r,s.color.g,s.color.b]),f.stops.map(s=>[s.offset,...rgb(s.color)]),.00001)
+            continue
+          }
+          const color = style[key]?.color
           check(key, color ? [color.r, color.g, color.b] : null, rgb(key === 'fill' ? obj.fill : obj.stroke?.color), .00001)
         }
-        if (obj.stroke) check('stroke.width', a.style.strokeStyle.width, obj.stroke.width, .01)
-        Object.assign(row, { closed, segments: ops.length, geometrySha256: sha(JSON.stringify(ops)), fill: obj.fill, stroke: obj.stroke })
+        if (obj.stroke) for(const k of ['width','cap','join','dash','dashOffset'])if(obj.stroke[k]!=null)check(`stroke.${k}`,style.strokeStyle[k],obj.stroke[k],.001)
+        }
+        Object.assign(row, { closed:actualParts[0].closed, segments:all.reduce((n,c)=>n+c.length,0), geometrySha256: sha(JSON.stringify(obj.subpaths?all:all[0])), fill: obj.fill, stroke: obj.stroke })
+        for(const k of ['clip','fillRule','opacity','blendMode'])if(obj[k]!=null)row[k]=obj[k]
       } else {
         const story = doc.text.stories[a.storyIndex]
         assert.ok(story && !stories.has(a.storyIndex), `${obj.id} 缺少独立文字内容`)
@@ -83,6 +117,7 @@ function structure(doc, scene, rows) {
         check('text', story.text, obj.text + '\r')
         check('frame', line.frameId, frame.id)
         check('font', style.font?.postScriptName, obj.font)
+        if(obj.tracking){check('tracking',style.tracking,obj.tracking,.001);row.tracking=obj.tracking}
         check('size', style.size, obj.size, .01)
         check('fill', style.fill?.values, rgb(obj.fill), .00001)
         check('glyphs', line.glyphIds.slice(0, -1), obj.glyphs.map(g => g.id))
@@ -99,19 +134,28 @@ function structure(doc, scene, rows) {
 }
 
 function independent(pgf, scene, reference) {
-  const raw = pgf.toString('latin1')
+  let raw = pgf.toString('latin1')
+  // 二进制图像可能恰好含有路径操作符或文字标记。按 XI 样本数略过数据。
+  if(scene.assets?.length){
+    const re=/\] 0 0 \d+ \d+ (\d+) (\d+) 8 3 ([01]) [\d ]+\r%%BeginData: \d+\rXI\n/g
+    const pieces=[];let pos=0,m
+    while((m=re.exec(raw))){pieces.push(raw.slice(pos,re.lastIndex));pos=re.lastIndex+=+m[1]*+m[2]*(3+Number(m[3]));assert.ok(raw.startsWith('%%EndData',pos),'XI 数据长度无效')}
+    assert.equal(pieces.length,scene.assets.length,'独立位图数量')
+    raw=pieces.join('')+raw.slice(pos)
+  }
   const states = scene.layers.map(l => (l.visible ? 1 : 0) + (l.locked ? 2 : 6)).join('')
   assert.equal(raw.match(/^%AI5_OpenViewLayers: (\d+)/m)?.[1], states, '视图显隐锁定标记')
   const entries = raw.split(/\r\n?|\n/)
   const lbs = entries.filter(l => l.endsWith(' Lb'))
   assert.equal(lbs.length, scene.layers.length, '图层数')
   for (const [i, l] of scene.layers.entries()) assert.equal(Number(lbs.at(-i-1).split(' ')[0]), +l.visible, `${l.id}.visible`)
-  const payload = raw.includes('/AI11TextDocument') ? textPayload(pgf) : null
+  const payload = raw.includes('/AI11TextDocument') ? textPayload(Buffer.from(raw,'latin1')) : null
   let paths = 0, texts = 0
   function count(nodes) {
     for (const o of nodes) {
       if (o.children) count(o.children)
-      else if (o.type === 'path') paths++
+      else if (o.type === 'path') paths+=o.subpaths?.length??1
+      else if(o.type==='raster')continue
       else {
         texts++
         const body = Buffer.from('\ufeff' + o.text + '\r', 'utf16le').swap16().toString('latin1').replace(/[\\()]/g, '\\$&')
@@ -157,20 +201,24 @@ export async function verify({ file, dir, scene, font, native, report, preview }
   const ref = join(dir, 'expected.pdf')
   writeFileSync(ref, await pdfBytes(scene, font, null))
   record('pdfRender', () => {
-    const { board } = scene
+    const boards=scene.boards??[scene.board]
     const page = JSON.parse(run('qpdf', ['--json', '--json-key=pages', '--json-key=qpdf', file]))
-    assert.equal(page.pages.length, 1)
-    const dict = page.qpdf[1][`obj:${page.pages[0].object}`].value
+    assert.equal(page.pages.length, boards.length)
+    const results=[]
+    for(const [i,board] of boards.entries()){
+    const dict = page.qpdf[1][`obj:${page.pages[i].object}`].value
     const box = [0, 0, board.width, board.height]
     assert.deepEqual(dict['/MediaBox'], box)
     assert.deepEqual(dict['/CropBox'] ?? box, box)
-    const { ppm, pixels, w, h } = render(file, board)
-    const target = render(ref, board)
+    const { ppm, pixels, w, h } = render(file, board,i+1)
+    const target = render(ref, board,i+1)
     assert.ok(pixels.equals(target.pixels), 'PDF 画面与清单重新绘制结果不一致')
+    if (preview&&i===0) writeFileSync(preview, run('pnmtopng', [], ppm))
+    results.push({dpi:144,pixels:[w,h],pixelSha256:sha(pixels),mediaBox:box})
+    }
     const text = f => run('pdftotext', ['-enc', 'UTF-8', '-raw', f, '-'])
     assert.ok(text(file).equals(text(ref)), 'PDF 文字层与清单不一致')
-    if (preview) writeFileSync(preview, run('pnmtopng', [], ppm))
-    return { dpi: 144, pixels: [w,h], pixelSha256: sha(pixels), mediaBox: box }
+    return {...results[0],pages:results}
   })
   const failures = Object.entries(report.checks).filter(([, v]) => v.status === 'failed')
   if (failures.length) throw Error(failures.map(([key,v]) => `${key} ${v.differences.join(' ')}`).join('\n'))

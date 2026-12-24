@@ -1,4 +1,4 @@
-// 独立检查单页容器与私有流，不调用 ai-file 或 pdf-lib。paths 只用于 M1 对照。
+// 独立检查 PDF 容器与首页私有流。paths 只用于 M1 对照。
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { inflateSync, zstdDecompressSync } from 'node:zlib'
@@ -15,14 +15,16 @@ export function unpack(blocks) {
 }
 
 export function inspect(file) {
-  const check = execFileSync('qpdf', ['--check', file], { encoding: 'utf8' })
-  const json = JSON.parse(execFileSync('qpdf', ['--json', '--json-stream-data=inline', file], { maxBuffer: 32 << 20 }))
-  assert.equal(json.pages.length, 1)
+  const check = execFileSync('qpdf', ['--check', file], { encoding: 'utf8',timeout:30000 })
+  const json = JSON.parse(execFileSync('qpdf', ['--json', '--json-stream-data=inline', file], { maxBuffer: 32 << 20,timeout:30000 }))
+  assert.ok(json.pages.length && json.pages.length<=32,'页数超出预算')
   const objects = json.qpdf[1]
   const deref = x => typeof x === 'string' ? objects[`obj:${x}`]?.value : x
   const stream = ref => Buffer.from(objects[`obj:${ref}`].stream.data, 'base64')
   const page = deref(json.pages[0].object)
-  const priv = deref(deref(deref(page['/PieceInfo'])?.['/Illustrator'])?.['/Private'])
+  const piece = deref(page['/PieceInfo'])
+  const priv = deref(deref(piece?.['/Illustrator'])?.['/Private'])
+  if(piece?.['/Illustrator'])assert.ok(priv,'Illustrator 私有字典缺失')
   const refs = new Set()
   if (priv) {
     const keys = Object.keys(priv).filter(k => k.startsWith('/AIPrivateData'))
@@ -46,9 +48,9 @@ export function inspect(file) {
     if (obj.stream) other.push(stream(key.slice(4)).toString('latin1'))
   }
   const outside = other.join('\n')
-  if (!priv) assert.doesNotMatch(outside, /AIPrivateData|AIMetaData|\/Illustrator|%AI24_ZStandard_Data|%AI12_CompressedData|%AI5_BeginLayer/)
+  if (!priv) assert.doesNotMatch(outside, /AIPrivateData|AIMetaData|\/Illustrator|%AI24_ZStandard_Data|%AI12_CompressedData|%AI5_BeginLayer/,'Illustrator 私有块缺失')
   const contents = json.pages[0].contents.map(ref => stream(ref).toString('latin1')).join('\n')
-  return { ...data, outside, contents, mediaBox: page['/MediaBox'], blocks: refs.size, check }
+  return { ...data, pages:json.pages.length, outside, contents, mediaBox: page['/MediaBox'], blocks: refs.size, check }
 }
 
 export function paths(pgf) {

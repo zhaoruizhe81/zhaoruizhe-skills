@@ -28,7 +28,7 @@ function encodeText(root) {
   return Buffer.from(' ' + fields(root), 'latin1');
 }
 
-function validate({ text, font, size, x, y, glyphs, metrics }) {
+function validate({ id, text, font, size, x, y, glyphs, metrics, tracking = 0 }) {
   if (typeof text !== 'string' || !text || /[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]/.test(text)) {
     throw new TypeError('text 须为非空单行 BMP 文字');
   }
@@ -36,6 +36,9 @@ function validate({ text, font, size, x, y, glyphs, metrics }) {
     throw new TypeError('font 须为 PostScript 字体名');
   }
   if (!Number.isFinite(size) || size <= 0) throw new RangeError('size 须为正数');
+  if (!Number.isInteger(tracking) || tracking < -1000 || tracking > 10000) {
+    throw new RangeError(`${id}.tracking 须为 -1000 到 10000 之间的整数`);
+  }
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new RangeError('x、y 须为有限数值');
   // readTextDocument 按 UTF-16 码元检查字形数。暂不支持合字、拆字和代理对。
   if (!Array.isArray(glyphs) || glyphs.length !== text.length) {
@@ -50,6 +53,9 @@ function validate({ text, font, size, x, y, glyphs, metrics }) {
     }
   }
   if (metrics === undefined) return;
+  if (metrics?.postScriptName !== undefined && metrics.postScriptName !== font) {
+    throw new Error(`${id}.font 与字形度量的字体不一致`);
+  }
   if (!Number.isInteger(metrics?.spaceId) || metrics.spaceId <= 0 || metrics.spaceId > 65535) {
     throw new RangeError('metrics.spaceId 须为有效空格字形编号');
   }
@@ -103,10 +109,11 @@ function pointFrame({ x, y, rotate = 0 }, index) {
 const paint = rgb => tagged('SimplePaint', { 0: dict({ 0: 1, 1: [1, ...rgb].map(real) }) });
 
 function pointStory(spec, index) {
-  const { text, size, rgb } = spec;
+  const { text, size, rgb, fontIndex, tracking } = spec;
   const value = text + '\r';
   const runs = data => dict({ 0: [dict({ 0: data, 1: value.length })] });
-  const features = dict({ 0: 0, 1: real(size), ...(rgb && { 53: paint(rgb) }), 89: real(size) });
+  const features = dict({ 0: fontIndex, 1: real(size), ...(tracking && { 8: tracking }),
+    ...(rgb && { 53: paint(rgb) }), 89: real(size) });
   const charSheet = sheet(7 + index * 2, { 0: '', 5: 0, 6: features });
   // 单段继承默认段落，与两份 Adobe 点文字对照一致，不生成段落覆盖记录。
   const model = dict({ 0: value, 6: runs(dict({ 0: charSheet })), 10: dict({ 0: 4, 2: true }) });
@@ -114,15 +121,18 @@ function pointStory(spec, index) {
   return dict({ 0: model, 1: view, 4: dict({ 0: 7, 1: 11, 2: 0, 3: 'Illustrator' }) });
 }
 
-function textRoot(specs) {
-  const { font, size, metrics } = specs[0];
+function textRoot(specs, fonts) {
+  const { size } = specs[0];
   const character = dict({ 0: 0, 1: real(size), 4: true, 6: real(1), 7: real(1), 53: paint([0, 0, 0]), 56: true, 57: false });
   const paragraph = dict({ 0: 0, 7: 1.2 });
-  const fontData = metrics
-    ? dict({ 0: font, 2: metrics.fontType, 5: metrics.version })
-    : dict({ 0: font });
+  // 保留 M1 字体 UUID 及已有样式和文字框编号。新增字体从最后一个框之后分配。
+  const fontSheets = Array.from(fonts, ([font, { metrics, index }]) => {
+    const data = metrics ? dict({ 0: font, 2: metrics.fontType, 5: metrics.version }) : dict({ 0: font });
+    const uuid = index ? 6 + specs.length * 2 + index : 1;
+    return new Map([['99', { name: 'CoolTypeFont' }], ...sheet(uuid, { 0: data })]);
+  });
   const tables = dict({
-    1: resources([new Map([['99', { name: 'CoolTypeFont' }], ...sheet(1, { 0: fontData })])]),
+    1: resources(fontSheets),
     5: resources([sheet(5, { 0: '[Normal Character Style]', 6: character })]),
     6: resources([sheet(6, { 0: '[Normal Paragraph Style]', 5: paragraph })]),
     8: resources(specs.map(pointFrame)),
@@ -136,14 +146,25 @@ export function textSection(specs, board) {
   // Web 按 16383 pt 工作区内居中的单画板定位点文字，原生标尺仍须映射到画稿坐标。
   const left = (16383 - (board.right - board.left)) / 2;
   const top = (16383 - (board.top - board.bottom)) / 2;
+  const fonts = new Map();
   const placed = specs.map(spec => {
     validate(spec);
-    if (spec.font !== specs[0].font) throw new Error(`${spec.id} 的 font 与文档字体不一致`);
-    return { ...spec, x: left + spec.x, y: top + spec.y };
+    const { font, metrics } = spec;
+    if (!fonts.has(font)) {
+      if (fonts.size && (!metrics?.postScriptName || !specs[0].metrics?.postScriptName)) {
+        throw new Error(`${spec.id}.font 多字体需要按字体预检的度量`);
+      }
+      fonts.set(font, { metrics, index: fonts.size });
+    }
+    const entry = fonts.get(font);
+    if (entry.metrics?.version !== metrics?.version || entry.metrics?.fontType !== metrics?.fontType) {
+      throw new Error(`${spec.id}.font 同名字体的版本或格式不一致`);
+    }
+    return { ...spec, fontIndex: entry.index, x: left + spec.x, y: top + spec.y };
   });
   const lines = writeDict({
     type: 'AI11TextDocument',
-    binary: encodeText(textRoot(placed)),
+    binary: encodeText(textRoot(placed, fonts)),
     entries: [{ attr: 'RulerOrigin', values: [left - board.left, top + board.top] }],
     ops: [], close: [],
   });

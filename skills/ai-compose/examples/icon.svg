@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="日晷" width="192" height="192" viewBox="-48 -48 96 96">
+  <title>日晷</title>
+  <rect id="底色" x="-48" y="-48" width="96" height="96" rx="22" fill="#143947"/>
+  <g id="表盘" transform="rotate(-15)" fill="#FFCB67">
+    <path id="外环" fill-rule="evenodd" d="M34 0a34 34 0 1 1-68 0a34 34 0 1 1 68 0z M30 0a30 30 0 1 1-60 0a30 30 0 1 1 60 0z"/>
+    <g id="指针" transform="translate(0 -2)">
+      <polygon id="北" points="0,-24 8,2 0,8 -8,2" fill="#FFF4D6"/>
+      <polygon id="南" points="0,28 -8,2 0,8 8,2" fill="#EB7849"/>
+      <circle id="轴心" cy="2" r="3" fill="#143947"/>
+    </g>
+    <g id="刻度" fill="none" stroke="#FFCB67" stroke-width="2">
+      <line x1="-25" x2="-18"/>
+      <line x1="18" x2="25"/>
+    </g>
+  </g>
+</svg>

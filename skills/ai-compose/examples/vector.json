@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "board": {"name":"潮汐轨道","width":480,"height":320},
+  "layers": [
+    {"id":"art","name":"暮色","children":[
+      {"type":"group","id":"window","name":"海湾剪切组","clipGroup":true,"children":[
+        {"type":"rect","id":"frame","name":"四角窗口","x":22,"y":22,"width":436,"height":276,"radius":[82,18,82,18]},
+        {"type":"path","id":"shore","name":"近岸","fill":"#102337","commands":[
+          ["M",22,236],["C",93,249,96,264,175,269],["C",249,273,294,260,334,252],
+          ["C",399,239,414,244,458,218],["L",458,298],["L",22,298],["Z"]]},
+        {"type":"group","id":"reflection","name":"水中日影","clipGroup":true,"children":[
+          {"type":"path","id":"ripples","name":"反光边界","commands":[
+            ["M",177,184],["L",290,184],["L",256,206],["L",274,222],["L",225,262],
+            ["L",193,218],["L",212,202],["Z"]]},
+          {"type":"group","id":"waves","name":"金色波纹","transform":{"x":150,"y":184,"scale":2},"children":[
+            {"type":"line","id":"wave1","x1":0,"y1":3,"x2":90,"y2":3,"stroke":{"color":"#FFE8A8","width":2,"dash":[16,2,7,2],"cap":"round"}},
+            {"type":"line","id":"wave2","x1":0,"y1":8,"x2":90,"y2":8,"stroke":{"color":"#FFCA84","width":2,"dash":[12,3],"dashOffset":4,"cap":"round"}},
+            {"type":"line","id":"wave3","x1":0,"y1":14,"x2":90,"y2":14,"stroke":{"color":"#FFBE80","width":2,"dash":[16,3],"cap":"round"}},
+            {"type":"line","id":"wave4","x1":0,"y1":21,"x2":90,"y2":21,"stroke":{"color":"#FFA881","width":1.5,"dash":[9,3],"cap":"round"}},
+            {"type":"line","id":"wave5","x1":0,"y1":29,"x2":90,"y2":29,"stroke":{"color":"#FA9582","width":1.5,"cap":"round"}}
+          ]}
+        ]},
+        {"type":"rect","id":"sea","name":"海面","x":22,"y":184,"width":436,"height":114,
+          "fill":{"type":"linear","from":[240,184],"to":[240,274],"stops":[{"offset":0,"color":"#E97A79"},{"offset":0.35,"color":"#995D83"},{"offset":1,"color":"#274264"}]}},
+        {"type":"path","id":"capes","name":"山脊","fill":"#263153","commands":[
+          ["M",22,126],["L",64,148],["L",84,141],["L",121,166],["L",159,173],["L",177,184],
+          ["L",290,184],["L",351,159],["L",364,162],["L",420,129],["L",458,136],["L",458,184],["L",22,184],["Z"]]},
+        {"type":"path","id":"haze","name":"远山","fill":"#8F4569","opacity":0.58,"commands":[
+          ["M",22,150],["L",120,119],["L",170,148],["L",191,149],["L",234,181],["L",326,133],
+          ["L",353,139],["L",458,94],["L",458,184],["L",22,184],["Z"]]},
+        {"type":"ellipse","id":"sun","name":"落日","cx":234,"cy":163,"rx":58,"ry":58,
+          "fill":{"type":"radial","center":[234,143],"radius":63,"stops":[{"offset":0,"color":"#FFF8D5"},{"offset":0.62,"color":"#FFE798"},{"offset":1,"color":"#FFAC63"}]}},
+        {"type":"compound","id":"ring","name":"环星","fillRule":"evenodd","fill":"#FFEDBD","subpaths":[
+          {"type":"ellipse","cx":105,"cy":84,"rx":9,"ry":9},{"type":"ellipse","cx":105,"cy":84,"rx":5,"ry":5}]},
+        {"type":"boolean","id":"spark","name":"双菱星","operation":"union","fill":"#FFEDBD","operands":[
+          [["M",363,51],["L",366,65],["L",363,79],["L",360,65],["Z"]],
+          [["M",352,65],["L",363,62],["L",374,65],["L",363,68],["Z"]]]},
+        {"type":"path","id":"orbit","name":"轨道","opacity":0.68,"commands":[["M",42,130],["C",120,55,193,42,258,63],["L",273,68],["C",345,99,388,63,451,34]],
+          "stroke":{"color":"#FFF2CB","width":1.6,"dash":[2,6],"dashOffset":1,"cap":"round","join":"bevel"}},
+        {"type":"rect","id":"sky","name":"旋转天幕","x":0,"y":0,"width":276,"height":436,"transform":{"x":458,"y":22,"rotate":90},
+          "fill":{"type":"linear","from":[0,0],"to":[162,0],"stops":[{"offset":0,"color":"#28285D"},{"offset":0.42,"color":"#9A517D"},{"offset":0.76,"color":"#F78973"},{"offset":1,"color":"#FFCC86"}]}}
+      ]}
+    ]},
+    {"id":"base","name":"纸张","locked":true,"children":[
+      {"type":"rect","id":"paper","x":0,"y":0,"width":480,"height":320,"fill":"#F6EEDC"}
+    ]}
+  ]
+}

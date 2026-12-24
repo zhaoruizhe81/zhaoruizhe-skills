@@ -1,0 +1,10 @@
+{
+  "version":1,"board":{"name":"海湾明信片","width":420,"height":312},
+  "layers":[{"id":"postcard","name":"海湾","children":[
+    {"id":"stamp","type":"image","src":"compass.png","x":339,"y":216,"width":60,"height":60,"transform":{"rotate":12,"origin":[369,246]}},
+    {"id":"title","type":"text","font":"SourceHanSansCN-Regular","size":21,"x":32,"y":271,"text":"暮色航线","fill":"#102337"},
+    {"id":"sub","type":"text","font":"SourceHanSansCN-Regular","size":9,"x":33,"y":289,"text":"DUSK   /   35° N    139° E","fill":"#804467"},
+    {"id":"photo","type":"image","src":"bay.jpg","x":26,"y":23,"width":368,"height":213,"fit":"cover"},
+    {"id":"paper","type":"rect","x":0,"y":0,"width":420,"height":312,"fill":"#F6EEDB"}
+  ]}]
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "board": { "name": "江上春色", "width": 420, "height": 280 },
+  "swatches": { "ink": "#153F40", "river": "#26716C", "seal": "#CB5137" },
+  "layers": [
+    { "id": "copy", "name": "题字", "children": [
+      { "type": "verticalText", "id": "title", "name": "竖题", "text": "江上春色",
+        "x": 364, "y": 55, "size": 28, "leading": 36, "fill": "$ink" },
+      { "type": "pathText", "id": "verse", "name": "水上诗句", "text": "一江春水向东流",
+        "commands": [["M", 25, 157], ["C", 112, 69, 200, 223, 313, 135]],
+        "size": 22, "tracking": 250, "align": "center", "fill": "$river" }
+    ] },
+    { "id": "print", "name": "日与江面", "locked": true, "children": [
+      { "type": "rect", "id": "seal", "x": 357, "y": 179, "width": 14, "height": 14, "fill": "$seal" },
+      { "type": "ellipse", "id": "sun", "cx": 87, "cy": 64, "rx": 22, "ry": 22, "fill": "$seal" },
+      { "type": "path", "id": "ripple", "commands": [["M", 25, 166], ["C", 112, 78, 200, 232, 313, 144]],
+        "stroke": { "color": "$river", "width": 1 } },
+      { "type": "path", "id": "near", "commands": [["M", 0, 245], ["C", 144, 297, 254, 161, 420, 232],
+        ["L", 420, 280], ["L", 0, 280], ["Z"]], "fill": "$ink" },
+      { "type": "path", "id": "far", "commands": [["M", 0, 203], ["C", 98, 114, 206, 271, 420, 207],
+        ["L", 420, 280], ["L", 0, 280], ["Z"]], "fill": "#8DBCB1" },
+      { "type": "rect", "id": "paper", "x": 0, "y": 0, "width": 420, "height": 280, "fill": "#F9F4E6" }
+    ] }
+  ]
+}

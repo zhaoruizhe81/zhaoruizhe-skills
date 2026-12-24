@@ -108,7 +108,7 @@ test('无效重跑不替换上一轮文件，缺少写权限返回 2', t => {
   const ok = build()
   const hashes = () => ['out.ai','out.preview.png','out.report.json'].map(f => sha(readFileSync(join(dir,f))))
   const previous = hashes()
-  input.layers[0].children[0].opacity = .8
+  input.layers[0].children[0].opacity = 1.8
   save()
   const failed = build(1)
   assert.notEqual(failed.runId, ok.runId)

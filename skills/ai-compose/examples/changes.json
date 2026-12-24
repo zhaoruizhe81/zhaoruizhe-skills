@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "changes": [
+    { "id": "title", "set": { "text": "山海之间 2027", "size": 52, "x": 40, "fill": "#164D50" } },
+    { "id": "sun", "set": { "cx": 576, "rx": 80, "ry": 80, "fill": "#E94C29" } },
+    { "id": "wave", "set": { "stroke": { "color": "#FFEDD1" } } }
+  ]
+}

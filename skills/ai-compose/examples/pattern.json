@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "board": {"name":"郁金香花布","width":320,"height":224},
+  "layers": [{"id":"art","name":"花布","children":[
+    {"type":"pattern","id":"tulips","name":"郁金香平铺","x":22,"y":22,"width":276,"height":180,
+      "radius":[34,8,34,8],"stepX":48,"stepY":48,"tile":[
+        {"type":"path","id":"cup","name":"花冠","fill":"#F67351","commands":[
+          ["M",10,9],["L",24,19],["L",38,9],["C",38,20,33,27,24,27],["C",15,27,10,20,10,9],["Z"]]},
+        {"type":"ellipse","id":"heart","name":"花心","cx":24,"cy":12,"rx":6,"ry":6,"fill":"#FFCE68"},
+        {"type":"path","id":"leaf","name":"双叶","fill":"#71C7A9","commands":[
+          ["M",24,42],["C",13,42,7,36,5,26],["C",15,27,21,32,24,40],
+          ["C",27,32,33,27,43,26],["C",41,36,35,42,24,42],["Z"]]},
+        {"type":"line","id":"stem","name":"花茎","x1":24,"y1":25,"x2":24,"y2":42,"stroke":{"color":"#71C7A9","width":2}}
+      ]},
+    {"type":"rect","id":"cloth","name":"织底","x":22,"y":22,"width":276,"height":180,"radius":[34,8,34,8],"fill":"#103C41"},
+    {"type":"rect","id":"paper","name":"纸张","x":0,"y":0,"width":320,"height":224,"fill":"#FFF2D9"}
+  ]}]
+}

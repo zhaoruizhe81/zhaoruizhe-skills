@@ -1,0 +1,21 @@
+{
+  "version":1,"gap":"5mm","ppi":96,
+  "boards":[{"name":"潮汐 · 正面","width":"90mm","height":"54mm"},{"name":"潮汐 · 背面","width":"9cm","height":"5.4cm"}],
+  "guides":{"x":["6mm","84mm"],"y":["6mm"],"grid":"3mm","bleed":"3mm","safe":"4mm"},
+  "swatches":{"sea":"#143849","paper":"#FFF3D9","sun":"#FE7846"},
+  "components":{"mark":[
+    {"id":"sky","type":"ellipse","cx":0,"cy":0,"rx":22,"ry":22,"fill":"$sun"},
+    {"id":"tide","type":"rect","x":-32,"y":6,"width":64,"height":6,"fill":"$paper"}
+  ]},
+  "layers":[{"id":"art","name":"名片","children":[
+    {"type":"instance","component":"mark","id":"logo-a","boardIndex":0,"transform":{"x":"45mm","y":52}},
+    {"type":"instance","component":"mark","id":"logo-b","boardIndex":1,"transform":{"x":"75mm","y":"12mm","scale":0.55},"overrides":{"sky":{"fill":"$sea"},"tide":{"fill":"$sun"}}},
+    {"id":"brand","type":"text","x":"32mm","y":107,"font":"SourceHanSansCN-Regular","size":18,"text":"潮汐造物","fill":"$paper"},
+    {"id":"name","type":"text","boardIndex":1,"x":20,"y":51,"font":"SourceHanSansCN-Regular","size":20,"text":"林  海","fill":"$sea"},
+    {"id":"role","type":"text","boardIndex":1,"x":21,"y":70,"font":"SourceHanSansCN-Regular","size":9,"text":"视觉设计  /  DESIGNER","fill":"$sea"},
+    {"id":"contact","type":"text","boardIndex":1,"x":21,"y":124,"font":"SourceHanSansCN-Regular","size":10,"text":"studio@example.com","fill":"$sea"},
+    {"id":"line","type":"rect","boardIndex":1,"x":21,"y":94,"width":213,"height":"1px","fill":"$sea"},
+    {"id":"front","type":"rect","boardIndex":0,"x":0,"y":0,"width":"90mm","height":"54mm","fill":"$sea"},
+    {"id":"back","type":"rect","boardIndex":1,"x":0,"y":0,"width":"90mm","height":"54mm","fill":"$paper"}
+  ]}]
+}

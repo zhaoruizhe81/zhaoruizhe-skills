@@ -75,10 +75,10 @@ test('逐字布局与 M1 一致，隐藏子组同样预检，旋转后越界只�
   const font = prepareFonts(scene)
   const { face } = readFontFace()
   const { glyphs, positions } = face.layout(title.text, { kern: false })
-  let x = 0
+  let offset = 0
   assert.deepEqual(title.glyphs, glyphs.map(({ id }, i) => {
-    const glyph = { id, x, advance: positions[i].xAdvance * (point.size / face.unitsPerEm) }
-    x += glyph.advance
+    const glyph = { id, x: offset, advance: positions[i].xAdvance * (point.size / face.unitsPerEm) }
+    offset += glyph.advance
     return glyph
   }))
   assert.deepEqual(title.metrics, fontMetrics(face, point.size))

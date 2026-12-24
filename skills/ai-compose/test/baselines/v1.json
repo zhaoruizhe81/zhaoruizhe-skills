@@ -1,0 +1,45 @@
+{
+  "source": "out/trial/*.preview.png",
+  "producer": "ai-compose 0.2.0, darwin arm64 27.0.0, Node v26.13.1",
+  "renderer": "Poppler pdftoppm 26.11.0",
+  "dpi": 144,
+  "font": {
+    "name": "SourceHanSansCN-Regular",
+    "version": "Version 2.005;addfeatures 5.0.0b21",
+    "sha256": "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4"
+  },
+  "images": {
+    "minimal": {
+      "runId": "80f983d8-1f54-47c7-a9fc-88c1f7977372",
+      "manifestSha256": "98f5e85abfc0dd02ac3bd8b8ec55f3fe26f16a3f80477c121e5b68589ddf7ff3",
+      "pngSha256": "c8ac7c33107043f34ebd914dd1ab3c55809069f4a86cef3cc8ca9e88c991335a",
+      "pixelSha256": "3e4f8932f03eea9c950af1a753b8dc4f5d65892c5a0b066f2281612bfc7b7240",
+      "size": [480, 320],
+      "samples": [[0, 0, "ffffff"], [240, 160, "ef4822"], [160, 160, "ef4822"]]
+    },
+    "path": {
+      "runId": "aee0d616-62ed-498b-9dc8-4b34e0676895",
+      "manifestSha256": "4cd5fdbaff8772503cb8872593141e72206f866b553c671dc557c5359b6b32ec",
+      "pngSha256": "4c7b847d1f91f146e6dcca380aa054936cad731510e41ec4431c4eea968c5840",
+      "pixelSha256": "044b96ec17cee6abd3ace0d123b83d78fe3468885dc6120e3f6f7c9d3c669ac3",
+      "size": [480, 320],
+      "samples": [[0, 0, "ffffff"], [80, 80, "ebeee5"], [240, 160, "085553"], [42, 158, "085553"]]
+    },
+    "title": {
+      "runId": "953ebb01-b7d0-4909-97b3-c12b41ce2148",
+      "manifestSha256": "a2fd595f5a99e4cfe7d0e0f42970c18ef5d5972970dbc6709577d2c495e83a9f",
+      "pngSha256": "040b2a733334238259b1d18a1579036edb5058a4cc298798e55bc9f19766df54",
+      "pixelSha256": "17265dd58ccc0f29190c71cba869ba83118252d67eb1a6c5a1d45fc47921180d",
+      "size": [480, 320],
+      "samples": [[0, 0, "ffffff"], [91, 164, "000000"], [73, 171, "ffffff"]]
+    },
+    "poster": {
+      "runId": "d8bf2265-6a5c-45c9-87cb-e241744cfa45",
+      "manifestSha256": "5f6078a70dbe9ecca770379dbc48ba9ecf82f1e4d6e17a3772353bb12c9d3538",
+      "pngSha256": "30ca56240584f8ac5fadc0e72c22b251de712f6dd2315a0d0ffedefda84634e4",
+      "pixelSha256": "6f86b0f6ba7559016241ec31467628d8961d8c28cbbde9d9b9aed0f562de9c4d",
+      "size": [1440, 960],
+      "samples": [[1, 1, "fff3d9"], [1112, 358, "f05a34"], [600, 510, "74b7a9"], [1, 959, "113f44"]]
+    }
+  }
+}

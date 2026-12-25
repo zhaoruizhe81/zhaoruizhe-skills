@@ -47,5 +47,5 @@ class Engine(Protocol[Plan, Capture]):
     def calibrate(self, out: Path) -> dict: ...
 
     def capture(self, plan: Plan, out: Path, detail: dict) -> Capture:
-        """8051 返回整口波形与动作记录，Cortex-M3 返回按虚拟时间排序的事件。"""
+        """8051 返回整口波形与动作记录，Cortex-M 返回按虚拟时间排序的事件。"""
         ...

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2, "name": "blink",
+  "mcu": {"ref":"U1", "device":"STM32F401CC", "profile":"stm32f401ccu6",
+          "clockSource":"HSI", "clockHz":16000000, "minimalSystem":true, "firmware":"firmware/blink.elf"},
+  "components": [
+    {"ref":"D1", "device":"LED-GREEN", "at":[-16,-48]},
+    {"ref":"R2", "device":"RES", "value":"1k", "at":[-23,-43]}
+  ],
+  "nets": [
+    ["3V3","R2.1"], ["R2.2","D1.A"],
+    {"name":"led", "pins":["D1.K","U1.PC13"]}
+  ]
+}

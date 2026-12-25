@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F401",
+    "architecture": "cortex-m4",
+    "version": 1,
+    "flashBytes": 524288,
+    "sramBytes": 98304,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f401vet6",
+    "profileDigest": "e9c3efa7ba13fac9d83911d8bf8b069b19cab0feeea809c2cf05ef32a6f79688",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC0",
+      "PC1",
+      "PC10",
+      "PC11",
+      "PC12",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "PC8",
+      "PC9",
+      "PD0",
+      "PD1",
+      "PD10",
+      "PD11",
+      "PD12",
+      "PD13",
+      "PD14",
+      "PD15",
+      "PD2",
+      "PD3",
+      "PD4",
+      "PD5",
+      "PD6",
+      "PD7",
+      "PD8",
+      "PD9",
+      "PE0",
+      "PE1",
+      "PE10",
+      "PE11",
+      "PE12",
+      "PE13",
+      "PE14",
+      "PE15",
+      "PE2",
+      "PE3",
+      "PE4",
+      "PE5",
+      "PE6",
+      "PE7",
+      "PE8",
+      "PE9"
+    ],
+    "pulls": {
+      "PA0": 1
+    }
+  },
+  "scenario": "f401_missing_hse",
+  "input": {
+    "file": "pll25.hex",
+    "sha256": "7e90c83000265571edf1d4424f6eb95a37a88c41ae004845f1c0e87a588efe1e",
+    "override": false,
+    "loadedBytes": 916
+  },
+  "binding": {
+    "manifest": "5b05f548bdb5faf1576700134640646b2474eb02afb4505100012144026b347d",
+    "scenario": "a89e4db7830755b0bd03acc007c4aaa375246b03c85ebe06e3346c85c808eac7",
+    "firmware": "7e90c83000265571edf1d4424f6eb95a37a88c41ae004845f1c0e87a588efe1e",
+    "model": "4a2a1cc2b89a453d3a6ec0d43196fbb3f9332ed645b24b73dad97673af29e413",
+    "electrical": "81b3c8316d4a44004a30216b2bbccb758110086802016d4605be15d25475ec52"
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M4"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536936448,
+    "reset": 134217821,
+    "pc": 134217820,
+    "flashSha256": "81e6d5c4dbb16d7c07aba0daeea44d9416296e234697a28faf6c8b0ad30e3d51",
+    "instructions": 1781,
+    "stopPc": 134218392,
+    "endUs": 110000
+  },
+  "traceSha256": "ea133c2a66c4c523ecddb6936b4cdafcfa45de63467894f291c4ee199ddd5c38",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "HSI",
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "tim2Hz": 16000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 2,
+          "kind": "clock",
+          "cr": 65667,
+          "cfgr": 0,
+          "pllcfgr": 603992080,
+          "dckcfgr": 0,
+          "flashAcr": 0,
+          "pwrCr": 32768,
+          "source": "HSI",
+          "sysclkHz": 16000000,
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "pll48Hz": 0,
+          "tim2Hz": 16000000
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 2147483650
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 110000,
+          "kind": "ram",
+          "address": 536871168,
+          "value": 2147483650,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871172,
+          "value": 3
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 110000,
+          "kind": "ram",
+          "address": 536871172,
+          "value": 3,
+          "written": true
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

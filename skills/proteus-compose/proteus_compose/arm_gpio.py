@@ -4,6 +4,8 @@ from .engine import require
 
 BASE = 0x40010800
 EXTI = 0x40010400
+F103_PINS = tuple(f'P{p}{i}' for p in 'AB' for i in range(16)) + ('PC13', 'PC14', 'PC15', 'PD0', 'PD1')
+F401_PINS = tuple(f'P{p}{i}' for p in 'ABCDE' for i in range(16)) + ('PH0', 'PH1')
 
 
 def label(pin):
@@ -11,6 +13,10 @@ def label(pin):
 
 
 class Pads:
+    odr_index = 3
+    exticr = 0x40010008
+    exti = EXTI
+
     def __init__(self, host, plan):
         self.host = host
         self.implemented = set(plan.pads)
@@ -25,10 +31,13 @@ class Pads:
         bit = int(pin[2:])
         return (self.ports[pin[1]][bit//8] >> ((bit%8)*4)) & 15
 
+    def _latch(self, pin):
+        return self.ports[pin[1]][self.odr_index] >> int(pin[2:]) & 1
+
+    def _bias(self, pin):
+        return self._latch(pin) if self.mode(pin) == 8 else None
+
     def pad(self, pin, *, read=False):
-        bit = int(pin[2:])
-        mode = self.mode(pin)
-        odr = (self.ports[pin[1]][3] >> bit) & 1
         driver = self.output.get(pin)
         drive = self.external.get(pin)
         if driver is not None:
@@ -42,11 +51,14 @@ class Pads:
                 state = device.drive(pin, self.host.us)
                 if state is not None:
                     return state
-        if mode == 0:
+        if self.mode(pin) == 0:
             return None
         if pin in self.pulls:
             return self.pulls[pin]
-        return odr if mode == 8 else None
+        return self._bias(pin)
+
+    def _pin_state(self, pin):
+        return dict(odr=self._latch(pin))
 
     def _changed(self, pin, level):
         prev = self.actual.get(pin)
@@ -55,22 +67,24 @@ class Pads:
         self.actual[pin] = level
         mode = self.mode(pin)
         self.host.log('gpio', pin=pin, level=level, mode=mode, drive=self.external.get(pin),
-                      odr=(self.ports[pin[1]][3] >> int(pin[2:])) & 1)
-        if prev is None or level is None:
-            return
+                      **self._pin_state(pin))
+        if prev is not None and level is not None:
+            self._edge(pin, level)
+
+    def _edge(self, pin, level):
         bit = int(pin[2:])
         r = self.host.time.r
-        mux = r.get(0x40010008 + 4*(bit//4), 0) >> (4*(bit % 4)) & 15
-        if (ord(pin[1])-65 == mux and r.get(EXTI, 0) & (1 << bit)
-                and r.get(EXTI + (8 if level else 12), 0) & (1 << bit)):
-            r[EXTI+20] = r.get(EXTI+20, 0) | 1 << bit
+        mux = r.get(self.exticr + 4*(bit//4), 0) >> (4*(bit % 4)) & 15
+        if (ord(pin[1])-65 == mux and r.get(self.exti, 0) & (1 << bit)
+                and r.get(self.exti + (8 if level else 12), 0) & (1 << bit)):
+            r[self.exti+20] = r.get(self.exti+20, 0) | 1 << bit
             irq = 6+bit if bit < 5 else 23 if bit < 10 else 40
             self.host.log('exti', pin=pin, edge='rising' if level else 'falling', irq=irq)
             self.host.raise_irq(16+irq)
 
     def _update(self, pin):
         mode = self.mode(pin)
-        latch = self.ports[pin[1]][3] >> int(pin[2:]) & 1
+        latch = self._latch(pin)
         value = (self.alt.get(pin) if mode & 8 else latch) if mode & 3 else None
         open_drain = bool(mode & 4 and mode & 3)
         released = open_drain and value == 1
@@ -112,6 +126,9 @@ class Pads:
         if offset in (0, 4, 12):
             return reg[offset//4]
         require(offset == 8, f'不支持的 GPIO 读取 {addr:#x}')
+        return self._read_idr(letter, odr=reg[3], crl=reg[0], crh=reg[1])
+
+    def _read_idr(self, letter, **config):
         mask = value = 0
         for i in range(16):
             pin = f'P{letter}{i}'
@@ -122,7 +139,7 @@ class Pads:
                 mask |= 1 << i
                 value |= v << i
             self._changed(pin, v)
-        self.host.log('idr', port='P'+letter, value=value, known=mask, odr=reg[3], crl=reg[0], crh=reg[1])
+        self.host.log('idr', port='P'+letter, value=value, known=mask, **config)
         return value
 
     def write(self, addr, value):

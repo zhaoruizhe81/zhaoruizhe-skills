@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "architecture": "cortex-m4",
+  "flashBase": 134217728,
+  "sramBase": 536870912,
+  "densities": {
+    "B": {"programBytes": 131072, "sramBytes": 65536},
+    "C": {"programBytes": 262144, "sramBytes": 65536},
+    "D": {"programBytes": 393216, "sramBytes": 98304},
+    "E": {"programBytes": 524288, "sramBytes": 98304}
+  },
+  "clockSources": {"HSI": 16000000, "HSE": 8000000},
+  "hseRangeHz": [4000000, 26000000],
+  "hiddenPowerPins": ["VDD", "VSS"],
+  "pinAliases": {
+    "VSSA": "VSSA/VREF-", "VREF-": "VSSA/VREF-", "VCAP1": "VCAP_1",
+    "PA0-WKUP": "PA.0", "PB2-BOOT1": "PB.2", "BOOT1": "PB.2",
+    "PC13-ANTI_TAMP": "PC.13", "PC14-OSC32_IN": "PC.14", "PC15-OSC32_OUT": "PC.15",
+    "PH0-OSC_IN": "PH.0", "PH1-OSC_OUT": "PH.1",
+    "PH0/OSC_IN": "PH.0", "PH1/OSC_OUT": "PH.1"
+  },
+  "packages": {
+    "C": {
+      "package": "QFN50P700X700X60-49",
+      "pinCount": 49,
+      "ncPins": [49],
+      "exposedPad": {"number": 49, "recommendedPcbNet": "GND"},
+      "systemPins": {
+        "VBAT": 1, "NRST": 7, "VSSA/VREF-": 8, "VREF+": 9, "VCAP_1": 22,
+        "VSS": "23/35/47", "VDD": "24/36/48", "BOOT0": 44
+      },
+      "pinAliases": {"VDDA": "VREF+", "VDDA/VREF+": "VREF+"},
+      "pins": {
+        "PA": [10,11,12,13,14,15,16,17,29,30,31,32,33,34,37,38],
+        "PB": [18,19,20,39,40,41,42,43,45,46,21,null,25,26,27,28],
+        "PC": [null,null,null,null,null,null,null,null,null,null,null,null,null,2,3,4],
+        "PD": [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+        "PE": [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+        "PH": [5,6,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+      },
+      "functions": {
+        "PB8": "I2C1_SCL/TIM10_CH1/TIM4_CH3",
+        "PB9": "I2C1_SDA/I2S2_WS/SPI2_NSS/TIM11_CH1/TIM4_CH4"
+      }
+    },
+    "R": {
+      "package": "SQFP64-10X10",
+      "pinCount": 64,
+      "ncPins": [],
+      "systemPins": {
+        "VBAT": 1, "NRST": 7, "VSSA/VREF-": 12, "VREF+": 13, "VCAP_1": 30,
+        "VSS": "18/31/47/63", "VDD": "19/32/48/64", "BOOT0": 60
+      },
+      "pinAliases": {"VDDA": "VREF+", "VDDA/VREF+": "VREF+"},
+      "pins": {
+        "PA": [14,15,16,17,20,21,22,23,41,42,43,44,45,46,49,50],
+        "PB": [26,27,28,55,56,57,58,59,61,62,29,null,33,34,35,36],
+        "PC": [8,9,10,11,24,25,37,38,39,40,51,52,53,2,3,4],
+        "PD": [null,null,54,null,null,null,null,null,null,null,null,null,null,null,null,null],
+        "PE": [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+        "PH": [5,6,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+      }
+    },
+    "V": {
+      "package": "SQFP100-14X14",
+      "pinCount": 100,
+      "ncPins": [],
+      "systemPins": {
+        "VBAT": 6, "NRST": 14, "VSSA/VREF-": 20, "VREF+": 21, "VDDA": 22,
+        "VCAP_1": 48, "VCAP_2": 73, "VSS": "10/27/49/74/99", "VDD": "11/19/28/50/75/100", "BOOT0": 94
+      },
+      "pinAliases": {"VCAP2": "VCAP_2"},
+      "pins": {
+        "PA": [23,24,25,26,29,30,31,32,67,68,69,70,71,72,76,77],
+        "PB": [35,36,37,89,90,91,92,93,95,96,47,null,51,52,53,54],
+        "PC": [15,16,17,18,33,34,63,64,65,66,78,79,80,7,8,9],
+        "PD": [81,82,83,84,85,86,87,88,55,56,57,58,59,60,61,62],
+        "PE": [97,98,1,2,3,4,5,38,39,40,41,42,43,44,45,46],
+        "PH": [12,13,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+      }
+    }
+  },
+  "functions": {
+    "PA0": "ADC1_IN0/SYS_WKUP/TIM2_CH1/TIM2_ETR/TIM5_CH1/USART2_CTS",
+    "PA1": "ADC1_IN1/TIM2_CH2/TIM5_CH2/USART2_RTS",
+    "PA2": "ADC1_IN2/TIM2_CH3/TIM5_CH3/TIM9_CH1/USART2_TX",
+    "PA3": "ADC1_IN3/TIM2_CH4/TIM5_CH4/TIM9_CH2/USART2_RX",
+    "PA4": "ADC1_IN4/I2S3_WS/SPI1_NSS/SPI3_NSS/USART2_CK",
+    "PA5": "ADC1_IN5/SPI1_SCK/TIM2_CH1/TIM2_ETR",
+    "PA6": "ADC1_IN6/SPI1_MISO/TIM1_BKIN/TIM3_CH1",
+    "PA7": "ADC1_IN7/SPI1_MOSI/TIM1_CH1N/TIM3_CH2",
+    "PA8": "I2C3_SCL/RCC_MCO_1/TIM1_CH1/USART1_CK/USB_OTG_FS_SOF",
+    "PA9": "I2C3_SMBA/TIM1_CH2/USART1_TX/USB_OTG_FS_VBUS",
+    "PA10": "TIM1_CH3/USART1_RX/USB_OTG_FS_ID",
+    "PA11": "ADC1_EXTI11/TIM1_CH4/USART1_CTS/USART6_TX/USB_OTG_FS_DM",
+    "PA12": "TIM1_ETR/USART1_RTS/USART6_RX/USB_OTG_FS_DP",
+    "PA13": "SYS_JTMS-SWDIO/JTMS-SWDIO/SWDIO",
+    "PA14": "SYS_JTCK-SWCLK/JTCK-SWCLK/SWCLK",
+    "PA15": "ADC1_EXTI15/I2S3_WS/SPI1_NSS/SPI3_NSS/SYS_JTDI/TIM2_CH1/TIM2_ETR",
+    "PB0": "ADC1_IN8/TIM1_CH2N/TIM3_CH3",
+    "PB1": "ADC1_IN9/TIM1_CH3N/TIM3_CH4",
+    "PB2": "BOOT1",
+    "PB3": "I2C2_SDA/I2S3_CK/SPI1_SCK/SPI3_SCK/SYS_JTDO-SWO/TIM2_CH2",
+    "PB4": "I2C3_SDA/I2S3_EXT_SD/SPI1_MISO/SPI3_MISO/SYS_JTRST/TIM3_CH1",
+    "PB5": "I2C1_SMBA/I2S3_SD/SPI1_MOSI/SPI3_MOSI/TIM3_CH2",
+    "PB6": "I2C1_SCL/TIM4_CH1/USART1_TX",
+    "PB7": "I2C1_SDA/TIM4_CH2/USART1_RX",
+    "PB8": "I2C1_SCL/SDIO_D4/TIM10_CH1/TIM4_CH3",
+    "PB9": "I2C1_SDA/I2S2_WS/SDIO_D5/SPI2_NSS/TIM11_CH1/TIM4_CH4",
+    "PB10": "I2C2_SCL/I2S2_CK/SPI2_SCK/TIM2_CH3",
+    "PB12": "I2C2_SMBA/I2S2_WS/SPI2_NSS/TIM1_BKIN",
+    "PB13": "I2S2_CK/SPI2_SCK/TIM1_CH1N",
+    "PB14": "I2S2_EXT_SD/SPI2_MISO/TIM1_CH2N",
+    "PB15": "ADC1_EXTI15/I2S2_SD/RTC_REFIN/SPI2_MOSI/TIM1_CH3N",
+    "PC0": "ADC1_IN10", "PC1": "ADC1_IN11",
+    "PC2": "ADC1_IN12/I2S2_EXT_SD/SPI2_MISO", "PC3": "ADC1_IN13/I2S2_SD/SPI2_MOSI",
+    "PC4": "ADC1_IN14", "PC5": "ADC1_IN15",
+    "PC6": "I2S2_MCK/SDIO_D6/TIM3_CH1/USART6_TX",
+    "PC7": "I2S3_MCK/SDIO_D7/TIM3_CH2/USART6_RX",
+    "PC8": "SDIO_D0/TIM3_CH3/USART6_CK",
+    "PC9": "I2C3_SDA/I2S_CKIN/RCC_MCO_2/SDIO_D1/TIM3_CH4",
+    "PC10": "I2S3_CK/SDIO_D2/SPI3_SCK",
+    "PC11": "ADC1_EXTI11/I2S3_EXT_SD/SDIO_D3/SPI3_MISO",
+    "PC12": "I2S3_SD/SDIO_CK/SPI3_MOSI",
+    "PC13": "RTC_AF1/RTC_TAMP1/RTC_OUT/RTC_TS",
+    "PC14": "RCC_OSC32_IN", "PC15": "ADC1_EXTI15/RCC_OSC32_OUT",
+    "PD0": "", "PD1": "", "PD2": "SDIO_CMD/TIM3_ETR", "PD3": "I2S2_CK/SPI2_SCK/USART2_CTS",
+    "PD4": "USART2_RTS", "PD5": "USART2_TX", "PD6": "I2S3_SD/SPI3_MOSI/USART2_RX", "PD7": "USART2_CK",
+    "PD8": "", "PD9": "", "PD10": "", "PD11": "ADC1_EXTI11",
+    "PD12": "TIM4_CH1", "PD13": "TIM4_CH2", "PD14": "TIM4_CH3", "PD15": "ADC1_EXTI15/TIM4_CH4",
+    "PE0": "TIM4_ETR", "PE1": "", "PE2": "SPI4_SCK/SYS_TRACECLK", "PE3": "SYS_TRACED0",
+    "PE4": "SPI4_NSS/SYS_TRACED1", "PE5": "SPI4_MISO/SYS_TRACED2/TIM9_CH1",
+    "PE6": "SPI4_MOSI/SYS_TRACED3/TIM9_CH2", "PE7": "TIM1_ETR",
+    "PE8": "TIM1_CH1N", "PE9": "TIM1_CH1", "PE10": "TIM1_CH2N", "PE11": "ADC1_EXTI11/SPI4_NSS/TIM1_CH2",
+    "PE12": "SPI4_SCK/TIM1_CH3N", "PE13": "SPI4_MISO/TIM1_CH3",
+    "PE14": "SPI4_MOSI/TIM1_CH4", "PE15": "ADC1_EXTI15/TIM1_BKIN",
+    "PH0": "RCC_OSC_IN", "PH1": "RCC_OSC_OUT"
+  },
+  "sources": [
+    "Proteus 8.17 CM4_STM32.LIB *PINOUT QFN50P700X700X60-49, SQFP64-10X10, SQFP100-14X14",
+    "DS9716 Rev 11, Tables 2, 8 and Figure 49 https://www.st.com/resource/en/datasheet/stm32f401cc.pdf",
+    "DS10086 Rev 5, Tables 2, 8 and Figure 49 https://www.st.com/resource/en/datasheet/stm32f401ce.pdf",
+    "https://github.com/STMicroelectronics/STM32_open_pin_data/tree/45c04599e2e0a788c5ed9b6218dc5a28a36041f7/mcu"
+  ]
+}

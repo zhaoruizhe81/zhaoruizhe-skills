@@ -2,6 +2,8 @@
 
 > 让 AI 把设计意图写成一份电路清单，让程序生成可编辑的 Proteus 工程，让每项验收结论都能追溯到实际测量或文件证据。
 
+**STM32F401 专用适配**　按[封装与容量](examples/stm32f401/README.md)选择 12 款裸片，严格核对引脚、供电、时钟与固件。4 份代表工程通过 Proteus 原生网表及 ERC 验证，CCU6 实测按键与闪灯。Cortex-M4 离线模型覆盖 16 MHz HSI、两档外部晶振升至 84 MHz、缺晶振处理及[五组外设](examples/stm32f401/lab/README.md)。见[实测范围与复判](build/stm32f401/README.md)。
+
 **STM32 工程与离线验收**　[五份工程](build/stm32/stm32-examples.zip)覆盖 STM32F103C8T6 裸片与 Blue Pill、HSI 与 HSE、ARM HEX、ELF 与 AXF。两种目标均在 Proteus 中[实测按键和闪灯](build/stm32/README.md)。Mac 和 Windows 均可[执行和复判固件](references/stm32-offline.md)，包括 [HAL 时钟与中断](examples/stm32/hal/README.md)、[通信、显示、传感器和电机驱动](examples/stm32/lab/README.md)。见[双端验收](build/stm32-offline/README.md)和[三阶段进度](TODO.md#stm32)。
 
 **已交付 · 51 与通用电路**　[清单 v2](references/manifest-v2.md)覆盖纯逻辑电路、模块混合接线和端口重映射，见[第一阶段验收](build/general/README.md)。[数字外设](references/digital-peripherals.md)可按键名、显示内容、频率及占空比验收固件。三份外设工程都通过 Proteus 8.17 原生网表与 ERC 核对，见[第二阶段验收](build/digital/README.md)。[四键八灯 v1](examples/e1_key/README.md)仍可直接使用。其余实验迁移、MCP 适配和 Proteus 工程内按键复验见[实施进度](TODO.md)。

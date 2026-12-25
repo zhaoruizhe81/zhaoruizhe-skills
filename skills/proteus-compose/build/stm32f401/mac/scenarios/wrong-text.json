@@ -1,0 +1,59 @@
+{
+  "name": "wrong-text",
+  "durationMs": 100,
+  "bus": {
+    "i2c": {
+      "scl": "PB6",
+      "sda": "PB7",
+      "devices": {
+        "0x3C": {}
+      }
+    }
+  },
+  "expect": [
+    {
+      "type": "ram",
+      "address": 536871168,
+      "value": 0
+    },
+    {
+      "type": "ssd1306",
+      "address": 60,
+      "page": 2,
+      "column": 60,
+      "bitmap": [
+        "....####",
+        "......##",
+        ".....#.#",
+        "....#..#",
+        "...#....",
+        "..#.....",
+        ".#......",
+        "#......."
+      ]
+    },
+    {
+      "type": "lcd1602",
+      "rs": "PA0",
+      "enable": "PA1",
+      "data": [
+        "PA2",
+        "PA3",
+        "PA4",
+        "PA5"
+      ],
+      "lines": [
+        "STM32F103",
+        "LCD 4-bit"
+      ]
+    },
+    {
+      "type": "clock",
+      "source": "HSI",
+      "hclkHz": 16000000,
+      "pclk1Hz": 16000000,
+      "pclk2Hz": 16000000,
+      "tim2Hz": 16000000
+    }
+  ]
+}

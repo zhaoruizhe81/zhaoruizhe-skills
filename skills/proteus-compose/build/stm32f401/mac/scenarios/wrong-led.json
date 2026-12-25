@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "name": "wrong-led",
+  "durationMs": 100,
+  "peripherals": [
+    {
+      "id": "key",
+      "type": "button",
+      "pin": "net:key",
+      "active": "low"
+    },
+    {
+      "id": "led",
+      "type": "led",
+      "pin": "net:led",
+      "active": "low"
+    }
+  ],
+  "actions": [
+    {
+      "atMs": 24,
+      "peripheral": "key",
+      "state": "pressed"
+    },
+    {
+      "atMs": 65,
+      "peripheral": "key",
+      "state": "released"
+    }
+  ],
+  "expect": [
+    {
+      "type": "clock",
+      "source": "HSI",
+      "hclkHz": 16000000,
+      "pclk1Hz": 16000000,
+      "pclk2Hz": 16000000,
+      "tim2Hz": 16000000
+    },
+    {
+      "peripheral": "led",
+      "fromMs": 2,
+      "untilMs": 24,
+      "state": "off"
+    },
+    {
+      "peripheral": "key",
+      "fromMs": 25,
+      "untilMs": 64,
+      "state": "pressed"
+    },
+    {
+      "peripheral": "led",
+      "fromMs": 31,
+      "untilMs": 65,
+      "state": "off"
+    },
+    {
+      "peripheral": "key",
+      "fromMs": 66,
+      "untilMs": 100,
+      "state": "released"
+    },
+    {
+      "peripheral": "led",
+      "fromMs": 71,
+      "untilMs": 100,
+      "state": "off"
+    },
+    {
+      "type": "systick",
+      "periodNs": 10000000,
+      "toleranceNs": 1000,
+      "reload": 159999
+    }
+  ]
+}

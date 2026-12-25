@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 2, "name": "displays",
+  "mcu": {"ref":"U1", "device":"STM32F401CC", "profile":"stm32f401ccu6",
+          "clockSource":"HSI", "clockHz":16000000, "minimalSystem":true, "firmware":"displays.hex"}
+}

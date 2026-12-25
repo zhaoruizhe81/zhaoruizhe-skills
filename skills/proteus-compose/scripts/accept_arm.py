@@ -122,12 +122,12 @@ def verify(label, report, fail):
                 expectedFailure=fail, firstDifference=ev['firstDifference'])
 
 
-def exercise(args, label, case, folder):
+def exercise(args, label, case, folder, electrical=None):
     manifest, spec, fail = case
     scenario = args.out / 'scenarios' / (label+'.json')
     source = (args.review or args.out) / folder
     job = SimpleNamespace(manifest=manifest, scenario=scenario, output=source,
-                          electrical=None, sim=None, hex=None, replay=None)
+                          electrical=electrical, sim=None, hex=None, replay=None)
     if args.review:
         report = read(source/'simulate.report.json')
     else:
@@ -154,8 +154,11 @@ def main():
     args = ap.parse_args()
     if args.rounds < 1:
         ap.error('rounds must be positive')
+    run_cases(args, cases())
+
+
+def run_cases(args, table, snapshots=None):
     (args.out/'scenarios').mkdir(parents=True)
-    table = cases()
     rows = {}
     for name, case in table.items():
         save(args.out/'scenarios'/(name+'.json'), case[1])
@@ -163,7 +166,7 @@ def main():
         for name, case in table.items():
             if case[2] is not None and iteration > 1:
                 continue
-            row = exercise(args, name, case, f'{iteration}/{name}')
+            row = exercise(args, name, case, f'{iteration}/{name}', (snapshots or {}).get(case[0]))
             if name in rows and rows[name] != row:
                 raise RuntimeError(f'{name}: nondeterministic cold start {iteration}')
             rows[name] = row

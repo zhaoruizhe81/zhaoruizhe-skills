@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F401",
+    "architecture": "cortex-m4",
+    "version": 1,
+    "flashBytes": 524288,
+    "sramBytes": 98304,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f401vet6",
+    "profileDigest": "e9c3efa7ba13fac9d83911d8bf8b069b19cab0feeea809c2cf05ef32a6f79688",
+    "hseHz": 25000000,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC0",
+      "PC1",
+      "PC10",
+      "PC11",
+      "PC12",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "PC8",
+      "PC9",
+      "PD0",
+      "PD1",
+      "PD10",
+      "PD11",
+      "PD12",
+      "PD13",
+      "PD14",
+      "PD15",
+      "PD2",
+      "PD3",
+      "PD4",
+      "PD5",
+      "PD6",
+      "PD7",
+      "PD8",
+      "PD9",
+      "PE0",
+      "PE1",
+      "PE10",
+      "PE11",
+      "PE12",
+      "PE13",
+      "PE14",
+      "PE15",
+      "PE2",
+      "PE3",
+      "PE4",
+      "PE5",
+      "PE6",
+      "PE7",
+      "PE8",
+      "PE9"
+    ],
+    "pulls": {
+      "PA0": 1
+    }
+  },
+  "scenario": "wrong-apb",
+  "input": {
+    "file": "pll25.hex",
+    "sha256": "7e90c83000265571edf1d4424f6eb95a37a88c41ae004845f1c0e87a588efe1e",
+    "override": false,
+    "loadedBytes": 916
+  },
+  "binding": {
+    "manifest": "5b05f548bdb5faf1576700134640646b2474eb02afb4505100012144026b347d",
+    "scenario": "c12bfaef22fa3f70e0bc5bdaed266e7d988c610b77829eacd4830b0144ba453f",
+    "firmware": "7e90c83000265571edf1d4424f6eb95a37a88c41ae004845f1c0e87a588efe1e",
+    "model": "8d42821cb2df23acce089dde3b11a3008c1bdb33c7f0787331de26a3f2c1e4bd",
+    "electrical": "81b3c8316d4a44004a30216b2bbccb758110086802016d4605be15d25475ec52"
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M4"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536936448,
+    "reset": 134217821,
+    "pc": 134217820,
+    "flashSha256": "81e6d5c4dbb16d7c07aba0daeea44d9416296e234697a28faf6c8b0ad30e3d51",
+    "instructions": 802,
+    "stopPc": 134217870,
+    "endUs": 35000
+  },
+  "traceSha256": "bb2e2e33a3b4e0b218c1c61c4b7acce4cf2953db105f488922a3fb61bea8e01d",
+  "evaluation": {
+    "status": "fail",
+    "results": [
+      {
+        "index": 0,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "PLL",
+          "hclkHz": 84000000,
+          "pclk1Hz": 84000000,
+          "pclk2Hz": 84000000,
+          "tim2Hz": 84000000
+        },
+        "status": "fail",
+        "actual": {
+          "atUs": 7,
+          "kind": "clock",
+          "cr": 50528387,
+          "cfgr": 4106,
+          "pllcfgr": 658592793,
+          "dckcfgr": 0,
+          "flashAcr": 1538,
+          "pwrCr": 32768,
+          "source": "PLL",
+          "sysclkHz": 84000000,
+          "hclkHz": 84000000,
+          "pclk1Hz": 42000000,
+          "pclk2Hz": 84000000,
+          "pll48Hz": 48000000,
+          "tim2Hz": 84000000
+        },
+        "firstDifference": {
+          "atUs": 7,
+          "kind": "pclk1Hz",
+          "expected": 84000000,
+          "actual": 42000000,
+          "index": 0
+        }
+      },
+      {
+        "index": 1,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 8
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871168,
+          "value": 8,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871172,
+          "value": 0
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871172,
+          "value": 0,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 3,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871176,
+          "value": 84000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871176,
+          "value": 84000000,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 4,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871180,
+          "value": 42000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871180,
+          "value": 42000000,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 5,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871184,
+          "value": 84000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871184,
+          "value": 84000000,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 6,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871192,
+          "value": 2
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 35000,
+          "kind": "ram",
+          "address": 536871192,
+          "value": 2,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 7,
+        "type": "systick",
+        "expected": {
+          "type": "systick",
+          "periodNs": 1000000,
+          "toleranceNs": 1000,
+          "reload": 83999
+        },
+        "status": "pass",
+        "actual": {
+          "config": {
+            "atUs": 34009,
+            "kind": "systick",
+            "reload": 83999,
+            "hclkHz": 84000000,
+            "divider": 1
+          },
+          "theoreticalNs": 1000000.0,
+          "samples": 34,
+          "minNs": 1000000,
+          "maxNs": 1000000,
+          "meanNs": 1000000.0
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 8,
+        "type": "timer",
+        "expected": {
+          "type": "timer",
+          "periodNs": 1000000,
+          "toleranceNs": 1000,
+          "psc": 83,
+          "arr": 999,
+          "ccr": 250
+        },
+        "status": "pass",
+        "actual": {
+          "config": {
+            "atUs": 8,
+            "kind": "timer",
+            "timer": 2,
+            "psc": 83,
+            "arr": 999,
+            "ccr": 250,
+            "tim2Hz": 84000000
+          },
+          "theoreticalNs": 1000000.0,
+          "samples": 34,
+          "frequencyHz": 1000.0,
+          "dutyPercent": 25.0,
+          "minNs": 1000000,
+          "maxNs": 1000000,
+          "meanNs": 1000000.0
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 9,
+        "type": "exti",
+        "expected": {
+          "type": "exti",
+          "pin": "PA0",
+          "edge": "falling",
+          "count": 2,
+          "responsePin": "PB0",
+          "withinUs": 25
+        },
+        "status": "pass",
+        "actual": {
+          "edges": 2,
+          "responses": [
+            {
+              "edgeUs": 4000,
+              "irqUs": 4000,
+              "latencyUs": 0
+            },
+            {
+              "edgeUs": 19000,
+              "irqUs": 19000,
+              "latencyUs": 0
+            }
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 10,
+        "peripheral": "ch2",
+        "type": "pwm",
+        "expected": {
+          "peripheral": "ch2",
+          "fromMs": 2,
+          "untilMs": 35,
+          "frequencyHz": 1000,
+          "hzTolerance": 1,
+          "dutyPercent": 25,
+          "dutyTolerance": 0.2
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 2000,
+          "untilUs": 35000,
+          "pin": "net:pwm",
+          "active": "high",
+          "initial": 0,
+          "edgeCount": 66,
+          "periodsUs": [
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000,
+            1000
+          ],
+          "activeUs": [
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250,
+            250
+          ],
+          "frequencyHz": 1000.0,
+          "dutyPercent": 25.0,
+          "firstActiveEdgeUs": 2008,
+          "cycleCount": 32,
+          "omittedCycles": 0,
+          "lastActiveEdgeUs": 34008,
+          "tailUs": 992
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "atUs": 4000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 1,
+        "atUs": 6000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 1
+      },
+      {
+        "index": 2,
+        "atUs": 19000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 3,
+        "atUs": 22000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 1
+      }
+    ],
+    "firstDifference": {
+      "atUs": 7,
+      "kind": "pclk1Hz",
+      "expected": 84000000,
+      "actual": 42000000,
+      "index": 0
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

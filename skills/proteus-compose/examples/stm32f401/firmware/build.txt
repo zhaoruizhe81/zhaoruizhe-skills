@@ -1,0 +1,116 @@
+Start 2026-12-25T01:52:43.2911536+08:00, PowerShell 7.6.11
+> armcc.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armcc [4d0efa]
+> armlink.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armlink [4d0efa]
+> fromelf.exe --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: fromelf [4d0efa]
+Inputs, SHA256 (DFP_INCLUDE and CORE_INCLUDE are absolute paths elided from the commands):
+D95428AAA8B71C41BC736D4751555898C6B5EF543E3F0CD3C0F7FB0E87733146  build.ps1  5491 bytes
+D0C06FD31ED545C44A37ED9F85B5C875DD00864AA884784B1B847DA19D48BE9D  stm32f401.sct  129 bytes
+D615281DBEEE9C169A9F4C957F3F4B1BB460D52BE62DBFE230BDF7D3B417A50A  board.h  811 bytes
+EF39C3E271EEFCCD85F4FAA674DD60022012E7A31DE06C4B88F7D6ADCACF01BE  startup.c  940 bytes
+5AF7C94264AE231F07891245F247BE8DD27600543B2EC0793BEE7C2EC9A28061  button.c  351 bytes
+B0C9E2841B6F62D1C4A84214BB1CDC302B0E183E15113C504B2220D905F59CC9  blink.c  136 bytes
+1763A56197EADFE7596106ABDDB9561356A201423C5B2DF669E5380363491C33  pll.c  3779 bytes
+AE3A2B4A551307ACD5D7431B355A5577C40B95ABF629E674C72DDBF01DA2C571  stm32f4xx.h  12261 bytes
+D830C02BB84A42C7939A849CBAB0D540C7612B51BAF55B6E7D5F6A013F8BD4FB  stm32f401xc.h  713588 bytes
+1461DACCAAD35EC3CFAE4F2F4A95B994062983173154646A9A17160C4D2C19F7  stm32f401xe.h  713588 bytes
+8145CF8FC6FF21DCAB1C4E71612CF97CB4E3F95A59AEEF61DDED05ABE809BBD5  system_stm32f4xx.h  3674 bytes
+9A6DEF9EA36F17243012EF606B0D549F3080DC8E7D5FCAE4DBBAC4CCC32BCEB1  core_cm4.h  109951 bytes
+F89CE07ED3EE224577FEECDDE0C97592DB32B9EDEFD5B44B0475EED26F7307BF  core_cmInstr.h  26854 bytes
+71F7D9999149AAA6C9F1B65CBDC2E8D8B205C35493ECC9515223E8F7D5B85522  core_cmFunc.h  17427 bytes
+4195D90DE2BF23E164B1CAE3AD0D88BA2052C6F7EFA260D863D24465F61CCE4C  core_cmSimd.h  22948 bytes
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xC -I<DFP_INCLUDE> -I<CORE_INCLUDE> startup.c -o startup.o
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xC -I<DFP_INCLUDE> -I<CORE_INCLUDE> button.c -o button.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list button.map startup.o button.o --output button.axf
+> fromelf.exe --bin --output button.bin button.axf
+> fromelf.exe --text -c --output button.dis button.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000a9
+6F31F78172B9645229B19CA47E7D47714FF4008BF4522E1FD8BDCB63432F4715  button.bin  272 bytes
+> fromelf.exe --i32 --output button.hex button.axf
+BF4D9CB53974C1346949F6689EBA196BBA0FC30D62DB90369C3BB38852A4C65B  button.axf  1524 bytes
+BF4D9CB53974C1346949F6689EBA196BBA0FC30D62DB90369C3BB38852A4C65B  button.elf  1524 bytes
+CCE59123F702531C2C49900EB9DA5E212A25EF08D7F2101BA59571F8E287AD2D  button.hex  816 bytes
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xC -I<DFP_INCLUDE> -I<CORE_INCLUDE> blink.c -o blink.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list blink.map startup.o blink.o --output blink.axf
+> fromelf.exe --bin --output blink.bin blink.axf
+> fromelf.exe --text -c --output blink.dis blink.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000a9
+7D57443CF3E10546AD2EF6B0BA73FA5B60B88B564DCDD24706B6E0C3F31AC6BE  blink.bin  224 bytes
+> fromelf.exe --i32 --output blink.hex blink.axf
+60D1E3AA08FE2719CF95DF5DAA849B5D32834EFFECDF9C0F7054797F43901EAD  blink.axf  1476 bytes
+60D1E3AA08FE2719CF95DF5DAA849B5D32834EFFECDF9C0F7054797F43901EAD  blink.elf  1476 bytes
+C62606714E94F733C9576D78B6AB269BCD59E341157FE1774B459C8F416E4099  blink.hex  681 bytes
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xC -I<DFP_INCLUDE> -I<CORE_INCLUDE> -DHSE_MHZ=8 pll.c -o pll.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list pll.map startup.o pll.o --output pll.axf
+> fromelf.exe --bin --output pll.bin pll.axf
+> fromelf.exe --text -c --output pll.dis pll.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000f5
+F0E85C353ADCE0E0E02A5AE370296574BA35F664C0DC0BDB796A94110E4BE30A  pll.bin  916 bytes
+> fromelf.exe --i32 --output pll.hex pll.axf
+300890873BF8DF693C65F8C3E1200AE18F815960D36073C9270D64B609579700  pll.axf  2488 bytes
+300890873BF8DF693C65F8C3E1200AE18F815960D36073C9270D64B609579700  pll.elf  2488 bytes
+F650A8A365BEDAFB73264E287B1842B2FABF0F59916F4F8D71AE9D7D2737C226  pll.hex  2637 bytes
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xC -I<DFP_INCLUDE> -I<CORE_INCLUDE> -DHSE_MHZ=25 pll.c -o pll25.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list pll25.map startup.o pll25.o --output pll25.axf
+> fromelf.exe --bin --output pll25.bin pll25.axf
+> fromelf.exe --text -c --output pll25.dis pll25.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000f5
+90C0F75449D38E8392CACBF48C6B55C941F1D31B4820836C1D48CC893B2AD2E0  pll25.bin  916 bytes
+> fromelf.exe --i32 --output pll25.hex pll25.axf
+6B89DC744B2C7ED6FD10E47591492914811EEB20B121B328D640439EDD8CBECA  pll25.axf  2488 bytes
+6B89DC744B2C7ED6FD10E47591492914811EEB20B121B328D640439EDD8CBECA  pll25.elf  2488 bytes
+7E90C83000265571EDF1D4424F6EB95A37A88C41AE004845F1C0E87A588EFE1E  pll25.hex  2637 bytes
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xE -I<DFP_INCLUDE> -I<CORE_INCLUDE> startup.c -o startup.o
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xE -I<DFP_INCLUDE> -I<CORE_INCLUDE> button.c -o button-xE.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list button-xE.map startup.o button-xE.o --output button-xE.axf
+> fromelf.exe --bin --output button-xE.bin button-xE.axf
+> fromelf.exe --text -c --output button-xE.dis button-xE.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000a9
+6F31F78172B9645229B19CA47E7D47714FF4008BF4522E1FD8BDCB63432F4715  button-xE.bin  272 bytes
+Verified button Flash is identical for STM32F401xC and STM32F401xE
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xE -I<DFP_INCLUDE> -I<CORE_INCLUDE> blink.c -o blink-xE.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list blink-xE.map startup.o blink-xE.o --output blink-xE.axf
+> fromelf.exe --bin --output blink-xE.bin blink-xE.axf
+> fromelf.exe --text -c --output blink-xE.dis blink-xE.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000a9
+7D57443CF3E10546AD2EF6B0BA73FA5B60B88B564DCDD24706B6E0C3F31AC6BE  blink-xE.bin  224 bytes
+Verified blink Flash is identical for STM32F401xC and STM32F401xE
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xE -I<DFP_INCLUDE> -I<CORE_INCLUDE> -DHSE_MHZ=8 pll.c -o pll-xE.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list pll-xE.map startup.o pll-xE.o --output pll-xE.axf
+> fromelf.exe --bin --output pll-xE.bin pll-xE.axf
+> fromelf.exe --text -c --output pll-xE.dis pll-xE.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000f5
+F0E85C353ADCE0E0E02A5AE370296574BA35F664C0DC0BDB796A94110E4BE30A  pll-xE.bin  916 bytes
+Verified pll Flash is identical for STM32F401xC and STM32F401xE
+> armcc.exe --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c -DSTM32F401xE -I<DFP_INCLUDE> -I<CORE_INCLUDE> -DHSE_MHZ=25 pll.c -o pll25-xE.o
+> armlink.exe --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=stm32f401.sct --map --symbols --list pll25-xE.map startup.o pll25-xE.o --output pll25-xE.axf
+> fromelf.exe --bin --output pll25-xE.bin pll25-xE.axf
+> fromelf.exe --text -c --output pll25-xE.dis pll25-xE.axf
+Reset_Handler=0x0800005d
+SysTick_Handler=0x080000b9
+EXTI0_IRQHandler=0x080000f5
+90C0F75449D38E8392CACBF48C6B55C941F1D31B4820836C1D48CC893B2AD2E0  pll25-xE.bin  916 bytes
+Verified pll25 Flash is identical for STM32F401xC and STM32F401xE
+Success 2026-12-25T01:52:47.9602700+08:00

@@ -1,19 +1,22 @@
-"""F103C8 单次 ADC1 规则转换、单器件 1-Wire 和 DHT11 开漏引脚。
+"""F103/F401 单次 ADC1 规则转换、单器件 1-Wire 和 DHT11 开漏引脚。
 
-时间均为整数微秒。ADC 使用复位分频 PCLK2/2，在采样窗末端锁存阶跃电压。
+时间均为整数微秒。ADC 在采样窗末端锁存阶跃电压，F401 使用 ADC_CCR 分频。
 两根数字线各有外部上拉，DS18B20 独立供电，DHT11 在场景开始时已就绪。
 """
 
 from collections import deque
 
+from .arm_gpio import F103_PINS, F401_PINS
+from .engine import require
 from .manifest import _choice, _fields
 
 
-_ADC = 0x40012400
-_SR, _CR2, _SMPR2, _SQR3, _DR = 0, 8, 0x10, 0x34, 0x4C
+_ADC, _F401_ADC = 0x40012400, 0x40012000
+_SR, _CR1, _CR2, _SMPR1, _SMPR2, _SQR1, _SQR3, _DR, _CCR = 0, 4, 8, 12, 16, 0x2C, 0x34, 0x4C, 0x304
 _SAMPLE_HALF_CYCLES = (3, 15, 27, 57, 83, 111, 143, 479)
-_ANALOG_PINS = [f'PA{i}' for i in range(8)] + ['PB0', 'PB1']
-_PINS = [f'P{port}{i}' for port in 'AB' for i in range(16)] + ['PC13', 'PC14', 'PC15', 'PD0', 'PD1']
+_F401_SAMPLE_CYCLES = (3, 15, 28, 56, 84, 112, 144, 480)
+_F401_SWSTART = 1 << 30
+_ANALOG_PINS = [f'PA{i}' for i in range(8)] + ['PB0', 'PB1'] + [f'PC{i}' for i in range(6)]
 
 
 def _integer(value, path, lo, hi):
@@ -21,7 +24,12 @@ def _integer(value, path, lo, hi):
         raise ValueError(f'{path}: 须为 {lo} 到 {hi} 的整数')
 
 
-def _digital(kind, device, path, *, rule=False):
+def adc_pin(channel):
+    _integer(channel, '/sensors/adc/channel', 0, 15)
+    return _ANALOG_PINS[channel]
+
+
+def _digital(kind, device, path, *, rule=False, f401=False):
     required = ['pin', 'temperatureC']
     optional = []
     if rule:
@@ -38,18 +46,18 @@ def _digital(kind, device, path, *, rule=False):
         _fields(device, path, [*required, 'humidityPct'], optional)
         _integer(device['temperatureC'], path + '/temperatureC', 0, 50)
         _integer(device['humidityPct'], path + '/humidityPct', 0, 100)
-    _choice(device['pin'], path + '/pin', _PINS)
+    _choice(device['pin'], path + '/pin', F401_PINS if f401 else F103_PINS)
     if not rule:
         _choice(device.get('fault', 'none'), path + '/fault', ('none', 'absent', 'timeout', 'badChecksum'))
 
 
-def validate_rule(rule, path=''):
+def validate_rule(rule, path='', *, f401=False):
     kind = rule.get('type') if isinstance(rule, dict) else None
     _choice(kind, path + '/type', ('adc', 'ds18b20', 'dht11'))
     if kind != 'adc':
-        return _digital(kind, rule, path, rule=True)
+        return _digital(kind, rule, path, rule=True, f401=f401)
     _fields(rule, path, ('type', 'channel', 'vrefMv', 'bits', 'samples'), ('tolerance',))
-    _integer(rule['channel'], path + '/channel', 0, 9)
+    _integer(rule['channel'], path + '/channel', 0, 15 if f401 else 9)
     _integer(rule['vrefMv'], path + '/vrefMv', 1, 3600)
     _integer(rule['bits'], path + '/bits', 1, 32)
     _integer(rule.get('tolerance', 0), path + '/tolerance', 0, 4095)
@@ -64,14 +72,14 @@ def validate_rule(rule, path=''):
         _integer(target['value'], p + '/value', 0, 4095)
 
 
-def _validate(config):
+def _validate(config, f401):
     _fields(config, '/sensors', (), ('adc', 'ds18b20', 'dht11'))
     used = set()
     for kind, device in config.items():
         path = '/sensors/' + kind
         if kind == 'adc':
             _fields(device, path, ('channel', 'vrefMv', 'steps'))
-            _integer(device['channel'], path + '/channel', 0, 9)
+            _integer(device['channel'], path + '/channel', 0, 15 if f401 else 9)
             _integer(device['vrefMv'], path + '/vrefMv', 1, 3600)
             steps = device['steps']
             if not isinstance(steps, list) or not steps:
@@ -83,9 +91,9 @@ def _validate(config):
                 _integer(step['atUs'], p + '/atUs', previous + 1, 2**63 - 1)
                 _integer(step['mv'], p + '/mv', 0, device['vrefMv'])
                 previous = step['atUs']
-            pin = _ANALOG_PINS[device['channel']]
+            pin = adc_pin(device['channel'])
         else:
-            _digital(kind, device, path)
+            _digital(kind, device, path, f401=f401)
             pin = device['pin']
         if pin in used:
             raise ValueError(f'{path}: {pin} 已被其他传感器占用')
@@ -219,8 +227,10 @@ class _Dht:
 
 
 class Sensors:
-    def __init__(self, config):
-        _validate(config)
+    def __init__(self, config, *, f401=False, gpio=None):
+        _validate(config, f401)
+        self.f401, self.gpio = f401, gpio
+        self._base = _F401_ADC if f401 else _ADC
         self.events = []
         self.lines, self.low = {}, {}
         self.ds = self.dht = None
@@ -231,7 +241,9 @@ class Sensors:
             self.dht = _Dht(config['dht11'], self.events)
             self.lines[self.dht.cfg['pin']] = self.dht
         self.adc = config.get('adc', {})
-        self.reg = [0] * 20
+        self.reg = [0] * ((_CCR if f401 else _DR) // 4 + 1)
+        if f401:
+            self.reg[0x24 // 4] = 0xFFF  # ADC_HTR reset value
         self.pending = self.result = None
 
     def advance(self, us, pclk2_hz=None):
@@ -245,9 +257,13 @@ class Sensors:
         if self.dht:
             self.dht.advance(us)
         if self.pending and us >= self.pending['readyUs']:
+            if self.f401 and self.reg[_SR] & 2 and self.reg[_CR2 // 4] & (1 << 10):
+                self.reg[_SR] |= 1 << 5
             self.result, self.pending = self.pending, None
             self.reg[_SR] |= 2
-            shift = 4 if self.reg[_CR2 // 4] & (1 << 11) else 0
+            bits = self.result['bits']
+            # RM0368 fig. 37: six-bit conversions align to a byte, not a halfword.
+            shift = (8 if bits == 6 else 16) - bits if self.reg[_CR2 // 4] & (1 << 11) else 0
             self.reg[_DR // 4] = (self.result['value'] or 0) << shift
 
     def edge(self, pin, level, us):
@@ -268,11 +284,28 @@ class Sensors:
 
     def _start(self, us, pclk2_hz):
         channel = self.reg[_SQR3 // 4] & 31
-        code = (self.reg[_SMPR2 // 4] >> (channel * 3)) & 7
-        half = _SAMPLE_HALF_CYCLES[code]
-        # 两个半周期等于一个 ADCCLK。对采样时刻和转换完成时刻分别向上取整。
-        sample = us + (half * 1000000 + pclk2_hz - 1) // pclk2_hz
-        ready = us + ((half + 25) * 1000000 + pclk2_hz - 1) // pclk2_hz
+        if self.f401:
+            require(channel <= 15 and not self.reg[_SQR1 // 4] & (15 << 20),
+                    'F401 ADC1 仅支持单个外部规则通道 IN0..15')
+            pin = adc_pin(channel)
+            if self.gpio is not None:
+                require(pin in self.gpio.implemented and self.gpio.moder(pin) == 3,
+                        f'F401 ADC1_IN{channel} 需要 {pin} 配置为模拟输入')
+            divider = 2 * (1 + (self.reg[_CCR // 4] >> 16 & 3))
+            require(600_000 * divider <= pclk2_hz <= 36_000_000 * divider, 'F401 ADC1 时钟超出 0.6..36 MHz')
+            smpr = _SMPR1 if channel >= 10 else _SMPR2
+            code = self.reg[smpr // 4] >> (3 * (channel % 10)) & 7
+            half = 2 * _F401_SAMPLE_CYCLES[code]
+            bits = 12 - 2 * (self.reg[_CR1 // 4] >> 24 & 3)
+            conversion = bits * 2
+        else:
+            divider, bits, conversion = 2, 12, 25
+            code = (self.reg[_SMPR2 // 4] >> (channel * 3)) & 7
+            half = _SAMPLE_HALF_CYCLES[code]
+        # Round acquisition and completion separately, using the exact PCLK2 ratio.
+        scale = divider * 500_000
+        sample = us + (half * scale + pclk2_hz - 1) // pclk2_hz
+        ready = us + ((half + conversion) * scale + pclk2_hz - 1) // pclk2_hz
         ref = self.adc.get('vrefMv', 3300)
         mv = step = value = None
         if channel == self.adc.get('channel'):
@@ -280,18 +313,28 @@ class Sensors:
                 if change['atUs'] > sample:
                     break
                 step, mv = change['atUs'], change['mv']
-                value = (mv * 4095 + ref // 2) // ref
+                value = (mv * ((1 << bits) - 1) + ref // 2) // ref
+        if self.f401:
+            require(value is not None, f'F401 ADC1_IN{channel} 在 {sample} µs 缺少输入电压')
         self.reg[_SR] |= 16
         self.pending = dict(startUs=us, sampleUs=sample, readyUs=ready, channel=channel,
-                            vrefMv=ref, bits=12, stepUs=step, mv=mv, value=value)
+                            vrefMv=ref, bits=bits, stepUs=step, mv=mv, value=value)
         self.events.append(dict(kind='adc', op='start', atUs=us, channel=channel, inputChannel=self.adc.get('channel'),
-                                adcHz=pclk2_hz // 2, sampleHalfCycles=half))
+                                adcHz=pclk2_hz // divider, sampleHalfCycles=half))
+
+    def _offset(self, address, size):
+        offset = address - self._base
+        if not (0 <= offset < 0x50 or self.f401 and _CCR <= offset < _CCR + 4):
+            return None
+        if self.f401 and (size not in (1, 2, 4) or address % size or _DR + 2 <= offset < _DR + 4):
+            return None
+        return offset
 
     def read(self, address, size, us, pclk2_hz):
-        if not _ADC <= address < _ADC + 0x50:
+        offset = self._offset(address, size)
+        if offset is None:
             return None
         self.advance(us)
-        offset = address - _ADC
         if offset // 4 == _DR // 4:
             if self.result is not None:
                 self.events.append(dict(atUs=us, kind='adc', op='read', **self.result))
@@ -300,16 +343,19 @@ class Sensors:
         return (self.reg[offset // 4] >> (8 * (offset % 4))) & ((1 << (8 * size)) - 1)
 
     def write(self, address, size, value, us, pclk2_hz):
-        if not _ADC <= address < _ADC + 0x50:
+        offset = self._offset(address, size)
+        if offset is None:
             return False
+        require(not self.f401 or size == 4, 'F401 ADC1 仅支持 32 位写入')
         self.advance(us)
-        offset = address - _ADC
         index, shift = offset // 4, (offset % 4) * 8
         old = self.reg[index]
         mask = ((1 << (size * 8)) - 1) << shift
         data = (old & ~mask) | ((value << shift) & mask)
         if index == _SR:
             self.reg[index] &= data
+        elif self.f401:
+            self._write_f401(index, old, data, us, pclk2_hz)
         elif index == _CR2 // 4:
             # 单次规则组，软件触发或不改变其余位的第二次 ADON 写入。
             self.reg[index] = data & ~((1 << 22) | 12)
@@ -323,6 +369,28 @@ class Sensors:
         elif index != _DR // 4:
             self.reg[index] = data
         return True
+
+    def _write_f401(self, index, old, data, us, pclk2_hz):
+        offset = 4 * index
+        if offset == _CR2 and not data & 1:
+            self.pending = self.result = None
+            self.reg[_SR] = 0
+        require(not self.pending or old == data, 'F401 ADC1 转换中切换配置或重复触发')
+        if offset == _CCR:
+            require(not data & ~0x00C30000, 'F401 ADC_CCR 仅有 ADCPRE、VBATE、TSVREFE')
+        elif offset == _CR1:
+            require(not data & ~(3 << 24), 'F401 ADC1 仅支持轮询单通道规则转换')
+        elif offset == _CR2:
+            # EXTSEL/JEXTSEL are inert when both trigger enables are zero.
+            require(not data & ~(_F401_SWSTART | 0x0F0F0C01),
+                    'F401 ADC1 仅支持软件触发单次规则转换，无 DMA、外部触发或注入转换')
+            self.reg[index] = data & ~_F401_SWSTART
+            if old & data & 1 and data & _F401_SWSTART:
+                self._start(us, pclk2_hz)
+            return
+        elif 0x3C <= offset <= _DR:
+            require(False, 'F401 ADC 数据寄存器只读')
+        self.reg[index] = data
 
 
 class _Difference(Exception):
@@ -505,7 +573,8 @@ def evaluate(rule, events):
     """仅按原始事件复判。缺边沿或缺读数保留待验，明确的协议偏差单列。"""
     actual = {}
     try:
-        validate_rule(rule, '/expect')
+        # The scenario compiler enforces the package-specific channel and pin limits.
+        validate_rule(rule, '/expect', f401=True)
         kind = rule['type']
         decoders = {'adc': _adc, 'ds18b20': _ow, 'dht11': _dht}
         rows = [r for r in events if r.get('kind') == kind]

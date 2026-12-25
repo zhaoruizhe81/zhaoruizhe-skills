@@ -1,4 +1,4 @@
-"""STM32F1 USART1 和 GPIO 主机的 I²C、SPI 从机。时间戳单位为微秒。
+"""STM32F103/F401 USART1 和 GPIO 主机的 I²C、SPI 从机。时间戳单位为微秒。
 
 uart.rx[].atUs 是外部帧开始时刻，事件 atUs 是帧或事务完成时刻。
 串口按帧推进，波特率偏差超过 2% 记 FE，不模拟逐位采样、DMA 或中断。
@@ -10,16 +10,17 @@ from collections import deque
 from fractions import Fraction
 from math import ceil
 
+from .arm_gpio import F103_PINS, F401_PINS
+from .engine import require
 from .manifest import _choice, _fields
 
 
-_BASE = 0x40013800
+_BASE, _F401_BASE = 0x40013800, 0x40011000
 _SR, _DR, _BRR, _CR1, _CR2, _CR3, _GTPR = range(7)
 _PE, _FE, _ORE, _RXNE, _TC, _TXE = 1, 2, 8, 32, 64, 128
 _UE, _TE, _RE = 0x2000, 8, 4
 _STOPS = ('1', '0.5', '2', '1.5')
 _FRAMES = tuple(word + stop for word in ('7O', '7E', '8N', '8E', '8O', '9N') for stop in _STOPS)
-_PINS = [f'P{p}{n}' for p in 'AB' for n in range(16)] + ['PC13', 'PC14', 'PC15', 'PD0', 'PD1']
 _RULE_FIELDS = {
     'uart': ('tx', 'rx', 'baud', 'baudTolerance', 'frame', 'order', 'timeoutUs'),
     'i2c': ('address', 'start', 'directions', 'restarts', 'acks', 'stop', 'write', 'read', 'index'),
@@ -45,7 +46,7 @@ def _bits(frame):
     return 1 + int(frame[0]) + (frame[1] != 'N') + Fraction(frame[2:])
 
 
-def validate_rule(rule, path=''):
+def validate_rule(rule, path='', *, f401=False):
     kind = rule.get('type') if isinstance(rule, dict) else None
     _choice(kind, path + '/type', _RULE_FIELDS)
     _fields(rule, path, ('type',), _RULE_FIELDS[kind])
@@ -58,7 +59,8 @@ def validate_rule(rule, path=''):
             _number(rule[key], path + '/' + key, int(key in ('baud', 'timeoutUs')), high)
     if 'baudTolerance' in rule and rule['baudTolerance'] >= rule.get('baud', 0):
         raise ValueError(path + '/baudTolerance: 容差须小于目标波特率')
-    for key, choices in (('frame', _FRAMES), ('bitOrder', ('msb', 'lsb')), ('cs', _PINS)):
+    pins = F401_PINS if f401 else F103_PINS
+    for key, choices in (('frame', _FRAMES), ('bitOrder', ('msb', 'lsb')), ('cs', pins)):
         if key in rule:
             _choice(rule[key], path + '/' + key, choices)
     for key, letters in (('order', 'TR'), ('directions', 'WR')):
@@ -72,8 +74,9 @@ def validate_rule(rule, path=''):
 
 
 class _USART:
-    def __init__(self, config, events):
+    def __init__(self, config, events, f401, gpio):
         _fields(config, '/bus/uart', (), ('rx', 'baud', 'frame'))
+        self.f401, self.gpio = f401, gpio
         self.events = events
         self.reg = [_TXE | _TC, 0, 0, 0, 0, 0, 0]
         self.sr_read = False
@@ -96,43 +99,60 @@ class _USART:
                 raise ValueError(path + '/atUs: 接收帧重叠或顺序错误')
             self.rx.append((at, ceil(at + duration), row))
 
+    def _line(self, pin):
+        if not self.f401:
+            return
+        require(not self.reg[_CR1] & ~0xB60C and not self.reg[_CR2] & ~0x2000
+                and not self.reg[_CR3] & ~0x0800, 'F401 USART1 仅支持轮询异步收发')
+        if self.gpio is not None:
+            require(pin in self.gpio.implemented and self.gpio.moder(pin) == 2 and self.gpio.af(pin) == 7,
+                    f'F401 USART1 需要 {pin} 配置为 AF7')
+
     def _settings(self, hz):
         ctrl = self.reg[_CR1]
         parity = ('O' if ctrl & 0x200 else 'E') if ctrl & 0x400 else 'N'
         width = 8 + bool(ctrl & 0x1000) - (parity != 'N')
         frame = str(width) + parity + _STOPS[(self.reg[_CR2] >> 12) & 3]
         divider = self.reg[_BRR]
-        baud = hz / divider if hz > 0 and divider >= 16 else 0
-        return frame, baud
+        if self.f401 and ctrl & 0x8000:
+            # OVER8 removes DIV_Fraction[3] from the encoded divider.
+            require(not divider & 8, 'F401 USART1 OVER8 要求 BRR[3] 为 0')
+            divider = (divider >> 4) * 8 + (divider & 7)
+        baud = hz / divider if hz > 0 and self.reg[_BRR] >= 16 else 0
+        return frame, baud, divider
 
     def _send(self, data, start, hz):
-        frame, baud = self._settings(hz)
+        self._line('PA9')
+        frame, baud, divider = self._settings(hz)
         if not baud:
             self.reg[_SR] |= _TXE
             return
         data &= (1 << int(frame[0])) - 1
-        end = start + _bits(frame) * 1_000_000 * self.reg[_BRR] / hz
+        end = start + _bits(frame) * 1_000_000 * divider / hz
         event = dict(kind='uart', dir='tx', startUs=ceil(start), atUs=ceil(end),
                      baud=baud, frame=frame, byte=data)
         self.tx = (end, event)
         self.reg[_SR] |= _TXE
 
     def _receive(self, at, end, row, hz):
-        frame, baud = self._settings(hz)
+        frame, baud, _ = self._settings(hz)
         event = dict(kind='uart', dir='rx', startUs=at, atUs=end, baud=baud, frame=frame,
                      wireBaud=self.baud, wireFrame=self.frame, byte=row['byte'])
         if (self.reg[_CR1] & (_UE | _RE)) != (_UE | _RE) or not baud:
             event['error'] = 'receiverDisabled'
-        elif (abs(baud - self.baud) > self.baud * 0.02 or frame[0] != self.frame[0]
-              or frame[2:] != self.frame[2:]):
-            event['error'] = 'FE'
-        elif frame[1] != self.frame[1] or row.get('parityError'):
-            event['error'] = 'PE'
+        else:
+            self._line('PA10')
+            if (abs(baud - self.baud) > self.baud * 0.02 or frame[0] != self.frame[0]
+                    or frame[2:] != self.frame[2:]):
+                event['error'] = 'FE'
+            elif frame[1] != self.frame[1] or row.get('parityError'):
+                event['error'] = 'PE'
         self.receiving = event
 
     def _finish_rx(self):
         event, self.receiving = self.receiving, None
         if event.get('error') != 'receiverDisabled':
+            self._line('PA10')
             if self.reg[_SR] & _RXNE:
                 self.reg[_SR] |= _ORE
                 event['error'] = 'ORE'
@@ -148,6 +168,7 @@ class _USART:
             if self.receiving:
                 rx_time = self.receiving['atUs']
             if self.tx and self.tx[0] <= min(us, rx_time):
+                self._line('PA9')
                 end, event = self.tx
                 self.events.append(event)
                 self.tx = None
@@ -380,18 +401,21 @@ class _SPI:
 class Bus:
     """按虚拟时间调用。无后续 MMIO 或 GPIO 操作时，结束前用 advance 结算串口。"""
 
-    def __init__(self, config):
+    def __init__(self, config, *, f401=False, gpio=None):
         _fields(config, '/bus', (), ('uart', 'i2c', 'spi'))
+        self._base = _F401_BASE if f401 else _BASE
+        self._gpio = gpio if f401 else None
         self.events = []
-        self._uart = _USART(config.get('uart', {}), self.events)
+        self._uart = _USART(config.get('uart', {}), self.events, f401, gpio)
         self._hz = 0
         self._pins = {}
+        pins = F401_PINS if f401 else F103_PINS
         reserved = {'PA9', 'PA10'} if 'uart' in config else set()
         for name, cls in (('i2c', _I2C), ('spi', _SPI)):
             if name in config:
                 device = cls(config[name], self.events)
                 for pin in device.pins:
-                    if not isinstance(pin, str) or pin not in _PINS or pin in reserved or pin in self._pins:
+                    if not isinstance(pin, str) or pin not in pins or pin in reserved or pin in self._pins:
                         raise ValueError(f'/bus/{name}: 引脚 {pin!r} 无效或重复占用')
                     self._pins[pin] = device
         self.pins = frozenset(reserved | self._pins.keys())
@@ -400,10 +424,13 @@ class Bus:
         self._hz = pclk2_hz
         self._uart.advance(us, pclk2_hz)
 
-    @staticmethod
-    def _mmio(address, size):
-        register, lane = divmod(address - _BASE, 4)
+    def _mmio(self, address, size):
+        register, lane = divmod(address - self._base, 4)
         if 0 <= register <= _GTPR and size in (1, 2, 4) and lane % size == 0:
+            if self._uart.f401:
+                require(size != 1, 'F401 USART1 仅支持 16/32 位访问')
+                if register == _DR and lane:
+                    return None
             return register, 8 * lane, (1 << (8 * size)) - 1
         return None
 
@@ -428,6 +455,13 @@ class Bus:
         self._uart.advance(us, self._hz)
         device = self._pins.get(pin)
         if device is not None:
+            if self._gpio is not None and isinstance(device, _I2C):
+                if pin == device.scl and level != 0 and not device.slave:
+                    require(self._gpio.output.get(device.sda) != 1,
+                            f'F401 I²C 从机拉低 {device.sda} 时主机仍推挽驱动高电平')
+            elif self._gpio is not None and level == 1:
+                # An open-drain SPI output without a pull-up is floating.
+                level = self._gpio.pad(pin)
             device.edge(pin, level, us)
 
     def drive(self, pin, us):
@@ -541,7 +575,8 @@ class _Missing(Exception):
 def evaluate(rule, events):
     """复判完整事件流。timeoutUs 限制从上电到首帧及相邻帧完成时刻之间的间隔。"""
     try:
-        validate_rule(rule, '/expect')
+        # compile_plan already checked the actual package. Replay accepts both pin sets.
+        validate_rule(rule, '/expect', f401=True)
     except ValueError as exc:
         return dict(status='fail', actual=[], firstDifference=_difference(None, 'rule', str(exc), rule))
     kind = rule['type']

@@ -16,6 +16,7 @@ TERMINALS = ('POWER', 'GROUND')
 LEDS = {'LED-GREEN': GREEN, 'LED-RED': '#bd233e'}
 PASSIVES = ('RES', 'PULLUP', 'CAP', 'CRYSTAL', 'BUTTON', *LEDS)
 BLOCKS = ('AT89C51', 'STM32F103C8', 'BLUEPILL', '74LS160', '74LS10', '7SEG-BCD', '7SEG-COM-ANODE', '7SEG-MPX2-CC')
+BLOCKS += tuple('STM32F401'+package+size for package in 'CRV' for size in 'BCDE')
 
 
 @dataclass

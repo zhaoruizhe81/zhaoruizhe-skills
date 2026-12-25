@@ -1,5 +1,7 @@
 # STM32F103 离线执行与复判
 
+STM32F401 使用独立的 Cortex-M4 时钟和 GPIO 寄存器模型，参阅 [F401 使用说明](../examples/stm32f401/README.md)。本页的 8 MHz 时钟和存储容量适用于 F103C8。
+
 `prq.py simulate` 根据工程清单选择架构。STM32F103C8T6 和 Blue Pill 走 [Cortex-M3 执行器](../proteus_compose/arm_backend.py)。Unicorn 2.1.4 执行实际的 Thumb 指令，仓库内的 F103 模型提供寄存器、时钟、中断和外部输入。复判只读留存记录，使用 Python 3.10+ 标准库即可。
 
 ## 从一个可核对的结果开始

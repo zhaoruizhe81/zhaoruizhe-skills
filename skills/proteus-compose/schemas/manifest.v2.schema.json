@@ -13,8 +13,18 @@
       "required": ["ref", "device", "clockHz", "minimalSystem", "firmware"],
       "properties": {
         "ref": {"$ref": "#/$defs/ref"},
-        "device": {"enum": ["AT89C51", "STM32F103C8", "BLUEPILL"]},
-        "profile": {"enum": ["at89c51", "stm32f103c8t6", "bluepill"]},
+        "device": {"enum": [
+          "AT89C51", "STM32F103C8", "BLUEPILL",
+          "STM32F401CB", "STM32F401CC", "STM32F401CD", "STM32F401CE",
+          "STM32F401RB", "STM32F401RC", "STM32F401RD", "STM32F401RE",
+          "STM32F401VB", "STM32F401VC", "STM32F401VD", "STM32F401VE"
+        ]},
+        "profile": {"enum": [
+          "at89c51", "stm32f103c8t6", "bluepill",
+          "stm32f401cbu6", "stm32f401ccu6", "stm32f401cdu6", "stm32f401ceu6",
+          "stm32f401rbt6", "stm32f401rct6", "stm32f401rdt6", "stm32f401ret6",
+          "stm32f401vbt6", "stm32f401vct6", "stm32f401vdt6", "stm32f401vet6"
+        ]},
         "clockHz": {"$ref": "#/$defs/positive"},
         "clockSource": {"enum": ["HSI", "HSE"]},
         "minimalSystem": {"const": true},
@@ -32,13 +42,18 @@
         "required": ["profile"],
         "properties": {
           "ref": {"not": {"pattern": "^SYS"}},
-          "clockHz": {"const": 8000000, "description": "HSI 或 HSE 的输入源频率，单位 Hz。"},
+          "clockHz": {"description": "HSI 内部振荡器或 HSE 外部晶振的频率，单位 Hz。PLL 倍频由固件配置。"},
           "clockSource": {"default": "HSI"},
           "firmware": {"pattern": "(^|/)[^/]+\\.(?:[Hh][Ee][Xx]|[Ee][Ll][Ff]|[Aa][Xx][Ff])$"}
         },
-        "if": {"properties": {"device": {"const": "BLUEPILL"}}},
-        "then": {"properties": {"profile": {"const": "bluepill"}, "clockSource": {"const": "HSI"}}},
-        "else": {"properties": {"profile": {"const": "stm32f103c8t6"}}}
+        "if": {"properties": {"device": {"pattern": "^STM32F401"}}},
+        "then": {"$ref": "#/$defs/stm32f401"},
+        "else": {
+          "properties": {"clockHz": {"const": 8000000}},
+          "if": {"properties": {"device": {"const": "BLUEPILL"}}},
+          "then": {"properties": {"profile": {"const": "bluepill"}, "clockSource": {"const": "HSI"}}},
+          "else": {"properties": {"profile": {"const": "stm32f103c8t6"}}}
+        }
       }
     },
     "modules": {
@@ -62,7 +77,7 @@
   },
   "if": {
     "required": ["mcu"],
-    "properties": {"mcu": {"properties": {"device": {"enum": ["STM32F103C8", "BLUEPILL"]}}}}
+    "properties": {"mcu": {"properties": {"device": {"not": {"const": "AT89C51"}}}}}
   },
   "then": {
     "properties": {
@@ -89,6 +104,25 @@
   },
   "$comment": "load_manifest 还检查重复键、整数写法、符号链接、大小写归一后的属性名、模块 ID 和目标、自动位号、端点归属及 MCU 别名。器件和实际引脚另用器件库核验。外设由运行时核对 ID 唯一性、引脚归属，矩阵键盘的 rows/columns/keys 尺寸与键标签唯一性，以及期望与实际外设类型、状态、时间窗和显示/PWM 参数的匹配。",
   "$defs": {
+    "stm32f401": {
+      "oneOf": [
+        {"properties": {"device": {"const": "STM32F401CB"}, "profile": {"const": "stm32f401cbu6"}}},
+        {"properties": {"device": {"const": "STM32F401CC"}, "profile": {"const": "stm32f401ccu6"}}},
+        {"properties": {"device": {"const": "STM32F401CD"}, "profile": {"const": "stm32f401cdu6"}}},
+        {"properties": {"device": {"const": "STM32F401CE"}, "profile": {"const": "stm32f401ceu6"}}},
+        {"properties": {"device": {"const": "STM32F401RB"}, "profile": {"const": "stm32f401rbt6"}}},
+        {"properties": {"device": {"const": "STM32F401RC"}, "profile": {"const": "stm32f401rct6"}}},
+        {"properties": {"device": {"const": "STM32F401RD"}, "profile": {"const": "stm32f401rdt6"}}},
+        {"properties": {"device": {"const": "STM32F401RE"}, "profile": {"const": "stm32f401ret6"}}},
+        {"properties": {"device": {"const": "STM32F401VB"}, "profile": {"const": "stm32f401vbt6"}}},
+        {"properties": {"device": {"const": "STM32F401VC"}, "profile": {"const": "stm32f401vct6"}}},
+        {"properties": {"device": {"const": "STM32F401VD"}, "profile": {"const": "stm32f401vdt6"}}},
+        {"properties": {"device": {"const": "STM32F401VE"}, "profile": {"const": "stm32f401vet6"}}}
+      ],
+      "if": {"required": ["clockSource"], "properties": {"clockSource": {"const": "HSE"}}},
+      "then": {"properties": {"clockHz": {"minimum": 4000000, "maximum": 26000000}}},
+      "else": {"properties": {"clockHz": {"const": 16000000}}}
+    },
     "positive": {"type": "integer", "minimum": 1},
     "path": {
       "type": "string",

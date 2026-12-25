@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 2, "name": "motors",
+  "mcu": {"ref":"U1", "device":"STM32F401CC", "profile":"stm32f401ccu6",
+          "clockSource":"HSI", "clockHz":16000000, "minimalSystem":true, "firmware":"motors.hex"}
+}

@@ -1,5 +1,12 @@
 # Proteus Compose 实施清单
 
+**STM32F401 专用适配**　[示例与命令](examples/stm32f401/README.md) · [验收记录](build/stm32f401/README.md)
+
+- [x] 登记 12 款裸片与 3 种封装，核对引脚、未引出槽位、稳压电容、模拟供电、程序与栈边界，逐型号生成、回读、检查及出图。
+- [x] 4 份代表工程在 Proteus 8.17 核对 SDF 和 ERC。CCU6 另留按键、空闲对照和闪灯共 40 帧。
+- [x] 接入 Cortex-M4、RCC、GPIO、EXTI、SysTick、TIM2_CH2、USART1、ADC1 与虚拟外设。实测 HSI 16 MHz、HSE 8/25 MHz、PLL 84 MHz 和无晶振超时。
+- [x] 两端各执行 12 个正例三轮和 18 个反例一轮，核对 54 对轨迹并复判。保留 F103 及 8051 回归。
+
 **STM32 扩展（21/21）**　[目标与调研依据](GOAL.md#stm32) · [一、工程生成（8/8）](#stm32-project) · [二、离线执行（6/6）](#stm32-offline) · [三、通信与传感器（7/7）](#stm32-devices)。下列 STM32 任务独立编号，原有 51 和通用化进度保留。
 
 目标与清单示例见 [GOAL.md](GOAL.md)。四键八灯已完成 M1 和 M2 的 2.1–2.4，见[复现步骤](examples/e1_key/README.md)与[实测记录](build/README.md)。M2 仍缺 2.5 换目录整套重放。旧脚本保留作对照。

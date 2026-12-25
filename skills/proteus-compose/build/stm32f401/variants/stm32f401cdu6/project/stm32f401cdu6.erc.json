@@ -1,0 +1,116 @@
+{
+  "coverage": {
+    "components": 16,
+    "nets": 42,
+    "pins": 97,
+    "rules": {
+      "MCU.POWER": {
+        "pass": 5
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 42
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 42
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 42
+      },
+      "NET.VOLTAGE": {
+        "pass": 2
+      },
+      "STM32.BOOT": {
+        "pass": 2
+      },
+      "STM32.CLOCK": {
+        "pass": 1
+      },
+      "STM32.CRYSTAL": {
+        "pass": 1
+      },
+      "STM32.DECOUPLING": {
+        "pass": 6
+      },
+      "STM32.RESET": {
+        "pass": 2
+      },
+      "STM32.SWD": {
+        "pass": 2
+      },
+      "STM32.VCAP": {
+        "pass": 1
+      }
+    },
+    "singlePins": {
+      "U1.PA1": "unusedBidir",
+      "U1.PA10": "unusedBidir",
+      "U1.PA11": "unusedBidir",
+      "U1.PA12": "unusedBidir",
+      "U1.PA13": "swd",
+      "U1.PA14": "swd",
+      "U1.PA15": "unusedBidir",
+      "U1.PA2": "unusedBidir",
+      "U1.PA3": "unusedBidir",
+      "U1.PA4": "unusedBidir",
+      "U1.PA5": "unusedBidir",
+      "U1.PA6": "unusedBidir",
+      "U1.PA7": "unusedBidir",
+      "U1.PA8": "unusedBidir",
+      "U1.PA9": "unusedBidir",
+      "U1.PB0": "unusedBidir",
+      "U1.PB1": "unusedBidir",
+      "U1.PB10": "unusedBidir",
+      "U1.PB12": "unusedBidir",
+      "U1.PB13": "unusedBidir",
+      "U1.PB14": "unusedBidir",
+      "U1.PB15": "unusedBidir",
+      "U1.PB3": "unusedBidir",
+      "U1.PB4": "unusedBidir",
+      "U1.PB5": "unusedBidir",
+      "U1.PB6": "unusedBidir",
+      "U1.PB7": "unusedBidir",
+      "U1.PB8": "unusedBidir",
+      "U1.PB9": "unusedBidir",
+      "U1.PC14-OSC32_IN": "unusedBidir",
+      "U1.PC15-OSC32_OUT": "unusedBidir",
+      "U1.PH0/OSC_IN": "unusedClock",
+      "U1.PH1/OSC_OUT": "unusedClock"
+    },
+    "supplies": {
+      "3V3": {
+        "supply": "3V3",
+        "voltage": 3.3
+      },
+      "GND": {
+        "supply": "GND",
+        "voltage": 0.0
+      }
+    }
+  },
+  "designId": "e6393a91161819df564289edd7363f685e23e3eff4543cbbf715ad6d9c206e35",
+  "digest": "e27ee8fa70b3e72ad2892db7d1be42e57071e724f2984dc0941edf96be6960c7",
+  "electricalDigest": "8423cec0b0e14226cb5ccc60c9f979b55a1e3074c5e9902c47f05029b36bd517",
+  "generatorVersion": "0.2.0",
+  "issues": [],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "pass",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "pass",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

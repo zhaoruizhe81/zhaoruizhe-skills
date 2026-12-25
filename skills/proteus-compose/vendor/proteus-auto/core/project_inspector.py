@@ -24,7 +24,7 @@ import struct
 import zipfile
 import zlib
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
@@ -230,8 +230,7 @@ class ProteusProjectInspector:
                 raise IncompleteInspection(f"未识别的属性行: {s!r}")
         return out
 
-    @staticmethod
-    def _check_package_symbol(dsn: bytes, sheet: int, fp: DeviceFootprint) -> None:
+    def _check_package_symbol(self, dsn: bytes, sheet: int, fp: DeviceFootprint) -> None:
         # 原生画布显示的是嵌入 DEVICE 的 PIN 字符串，CDB 与库扫描结果一致仍可能画错。
         marker = dsn.find(b"\xfe\xff", 0, sheet)
         if marker < 0:
@@ -242,12 +241,27 @@ class ProteusProjectInspector:
         devices, end = _read_dsn_table(dsn, end + 3)
         if end + 5 != sheet or fp.name not in devices:
             raise ValueError(f"嵌入 DEVICE {fp.name} 缺失或表边界异常")
-        _, slots, _ = static_device_records(devices[fp.name][1])
+        blob = devices[fp.name][1]
+        _, slots, _ = static_device_records(blob)
         if len(slots) != len(fp.pins):
             raise ValueError("嵌入 DEVICE 引脚数不符")
-        for index, ((_, name, number), pin) in enumerate(zip(slots, fp.pins)):
+        expected_pins = []
+        for index, ((prefix, name, number), pin) in enumerate(zip(slots, fp.pins)):
             if (name, number) != (pin.name, pin.number):
                 raise ValueError(f"嵌入 DEVICE 槽位 {index} 预期 {pin.name}={pin.number!r}，实际 {name}={number!r}")
+            if fp.is_f401_placeholder(name):
+                pin = replace(pin, pin_type=0, pin_type_name="PASSIVE")
+            # 在二次解析应用 *PINOUT 前检查原始类型字节，含未引出槽与隐藏电源。
+            if prefix[0] != pin.pin_type:
+                raise ValueError(f"嵌入 DEVICE 槽位 {index} {name} 引脚类型预期 {pin.pin_type}，实际 {prefix[0]}")
+            expected_pins.append(pin)
+        # 显示编号只含首个焊盘。单独解码工程里的所选 *PINOUT，检查其余供电脚及 NC。
+        embedded = self.scanner._parse_device_entry(fp.name, fp.library, blob, 0, {}, fp.package)
+        if (embedded.package_pins != fp.package_pins or embedded.unavailable_pins != fp.unavailable_pins
+                or embedded.nc_pads != fp.nc_pads):
+            raise ValueError(f"嵌入 DEVICE 的 *PINOUT {fp.package} 与器件库不符")
+        if embedded.pins != expected_pins:
+            raise ValueError(f"嵌入 DEVICE {fp.name} 引脚类型、可见性或几何与器件库不符")
 
     @staticmethod
     def _read_archive(path: Path, strict: bool) -> Tuple[bytes, bytes]:
@@ -434,12 +448,14 @@ class ProteusProjectInspector:
 
                 pin_states: List[ExtractedPinState] = []
                 try:
-                    if dev_name == 'STM32F103C8':
+                    if dev_name.upper() in DEFAULT_PACKAGES:
                         package = self._parse_props_dict(props_str, strict=strict).get('PACKAGE')
                         if strict and not package:
-                            raise ValueError('STM32F103C8 缺少封装')
+                            raise ValueError(f'{dev_name} 缺少封装')
                         fp = self.scanner.scan_device(dev_name, package=package)
-                        if strict and fp.package == DEFAULT_PACKAGES[dev_name]:
+                        if strict:
+                            if fp.package != package:
+                                raise ValueError(f'{dev_name} PACKAGE={package} 与库选定的封装 {fp.package} 不符')
                             self._check_package_symbol(dsn, c1, fp)
                     else:
                         fp = self.scanner.scan_device(dev_name)

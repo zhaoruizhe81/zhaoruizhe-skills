@@ -20,8 +20,14 @@ from typing import Dict, List, Optional, Tuple
 
 GRID_UNIT = 254000.0  # 100 thou = 1 标准网格
 
+# F401 的 12 个器件共用 92 槽符号，槽内原始编号不能用于查脚。
+F401_PACKAGES = {
+    f"STM32F401{series}{density}": package
+    for series, package in (("C", "QFN50P700X700X60-49"), ("R", "SQFP64-10X10"), ("V", "SQFP100-14X14"))
+    for density in "BCDE"
+}
 # C8 的库默认属性为 QFN，工程使用的 STM32F103C8T6 则为 LQFP48。
-DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48"}
+DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48", **F401_PACKAGES}
 
 
 def static_device_records(blob: bytes) -> tuple[bytes, list[tuple[bytes, str, str]], bytes]:
@@ -161,10 +167,16 @@ class DeviceFootprint:
     package: Optional[str] = None
     package_pins: dict[str, tuple[str, ...]] = field(default_factory=dict)
     unavailable_pins: set[str] = field(default_factory=set)
+    nc_pads: tuple[str, ...] = ()  # 封装中没有符号槽位的 NC 焊盘，如 F401C 的 49
 
     def visible_pins(self) -> List[PinInfo]:
         """排除隐藏供电和当前封装未引出的符号脚。"""
         return [p for p in self.pins if not p.hidden]
+
+    def is_f401_placeholder(self, name: str) -> bool:
+        """仅已核对的 F401 封装中 *PINOUT 明确为 * 的槽位可作无源占位。"""
+        return (self.package is not None and self.package == F401_PACKAGES.get(self.name.upper())
+                and name in self.unavailable_pins and name not in self.package_pins)
 
     def get_pin(self, key: str, part: str = "A") -> PinInfo:
         """按引脚名、引脚号或通用别名检索引脚。"""
@@ -212,6 +224,7 @@ class DeviceFootprint:
         d["bbox"] = list(self.bbox)
         d["package_pins"] = {name: list(numbers) for name, numbers in self.package_pins.items()}
         d["unavailable_pins"] = sorted(self.unavailable_pins)
+        d["nc_pads"] = list(self.nc_pads)
         for p in d["pins"]:
             p["root_xy"] = list(p["root_xy"])
             p["tip_xy"] = list(p["tip_xy"])
@@ -400,7 +413,7 @@ class ProteusLibScanner:
         return self._pin_lengths.get(pin_symbol, 2.0)
 
     def scan_device(self, device_name: str, package: Optional[str] = None) -> DeviceFootprint:
-        """按封装名选取内嵌 *PINOUT。省略时 C8 使用 LQFP48，其余沿用符号或多子件编号。"""
+        """按封装名选取内嵌 *PINOUT。省略时按型号查默认封装，其余沿用符号或多子件编号。"""
         key = device_name.strip().upper()
         package = DEFAULT_PACKAGES.get(key) if package is None else package.strip().upper()
         cache_key = (key, package)
@@ -524,8 +537,9 @@ class ProteusLibScanner:
             plen = self.get_pin_length(sym)
             tip_xy = (_round_grid(gx + dx * plen), _round_grid(gy + dy * plen))
             is_hidden = (ptype == 7) or (pflag == 0)
-            # BluePill.LIB exposes VBAT on the header (flag 14), unlike VDD/VSS (12).
-            if real_name == 'BLUEPILL' and pname == 'VBAT' and pflag == 14:
+            # 8.17 的部分 POWER 脚可显式接线（14），与隐藏的 VDD/VSS（12）分开。
+            if pflag == 14 and ((real_name == "BLUEPILL" and pname == "VBAT") or
+                                (real_name.upper() in F401_PACKAGES and pname in ("VBAT", "VDDA"))):
                 is_hidden = False
 
             pin_info = PinInfo(
@@ -623,10 +637,21 @@ class ProteusLibScanner:
                 header = re.fullmatch(r"\*PINOUT\s+(\S+)", line, re.I)
                 selected = False
                 if header:
+                    if header[1].upper() == package and package in choices:
+                        raise ValueError(f"{fp.name} 封装 {package} 重复定义 *PINOUT")
                     choices.append(header[1].upper())
                     selected = choices[-1] == package
                 continue
             if not selected:
+                continue
+            nc = re.fullmatch(r"NC\s*=\s*(.*)", line)
+            if nc:
+                pads = tuple(n.strip() for n in nc[1].split(","))
+                for pad in pads:
+                    if not pad.isalnum() or pad in used:
+                        raise ValueError(f"{fp.name} 封装 {package} NC 焊盘无效或重复 {pad!r}")
+                    used.add(pad)
+                fp.nc_pads += pads
                 continue
             row = re.fullmatch(
                 r'(?:PIN|IP|OP|IO|BI|PS|OC|OE|TS|PP)\s+(?:"([^"]+)"|\(([^)]+)\)|([^\s="]+))\s*=\s*(.+)', line
@@ -649,7 +674,8 @@ class ProteusLibScanner:
         if package not in choices:
             raise ValueError(f"{fp.name} 未找到封装 {package!r}，可用封装 {choices}")
         mismatch = {p.name for p in fp.pins} ^ (fp.package_pins.keys() | fp.unavailable_pins)
-        if mismatch or not fp.package_pins or fp.elements != 1:
+        if (mismatch or len(fp.pins) != len(fp.package_pins) + len(fp.unavailable_pins)
+                or not fp.package_pins or fp.elements != 1):
             raise ValueError(f"{fp.name} 封装 {package} 与单元件符号引脚不符 {sorted(mismatch)}")
 
         fp.package = package

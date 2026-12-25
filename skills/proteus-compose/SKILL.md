@@ -1,6 +1,6 @@
 ---
 name: proteus-compose
-description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计、STM32F103C8T6 与 Blue Pill、数字逻辑与 51 单片机课程设计、Keil HEX、ELF、AXF、网表和 ERC 复核、仿真附图及 Word 实验报告。支持 AT89C51 和 STM32 离线波形断言与复判，含 GPIO、按键、数码管、PWM，以及 STM32 HAL 时钟、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
+description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计、STM32F401（CCU6、RET6、VET6 等）、STM32F103C8T6 与 Blue Pill、数字逻辑与 51 单片机课程设计、Keil HEX、ELF、AXF、网表和 ERC 复核、仿真附图及 Word 实验报告。支持 AT89C51 和 STM32 离线波形断言与复判，含 GPIO、按键、数码管、PWM、PLL 时钟、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
 ---
 
 # Proteus Compose · 声明式电路设计与仿真
@@ -9,7 +9,9 @@ description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程�
 
 在包含 `prq.py` 的技能目录下执行命令，使用 Python 3.10 或更高版本。跨目录调用时，给 `prq.py` 和输入、输出传入明确路径。固件路径相对清单文件解析。[快速开始](README.md)提供无需安装 Proteus 的复判示例。
 
-**STM32 工程**从[裸片与 Blue Pill 示例](examples/stm32/README.md)选择清单。用 v2 的 `components` 和 `nets` 声明外接器件，核对封装、3.3 V 供电、启动和时钟。`compose` 支持 ARM HEX、ELF、AXF。`verify` 校验原生网表与 ERC，Proteus 功能结论另看[按键与闪灯记录](build/stm32/README.md)。
+**STM32F401** 从 [12 个型号与封装表](examples/stm32f401/README.md)选择 `device`、`profile`。CCU6 按键用 [button.json](examples/stm32f401/button.json)，84 MHz 用 [8 MHz 输入](examples/stm32f401/pll.json)或 [25 MHz 输入](examples/stm32f401/pll25.json)。`clockHz` 填 HSI 或 HSE 的实际输入频率。换封装时核对 VDDA、VREF+、VCAP 和脚号，换晶振同步修改固件的 PLLM。参考 [F401 外设场景](examples/stm32f401/lab/README.md)和[验收记录](build/stm32f401/README.md)。
+
+**STM32F103** 从[裸片与 Blue Pill 示例](examples/stm32/README.md)选择清单。两类 STM32 均用 v2 的 `components` 和 `nets` 声明外接器件，核对封装、3.3 V 供电、启动和时钟。`compose` 支持 ARM HEX、ELF、AXF。`verify` 校验原生网表与 ERC，Proteus 功能结论另看[按键与闪灯记录](build/stm32/README.md)。
 
 **STM32 离线仿真**使用 `python -m pip install unicorn==2.1.4` 后运行 `python prq.py simulate examples/stm32/pll.manifest.json --scenario examples/stm32/scenarios/pll.json -o out/pll`。复判已有记录可不安装依赖，改用 `python -S`，增加 `--replay build/stm32-offline/windows/1/pll` 并换新输出目录。虚拟设备写在场景里。先查 `checks.offlineExecution`、`offlineInput`、`offlineFunction`，再读 `evaluation.firstDifference`。参阅[边界和参数](references/stm32-offline.md)、[外设接线与用例](examples/stm32/lab/README.md)和[两端实测](build/stm32-offline/README.md)。仅 8051 使用 `--sim` 指定 uCsim。
 

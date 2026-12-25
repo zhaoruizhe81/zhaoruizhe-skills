@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "pass",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F401",
+    "architecture": "cortex-m4",
+    "version": 1,
+    "flashBytes": 262144,
+    "sramBytes": 65536,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f401ccu6",
+    "profileDigest": "6d47c75f6e54ae175654bc9b0d7fb4010bd72204b7d46afb2fbec060a753a30b",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PH0",
+      "PH1"
+    ],
+    "pulls": {}
+  },
+  "scenario": "displays",
+  "input": {
+    "file": "displays.hex",
+    "sha256": "c072d850255e1b5a46b447f4a9233b9a40cca0ada568acc594bd652e72f3eaef",
+    "override": false,
+    "loadedBytes": 920
+  },
+  "binding": {
+    "manifest": "b1df399cb7a8ec953302154abfd7d25d792b96c24f989bc0bbcb3683670a87a5",
+    "scenario": "e9c12776a0eb0ff3262521eac08c8336ab98d42ffc1a250cb2b80591aea1bbd8",
+    "firmware": "c072d850255e1b5a46b447f4a9233b9a40cca0ada568acc594bd652e72f3eaef",
+    "model": "46d0f3f1b99ead70e5e5462dee3ab1f7a4009e78ef0f4469a4d8094c262af7e5",
+    "electrical": null
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M4"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536936448,
+    "reset": 134217843,
+    "pc": 134217842,
+    "flashSha256": "e15ae28642c0a81275e56e999a780f845091c230a8c7c0d838d45f87ba13c7e1",
+    "instructions": 130957,
+    "stopPc": 134217894,
+    "endUs": 100000
+  },
+  "traceSha256": "df320c1106c9af19ddfd85060e69d720054a18c8eaec57f6b23277ee2cf57f1b",
+  "evaluation": {
+    "status": "pass",
+    "results": [
+      {
+        "index": 0,
+        "type": "ram",
+        "expected": {
+          "type": "ram",
+          "address": 536871168,
+          "value": 0
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 100000,
+          "kind": "ram",
+          "address": 536871168,
+          "value": 0,
+          "written": true
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "type": "ssd1306",
+        "expected": {
+          "type": "ssd1306",
+          "address": 60,
+          "page": 2,
+          "column": 60,
+          "bitmap": [
+            "....####",
+            "......##",
+            ".....#.#",
+            "....#..#",
+            "...#....",
+            "..#.....",
+            ".#......",
+            "#......."
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "commands": [
+            174,
+            168,
+            63,
+            218,
+            18,
+            141,
+            20,
+            32,
+            2,
+            160,
+            192,
+            164,
+            166,
+            178,
+            12,
+            19,
+            175
+          ],
+          "displayOn": true,
+          "writes": 8,
+          "page": 2,
+          "column": 60,
+          "atUs": 54104,
+          "pixels": [
+            [
+              60,
+              23
+            ],
+            [
+              61,
+              22
+            ],
+            [
+              62,
+              21
+            ],
+            [
+              63,
+              20
+            ],
+            [
+              64,
+              16
+            ],
+            [
+              64,
+              19
+            ],
+            [
+              65,
+              16
+            ],
+            [
+              65,
+              18
+            ],
+            [
+              66,
+              16
+            ],
+            [
+              66,
+              17
+            ],
+            [
+              67,
+              16
+            ],
+            [
+              67,
+              17
+            ],
+            [
+              67,
+              18
+            ],
+            [
+              67,
+              19
+            ]
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 2,
+        "type": "lcd1602",
+        "expected": {
+          "type": "lcd1602",
+          "rs": "PA0",
+          "enable": "PA1",
+          "data": [
+            "PA2",
+            "PA3",
+            "PA4",
+            "PA5"
+          ],
+          "lines": [
+            "STM32F401",
+            "LCD 4-bit"
+          ]
+        },
+        "status": "pass",
+        "actual": {
+          "pulses": 54,
+          "commands": [
+            40,
+            8,
+            1,
+            6,
+            12,
+            128,
+            192
+          ],
+          "displayOn": true,
+          "cursor": 73,
+          "bootWaitUs": [
+            41030,
+            4512,
+            162,
+            113
+          ],
+          "minEnableHighUs": 3,
+          "minInstructionWaitUs": 72,
+          "minClearHomeWaitUs": 2013,
+          "lines": [
+            "STM32F401",
+            "LCD 4-bit"
+          ]
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 3,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "HSI",
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "tim2Hz": 16000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 0,
+          "kind": "clock",
+          "cr": 131,
+          "cfgr": 0,
+          "pllcfgr": 603992080,
+          "dckcfgr": 0,
+          "flashAcr": 0,
+          "pwrCr": 32768,
+          "source": "HSI",
+          "sysclkHz": 16000000,
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "pll48Hz": 0,
+          "tim2Hz": 16000000
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [],
+    "firstDifference": null
+  },
+  "exitCode": 0,
+  "status": "pass"
+}

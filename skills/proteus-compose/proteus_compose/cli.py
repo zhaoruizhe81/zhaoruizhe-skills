@@ -34,7 +34,7 @@ def parse_args(argv):
     render.add_argument('--erc', type=Path, help='叠加同版离线 ERC 诊断')
     for command in (check, render):
         command.add_argument('--manifest', type=Path, help='额外核对当前清单，拒绝过期快照')
-    digital = sub.add_parser('simulate', help='离线执行 8051 或 STM32F103C8 场景，或复判轨迹')
+    digital = sub.add_parser('simulate', help='离线执行 8051、STM32F103C8 或 STM32F401 场景，或复判轨迹')
     digital.add_argument('manifest', type=Path)
     digital.add_argument('--scenario', type=Path, required=True, help='输入和断言 JSON')
     digital.add_argument('--hex', '--firmware', type=Path, help='指定 HEX，STM32 也接受 ELF 和 AXF')
@@ -67,7 +67,8 @@ def execute(args, report, run):
     elif args.command != 'snapshot':
         fw = p.check(report, 'firmware', lambda: p.firmware(source, manifest))
         report['inputs']['firmware'] = p.digest(fw)
-    arm = manifest.get('mcu', {}).get('device') in ('STM32F103C8', 'BLUEPILL')
+    from .stm32 import is_arm
+    arm = is_arm(manifest)
     p.check(report, 'library', lambda: p.environment(report, args.command == 'compose',
                                                      with_firmware='arm' if arm else 'mcu' in manifest))
     from .circuit import build_circuit

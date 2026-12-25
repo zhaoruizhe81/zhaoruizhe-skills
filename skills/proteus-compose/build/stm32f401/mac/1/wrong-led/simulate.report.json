@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "command": "simulate",
+  "platform": "Darwin",
+  "checks": {
+    "input": "pass",
+    "calibration": "pass",
+    "offlineExecution": "pass",
+    "offlineInput": "pass",
+    "offlineFunction": "fail",
+    "execution": "untested",
+    "function": "untested"
+  },
+  "model": {
+    "engine": "Unicorn 2.1.4 + prq F401",
+    "architecture": "cortex-m4",
+    "version": 1,
+    "flashBytes": 262144,
+    "sramBytes": 65536,
+    "resolutionUs": 1,
+    "instructionClocks": 1,
+    "irq": "MSP, serialized",
+    "pwm": "TIM2_CH2 PWM1",
+    "rcc": "HSI/HSE/PLL",
+    "profile": "stm32f401ccu6",
+    "profileDigest": "6d47c75f6e54ae175654bc9b0d7fb4010bd72204b7d46afb2fbec060a753a30b",
+    "hseHz": 0,
+    "availablePads": [
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PH0",
+      "PH1"
+    ],
+    "pulls": {
+      "PA0": 1
+    }
+  },
+  "scenario": "wrong-led",
+  "input": {
+    "file": "button.hex",
+    "sha256": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "override": false,
+    "loadedBytes": 272
+  },
+  "binding": {
+    "manifest": "66c3dfab44e2e496a5071e2dbb598c15e31964925310a30d54a1be4b9cf74d6d",
+    "scenario": "74284656e41e045b1e19275b498011627f8f6934a2fa52f9a28b6d326e7bbe65",
+    "firmware": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "model": "ba6e41288458a8119537ecfbe3facf766bd1cd119047fd768202bbf993fb7d28",
+    "electrical": "37712443d01cc0b54f926484db6c46a23af66c5bcac1a56bb522920fc334e59a"
+  },
+  "engine": {
+    "name": "unicorn",
+    "version": "2.1.4",
+    "core": "Cortex-M4"
+  },
+  "calibration": {
+    "thumbR0": 12,
+    "pc": 134217732
+  },
+  "run": {
+    "sp": 536936448,
+    "reset": 134217821,
+    "pc": 134217820,
+    "flashSha256": "462142259fcb6777483090c0a72fe432e1cb585294d446d8b5918e4b9e093b76",
+    "instructions": 134,
+    "stopPc": 134217870,
+    "endUs": 100000
+  },
+  "traceSha256": "b6bc10e79247c9bcc5211b7da814d540f0c06810e57d71875d1aa68f0e613d68",
+  "evaluation": {
+    "status": "fail",
+    "results": [
+      {
+        "index": 0,
+        "type": "clock",
+        "expected": {
+          "type": "clock",
+          "source": "HSI",
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "tim2Hz": 16000000
+        },
+        "status": "pass",
+        "actual": {
+          "atUs": 0,
+          "kind": "clock",
+          "cr": 131,
+          "cfgr": 0,
+          "pllcfgr": 603992080,
+          "dckcfgr": 0,
+          "flashAcr": 0,
+          "pwrCr": 32768,
+          "source": "HSI",
+          "sysclkHz": 16000000,
+          "hclkHz": 16000000,
+          "pclk1Hz": 16000000,
+          "pclk2Hz": 16000000,
+          "pll48Hz": 0,
+          "tim2Hz": 16000000
+        },
+        "firstDifference": null
+      },
+      {
+        "index": 1,
+        "peripheral": "led",
+        "type": "led",
+        "expected": {
+          "peripheral": "led",
+          "fromMs": 2,
+          "untilMs": 24,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 2000,
+          "untilUs": 24000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 2,
+        "peripheral": "key",
+        "type": "button",
+        "expected": {
+          "peripheral": "key",
+          "fromMs": 25,
+          "untilMs": 64,
+          "state": "pressed"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 25000,
+          "untilUs": 64000,
+          "transitions": 0,
+          "active": "low",
+          "state": "pressed"
+        }
+      },
+      {
+        "index": 3,
+        "peripheral": "led",
+        "type": "led",
+        "expected": {
+          "peripheral": "led",
+          "fromMs": 31,
+          "untilMs": 65,
+          "state": "off"
+        },
+        "status": "fail",
+        "actual": {
+          "fromUs": 31000,
+          "untilUs": 65000,
+          "transitions": 0,
+          "active": "low",
+          "state": "on"
+        },
+        "firstDifference": {
+          "kind": "state",
+          "atUs": 31000,
+          "expected": "off",
+          "actual": "on",
+          "index": 3,
+          "peripheral": "led"
+        }
+      },
+      {
+        "index": 4,
+        "peripheral": "key",
+        "type": "button",
+        "expected": {
+          "peripheral": "key",
+          "fromMs": 66,
+          "untilMs": 100,
+          "state": "released"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 66000,
+          "untilUs": 100000,
+          "transitions": 0,
+          "active": "low",
+          "state": "released"
+        }
+      },
+      {
+        "index": 5,
+        "peripheral": "led",
+        "type": "led",
+        "expected": {
+          "peripheral": "led",
+          "fromMs": 71,
+          "untilMs": 100,
+          "state": "off"
+        },
+        "status": "pass",
+        "actual": {
+          "fromUs": 71000,
+          "untilUs": 100000,
+          "transitions": 0,
+          "active": "low",
+          "state": "off"
+        }
+      },
+      {
+        "index": 6,
+        "type": "systick",
+        "expected": {
+          "type": "systick",
+          "periodNs": 10000000,
+          "toleranceNs": 1000,
+          "reload": 159999
+        },
+        "status": "pass",
+        "actual": {
+          "config": {
+            "atUs": 90002,
+            "kind": "systick",
+            "reload": 159999,
+            "hclkHz": 16000000,
+            "divider": 1
+          },
+          "theoreticalNs": 10000000.0,
+          "samples": 9,
+          "minNs": 10000000,
+          "maxNs": 10000000,
+          "meanNs": 10000000.0
+        },
+        "firstDifference": null
+      }
+    ],
+    "inputs": [
+      {
+        "index": 0,
+        "atUs": 24000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 0
+      },
+      {
+        "index": 1,
+        "atUs": 65000,
+        "pin": "PA0",
+        "confirmed": true,
+        "level": 1
+      }
+    ],
+    "firstDifference": {
+      "kind": "state",
+      "atUs": 31000,
+      "expected": "off",
+      "actual": "on",
+      "index": 3,
+      "peripheral": "led"
+    }
+  },
+  "exitCode": 1,
+  "status": "fail"
+}

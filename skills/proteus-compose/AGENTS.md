@@ -7,6 +7,7 @@
 - v2 见 `references/manifest-v2.md`。修改端口映射先看 `profiles/at89c51.json` 和 `proteus_compose/signals.py`，仿真采集通过 `proteus_compose/engine.py` 接口。保留 v1 场景及历史轨迹复判。
 - 数字外设见 `references/digital-peripherals.md`。从 `examples/digital/` 取清单和场景，用 `scripts/accept_digital.py` 跑真实 HEX 与反例。矩阵输入须同时核对行扫描、列反馈和锁存值。
 - STM32 原生工程见 `examples/stm32/README.md`。改封装、供电或时钟时核对 `profiles/`、`proteus_compose/stm32.py`、严格回读与原生 SDF。在 Windows 复测成品副本。`scripts/review_stm32.py` 仅复核现有帧和摘要。
+- F401 从 `examples/stm32f401/README.md` 开始。改封装时在真库上跑 `python scripts/accept_f401.py --build -o out/variants`。改 Cortex-M4 模型时跑 `python scripts/accept_f401.py -o out/f401`，仅复判可加 `--review build/stm32f401/windows`。`scripts/review_f401.py` 使用留存的 8.17 原图坐标。
 - STM32 离线执行见 `references/stm32-offline.md`。使用 `unicorn==2.1.4`，场景声明虚拟外设。改后端或判据后用 `python scripts/accept_arm.py -o out/arm` 重新采集。只复判留存记录用 `python -S scripts/accept_arm.py --review build/stm32-offline/windows -o out/arm-review`。始终使用新目录。
 - `prq.py snapshot` 需要器件库。`check` 与 `render` 使用同版快照，保持标准库可运行。复核样例用 `python -S scripts/accept_offline.py build/offline -o out/review`，指定新目录。
 - 报告可独立运行。安装 `python-docx` 后执行 `python scripts/make_docx.py spec.json`。图片、源码及输出路径均相对 JSON 所在目录解析，须预建输出目录。格式见 `SKILL.md` 第 6 节。

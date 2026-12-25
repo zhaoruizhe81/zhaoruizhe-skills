@@ -1,0 +1,8 @@
+LR_FLASH 0x08000000 0x20000
+{
+    ER_FLASH 0x08000000 0x20000
+    {
+        startup.o (RESET, +First)
+        .ANY (+RO)
+    }
+}

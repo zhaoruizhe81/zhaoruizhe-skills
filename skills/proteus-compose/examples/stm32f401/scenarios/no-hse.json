@@ -1,0 +1,7 @@
+{
+  "schemaVersion":2, "name":"f401_missing_hse", "durationMs":110, "hseHz":0,
+  "expect":[
+    {"type":"clock","source":"HSI","hclkHz":16000000,"pclk1Hz":16000000,"pclk2Hz":16000000,"tim2Hz":16000000},
+    {"type":"ram","address":536871168,"value":2147483650}, {"type":"ram","address":536871172,"value":3}
+  ]
+}

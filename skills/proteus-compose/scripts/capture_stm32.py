@@ -26,7 +26,8 @@ def record(args):
     folder = args.out.resolve()
     source = json.loads(src.with_suffix('.report.json').read_text(encoding='utf-8'))
     images = [src.parent / name for name in source['artifacts'] if Path(name).suffix.lower() in ('.hex', '.elf', '.axf')]
-    if len(images) != 1 or src.stem not in ('bare', 'board', 'bare_blink', 'board_blink', 'hse'):
+    if len(images) != 1 or src.stem not in ('bare', 'board', 'bare_blink', 'board_blink', 'hse',
+                                            'button', 'blink', 'pll', 'pll25'):
         raise ValueError('需要完整的 STM32 示例工程')
     folder.mkdir(parents=True)
     inputs = {p.name: digest(p) for p in (src, images[0])}

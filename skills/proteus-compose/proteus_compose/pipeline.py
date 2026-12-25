@@ -55,9 +55,11 @@ def firmware(source, manifest):
     if not path.is_file() or not path.stat().st_size:
         raise ValueError(f'/mcu/firmware 文件缺失或为空 {path}')
     try:
-        if manifest['mcu'].get('device') in ('STM32F103C8', 'BLUEPILL'):
+        from .stm32 import is_arm
+        if is_arm(manifest):
             from .arm_image import load_arm_image
-            load_arm_image(path.read_bytes(), path.suffix.lower())
+            from .profiles import profile_for
+            load_arm_image(path.read_bytes(), path.suffix.lower(), profile_for(manifest))
         else:
             parse_hex(path.read_bytes())
     except ValueError as exc:

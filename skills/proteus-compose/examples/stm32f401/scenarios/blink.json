@@ -1,0 +1,9 @@
+{
+  "schemaVersion":2, "name":"f401_blink", "durationMs":3100,
+  "peripherals":[{"id":"wave","type":"pwm","pin":"net:led","active":"low"}],
+  "expect":[
+    {"type":"clock","source":"HSI","hclkHz":16000000,"pclk1Hz":16000000,"pclk2Hz":16000000,"tim2Hz":16000000},
+    {"type":"systick","periodNs":250000000,"toleranceNs":1000,"reload":3999999},
+    {"peripheral":"wave","fromMs":2,"untilMs":3100,"frequencyHz":2,"hzTolerance":0.001,"dutyPercent":50,"dutyTolerance":0.01}
+  ]
+}

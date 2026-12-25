@@ -1,0 +1,111 @@
+{
+  "artifacts": {
+    "button.hex": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "stm32f401cbu6.electrical.json": "1d61a0f51e246927c265f175d295cc4767cbca78929bbd17571fae3ccc781552",
+    "stm32f401cbu6.pdsprj": "1f3813605707272f72048840b759d6e7d720de1715e0d93d247ac99f3adae98d",
+    "stm32f401cbu6.preview.png": "0b1be5a416b6d79e3a69526b558277badbf134a8cba69ce59455cda75ead7025",
+    "stm32f401cbu6.resolved.json": "e3ff59097c9f76c349217505e5fab456abf8499b2f6d6f793cab727f4d0201f9",
+    "stm32f401cbu6.scene.json": "533a59dfde79b3c1d178db1dc4227289649fed897791b06d2bf6a3dc2fe2d123"
+  },
+  "checks": {
+    "erc": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "publish": {
+      "reason": "整组检查通过，报告最后发布",
+      "status": "pass"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "sdf": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "snapshot": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "compose",
+  "designId": "d1fc696f174b662539a5e09723f051f1ee513c36430f2d87df00f99fd1094a8c",
+  "environment": {
+    "core": "<local>/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.13.14",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "manifest": "6c1c3e66b45f0c33999c10a0a10bf8b95971cfa227a92a5d92f4f08c232e6815"
+  },
+  "published": [
+    "<local>/button.hex",
+    "<local>/stm32f401cbu6.electrical.json",
+    "<local>/stm32f401cbu6.pdsprj",
+    "<local>/stm32f401cbu6.preview.png",
+    "<local>/stm32f401cbu6.resolved.json",
+    "<local>/stm32f401cbu6.scene.json",
+    "<local>/stm32f401cbu6.report.json"
+  ],
+  "readback": {
+    "component_count": 16,
+    "ground_pin_count": 12,
+    "junction_count": 2,
+    "power_pin_count": 11,
+    "property_count": 15,
+    "signal_net_count": 7,
+    "terminal_count": 23,
+    "wire_count": 34
+  },
+  "runId": "bcac0b14d24444398222808f26d91e50",
+  "version": "0.2.0"
+}

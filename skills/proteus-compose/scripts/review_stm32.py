@@ -24,15 +24,15 @@ def require(condition, source):
         raise ValueError(f'验收记录不符 {source}')
 
 
-def project(name):
-    out = BASE / 'out' / name
-    manifest = EXAMPLES / f'{name}.json'
-    fw = EXAMPLES / read(manifest)['mcu']['firmware']
+def project(name, *, base=BASE, examples=EXAMPLES, unbonded=None):
+    out = base / 'out' / name
+    manifest = examples / f'{name}.json'
+    fw = examples / read(manifest)['mcu']['firmware']
     prj = out / f'{name}.pdsprj'
     built = read(out / f'{name}.report.json')
     for filename, sha in built['artifacts'].items():
         require(digest(out / filename) == sha, out / filename)
-    (report_path,) = (BASE / 'native' / name).glob('*/verify.report.json')
+    (report_path,) = (base / 'native' / name).glob('*/verify.report.json')
     native = read(report_path)
     inputs = dict(manifest=digest(manifest), firmware=digest(fw))
     require(built['inputs'] == inputs and built['exitCode'] == 0, manifest)
@@ -43,11 +43,13 @@ def project(name):
         require(native['checks'][check]['status'] == 'pass', (name, check))
     sdf = native['sdf']
     require(digest(report_path.parent / sdf['file']) == sdf['sha256'], sdf['file'])
-    require(len(sdf['unbonded']) == (0 if name.startswith('board') else 14), name)
+    if unbonded is None:
+        unbonded = 0 if name.startswith('board') else 14
+    require(len(sdf['unbonded']) == unbonded, name)
     offline = read(out / f'{name}.erc.json')
     require(offline['designId'] == built['designId'] and offline['status'] == 'pass' and not offline['issues'], name)
     return dict(inputs={prj.name: digest(prj), fw.name: digest(fw)}, sdf=sdf['summary'],
-                nativeReport=str(report_path.relative_to(BASE).as_posix()),
+                nativeReport=str(report_path.relative_to(base).as_posix()),
                 ercImageSha256=digest(report_path.parent / native['erc']['image']))
 
 

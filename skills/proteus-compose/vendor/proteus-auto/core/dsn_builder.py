@@ -220,13 +220,16 @@ def _extract_raw_device_from_lib(
 
 
 def _package_symbol(blob: bytes, fp: DeviceFootprint) -> bytes:
-    """按封装重建静态 DEVICE 的显示编号，保留图形帧、槽位、几何和模型属性。"""
+    """按封装重建静态 DEVICE 的编号与占位槽，保留图形帧、槽序、几何和模型属性。"""
     head, records, props = static_device_records(blob)
     if [name for _, name, _ in records] != [pin.name for pin in fp.pins]:
         raise ValueError(f"{fp.name} DEVICE PIN 槽位与器件库不符")
     pins = bytearray()
     for prefix, name, _ in records:
         number = "" if name in fp.unavailable_pins else fp.package_pins[name][0]
+        # 通用 DIE 的供电、输入等类型仅适用于引出的焊盘。保留空槽供模型按原序索引。
+        if fp.is_f401_placeholder(name):
+            prefix = b"\0" + prefix[1:]  # PASSIVE，保留可见性标志、坐标与 PIN 符号
         pins += prefix + name.encode("latin1") + b"\0" + number.encode("ascii") + b"\0"
     # frame_len 只覆盖本体图元。可变长 PIN 表影响 DEVICE 总长和属性区起点。
     offset = len(head) + len(pins)
@@ -479,13 +482,16 @@ class DsnBuilder:
                 for p in inst.footprint.pins:
                     needed_syms.add(p.pin_symbol)
                 key = inst.device.upper()
-                if key == "STM32F103C8":
+                if key in DEFAULT_PACKAGES:
                     fp = packaged.setdefault(key, inst.footprint)
                     if fp.package != inst.footprint.package:
                         raise ValueError(f"同一张图的 {key} 共用 DEVICE 定义，封装须一致")
+                    if not fp.package or any(k.strip().upper() == "PACKAGE" and v != fp.package
+                                             for k, v in inst.properties.items()):
+                        raise ValueError(f"{inst.ref} PACKAGE 与接线时选定的封装 {fp.package} 不符")
                 if key not in needed_devs:
                     name, ts, blob, po, defaults, frames = _extract_raw_device_from_lib(sch.scanner, inst.device)
-                    if key in packaged and packaged[key].package == DEFAULT_PACKAGES[key]:
+                    if key in packaged:
                         blob = _package_symbol(blob, packaged[key])
                         defaults = _merge_properties(defaults, {"PACKAGE": packaged[key].package})
                         devices[name] = (ts, blob)

@@ -13,12 +13,21 @@ def validate(events, plan):
     last = 0
     require(isinstance(events, list) and events, '事件为空')
     reset, writes = [], {}
+    f4clock = None
     for e in events:
         require(isinstance(e, dict) and isinstance(e.get('kind'), str) and type(e.get('atUs')) is int
                 and last <= e['atUs'] <= end, '非法事件或时间倒序')
         last = e['atUs']
         if e['kind'] == 'reset':
             reset.append(e)
+        if plan.f401 and e['kind'] == 'clock':
+            from .arm_f401_clocks import tree
+            f4clock = tree(e['cfgr'], plan.hse, e['pllcfgr'], e['dckcfgr'],
+                           pll_ready=bool(e['cr'] & (1 << 25)))
+            require(all(e.get(k) == v for k, v in f4clock.items()), 'F401 RCC 寄存器与时钟树记录不符')
+        if plan.f401 and e['kind'] in ('systick', 'timer'):
+            key = 'hclkHz' if e['kind'] == 'systick' else 'tim2Hz'
+            require(f4clock and e[key] == f4clock[key], 'F401 计时器与输入时钟不符')
         if e['kind'] == 'store':
             address, size, value = e['address'], e['size'], e['value']
             require(size in (1,2,4) and address & ~3 in plan.watch and 0 <= value < 1 << (size*8),
@@ -27,7 +36,8 @@ def validate(events, plan):
         if e['kind'] == 'gpio':
             require(e['pin'] in plan.pads and e['level'] in (0, 1, None) and 0 <= e['mode'] <= 15
                     and e['drive'] in (None, 0, 1) and e['odr'] in (0, 1), 'GPIO 证据损坏')
-    blob = flash_data(plan.image)
+    require(not plan.f401 or f4clock, '缺少 F401 时钟树记录')
+    blob = flash_data(plan.image, plan.flash_bytes)
     sp, pc = struct.unpack_from('<II', blob)
     require(len(reset) == 1 and reset[0]['atUs'] == 0 and reset[0]['sp'] == sp and reset[0]['pc'] == pc-1
             and reset[0]['reset'] == pc and reset[0]['flashSha256'] == sha(blob), '复位向量、SP 或 Flash 回读不符')

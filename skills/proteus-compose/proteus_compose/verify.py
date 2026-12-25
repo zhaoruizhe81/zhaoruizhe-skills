@@ -12,6 +12,8 @@ def parse_erc(text):
     counts = set()
     for line in text.splitlines():
         compact = re.sub(r'\s+', '', line.casefold())
+        if re.match(r'[uü]ndriven[:：]', compact):
+            raise ValueError('ERC 报告未驱动的引脚，请核对 erc.png')
         if re.fullmatch(r'ercerrors?found[.。，·]?', compact):
             raise ValueError('ERC 报告错误，未给出数量，请核对 erc.png')
         m = re.fullmatch(r'(no|[0-9]+)ercerrors?found[.。，·]?', compact)
@@ -132,6 +134,7 @@ def export_sdf(hwnd, pid, project, sch, report):
 
 
 def inspect_sdf(project, sch, report, start):
+    from .stm32 import arm_device
     from core.sdf_verifier import parse_sdf_file, verify_sdf_against_schematic
     path = project.with_suffix('.SDF')
     if not path.is_file() or path.stat().st_mtime_ns < start - 20_000_000:
@@ -150,7 +153,7 @@ def inspect_sdf(project, sch, report, start):
         inst = sch.components.get(ref)
         if inst and (unit or 'A') != inst.part:
             raise ValueError(f'SDF 子件不符 {raw}，预期 {ref}:{inst.part}')
-        if inst and inst.device in ('STM32F103C8', 'BLUEPILL'):
+        if inst and arm_device(inst.device):
             if sdf.parts[raw] != inst.device:
                 raise ValueError(f'SDF 型号不符 {raw}')
             for key in ('PROGRAM', 'PACKAGE', 'OSC', 'CLOCK_SCALE'):

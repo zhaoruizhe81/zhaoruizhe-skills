@@ -1,0 +1,342 @@
+{
+  "rounds": 3,
+  "positive": 12,
+  "negative": 18,
+  "cases": {
+    "button": {
+      "trace": "b6bc10e79247c9bcc5211b7da814d540f0c06810e57d71875d1aa68f0e613d68",
+      "assertions": 7,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "blink": {
+      "trace": "9806edde6da8e83dfb0e0167fd91317020d1afc32730b6a8bd42ffb680e2c8e5",
+      "assertions": 3,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "pll": {
+      "trace": "d9833cc071c28e6d951a3b351df586a7aac858697dd6517ad9419fc01dd90801",
+      "assertions": 11,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "pll-timeout": {
+      "trace": "254983463d800f6af637d3262e2d49913032f968b7f51f6228c1b8bc78fce983",
+      "assertions": 3,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "pll25": {
+      "trace": "bb2e2e33a3b4e0b218c1c61c4b7acce4cf2953db105f488922a3fb61bea8e01d",
+      "assertions": 11,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "pll25-timeout": {
+      "trace": "ea133c2a66c4c523ecddb6936b4cdafcfa45de63467894f291c4ee199ddd5c38",
+      "assertions": 3,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "bus": {
+      "trace": "6e5d4d9c0bcc5554812153010d081f4334407f3ff2dfbf7e3e2f3d6af2c677b1",
+      "assertions": 7,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "digital": {
+      "trace": "fd5b33bc7484e132d05743280fbeb33f2d03fb50ca5561c1a1764cec059a044e",
+      "assertions": 17,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "sensors": {
+      "trace": "eb7aa29776a8552c48bce59d81e189cc5ac4037f0908fc58e8595de2f05a087c",
+      "assertions": 14,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "displays": {
+      "trace": "df320c1106c9af19ddfd85060e69d720054a18c8eaec57f6b23277ee2cf57f1b",
+      "assertions": 4,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "motors": {
+      "trace": "11eedf6114dee9cb0a0a3456718fe22a40f0706e2a3176d700ac5ebf0589398c",
+      "assertions": 6,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "reply": {
+      "trace": "655532f43867aefbabb038984e88487201b2698ece0bdf7a8c9651f4c601879b",
+      "assertions": 7,
+      "exitCode": 0,
+      "expectedFailure": null,
+      "firstDifference": null
+    },
+    "wrong-led": {
+      "trace": "b6bc10e79247c9bcc5211b7da814d540f0c06810e57d71875d1aa68f0e613d68",
+      "assertions": 7,
+      "exitCode": 1,
+      "expectedFailure": 3,
+      "firstDifference": {
+        "kind": "state",
+        "atUs": 31000,
+        "expected": "off",
+        "actual": "on",
+        "index": 3,
+        "peripheral": "led"
+      }
+    },
+    "wrong-apb": {
+      "trace": "bb2e2e33a3b4e0b218c1c61c4b7acce4cf2953db105f488922a3fb61bea8e01d",
+      "assertions": 11,
+      "exitCode": 1,
+      "expectedFailure": 0,
+      "firstDifference": {
+        "atUs": 7,
+        "kind": "pclk1Hz",
+        "expected": 84000000,
+        "actual": 42000000,
+        "index": 0
+      }
+    },
+    "wrong-prescaler": {
+      "trace": "d9833cc071c28e6d951a3b351df586a7aac858697dd6517ad9419fc01dd90801",
+      "assertions": 11,
+      "exitCode": 1,
+      "expectedFailure": 8,
+      "firstDifference": {
+        "atUs": 8,
+        "kind": "psc",
+        "expected": 41,
+        "actual": 83,
+        "index": 8
+      }
+    },
+    "wrong-edge": {
+      "trace": "d9833cc071c28e6d951a3b351df586a7aac858697dd6517ad9419fc01dd90801",
+      "assertions": 11,
+      "exitCode": 1,
+      "expectedFailure": 9,
+      "firstDifference": {
+        "atUs": 4000,
+        "kind": "edge",
+        "expected": "rising",
+        "actual": "falling",
+        "index": 9
+      }
+    },
+    "wrong-duty": {
+      "trace": "bb2e2e33a3b4e0b218c1c61c4b7acce4cf2953db105f488922a3fb61bea8e01d",
+      "assertions": 11,
+      "exitCode": 1,
+      "expectedFailure": 10,
+      "firstDifference": {
+        "atUs": 3008,
+        "kind": "dutyPercent",
+        "expected": 50,
+        "actual": 25.0,
+        "index": 10,
+        "peripheral": "ch2"
+      }
+    },
+    "wrong-byte": {
+      "trace": "6e5d4d9c0bcc5554812153010d081f4334407f3ff2dfbf7e3e2f3d6af2c677b1",
+      "assertions": 7,
+      "exitCode": 1,
+      "expectedFailure": 0,
+      "firstDifference": {
+        "atUs": 7088,
+        "kind": "tx",
+        "expected": 91,
+        "actual": 90,
+        "byteIndex": 2,
+        "frameIndex": 3,
+        "index": 0
+      }
+    },
+    "wrong-address": {
+      "trace": "6e5d4d9c0bcc5554812153010d081f4334407f3ff2dfbf7e3e2f3d6af2c677b1",
+      "assertions": 7,
+      "exitCode": 1,
+      "expectedFailure": 1,
+      "firstDifference": {
+        "atUs": 7240,
+        "kind": "address",
+        "expected": 81,
+        "actual": 80,
+        "index": 1
+      }
+    },
+    "wrong-mode": {
+      "trace": "6e5d4d9c0bcc5554812153010d081f4334407f3ff2dfbf7e3e2f3d6af2c677b1",
+      "assertions": 7,
+      "exitCode": 1,
+      "expectedFailure": 2,
+      "firstDifference": {
+        "atUs": 7940,
+        "kind": "mode",
+        "expected": 3,
+        "actual": 0,
+        "index": 2
+      }
+    },
+    "wrong-key": {
+      "trace": "fd5b33bc7484e132d05743280fbeb33f2d03fb50ca5561c1a1764cec059a044e",
+      "assertions": 17,
+      "exitCode": 1,
+      "expectedFailure": 5,
+      "firstDifference": {
+        "atUs": 9001,
+        "kind": "matrixKey",
+        "key": "3",
+        "expected": true,
+        "actual": false,
+        "index": 5,
+        "peripheral": "pad"
+      }
+    },
+    "wrong-digits": {
+      "trace": "fd5b33bc7484e132d05743280fbeb33f2d03fb50ca5561c1a1764cec059a044e",
+      "assertions": 17,
+      "exitCode": 1,
+      "expectedFailure": 6,
+      "firstDifference": {
+        "atUs": 2990,
+        "kind": "display",
+        "expected": "3",
+        "actual": "2",
+        "index": 6,
+        "peripheral": "display"
+      }
+    },
+    "wrong-page": {
+      "trace": "df320c1106c9af19ddfd85060e69d720054a18c8eaec57f6b23277ee2cf57f1b",
+      "assertions": 4,
+      "exitCode": 1,
+      "expectedFailure": 1,
+      "firstDifference": {
+        "atUs": 54104,
+        "kind": "pageColumn",
+        "expected": [
+          3,
+          60
+        ],
+        "actual": [
+          2,
+          60
+        ],
+        "index": 1
+      }
+    },
+    "wrong-text": {
+      "trace": "df320c1106c9af19ddfd85060e69d720054a18c8eaec57f6b23277ee2cf57f1b",
+      "assertions": 4,
+      "exitCode": 1,
+      "expectedFailure": 2,
+      "firstDifference": {
+        "atUs": 48993,
+        "kind": "character",
+        "expected": "1",
+        "actual": "4",
+        "row": 0,
+        "column": 6,
+        "address": 6,
+        "index": 2
+      }
+    },
+    "wrong-servo": {
+      "trace": "11eedf6114dee9cb0a0a3456718fe22a40f0706e2a3176d700ac5ebf0589398c",
+      "assertions": 6,
+      "exitCode": 1,
+      "expectedFailure": 0,
+      "firstDifference": {
+        "atUs": 3511,
+        "kind": "pulseUs",
+        "expected": 1800,
+        "actual": 1501,
+        "index": 0
+      }
+    },
+    "wrong-step": {
+      "trace": "11eedf6114dee9cb0a0a3456718fe22a40f0706e2a3176d700ac5ebf0589398c",
+      "assertions": 6,
+      "exitCode": 1,
+      "expectedFailure": 1,
+      "firstDifference": {
+        "atUs": 13999,
+        "kind": "steps",
+        "expected": 9,
+        "actual": 8,
+        "index": 1
+      }
+    },
+    "reverse-dc": {
+      "trace": "11eedf6114dee9cb0a0a3456718fe22a40f0706e2a3176d700ac5ebf0589398c",
+      "assertions": 6,
+      "exitCode": 1,
+      "expectedFailure": 2,
+      "firstDifference": {
+        "atUs": 6000,
+        "kind": "direction",
+        "expected": 1,
+        "actual": 0,
+        "index": 2
+      }
+    },
+    "wrong-vref": {
+      "trace": "e9a9528909d35679c288a61431b822bcfc4a40141f9e93e89b3ed16b1e0c0eff",
+      "assertions": 14,
+      "exitCode": 1,
+      "expectedFailure": 0,
+      "firstDifference": {
+        "atUs": 28,
+        "kind": "vrefMv",
+        "expected": 3300,
+        "actual": 3400,
+        "index": 0,
+        "itemIndex": 0
+      }
+    },
+    "ds18b20-badChecksum": {
+      "trace": "f85ccd5cc914869d96dec1b876b741600843bf1f1e4cc71d9c9e4b2ab7d6c257",
+      "assertions": 14,
+      "exitCode": 1,
+      "expectedFailure": 1,
+      "firstDifference": {
+        "atUs": 763474,
+        "kind": "crc",
+        "expected": 106,
+        "actual": 107,
+        "index": 1
+      }
+    },
+    "dht11-timeout": {
+      "trace": "5bb3e0ee95483fcf56cc21be100396c62f8d85af5030e3870723013830f9bb0e",
+      "assertions": 14,
+      "exitCode": 1,
+      "expectedFailure": 2,
+      "firstDifference": {
+        "atUs": 782689,
+        "kind": "timeout",
+        "expected": "edge",
+        "actual": "timeout",
+        "index": 2
+      }
+    }
+  }
+}

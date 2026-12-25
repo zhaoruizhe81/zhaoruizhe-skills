@@ -1,0 +1,64 @@
+{
+  "variants": 12,
+  "projects": {
+    "button": {
+      "inputs": {
+        "button.pdsprj": "7236e6e37326a2521992c134b0a75f8e673e0ebe155f5959f580de61177f3c32",
+        "button.hex": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=16, nets=90]",
+      "nativeReport": "native/button/bc1d25ffc0724572a92467ef61f7396e/verify.report.json",
+      "ercImageSha256": "16b8184bf7e5cc595471200238c7cec66478770b8e4d16f907b07bea0a6b9349"
+    },
+    "blink": {
+      "inputs": {
+        "blink.pdsprj": "e1a09529c0048626eed5e20c6e0588bedeec0c37aa4e22898db9c85de90f1a72",
+        "blink.elf": "60d1e3aa08fe2719cf95df5daa849b5d32834effecdf9c0f7054797f43901ead"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=14, nets=90]",
+      "nativeReport": "native/blink/5749c5693de54baba2fd5e7e2d2d30e7/verify.report.json",
+      "ercImageSha256": "fd58bd95289abe30ce51cb4c57503762ffff6c50f3c9d0cd0c8076a7abee2b34"
+    },
+    "pll": {
+      "inputs": {
+        "pll.pdsprj": "34981ee49d1478a0b429047329a611866c9b88b8af0b1ff0734d6a12d62cabd0",
+        "pll.axf": "300890873bf8df693c65f8c3e1200ae18f815960d36073c9270d64b609579700"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=22, nets=91]",
+      "nativeReport": "native/pll/c1204110d99f4a6a907e925b40ef3794/verify.report.json",
+      "ercImageSha256": "83d3afb6dbb3297db4f00c0dbb79c462ddfb6c2f94951beb97173ef0c03b4950"
+    },
+    "pll25": {
+      "inputs": {
+        "pll25.pdsprj": "e901854185c2a5556e6fc592853b6b5ebca77e29e6c83b0d3e6e6038ad42d164",
+        "pll25.hex": "7e90c83000265571edf1d4424f6eb95a37a88c41ae004845f1c0e87a588efe1e"
+      },
+      "sdf": "MATCH: 100% (0 missing, 0 extra) [parts=25, nets=90]",
+      "nativeReport": "native/pll25/9121cf98881c40ba939ade1f539e43e5/verify.report.json",
+      "ercImageSha256": "133cb84974648cb3699dbddf35043b2c258e14b0614debb444ebaffc9e04f001"
+    }
+  },
+  "captures": {
+    "button": {
+      "frames": 9,
+      "pc13": "HHLLLHHHH",
+      "ledOn": "001110000",
+      "samplesSha256": "9957fef24539db3bd59eab798d4c351e0c02ab90064b7316bf3cdf2399e54949",
+      "pa0": "HHLLLHHHH"
+    },
+    "idle": {
+      "frames": 7,
+      "pc13": "HHHHHHH",
+      "ledOn": "0000000",
+      "samplesSha256": "ed13d24bdda4d4ed07b5910a47b1e8b34faccb0ca3b8d72326d802f0ba5ec77a",
+      "pa0": "HHHHHHH"
+    },
+    "blink": {
+      "frames": 24,
+      "pc13": "LLHLLHLHHLHLHHLHHLHLLHLH",
+      "ledOn": "110110100101001001011010",
+      "samplesSha256": "4266b1bf6a4ea578c43b705bf385202d219b7ed741518ebc5460e6c04bf750dd",
+      "observedTransitions": 17
+    }
+  }
+}

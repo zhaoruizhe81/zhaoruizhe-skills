@@ -54,7 +54,11 @@ class VerifyTests(unittest.TestCase):
 
     def test_erc_requires_explicit_result(self):
         with self.assertRaisesRegex(ValueError, '未给出数量'):
-            verify.parse_erc('UNDRIVEN: U1,CLK (Input)\nERC errors found.')
+            verify.parse_erc('ERC errors found.')
+        for text in ('UNDRIVEN: U1,CLK (Input)\nERC errors found.',
+                     'No ERC errors found.\nUND RIVEN: U1,VCAP_2 (Input)'):
+            with self.assertRaisesRegex(ValueError, '未驱动'):
+                verify.parse_erc(text)
         for text in ['Netlist generated OK.\nNo ERC errors found.', '0 ERC errors found ·']:
             self.assertEqual(verify.parse_erc(text), 0)
         with self.assertRaisesRegex(ValueError, '12'):

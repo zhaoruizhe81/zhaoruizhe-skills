@@ -1,0 +1,86 @@
+{
+  "stm32f401cbu6": {
+    "device": "STM32F401CB",
+    "package": "QFN50P700X700X60-49",
+    "flash": 131072,
+    "sram": 65536,
+    "project": "1f3813605707272f72048840b759d6e7d720de1715e0d93d247ac99f3adae98d"
+  },
+  "stm32f401ccu6": {
+    "device": "STM32F401CC",
+    "package": "QFN50P700X700X60-49",
+    "flash": 262144,
+    "sram": 65536,
+    "project": "6ca27da4373faab783fdfc7d5c996cf29470174ba9e506a17501774519fd8d6b"
+  },
+  "stm32f401cdu6": {
+    "device": "STM32F401CD",
+    "package": "QFN50P700X700X60-49",
+    "flash": 393216,
+    "sram": 98304,
+    "project": "7f4f1ac394b8129e8d936b3113387fc26839c81b90cd59adc75387adc97c978e"
+  },
+  "stm32f401ceu6": {
+    "device": "STM32F401CE",
+    "package": "QFN50P700X700X60-49",
+    "flash": 524288,
+    "sram": 98304,
+    "project": "d07016a3e6239464b50a6efadacbd2688a45b87be95b602361ff952dd9db6586"
+  },
+  "stm32f401rbt6": {
+    "device": "STM32F401RB",
+    "package": "SQFP64-10X10",
+    "flash": 131072,
+    "sram": 65536,
+    "project": "d338f8be93c43d8e5217e92ed05a975da8ba1706150ddaac43baa487ae86c883"
+  },
+  "stm32f401rct6": {
+    "device": "STM32F401RC",
+    "package": "SQFP64-10X10",
+    "flash": 262144,
+    "sram": 65536,
+    "project": "947656760c791ee284bf829504d9d37e4d33455f419b8d0be4c368b1f7e0fd0d"
+  },
+  "stm32f401rdt6": {
+    "device": "STM32F401RD",
+    "package": "SQFP64-10X10",
+    "flash": 393216,
+    "sram": 98304,
+    "project": "89f93c9c1d8ffebedec46a932e55da8a6c6e15fdaf688cd3fa37b37281c58ee4"
+  },
+  "stm32f401ret6": {
+    "device": "STM32F401RE",
+    "package": "SQFP64-10X10",
+    "flash": 524288,
+    "sram": 98304,
+    "project": "3d605390c6ad3ecb97edc2fd7d0ce50809df3d3d067af89c8c3a20d924feb14d"
+  },
+  "stm32f401vbt6": {
+    "device": "STM32F401VB",
+    "package": "SQFP100-14X14",
+    "flash": 131072,
+    "sram": 65536,
+    "project": "09253b6d3d173f6ed9133c8da58bcb7707e5543e221daab758d0459cea739aca"
+  },
+  "stm32f401vct6": {
+    "device": "STM32F401VC",
+    "package": "SQFP100-14X14",
+    "flash": 262144,
+    "sram": 65536,
+    "project": "b0c2272c98a510d0600112df20ca8f1f7ec478e02fb8230bfb8c7c9c2fe989aa"
+  },
+  "stm32f401vdt6": {
+    "device": "STM32F401VD",
+    "package": "SQFP100-14X14",
+    "flash": 393216,
+    "sram": 98304,
+    "project": "3aea12fa73b06b9e311154031bbac526ba3a775b57ec2d192f00ecfeb75fb72f"
+  },
+  "stm32f401vet6": {
+    "device": "STM32F401VE",
+    "package": "SQFP100-14X14",
+    "flash": 524288,
+    "sram": 98304,
+    "project": "b304a78c4f6163abd3156955f09b413c95f03ae70a508a0f4ce939c1531db4d5"
+  }
+}

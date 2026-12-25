@@ -95,15 +95,22 @@ def compile_plan(manifest, spec, image):
         raise ValueError('/expect: 缺少断言')
     mcu = manifest['mcu']
     hse = mcu.get('clockSource') == 'HSE' or mcu['device'] == 'BLUEPILL'
-    hz = spec.get('hseHz', 8000000 if hse else 0)
-    if type(hz) is not int or hz not in ((0, 4000000, 8000000) if hse else (0,)):
-        raise ValueError('/hseHz: 仅 HSE 电路可做 4/8 MHz 外部时钟对照，0 表示振荡器缺失')
     mapping = CircuitMap(manifest)
+    profile = mapping.profile
+    f401 = profile['architecture'] == 'cortex-m4'
+    hz = spec.get('hseHz', mcu['clockHz'] if hse else 0)
+    if f401:
+        lo, hi = profile['hseRangeHz']
+        if type(hz) is not int or hz and not (hse and lo <= hz <= hi):
+            raise ValueError(f'/hseHz: HSE 电路允许 {lo}..{hi} Hz，0 表示振荡器缺失')
+    elif type(hz) is not int or hz not in ((0, 4000000, 8000000) if hse else (0,)):
+        raise ValueError('/hseHz: 仅 HSE 电路可做 4/8 MHz 外部时钟对照，0 表示振荡器缺失')
     mapping.initial = {port: 0xffff for port in mapping.ports}
     # The test bench adds external sources without changing the proven schematic.
     mapping.manifest = dict(manifest, peripherals=spec.get('peripherals', []))
     mapping.devices = peripherals.bind(mapping)
-    blocked = {'PA13', 'PA14', 'PB2'} | ({'PD0', 'PD1'} if hse else set())
+    osc = {'PH0','PH1'} if f401 else {'PD0','PD1'}
+    blocked = {'PA13', 'PA14', 'PB2'} | (osc if hse else set())
     pads = {label(p) for p in mapping.pins.values() if p.name not in mapping.fixed} - blocked
     matrix = None
     occupied = set()
@@ -116,11 +123,12 @@ def compile_plan(manifest, spec, image):
     bus, sensors = spec.get('bus', {}), spec.get('sensors', {})
     from .arm_bus import Bus
     from .arm_sensors import Sensors
-    bus_pins = Bus(bus).pins
+    options = {'f401': True} if f401 else {}
+    bus_pins = Bus(bus, **options).pins
     if occupied.intersection(bus_pins):
         raise ValueError('/bus: 与其他激励或数字外设重复占用引脚')
     occupied.update(bus_pins)
-    Sensors(sensors)
+    Sensors(sensors, **options)
     for group, fields in [('ds18b20',('pin',)), ('dht11', ('pin',)), ('adc', ())]:
         conf = sensors.get(group)
         if conf is None:
@@ -128,7 +136,11 @@ def compile_plan(manifest, spec, image):
         pins = [conf[k] for k in fields]
         if group == 'adc':
             ch = conf['channel']
-            pins = ['PA'+str(ch) if ch < 8 else 'PB'+str(ch-8)]
+            if f401:
+                from .arm_sensors import adc_pin
+                pins = [adc_pin(ch)]
+            else:
+                pins = ['PA'+str(ch) if ch < 8 else 'PB'+str(ch-8)]
         if occupied.intersection(pins) or len(pins) != len(set(pins)):
             raise ValueError(f'/{group}: 重复占用引脚')
         occupied.update(pins)
@@ -145,7 +157,7 @@ def compile_plan(manifest, spec, image):
         kind = r.get('type')
         if kind == 'ram':
             _fields(r, where, ('type','address','value'))
-            p = _int(r['address'], where, SRAM, SRAM+20476)
+            p = _int(r['address'], where, SRAM, SRAM+profile['sramBytes']-4)
             if p % 4:
                 raise ValueError(f'{where}: RAM 观察地址必须按字对齐')
             _int(r['value'], where, 0, 0xffffffff)
@@ -162,12 +174,13 @@ def compile_plan(manifest, spec, image):
             _fields(r, where, ('type','source','hclkHz','pclk1Hz','pclk2Hz','tim2Hz'))
             _choice(r['source'], where, ('HSI','HSE','PLL'))
             for k in ('hclkHz','pclk1Hz','pclk2Hz','tim2Hz'):
-                _int(r[k], where, 1, 72000000)
+                _int(r[k], where, 1, 84000000 if f401 else 72000000)
         elif kind in ('systick','timer'):
             fields = ('reload',) if kind == 'systick' else ('psc','arr','ccr')
             _fields(r, where, ('type','periodNs','toleranceNs',*fields))
             for k in fields:
-                _int(r[k], where, 0, 0xffffff if kind=='systick' else 65535)
+                limit = 0xffffffff if f401 and k in ('arr','ccr') else 65535
+                _int(r[k], where, 0, 0xffffff if kind=='systick' else limit)
             _int(r['toleranceNs'], where, 0, _int(r['periodNs'], where, 1, 10**10)-1)
         elif kind == 'exti':
             _fields(r, where, ('type','pin','edge','count','responsePin','withinUs'))
@@ -186,13 +199,14 @@ def compile_plan(manifest, spec, image):
                 raise ValueError(f'{where}: 窗口超出仿真时间')
         elif kind in ('uart','i2c','spi'):
             from .arm_bus import validate_rule
-            validate_rule(r, where)
+            validate_rule(r, where, **options)
         elif kind in ('ds18b20','dht11','adc'):
             from .arm_sensors import validate_rule
-            validate_rule(r, where)
+            validate_rule(r, where, **options)
         else:
             raise ValueError(f'{where}: 未知断言 {kind!r}')
         for k in ('pin','responsePin','dirPin','stepPin','pwmPin','enable','rs'):
             if k in r and r[k] not in pads:
                 raise ValueError(f'{where}/{k}: 无可用引脚 {r[k]}')
-    return mapping, ArmPlan(image, duration, hz, pads, _pulls(mapping), actions, matrix, bus, sensors, sorted(watch))
+    return mapping, ArmPlan(image, duration, hz, pads, _pulls(mapping), actions, matrix, bus, sensors,
+                            sorted(watch), f401, profile['programBytes'], profile['sramBytes'])

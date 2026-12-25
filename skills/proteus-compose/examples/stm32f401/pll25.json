@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2, "name": "pll25",
+  "mcu": {"ref":"U1", "device":"STM32F401VE", "profile":"stm32f401vet6",
+          "clockSource":"HSE", "clockHz":25000000, "minimalSystem":true, "firmware":"firmware/pll25.hex"},
+  "components": [
+    {"ref":"K1", "device":"BUTTON", "at":[-16,-4]},
+    {"ref":"R1", "device":"PULLUP", "at":[-16,3]},
+    {"ref":"D1", "device":"LED-GREEN", "at":[-16,-48]},
+    {"ref":"R2", "device":"RES", "value":"1k", "at":[-23,-43]},
+    {"ref":"D2", "device":"LED-RED", "at":[-25,-13]},
+    {"ref":"R3", "device":"RES", "value":"1k", "at":[-14,-11]}
+  ],
+  "nets": [
+    ["3V3","R1.1"], ["GND","K1.1"],
+    {"name":"key", "pins":["K1.2","R1.2","U1.PA0"]},
+    ["3V3","R2.1"], ["R2.2","D1.A"],
+    {"name":"led", "pins":["D1.K","U1.PC13"]},
+    {"name":"pwm", "pins":["U1.PA1","R3.2"]},
+    ["R3.1","D2.A"], ["D2.K","GND"]
+  ]
+}

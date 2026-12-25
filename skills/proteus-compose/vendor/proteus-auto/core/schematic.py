@@ -16,7 +16,7 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from core.autorouter import GridAutorouter
 from core.layout import auto_layout
-from core.lib_scanner import ProteusLibScanner
+from core.lib_scanner import DEFAULT_PACKAGES, ProteusLibScanner
 from core.models import ComponentInstance, Net, PinRef, Point2D, RoutingResult
 
 
@@ -51,8 +51,20 @@ class Schematic:
         """向原理图添加一个器件、激励源或电源/地终端。"""
         if ref in self.components:
             raise ValueError(f"位号 '{ref}' 已存在")
-        package = (properties or {}).get('PACKAGE') if device.upper() == 'STM32F103C8' else None
-        fp = self.scanner.scan_device(device, package=package) if package else self.scanner.scan_device(device)
+        props = dict(properties or {})
+        if device.strip().upper() in DEFAULT_PACKAGES:
+            # 与 DSN 属性合并使用相同的键名规则，避免按默认封装接线却写入另一封装。
+            keys = [key for key in props if key.strip().upper() == "PACKAGE"]
+            if len(keys) > 1:
+                raise ValueError(f"{ref} 重复指定 PACKAGE")
+            if keys:
+                package = props.pop(keys[0])
+                if not isinstance(package, str) or not package.strip():
+                    raise ValueError(f"{ref} PACKAGE 须为非空封装名")
+                props["PACKAGE"] = package.strip().upper()
+            fp = self.scanner.scan_device(device, package=props.get("PACKAGE"))
+        else:
+            fp = self.scanner.scan_device(device)
         inst = ComponentInstance(
             ref=ref,
             device=fp.name,
@@ -60,7 +72,7 @@ class Schematic:
             part=part.upper(),
             pos=(float(at[0]), float(at[1])) if at is not None else None,
             rotation=rotation,
-            properties=dict(properties or {}),
+            properties=props,
             layer_hint=layer_hint,
         )
         self.components[ref] = inst
@@ -88,6 +100,8 @@ class Schematic:
         inst = self.components[ref]
         # 校验并规范化为库中的标准引脚名
         pin_obj = inst.footprint.get_pin(pin, part=inst.part)
+        if inst.footprint.package and pin_obj.hidden:
+            raise ValueError(f"隐藏引脚 {ref}.{pin_obj.name} 不可显式接线")
         return PinRef(ref=ref, pin=pin_obj.name)
 
     def connect(

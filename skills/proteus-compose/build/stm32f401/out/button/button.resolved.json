@@ -1,0 +1,836 @@
+{
+  "components": {
+    "D1": {
+      "at": [
+        -16.0,
+        -48.0
+      ],
+      "device": "LED-GREEN",
+      "kind": "component",
+      "layerHint": null,
+      "module": "D1",
+      "origin": "/components/2",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND1": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND10": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND11": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND12": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "GND12",
+      "origin": "/nets/1",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND2": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND3": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND4": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND5": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND6": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND7": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND8": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "GND9": {
+      "at": null,
+      "device": "GROUND",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "K1": {
+      "at": [
+        -16.0,
+        -4.0
+      ],
+      "device": "BUTTON",
+      "kind": "component",
+      "layerHint": null,
+      "module": "K1",
+      "origin": "/components/0",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "PWR1": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR10": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "PWR10",
+      "origin": "/nets/0",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR11": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "PWR11",
+      "origin": "/nets/3",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR2": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR3": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR4": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR5": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR6": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR7": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR8": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "PWR9": {
+      "at": null,
+      "device": "POWER",
+      "kind": "terminal",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "LABEL": "VDD"
+      },
+      "rotation": 0
+    },
+    "R1": {
+      "at": [
+        -16.0,
+        3.0
+      ],
+      "device": "PULLUP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "R1",
+      "origin": "/components/1",
+      "part": "A",
+      "properties": {},
+      "rotation": 0
+    },
+    "R2": {
+      "at": [
+        -23.0,
+        -43.0
+      ],
+      "device": "RES",
+      "kind": "component",
+      "layerHint": null,
+      "module": "R2",
+      "origin": "/components/3",
+      "part": "A",
+      "properties": {
+        "VALUE": "1k"
+      },
+      "rotation": 0
+    },
+    "SYSB": {
+      "at": [
+        28.0,
+        -47.0
+      ],
+      "device": "RES",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "SYSB1": {
+      "at": [
+        -12.0,
+        -20.0
+      ],
+      "device": "RES",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "SYSC": {
+      "at": [
+        41.0,
+        -40.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "100nF"
+      },
+      "rotation": 0
+    },
+    "SYSC1": {
+      "at": [
+        -30.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "100nF"
+      },
+      "rotation": 0
+    },
+    "SYSC2": {
+      "at": [
+        -21.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "100nF"
+      },
+      "rotation": 0
+    },
+    "SYSC3": {
+      "at": [
+        -12.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "100nF"
+      },
+      "rotation": 0
+    },
+    "SYSC4": {
+      "at": [
+        -3.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "100nF"
+      },
+      "rotation": 0
+    },
+    "SYSC5": {
+      "at": [
+        6.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "1uF"
+      },
+      "rotation": 0
+    },
+    "SYSC6": {
+      "at": [
+        15.0,
+        11.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "4.7uF"
+      },
+      "rotation": 0
+    },
+    "SYSR": {
+      "at": [
+        30.0,
+        -40.0
+      ],
+      "device": "RES",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "10k"
+      },
+      "rotation": 0
+    },
+    "SYSV1": {
+      "at": [
+        24.0,
+        -56.0
+      ],
+      "device": "CAP",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "VALUE": "4.7uF"
+      },
+      "rotation": 0
+    },
+    "U1": {
+      "at": [
+        0.0,
+        0.0
+      ],
+      "device": "STM32F401CC",
+      "kind": "component",
+      "layerHint": null,
+      "module": "mcu",
+      "origin": "/mcu",
+      "part": "A",
+      "properties": {
+        "OSC": "0",
+        "PACKAGE": "QFN50P700X700X60-49",
+        "PROGRAM": "button.hex"
+      },
+      "rotation": 0
+    }
+  },
+  "name": "button",
+  "nets": [
+    {
+      "name": "N$025",
+      "pins": [
+        "D1.A",
+        "R2.2"
+      ],
+      "supply": null
+    },
+    {
+      "name": "led",
+      "pins": [
+        "D1.K",
+        "U1.PC13"
+      ],
+      "supply": null
+    },
+    {
+      "name": "N$003",
+      "pins": [
+        "GND1.GROUND",
+        "U1.VSSA/VREF-"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$022",
+      "pins": [
+        "GND10.GROUND",
+        "SYSC5.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$024",
+      "pins": [
+        "GND11.GROUND",
+        "SYSC6.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "GND_GND12",
+      "pins": [
+        "GND12.GROUND",
+        "K1.1"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$005",
+      "pins": [
+        "GND2.GROUND",
+        "SYSB.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$007",
+      "pins": [
+        "GND3.GROUND",
+        "SYSB1.1"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$010",
+      "pins": [
+        "GND4.GROUND",
+        "SYSC.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$012",
+      "pins": [
+        "GND5.GROUND",
+        "SYSV1.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$014",
+      "pins": [
+        "GND6.GROUND",
+        "SYSC1.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$016",
+      "pins": [
+        "GND7.GROUND",
+        "SYSC2.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$018",
+      "pins": [
+        "GND8.GROUND",
+        "SYSC3.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "N$020",
+      "pins": [
+        "GND9.GROUND",
+        "SYSC4.2"
+      ],
+      "supply": "GND"
+    },
+    {
+      "name": "key",
+      "pins": [
+        "K1.2",
+        "R1.2",
+        "U1.PA0"
+      ],
+      "supply": null
+    },
+    {
+      "name": "N$001",
+      "pins": [
+        "PWR1.POWER",
+        "U1.VBAT"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "3V3_PWR10",
+      "pins": [
+        "PWR10.POWER",
+        "R1.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "3V3_PWR11",
+      "pins": [
+        "PWR11.POWER",
+        "R2.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$002",
+      "pins": [
+        "PWR2.POWER",
+        "U1.VREF+"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$009",
+      "pins": [
+        "PWR3.POWER",
+        "SYSR.2"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$013",
+      "pins": [
+        "PWR4.POWER",
+        "SYSC1.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$015",
+      "pins": [
+        "PWR5.POWER",
+        "SYSC2.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$017",
+      "pins": [
+        "PWR6.POWER",
+        "SYSC3.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$019",
+      "pins": [
+        "PWR7.POWER",
+        "SYSC4.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$021",
+      "pins": [
+        "PWR8.POWER",
+        "SYSC5.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$023",
+      "pins": [
+        "PWR9.POWER",
+        "SYSC6.1"
+      ],
+      "supply": "3V3"
+    },
+    {
+      "name": "N$004",
+      "pins": [
+        "SYSB.1",
+        "U1.BOOT0"
+      ],
+      "supply": null
+    },
+    {
+      "name": "N$006",
+      "pins": [
+        "SYSB1.2",
+        "U1.PB2"
+      ],
+      "supply": null
+    },
+    {
+      "name": "N$008",
+      "pins": [
+        "SYSC.1",
+        "SYSR.1",
+        "U1.NRST"
+      ],
+      "supply": null
+    },
+    {
+      "name": "N$011",
+      "pins": [
+        "SYSV1.1",
+        "U1.VCAP_1"
+      ],
+      "supply": null
+    }
+  ],
+  "signals": {
+    "aliases": {
+      "D1.K": "U1.PC.13",
+      "K1.2": "U1.PA.0",
+      "R1.2": "U1.PA.0",
+      "net:key": "U1.PA.0",
+      "net:led": "U1.PC.13"
+    },
+    "fixed": [],
+    "physicalPins": {
+      "U1.PA.0": 10,
+      "U1.PA.1": 11,
+      "U1.PA.10": 31,
+      "U1.PA.11": 32,
+      "U1.PA.12": 33,
+      "U1.PA.13": 34,
+      "U1.PA.14": 37,
+      "U1.PA.15": 38,
+      "U1.PA.2": 12,
+      "U1.PA.3": 13,
+      "U1.PA.4": 14,
+      "U1.PA.5": 15,
+      "U1.PA.6": 16,
+      "U1.PA.7": 17,
+      "U1.PA.8": 29,
+      "U1.PA.9": 30,
+      "U1.PB.0": 18,
+      "U1.PB.1": 19,
+      "U1.PB.10": 21,
+      "U1.PB.12": 25,
+      "U1.PB.13": 26,
+      "U1.PB.14": 27,
+      "U1.PB.15": 28,
+      "U1.PB.2": 20,
+      "U1.PB.3": 39,
+      "U1.PB.4": 40,
+      "U1.PB.5": 41,
+      "U1.PB.6": 42,
+      "U1.PB.7": 43,
+      "U1.PB.8": 45,
+      "U1.PB.9": 46,
+      "U1.PC.13": 2,
+      "U1.PC.14": 3,
+      "U1.PC.15": 4,
+      "U1.PH.0": 5,
+      "U1.PH.1": 6
+    },
+    "ports": {
+      "U1.PA": "PA",
+      "U1.PB": "PB",
+      "U1.PC": "PC",
+      "U1.PD": "PD",
+      "U1.PE": "PE",
+      "U1.PH": "PH"
+    },
+    "profile": "stm32f401ccu6",
+    "profileDigest": "6d47c75f6e54ae175654bc9b0d7fb4010bd72204b7d46afb2fbec060a753a30b",
+    "released": {},
+    "uses": {}
+  }
+}

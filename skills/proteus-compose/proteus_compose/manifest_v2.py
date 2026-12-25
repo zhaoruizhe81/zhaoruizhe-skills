@@ -7,6 +7,7 @@ from .manifest import (
     _CONTROL, _MCU_FIELDS, _child, _choice, _fields, _filename, _firmware, _mcu_settings, _modules,
 )
 from .profiles import canonical_pin, profile_for
+from .stm32 import is_arm
 
 
 _REF = re.compile(r"[A-Z][A-Z0-9_]*")
@@ -110,6 +111,9 @@ def _stm32_system(data, directory, refs, used):
     _choice(source, "/mcu/clockSource", profile["clockSources"])
     hz = profile["clockSources"][source]
     if type(mcu["clockHz"]) is not int or mcu["clockHz"] != hz:
+        if source == "HSE" and "hseRangeHz" in profile:
+            low, high = profile["hseRangeHz"]
+            raise ValueError(f"/mcu/clockHz: HSE 晶振频率须为 {low} 至 {high} Hz 的整数")
         raise ValueError(f"/mcu/clockHz: {source} 源频率须为整数 {hz} Hz")
     if mcu["minimalSystem"] is not True:
         raise ValueError("/mcu/minimalSystem: 必须为 true")
@@ -119,10 +123,10 @@ def _stm32_system(data, directory, refs, used):
             raise ValueError(f"/{field}: STM32 当前仅支持显式 components 和 nets")
 
     reserved = set(profile["systemPins"])
-    if profile["device"] == "STM32F103C8":
+    if "onboard" not in profile:
         reserved.update(("PA.13", "PA.14", "PB.2"))  # SWD 和 BOOT1
         if source == "HSE":
-            reserved.update(("PD.0", "PD.1"))
+            reserved.update(("PH.0", "PH.1") if profile["architecture"] == "cortex-m4" else ("PD.0", "PD.1"))
     for pin in reserved:
         used[f"{ref}.{pin}"] = "/mcu/minimalSystem"
     return profile
@@ -131,7 +135,7 @@ def _stm32_system(data, directory, refs, used):
 def _system(data, directory, refs, used):
     """按 circuit_kit 的编号规则登记最小系统和模块实际生成的器件。"""
     mcu = data["mcu"]
-    if isinstance(mcu, dict) and mcu.get("device") in ("STM32F103C8", "BLUEPILL"):
+    if isinstance(mcu, dict) and is_arm(data):
         return _stm32_system(data, directory, refs, used)
     _fields(mcu, "/mcu", _MCU_FIELDS, ("profile",))
     ref = mcu["ref"]
@@ -173,7 +177,7 @@ def _endpoint(ep, path, data, refs, profile):
         raise ValueError(f"{path}: 未知位号 {ref}")
     pin = pin.upper()
     if profile and ref == data["mcu"]["ref"]:
-        if profile["architecture"] == "cortex-m3":
+        if is_arm(data):
             try:
                 return canonical_pin(data, ep, strict=True)
             except ValueError as exc:
@@ -196,7 +200,7 @@ def _endpoint(ep, path, data, refs, profile):
 def _networks(data, refs, used, profile):
     names = {}
     supplies = {}
-    stm32 = profile is not None and profile["architecture"] == "cortex-m3"
+    stm32 = is_arm(data)
     vcc = "5V" if stm32 else "VCC"
 
     def connect(ep, path, rail):
@@ -252,7 +256,7 @@ def validate_v2(data, directory):
         raise ValueError("/modules: 按键和灯组需要声明 /mcu")
     elif not data.get("components"):
         raise ValueError("/components: 未声明 /mcu 时至少需要一个器件")
-    stm32 = profile is not None and profile["architecture"] == "cortex-m3"
+    stm32 = is_arm(data)
     for i, item in enumerate(data.get("components", [])):
         _component(item, f"/components/{i}", refs, reserve_sys=stm32)
     _networks(data, refs, used, profile)

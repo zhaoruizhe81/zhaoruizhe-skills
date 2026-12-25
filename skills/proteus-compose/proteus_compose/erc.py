@@ -365,7 +365,8 @@ class _Circuit:
                                   origin=path, low=low, ohms=ohms, valid=path_ok and topology))
 
     def modules(self):
-        if self.mcu.get("device") in ("STM32F103C8", "BLUEPILL"):
+        from .stm32 import arm_device
+        if arm_device(self.mcu.get('device')):
             check_stm32(self)
         elif self.mcu.get("minimalSystem"):
             if self.mcu_ref:

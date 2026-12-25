@@ -75,6 +75,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | 技能 | 用途 |
 | --- | --- |
 | [ensp-labs](skills/ensp-labs/SKILL.md) | 从网络规划生成华为 eNSP 拓扑、VRP 配置与规划表，并验证仿真结果。 |
+| [opnet-compose](skills/opnet-compose/SKILL.md) | 用 JSON 构建 OPNET Modeler 14.5.A 原生工程，配置多子网、队列和 Proto-C 状态机，命令行仿真并从交付包复跑。支持离线查模型、查手册和绘图。[快速开始](skills/opnet-compose/README.md) |
 | [packet-tracer-labs](skills/packet-tracer-labs/SKILL.md) | 生成、修改和验证 Cisco Packet Tracer `.pkt` 实验拓扑。 |
 | [pe-dynamic](skills/pe-dynamic/SKILL.md) | 在 Windows 上观察 PE 文件运行时行为。 |
 | `redteam-ops` | 红队行动流程参考。 |

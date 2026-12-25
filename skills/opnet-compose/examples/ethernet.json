@@ -1,0 +1,6 @@
+{
+  "version":2,"project":"eth_demo","prefix":"ethlab",
+  "nodes":[{"id":"pc1","model":"ethernet_wkstn"},{"id":"sw","model":"ethernet16_switch"},{"id":"pc2","model":"ethernet_wkstn"}],
+  "links":[{"from":"pc1","to":"sw","model":"100BaseT"},{"from":"pc2","to":"sw","model":"100BaseT"}],
+  "scenarios":[{"id":"baseline","seed":17,"duration_s":10}]
+}

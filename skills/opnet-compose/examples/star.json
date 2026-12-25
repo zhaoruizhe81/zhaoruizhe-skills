@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "template": "packet-switching-star",
+  "project": "star_lab",
+  "prefix": "lab8",
+  "nodes": 8,
+  "packet_bits": 1024,
+  "interval_source": "subnet_user_id",
+  "scenarios": [
+    {"name": "light", "iat_s": 80, "duration_s": 1000, "seed": 21},
+    {"name": "busy", "iat_s": 8, "duration_s": 1000, "seed": 21}
+  ],
+  "statistics": {"link_node": 2, "compare_load": ["light", "busy"]},
+  "assertions": [
+    {"metric":"received_packets", "scenario":"busy", "operator":">", "reference":"light"},
+    {"metric":"link_utilization", "direction":"upstream", "scenario":"busy", "operator":">", "reference":"light"},
+    {"metric":"ete_delay", "operator":">", "value":0}
+  ],
+  "delivery": {"csv": true, "compiled": true, "graphs": true}
+}

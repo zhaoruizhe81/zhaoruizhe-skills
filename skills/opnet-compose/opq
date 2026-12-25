@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import catalog
+import manual
+import remote
+import snapshot
+from delivery import fingerprints, gui_review, package, reassess, review, write_json
+from diagnostics import generator_notes
+from manifest import read, require, sources
+from render import render
+from results import enforce, evaluate
+
+
+def main():
+    parser = argparse.ArgumentParser(description="OPNET 14.5.A 声明式建模与仿真")
+    sub = parser.add_subparsers(dest="action", required=True)
+    catalog.commands(sub)
+    manual.commands(sub)
+    sub.add_parser("doctor", help="在 Windows 编译 EMA，读取教程模型，检查许可和工具链")
+    for action, help_text in [
+        ("check", "离线检查快照"),
+        ("render", "从快照离线绘制结构图"),
+    ]:
+        p = sub.add_parser(action, help=help_text)
+        p.add_argument("snapshots", type=Path)
+        p.add_argument("--manifest", type=Path)
+        p.add_argument("--models", type=Path, help="可选，逐个比对原生模型摘要")
+        p.add_argument(
+            "--out",
+            type=Path,
+            required=action == "render",
+            help="新目录，存放检查报告和可选 SVG",
+        )
+    for cmd, desc in [
+        ("validate", "离线校验清单"),
+        ("plan", "离线展开通用模型、端口和布局"),
+        ("generate", "生成通用原生工程并读回，不运行仿真"),
+        ("compose", "构建、仿真、打包和无缓存复跑"),
+        ("simulate", "生成模型并仿真、导出向量"),
+        ("inspect", "用 EMA 只读核对原生模型"),
+        ("snapshot", "从原生模型副本提取结构快照"),
+        ("replay", "用本地仿真证据复判断言和重绘曲线"),
+        ("results", "读取仿真统计"),
+        ("verify", "核对本次构建文件和统计"),
+        ("package", "打包并复跑"),
+    ]:
+        p = sub.add_parser(cmd, help=desc)
+        p.add_argument("manifest", type=Path)
+        p.add_argument("--catalog", type=Path, help="从本地模型库绑定版本 2 端口与属性")
+        if cmd != "validate":
+            p.add_argument(
+                "--out",
+                type=Path,
+                required=cmd in ("verify", "results", "package", "replay", "snapshot"),
+                help="本次构建目录",
+            )
+        if cmd == "replay":
+            p.add_argument(
+                "--from", dest="source", type=Path, required=True, help="已有构建目录"
+            )
+        if cmd in ("inspect", "snapshot"):
+            p.add_argument(
+                "--models",
+                type=Path,
+                required=True,
+                help="模型和 .project 所在的目录",
+            )
+        if cmd == "verify":
+            p.add_argument(
+                "--level",
+                choices=["L1", "L2", "L3", "L4"],
+                help="要求的最低级别，L4 需人工记录",
+            )
+            p.add_argument(
+                "--require-gui",
+                action="store_true",
+                help="缺少人工界面验收记录时返回 3",
+            )
+            p.add_argument(
+                "--gui-review", type=Path, help="对应交付包的人工验收 JSON 与同目录截图"
+            )
+    args = parser.parse_args()
+    action = args.action
+    if action in manual.MODES:
+        return manual.cli(args)
+    if action in ("catalog", "search", "device", "attrs", "attr", "schema"):
+        return catalog.cli(args, ROOT)
+    if action in ("check", "render"):
+        m = read(args.manifest or args.snapshots / "manifest.json")
+        tables = snapshot.load(args.snapshots, m, args.models)
+        report = snapshot.check(m, tables)
+        if args.out:
+            require(not args.out.exists(), "输出目录已存在")
+            if action == "render":
+                render(m, tables, report, args.out)
+            else:
+                args.out.mkdir(parents=True)
+            write_json(args.out / "check.json", report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not report["passed"]:
+            sys.exit(1)
+        return
+    if action == "doctor":
+        with tempfile.TemporaryDirectory() as td:
+            remote.run(read(ROOT / "examples/star.json"), Path(td) / "check", "doctor")
+        print("EMA 许可与编译通过。交互桌面需另行确认。")
+        return
+    m = read(args.manifest, args.catalog)
+    graph = m["version"] == 2
+    if action in ("plan", "generate"):
+        require(graph, "plan 和 generate 需要版本 2 清单")
+    if action == "plan":
+        from graph import plan
+
+        data = plan(m)
+        if args.out:
+            require(not args.out.exists(), "输出目录已存在")
+            args.out.mkdir(parents=True)
+            write_json(args.out / "manifest.json", m)
+            write_json(args.out / "plan.json", data)
+        else:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        return
+    if action == "validate":
+        if graph:
+            print(
+                f"L0 · {m['project']} · {len(m['nodes'])} 节点 · {len(m['links'])} 条链路 · {len(m['scenarios'])} 个场景"
+            )
+            return
+        print(
+            f"L0 · {m['project']} · {m['nodes']} 对收发机 · {len(m['scenarios'])} 个场景 · {m['interval_source']}"
+        )
+        return
+    folder = args.out or Path("build") / (m["project"] + "-" + uuid.uuid4().hex[:8])
+    print("工作目录", folder.resolve(), flush=True)
+    if action == "snapshot":
+        require(not folder.exists(), "快照输出目录已存在")
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td) / "extract"
+            remote.run(m, tmp, "snapshot", sources(m, args.models))
+            snapshot.load(tmp / "snapshots", m, args.models)
+            shutil.copytree(tmp / "snapshots", folder)
+        print("已提取原生快照，可离线 check 和 render")
+        return
+    if action == "replay":
+        print(json.dumps(reassess(m, args.source, folder), indent=2))
+        print("离线复判通过", folder / "replay.json")
+        return
+    if (
+        action == "verify"
+        and args.level == "L1"
+        and not args.require_gui
+        and not args.gui_review
+    ):
+        _, report = snapshot.verify(m, folder)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    if action in ("inspect", "compose", "simulate", "generate"):
+        require(not folder.exists(), "构建目录已存在，请另选空白路径，以免复用缓存")
+        try:
+            if action == "inspect":
+                remote.run(m, folder, "inspect", sources(m, args.models))
+            else:
+                remote.run(m, folder, "generate" if action == "generate" else "build")
+        finally:
+            if (folder / "snapshots/index.json").is_file():
+                tables = snapshot.load(folder / "snapshots", m, folder / "models")
+                report = snapshot.check(m, tables)
+                write_json(folder / "check.json", report)
+                render(m, tables, report, folder / "preview")
+        if not (folder / "check.json").exists() or not report["passed"]:
+            raise ValueError("结构检查失败，查看 check.json")
+        print("L1 原生结构检查通过，图纸见 preview/")
+        write_json(folder / "manifest.json", m)
+        if action in ("inspect", "generate"):
+            print(
+                (
+                    folder / ("logs/graph_read.log" if graph else "logs/inspect.log")
+                ).read_text(errors="replace")
+            )
+            return
+        write_json(folder / "fingerprints.json", fingerprints(folder))
+    summary, traces = review(m, folder, reassess=True)
+    checks = evaluate(m, summary, traces)
+    if action in ("compose", "simulate"):
+        write_json(folder / "assertions.json", checks)
+    enforce(checks)
+    for stage, item in generator_notes(folder).items():
+        print(
+            f"EMA 写入诊断 {stage} × {item['count']}  {item['message']}",
+            file=sys.stderr,
+        )
+    print(json.dumps(summary, indent=2))
+    if action in ("compose", "package"):
+        print(
+            "复跑事件数与进程输出一致，交付包" if graph else "复跑向量完全一致，交付包",
+            package(m, folder),
+        )
+    if action == "verify" and args.gui_review:
+        require((folder / "snapshots").is_dir(), "旧记录缺少原生快照")
+        gui_review(m, folder, args.gui_review)
+        print("L4 人工验收记录与交付包匹配，截图内容由验收人确认。")
+        return
+    if not (folder / "snapshots").is_dir():
+        require(
+            action != "verify" or not (args.level or args.require_gui),
+            "旧记录缺少原生快照",
+        )
+        print("旧版记录仅复核已有证据，未评级")
+        return
+    packaged = (folder / "verification.json").is_file()
+    print("L3 无缓存复跑通过" if packaged else "L2 仿真与断言通过")
+    if action == "verify":
+        if args.level in ("L3", "L4"):
+            require(packaged, "缺少 L3 交付包与复跑记录")
+        if args.require_gui or args.level == "L4":
+            print("缺少 L4 人工验收记录", file=sys.stderr)
+            sys.exit(3)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(2)

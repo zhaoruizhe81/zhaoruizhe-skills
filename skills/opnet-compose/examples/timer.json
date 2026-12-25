@@ -1,0 +1,21 @@
+{
+  "version": 2, "project": "timer_lab", "prefix": "tm",
+  "processes": [{
+    "id": "clock", "variables": [{"id":"ticks","type":"int"}],
+    "header": "#define TICK (op_intrpt_type()==OPC_INTRPT_SELF)",
+    "states": [
+      {"id":"init","initial":true,"forced":true,"enter":"ticks=0;\nop_intrpt_schedule_self(1.0,0);"},
+      {"id":"wait","at":[350,140]},
+      {"id":"tick","forced":true,"enter":"ticks++;\nprintf(\"CLOCK_STEP=%d\\n\",ticks);\nif(ticks<5) op_intrpt_schedule_self(op_sim_time()+1.0,0);"}
+    ],
+    "transitions": [
+      {"from":"init","to":"wait"},
+      {"from":"wait","to":"tick","condition":"TICK"},
+      {"from":"wait","to":"wait","condition":"default"},
+      {"from":"tick","to":"wait"}
+    ]
+  }],
+  "node_models":[{"id":"timer","modules":[{"id":"core","type":"processor","process":"clock","begin":true}],"streams":[]}],
+  "nodes":[{"id":"clock1","model":"timer"}],"links":[],
+  "scenarios":[{"id":"test","seed":17,"duration_s":8,"expect":"CLOCK_STEP=5"}]
+}

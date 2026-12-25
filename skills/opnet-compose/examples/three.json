@@ -1,0 +1,12 @@
+{
+  "version": 1, "template": "packet-switching-star",
+  "project": "load_sweep", "prefix": "ring6", "nodes": 6,
+  "packet_bits": 1536, "interval_source": "promoted",
+  "scenarios": [
+    {"name": "a", "iat_s": 60, "duration_s": 900, "seed": 5},
+    {"name": "b", "iat_s": 20, "duration_s": 900, "seed": 5},
+    {"name": "c", "iat_s": 5, "duration_s": 900, "seed": 5}
+  ],
+  "statistics": {"link_node": 5, "compare_load": ["a", "c"]},
+  "delivery": {"csv": false, "compiled": true, "graphs": true}
+}

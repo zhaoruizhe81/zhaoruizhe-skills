@@ -1,0 +1,10 @@
+{
+  "version": 2, "project": "mesh_lab", "prefix": "mx", "layout": "auto",
+  "nodes": [{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}],
+  "links": [
+    {"from":"a","to":"b"}, {"from":"b","to":"c"},
+    {"from":"c","to":"d"}, {"from":"d","to":"a"},
+    {"from":"a","to":"c","from_port":0}
+  ],
+  "scenarios": [{"id":"baseline","seed":17,"duration_s":10}]
+}

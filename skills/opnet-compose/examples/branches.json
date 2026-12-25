@@ -1,0 +1,7 @@
+{
+  "version":2, "project":"branch_lab", "prefix":"br", "layout":"layered",
+  "subnets":[{"id":"east"},{"id":"west"}],
+  "nodes":[{"id":"a","subnet":"east"},{"id":"b","subnet":"east"},{"id":"c","subnet":"east"},{"id":"d","subnet":"west"},{"id":"e","subnet":"west"}],
+  "links":[{"from":"a","to":"b"},{"from":"a","to":"c"},{"from":"a","to":"d"},{"from":"d","to":"e"}],
+  "scenarios":[{"id":"one","seed":9,"duration_s":12},{"id":"two","seed":10,"duration_s":15}]
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1, "template": "packet-switching-star",
+  "project": "quad_demo", "prefix": "quad", "nodes": 4,
+  "packet_bits": 512, "interval_source": "promoted",
+  "scenarios": [
+    {"name": "low", "iat_s": 40, "duration_s": 600, "seed": 17},
+    {"name": "high", "iat_s": 4, "duration_s": 600, "seed": 17}
+  ],
+  "statistics": {"link_node": 1, "compare_load": ["low", "high"]},
+  "delivery": {"csv": true, "compiled": false, "graphs": true}
+}

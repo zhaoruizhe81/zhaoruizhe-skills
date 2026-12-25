@@ -1,0 +1,27 @@
+{
+  "version":2, "project":"queue_lab", "prefix":"qq",
+  "processes":[{
+    "id":"serve",
+    "states":[{"id":"idle","initial":true,"enter":"if(op_intrpt_type()==OPC_INTRPT_STRM) {\n Packet *pk=op_pk_get(0);\n if(op_subq_pk_insert(0,pk,OPC_QPOS_TAIL)==OPC_QINS_OK) {\n  printf(\"ENQUEUED %.6f\\n\",op_sim_time());\n  op_intrpt_schedule_self(op_sim_time()+0.25,0);\n } else op_pk_destroy(pk);\n} else if(op_intrpt_type()==OPC_INTRPT_SELF) {\n op_pk_send(op_subq_pk_remove(0,OPC_QPOS_HEAD),0);\n}"}],
+    "transitions":[{"from":"idle","to":"idle","condition":"default"}]
+  },{
+    "id":"monitor",
+    "states":[{"id":"idle","initial":true,"enter":"if(op_intrpt_type()==OPC_INTRPT_STRM) {\n Packet *pk=op_pk_get(0);\n printf(\"DELIVERED %.6f\\n\",op_sim_time());\n op_pk_destroy(pk);\n} else if(op_intrpt_type()==OPC_INTRPT_STAT) printf(\"STAT_EVENT\\n\");"}],
+    "transitions":[{"from":"idle","to":"idle","condition":"default"}]
+  }],
+  "node_models":[{
+    "id":"station",
+    "modules":[
+      {"id":"src","type":"processor","process":"simple_source","begin":true,"attributes":{"Packet Interarrival Time":{"value":"constant (5)","promote":true}}},
+      {"id":"fifo","type":"queue","capacity":32,"process":"serve"},
+      {"id":"observer","type":"processor","process":"monitor"}
+    ],
+    "streams":[["src:0","fifo:0"],["fifo:0","observer:0"]],
+    "statwires":[{"from":"fifo","statistic":"[0].queue size (packets)","to":"observer","index":0}]
+  }],
+  "nodes":[{"id":"station1","model":"station"}],"links":[],
+  "scenarios":[
+    {"id":"slow","seed":5,"duration_s":42,"arguments":{"*.*.src.Packet Interarrival Time":"constant (5)"},"expect":"DELIVERED"},
+    {"id":"fast","seed":5,"duration_s":42,"arguments":{"*.*.src.Packet Interarrival Time":"constant (2)"},"expect":"DELIVERED"}
+  ]
+}

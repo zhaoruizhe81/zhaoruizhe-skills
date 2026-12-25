@@ -1,0 +1,35 @@
+{
+  "version": 2, "project": "attr_check", "prefix": "att",
+  "processes": [{
+    "id": "reader",
+    "parameters": {
+      "Count": 4, "Gain": 1.25, "Enabled": true, "Label": {"ref":"node:n1"},
+      "Rows": [{"Weight": 1.0, "Options": [{"Index": 1}]}]
+    },
+    "states": [{
+      "id": "idle", "initial": true,
+      "enter": "int n=0;\ndouble gain=0.0;\nop_ima_obj_attr_get_int32(op_id_self(),\"Count\",&n);\nop_ima_obj_attr_get(op_id_self(),\"Gain\",&gain);\nprintf(\"COUNT=%d GAIN=%.2f\\n\",n,gain);"
+    }],
+    "transitions": [{"from":"idle", "to":"idle", "condition":"default"}]
+  }],
+  "node_models": [{
+    "id": "unit", "streams": [],
+    "modules": [{
+      "id":"core", "type":"processor", "process":"reader", "begin":true,
+      "attributes": {
+        "Count": {"value": 6, "promote": true}, "priority": 2, "super priority": true,
+        "Rows": [
+          {"Weight": 1.5, "Options": [{"Index": 3}]},
+          {"Weight": 2.5, "Options": [{"Index": 4}, {"Index": 5}]}
+        ]
+      }
+    }]
+  }],
+  "subnets": [{"id":"lan", "attributes":{"user id":7}}],
+  "nodes": [{"id":"n1", "model":"unit", "attributes":{"user id":42,"condition":true,"altitude":2.5}}],
+  "links": [],
+  "scenarios": [
+    {"id":"first","duration_s":3,"seed":1,"arguments":{"*.*.core.Count":"8"},"expect":"COUNT=8 GAIN=1.25"},
+    {"id":"second","duration_s":3,"seed":1,"arguments":{"*.*.core.Count":"12"},"expect":"COUNT=12 GAIN=1.25"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "design": {
+    "kind": "circuit",
+    "main": "ALU4",
+    "circuits": {
+      "ALU4": {
+        "inputs": {"A":4, "B":4, "Sel":1},
+        "outputs": {"Y":{"width":4, "from":"pick.out"}},
+        "nets": {"sum":"add.out", "mask":"both.out"},
+        "instances": [
+          {"id":"add", "type":"Adder", "width":4, "in":{"a":"A", "b":"B", "cin":0}},
+          {"id":"both", "type":"AND", "width":4, "in":{"in0":"A", "in1":"B"}},
+          {"id":"pick", "type":"MUX", "width":4, "in":{"sel":"Sel", "in0":"sum", "in1":"mask"}}
+        ]
+      }
+    }
+  },
+  "steps": [
+    {"in":{"A":5,  "B":3,  "Sel":0}, "expect":{"Y":8}},
+    {"in":{"A":5,  "B":3,  "Sel":1}, "expect":{"Y":1}},
+    {"in":{"A":15, "B":1,  "Sel":0}, "expect":{"Y":0}},
+    {"in":{"A":15, "B":1,  "Sel":1}, "expect":{"Y":1}},
+    {"in":{"A":10, "B":12, "Sel":0}, "expect":{"Y":6}},
+    {"in":{"A":10, "B":12, "Sel":1}, "expect":{"Y":8}}
+  ]
+}

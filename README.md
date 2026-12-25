@@ -68,6 +68,7 @@ cp -R "skills/$skill" "$skill_dir/"
 
 | 技能 | 用途 |
 | --- | --- |
+| [circ-compose](skills/circ-compose/SKILL.md) | 按元件和网络生成可编辑的 Logisim-evolution `.circ` 工程，支持分层仿真、内部信号追踪、旧工程修改和自动布局。[快速开始](skills/circ-compose/README.md) · [电路示例](skills/circ-compose/examples/) |
 | [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成可编辑的 Proteus 工程，检查网表和电气规则，绘制 SVG 原理图。可查询器件、解析已有工程，在副本上按网络添加仪表，连续采集数字波形并导出 VCD。支持 AT89C51、STM32F103C8 / Blue Pill 和 12 款 STM32F401 的固件离线验证。F401CCU6 附 [OLED 显示](skills/proteus-compose/examples/stm32f401/oled/README.md)和 [FreeRTOS 整数端口调度与队列](skills/proteus-compose/examples/stm32f401/rtos/README.md)实测工程。[快速开始](skills/proteus-compose/README.md) · [执行工具](skills/proteus-compose/references/execution-tools.md) · [仪表与波形实测](skills/proteus-compose/build/wave/README.md) · [51 示例](skills/proteus-compose/examples/digital/README.md) · [F103 入门](skills/proteus-compose/examples/stm32/README.md) · [F103 离线包](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/stm32-offline/stm32-offline.zip) · [F401 型号与示例](skills/proteus-compose/examples/stm32f401/README.md) · [F401 工程包](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/stm32f401/stm32f401-projects.zip) |
 
 ### 网络实验与安全分析

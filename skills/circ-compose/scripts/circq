@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Build, diagnose and deliver Logisim-evolution circuits."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+sys.dont_write_bytecode = True
+import models
+from verification import check, diagnose, load, read_project, tools, vectors
+
+
+def manifest(file, rows=None):
+    spec = load(file)
+    models.fields(spec, ['design'], ['steps'])
+    if rows is not None:
+        spec['steps'] = load(rows)
+    if 'steps' in spec and spec['steps'] is None:
+        raise ValueError('steps cannot be null')
+    design = spec['design']
+    summary = models.validate(design)
+    if design['kind'] == 'source':
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'source.circ'
+            models.build(design, file.parent, source)
+            info = read_project(source, strict=True)
+            summary['pins'] = info['circuits'][info['main']]['pins']
+    vectors(spec.get('steps'), summary['pins'])
+    return spec, summary
+
+
+def run(args):
+    cmd = args.command
+    if cmd in ('components', 'describe'):
+        import catalog
+        return catalog.components() if cmd == 'components' else catalog.describe(args.type)
+    goals = None
+    if args.coverage:
+        goals = load(args.coverage)
+        if not isinstance(goals, dict):
+            raise ValueError('--coverage requires a JSON object')
+    if cmd == 'inspect':
+        return read_project(args.file)
+    if cmd in ('validate', 'testgen', 'compose') or (cmd == 'export' and args.file.suffix.lower() != '.circ'):
+        spec, summary = manifest(args.file, args.steps)
+        if cmd == 'validate':
+            return dict(summary, valid=True, steps=len(spec.get('steps', [])))
+        if cmd == 'testgen':
+            from delivery import write_rows
+            from testgen import generate
+            rows = generate(spec['design'])
+            vectors(rows, summary['pins'])
+            return write_rows(rows, args.out)
+    elif cmd != 'doctor':
+        spec = {'design': {'kind': 'source', 'file': args.file.name}}
+        if args.steps:
+            spec['steps'] = load(args.steps)
+            if spec['steps'] is None:
+                raise ValueError('steps cannot be null')
+    env = tools(doctor=cmd == 'doctor')
+    if cmd == 'doctor':
+        from guards import dependencies
+        return dict(env, **dependencies(env))
+    if cmd in ('lint', 'diff', 'patch'):
+        info = read_project(args.file, strict=True)
+        if cmd == 'lint':
+            from coverage_report import analyze
+            pins = info['circuits'][info['main']]['pins']
+            return dict(info, **diagnose(args.file), native='unchecked', structure='parsed',
+                        simulation='unchecked', compatibility={'3.9.0':'unchecked', 'gui':'unchecked'},
+                        coverage={'status':'unchecked', 'asserted':{}, 'distinctInputs':0,
+                                  **analyze(args.file, info['main'], None, pins),
+                                  'unasserted':[p for p, d, _ in pins if d == 'out']})
+        import editing
+        if cmd == 'diff':
+            read_project(args.other, strict=True)
+            return editing.diff(args.file, args.other)
+        patch = load(args.patch)
+        if not args.out:
+            if args.steps:
+                raise ValueError('--steps requires -o for patch')
+            return editing.patch(args.file, patch)
+    observe = cmd in ('simulate', 'probe', 'trace')
+    if args.circuit and not args.png and cmd != 'render' and not observe:
+        raise ValueError('--circuit requires --png')
+    from delivery import check_destination, deliver
+    if args.png:
+        check_destination(args.png, '.png')
+    if args.out and not (cmd == 'render' and args.all):
+        check_destination(args.out, {'export': '.zip', 'render': '.png'}.get(cmd, '.circ'))
+    with TemporaryDirectory() as folder:
+        work = Path(folder)
+        raw, saved = work / 'input.circ', work / 'checked.circ'
+        if cmd == 'patch':
+            plan = editing.patch(args.file, patch, raw)
+        else:
+            models.build(spec['design'], args.file.parent, raw)
+        if args.layout is not None:
+            from delivery import choose_layout
+            report = choose_layout(raw, saved, spec, env, args.layout, goals=goals)
+        else:
+            paths = args.watch or []
+            if cmd == 'trace':
+                from tracing import upstream
+                graph = upstream(raw, args.circuit, args.output)
+                paths = list(dict.fromkeys([*paths, *graph['probes']]))
+            report = check(raw, saved, spec.get('steps'), env, trace=observe,
+                           circuit=args.circuit if observe else None, probes=paths, goals=goals)
+            if cmd == 'trace':
+                report['upstream'] = graph
+        if cmd == 'patch':
+            report['patch'] = plan
+        if observe or (cmd == 'verify' and not args.png):
+            return report
+        return deliver(args, spec, report, saved)
+
+
+def parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.set_defaults(steps=None, out=None, png=None, circuit=None, layout=None, coverage=None, watch=None)
+    sub = p.add_subparsers(dest='command', required=True)
+    sub.add_parser('doctor', help='check JDK, toolkit revision and JAR checksum')
+    sub.add_parser('components', help='list supported component definitions')
+    sub.add_parser('describe', help='show component ports and parameters').add_argument('type')
+    for name, purpose in {
+        'inspect': 'inspect XML only', 'validate': 'check a manifest without generating a circuit',
+        'compose': 'build and verify a manifest', 'verify': 'reopen and check an existing circuit',
+        'testgen': 'generate independent test rows from a template manifest',
+        'simulate': 'simulate the main or selected circuit', 'lint': 'check connectivity and layout',
+        'probe': 'sample internal signals by instance path at each step',
+        'trace': 'follow an output upstream and sample its dependencies',
+        'layout': 'compare layouts using the same test rows and publish a new copy',
+        'render': 'render the main circuit, a named circuit or all circuits',
+        'diff': 'compare interfaces, components and networks',
+        'patch': 'preview edits, or check and publish a copy with -o',
+        'export': 'build a verified ZIP from a manifest or .circ',
+    }.items():
+        c = sub.add_parser(name, help=purpose, description=purpose)
+        c.add_argument('file', type=Path)
+        if name in ('compose', 'testgen', 'patch', 'render', 'export', 'layout'):
+            c.add_argument('-o', '--out', type=Path, required=name != 'patch', help='new output path')
+        if name in ('compose', 'verify', 'simulate', 'patch', 'export', 'layout', 'probe', 'trace'):
+            c.add_argument('--steps', type=Path, required=name in ('simulate', 'probe', 'trace', 'layout'),
+                           help='JSON array of test rows')
+            if name != 'patch':
+                c.add_argument('--coverage', type=Path, help='JSON branch goals and fixed inputs')
+        if name in ('compose', 'verify', 'layout'):
+            c.add_argument('--png', type=Path)
+        if name in ('compose', 'verify'):
+            c.add_argument('--circuit', help='render this circuit instead of main')
+        if name in ('simulate', 'probe', 'trace'):
+            c.add_argument('--circuit', help='simulate this circuit definition')
+        if name in ('probe', 'trace'):
+            c.add_argument('--watch', action='append', required=name == 'probe', help='instance/path[:pN], repeatable')
+        if name == 'trace':
+            c.add_argument('--output', required=True, help='output pin to trace upstream')
+        if name == 'layout':
+            c.add_argument('--strategy', dest='layout', default='auto', help='auto or a general strategy')
+        if name in ('compose', 'export'):
+            c.add_argument('--layout', help='auto or an explicit layout strategy')
+        if name == 'render':
+            which = c.add_mutually_exclusive_group()
+            which.add_argument('--circuit')
+            which.add_argument('--all', action='store_true', help='write all PNGs to the output directory')
+        if name == 'export':
+            c.add_argument('--images', choices=('all', 'main', 'none'), default='all')
+        if name == 'diff':
+            c.add_argument('other', type=Path)
+        if name == 'patch':
+            c.add_argument('patch', type=Path, help='JSON edit specification')
+    return p
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        result = run(args)
+        failed = result.get('simulation') == 'failed'
+        print(json.dumps(result, ensure_ascii=False, indent=2), file=sys.stderr if failed else sys.stdout)
+        return int(failed)
+    except (Exception, SystemExit) as exc:
+        print(f'circq {args.command}: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

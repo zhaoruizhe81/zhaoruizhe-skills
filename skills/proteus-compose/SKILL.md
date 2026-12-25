@@ -1,6 +1,6 @@
 ---
 name: proteus-compose
-description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程，自动布局布线、检查电气规则、绘制 SVG 原理图并验证固件。用于 Proteus 电路设计、STM32F401（CCU6、RET6、VET6 等）、STM32F103C8T6 与 Blue Pill、数字逻辑与 51 单片机课程设计、Keil HEX、ELF、AXF、网表和 ERC 复核、仿真附图及 Word 实验报告。支持 AT89C51 和 STM32 离线波形断言与复判，含 GPIO、按键、数码管、PWM、PLL 时钟、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
+description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或从 JSON 生成可编辑电路、自动布局布线、检查电气规则和绘制 SVG。支持按指定网络添加虚拟终端、示波器和被动 I²C 调试器，连续采集原生数字波形，导出 VCD 并离线复判。用于 STM32F401、STM32F103C8T6、Blue Pill、数字逻辑和 51 单片机课程设计、Keil HEX、ELF、AXF、网表、ERC、仿真附图和 Word 实验报告。支持 AT89C51 与 STM32 离线波形断言和复判，含 GPIO、按键、数码管、PWM、PLL、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
 ---
 
 # Proteus Compose · 声明式电路设计与仿真
@@ -8,6 +8,12 @@ description: 用 JSON 描述电路，生成可编辑的 Proteus .pdsprj 工程�
 ## JSON 入口
 
 在包含 `prq.py` 的技能目录下执行命令，使用 Python 3.10 或更高版本。跨目录调用时，给 `prq.py` 和输入、输出传入明确路径。固件路径相对清单文件解析。[快速开始](README.md)提供无需安装 Proteus 的复判示例。
+
+**在已有工程接仪表**　用 `inspect` 检查覆盖范围，`extract` 确认引脚、端子、网络编号及供电轨。`search`、`device` 核对本机库中的型号和封装。对能完整回读的 8.17 单张根图，按[清单](examples/wave/e1_key.inject.json)运行 `instrument inject`，在 Windows 加 `--verify` 重开副本、导出并比对完整 SDF。换源工程后重新取网号。
+
+**测数字时序**　用 `wave` 直接指定[通道和仿真时间窗口](examples/wave/f401.json)，无需先接示波器。保留原始回调、VCD、网表和报告，使用 `--replay` 离线重算。采集完成看 `checks.capture`，波形复核看 `checks.waveform`，外设功能需另设判据。`trace` 复查桌面离散事件，`probe` 采集或复判一笔被动 I²C 事务。只有写事务明确要求应答时才加 `--expect-ack`。解读报告先看 `exitCode`、`stage` 和 `diagnostics`，旧报告可用 `diagnose`。适用版本和命令见[执行工具](references/execution-tools.md)。
+
+**原生外设联调**　参考 [F401CCU6 工程](examples/stm32f401/native/README.md)。先核对[供电和引脚出线](references/power-models.md)、[版面](references/layout-review.md)及[构建产物身份](references/toolchain.md)，再用 `verify` 核对基础工程的 SDF 和 ERC。用[仪表清单](references/instruments.md)在独立副本添加终端或示波器，重开后核对全部网络。[`native`](references/native.md) 在 Windows 操作桌面和采集，`native --replay` 用 Pillow 在其他机器重读原图。记录每个外设的结果，本例的 OLED 地址未应答，参见[兼容性记录](references/f401-compatibility.md)。
 
 **STM32F401** 从 [12 个型号与封装表](examples/stm32f401/README.md)选择 `device`、`profile`。CCU6 按键用 [button.json](examples/stm32f401/button.json)，84 MHz 用 [8 MHz 输入](examples/stm32f401/pll.json)或 [25 MHz 输入](examples/stm32f401/pll25.json)。`clockHz` 填 HSI 或 HSE 的实际输入频率。换封装时核对 VDDA、VREF+、VCAP 和脚号，换晶振同步修改固件的 PLLM。参考 [F401 外设场景](examples/stm32f401/lab/README.md)和[验收记录](build/stm32f401/README.md)。
 
@@ -240,12 +246,10 @@ print(art.pdsprj_path, art.sdf_result, art.erc_errors, art.elapsed_sec)
 
 ### 怎么确认程序真的在跑
 
-**不要相信**这三样，程序完全没执行时它们都正常：仿真日志的 `0 Message(s)`、底部的 `ANIMATING` 计时、`CPU load`。
+`native` 的 `checks.execution` 只确认采样间仿真时钟递增。`0 Message(s)`、`ANIMATING` 和 `CPU load` 均不足以证明目标固件按预期执行。
 
-可靠信号只有两个：
-
-1. 放大看引脚方块颜色：红=高、蓝=低、灰=浮空。程序在写 IO 才会变色。
-2. 换一个必然产生视觉变化的固件（如 P0 方波）连拍比对。
+1. 核对工程和固件摘要，再按场景施加输入。对比操作前后引脚电平或串口读数，红色按高电平、蓝色按低电平、灰色按未知处理。
+2. 读取 `checks.function` 及具体断言。串口中的目标脉宽要与引脚实测分开报告，显示器还要核对应答和画面。没有对应证据时保留待测结论。
 
 状态栏也能区分：编辑态显示 `Left click the mouse to manually select a co-ordinate origin`，运行态才有 `ANIMATING: mm:ss`。但这只证明界面状态，仍要用上面两条复核。
 

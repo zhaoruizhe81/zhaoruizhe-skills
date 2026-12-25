@@ -28,9 +28,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
-from PIL import Image, ImageDraw, ImageFont
-
-from core.dsn_builder import WIRE_STYLE_HEADER, _component_ref, _dclock_labels, _dclock_properties, _read_dsn_table
+from core.dsn_builder import (
+    WIRE_STYLE_HEADER, _STORED_ACTIVE_VALUE, _component_ref, _dclock_labels,
+    _dclock_properties, _has_component_record, _read_dsn_table,
+)
 from core.lib_scanner import DEFAULT_PACKAGES, GRID_UNIT, DeviceFootprint, ProteusLibScanner, static_device_records
 from core.models import ComponentInstance, Point2D
 from core.schematic import Schematic
@@ -38,6 +39,82 @@ from core.schematic import Schematic
 
 class IncompleteInspection(RuntimeError):
     """根图格式或本地引脚信息不足，不能给出完整的回读结果。"""
+
+
+class EmbeddedScanner(ProteusLibScanner):
+    """仅从 ROOT.DSN 的 SYMBOL / DEVICE 表取定义，不回退到本地库或默认脚长。"""
+
+    def __init__(self, dsn: bytes) -> None:
+        marker = dsn.find(b"\xfe\xff")
+        if marker < 0:
+            raise ValueError("ROOT.DSN 缺少符号表")
+        symbols, end = _read_dsn_table(dsn, marker + 2)
+        if not dsn.startswith(b"\xfe\xff", end + 1):
+            raise ValueError("ROOT.DSN 缺少器件表")
+        pos = end + 3
+        devices, end = _read_dsn_table(dsn, pos)
+        if not dsn.startswith(b"ISIS CIRCUIT FILE", end + 5):
+            raise IncompleteInspection(f"ROOT.DSN 器件表之后的根图边界异常 @ {end + 5}")
+        self.root_offset = end + 5
+        self._symbol_cache = {name: (blob, 0) for name, (_, blob) in symbols.items()}
+        self._footprint_cache = {}
+        self._dsn = dsn
+        self._offsets = {}
+        for name, (_, blob) in devices.items():
+            pos += 1 + len(name) + 4  # 名称和时间戳之后是带长度的定义，含关联的 [PINOUT]。
+            self._offsets[name] = pos
+            pos += len(blob)
+
+    def get_pin_length(self, pin_symbol: str) -> float:
+        markers, _ = self._parse_symbol_primitives(pin_symbol)
+        node = markers.get("$MKRNODE")
+        if not node or node[0] >= 0 or node[1] or markers.get("$MKRORIGIN") != (0, 0):
+            raise ValueError(f"缺少或未支持的嵌入引脚符号 {pin_symbol}")
+        return -node[0]
+
+    @staticmethod
+    def _parse_pinout_text(po_txt):
+        match = re.search(r"^ELEMENTS=(\d+)", po_txt, re.M)
+        if match and not 1 <= int(match[1]) <= 26:
+            raise ValueError("仅支持 A-Z 单元")
+        return ProteusLibScanner._parse_pinout_text(po_txt)
+
+    def scan_device(self, device_name: str, package: Optional[str] = None) -> DeviceFootprint:
+        key = (device_name, package)
+        if key in self._footprint_cache:
+            return self._footprint_cache[key]
+        if device_name in ("POWER", "GROUND"):
+            symbol = "$TER" + device_name
+            if "$MKRNODE" not in self._parse_symbol_primitives(symbol)[0]:
+                raise ValueError(f"缺少终端节点 {symbol}")
+            return super().scan_device(device_name)
+        if device_name == "DCLOCK" and "$DCLOCK0" in self._symbol_cache:
+            return super().scan_device(device_name)
+        if device_name not in self._offsets:
+            raise ValueError(f"缺少嵌入 DEVICE {device_name}")
+        off = self._offsets[device_name]
+        fp = self._parse_device_entry(device_name, "ROOT.DSN", self._dsn, off, self._offsets, package)
+        size, props, count, frames, first = struct.unpack_from("<IIHH4xI", self._dsn, off)
+        if (len(fp.pins) != count or len({p.name for p in fp.pins}) != count or first < 12 or
+                not 16 + first <= props <= size - 4 or self._dsn[off + size - 1] != 0 or
+                struct.unpack_from("<I", self._dsn, off + props)[0] != size - props - 4 or
+                not self._dsn.startswith(b"{*DEVICE}", off + props + 4)):
+            raise ValueError(f"{device_name} 嵌入引脚表或属性区边界异常 @ {off}")
+        # 动态器件在 PIN 表之后、属性区之前还可带多帧图形，不能把帧内的文本当作引脚。
+        cursor = off + 16 + first
+        for pin in fp.pins:
+            if not self._dsn.startswith((pin.pin_symbol + "\0" + pin.name + "\0").encode("latin1"), cursor + 16):
+                raise ValueError(f"{device_name} 引脚 {pin.name} 边界异常 @ {cursor}")
+            cursor = self._dsn.index(b"\0", cursor + 18 + len(pin.pin_symbol) + len(pin.name), off + props) + 1
+        for _ in range(frames):
+            cursor = self._dsn.index(b"\0", cursor, off + props) + 1
+            cursor += struct.unpack_from("<I", self._dsn, cursor)[0]
+        if cursor != off + props:
+            raise ValueError(f"{device_name} 图形帧边界异常 @ {cursor}")
+        if fp.pinout_name and f"[{fp.pinout_name}]" not in self._offsets:
+            raise ValueError(f"缺少嵌入 PINOUT {fp.pinout_name}")
+        self._footprint_cache[key] = fp
+        return fp
 
 
 def _to_grid(val_nm: int) -> float:
@@ -75,6 +152,8 @@ class ExtractedComponent:
     properties: Dict[str, str] = field(default_factory=dict)
     pins: List[ExtractedPinState] = field(default_factory=list)
     multi_unit: bool = False
+    uid: Optional[int] = None
+    file_offset: Optional[int] = None
 
 
 @dataclass
@@ -91,6 +170,17 @@ class ExtractedJunction:
 
     pos: Point2D
     wire_ptrs: List[int]
+
+
+@dataclass
+class EmbeddedSheet:
+    """已有工程的根图读取进度。未知对象之后的字节不作猜测。"""
+
+    components: List[ExtractedComponent] = field(default_factory=list)
+    wires: List[ExtractedWire] = field(default_factory=list)
+    junctions: List[ExtractedJunction] = field(default_factory=list)
+    offset: Optional[int] = None
+    object_offsets: List[int] = field(default_factory=list)
 
 
 @dataclass
@@ -333,10 +423,10 @@ class ProteusProjectInspector:
         return report
 
     def _parse_sheet(
-        self, dsn: bytes, strict: bool
+        self, dsn: bytes, strict: bool, *, embedded: Optional[EmbeddedSheet] = None
     ) -> Tuple[List[ExtractedComponent], List[ExtractedWire], List[ExtractedJunction]]:
         # 定位 Root Sheet 的 OBJECT DATA 区间
-        c1 = dsn.find(b"ISIS CIRCUIT FILE")
+        c1 = self.scanner.root_offset if embedded is not None else dsn.find(b"ISIS CIRCUIT FILE")
         c2 = dsn.find(b"ISIS CIRCUIT FILE", c1 + 20)
         if strict:
             # 属性文本中也可能出现图纸标识。生成器将空 Master Sheet 紧贴目录写入。
@@ -348,6 +438,16 @@ class ProteusProjectInspector:
             if (c2 < 0 or directory >= len(dsn) or master < 0 or
                     dsn[master + 12 : directory] != b"\xff"):
                 raise IncompleteInspection(f"ROOT.DSN 主图边界异常 @ {c2}, 目录 @ {directory}")
+            if embedded is not None:
+                if struct.unpack_from('<H', dsn, directory)[0] != 2:
+                    raise IncompleteInspection(f"ROOT.DSN 仅支持单张根图和空主图 @ {directory}")
+                entry = directory + 2
+                for offset in (c1, c2):
+                    name_len = struct.unpack_from('<B', dsn, entry + 4)[0]
+                    entry += 7 + name_len
+                    if struct.unpack_from('<I', dsn, entry)[0] != offset:
+                        raise IncompleteInspection(f"ROOT.DSN 图纸目录偏移不符 @ {entry}")
+                    entry += 4
             for offset in (c1, c2):
                 if struct.pack("<I", offset) not in dsn[directory : directory + 80]:
                     raise IncompleteInspection(f"ROOT.DSN 图纸目录 @ {directory} 缺少偏移 {offset}")
@@ -361,15 +461,19 @@ class ProteusProjectInspector:
         pos = od1 + 12
         end_limit = c2 if c2 != -1 else len(dsn)
 
-        components: List[ExtractedComponent] = []
-        wires: List[ExtractedWire] = []
-        junctions: List[ExtractedJunction] = []
+        components = embedded.components if embedded is not None else []
+        wires = embedded.wires if embedded is not None else []
+        junctions = embedded.junctions if embedded is not None else []
+        component_ids = set()
         pwr_seq = 0
         gnd_seq = 0
         gen_seq = 0
 
         # 逐对象流式反解析 Root Sheet OBJECT DATA
         while pos < end_limit:
+            if embedded is not None:
+                embedded.offset = pos
+                embedded.object_offsets.append(pos)
             tag = dsn[pos]
             if tag == 0xFF:
                 # Sheet OBJECT DATA 结束标志
@@ -386,8 +490,12 @@ class ProteusProjectInspector:
             ):
                 w_off = pos
                 p_cnt_off = pos + 32
-                if strict and dsn[pos + 1 : p_cnt_off] != WIRE_STYLE_HEADER:
-                    raise IncompleteInspection(f"未知 WIRE 样式 @ {pos}")
+                style = dsn[pos + 1 : p_cnt_off]
+                if strict and style != WIRE_STYLE_HEADER:
+                    # 8.17 桌面另存后的导线颜色与生成器模板不同。自产回读仍只允许模板样式。
+                    desktop = WIRE_STYLE_HEADER[:9] + b"\x00\x40\x00" + WIRE_STYLE_HEADER[12:]
+                    if embedded is None or style != desktop:
+                        raise IncompleteInspection(f"未知 WIRE 样式 @ {pos}")
                 n_pts = struct.unpack_from("<H", dsn, p_cnt_off)[0]
                 pts: List[Point2D] = []
                 cur = p_cnt_off + 2
@@ -425,15 +533,24 @@ class ProteusProjectInspector:
                     "<iiHHIIBI", dsn, p
                 )
                 p += 25
+                instrument = embedded is not None and not ref_raw and dev_name.startswith("$I")
+                if instrument:
+                    # 桌面仪表的 DSN/CDB 位号为空，SDF 用器件名与十六进制实例 ID 标识。
+                    ref_raw = f"{dev_name}#{_uid:04X}"
+                    if (_fl, _act, _ext) != (0, 16, 0):
+                        raise IncompleteInspection(f"{ref_raw} 未知仪表标记 @ {pos}")
                 if strict:
                     passive = dev_name.upper() in ("RES", "CAP", "CRYSTAL")
                     valid_label = bool(val_lbl) if passive else val_lbl == dev_name
-                    if sub_lbl != dev_name or not (val_lbl == "" if tag == 8 else valid_label):
+                    hidden_value = instrument or (tag == 8 and dev_name not in _STORED_ACTIVE_VALUE)
+                    if sub_lbl != dev_name or not (val_lbl == "" if hidden_value else valid_label):
                         raise ValueError(f"{ref_raw} 型号标签与 {dev_name} 不一致 @ {pos}")
                     if _mir or ang_tenth not in (0, 900, 1800, 2700):
                         raise IncompleteInspection(f"{ref_raw} 未支持的器件变换 @ {pos}")
-                    if _uid != len(components) + 1:
+                    # Existing projects can retain gaps after deletion. Generated sheets are sequential.
+                    if not _uid or _uid in component_ids or (embedded is None and _uid != len(components) + 1):
                         raise ValueError(f"{ref_raw} 器件 ID 异常 @ {pos}")
+                    component_ids.add(_uid)
 
                 pin_ptrs: List[int] = []
                 for _ in range(n_pins):
@@ -518,13 +635,15 @@ class ProteusProjectInspector:
                     ExtractedComponent(
                         ref=ref_base,
                         device=dev_name,
-                        kind="component",
+                        kind="instrument" if instrument else "component",
                         part=part,
                         pos=(gx, gy),
                         rotation=rot,
                         properties=properties,
                         pins=pin_states,
                         multi_unit=":" in ref_raw,
+                        uid=_uid,
+                        file_offset=pos,
                     )
                 )
                 pos = p
@@ -576,6 +695,7 @@ class ProteusProjectInspector:
                         pos=(gx, gy),
                         rotation=0,
                         properties={"LABEL": lbl_txt},
+                        file_offset=pos,
                         pins=[
                             ExtractedPinState(
                                 ref=tref,
@@ -595,12 +715,14 @@ class ProteusProjectInspector:
 
             # 4. GENERATOR 对象 (DCLOCK): 0xBB
             if tag == 0xBB:
+                start = pos
                 try:
                     generator, pos = self._read_generator(dsn, pos, gen_seq, strict)
                 except struct.error as exc:
                     if strict:
                         raise IncompleteInspection(f"DCLOCK 记录截断或坐标越界 @ {pos}: {exc}") from exc
                     raise
+                generator.file_offset = start
                 components.append(generator)
                 gen_seq += 1
                 continue
@@ -693,8 +815,8 @@ class ProteusProjectInspector:
         return ExtractedComponent(ref, "DCLOCK", "generator", "A", xy, 0, properties, [state]), p + 11 + tail_size
 
     @staticmethod
-    def _check_cdb(data: bytes, components: List[ExtractedComponent]) -> None:
-        """核对生成器写入的实例表、可见脚顺序及带封装器件的属性副本。"""
+    def read_cdb(data: bytes):
+        """独立读取实例与组件记录，即使 DSN 遇到未知图元也可报告这部分证据。"""
         header, marker, _ = data.partition(b"Master Sheet")
         if not marker:
             raise ValueError("ROOT.CDB 缺少 Master Sheet")
@@ -713,59 +835,115 @@ class ProteusProjectInspector:
         def text() -> str:
             return take(take(1)[0]).decode("latin1")
 
-        parts = [c for c in components if c.kind == "component"]
-        if number() != len(parts):
-            raise ValueError("ROOT.CDB 与 ROOT.DSN 器件数不符")
-        packages = []
-        for uid, comp in enumerate(parts, 1):
-            package = comp.properties.get("PACKAGE", "")
-            packaged = bool(package) and package.upper() != "NULL"
-            ref = f"{comp.ref}:{comp.part}" if packaged and comp.multi_unit else comp.ref
-            if take(16) != struct.pack("<IIII", uid, 1, 0, uid) or text() != ref:
-                raise ValueError(f"ROOT.CDB 与 ROOT.DSN 位号或 ID 不符: {comp.ref}")
-            if number() != len(comp.pins):
-                raise IncompleteInspection(f"{comp.ref} ROOT.CDB 与扫描所得可见引脚数不符 @ {pos}")
-            for pin in comp.pins:
-                if (text(), text()) != (pin.pin_name, pin.pin_number):
-                    raise ValueError(f"ROOT.CDB 引脚不符: {comp.ref}.{pin.pin_name} @ {pos}")
-            if packaged:
-                packages.append(comp)
-                link = (0, len(packages), ord(comp.part) - ord("A"))
-            else:
-                link = (0, 0, -1)
-            if take(12) != struct.pack("<IIi", *link):
-                raise ValueError(f"ROOT.CDB 封装索引不符: {comp.ref}")
+        instances = []
+        seen = set()
+        for _ in range(number()):
+            offset = pos
+            uid = number()
+            if not uid or uid in seen or take(12) != struct.pack("<III", 1, 0, uid):
+                raise ValueError(f"ROOT.CDB 器件 ID 异常 @ {pos - 16}")
+            seen.add(uid)
+            ref = text()
+            pins = [(text(), text()) for _ in range(number())]
+            if number():
+                raise ValueError(f"ROOT.CDB 封装索引异常: {ref} @ {pos - 4}")
+            instances.append(dict(uid=uid, offset=offset, ref=ref, pins=pins, packageId=number(),
+                                  partIndex=int.from_bytes(take(4), "little", signed=True)))
 
-        if take(14) != struct.pack("<IIHI", 1, 1, 0, 1) or number() != len(packages):
-            raise ValueError("ROOT.CDB 封装表异常")
-        for idx, comp in enumerate(packages, 1):
-            if take(20) != struct.pack("<IIIII", idx, 1, 0, 0, 0):
-                raise ValueError(f"ROOT.CDB 封装 ID 不符: {comp.ref}")
+        if take(14) != struct.pack("<IIHI", 1, 1, 0, 1):
+            raise ValueError(f"ROOT.CDB 封装表异常 @ {pos - 14}")
+        records = []
+        for idx in range(1, number() + 1):
+            offset = pos
+            if take(16) != struct.pack("<IIII", idx, 1, 0, 0):
+                raise ValueError(f"ROOT.CDB 封装 ID 异常 @ {pos - 16}")
+            flags = number()
             ref, value, device, package = text(), text(), text(), text()
-            passive = comp.device.upper() in ("RES", "CAP", "CRYSTAL")
-            expected_value = comp.properties.get("VALUE", comp.device) if passive else comp.device
-            if (ref, device, package, value) != (comp.ref, comp.device, comp.properties["PACKAGE"], expected_value):
-                raise ValueError(f"ROOT.CDB 封装型号不符: {comp.ref}")
             raw = take(number() - 4)
+            if not raw.endswith(b"\0"):
+                raise ValueError(f"ROOT.CDB 属性尾部异常: {ref} @ {pos}")
             fields = ProteusProjectInspector._parse_props_dict(raw[:-1].decode("latin1"), strict=True)
-            if passive and value != device:
+            if device.upper() in ("RES", "CAP", "CRYSTAL") and value != device:
                 fields.setdefault("VALUE", value)
-            if not raw.endswith(b"\0") or fields != comp.properties:
-                raise ValueError(f"ROOT.CDB 与 ROOT.DSN 属性不符: {comp.ref}")
+            records.append(dict(id=idx, offset=offset, ref=ref, value=value, device=device, package=package,
+                                properties=fields, flags=flags))
         if take(4) != bytes(4) or pos != len(data):
             raise ValueError(f"ROOT.CDB 尾部异常 @ {pos}")
+        return instances, records
 
     @staticmethod
-    def _check_wire_links(components, wires, junctions) -> None:
+    def _check_cdb(data: bytes, components: List[ExtractedComponent]) -> None:
+        """核对生成器写入的实例表、可见脚顺序及带封装器件的属性副本。"""
+        instances, records = ProteusProjectInspector.read_cdb(data)
+        ProteusProjectInspector.check_cdb_records(instances, records, components)
+
+    @staticmethod
+    def check_cdb_records(instances, records, components, *, embedded: Optional[EmbeddedScanner] = None):
+        parts = [c for c in components if c.kind in ("component", "instrument")]
+        if len(instances) != len(parts):
+            raise ValueError("ROOT.CDB 与 ROOT.DSN 器件数不符")
+        packages = {}
+        for item, comp in zip(instances, parts):
+            if item['uid'] != comp.uid:
+                raise ValueError(f"ROOT.CDB 与 ROOT.DSN 器件 ID 不符: {comp.ref} @ {item['offset']}")
+            pins = [(p.pin_name, p.pin_number) for p in comp.pins]
+            if embedded is not None and comp.kind == "instrument":
+                if item['ref'] or item['packageId'] or item['partIndex'] != -1:
+                    raise ValueError(f"ROOT.CDB 仪表实例不符: {comp.ref} @ {item['offset']}")
+                # 8.17 另存时可为已有仪表补齐引脚，新仪表仍可为空表。
+                if item['pins'] and item['pins'] != pins:
+                    raise ValueError(f"ROOT.CDB 仪表引脚不符: {comp.ref} @ {item['offset']}")
+                continue
+            package = comp.properties.get("PACKAGE", "")
+            packaged = _has_component_record(comp.device, package)
+            ref = f"{comp.ref}:{comp.part}" if packaged and comp.multi_unit else comp.ref
+            if item['ref'] != ref:
+                raise ValueError(f"ROOT.CDB 与 ROOT.DSN 位号或 ID 不符: {comp.ref}")
+            if embedded is not None and item['pins'] != pins:
+                # 8.17 另存后的 CDB 包含隐藏及未引出槽位，手改电阻还可能补入焊盘号。
+                fp = embedded.scan_device(comp.device, package if comp.device in DEFAULT_PACKAGES else None)
+                numbers = fp.subpart_pins.get(comp.part, {})
+                pins = [(p.name, numbers.get(p.name) or p.number or comp.properties.get(f'PIN "{p.name}"', ''))
+                        for p in fp.pins]
+            if len(item['pins']) != len(pins):
+                raise IncompleteInspection(f"{comp.ref} ROOT.CDB 与扫描所得可见引脚数不符 @ {item['offset']}")
+            for pair, pin in zip(item['pins'], pins):
+                if pair != pin:
+                    raise ValueError(f"ROOT.CDB 引脚不符: {comp.ref}.{pin[0]} @ {item['offset']}")
+            idx = item['packageId']
+            if (item['partIndex'] != (ord(comp.part) - ord("A") if packaged else -1)
+                    or (embedded is None and idx != (len(packages) + 1 if packaged else 0))
+                    or (packaged and not idx) or idx > len(records) or idx in packages):
+                raise ValueError(f"ROOT.CDB 封装索引不符: {comp.ref}")
+            if idx:
+                packages[idx] = (comp, packaged)
+
+        if len(records) != len(packages):
+            raise ValueError("ROOT.CDB 封装表异常")
+        for row in records:
+            comp, packaged = packages[row['id']]
+            if row['flags'] != (0 if packaged else 1):
+                raise ValueError(f"ROOT.CDB 封装 ID 不符: {comp.ref}")
+            passive = comp.device.upper() in ("RES", "CAP", "CRYSTAL")
+            expected_value = comp.properties.get("VALUE", comp.device) if passive else (comp.device if packaged else "")
+            if (row['ref'], row['device'], row['package'], row['value']) != (
+                    comp.ref, comp.device, comp.properties.get("PACKAGE", ""), expected_value):
+                raise ValueError(f"ROOT.CDB 封装型号不符: {comp.ref}")
+            if row['properties'] != comp.properties:
+                raise ValueError(f"ROOT.CDB 与 ROOT.DSN 属性不符: {comp.ref}")
+
+    @staticmethod
+    def _check_wire_links(components, wires, junctions, *, exact=False) -> None:
         # 生成器在引脚位置分叉时，同一端点由引脚和结点共同引用。
+        cell_of = tuple if exact else _to_half
         endpoints = {
-            w.file_offset: {_to_half(w.points[0]), _to_half(w.points[-1])}
+            w.file_offset: {cell_of(w.points[0]), cell_of(w.points[-1])}
             for w in wires if len(w.points) >= 2
         }
         attached = defaultdict(set)
 
         def attach(ptr, xy, source):
-            cell = _to_half(xy)
+            cell = cell_of(xy)
             if ptr not in endpoints or cell not in endpoints[ptr]:
                 raise ValueError(f"{source} 导线指针或端点无效 @ {ptr}")
             attached[ptr].add(cell)
@@ -787,6 +965,23 @@ class ProteusProjectInspector:
             if len(attached[wire.file_offset]) != 2:
                 raise ValueError(f"导线端点未完整绑定 @ {wire.file_offset}")
 
+    @staticmethod
+    def wire_roots(wires, junctions):
+        """按结点合并 WIRE 文件偏移，导线相交本身不建立连接。"""
+        parent = {w.file_offset: w.file_offset for w in wires}
+
+        def find(x):
+            parent.setdefault(x, x)
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for node in junctions:
+            for ptr in node.wire_ptrs[1:]:
+                parent[find(ptr)] = find(node.wire_ptrs[0])
+        return {ptr: find(ptr) for ptr in parent}
+
     def _analyze_connectivity_and_diagnose(
         self,
         components: List[ExtractedComponent],
@@ -796,44 +991,18 @@ class ProteusProjectInspector:
     ) -> Tuple[List[Dict[str, Any]], List[DiagnosticIssue]]:
         """基于底层指针与几何坐标重建网络，并运行 5 大类错误检测规则。"""
         issues: List[DiagnosticIssue] = []
-
-        # 1. 使用并查集 (Union-Find) 通过 wire_ptr 合并所有真正产生物理电气连接的引脚
-        parent: Dict[str, str] = {}
-
-        def find(x: str) -> str:
-            parent.setdefault(x, x)
-            while parent[x] != x:
-                parent[x] = parent[parent[x]]
-                x = parent[x]
-            return x
-
-        def union(a: str, b: str) -> None:
-            ra, rb = find(a), find(b)
-            if ra != rb:
-                parent[ra] = rb
-
-        # 将每条 WIRE 的文件偏移作为图节点 `W:<offset>`
-        wire_by_off: Dict[int, ExtractedWire] = {w.file_offset: w for w in wires}
-
-        for j_idx, junc in enumerate(junctions):
-            j_node = f"J:{j_idx}"
-            for wptr in junc.wire_ptrs:
-                if wptr != 0:
-                    union(j_node, f"W:{wptr}")
-
+        roots = self.wire_roots(wires, junctions)
         pin_lookup: Dict[str, Tuple[ExtractedComponent, ExtractedPinState]] = {}
         for comp in components:
             for p in comp.pins:
                 pkey = f"{comp.ref}.{p.pin_name}"
                 pin_lookup[pkey] = (comp, p)
-                if p.wire_ptr != 0:
-                    union(pkey, f"W:{p.wire_ptr}")
 
         # 汇总所有连通网络（至少包含 1 个引脚且 wire_ptr != 0）
-        groups: Dict[str, List[str]] = defaultdict(list)
+        groups: Dict[int, List[str]] = defaultdict(list)
         for pkey, (_comp, p) in pin_lookup.items():
             if p.wire_ptr != 0:
-                groups[find(pkey)].append(pkey)
+                groups[roots.get(p.wire_ptr, p.wire_ptr)].append(pkey)
 
         reconstructed_nets: List[Dict[str, Any]] = []
         pin_to_net_members: Dict[str, List[str]] = {}
@@ -1260,6 +1429,8 @@ class ProteusProjectInspector:
         issues: List[DiagnosticIssue],
     ) -> None:
         """在 300 DPI 原生画布截图上，根据错误网格坐标自动画上红色高亮定位框与错误编号标签。"""
+        from PIL import Image, ImageDraw, ImageFont
+
         im = Image.open(source_png).convert("RGB")
         draw = ImageDraw.Draw(im)
         try:
@@ -1380,6 +1551,7 @@ def read_7seg_digits_from_png(png_path: str | Path) -> List[Dict[str, Any]]:
       精确解码出当前点亮的数字（0~9）。
     """
     import numpy as np
+    from PIL import Image
 
     im = Image.open(png_path).convert("RGB")
     arr = np.array(im, dtype=np.uint8)

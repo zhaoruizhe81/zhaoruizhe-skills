@@ -1,0 +1,57 @@
+$version proteus_compose startPs=0 endPs=2250000000000 samples=24 $end
+$timescale 1ps $end
+$scope module capture $end
+$var wire 1 v0 led1_n $end
+$var wire 1 v1 led2_n $end
+$var wire 1 v2 led3_n $end
+$var wire 1 v3 led4_n $end
+$var wire 1 v4 led5_n $end
+$var wire 1 v5 led6_n $end
+$var wire 1 v6 led7_n $end
+$var wire 1 v7 led8_n $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+1v0
+1v1
+1v2
+1v3
+1v4
+1v5
+1v6
+1v7
+$end
+#444922225
+0v0
+#251329917882
+1v0
+#251329918668
+0v1
+#502218914322
+1v1
+#502218915108
+0v2
+#753111910746
+1v2
+#753111911532
+0v3
+#1004008907154
+1v3
+#1004008907940
+0v4
+#1254909903546
+1v4
+#1254909904332
+0v5
+#1505814899922
+1v5
+#1505814900708
+0v6
+#1756723896282
+1v6
+#1756723897068
+0v7
+#2007596892786
+1v7
+#2250000000000

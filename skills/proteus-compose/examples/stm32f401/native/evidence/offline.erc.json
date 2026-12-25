@@ -1,0 +1,265 @@
+{
+  "coverage": {
+    "components": 21,
+    "nets": 43,
+    "pins": 119,
+    "rules": {
+      "MCU.POWER": {
+        "pass": 5
+      },
+      "MODEL.SUPPLY": {
+        "pass": 4
+      },
+      "NET.CONDITIONAL": {
+        "untested": 1
+      },
+      "NET.COVERAGE": {
+        "pass": 1
+      },
+      "NET.INPUT_DRIVE": {
+        "untested": 2
+      },
+      "NET.OUTPUT_CONFLICT": {
+        "pass": 43
+      },
+      "NET.OUTPUT_RAIL": {
+        "pass": 43
+      },
+      "NET.SUPPLY_SHORT": {
+        "pass": 43
+      },
+      "NET.VOLTAGE": {
+        "pass": 3
+      },
+      "STM32.BOOT": {
+        "pass": 2
+      },
+      "STM32.CLOCK": {
+        "pass": 1
+      },
+      "STM32.CRYSTAL": {
+        "pass": 1
+      },
+      "STM32.DECOUPLING": {
+        "pass": 6
+      },
+      "STM32.IO_5V": {
+        "untested": 2
+      },
+      "STM32.RESET": {
+        "pass": 2
+      },
+      "STM32.SWD": {
+        "pass": 2
+      },
+      "STM32.VCAP": {
+        "pass": 1
+      }
+    },
+    "singlePins": {
+      "U1.PA1": "unusedBidir",
+      "U1.PA10": "unusedBidir",
+      "U1.PA11": "unusedBidir",
+      "U1.PA12": "unusedBidir",
+      "U1.PA13": "swd",
+      "U1.PA14": "swd",
+      "U1.PA15": "unusedBidir",
+      "U1.PA2": "unusedBidir",
+      "U1.PA3": "unusedBidir",
+      "U1.PA4": "unusedBidir",
+      "U1.PA5": "unusedBidir",
+      "U1.PA7": "unusedBidir",
+      "U1.PA8": "unusedBidir",
+      "U1.PA9": "unusedBidir",
+      "U1.PB1": "unusedBidir",
+      "U1.PB10": "unusedBidir",
+      "U1.PB12": "unusedBidir",
+      "U1.PB13": "unusedBidir",
+      "U1.PB14": "unusedBidir",
+      "U1.PB15": "unusedBidir",
+      "U1.PB3": "unusedBidir",
+      "U1.PB5": "unusedBidir",
+      "U1.PB8": "unusedBidir",
+      "U1.PB9": "unusedBidir",
+      "U1.PC13": "unusedBidir",
+      "U1.PC14-OSC32_IN": "unusedBidir",
+      "U1.PC15-OSC32_OUT": "unusedBidir",
+      "U1.PH0/OSC_IN": "unusedClock",
+      "U1.PH1/OSC_OUT": "unusedClock"
+    },
+    "supplies": {
+      "3V3": {
+        "supply": "3V3",
+        "voltage": 3.3
+      },
+      "5V": {
+        "supply": "5V",
+        "voltage": 5.0
+      },
+      "GND": {
+        "supply": "GND",
+        "voltage": 0.0
+      }
+    }
+  },
+  "designId": "cdf838eff234e57adee7bfead04d77b0ada7304baaa40030a1b7acff7cedc7cd",
+  "digest": "5057501b489b2225b29d0d482615f9b7a20e95edb82139641d9b6831542ff838",
+  "electricalDigest": "46fdaa56413b96d6045276fca948beb92892747ad935ddadbaf49f11924e22c6",
+  "generatorVersion": "0.2.0",
+  "issues": [
+    {
+      "evidence": {
+        "types": {
+          "OLED1.SDA": "BIDIR",
+          "R4.2": "PASSIVE",
+          "U1.PB7": "BIDIR"
+        }
+      },
+      "fingerprint": "3cfcc8e6520563f3dd891d6648d8f202fa7d85fafa762969bd2720cfc1eda63e",
+      "message": "缺少双向口、三态或开漏的驱动条件",
+      "nets": [
+        "net-6e229d2594cdbad5e905"
+      ],
+      "origin": "/components/6",
+      "pins": [
+        "OLED1.SDA",
+        "R4.2",
+        "U1.PB7"
+      ],
+      "refs": [
+        "OLED1",
+        "R4",
+        "U1"
+      ],
+      "rule": "NET.CONDITIONAL",
+      "severity": "untested",
+      "suggestion": "核对输出使能、上拉和同时驱动时序。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "M1.CTRL"
+        ],
+        "types": {
+          "M1.CTRL": "INPUT",
+          "U1.PA6": "BIDIR"
+        }
+      },
+      "fingerprint": "727be74acfc051e38f46780f391eea932e309634ccbc58d85e0a3c90bdba8111",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-4f8f028e127e8a05f11e"
+      ],
+      "origin": "/components/1",
+      "pins": [
+        "M1.CTRL",
+        "U1.PA6"
+      ],
+      "refs": [
+        "M1",
+        "U1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "inputs": [
+          "OLED1.SCL"
+        ],
+        "types": {
+          "OLED1.SCL": "INPUT",
+          "R3.2": "PASSIVE",
+          "U1.PB6": "BIDIR"
+        }
+      },
+      "fingerprint": "dde3c8c2923fa47ad85d4c842971f7631107e42b2e0778bedbcedb43f44563af",
+      "message": "尚无证据确认输入的驱动条件",
+      "nets": [
+        "net-bcbffa8149decd13a029"
+      ],
+      "origin": "/components/6",
+      "pins": [
+        "OLED1.SCL",
+        "R3.2",
+        "U1.PB6"
+      ],
+      "refs": [
+        "OLED1",
+        "R3",
+        "U1"
+      ],
+      "rule": "NET.INPUT_DRIVE",
+      "severity": "untested",
+      "suggestion": "核对信号源、方向及偏置。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "model": "STM32F401CC",
+        "pin": "PB.6",
+        "supply": null
+      },
+      "fingerprint": "94ecd51dd8962657aaf47951a29dd0ec6dce0fc6e8d72b136ee003914137767a",
+      "message": "U1.PB6 的 5 V 路径需核对模式与耐压",
+      "nets": [
+        "net-bcbffa8149decd13a029"
+      ],
+      "origin": "/mcu",
+      "pins": [
+        "U1.PB6"
+      ],
+      "refs": [
+        "U1"
+      ],
+      "rule": "STM32.IO_5V",
+      "severity": "untested",
+      "suggestion": "检查引脚模式、上拉和电平转换。",
+      "waived": false
+    },
+    {
+      "evidence": {
+        "model": "STM32F401CC",
+        "pin": "PB.7",
+        "supply": null
+      },
+      "fingerprint": "c30022b5b9a926aa641fc96e37b9fbe48f3f365e2393835ece1f413d86dfc151",
+      "message": "U1.PB7 的 5 V 路径需核对模式与耐压",
+      "nets": [
+        "net-6e229d2594cdbad5e905"
+      ],
+      "origin": "/mcu",
+      "pins": [
+        "U1.PB7"
+      ],
+      "refs": [
+        "U1"
+      ],
+      "rule": "STM32.IO_5V",
+      "severity": "untested",
+      "suggestion": "检查引脚模式、上拉和电平转换。",
+      "waived": false
+    }
+  ],
+  "kind": "erc",
+  "loads": {
+    "assumptions": {},
+    "branches": [],
+    "chip": null,
+    "ports": {},
+    "scenarios": {}
+  },
+  "rawStatus": "untested",
+  "ruleVersion": 1,
+  "schemaVersion": 1,
+  "status": "untested",
+  "waivers": {
+    "applied": [],
+    "ineligible": [],
+    "stale": []
+  },
+  "waiversDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

@@ -1,0 +1,13 @@
+test_active_model_properties_survive_strict_dsn_and_cdb_readback (test_power_models.PowerModelTests.test_active_model_properties_survive_strict_dsn_and_cdb_readback) ... ok
+test_layout_validation_both_versions (test_power_models.PowerModelTests.test_layout_validation_both_versions) ... ok
+test_longer_stub_clears_its_own_component_edge (test_power_models.PowerModelTests.test_longer_stub_clears_its_own_component_edge) ... ok
+test_longer_stub_stops_at_adjacent_component (test_power_models.PowerModelTests.test_longer_stub_stops_at_adjacent_component) ... ok
+test_real_library_supplies_when_installed (test_power_models.PowerModelTests.test_real_library_supplies_when_installed) ... ok
+test_routing_uses_configured_stub_and_keeps_default (test_power_models.PowerModelTests.test_routing_uses_configured_stub_and_keeps_default) ... ok
+test_scanner_keeps_visible_supply_pin_type_and_hides_unverified_pins (test_power_models.PowerModelTests.test_scanner_keeps_visible_supply_pin_type_and_hides_unverified_pins) ... ok
+test_supply_erc_accepts_wiring_and_reports_missing_wrong_and_hidden_pins (test_power_models.PowerModelTests.test_supply_erc_accepts_wiring_and_reports_missing_wrong_and_hidden_pins) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.280s
+
+OK

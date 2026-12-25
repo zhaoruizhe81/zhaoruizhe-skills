@@ -1,0 +1,479 @@
+{
+  "runId": "8c4c868c44434682aa94b99f95677b41",
+  "version": "0.2.0",
+  "command": "wave",
+  "inputs": {
+    "project": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+    "plan": "c02b0cb96d28a0f7337b047a493c32a59f07b740111cbfb5c27aa8a1fa307f09"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "nativeSdf": "pass",
+    "sdfComparison": "pass",
+    "execution": "pass",
+    "capture": "pass",
+    "waveform": "pass",
+    "function": "untested",
+    "firmwareCopy": "pass"
+  },
+  "stage": "complete",
+  "source": "vsm",
+  "reportPath": "build/wave/e1_key/wave.report.json",
+  "result": {
+    "mode": "wave",
+    "project": "build/wave/e1_key/e1_key.pdsprj",
+    "projectSha256": "4f05ed2f18f0b4c1aa1ebe8437aa9916f04909be5dd9caf97357cda76e6fb197",
+    "source": "build/220/e1_key.pdsprj",
+    "sourceSha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+    "planSha256": "c02b0cb96d28a0f7337b047a493c32a59f07b740111cbfb5c27aa8a1fa307f09",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "e1_key.hex",
+        "status": "present",
+        "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "PRQWAVE0",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#001D",
+        "uid": 29,
+        "targets": {
+          "A": {
+            "requested": "LED1.K",
+            "endpoint": "LED1.K",
+            "sourceNet": "NET_0023",
+            "rail": null,
+            "net": "NET_0023"
+          },
+          "B": {
+            "requested": "LED2.K",
+            "endpoint": "LED2.K",
+            "sourceNet": "NET_0024",
+            "rail": null,
+            "net": "NET_0024"
+          },
+          "C": {
+            "requested": "LED3.K",
+            "endpoint": "LED3.K",
+            "sourceNet": "NET_0025",
+            "rail": null,
+            "net": "NET_0025"
+          },
+          "D": {
+            "requested": "LED4.K",
+            "endpoint": "LED4.K",
+            "sourceNet": "NET_0026",
+            "rail": null,
+            "net": "NET_0026"
+          }
+        },
+        "channels": [
+          "led1_n",
+          "led2_n",
+          "led3_n",
+          "led4_n"
+        ],
+        "position": [
+          54.0,
+          5.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "0",
+          "PRQSTOP": "2250000000000"
+        }
+      },
+      {
+        "ref": "PRQWAVE1",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#001E",
+        "uid": 30,
+        "targets": {
+          "A": {
+            "requested": "LED5.K",
+            "endpoint": "LED5.K",
+            "sourceNet": "NET_0027",
+            "rail": null,
+            "net": "NET_0027"
+          },
+          "B": {
+            "requested": "LED6.K",
+            "endpoint": "LED6.K",
+            "sourceNet": "NET_0030",
+            "rail": null,
+            "net": "NET_0030"
+          },
+          "C": {
+            "requested": "LED7.K",
+            "endpoint": "LED7.K",
+            "sourceNet": "NET_0029",
+            "rail": null,
+            "net": "NET_0029"
+          },
+          "D": {
+            "requested": "LED8.K",
+            "endpoint": "LED8.K",
+            "sourceNet": "NET_0028",
+            "rail": null,
+            "net": "NET_0028"
+          }
+        },
+        "channels": [
+          "led5_n",
+          "led6_n",
+          "led7_n",
+          "led8_n"
+        ],
+        "position": [
+          39.0,
+          -33.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "1",
+          "PRQSTOP": "2250000000000"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 30,
+      "actualParts": 30,
+      "expectedNets": 47,
+      "actualNets": 47,
+      "instruments": {
+        "PRQWAVE0": "$IOSCILLOSCOPE#001D",
+        "PRQWAVE1": "$IOSCILLOSCOPE#001E"
+      },
+      "addedTerminals": {}
+    },
+    "before": {
+      "components": 28,
+      "instruments": 0,
+      "terminals": 19,
+      "generators": 0,
+      "pins": 94,
+      "wires": 55,
+      "junctions": 7,
+      "nets": 47
+    },
+    "after": {
+      "components": 30,
+      "instruments": 2,
+      "terminals": 19,
+      "generators": 0,
+      "pins": 102,
+      "wires": 71,
+      "junctions": 15,
+      "nets": 47
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "1381cf6c26c8fc808c265e1c3affeedaf4041454d2ed843a9df56f67871776d7",
+        "projectSha256": "1381cf6c26c8fc808c265e1c3affeedaf4041454d2ed843a9df56f67871776d7"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "7d56bad7b803178cba05e4a178a779d2141f59de3a3907212963a219b383ad44",
+        "projectSha256": "b0cdc7c85ddbe4fe2643f0cbe015de2cd49865c194f90523de200088f3276105"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "322fdd8ec07dcd513774b3df6b0eafed4d05a59d8e17c0a425d596253cdb5e26",
+        "projectSha256": "c66f38a3d39a588038f460788a0883c0227d38697feb06f690bea8e0649e2daf"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "dba15ec68ad21cda827b230b284564f08fc945529d52fbb4a44caae620de92c8",
+        "projectSha256": "dba15ec68ad21cda827b230b284564f08fc945529d52fbb4a44caae620de92c8"
+      }
+    },
+    "continuous": true,
+    "channels": {
+      "led1_n": "LED1.K",
+      "led2_n": "LED2.K",
+      "led3_n": "LED3.K",
+      "led4_n": "LED4.K",
+      "led5_n": "LED5.K",
+      "led6_n": "LED6.K",
+      "led7_n": "LED7.K",
+      "led8_n": "LED8.K"
+    },
+    "verificationPid": 3356,
+    "groups": [
+      {
+        "rawCount": 10,
+        "sameTimeCount": 1,
+        "file": "group-00.raw",
+        "channels": [
+          "led1_n",
+          "led2_n",
+          "led3_n",
+          "led4_n"
+        ]
+      },
+      {
+        "rawCount": 10,
+        "sameTimeCount": 1,
+        "file": "group-01.raw",
+        "channels": [
+          "led5_n",
+          "led6_n",
+          "led7_n",
+          "led8_n"
+        ]
+      }
+    ],
+    "summary": {
+      "timeUnit": "ps",
+      "startPs": 0,
+      "endPs": 2250000000000,
+      "durationPs": 2250000000000,
+      "channels": {
+        "led1_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250884995657,
+          "highPs": 1999115004343,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led2_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250888995654,
+          "highPs": 1999111004346,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led3_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250892995638,
+          "highPs": 1999107004362,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led4_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250896995622,
+          "highPs": 1999103004378,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led5_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250900995606,
+          "highPs": 1999099004394,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led6_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250904995590,
+          "highPs": 1999095004410,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led7_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250908995574,
+          "highPs": 1999091004426,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "led8_n": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 250872995718,
+          "highPs": 1999127004282,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        }
+      }
+    },
+    "vcd": "build/wave/e1_key/wave.vcd",
+    "status": "pass"
+  },
+  "binding": {
+    "modelSha256": "4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed",
+    "projectSha256": "4f05ed2f18f0b4c1aa1ebe8437aa9916f04909be5dd9caf97357cda76e6fb197",
+    "firmware": {
+      "e1_key.hex": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721"
+    },
+    "sdfSha256": "17fd55a4b252609a334e7961673e700a60bfa9a71d489400104d5bcdd6ab7294",
+    "raw": {
+      "group-00.raw": "2392b5e0abff16daace18fc68a998f9d8eeea2ef3e8f337dfd379ccf50f5e252",
+      "group-01.raw": "27b8da47f8744e4e0adad60ed72d999bb2f0dcf00880df49470cdb47e0fe53ce"
+    }
+  },
+  "traceSha256": "74a1711a0fc3afe9bce8b2e2d070856f8293b5fc1dc812671b9450062cd34eb3",
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

@@ -1,0 +1,26 @@
+{
+  "status": "pass",
+  "sourceSha256": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+  "planSha256": "ecb0ccb92a6d2a2bc3362629e850fee055e0093853bbdeb927fc5f0332edbd4c",
+  "stage": "compare",
+  "projectSha256": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+  "verificationPid": 4992,
+  "sdfSha256": "1acc6e6696f006bcba19167da78b7781dfe02f583b9fc61aebe73c072c9b8396",
+  "comparison": {
+    "matched": true,
+    "design": "f401-native.pdsprj",
+    "missingParts": [],
+    "extraParts": [],
+    "missingNets": [],
+    "extraNets": [],
+    "errors": [],
+    "instruments": {
+      "I2C": "$II2C DEBUGGER#0016"
+    },
+    "expectedParts": 22,
+    "actualParts": 22,
+    "expectedNets": 92,
+    "actualNets": 92
+  },
+  "originalsUnchanged": true
+}

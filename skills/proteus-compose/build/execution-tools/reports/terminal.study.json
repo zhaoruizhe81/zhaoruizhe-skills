@@ -1,0 +1,209 @@
+{
+  "runId": "0aafe992f4fa4f7aaa812e32cc823848",
+  "version": "0.2.0",
+  "command": "instrument",
+  "inputs": {
+    "plan": "5c525dc222df3e5f6fbdb86779b6bd52acc2a5e0f1e1538066dea498028f6e30",
+    "base": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "project": "c5d79ca85124b5c1d4aa7da31d02d2c41612848e9f516c016faf18282b6c002d",
+    "sdf": "6b93024ceb7a92b0c0bf01f05b60691cf41f13b8cbe3ff016c6e36684bb252ab"
+  },
+  "published": [],
+  "checks": {
+    "nativeSdf": "pass"
+  },
+  "operation": "study",
+  "stage": "study",
+  "result": {
+    "status": "pass",
+    "stage": "readback",
+    "project": "build/execution-tools/direct/terminal/f401-native.pdsprj",
+    "sourceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "sourceMatch": "exact",
+    "referenceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "projectSha256": "c5d79ca85124b5c1d4aa7da31d02d2c41612848e9f516c016faf18282b6c002d",
+    "planSha256": "5c525dc222df3e5f6fbdb86779b6bd52acc2a5e0f1e1538066dea498028f6e30",
+    "sdfStatus": "pass",
+    "mode": "direct",
+    "evidence": "build/execution-tools/native/terminal/instrument.report.json",
+    "evidenceSha256": "af5d7937df4313845ad77f12b490ccf2790ee95aa1100dbc5acd11430de00aed",
+    "sdfSha256": "6b93024ceb7a92b0c0bf01f05b60691cf41f13b8cbe3ff016c6e36684bb252ab",
+    "sdf": "build/execution-tools/native/terminal/f401-native.SDF",
+    "sdfSource": "reopen",
+    "sdfBound": true,
+    "comparison": {
+      "matched": true,
+      "design": "f401-native.pdsprj",
+      "missingParts": [],
+      "extraParts": [],
+      "missingNets": [],
+      "extraNets": [],
+      "errors": [],
+      "instruments": {
+        "VT": "$IVIRTUAL TERMINAL#0016"
+      },
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 93,
+      "actualNets": 93
+    },
+    "structure": {
+      "base": {
+        "rootOffset": 92367,
+        "objectsOffset": 92414,
+        "masterOffset": 107924,
+        "directoryOffset": 107972,
+        "instances": 21,
+        "packages": 17,
+        "mcuCdbPins": 42,
+        "wireCount": 51,
+        "junctionCount": 5,
+        "symbolCount": 36,
+        "deviceCount": 21
+      },
+      "project": {
+        "rootOffset": 92367,
+        "objectsOffset": 92414,
+        "masterOffset": 108544,
+        "directoryOffset": 108592,
+        "instances": 22,
+        "packages": 17,
+        "mcuCdbPins": 42,
+        "wireCount": 53,
+        "junctionCount": 5,
+        "symbolCount": 36,
+        "deviceCount": 21
+      },
+      "members": {
+        "SCRIPTS/PWRRAILS.DAT": {
+          "baseBytes": 103,
+          "projectBytes": 103,
+          "changed": false,
+          "baseSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161",
+          "projectSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161"
+        },
+        "ROOT.CDB": {
+          "baseBytes": 3408,
+          "projectBytes": 3441,
+          "changed": true,
+          "baseSha256": "2db65acf0173e8f56ff7e4054452aaa81a1028c7d2b6944539d5e12f7de6bd63",
+          "projectSha256": "d9f1102e1009f58d9e79b6c85ce34012dbba78bd7a6d41910daebc8375cd19ae"
+        },
+        "ROOT.DSN": {
+          "baseBytes": 108823,
+          "projectBytes": 109443,
+          "changed": true,
+          "baseSha256": "4fb83cb6065f75882a31a569f05401000f4519acae6e91b28c8769642f42871f",
+          "projectSha256": "c918e088b0f8ba625bf2a3f9e7aa3a1f19fb4fad42bb3107cbbd8bdd3e6d0804"
+        },
+        "GRAPHS.DAT": {
+          "baseBytes": 25,
+          "projectBytes": 25,
+          "changed": false,
+          "baseSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+          "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+        },
+        "PROJECT.XML": {
+          "baseBytes": 283,
+          "projectBytes": 283,
+          "changed": false,
+          "baseSha256": "45e8fc712444d12b2260e23fc043934375f2f9c75e21384c23082e74c5f96e0d",
+          "projectSha256": "45e8fc712444d12b2260e23fc043934375f2f9c75e21384c23082e74c5f96e0d"
+        }
+      },
+      "instrument": {
+        "ref": "VT",
+        "model": "$IVIRTUAL TERMINAL",
+        "uid": 22,
+        "sdfRef": "$IVIRTUAL TERMINAL#0016",
+        "dsnOffset": 107923,
+        "cdbOffset": 1365,
+        "bodySha256": "3b4da61090a07041c110a5a130738b6675bdde048086494fc3135c073a6dd307",
+        "definitionSha256": "f27daccf132e1b144b55d5503db4df6ab91ba0ed2d7e3f7237a898d0fb5353af",
+        "cdbRef": "",
+        "cdbPinCount": 0,
+        "position": [
+          5.0,
+          16.0
+        ],
+        "tag": 0,
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "VTERM.DLL",
+          "BAUDRATE": "9600",
+          "DATABITS": "8",
+          "PARITY": "NONE",
+          "STOPBITS": "1",
+          "XONXOFF": "0",
+          "SIGPOL": "0",
+          "CTLPOL": "0",
+          "TRACE": "1"
+        },
+        "pinOrder": [
+          "RXD",
+          "RTS",
+          "TXD",
+          "CTS"
+        ],
+        "wireOffsets": {
+          "RXD": 108411,
+          "RTS": 108477,
+          "TXD": 0,
+          "CTS": 108477
+        },
+        "networks": {
+          "RXD": [
+            "U1.PA2",
+            "VT.RXD"
+          ],
+          "RTS": [
+            "VT.CTS",
+            "VT.RTS"
+          ],
+          "TXD": [
+            "VT.TXD"
+          ],
+          "CTS": [
+            "VT.CTS",
+            "VT.RTS"
+          ]
+        }
+      },
+      "release": "817",
+      "fileVersion": "847",
+      "embeddedInstruments": [
+        "$IAC AMMETER",
+        "$IAC VOLTMETER",
+        "$ICOUNTER TIMER",
+        "$IDC AMMETER",
+        "$IDC VOLTMETER",
+        "$II2C DEBUGGER",
+        "$ILOGIC ANALYSER",
+        "$IOSCILLOSCOPE",
+        "$IPATTERN GENERATOR",
+        "$ISIGNAL GENERATOR",
+        "$ISPI DEBUGGER",
+        "$IVIRTUAL TERMINAL",
+        "$IWATTMETER"
+      ],
+      "instanceFlagsChanged": {},
+      "symbolsAdded": [],
+      "devicesChanged": [],
+      "wiresAdded": [
+        108411,
+        108477
+      ],
+      "wiresRemoved": [],
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 93,
+      "actualNets": 93,
+      "matched": true
+    },
+    "originalsUnchanged": true
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

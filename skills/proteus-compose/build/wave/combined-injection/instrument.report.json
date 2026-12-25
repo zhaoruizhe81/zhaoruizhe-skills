@@ -1,0 +1,181 @@
+{
+  "runId": "910f624d1469469bb05b9d7351910022",
+  "version": "0.2.0",
+  "command": "instrument",
+  "inputs": {
+    "plan": "69f0017fc75edf8a3f7e7c7dccbacf252c8d3918e39075aafa02abc92c5a860e",
+    "project": "9e52de9d51d2a9f9fa17d5b5df5c22e3578cf562482929fbe92e6410e61f9a20"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "firmwareCopy": "pass",
+    "sdfComparison": "pass",
+    "nativeSdf": "pass",
+    "execution": "untested"
+  },
+  "operation": "inject",
+  "stage": "compare",
+  "reportPath": "build/wave/combined-injection/instrument.report.json",
+  "result": {
+    "mode": "inject",
+    "project": "build/wave/combined-injection/f401-native.pdsprj",
+    "projectSha256": "3aa7448b524e8c0621dec1a8be25631d87e99c29543ad96cea8ff1b284964675",
+    "source": "build/execution-tools/combined/f401-native.pdsprj",
+    "sourceSha256": "9e52de9d51d2a9f9fa17d5b5df5c22e3578cf562482929fbe92e6410e61f9a20",
+    "planSha256": "69f0017fc75edf8a3f7e7c7dccbacf252c8d3918e39075aafa02abc92c5a860e",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "native.hex",
+        "status": "present",
+        "sha256": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "SCOPE",
+        "kind": "oscilloscope",
+        "sdfRef": "$IOSCILLOSCOPE#0018",
+        "uid": 24,
+        "targets": {
+          "A": {
+            "requested": "U1.PA6",
+            "endpoint": "U1.PA6",
+            "sourceNet": "NET_0004",
+            "rail": null,
+            "net": "NET_0004"
+          },
+          "B": {
+            "requested": "$IVIRTUAL TERMINAL#0016.RXD",
+            "endpoint": "$IVIRTUAL TERMINAL#0016.RXD",
+            "sourceNet": "NET_0014",
+            "rail": null,
+            "net": "NET_0014"
+          },
+          "C": {
+            "requested": "U1.PB6",
+            "endpoint": "U1.PB6",
+            "sourceNet": "NET_0009",
+            "rail": null,
+            "net": "NET_0009"
+          },
+          "D": {
+            "requested": "U1.PB7",
+            "endpoint": "U1.PB7",
+            "sourceNet": "NET_0010",
+            "rail": null,
+            "net": "NET_0010"
+          }
+        },
+        "position": [
+          -18.0,
+          -5.0
+        ],
+        "properties": {
+          "MODDLL": "DSO.DLL",
+          "PRIMITIVE": "ANALOG",
+          "TRIGAUTO": "TRUE",
+          "TRIGSRC": "0",
+          "TRIGEDGE": "0",
+          "TRIGACDC": "1",
+          "TRIGLEVEL": "0",
+          "TRIGDELAY": "0",
+          "HORIZSRC": "0",
+          "HORIZVAL": "0.002",
+          "CHAINV": "FALSE",
+          "CHASUM": "FALSE",
+          "CHAACDC": "0",
+          "CHAVAL": "5.",
+          "CHAPOS": "120",
+          "CHBINV": "FALSE",
+          "CHBACDC": "0",
+          "CHBVAL": "5.",
+          "CHBPOS": "40",
+          "CHCINV": "FALSE",
+          "CHCSUM": "FALSE",
+          "CHCACDC": "0",
+          "CHCVAL": "5.",
+          "CHCPOS": "-40",
+          "CHDINV": "FALSE",
+          "CHDACDC": "0",
+          "CHDVAL": "5.",
+          "CHDPOS": "-120",
+          "HORIZPOS": "200",
+          "TRIGCURSORS": "FALSE"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 24,
+      "actualParts": 24,
+      "expectedNets": 94,
+      "actualNets": 94,
+      "instruments": {
+        "SCOPE": "$IOSCILLOSCOPE#0018"
+      },
+      "addedTerminals": {}
+    },
+    "before": {
+      "components": 23,
+      "instruments": 2,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 143,
+      "wires": 57,
+      "junctions": 7,
+      "nets": 94
+    },
+    "after": {
+      "components": 24,
+      "instruments": 3,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 147,
+      "wires": 65,
+      "junctions": 11,
+      "nets": 94
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161",
+        "projectSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "5fce02e2eb064021baac691d152399bfb53441d29bf96d92930306ac118bf122",
+        "projectSha256": "08316391d409225a4be1584da6961dfc01a059401d019a67ffffb9ca3594a8aa"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "4c90cdfe54398146757334df6099f4f8a8ecfb68cbbcf017864f2746ef50d8ed",
+        "projectSha256": "c07b2bd1d9a12a27cea89900de581c42872d7c6ec1a54c7e3b75e95e6adbeff3"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "58132d356e122fd395eee4847d353852c5cb41b63da5f504a5693a5289ecae3f",
+        "projectSha256": "58132d356e122fd395eee4847d353852c5cb41b63da5f504a5693a5289ecae3f"
+      }
+    },
+    "verificationPid": 32976,
+    "sdf": "build/wave/combined-injection/f401-native.SDF",
+    "sdfSha256": "ad5fb57a8f2cb2921ababb3b3f018fd48771e469791aa7a7fb26ab5255598474",
+    "sdfSource": "reopen",
+    "status": "pass"
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

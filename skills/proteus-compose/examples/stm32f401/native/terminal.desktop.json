@@ -1,0 +1,100 @@
+{
+  "sourceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+  "planSha256": "5c525dc222df3e5f6fbdb86779b6bd52acc2a5e0f1e1538066dea498028f6e30",
+  "windows": {
+    "main": [
+      1920,
+      989
+    ]
+  },
+  "actions": [
+    {
+      "window": "main",
+      "click": [
+        12,
+        360
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        72,
+        235
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        1095,
+        309
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        1095,
+        309
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        984,
+        273
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        959,
+        273
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        959,
+        248
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        1209,
+        248
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        984,
+        323
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        972,
+        323
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        972,
+        349
+      ]
+    },
+    {
+      "window": "main",
+      "click": [
+        984,
+        349
+      ]
+    },
+    {
+      "window": "main",
+      "key": "ESC"
+    }
+  ]
+}

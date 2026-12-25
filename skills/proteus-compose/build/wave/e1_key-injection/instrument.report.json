@@ -1,0 +1,245 @@
+{
+  "runId": "9a7e952cb9454a0db37b6c67cb72fbb3",
+  "version": "0.2.0",
+  "command": "instrument",
+  "inputs": {
+    "plan": "41733ff495fba7e7adbd8747f869efb099ca6f9786f5cd0d0652d382e21edcbc",
+    "project": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "firmwareCopy": "pass",
+    "sdfComparison": "pass",
+    "nativeSdf": "pass",
+    "execution": "untested"
+  },
+  "operation": "inject",
+  "stage": "compare",
+  "reportPath": "build/wave/e1_key-injection/instrument.report.json",
+  "result": {
+    "mode": "inject",
+    "project": "build/wave/e1_key-injection/e1_key.pdsprj",
+    "projectSha256": "6f44b966750cb8be2e20a7df0138c8ce7368ab9ffbf08cb12000ac9c3b02bfb0",
+    "source": "build/220/e1_key.pdsprj",
+    "sourceSha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+    "planSha256": "41733ff495fba7e7adbd8747f869efb099ca6f9786f5cd0d0652d382e21edcbc",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "e1_key.hex",
+        "status": "present",
+        "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "PORT",
+        "kind": "oscilloscope",
+        "sdfRef": "$IOSCILLOSCOPE#001D",
+        "uid": 29,
+        "targets": {
+          "A": {
+            "requested": "LED1.K",
+            "endpoint": "LED1.K",
+            "sourceNet": "NET_0023",
+            "rail": null,
+            "net": "NET_0023"
+          },
+          "B": {
+            "requested": "U1.P1.4",
+            "endpoint": "U1.P1.4",
+            "sourceNet": "NET_0019",
+            "rail": null,
+            "net": "NET_0019"
+          },
+          "C": {
+            "requested": "@RAIL.VCC/VDD",
+            "endpoint": "@RAIL.VCC/VDD",
+            "sourceNet": "NET_0031",
+            "rail": "VCC/VDD",
+            "net": "NET_0031",
+            "terminal": "PWR14"
+          },
+          "D": {
+            "requested": "GND",
+            "endpoint": "U1.RST",
+            "sourceNet": "NET_0006",
+            "rail": "GND",
+            "net": "NET_0006"
+          }
+        },
+        "position": [
+          4.0,
+          12.0
+        ],
+        "properties": {
+          "MODDLL": "DSO.DLL",
+          "PRIMITIVE": "ANALOG",
+          "TRIGAUTO": "TRUE",
+          "TRIGSRC": "0",
+          "TRIGEDGE": "0",
+          "TRIGACDC": "1",
+          "TRIGLEVEL": "0",
+          "TRIGDELAY": "0",
+          "HORIZSRC": "0",
+          "HORIZVAL": "0.05",
+          "CHAINV": "FALSE",
+          "CHASUM": "FALSE",
+          "CHAACDC": "0",
+          "CHAVAL": "5.",
+          "CHAPOS": "120",
+          "CHBINV": "FALSE",
+          "CHBACDC": "0",
+          "CHBVAL": "5.",
+          "CHBPOS": "40",
+          "CHCINV": "FALSE",
+          "CHCSUM": "FALSE",
+          "CHCACDC": "0",
+          "CHCVAL": "5.",
+          "CHCPOS": "-40",
+          "CHDINV": "FALSE",
+          "CHDACDC": "0",
+          "CHDVAL": "5.",
+          "CHDPOS": "-120",
+          "HORIZPOS": "200",
+          "TRIGCURSORS": "FALSE"
+        }
+      },
+      {
+        "ref": "UART",
+        "kind": "virtualTerminal",
+        "sdfRef": "$IVIRTUAL TERMINAL#001E",
+        "uid": 30,
+        "targets": {
+          "RXD": {
+            "requested": "U1.P3.1/TXD",
+            "endpoint": "U1.P3.1/TXD",
+            "sourceNet": "NET_0024",
+            "rail": null,
+            "net": "NET_0024"
+          },
+          "RTS": {
+            "requested": null,
+            "endpoint": null,
+            "sourceNet": null,
+            "rail": null,
+            "net": "NET_0048"
+          },
+          "TXD": {
+            "requested": null,
+            "endpoint": null,
+            "sourceNet": null,
+            "rail": null,
+            "net": "NET_0049"
+          },
+          "CTS": {
+            "requested": null,
+            "endpoint": null,
+            "sourceNet": null,
+            "rail": null,
+            "net": "NET_0050"
+          }
+        },
+        "position": [
+          24.0,
+          -35.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "VTERM.DLL",
+          "BAUDRATE": "19200",
+          "DATABITS": "8",
+          "PARITY": "NONE",
+          "STOPBITS": "1",
+          "XONXOFF": "0",
+          "SIGPOL": "0",
+          "CTLPOL": "0",
+          "TRACE": "1"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 30,
+      "actualParts": 30,
+      "expectedNets": 50,
+      "actualNets": 50,
+      "instruments": {
+        "PORT": "$IOSCILLOSCOPE#001D",
+        "UART": "$IVIRTUAL TERMINAL#001E"
+      },
+      "addedTerminals": {
+        "VCC/VDD": {
+          "ref": "PWR14",
+          "label": "VDD",
+          "position": [
+            -7.0,
+            14.0
+          ],
+          "net": "NET_0031"
+        }
+      }
+    },
+    "before": {
+      "components": 28,
+      "instruments": 0,
+      "terminals": 19,
+      "generators": 0,
+      "pins": 94,
+      "wires": 55,
+      "junctions": 7,
+      "nets": 47
+    },
+    "after": {
+      "components": 30,
+      "instruments": 2,
+      "terminals": 20,
+      "generators": 0,
+      "pins": 102,
+      "wires": 63,
+      "junctions": 10,
+      "nets": 50
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "1381cf6c26c8fc808c265e1c3affeedaf4041454d2ed843a9df56f67871776d7",
+        "projectSha256": "1381cf6c26c8fc808c265e1c3affeedaf4041454d2ed843a9df56f67871776d7"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "7d56bad7b803178cba05e4a178a779d2141f59de3a3907212963a219b383ad44",
+        "projectSha256": "b0cdc7c85ddbe4fe2643f0cbe015de2cd49865c194f90523de200088f3276105"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "322fdd8ec07dcd513774b3df6b0eafed4d05a59d8e17c0a425d596253cdb5e26",
+        "projectSha256": "1acfd395dac7c217e0a1e08667466aab2c334d51a8003aeb24949047a757f16a"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "dba15ec68ad21cda827b230b284564f08fc945529d52fbb4a44caae620de92c8",
+        "projectSha256": "dba15ec68ad21cda827b230b284564f08fc945529d52fbb4a44caae620de92c8"
+      }
+    },
+    "verificationPid": 40372,
+    "sdf": "build/wave/e1_key-injection/e1_key.SDF",
+    "sdfSha256": "cc5db378022f373f705d87a2bc39fc12e44e8edee2561ec8d1752014cf7e4200",
+    "sdfSource": "reopen",
+    "status": "pass"
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

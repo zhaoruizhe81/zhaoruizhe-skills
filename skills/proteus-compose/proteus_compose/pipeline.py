@@ -38,6 +38,7 @@ def check(report, name, action):
     try:
         result = action()
     except Exception as exc:
+        report['stage'] = name
         item['reason'] = str(exc) or type(exc).__name__
         if isinstance(exc, (ValueError, AssertionError)):
             item['status'] = 'fail'
@@ -203,7 +204,8 @@ def publish(stage, output, report, replace, sch):
                 (parent / n).rename(backup / n)
             report['published'] = [str(parent / n) for n in files]
             report['checks']['publish'] = dict(status='pass', reason='整组检查通过，报告最后发布')
-            report['exitCode'] = 0
+            from .diagnostics import finish
+            finish(report, 0)
             dump(stage / receipt.name, report)
             for n in files:
                 (stage / n).rename(parent / n)

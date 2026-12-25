@@ -1,0 +1,111 @@
+{
+  "artifacts": {
+    "f401-native.electrical.json": "042b7ac99b3050bc0e571b2af009e52948b7d4c3d372c332c523b975360cb2b7",
+    "f401-native.pdsprj": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "f401-native.preview.png": "30728f4a2229af65749a3ebb4588215867e4c2a3dc2865ca863ab5c91dfa121c",
+    "f401-native.resolved.json": "148a6eb6010779b230529e5314b6c4fa4153d8bac72dac4e4e7a5c9e68deb424",
+    "f401-native.scene.json": "07a91aa0c651292d3fd0d581e6ccbf63addd63c3c36f7335fa03c58fa64f3e0d",
+    "native.hex": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b"
+  },
+  "checks": {
+    "erc": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "publish": {
+      "reason": "整组检查通过，报告最后发布",
+      "status": "pass"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "sdf": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "snapshot": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "compose",
+  "designId": "cdf838eff234e57adee7bfead04d77b0ada7304baaa40030a1b7acff7cedc7cd",
+  "environment": {
+    "core": "vendor/proteus-auto/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.14.6",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "manifest": "20334933bcece85a9f353954c35f51bd4706aba89e405e32c37af96240d086d4"
+  },
+  "published": [
+    "<local>/f401-native.electrical.json",
+    "<local>/f401-native.pdsprj",
+    "<local>/f401-native.preview.png",
+    "<local>/f401-native.resolved.json",
+    "<local>/f401-native.scene.json",
+    "<local>/native.hex",
+    "<local>/f401-native.report.json"
+  ],
+  "readback": {
+    "component_count": 21,
+    "ground_pin_count": 16,
+    "junction_count": 5,
+    "power_pin_count": 15,
+    "property_count": 23,
+    "signal_net_count": 11,
+    "terminal_count": 31,
+    "wire_count": 51
+  },
+  "runId": "a2a5519ef2a6451699fff7eaaee373fd",
+  "version": "0.2.0"
+}

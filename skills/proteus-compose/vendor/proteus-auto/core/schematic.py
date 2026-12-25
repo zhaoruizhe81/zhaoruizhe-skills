@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from core.autorouter import GridAutorouter
+from core.autorouter import DEFAULT_STUB_LENGTH_GRIDS, GridAutorouter
 from core.layout import auto_layout
 from core.lib_scanner import DEFAULT_PACKAGES, ProteusLibScanner
 from core.models import ComponentInstance, Net, PinRef, Point2D, RoutingResult
@@ -34,6 +34,7 @@ class Schematic:
         self.nets: List[Net] = []
         self._net_index: Dict[str, Net] = {}
         self.routing: Optional[RoutingResult] = None
+        self.stub_len_grids = DEFAULT_STUB_LENGTH_GRIDS
         self._auto_net_seq = 0
         self._auto_pwr_seq = 0
         self._auto_gnd_seq = 0
@@ -100,7 +101,7 @@ class Schematic:
         inst = self.components[ref]
         # 校验并规范化为库中的标准引脚名
         pin_obj = inst.footprint.get_pin(pin, part=inst.part)
-        if inst.footprint.package and pin_obj.hidden:
+        if pin_obj.hidden:
             raise ValueError(f"隐藏引脚 {ref}.{pin_obj.name} 不可显式接线")
         return PinRef(ref=ref, pin=pin_obj.name)
 
@@ -175,7 +176,7 @@ class Schematic:
     def layout_and_route(self) -> RoutingResult:
         """执行自动布局与二维网格 A* 自动避障布线。"""
         auto_layout(self.components, self.nets)
-        router = GridAutorouter(self.components, self.nets)
+        router = GridAutorouter(self.components, self.nets, stub_len_grids=self.stub_len_grids)
         self.routing = router.route_all()
         return self.routing
 

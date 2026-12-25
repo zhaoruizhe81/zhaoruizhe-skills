@@ -1,0 +1,52 @@
+{
+  "artifacts": {
+    "firmware.hex": "1b7ae0348cf1a71c0f3b1cd7ff4a8046fa13b69a96ef414ea4bd86721c1e2472"
+  },
+  "buildSummary": {
+    "errors": 0,
+    "warnings": 1
+  },
+  "command": "mdk",
+  "exitCode": 0,
+  "firmware": {
+    "bytes": 223,
+    "device": "STM32F401CCU6",
+    "flashSha256": "44446df915154cf607961b63cb8a15351680c70f1ba5c0b6abe3a55e7553b4fa",
+    "loadedBytes": 60,
+    "sha256": "1b7ae0348cf1a71c0f3b1cd7ff4a8046fa13b69a96ef414ea4bd86721c1e2472",
+    "variant": "freertos-fixture"
+  },
+  "inputs": {
+    "project": "Fixture.uvprojx",
+    "sourceFiles": {
+      "Fixture.uvprojx": "7c501016ad1f887390981bc1dd4a4ca057bff9d0098fe2e9f69738c623473327",
+      "flash.sct": "9bde7e1803b3cb1f2cd2554e941f3b23b45cdcd3b112c8135ebd74cedf35947b",
+      "startup.s": "abb684aec0e2aa27d0d69475392504fd95e3621f641c7ff1d0e57a100470c634"
+    },
+    "stagedProjectSha256": "e23eae9113ca235f8f5ba20865dac16771b7997fa15cf635e1f875b7a22a4cc0",
+    "target": "FreeRTOS"
+  },
+  "process": {
+    "argv": [
+      "<local>/UV4.exe",
+      "-r",
+      "<local>/Fixture.uvprojx",
+      "-t",
+      "FreeRTOS",
+      "-o",
+      "<local>/build.log"
+    ],
+    "console": "mdk-build.console.log",
+    "cwd": "<local>/source",
+    "elapsedSeconds": 2.257,
+    "nativeLog": "mdk.build.log",
+    "nativeLogSha256": "955c8ae8c6ef0f2b4fe61c2fde2efe1b22f8bd62f8b62580c5df956d3d824447",
+    "nativeLogTruncated": false,
+    "returnCode": 1,
+    "timeoutSeconds": 45.0
+  },
+  "runId": "fd9eabb2fb6741aab2155dfa27942c2a",
+  "schemaVersion": 1,
+  "stage": "complete",
+  "status": "pass"
+}

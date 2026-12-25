@@ -1,0 +1,271 @@
+{
+  "runId": "3a535087361b40d09268dece3cd1b2f4",
+  "version": "0.2.0",
+  "command": "trace",
+  "inputs": {
+    "record": "feea827d7c7227756211cf3a781536197225a5a0d1e6530916ef32f81843bb21",
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "project": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9",
+    "scenario": "d1a2d0e08a5edd359591f53d311e5c6c4d8fa8243fe2d2bb611df0540bb4ec6e"
+  },
+  "published": [],
+  "checks": {
+    "execution": {
+      "status": "pass"
+    },
+    "function": {
+      "status": "pass"
+    }
+  },
+  "stage": "native",
+  "result": {
+    "events": [
+      {
+        "sampleIndex": 0,
+        "atUs": 1305398,
+        "timeUnit": "us",
+        "afterUs": 1412697,
+        "kind": "uart",
+        "source": "virtualTerminal",
+        "fields": {
+          "ADC": "2047",
+          "KEY": "0",
+          "PWM_US": "1500",
+          "OLED": "ADDR_NACK"
+        },
+        "fieldUnits": {
+          "ADC": "count",
+          "KEY": "flag",
+          "PWM_US": "us",
+          "OLED": "text"
+        },
+        "evidence": {
+          "frame": {
+            "file": "frame-00.png",
+            "sha256": "58547cb1801408cff2d5cdfdf0e92cd7a3be28e78a6478cdebb49263e5f13094"
+          },
+          "after": {
+            "file": "after-00.png",
+            "sha256": "11bc75350322d9aaf52a294fa0ba0b67ee56fcdaa5e682f9b7d1d8e6c6ad6d32"
+          },
+          "uartImage": {
+            "file": "uart-00.png",
+            "sha256": "bd21b4323962df7744127c1e813e05fbf7beb8467288e5dec2d8aa8badee9aef"
+          },
+          "uartText": {
+            "file": "uart-00.txt",
+            "sha256": "af3307f75f144d405ee3c9f4545fec334fa42a0e9bac5eb16589242ce3b4fcb1"
+          }
+        }
+      },
+      {
+        "sampleIndex": 1,
+        "atUs": 1805354,
+        "timeUnit": "us",
+        "afterUs": 1889578,
+        "kind": "action",
+        "source": "nativeAction",
+        "action": {
+          "click": [
+            744,
+            253
+          ]
+        },
+        "unit": "px",
+        "evidence": {
+          "frame": {
+            "file": "frame-01.png",
+            "sha256": "417bd73d603c05e87a6f43663fc4f72f470c60896f6b2d50947869e9239fb82a"
+          },
+          "after": {
+            "file": "after-01.png",
+            "sha256": "7c4ad0452d3e68e792b82aae49807c39440e45bfefed19e027fcdad8d73c5eb2"
+          }
+        }
+      },
+      {
+        "sampleIndex": 2,
+        "atUs": 2838380,
+        "timeUnit": "us",
+        "afterUs": 2883676,
+        "kind": "uart",
+        "source": "virtualTerminal",
+        "fields": {
+          "ADC": "2088",
+          "KEY": "0",
+          "PWM_US": "1510",
+          "OLED": "ADDR_NACK"
+        },
+        "fieldUnits": {
+          "ADC": "count",
+          "KEY": "flag",
+          "PWM_US": "us",
+          "OLED": "text"
+        },
+        "evidence": {
+          "frame": {
+            "file": "frame-02.png",
+            "sha256": "e5932e6dec6139eba7f9c0071185c2b39b468206c2dfc9cabc64955f776e2b39"
+          },
+          "after": {
+            "file": "after-02.png",
+            "sha256": "51bef3c7f170979088fff681e8811bd52a25f34e8e9d76fb6420b48f8c556a0a"
+          },
+          "uartImage": {
+            "file": "uart-02.png",
+            "sha256": "9017e1a3dac0eec569f90d0851bf83356a762ba347251ae0a18bb13eea9cae63"
+          },
+          "uartText": {
+            "file": "uart-02.txt",
+            "sha256": "831d192b3996fd1ec644e8210050b409078630fd9fc385247b23be453e5c90a7"
+          }
+        }
+      },
+      {
+        "sampleIndex": 3,
+        "atUs": 3316012,
+        "timeUnit": "us",
+        "afterUs": 3395203,
+        "kind": "action",
+        "source": "nativeAction",
+        "action": {
+          "press": [
+            359,
+            368
+          ]
+        },
+        "unit": "px",
+        "evidence": {
+          "frame": {
+            "file": "frame-03.png",
+            "sha256": "3301ca08306f9b54e504b48e1d2ec359d5e803b353f315d79757623b55eb75c9"
+          },
+          "after": {
+            "file": "after-03.png",
+            "sha256": "b066589b182674c93fb028fd718cb2aba3383e9d6e023279192d66af543e6c7c"
+          }
+        }
+      },
+      {
+        "sampleIndex": 4,
+        "atUs": 4317130,
+        "timeUnit": "us",
+        "afterUs": 4367130,
+        "kind": "uart",
+        "source": "virtualTerminal",
+        "fields": {
+          "ADC": "2088",
+          "KEY": "1",
+          "PWM_US": "1500",
+          "OLED": "ADDR_NACK"
+        },
+        "fieldUnits": {
+          "ADC": "count",
+          "KEY": "flag",
+          "PWM_US": "us",
+          "OLED": "text"
+        },
+        "evidence": {
+          "frame": {
+            "file": "frame-04.png",
+            "sha256": "a729a32ebdf54ad1fb096391f93e6e68a055342e4270b114a0ad2d0adeb838ca"
+          },
+          "after": {
+            "file": "after-04.png",
+            "sha256": "c97267bcd5655d3fd0df4e6fd45ccfb04c2b6de818308d11de4bd68aafabe3bf"
+          },
+          "uartImage": {
+            "file": "uart-04.png",
+            "sha256": "5259223318d042e5ea82d776e7677942d9f0631509cfb81c6d3b796d2128f341"
+          },
+          "uartText": {
+            "file": "uart-04.txt",
+            "sha256": "1b056e647b9a63d3ddc54f586baa964c45f49dac8d148fc170757ce9eb7721bd"
+          }
+        }
+      },
+      {
+        "sampleIndex": 5,
+        "atUs": 4844177,
+        "timeUnit": "us",
+        "afterUs": 4865887,
+        "kind": "action",
+        "source": "nativeAction",
+        "action": {
+          "release": [
+            359,
+            368
+          ]
+        },
+        "unit": "px",
+        "evidence": {
+          "frame": {
+            "file": "frame-05.png",
+            "sha256": "b713f000a037a434922076c8d118184e4b6be4fa8958fd355eec25fb747d3125"
+          },
+          "after": {
+            "file": "after-05.png",
+            "sha256": "4bf1c5b6375063e86e5fcc202fe0cf7c83ce24e5360cc76223438d5dc103eb35"
+          }
+        }
+      },
+      {
+        "sampleIndex": 6,
+        "atUs": 5849201,
+        "timeUnit": "us",
+        "afterUs": 5905201,
+        "kind": "uart",
+        "source": "virtualTerminal",
+        "fields": {
+          "ADC": "2088",
+          "KEY": "0",
+          "PWM_US": "1510",
+          "OLED": "ADDR_NACK"
+        },
+        "fieldUnits": {
+          "ADC": "count",
+          "KEY": "flag",
+          "PWM_US": "us",
+          "OLED": "text"
+        },
+        "evidence": {
+          "frame": {
+            "file": "frame-06.png",
+            "sha256": "3989cbe89852cfbd86cc09d0bb7bc2f071b7759a795452412ee301de97d73a73"
+          },
+          "after": {
+            "file": "after-06.png",
+            "sha256": "101cd4f5b0c82d757939d586a208cd1ffefa168a4968304f7bde10570b5cea56"
+          },
+          "uartImage": {
+            "file": "uart-06.png",
+            "sha256": "072f086993aa288c427e48bf0c20d7d2d1a1315d4e6549679678def4420156ae"
+          },
+          "uartText": {
+            "file": "uart-06.txt",
+            "sha256": "99fd0ea155f2681f134ce0a31653fa5e4793375e2ba401aa8143ac5d7943f5fc"
+          }
+        }
+      }
+    ],
+    "continuous": false,
+    "record": "build/native/peripherals",
+    "recordFile": "native.trace.json",
+    "inputPaths": {
+      "project": "build/native/terminal/f401-native.pdsprj",
+      "firmware": "build/native/terminal/native.hex",
+      "scenario": "examples/stm32f401/native/peripherals.desktop.json"
+    },
+    "clock": "ANIMATING",
+    "limitations": [
+      "GPIO 为逐帧像素读数，操作帧取操作前的电平，未知电平记为 null。",
+      "操作与终端截图时间由前后状态栏读数限定。终端只取末行，字段为固件报告值，未测字节时序。"
+    ]
+  },
+  "gaps": [],
+  "mismatches": [],
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

@@ -279,6 +279,14 @@ def _merge_properties(default_props: str, overrides: Dict[str, str]) -> str:
     return "".join(f"{{{k}={kv[k]}}}\n" for k in order)
 
 
+# The active OLED stores its device name as the value label and retains a CDB record without a PCB package.
+_STORED_ACTIVE_VALUE = {"OLED12864I2C"}
+
+
+def _has_component_record(device, package):
+    return device in _STORED_ACTIVE_VALUE or bool(package and package.upper() != "NULL")
+
+
 def _component_fields(device, defaults, overrides):
     if any(key.strip().upper() == "SUBPART" for key in overrides):
         raise ValueError(f"{device} 不支持 SUBPART 属性，请用 part 选择单元")
@@ -618,7 +626,7 @@ class DsnBuilder:
             b = s.encode("latin1", errors="replace")[:250]
             return struct.pack("<B", len(b)) + b
 
-        # 收集需要 PCB 封装记录的器件包（排除 PACKAGE=NULL 或无封装的仿真交互器件）
+        # 收集封装以及无 PCB 封装但有原生组件记录的模型。
         pkg_map: Dict[str, int] = {}
         pkg_records: List[Tuple[int, str, str, str, str, bytes]] = []
 
@@ -630,9 +638,7 @@ class DsnBuilder:
             val_disp, props_str = _component_fields(real_name, def_props, inst.properties)
             m_pkg = re.search(r"\{PACKAGE=([^}]+)\}", props_str)
             pcb_pkg = m_pkg.group(1).strip() if m_pkg else ""
-            has_pkg = bool(pcb_pkg) and pcb_pkg.upper() != "NULL"
-
-            if has_pkg:
+            if _has_component_record(real_name, pcb_pkg):
                 if inst.ref not in pkg_map:
                     pkg_id = len(pkg_records) + 1
                     pkg_map[inst.ref] = pkg_id
@@ -822,7 +828,7 @@ class DsnBuilder:
                     val_x_nm = bx0_nm - _nm(0.5)
                     val_y_nm = by0_nm + _nm(0.1)
                 buf += _pack_label(
-                    val_disp if not is_active else "",
+                    val_disp if not is_active or real_name in _STORED_ACTIVE_VALUE else "",
                     val_x_nm,
                     val_y_nm,
                     "COMPONENT VALUE",

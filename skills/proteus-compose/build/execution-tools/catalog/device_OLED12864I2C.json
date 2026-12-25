@@ -1,0 +1,183 @@
+{
+  "runId": "4a2d009892eb47f59a1a8a9929024c46",
+  "version": "0.2.0",
+  "command": "device",
+  "inputs": {
+    "library": "<local>/LIBRARY",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "name": "OLED12864I2C",
+    "package": null,
+    "libraryCount": 132,
+    "libraryFile": "<local>/DISPLAY.LIB",
+    "librarySha256": "c080778078b4528cd8b9d4d008666aaa5a64c96fa86f2d2bd568c5b7aaf4625a"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "device",
+  "result": {
+    "name": "OLED12864I2C",
+    "library": "DISPLAY.LIB",
+    "source": {
+      "path": "<local>/DISPLAY.LIB",
+      "offset": 1673324,
+      "bytes": 1499,
+      "sha256": "5a5bcd6c12240946b4a606ab122423ffac69c64b66e57b290b94b557919ca33d",
+      "fields": {
+        "properties": "*COMPONENT",
+        "propertyDefinitions": "*PROPDEFS",
+        "index": "*INDEX",
+        "pins": "DEVICE.$PIN",
+        "hidden": "ProteusLibScanner",
+        "number": "DEVICE.$PIN"
+      }
+    },
+    "prefix": "LCD",
+    "description": "128x64 Graphical LCD with SSD1306 controller.",
+    "index": {
+      "CAT": "Optoelectronics",
+      "MFR": "Univision Technology Inc",
+      "SUBCAT": "Graphical LCDs",
+      "DESC": "128x64 Graphical LCD with SSD1306 controller."
+    },
+    "package": {
+      "declared": null,
+      "pinouts": [],
+      "selected": null,
+      "source": null
+    },
+    "pins": [
+      {
+        "name": "GND",
+        "number": "1",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "VCC",
+        "number": "2",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "SCL",
+        "number": "3",
+        "type": "INPUT",
+        "typeCode": 1,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "SDA",
+        "number": "4",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT"
+      }
+    ],
+    "elements": 1,
+    "subpartPins": {},
+    "ncPads": [],
+    "properties": {
+      "MODDLL": "LCDPIXEL.DLL",
+      "MODFILE": "OLED12864I2C",
+      "TRACE": "1",
+      "TRACE_CWR": "1",
+      "TRACE_MWR": "1",
+      "TRACE_MRD": "1"
+    },
+    "propertyDefinitions": {
+      "MODDLL": {
+        "raw": "\"VSM Model DLL\",HIDDEN STRING",
+        "label": "VSM Model DLL",
+        "type": "HIDDEN STRING"
+      },
+      "MODFILE": {
+        "raw": "\"LISA Model File\",READONLY STRING",
+        "label": "LISA Model File",
+        "type": "READONLY STRING"
+      },
+      "TRACE": {
+        "raw": "\"Controller Diagnostics\",HIDDEN TRACEMODE",
+        "label": "Controller Diagnostics",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_CWR": {
+        "raw": "\"Command Write Events\",HIDDEN TRACEMODE",
+        "label": "Command Write Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_MWR": {
+        "raw": "\"Data Write Events\",HIDDEN TRACEMODE",
+        "label": "Data Write Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_MRD": {
+        "raw": "\"Data Read Events\",HIDDEN TRACEMODE",
+        "label": "Data Read Events",
+        "type": "HIDDEN TRACEMODE"
+      }
+    },
+    "model": {
+      "declarations": [
+        {
+          "section": "DEVICE",
+          "key": "ACTIVE",
+          "value": "LCD_128X64,2,DLL"
+        },
+        {
+          "section": "COMPONENT",
+          "key": "MODDLL",
+          "value": "LCDPIXEL.DLL"
+        },
+        {
+          "section": "COMPONENT",
+          "key": "MODFILE",
+          "value": "OLED12864I2C"
+        }
+      ],
+      "directories": [
+        "<local>/LIBRARY",
+        "<local>/MODELS",
+        "<local>/BIN"
+      ],
+      "files": [
+        {
+          "section": "COMPONENT",
+          "key": "MODDLL",
+          "value": "LCDPIXEL.DLL",
+          "paths": [
+            "<local>/LCDPIXEL.DLL"
+          ],
+          "candidate": "LCDPIXEL.DLL",
+          "inferredExtension": false,
+          "exists": true,
+          "status": "checked"
+        },
+        {
+          "section": "COMPONENT",
+          "key": "MODFILE",
+          "value": "OLED12864I2C",
+          "paths": [],
+          "candidate": "OLED12864I2C.mdf",
+          "inferredExtension": true,
+          "exists": false,
+          "status": "checked"
+        }
+      ],
+      "execution": "untested"
+    }
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

@@ -1,0 +1,294 @@
+{
+  "runId": "e71af683d105407b9e5a1a161e4117a4",
+  "version": "0.2.0",
+  "command": "trace",
+  "inputs": {
+    "record": "440ae15e446a9a80354b704ac875342330cc4c0fd532b52bd05bf17d9517611d",
+    "firmware": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "project": "7236e6e37326a2521992c134b0a75f8e673e0ebe155f5959f580de61177f3c32",
+    "scenario": "2f2c5c16a061d53defd84da717e4549e6c0daefbbd197e3080dda77c1e09c694"
+  },
+  "published": [],
+  "checks": {
+    "execution": {
+      "status": "pass"
+    },
+    "function": {
+      "status": "pass"
+    }
+  },
+  "stage": "native",
+  "result": {
+    "events": [
+      {
+        "sampleIndex": 0,
+        "atUs": 1250000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PA0",
+        "pixel": [
+          975,
+          260
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-00.png",
+            "sha256": "66ec3be3288ab78d8db54059204efbbc637d7ba44bbec130101c9bf691e778cd"
+          }
+        }
+      },
+      {
+        "sampleIndex": 0,
+        "atUs": 1250000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PC13",
+        "pixel": [
+          975,
+          847
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-00.png",
+            "sha256": "66ec3be3288ab78d8db54059204efbbc637d7ba44bbec130101c9bf691e778cd"
+          }
+        }
+      },
+      {
+        "sampleIndex": 1,
+        "atUs": 2000000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PA0",
+        "pixel": [
+          975,
+          260
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-01.png",
+            "sha256": "3524ed47b544d736323fef32f2f052195a3f0d6ee1abda4ce911f0a87c0f989a"
+          }
+        }
+      },
+      {
+        "sampleIndex": 1,
+        "atUs": 2000000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PC13",
+        "pixel": [
+          975,
+          847
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-01.png",
+            "sha256": "3524ed47b544d736323fef32f2f052195a3f0d6ee1abda4ce911f0a87c0f989a"
+          }
+        }
+      },
+      {
+        "sampleIndex": 1,
+        "atUs": 2000000,
+        "timeUnit": "us",
+        "afterUs": 2100000,
+        "kind": "action",
+        "source": "nativeAction",
+        "action": {
+          "press": [
+            784,
+            293
+          ]
+        },
+        "unit": "px",
+        "evidence": {
+          "frame": {
+            "file": "frame-01.png",
+            "sha256": "3524ed47b544d736323fef32f2f052195a3f0d6ee1abda4ce911f0a87c0f989a"
+          },
+          "after": {
+            "file": "after-01.png",
+            "sha256": "881b41b8263f280971d81ad128d12de968ff41e3aa70ec01d51c850e391e2227"
+          }
+        }
+      },
+      {
+        "sampleIndex": 2,
+        "atUs": 2750000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PA0",
+        "pixel": [
+          975,
+          260
+        ],
+        "value": "L",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-02.png",
+            "sha256": "fbe829f7538484c44ee56f04a186388c7217e718f6b34f3fd46c540ffc513406"
+          }
+        }
+      },
+      {
+        "sampleIndex": 2,
+        "atUs": 2750000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PC13",
+        "pixel": [
+          975,
+          847
+        ],
+        "value": "L",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-02.png",
+            "sha256": "fbe829f7538484c44ee56f04a186388c7217e718f6b34f3fd46c540ffc513406"
+          }
+        }
+      },
+      {
+        "sampleIndex": 3,
+        "atUs": 3700000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PA0",
+        "pixel": [
+          975,
+          260
+        ],
+        "value": "L",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-03.png",
+            "sha256": "5ebbf2a60856a55045080b8410b5063c170321e4cd3e6e04028caa20bff8206e"
+          }
+        }
+      },
+      {
+        "sampleIndex": 3,
+        "atUs": 3700000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PC13",
+        "pixel": [
+          975,
+          847
+        ],
+        "value": "L",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-03.png",
+            "sha256": "5ebbf2a60856a55045080b8410b5063c170321e4cd3e6e04028caa20bff8206e"
+          }
+        }
+      },
+      {
+        "sampleIndex": 3,
+        "atUs": 3700000,
+        "timeUnit": "us",
+        "afterUs": 3750000,
+        "kind": "action",
+        "source": "nativeAction",
+        "action": {
+          "release": [
+            784,
+            293
+          ]
+        },
+        "unit": "px",
+        "evidence": {
+          "frame": {
+            "file": "frame-03.png",
+            "sha256": "5ebbf2a60856a55045080b8410b5063c170321e4cd3e6e04028caa20bff8206e"
+          },
+          "after": {
+            "file": "after-03.png",
+            "sha256": "1c604999c1408636744e7d014d8bdd36d2aa42ce1393186642a49334fc6eb66b"
+          }
+        }
+      },
+      {
+        "sampleIndex": 4,
+        "atUs": 4450000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PA0",
+        "pixel": [
+          975,
+          260
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-04.png",
+            "sha256": "4ba635bedcbd9bd98b2cfc531f9f87d59730ab4abcc689e04b92f3e0b5616b28"
+          }
+        }
+      },
+      {
+        "sampleIndex": 4,
+        "atUs": 4450000,
+        "timeUnit": "us",
+        "kind": "gpio",
+        "source": "framePixel",
+        "pin": "PC13",
+        "pixel": [
+          975,
+          847
+        ],
+        "value": "H",
+        "unit": "logic",
+        "evidence": {
+          "frame": {
+            "file": "frame-04.png",
+            "sha256": "4ba635bedcbd9bd98b2cfc531f9f87d59730ab4abcc689e04b92f3e0b5616b28"
+          }
+        }
+      }
+    ],
+    "continuous": false,
+    "record": "build/native/button",
+    "recordFile": "native.trace.json",
+    "inputPaths": {
+      "project": "build/stm32f401/out/button/button.pdsprj",
+      "firmware": "build/stm32f401/out/button/button.hex",
+      "scenario": "examples/stm32f401/native/button.desktop.json"
+    },
+    "clock": "ANIMATING",
+    "limitations": [
+      "GPIO 为逐帧像素读数，操作帧取操作前的电平，未知电平记为 null。",
+      "操作与终端截图时间由前后状态栏读数限定。终端只取末行，字段为固件报告值，未测字节时序。"
+    ]
+  },
+  "gaps": [],
+  "mismatches": [],
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "endPs": 3600000000000,
+  "channels": {
+    "clock": "NET_0008",
+    "q0": "U1.Q0",
+    "q1": "U2:A.B",
+    "q2": "U1.Q2",
+    "reset_n": "U1.MR"
+  }
+}

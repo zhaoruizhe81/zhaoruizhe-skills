@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "startPs": 100000000000,
+  "endPs": 1600000000000,
+  "channels": {
+    "led_n": "U1.PC13",
+    "ground": "@RAIL.GND",
+    "supply": "PWR1"
+  }
+}

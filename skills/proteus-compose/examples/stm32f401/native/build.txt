@@ -1,0 +1,25 @@
+Host: <local>
+> armcc --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armcc [4d0efa]
+Exit code: 0
+> armlink --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armlink [4d0efa]
+Exit code: 0
+> fromelf --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: fromelf [4d0efa]
+Exit code: 0
+AF90DC7F3AA27B4C303FDCC820C1E3197B123005C9C3609697CC6E411EDA52DB  native.c
+F3373459AD1E66F07FD244AF10F6A0DDA4AC33F54A6DF582E062E508DC996A8B  native.sct
+> armcc --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c native.c -o native.o
+Exit code: 0
+> armlink --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=native.sct --map --symbols --list=native.map native.o -o native.axf
+Exit code: 0
+> fromelf --i32combined --output=native.hex native.axf
+Exit code: 0
+3BEE15D19F587EF1670C1AE4F4B94F814D762DF602D4E80233B92B01BEF6B00B  native.hex

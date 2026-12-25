@@ -1,5 +1,41 @@
 # Proteus Compose 实施清单
 
+<a id="execution-tools"></a>
+## 当前 P0 · 指定网络接仪表与连续采集（2/2）
+
+- [x] **通用仪表注入。** `instrument inject` 支持已有仪表、多台布线、局部网络、独立脚和隐藏供电。对 [72 份工程](build/wave/injection-audit.json)的 3399 个可接网络完成回读核验，1262 个未引出的单脚网均被拦截。另有 4 份 Windows 重开网表。
+- [x] **连续数字信号。** `wave` 采集 VSM 原始事件、导出 VCD，复判时重新计算边沿、频率、脉宽和占空比。已测计数器、8051、F103 和 F401 共 20 路，含 29 ns 脉冲、恒定供电、串口和 I²C 第九拍。见[原始记录与复判](build/wave/README.md)。
+
+## 首批 P0 · [通用执行能力](GOAL.md#execution-tools)
+
+- [x] **P0.1 · 器件查询。** `search`、`device` 支持选库、分页、精确查询与歧义报告。已核对真实 [MCU 封装](build/execution-tools/catalog/device_STM32F401CC_--package_QFN50P700X700X60-49.json)、显示模型和同名电阻，区分缺库与无匹配。
+- [x] **P0.2 · 已有工程解析。** `inspect`、`extract` 只读导出单张根图，保留覆盖范围与遗漏。[72 份原件](build/execution-tools/inspection-audit.json)摘要未变，29 份配套 SDF 的器件、端点与电源逐网匹配。损坏与未知结构另有反例。
+- [x] **P0.3 · 原生仪表生成。** `instrument` 支持结构比较、直接写入、模板、桌面与复判。三种单仪表在已验证的 F401 基准上直接生成，另经桌面添加[双仪表](build/execution-tools/combined/instrument.report.json)，四份工程均重开核对完整网表。
+- [x] **P0.4 · 原生信号采集。** `trace` 复判 21 个离散事件。`probe` 从真实 I²C 调试器读取单笔事务，按时间、字节和第九拍核验，[ACK 对照](build/execution-tools/ack/measured.json)和 [NACK 反例](build/execution-tools/replay/assert/probe.report.json)均与原图相符。缺帧、缺拍和错配另有测试。
+- [x] **P0.5 · 标准化诊断。** 首批 16 个命令和新增 `wave` 共 17 个顶层命令采用版本 1 结果协议，保留旧字段和退出码。`diagnose` 可转换历史报告。[测试](tests/test_diagnostics.py)覆盖参数、无效输入、环境、证据不足及断言失败。
+
+**5/5**　[命令与适用范围](references/execution-tools.md) · [Windows 原生证据、Mac 复判与回归](build/execution-tools/README.md)
+
+<a id="native-f401"></a>
+## STM32F401 原生联调 · [验收目标](GOAL.md#native-f401)
+
+本轮实测见[工程、原图、录像与回归日志](build/native/README.md)。下列勾选只覆盖列明的结果。
+
+- [x] **N1 · 器件与布线。** 区分可见和隐藏电源脚，补齐 OLED 与舵机模型属性、回读和供电诊断。两版清单支持 `layout.stubLengthGrids`。[真库测试](build/native/n1-windows-power-models-tests.log)通过 8 项，见[字段说明](references/power-models.md)。
+- [x] **N2 · 原生样例。** [F401CCU6 外设工程](examples/stm32f401/native/README.md)通过原生 SDF 与 ERC。已记录 ADC、PWM、UART、按键回中和 OLED 地址无应答的[实测差异](references/f401-compatibility.md)。
+- [x] **N3 · 运行复验。** [`prq.py native`](references/native.md)按仿真时间操作按键和电位器，保存电平、终端原图和限时录像。Mac 复判了五步和七步场景，[反例测试](tests/test_native.py)覆盖缺失时钟、证据错配和输出错误。
+- [x] **N4 · 终端与示波器。** [仪表清单](references/instruments.md)分别生成两个工程副本，重开后全量比对 SDF。两档时基交叉复核 PA6 周期、脉宽与占空比。
+- [x] **N5 · 构建与交接。** [CubeMX 和 Keil](references/toolchain.md)支持生成、重建、校验固件身份及准备仿真副本。已实编并验证交换两个目标的 HEX 会触发错配。
+- [x] **N6 · 版面复核。** [分区与朝向配置](references/layout-review.md)支持标注 SVG、导线穿越、文字遮挡和仪表留白检查，区分已确认的几何问题与排版建议。
+
+### 原生联调待办
+
+- [ ] **P0 · OLED。** 已从 [PB6/PB7 首笔记录](build/execution-tools/probe/probe.trace.json)确认 `S 78 N P`。仍需定位未应答原因，取得命令与数据应答、棋盘格原图，再验证动态刷新。
+- [ ] **P0 · 电气与保护。** 复核[离线 ERC 的五项待判](examples/stm32f401/native/evidence/offline.erc.json)，补测按住 K1 时的 PB0 电平与 PA6 脉宽。
+- [ ] **P1 · 运行时。** 用实际调度任务、节拍计数和浮点上下文测试分别核实 SysTick、FreeRTOS、FPU，扩展 ARM Compiler 6 与 GCC 记录。
+- [ ] **P1 · 仪表。** 被动 I²C 调试器已支持单笔观测。继续验证重复 START，为逻辑分析仪和电压表增加接线清单、完整网表核对与读数复判。
+- [ ] **P1 · 版面修正。** 补齐 M1、OLED1、RV1 的 SVG 符号，复核 RV1 自身走线告警，修正 M1 原生读数倒置。在保持网表一致的前提下验证自动调整方向和留白。
+
 **STM32F401 专用适配**　[示例与命令](examples/stm32f401/README.md) · [验收记录](build/stm32f401/README.md)
 
 - [x] 登记 12 款裸片与 3 种封装，核对引脚、未引出槽位、稳压电容、模拟供电、程序与栈边界，逐型号生成、回读、检查及出图。

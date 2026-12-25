@@ -1,0 +1,231 @@
+{
+  "runId": "6822a9ac0b304019911cb69a91d6cddf",
+  "version": "0.2.0",
+  "command": "instrument",
+  "inputs": {
+    "plan": "65761548b689e7e2cd4723f7c15d9cfa1b138f16725a658dc173ddf20f85f102",
+    "base": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "project": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c",
+    "sdf": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6"
+  },
+  "published": [],
+  "checks": {
+    "nativeSdf": "pass"
+  },
+  "operation": "study",
+  "stage": "study",
+  "result": {
+    "status": "pass",
+    "stage": "readback",
+    "project": "build/execution-tools/direct/scope/f401-native.pdsprj",
+    "sourceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "sourceMatch": "exact",
+    "referenceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+    "projectSha256": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c",
+    "planSha256": "65761548b689e7e2cd4723f7c15d9cfa1b138f16725a658dc173ddf20f85f102",
+    "sdfStatus": "pass",
+    "mode": "direct",
+    "evidence": "build/execution-tools/native/scope/instrument.report.json",
+    "evidenceSha256": "788abd016cb10ba95d1d3bde344c7758215a2dfc9edadced36cc97b15a688abe",
+    "sdfSha256": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6",
+    "sdf": "build/execution-tools/native/scope/f401-native.SDF",
+    "sdfSource": "reopen",
+    "sdfBound": true,
+    "comparison": {
+      "matched": true,
+      "design": "f401-native.pdsprj",
+      "missingParts": [],
+      "extraParts": [],
+      "missingNets": [],
+      "extraNets": [],
+      "errors": [],
+      "instruments": {
+        "SCOPE": "$IOSCILLOSCOPE#0016"
+      },
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 94,
+      "actualNets": 94
+    },
+    "structure": {
+      "base": {
+        "rootOffset": 92367,
+        "objectsOffset": 92414,
+        "masterOffset": 107924,
+        "directoryOffset": 107972,
+        "instances": 21,
+        "packages": 17,
+        "mcuCdbPins": 42,
+        "wireCount": 51,
+        "junctionCount": 5,
+        "symbolCount": 36,
+        "deviceCount": 21
+      },
+      "project": {
+        "rootOffset": 92367,
+        "objectsOffset": 92414,
+        "masterOffset": 108821,
+        "directoryOffset": 108869,
+        "instances": 22,
+        "packages": 17,
+        "mcuCdbPins": 42,
+        "wireCount": 53,
+        "junctionCount": 6,
+        "symbolCount": 36,
+        "deviceCount": 21
+      },
+      "members": {
+        "SCRIPTS/PWRRAILS.DAT": {
+          "baseBytes": 103,
+          "projectBytes": 103,
+          "changed": false,
+          "baseSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161",
+          "projectSha256": "ea8f8852d39d960d807302c3201d15285d25860791ee246111a8241db55c2161"
+        },
+        "ROOT.CDB": {
+          "baseBytes": 3408,
+          "projectBytes": 3441,
+          "changed": true,
+          "baseSha256": "2db65acf0173e8f56ff7e4054452aaa81a1028c7d2b6944539d5e12f7de6bd63",
+          "projectSha256": "d9f1102e1009f58d9e79b6c85ce34012dbba78bd7a6d41910daebc8375cd19ae"
+        },
+        "ROOT.DSN": {
+          "baseBytes": 108823,
+          "projectBytes": 109720,
+          "changed": true,
+          "baseSha256": "4fb83cb6065f75882a31a569f05401000f4519acae6e91b28c8769642f42871f",
+          "projectSha256": "11cbcac31bd3ec53d5c5a7a48fee64de555d4c677d8fd92364c291a7cb7eefe8"
+        },
+        "GRAPHS.DAT": {
+          "baseBytes": 25,
+          "projectBytes": 25,
+          "changed": false,
+          "baseSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+          "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+        },
+        "PROJECT.XML": {
+          "baseBytes": 283,
+          "projectBytes": 283,
+          "changed": false,
+          "baseSha256": "45e8fc712444d12b2260e23fc043934375f2f9c75e21384c23082e74c5f96e0d",
+          "projectSha256": "45e8fc712444d12b2260e23fc043934375f2f9c75e21384c23082e74c5f96e0d"
+        }
+      },
+      "instrument": {
+        "ref": "SCOPE",
+        "model": "$IOSCILLOSCOPE",
+        "uid": 22,
+        "sdfRef": "$IOSCILLOSCOPE#0016",
+        "dsnOffset": 107857,
+        "cdbOffset": 1365,
+        "bodySha256": "04409fffe1b6b7b3449890db000c2f1c4c700d3ded66343e93587446dcbd67ea",
+        "definitionSha256": "ec7de22da6ee005aa6878c401f68ae812011fd4062c98492cca7572a76a95e37",
+        "cdbRef": "",
+        "cdbPinCount": 0,
+        "position": [
+          -6.0,
+          15.0
+        ],
+        "tag": 8,
+        "properties": {
+          "MODDLL": "DSO.DLL",
+          "PRIMITIVE": "ANALOG",
+          "TRIGAUTO": "TRUE",
+          "TRIGSRC": "0",
+          "TRIGEDGE": "0",
+          "TRIGACDC": "1",
+          "TRIGLEVEL": "0",
+          "TRIGDELAY": "0",
+          "HORIZSRC": "0",
+          "HORIZVAL": "1.e-003",
+          "CHAINV": "FALSE",
+          "CHASUM": "FALSE",
+          "CHAACDC": "0",
+          "CHAVAL": "5.",
+          "CHAPOS": "120",
+          "CHBINV": "FALSE",
+          "CHBACDC": "0",
+          "CHBVAL": "5.",
+          "CHBPOS": "40",
+          "CHCINV": "FALSE",
+          "CHCSUM": "FALSE",
+          "CHCACDC": "0",
+          "CHCVAL": "5.",
+          "CHCPOS": "-40",
+          "CHDINV": "FALSE",
+          "CHDACDC": "0",
+          "CHDVAL": "5.",
+          "CHDPOS": "-120",
+          "HORIZPOS": "200",
+          "TRIGCURSORS": "FALSE"
+        },
+        "pinOrder": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "wireOffsets": {
+          "A": 108762,
+          "B": 0,
+          "C": 0,
+          "D": 0
+        },
+        "networks": {
+          "A": [
+            "M1.CTRL",
+            "SCOPE.A",
+            "U1.PA6"
+          ],
+          "B": [
+            "SCOPE.B"
+          ],
+          "C": [
+            "SCOPE.C"
+          ],
+          "D": [
+            "SCOPE.D"
+          ]
+        }
+      },
+      "release": "817",
+      "fileVersion": "847",
+      "embeddedInstruments": [
+        "$IAC AMMETER",
+        "$IAC VOLTMETER",
+        "$ICOUNTER TIMER",
+        "$IDC AMMETER",
+        "$IDC VOLTMETER",
+        "$II2C DEBUGGER",
+        "$ILOGIC ANALYSER",
+        "$IOSCILLOSCOPE",
+        "$IPATTERN GENERATOR",
+        "$ISIGNAL GENERATOR",
+        "$ISPI DEBUGGER",
+        "$IVIRTUAL TERMINAL",
+        "$IWATTMETER"
+      ],
+      "instanceFlagsChanged": {},
+      "symbolsAdded": [],
+      "devicesChanged": [],
+      "wiresAdded": [
+        108646,
+        108696,
+        108762
+      ],
+      "wiresRemoved": [
+        97271
+      ],
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 94,
+      "actualNets": 94,
+      "matched": true
+    },
+    "originalsUnchanged": true
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

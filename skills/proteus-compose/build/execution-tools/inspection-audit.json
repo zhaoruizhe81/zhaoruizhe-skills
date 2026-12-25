@@ -1,0 +1,1826 @@
+{
+  "totals": {
+    "projects": 72,
+    "sdfPairs": 29,
+    "parts": 566,
+    "nets": 1858
+  },
+  "projects": [
+    {
+      "file": "build/220/e1_key.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/330/e1_key.pdsprj",
+      "sha256": "18d83dae4c0e3ee00a932be24f3cf44b84beaeab9bfc9b7d4a4b7c78edf5b66c",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/control/e1_key.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/control/verification/864f6907eba94bae9df95395a558698c/e1_key.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/control/verification/864f6907eba94bae9df95395a558698c/e1_key.SDF",
+        "sha256": "1523e788cc8df790c64f888644247466ee8832f64ed028132e427f2817aeaa5a",
+        "design": "e1_key.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/digital/native/display/7329f03e4c1b490ca41f743a6607de9a/display.pdsprj",
+      "sha256": "2674587913260b6edc0b0852010f56b210f9512c380cf6f10269963df92ad2d9",
+      "counts": {
+        "components": 13,
+        "instruments": 0,
+        "terminals": 3,
+        "generators": 0,
+        "pins": 72,
+        "wires": 29,
+        "junctions": 3,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/digital/native/display/7329f03e4c1b490ca41f743a6607de9a/display.SDF",
+        "sha256": "25b3a26fbeb257979dd00eccdf57f979a31428796639df7693c84f7998e20459",
+        "design": "display.pdsprj",
+        "parts": 13,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/digital/native/matrix/079ac3da1ef6415d913383ca5186fe0c/matrix.pdsprj",
+      "sha256": "8f81ab48f333fea652157964067d5c08a647e8acb0cde356882d9f7e1dd67e55",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 100,
+        "wires": 82,
+        "junctions": 27,
+        "nets": 46
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/digital/native/matrix/079ac3da1ef6415d913383ca5186fe0c/matrix.SDF",
+        "sha256": "b8f3025b3fcc720ca07d34afa7e977624cdf97e000955c49a9c8465d30a6b7cb",
+        "design": "matrix.pdsprj",
+        "parts": 28,
+        "nets": 46,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/digital/native/outputs/6eb7ef2e026348778c839b93e9bb7739/outputs.pdsprj",
+      "sha256": "b179b3ecc93ce728ad8b5eb119c5594ea344c62d0f24cc30d4ce5ef4981264dd",
+      "counts": {
+        "components": 10,
+        "instruments": 0,
+        "terminals": 8,
+        "generators": 0,
+        "pins": 58,
+        "wires": 23,
+        "junctions": 4,
+        "nets": 40
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/digital/native/outputs/6eb7ef2e026348778c839b93e9bb7739/outputs.SDF",
+        "sha256": "d7563f223fd045f1f36b03dfedf337665ae79871d27f8d8dfad516f98149122e",
+        "design": "outputs.pdsprj",
+        "parts": 10,
+        "nets": 40,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/digital/out/display/display.pdsprj",
+      "sha256": "2674587913260b6edc0b0852010f56b210f9512c380cf6f10269963df92ad2d9",
+      "counts": {
+        "components": 13,
+        "instruments": 0,
+        "terminals": 3,
+        "generators": 0,
+        "pins": 72,
+        "wires": 29,
+        "junctions": 3,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/digital/out/matrix/matrix.pdsprj",
+      "sha256": "8f81ab48f333fea652157964067d5c08a647e8acb0cde356882d9f7e1dd67e55",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 100,
+        "wires": 82,
+        "junctions": 27,
+        "nets": 46
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/digital/out/outputs/outputs.pdsprj",
+      "sha256": "b179b3ecc93ce728ad8b5eb119c5594ea344c62d0f24cc30d4ce5ef4981264dd",
+      "counts": {
+        "components": 10,
+        "instruments": 0,
+        "terminals": 8,
+        "generators": 0,
+        "pins": 58,
+        "wires": 23,
+        "junctions": 4,
+        "nets": 40
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/edit/edited470.pdsprj",
+      "sha256": "8eebd82363f825abe1fa2ae97227eb9941bc34c2e50311e182806b94dcc58209",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/edit/edited470.SDF",
+        "sha256": "a01098dcfead3a22255398cfa1f3de6fc4934ad3be70e423041aaa6203de07ce",
+        "design": "edited470.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/edit/source.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/edit/source.SDF",
+        "sha256": "e5a7794f51136257440883fde225519636d750565967452ef448b4bfc3e350d5",
+        "design": "source.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/execution-tools/combined/f401-native.pdsprj",
+      "sha256": "9e52de9d51d2a9f9fa17d5b5df5c22e3578cf562482929fbe92e6410e61f9a20",
+      "counts": {
+        "components": 23,
+        "instruments": 2,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 143,
+        "wires": 57,
+        "junctions": 7,
+        "nets": 94
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/execution-tools/combined/f401-native.SDF",
+        "sha256": "62df659a5ea86565fbbb4a208cc276c9e126e820782b26d21b5c13a0107b24e7",
+        "design": "f401-native.pdsprj",
+        "parts": 23,
+        "nets": 94,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/execution-tools/direct/i2c-only/f401-native.pdsprj",
+      "sha256": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 139,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 92
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/execution-tools/direct/scope/f401-native.pdsprj",
+      "sha256": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 6,
+        "nets": 94
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/execution-tools/direct/terminal/f401-native.pdsprj",
+      "sha256": "c5d79ca85124b5c1d4aa7da31d02d2c41612848e9f516c016faf18282b6c002d",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 5,
+        "nets": 93
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/execution-tools/native/i2c-only/f401-native.pdsprj",
+      "sha256": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 139,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 92
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/execution-tools/native/i2c-only/f401-native.SDF",
+        "sha256": "1acc6e6696f006bcba19167da78b7781dfe02f583b9fc61aebe73c072c9b8396",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 92,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/execution-tools/native/scope/f401-native.pdsprj",
+      "sha256": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 6,
+        "nets": 94
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/execution-tools/native/scope/f401-native.SDF",
+        "sha256": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 94,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/execution-tools/native/terminal/f401-native.pdsprj",
+      "sha256": "c5d79ca85124b5c1d4aa7da31d02d2c41612848e9f516c016faf18282b6c002d",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 5,
+        "nets": 93
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/execution-tools/native/terminal/f401-native.SDF",
+        "sha256": "6b93024ceb7a92b0c0bf01f05b60691cf41f13b8cbe3ff016c6e36684bb252ab",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 93,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/execution-tools/probe/f401-native.pdsprj",
+      "sha256": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 139,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 92
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/execution-tools/probe/f401-native.SDF",
+        "sha256": "1acc6e6696f006bcba19167da78b7781dfe02f583b9fc61aebe73c072c9b8396",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 92,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/general/out/counter/counter.pdsprj",
+      "sha256": "a60db81bcc6a8d0a560a059201e8e81911160dbe79dc06b5fd72641ba2a9a97a",
+      "counts": {
+        "components": 4,
+        "instruments": 0,
+        "terminals": 7,
+        "generators": 0,
+        "pins": 27,
+        "wires": 19,
+        "junctions": 3,
+        "nets": 10
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/general/out/e1_key/e1_key.pdsprj",
+      "sha256": "5550d223ec1d097976739d7fed5f2508965a52a5fec6503c5c715179fc67c274",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/general/out/mixed/mixed.pdsprj",
+      "sha256": "f79c6045fab9563d5fb8cfee98897c891f22a8bf74267068e1f1117725a411e0",
+      "counts": {
+        "components": 30,
+        "instruments": 0,
+        "terminals": 20,
+        "generators": 0,
+        "pins": 98,
+        "wires": 58,
+        "junctions": 7,
+        "nets": 48
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/general/out/native/counter/5aac97490c3f4cb795dff079b18d7144/counter.pdsprj",
+      "sha256": "a60db81bcc6a8d0a560a059201e8e81911160dbe79dc06b5fd72641ba2a9a97a",
+      "counts": {
+        "components": 4,
+        "instruments": 0,
+        "terminals": 7,
+        "generators": 0,
+        "pins": 27,
+        "wires": 19,
+        "junctions": 3,
+        "nets": 10
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/general/out/native/counter/5aac97490c3f4cb795dff079b18d7144/counter.SDF",
+        "sha256": "2b7a22198ad75c6c4cd434c971cef8451249d008833357ffb23739992d5f0171",
+        "design": "counter.pdsprj",
+        "parts": 4,
+        "nets": 10,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/general/out/native/mixed/d71dcd6278fd45e486f100064daa3c26/mixed.pdsprj",
+      "sha256": "f79c6045fab9563d5fb8cfee98897c891f22a8bf74267068e1f1117725a411e0",
+      "counts": {
+        "components": 30,
+        "instruments": 0,
+        "terminals": 20,
+        "generators": 0,
+        "pins": 98,
+        "wires": 58,
+        "junctions": 7,
+        "nets": 48
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/general/out/native/mixed/d71dcd6278fd45e486f100064daa3c26/mixed.SDF",
+        "sha256": "a7c23155e3064d0a9b6bcc5af4c14abf31856f77eab3baf83d9496db45bb8870",
+        "design": "mixed.pdsprj",
+        "parts": 30,
+        "nets": 48,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/general/out/native/remap/fe54441c78214403b7c8567cdc67ade6/remap.pdsprj",
+      "sha256": "4fa19f035eaf5ac35b0d50f8db7f77874387f01992388426edef34f2b00794c5",
+      "counts": {
+        "components": 8,
+        "instruments": 0,
+        "terminals": 6,
+        "generators": 0,
+        "pins": 54,
+        "wires": 19,
+        "junctions": 4,
+        "nets": 40
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/general/out/native/remap/fe54441c78214403b7c8567cdc67ade6/remap.SDF",
+        "sha256": "f76db982d83254533a98253a612b4140f6a57ad30255942f91b2bc810c7fec71",
+        "design": "remap.pdsprj",
+        "parts": 8,
+        "nets": 40,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/general/out/remap/remap.pdsprj",
+      "sha256": "4fa19f035eaf5ac35b0d50f8db7f77874387f01992388426edef34f2b00794c5",
+      "counts": {
+        "components": 8,
+        "instruments": 0,
+        "terminals": 6,
+        "generators": 0,
+        "pins": 54,
+        "wires": 19,
+        "junctions": 4,
+        "nets": 40
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/missing/e1_key.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/native/base/f401-native.pdsprj",
+      "sha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+      "counts": {
+        "components": 21,
+        "instruments": 0,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 136,
+        "wires": 51,
+        "junctions": 5,
+        "nets": 91
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/native/base/f401-native.SDF",
+        "sha256": "131543837ccf13736aae46231a53d8f12d84ba150fe048d191e557d9f6aa28d9",
+        "design": "f401-native.pdsprj",
+        "parts": 21,
+        "nets": 91,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/native/scope/f401-native.pdsprj",
+      "sha256": "ff0a66f02c0ba467c21a445155ff40b0d15f9ef475bb261b95b9e321d09dc31a",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 6,
+        "nets": 94
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/native/scope/f401-native.SDF",
+        "sha256": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 94,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/native/terminal/f401-native.pdsprj",
+      "sha256": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9",
+      "counts": {
+        "components": 22,
+        "instruments": 1,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 140,
+        "wires": 53,
+        "junctions": 5,
+        "nets": 93
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/native/terminal/f401-native.SDF",
+        "sha256": "6b93024ceb7a92b0c0bf01f05b60691cf41f13b8cbe3ff016c6e36684bb252ab",
+        "design": "f401-native.pdsprj",
+        "parts": 22,
+        "nets": 93,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/offline/native/220/a7fbcd990577403cbfcee39a60e6e268/e1_key.pdsprj",
+      "sha256": "c39ad7cce47284e2dbd8abb8ebc0b4f9e690122c8be26069d8d8f2e35a20f369",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/offline/native/220/a7fbcd990577403cbfcee39a60e6e268/e1_key.SDF",
+        "sha256": "1523e788cc8df790c64f888644247466ee8832f64ed028132e427f2817aeaa5a",
+        "design": "e1_key.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/offline/native/330/8bb22ea87de74de48a7e968c2f6ec102/e1_key.pdsprj",
+      "sha256": "39b48915663cb677f141ca417761c63253dc9d13f60eb79df49e2b7eeecc4b3b",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/offline/native/330/8bb22ea87de74de48a7e968c2f6ec102/e1_key.SDF",
+        "sha256": "63843a7527d9d2bf351f39c4f8493e269e2297215ac062dc6af58623791bf3aa",
+        "design": "e1_key.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/repeat/e1_key.pdsprj",
+      "sha256": "bd2fb321fad62c1f81688980bee35a8b2307ebd0d1310a6d53037f47d76e4ee0",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/native/bare/35ca03cf233349258c9dcd81af778fd9/bare.pdsprj",
+      "sha256": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+      "counts": {
+        "components": 15,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 86,
+        "wires": 32,
+        "junctions": 2,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32/native/bare/35ca03cf233349258c9dcd81af778fd9/bare.SDF",
+        "sha256": "f075ea4509559023b64f77c94bc18f09b2c91c810e6839b616f87bb17237966f",
+        "design": "bare.pdsprj",
+        "parts": 15,
+        "nets": 56,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32/native/bare_blink/2f8d11dccfd1460a99ed2698f1a5886f/bare_blink.pdsprj",
+      "sha256": "b7d467195dba57eb3ef58279610a20ea7f7c26fa69f7ac117790f1c5e2c1d9eb",
+      "counts": {
+        "components": 13,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 82,
+        "wires": 27,
+        "junctions": 1,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32/native/bare_blink/2f8d11dccfd1460a99ed2698f1a5886f/bare_blink.SDF",
+        "sha256": "468034a4bb962e274951a15d54019c181836cb0071f73639cf8b39943a8a2104",
+        "design": "bare_blink.pdsprj",
+        "parts": 13,
+        "nets": 56,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32/native/board/d7b5005fa60a461eab34809b4dcdc795/board.pdsprj",
+      "sha256": "8ffebd9ac0200a4f4313b8a3b7d4a712330d5952dfbbe42159e19458aa956a54",
+      "counts": {
+        "components": 5,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 44,
+        "wires": 9,
+        "junctions": 1,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32/native/board/d7b5005fa60a461eab34809b4dcdc795/board.SDF",
+        "sha256": "96fb2c5b9f282034337fc042b882b3b8925365a20ff20e0af9a02fe95fc18e00",
+        "design": "board.pdsprj",
+        "parts": 5,
+        "nets": 36,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32/native/board_blink/1bbb3732d02946b68fbf91fbe3fedd6f/board_blink.pdsprj",
+      "sha256": "1753a9589d0a3b028b1bc308cc01b5134fa34f41d349d8c96ef2d0a388fe0d69",
+      "counts": {
+        "components": 3,
+        "instruments": 0,
+        "terminals": 2,
+        "generators": 0,
+        "pins": 40,
+        "wires": 4,
+        "junctions": 0,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32/native/board_blink/1bbb3732d02946b68fbf91fbe3fedd6f/board_blink.SDF",
+        "sha256": "8eecdb4a2682e62af457e73944b65dc573b31531793ed9804661622d326024ef",
+        "design": "board_blink.pdsprj",
+        "parts": 3,
+        "nets": 36,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32/native/hse/5fd294d788714087a7ecd427ada18e3f/hse.pdsprj",
+      "sha256": "c1c8805028077b318e91d23d6b60b7f78419b57fd3bbc84c22db78c334082842",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 22,
+        "generators": 0,
+        "pins": 88,
+        "wires": 35,
+        "junctions": 3,
+        "nets": 57
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32/native/hse/5fd294d788714087a7ecd427ada18e3f/hse.SDF",
+        "sha256": "ca8e6fd1b2684b71711eb8d20a407f73f51092ac803c38e5d6bc1107b3e8ca96",
+        "design": "hse.pdsprj",
+        "parts": 16,
+        "nets": 57,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32/out/bare/bare.pdsprj",
+      "sha256": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+      "counts": {
+        "components": 15,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 86,
+        "wires": 32,
+        "junctions": 2,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/out/bare_blink/bare_blink.pdsprj",
+      "sha256": "b7d467195dba57eb3ef58279610a20ea7f7c26fa69f7ac117790f1c5e2c1d9eb",
+      "counts": {
+        "components": 13,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 82,
+        "wires": 27,
+        "junctions": 1,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/out/board/board.pdsprj",
+      "sha256": "8ffebd9ac0200a4f4313b8a3b7d4a712330d5952dfbbe42159e19458aa956a54",
+      "counts": {
+        "components": 5,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 44,
+        "wires": 9,
+        "junctions": 1,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/out/board_blink/board_blink.pdsprj",
+      "sha256": "1753a9589d0a3b028b1bc308cc01b5134fa34f41d349d8c96ef2d0a388fe0d69",
+      "counts": {
+        "components": 3,
+        "instruments": 0,
+        "terminals": 2,
+        "generators": 0,
+        "pins": 40,
+        "wires": 4,
+        "junctions": 0,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/out/hse/hse.pdsprj",
+      "sha256": "c1c8805028077b318e91d23d6b60b7f78419b57fd3bbc84c22db78c334082842",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 22,
+        "generators": 0,
+        "pins": 88,
+        "wires": 35,
+        "junctions": 3,
+        "nets": 57
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/bare/bare.pdsprj",
+      "sha256": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+      "counts": {
+        "components": 15,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 86,
+        "wires": 32,
+        "junctions": 2,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/bare_blink/bare_blink.pdsprj",
+      "sha256": "b7d467195dba57eb3ef58279610a20ea7f7c26fa69f7ac117790f1c5e2c1d9eb",
+      "counts": {
+        "components": 13,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 82,
+        "wires": 27,
+        "junctions": 1,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/board/board.pdsprj",
+      "sha256": "8ffebd9ac0200a4f4313b8a3b7d4a712330d5952dfbbe42159e19458aa956a54",
+      "counts": {
+        "components": 5,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 44,
+        "wires": 9,
+        "junctions": 1,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/board_blink/board_blink.pdsprj",
+      "sha256": "1753a9589d0a3b028b1bc308cc01b5134fa34f41d349d8c96ef2d0a388fe0d69",
+      "counts": {
+        "components": 3,
+        "instruments": 0,
+        "terminals": 2,
+        "generators": 0,
+        "pins": 40,
+        "wires": 4,
+        "junctions": 0,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/control_bare/bare.pdsprj",
+      "sha256": "f90863e15a456907f315edc0062d64c62f8234ecaaad6b809171d211d4f64e36",
+      "counts": {
+        "components": 15,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 86,
+        "wires": 32,
+        "junctions": 2,
+        "nets": 56
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/control_board/board.pdsprj",
+      "sha256": "8ffebd9ac0200a4f4313b8a3b7d4a712330d5952dfbbe42159e19458aa956a54",
+      "counts": {
+        "components": 5,
+        "instruments": 0,
+        "terminals": 4,
+        "generators": 0,
+        "pins": 44,
+        "wires": 9,
+        "junctions": 1,
+        "nets": 36
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32/run/hse/hse.pdsprj",
+      "sha256": "c1c8805028077b318e91d23d6b60b7f78419b57fd3bbc84c22db78c334082842",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 22,
+        "generators": 0,
+        "pins": 88,
+        "wires": 35,
+        "junctions": 3,
+        "nets": 57
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/native/blink/5749c5693de54baba2fd5e7e2d2d30e7/blink.pdsprj",
+      "sha256": "e1a09529c0048626eed5e20c6e0588bedeec0c37aa4e22898db9c85de90f1a72",
+      "counts": {
+        "components": 14,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 118,
+        "wires": 29,
+        "junctions": 1,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32f401/native/blink/5749c5693de54baba2fd5e7e2d2d30e7/blink.SDF",
+        "sha256": "6cde6afae7d1ac674765daa673dd980966de796179cb4dfdb1bd1f8ceaeb073b",
+        "design": "blink.pdsprj",
+        "parts": 14,
+        "nets": 90,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32f401/native/button/bc1d25ffc0724572a92467ef61f7396e/button.pdsprj",
+      "sha256": "7236e6e37326a2521992c134b0a75f8e673e0ebe155f5959f580de61177f3c32",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32f401/native/button/bc1d25ffc0724572a92467ef61f7396e/button.SDF",
+        "sha256": "cb43ffb9cbafb83b760482ad09895ebad5b6dea7381307d125093ff74a16de30",
+        "design": "button.pdsprj",
+        "parts": 16,
+        "nets": 90,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32f401/native/pll/c1204110d99f4a6a907e925b40ef3794/pll.pdsprj",
+      "sha256": "34981ee49d1478a0b429047329a611866c9b88b8af0b1ff0734d6a12d62cabd0",
+      "counts": {
+        "components": 22,
+        "instruments": 0,
+        "terminals": 28,
+        "generators": 0,
+        "pins": 134,
+        "wires": 47,
+        "junctions": 4,
+        "nets": 91
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32f401/native/pll/c1204110d99f4a6a907e925b40ef3794/pll.SDF",
+        "sha256": "5e4b2b4682febec594a531949c906466854b6af3609f4868f1310f038c01e639",
+        "design": "pll.pdsprj",
+        "parts": 22,
+        "nets": 91,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32f401/native/pll25/9121cf98881c40ba939ade1f539e43e5/pll25.pdsprj",
+      "sha256": "e901854185c2a5556e6fc592853b6b5ebca77e29e6c83b0d3e6e6038ad42d164",
+      "counts": {
+        "components": 25,
+        "instruments": 0,
+        "terminals": 34,
+        "generators": 0,
+        "pins": 140,
+        "wires": 54,
+        "junctions": 4,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/stm32f401/native/pll25/9121cf98881c40ba939ade1f539e43e5/pll25.SDF",
+        "sha256": "3d88e038c25dd21847f217d58c7f1859d4c727cfa7633d266032f941ebaf00ea",
+        "design": "pll25.pdsprj",
+        "parts": 25,
+        "nets": 90,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    },
+    {
+      "file": "build/stm32f401/out/blink/blink.pdsprj",
+      "sha256": "e1a09529c0048626eed5e20c6e0588bedeec0c37aa4e22898db9c85de90f1a72",
+      "counts": {
+        "components": 14,
+        "instruments": 0,
+        "terminals": 21,
+        "generators": 0,
+        "pins": 118,
+        "wires": 29,
+        "junctions": 1,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/out/button/button.pdsprj",
+      "sha256": "7236e6e37326a2521992c134b0a75f8e673e0ebe155f5959f580de61177f3c32",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/out/pll/pll.pdsprj",
+      "sha256": "34981ee49d1478a0b429047329a611866c9b88b8af0b1ff0734d6a12d62cabd0",
+      "counts": {
+        "components": 22,
+        "instruments": 0,
+        "terminals": 28,
+        "generators": 0,
+        "pins": 134,
+        "wires": 47,
+        "junctions": 4,
+        "nets": 91
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/out/pll25/pll25.pdsprj",
+      "sha256": "e901854185c2a5556e6fc592853b6b5ebca77e29e6c83b0d3e6e6038ad42d164",
+      "counts": {
+        "components": 25,
+        "instruments": 0,
+        "terminals": 34,
+        "generators": 0,
+        "pins": 140,
+        "wires": 54,
+        "junctions": 4,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401cbu6/project/stm32f401cbu6.pdsprj",
+      "sha256": "1f3813605707272f72048840b759d6e7d720de1715e0d93d247ac99f3adae98d",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401ccu6/project/stm32f401ccu6.pdsprj",
+      "sha256": "6ca27da4373faab783fdfc7d5c996cf29470174ba9e506a17501774519fd8d6b",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401cdu6/project/stm32f401cdu6.pdsprj",
+      "sha256": "7f4f1ac394b8129e8d936b3113387fc26839c81b90cd59adc75387adc97c978e",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401ceu6/project/stm32f401ceu6.pdsprj",
+      "sha256": "d07016a3e6239464b50a6efadacbd2688a45b87be95b602361ff952dd9db6586",
+      "counts": {
+        "components": 16,
+        "instruments": 0,
+        "terminals": 23,
+        "generators": 0,
+        "pins": 122,
+        "wires": 34,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401rbt6/project/stm32f401rbt6.pdsprj",
+      "sha256": "d338f8be93c43d8e5217e92ed05a975da8ba1706150ddaac43baa487ae86c883",
+      "counts": {
+        "components": 17,
+        "instruments": 0,
+        "terminals": 25,
+        "generators": 0,
+        "pins": 124,
+        "wires": 36,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401rct6/project/stm32f401rct6.pdsprj",
+      "sha256": "947656760c791ee284bf829504d9d37e4d33455f419b8d0be4c368b1f7e0fd0d",
+      "counts": {
+        "components": 17,
+        "instruments": 0,
+        "terminals": 25,
+        "generators": 0,
+        "pins": 124,
+        "wires": 36,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401rdt6/project/stm32f401rdt6.pdsprj",
+      "sha256": "89f93c9c1d8ffebedec46a932e55da8a6c6e15fdaf688cd3fa37b37281c58ee4",
+      "counts": {
+        "components": 17,
+        "instruments": 0,
+        "terminals": 25,
+        "generators": 0,
+        "pins": 124,
+        "wires": 36,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401ret6/project/stm32f401ret6.pdsprj",
+      "sha256": "3d605390c6ad3ecb97edc2fd7d0ce50809df3d3d067af89c8c3a20d924feb14d",
+      "counts": {
+        "components": 17,
+        "instruments": 0,
+        "terminals": 25,
+        "generators": 0,
+        "pins": 124,
+        "wires": 36,
+        "junctions": 2,
+        "nets": 90
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401vbt6/project/stm32f401vbt6.pdsprj",
+      "sha256": "09253b6d3d173f6ed9133c8da58bcb7707e5543e221daab758d0459cea739aca",
+      "counts": {
+        "components": 20,
+        "instruments": 0,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 130,
+        "wires": 43,
+        "junctions": 2,
+        "nets": 89
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401vct6/project/stm32f401vct6.pdsprj",
+      "sha256": "b0c2272c98a510d0600112df20ca8f1f7ec478e02fb8230bfb8c7c9c2fe989aa",
+      "counts": {
+        "components": 20,
+        "instruments": 0,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 130,
+        "wires": 43,
+        "junctions": 2,
+        "nets": 89
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401vdt6/project/stm32f401vdt6.pdsprj",
+      "sha256": "3aea12fa73b06b9e311154031bbac526ba3a775b57ec2d192f00ecfeb75fb72f",
+      "counts": {
+        "components": 20,
+        "instruments": 0,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 130,
+        "wires": 43,
+        "junctions": 2,
+        "nets": 89
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/stm32f401/variants/stm32f401vet6/project/stm32f401vet6.pdsprj",
+      "sha256": "b304a78c4f6163abd3156955f09b413c95f03ae70a508a0f4ce939c1531db4d5",
+      "counts": {
+        "components": 20,
+        "instruments": 0,
+        "terminals": 31,
+        "generators": 0,
+        "pins": 130,
+        "wires": 43,
+        "junctions": 2,
+        "nets": 89
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": null
+    },
+    {
+      "file": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.pdsprj",
+      "sha256": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+      "counts": {
+        "components": 28,
+        "instruments": 0,
+        "terminals": 19,
+        "generators": 0,
+        "pins": 94,
+        "wires": 55,
+        "junctions": 7,
+        "nets": 47
+      },
+      "unchanged": true,
+      "coverage": {
+        "rootSheet": true,
+        "componentDatabase": true,
+        "wireLinks": true,
+        "networks": true
+      },
+      "sdf": {
+        "file": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF",
+        "sha256": "1523e788cc8df790c64f888644247466ee8832f64ed028132e427f2817aeaa5a",
+        "design": "e1_key.pdsprj",
+        "parts": 28,
+        "nets": 47,
+        "partsMatched": true,
+        "netsMatched": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "startPs": 0,
+  "endPs": 320000000000,
+  "channels": {
+    "pwm": "U1.PA6",
+    "tx": "U1.PA2",
+    "scl": "U1.PB6",
+    "sda": "U1.PB7"
+  }
+}

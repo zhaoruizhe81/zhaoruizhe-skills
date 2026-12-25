@@ -1,0 +1,60 @@
+{
+  "runId": "8b014036c3624ce78d17466e4e6494f6",
+  "version": "0.2.0",
+  "command": "search",
+  "inputs": {
+    "library": "<local>/LIBRARY",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "query": "STM32F401",
+    "limit": 5,
+    "offset": 0,
+    "libraryCount": 132
+  },
+  "published": [],
+  "checks": {},
+  "stage": "lookup",
+  "result": {
+    "query": "STM32F401",
+    "total": 12,
+    "count": 5,
+    "matches": [
+      {
+        "name": "STM32F401CB",
+        "library": "CM4_STM32.LIB",
+        "path": "<local>/CM4_STM32.LIB",
+        "offset": 46828
+      },
+      {
+        "name": "STM32F401CC",
+        "library": "CM4_STM32.LIB",
+        "path": "<local>/CM4_STM32.LIB",
+        "offset": 56384
+      },
+      {
+        "name": "STM32F401CD",
+        "library": "CM4_STM32.LIB",
+        "path": "<local>/CM4_STM32.LIB",
+        "offset": 65940
+      },
+      {
+        "name": "STM32F401CE",
+        "library": "CM4_STM32.LIB",
+        "path": "<local>/CM4_STM32.LIB",
+        "offset": 75496
+      },
+      {
+        "name": "STM32F401RB",
+        "library": "CM4_STM32.LIB",
+        "path": "<local>/CM4_STM32.LIB",
+        "offset": 85052
+      }
+    ],
+    "offset": 0,
+    "limit": 5,
+    "nextOffset": 5
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

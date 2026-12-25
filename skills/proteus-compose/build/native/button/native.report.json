@@ -1,0 +1,77 @@
+{
+  "checks": {
+    "execution": {
+      "status": "pass"
+    },
+    "function": {
+      "status": "pass"
+    }
+  },
+  "command": "native",
+  "exitCode": 0,
+  "gaps": [],
+  "inputs": {
+    "firmware": "cce59123f702531c2c49900eb9da5e212a25ef08d7f2101ba59571f8e287ad2d",
+    "project": "7236e6e37326a2521992c134b0a75f8e673e0ebe155f5959f580de61177f3c32",
+    "scenario": "2f2c5c16a061d53defd84da717e4549e6c0daefbbd197e3080dda77c1e09c694"
+  },
+  "mismatches": [],
+  "samples": [
+    {
+      "atUs": 1250000,
+      "delayUs": 50000,
+      "levels": {
+        "PA0": "H",
+        "PC13": "H"
+      }
+    },
+    {
+      "action": {
+        "press": [
+          784,
+          293
+        ]
+      },
+      "afterUs": 2100000,
+      "atUs": 2000000,
+      "delayUs": 100000,
+      "levels": {
+        "PA0": "H",
+        "PC13": "H"
+      }
+    },
+    {
+      "atUs": 2750000,
+      "delayUs": 50000,
+      "levels": {
+        "PA0": "L",
+        "PC13": "L"
+      }
+    },
+    {
+      "action": {
+        "release": [
+          784,
+          293
+        ]
+      },
+      "afterUs": 3750000,
+      "atUs": 3700000,
+      "delayUs": 100000,
+      "levels": {
+        "PA0": "L",
+        "PC13": "L"
+      }
+    },
+    {
+      "atUs": 4450000,
+      "delayUs": 50000,
+      "levels": {
+        "PA0": "H",
+        "PC13": "H"
+      }
+    }
+  ],
+  "source": "desktop",
+  "traceSha256": "440ae15e446a9a80354b704ac875342330cc4c0fd532b52bd05bf17d9517611d"
+}

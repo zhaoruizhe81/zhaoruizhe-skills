@@ -1,0 +1,166 @@
+{
+  "runId": "6ce32db34b2a4cfa9a2202b104145752",
+  "version": "0.2.0",
+  "command": "trace",
+  "inputs": {
+    "record": "7836caf4936f7b8a0019d563e4ad52dff1f762ba314d959441934497b5996545",
+    "project": "ff0a66f02c0ba467c21a445155ff40b0d15f9ef475bb261b95b9e321d09dc31a",
+    "plan": "65761548b689e7e2cd4723f7c15d9cfa1b138f16725a658dc173ddf20f85f102",
+    "sdf": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6",
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "scope",
+  "result": {
+    "events": [
+      {
+        "kind": "pwm",
+        "source": "oscilloscope",
+        "sampleIndex": 0,
+        "atUs": null,
+        "timeUnit": "us",
+        "channel": "A",
+        "pin": "U1.PA6",
+        "evidence": {
+          "wide": {
+            "file": "scopeWide.png",
+            "sha256": "16118cefe7be4b1be79f5e25ea5331f733d6a74f32f997b8af55f29182b6a479"
+          },
+          "zoom": {
+            "file": "scopeCenter.png",
+            "sha256": "9418ee322902488605cf8e177d44f0f93cbd706758985a7850c5a824e4a2ae79"
+          }
+        },
+        "periodUs": 20000.0,
+        "highUs": 1500,
+        "frequencyHz": 50.0,
+        "dutyPercent": 7.5,
+        "usPerPixel": {
+          "wide": 125,
+          "zoom": 25
+        },
+        "spansPx": {
+          "wide": [
+            [
+              49,
+              62
+            ],
+            [
+              209,
+              221
+            ],
+            [
+              369,
+              381
+            ],
+            [
+              529,
+              541
+            ],
+            [
+              688,
+              701
+            ]
+          ],
+          "zoom": [
+            [
+              209,
+              269
+            ]
+          ]
+        }
+      },
+      {
+        "kind": "pwm",
+        "source": "oscilloscope",
+        "sampleIndex": 1,
+        "atUs": null,
+        "timeUnit": "us",
+        "channel": "A",
+        "pin": "U1.PA6",
+        "evidence": {
+          "wide": {
+            "file": "scopeHigh.png",
+            "sha256": "321f968cdccea0413037c5cecf0442f48e806d15b83093df38de3996b459204b"
+          },
+          "zoom": {
+            "file": "scopeZoom.png",
+            "sha256": "273c138dac90a59e1b04bfea6a431f03ad93b3a42617f26ee117771d04557af6"
+          }
+        },
+        "periodUs": 20000.0,
+        "highUs": 1600,
+        "frequencyHz": 50.0,
+        "dutyPercent": 8.0,
+        "usPerPixel": {
+          "wide": 125,
+          "zoom": 25
+        },
+        "spansPx": {
+          "wide": [
+            [
+              49,
+              62
+            ],
+            [
+              209,
+              222
+            ],
+            [
+              369,
+              382
+            ],
+            [
+              529,
+              542
+            ],
+            [
+              688,
+              702
+            ]
+          ],
+          "zoom": [
+            [
+              209,
+              273
+            ]
+          ]
+        }
+      }
+    ],
+    "continuous": false,
+    "record": "build/native/scope",
+    "recordFile": "instrument.report.json",
+    "inputPaths": {
+      "project": "build/native/scope/f401-native.pdsprj",
+      "firmware": "build/native/scope/native.hex",
+      "plan": "examples/stm32f401/native/scope.json",
+      "sdf": "build/native/scope/f401-native.SDF"
+    },
+    "clock": null,
+    "wiring": {
+      "matched": true,
+      "design": "f401-native.pdsprj",
+      "missingParts": [],
+      "extraParts": [],
+      "missingNets": [],
+      "extraNets": [],
+      "errors": [],
+      "instruments": {
+        "SCOPE": "$IOSCILLOSCOPE#0016"
+      },
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 94,
+      "actualNets": 94
+    },
+    "limitations": [
+      "两档截图估读相对时长，未采集绝对仿真时钟。各图组独立，未测量电压或输入状态。"
+    ]
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

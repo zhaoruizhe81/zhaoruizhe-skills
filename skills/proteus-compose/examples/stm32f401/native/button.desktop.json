@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "size": [1920, 1032],
+  "toleranceMs": 350,
+  "probes": {"PA0": [975,260], "PC13": [975,847]},
+  "steps": [
+    {"atMs": 1200, "input": {"PA0":"H"}, "expect": {"PC13":"H"}},
+    {"atMs": 1900, "press": [784,293]},
+    {"atMs": 2700, "input": {"PA0":"L"}, "expect": {"PC13":"L"}},
+    {"atMs": 3600, "release": [784,293]},
+    {"atMs": 4400, "input": {"PA0":"H"}, "expect": {"PC13":"H"}}
+  ]
+}

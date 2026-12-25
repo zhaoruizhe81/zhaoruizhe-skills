@@ -53,6 +53,15 @@ def _positive(value, path):
         raise ValueError(f"{path}: 必须是正整数")
 
 
+def _layout(data):
+    layout = data.get("layout", {})
+    _fields(layout, "/layout", (), ("stubLengthGrids",))
+    if "stubLengthGrids" in layout:
+        length = layout["stubLengthGrids"]
+        if type(length) not in (int, float) or not 1 <= length <= 16 or length * 2 % 1:
+            raise ValueError("/layout/stubLengthGrids: 须为 1 至 16 格，以半格为步长")
+
+
 def _filename(value, path):
     if (not isinstance(value, str) or not value or value != value.strip()
             or value.endswith(".") or _CONTROL.search(value) or _UNSAFE.search(value)
@@ -147,7 +156,8 @@ def load_manifest(path: Path) -> dict:
         validate_v2(data, path.parent)
         return data
 
-    _fields(data, "", ("schemaVersion", "name", "mcu", "modules"))
+    _fields(data, "", ("schemaVersion", "name", "mcu", "modules"), ("layout",))
+    _layout(data)
     _filename(data["name"], "/name")
     mcu = data["mcu"]
     _fields(mcu, "/mcu", _MCU_FIELDS)

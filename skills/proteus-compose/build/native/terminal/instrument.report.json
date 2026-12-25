@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "sourceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+  "planSha256": "5c525dc222df3e5f6fbdb86779b6bd52acc2a5e0f1e1538066dea498028f6e30",
+  "stage": "compare",
+  "profileSha256": "22612f5a8d9ee2c1dba9630c5a405e54348f301976ba3e1de8ba638bfdac48a0",
+  "placementPid": 40516,
+  "projectSha256": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9",
+  "verificationPid": 33256,
+  "sdfSha256": "6b93024ceb7a92b0c0bf01f05b60691cf41f13b8cbe3ff016c6e36684bb252ab",
+  "comparison": {
+    "matched": true,
+    "design": "f401-native.pdsprj",
+    "missingParts": [],
+    "extraParts": [],
+    "missingNets": [],
+    "extraNets": [],
+    "errors": [],
+    "instruments": {
+      "VT": "$IVIRTUAL TERMINAL#0016"
+    },
+    "expectedParts": 22,
+    "actualParts": 22,
+    "expectedNets": 93,
+    "actualNets": 93
+  },
+  "originalsUnchanged": true
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "size": [1920, 1032],
+  "toleranceMs": 400,
+  "probes": {},
+  "steps": [
+    {"atMs": 1300, "uart": {"ADC":"2047", "KEY":"0", "PWM_US":"1500"}},
+    {"atMs": 1800, "click": [744,253]},
+    {"atMs": 2800, "uart": {"ADC":"2088", "KEY":"0", "PWM_US":"1510"}},
+    {"atMs": 3300, "press": [359,368]},
+    {"atMs": 4300, "uart": {"ADC":"2088", "KEY":"1", "PWM_US":"1500"}},
+    {"atMs": 4800, "release": [359,368]},
+    {"atMs": 5800, "uart": {"ADC":"2088", "KEY":"0", "PWM_US":"1510"}}
+  ]
+}

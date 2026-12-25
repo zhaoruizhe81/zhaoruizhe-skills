@@ -101,12 +101,15 @@ def build_circuit(manifest: dict) -> tuple[Schematic, dict[str, str]]:
     modules = _modules(manifest)
     from .expansion import ManifestSchematic, ModuleSchematic
 
+    layout = manifest.get("layout", {})
     if manifest["schemaVersion"] == 1:
         sch = ModuleSchematic(manifest["name"])
+        sch.stub_len_grids = layout.get("stubLengthGrids", sch.stub_len_grids)
         _add_system(sch, manifest, modules)
         return sch, dict(sch.origins)
 
     sch = ManifestSchematic(manifest)
+    sch.stub_len_grids = layout.get("stubLengthGrids", sch.stub_len_grids)
     # 先占用显式位号，kit 分配 PWR/GND 终端时会自动跳过它们。
     for i, spec in enumerate(manifest.get("components", [])):
         sch.origin = f"/components/{i}"

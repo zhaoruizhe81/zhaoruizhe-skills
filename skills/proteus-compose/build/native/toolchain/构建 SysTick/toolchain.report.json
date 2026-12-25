@@ -1,0 +1,52 @@
+{
+  "artifacts": {
+    "firmware.hex": "5a7cef2a9a62282157990bf8b944fc3942395fba70694705a43816d8d8db3b94"
+  },
+  "buildSummary": {
+    "errors": 0,
+    "warnings": 1
+  },
+  "command": "mdk",
+  "exitCode": 0,
+  "firmware": {
+    "bytes": 215,
+    "device": "STM32F401CCU6",
+    "flashSha256": "b5a2b5ed1b002e013295c317fdd866b628e29186e33e3cdaf454e568bf5d319f",
+    "loadedBytes": 56,
+    "sha256": "5a7cef2a9a62282157990bf8b944fc3942395fba70694705a43816d8d8db3b94",
+    "variant": "systick-fixture"
+  },
+  "inputs": {
+    "project": "Fixture.uvprojx",
+    "sourceFiles": {
+      "Fixture.uvprojx": "7c501016ad1f887390981bc1dd4a4ca057bff9d0098fe2e9f69738c623473327",
+      "flash.sct": "9bde7e1803b3cb1f2cd2554e941f3b23b45cdcd3b112c8135ebd74cedf35947b",
+      "startup.s": "abb684aec0e2aa27d0d69475392504fd95e3621f641c7ff1d0e57a100470c634"
+    },
+    "stagedProjectSha256": "0a254d550e931e63af0f9a22783564b0414d274df1c9001e7f88e78730ab443f",
+    "target": "SysTick"
+  },
+  "process": {
+    "argv": [
+      "<local>/UV4.exe",
+      "-r",
+      "<local>/Fixture.uvprojx",
+      "-t",
+      "SysTick",
+      "-o",
+      "<local>/build.log"
+    ],
+    "console": "mdk-build.console.log",
+    "cwd": "<local>/source",
+    "elapsedSeconds": 2.077,
+    "nativeLog": "mdk.build.log",
+    "nativeLogSha256": "77e96698cf446f5bb47c48b7e73dafebc0dedb49377bddd470dc478551b21430",
+    "nativeLogTruncated": false,
+    "returnCode": 1,
+    "timeoutSeconds": 45.0
+  },
+  "runId": "9fc2c8f2e5f44e6d914f0577583e86f8",
+  "schemaVersion": 1,
+  "stage": "complete",
+  "status": "pass"
+}

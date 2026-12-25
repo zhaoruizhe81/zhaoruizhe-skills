@@ -1,0 +1,44 @@
+{
+  "runId": "97e4ef52753a4020ba11b5562368becc",
+  "version": "0.2.0",
+  "command": "device",
+  "inputs": {
+    "library": "<local>/LIBRARY",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "name": "NO_SUCH_PART_PRQ",
+    "package": null,
+    "libraryCount": 132
+  },
+  "published": [],
+  "checks": {},
+  "stage": "lookup",
+  "result": {
+    "name": "NO_SUCH_PART_PRQ",
+    "total": 0,
+    "candidates": []
+  },
+  "error": "<local>/LIBRARY 未找到型号 'NO_SUCH_PART_PRQ'，请用 search 检索完整型号",
+  "protocolVersion": 1,
+  "exitCode": 1,
+  "status": "fail",
+  "diagnostics": [
+    {
+      "code": "DEVICE.NOT_FOUND",
+      "stage": "lookup",
+      "severity": "error",
+      "object": "NO_SUCH_PART_PRQ",
+      "message": "<local>/LIBRARY 未找到型号 'NO_SUCH_PART_PRQ'，请用 search 检索完整型号",
+      "expected": 1,
+      "actual": 0,
+      "evidence": {
+        "inputs": {
+          "library": "<local>/LIBRARY",
+          "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+          "name": "NO_SUCH_PART_PRQ",
+          "package": null,
+          "libraryCount": 132
+        }
+      }
+    }
+  ]
+}

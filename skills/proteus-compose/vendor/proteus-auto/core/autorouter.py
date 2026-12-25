@@ -61,6 +61,9 @@ def _simplify_polyline(cells: List[Tuple[int, int]]) -> List[Point2D]:
     return [_from_half(c) for c in out]
 
 
+DEFAULT_STUB_LENGTH_GRIDS = 1.0
+
+
 class GridAutorouter:
     """二维半格正交 A* 自动避障布线器。"""
 
@@ -69,7 +72,7 @@ class GridAutorouter:
         components: Dict[str, ComponentInstance],
         nets: List[Net],
         bbox_margin_grids: float = 0.5,
-        stub_len_grids: float = 1.0,
+        stub_len_grids: float = DEFAULT_STUB_LENGTH_GRIDS,
         bend_penalty: float = 10.0,
         cross_penalty: float = 24.0,
         half_grid_penalty: float = 2.5,
@@ -131,9 +134,7 @@ class GridAutorouter:
             ix1 = int(math.ceil(x1 * 2)) + margin
             iy0 = int(math.floor(y0 * 2)) - margin
             iy1 = int(math.ceil(y1 * 2)) + margin
-            for gx in range(ix0, ix1 + 1):
-                for gy in range(iy0, iy1 + 1):
-                    self.body_blocked.add((gx, gy))
+            body = {(gx, gy) for gx in range(ix0, ix1 + 1) for gy in range(iy0, iy1 + 1)}
 
             # 2. 记录每个可见引脚的根部->尖端杆体以及法向出线通道
             for p in inst.footprint.visible_pins():
@@ -159,16 +160,15 @@ class GridAutorouter:
                 stem_cells.add((t_cell[0] + vx, t_cell[1] + vy))
                 self.pin_body_blocked[key] = stem_cells
 
-                # 法向出线通道（从 tip 沿 direction 外伸 1 格）
+                # 法向出线通道，从 tip 沿 direction 外伸。
                 stub: List[Tuple[int, int]] = [t_cell]
                 for step in range(1, self.stub_len_h + 1):
                     stub.append((t_cell[0] + vx * step, t_cell[1] + vy * step))
                 self.all_pin_stubs[key] = stub
+                body.difference_update(stub)
 
-        # 确保所有引脚尖端及自身法向出线通道不被邻近本体外扩框误封（异网隔离由 other_pin_blocked 保障）
-        for stub in self.all_pin_stubs.values():
-            for cell in stub:
-                self.body_blocked.discard(cell)
+            # 引脚只打开自身器件的障碍。重叠位置仍保留邻近器件的障碍。
+            self.body_blocked.update(body)
 
     def _canonical_pin_key(self, ref: str, pin_query: str) -> Tuple[str, str]:
         inst = self.components[ref]

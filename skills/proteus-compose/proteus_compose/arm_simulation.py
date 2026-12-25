@@ -79,5 +79,6 @@ def simulate_arm(args, manifest, engine, report):
         else:
             code = 3
     report.update(exitCode=code, status={0:'pass',1:'fail',2:'untested',3:'untested'}[code])
-    save(out/'simulate.report.json', report)
+    from .diagnostics import finish
+    save(out/'simulate.report.json', finish(report))
     return report

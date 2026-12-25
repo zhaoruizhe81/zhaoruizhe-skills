@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "inferRegions": false,
+  "regions": [
+    {"id": "keys", "label": "按键输入", "modules": ["keys"]},
+    {"id": "mcu", "label": "主控与晶振", "modules": ["mcu"]},
+    {"id": "leds", "label": "LED 输出", "modules": ["lights"]}
+  ],
+  "instrumentKeepouts": [
+    {"id": "scope", "label": "示波器预留", "box": [-2, 9, 15, 21]},
+    {"id": "analyser", "label": "逻辑分析仪预留", "box": [23, -6, 31, 2]}
+  ],
+  "orientations": [
+    {"id": "led-anode-facing", "refs": ["LED1"], "pin": "A", "direction": "left"}
+  ]
+}

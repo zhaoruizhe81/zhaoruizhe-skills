@@ -1,0 +1,149 @@
+{
+  "runId": "b1883df817cc43c687307587abfd7bbc",
+  "version": "0.2.0",
+  "command": "device",
+  "inputs": {
+    "library": "<local>/DEVICE.LIB",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "name": "RES",
+    "package": null,
+    "libraryCount": 1,
+    "libraryFile": "<local>/DEVICE.LIB",
+    "librarySha256": "a3be10331f33b1afe7f7e427df2fe98e4096365dc6201bbd73cef904fe821a3c"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "device",
+  "result": {
+    "name": "RES",
+    "library": "DEVICE.LIB",
+    "source": {
+      "path": "<local>/DEVICE.LIB",
+      "offset": 121797,
+      "bytes": 1206,
+      "sha256": "e086a12db585e8dafb1ae210ecfc5e4abce1cd3d8a9d82f131f856ab62d59fbf",
+      "fields": {
+        "properties": "*COMPONENT",
+        "propertyDefinitions": "*PROPDEFS",
+        "index": "*INDEX",
+        "pins": "DEVICE.$PIN",
+        "hidden": "ProteusLibScanner",
+        "number": "*PINOUT RES40"
+      }
+    },
+    "prefix": "R",
+    "description": "Generic resistor symbol",
+    "index": {
+      "CAT": "Resistors",
+      "SUBCAT": "Generic",
+      "DESC": "Generic resistor symbol"
+    },
+    "package": {
+      "declared": "RES40",
+      "pinouts": [
+        "0402_RES",
+        "0603_RES",
+        "0805_RES",
+        "1206_RES",
+        "RES40",
+        "RES50",
+        "RES60",
+        "RES90"
+      ],
+      "selected": "RES40",
+      "source": "*COMPONENT.PACKAGE"
+    },
+    "pins": [
+      {
+        "name": "1",
+        "number": "1",
+        "type": "PASSIVE",
+        "typeCode": 0,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINSHORT",
+        "numbers": [
+          "1"
+        ]
+      },
+      {
+        "name": "2",
+        "number": "2",
+        "type": "PASSIVE",
+        "typeCode": 0,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINSHORT",
+        "numbers": [
+          "2"
+        ]
+      }
+    ],
+    "elements": 1,
+    "subpartPins": {},
+    "ncPads": [],
+    "properties": {
+      "VALUE": "10k",
+      "PRIMITIVE": "ANALOG",
+      "PRIMTYPE": "RESISTOR",
+      "PACKAGE": "RES40"
+    },
+    "propertyDefinitions": {
+      "VALUE": {
+        "raw": "\"Resistance\",FLOAT,PNZ",
+        "label": "Resistance",
+        "type": "FLOAT"
+      },
+      "PRIMITIVE": {
+        "raw": "\"Model Type\",KWDLIST,2,ANALOG,DIGITAL",
+        "label": "Model Type",
+        "type": "KWDLIST"
+      },
+      "PRIMTYPE": {
+        "raw": "\"Primitive Type\",HIDDEN STRING",
+        "label": "Primitive Type",
+        "type": "HIDDEN STRING"
+      },
+      "PACKAGE": {
+        "raw": "\"PCB Package\",PACKAGE,8,0402_RES,0603_RES,0805_RES,1206_RES,RES40,RES50,RES60,RES90",
+        "label": "PCB Package",
+        "type": "PACKAGE",
+        "choices": [
+          "0402_RES",
+          "0603_RES",
+          "0805_RES",
+          "1206_RES",
+          "RES40",
+          "RES50",
+          "RES60",
+          "RES90"
+        ]
+      }
+    },
+    "model": {
+      "declarations": [
+        {
+          "section": "COMPONENT",
+          "key": "PRIMITIVE",
+          "value": "ANALOG"
+        },
+        {
+          "section": "COMPONENT",
+          "key": "PRIMTYPE",
+          "value": "RESISTOR"
+        }
+      ],
+      "directories": [
+        "<local>/LIBRARY",
+        "<local>/MODELS",
+        "<local>/BIN"
+      ],
+      "files": [],
+      "execution": "untested"
+    }
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

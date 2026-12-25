@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "instruments": [
+    {
+      "ref": "SCOPE",
+      "kind": "oscilloscope",
+      "pins": {"A": "NET_0008", "B": "U1.Q0", "C": "U2:A.B", "D": "U1.MR"},
+      "config": {"HORIZVAL": "0.1"}
+    }
+  ]
+}

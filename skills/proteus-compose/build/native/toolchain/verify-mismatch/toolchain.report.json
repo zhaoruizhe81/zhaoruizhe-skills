@@ -1,0 +1,15 @@
+{
+  "artifacts": {},
+  "command": "verify",
+  "exitCode": 1,
+  "inputs": {
+    "buildRunId": "9fc2c8f2e5f44e6d914f0577583e86f8",
+    "firmwareSha256": "1b7ae0348cf1a71c0f3b1cd7ff4a8046fa13b69a96ef414ea4bd86721c1e2472",
+    "identitySha256": "e4162136b2b54285d501bab896bf828064eadc571a2bedbd307a9d8701c6084c"
+  },
+  "reason": "固件 SHA-256 与构建报告不符",
+  "runId": "b4a99c08481340bfab5044b457387926",
+  "schemaVersion": 1,
+  "stage": "firmware-identity",
+  "status": "fail"
+}

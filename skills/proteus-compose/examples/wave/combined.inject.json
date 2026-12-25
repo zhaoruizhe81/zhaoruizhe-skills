@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "instruments": [
+    {
+      "ref": "SCOPE",
+      "kind": "oscilloscope",
+      "pins": {"A": "U1.PA6", "B": "$IVIRTUAL TERMINAL#0016.RXD", "C": "U1.PB6", "D": "U1.PB7"},
+      "config": {"HORIZVAL": "0.002"}
+    }
+  ]
+}

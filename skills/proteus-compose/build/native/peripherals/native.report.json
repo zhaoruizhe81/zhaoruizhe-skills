@@ -1,0 +1,107 @@
+{
+  "checks": {
+    "execution": {
+      "status": "pass"
+    },
+    "function": {
+      "status": "pass"
+    }
+  },
+  "command": "native",
+  "exitCode": 0,
+  "gaps": [],
+  "inputs": {
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "project": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9",
+    "scenario": "d1a2d0e08a5edd359591f53d311e5c6c4d8fa8243fe2d2bb611df0540bb4ec6e"
+  },
+  "mismatches": [],
+  "samples": [
+    {
+      "afterUs": 1412697,
+      "atUs": 1305398,
+      "delayUs": 5398,
+      "levels": {},
+      "uart": {
+        "ADC": "2047",
+        "KEY": "0",
+        "OLED": "ADDR_NACK",
+        "PWM_US": "1500"
+      }
+    },
+    {
+      "action": {
+        "click": [
+          744,
+          253
+        ]
+      },
+      "afterUs": 1889578,
+      "atUs": 1805354,
+      "delayUs": 5354,
+      "levels": {}
+    },
+    {
+      "afterUs": 2883676,
+      "atUs": 2838380,
+      "delayUs": 38380,
+      "levels": {},
+      "uart": {
+        "ADC": "2088",
+        "KEY": "0",
+        "OLED": "ADDR_NACK",
+        "PWM_US": "1510"
+      }
+    },
+    {
+      "action": {
+        "press": [
+          359,
+          368
+        ]
+      },
+      "afterUs": 3395203,
+      "atUs": 3316012,
+      "delayUs": 16012,
+      "levels": {}
+    },
+    {
+      "afterUs": 4367130,
+      "atUs": 4317130,
+      "delayUs": 17130,
+      "levels": {},
+      "uart": {
+        "ADC": "2088",
+        "KEY": "1",
+        "OLED": "ADDR_NACK",
+        "PWM_US": "1500"
+      }
+    },
+    {
+      "action": {
+        "release": [
+          359,
+          368
+        ]
+      },
+      "afterUs": 4865887,
+      "atUs": 4844177,
+      "delayUs": 44177,
+      "levels": {}
+    },
+    {
+      "afterUs": 5905201,
+      "atUs": 5849201,
+      "delayUs": 49201,
+      "levels": {},
+      "uart": {
+        "ADC": "2088",
+        "KEY": "0",
+        "OLED": "ADDR_NACK",
+        "PWM_US": "1510"
+      }
+    }
+  ],
+  "source": "desktop",
+  "traceSha256": "feea827d7c7227756211cf3a781536197225a5a0d1e6530916ef32f81843bb21"
+}

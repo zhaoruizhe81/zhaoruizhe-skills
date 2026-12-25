@@ -4,14 +4,28 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import sys
+from zipfile import BadZipFile
 
 from . import pipeline as p
+from . import diagnostics
 from .manifest import load_manifest
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise diagnostics.ArgumentError(message)
+
+
 def parse_args(argv):
-    parser = argparse.ArgumentParser(prog='prq', description='Proteus 8.17 清单、电路与数字仿真工具')
+    from . import catalog, inspection, instrument_cli, observations, probe, wave
+    parser = Parser(prog='prq', description='Proteus 8.17 清单、电路与数字仿真工具')
     sub = parser.add_subparsers(dest='command', required=True)
+    for module in (catalog, inspection, instrument_cli, observations, probe, wave, diagnostics):
+        registered = set(sub.choices)
+        module.register(sub)
+        for name in sub.choices.keys() - registered:
+            sub.choices[name].set_defaults(tool=module)
     validate = sub.add_parser('validate', help='校验清单，默认检查 HEX 和本机库')
     validate.add_argument('manifest', type=Path)
     validate.add_argument('--syntax-only', action='store_true', help='只检查 JSON 和静态约束')
@@ -48,6 +62,13 @@ def parse_args(argv):
     verify.add_argument('--manifest', type=Path, required=True)
     verify.add_argument('--out', type=Path, default=Path('build/verification'))
     verify.add_argument('--frames', action='store_true', help='另取四帧原生位图，须人工判读')
+    native = sub.add_parser('native', help='按 Proteus 仿真时钟采集并复判原生窗口')
+    native.add_argument('project', type=Path)
+    native.add_argument('--scenario', type=Path, required=True)
+    native.add_argument('-o', '--output', type=Path, required=True)
+    mode = native.add_mutually_exclusive_group()
+    mode.add_argument('--replay', type=Path, help='复判原始帧，不启动桌面')
+    mode.add_argument('--video', action='store_true', help='用 ffmpeg 录制本次 Proteus 窗口')
     return parser.parse_args(argv)
 
 
@@ -98,36 +119,82 @@ def execute(args, report, run):
 
 
 def main(argv=None):
-    args = parse_args(argv)
-    report = p.new_report(args.command)
-    run = None
+    argv = list(sys.argv[1:] if argv is None else argv)
     try:
-        if args.command == 'simulate':
+        args = parse_args(argv)
+    except diagnostics.ArgumentError as exc:
+        result = dict(command=str(argv[0]) if argv else 'prq', stage='arguments', error=str(exc))
+        print(json.dumps(diagnostics.finish(result, 1, error_code='CLI.ARGUMENT'), ensure_ascii=False, indent=2))
+        return 1
+    report = p.new_report(args.command)
+    tool = getattr(args, 'tool', None)
+    if tool:
+        report['checks'] = {}
+    run = None
+    output = None
+    key = None
+    try:
+        if tool:
+            path = getattr(args, 'output', None)
+            if path:
+                if path.suffix.lower() != '.json':
+                    raise ValueError(f'请提供新的 JSON 文件路径 {path}')
+                if path.exists() or path.is_symlink():
+                    key = 'OUTPUT.EXISTS'
+                    report.update(stage='publish', errorFile=str(path))
+                    raise ValueError(f'输出已存在 {path}')
+                output = path
+            code = tool.execute(args, report) or 0
+        elif args.command == 'native':
+            from .native import run as run_native
+            report = run_native(args)
+            code = report['exitCode']
+        elif args.command == 'simulate':
             from .simulation import simulate
             report = simulate(args)
-            print(json.dumps(report, ensure_ascii=False, indent=2))
-            return report['exitCode']
-        if args.command in ('compose', 'verify'):
-            root = args.out if args.command == 'verify' else args.output.parent / '.prq'
-            run = root.absolute() / report['runId']
-            run.mkdir(parents=True)
-        code = execute(args, report, run) or 0
+            code = report['exitCode']
+        else:
+            if args.command in ('compose', 'verify'):
+                root = args.out if args.command == 'verify' else args.output.parent / '.prq'
+                run = root.absolute() / report['runId']
+                run.mkdir(parents=True)
+            code = execute(args, report, run) or 0
     except Exception as exc:
-        code = 1 if isinstance(exc, (ValueError, AssertionError)) else 3 if isinstance(exc, p.EvidenceMissing) else 2
-        if code == 3 and any(c['status'] == 'fail' for c in report['checks'].values()):
+        code = 1 if isinstance(exc, (ValueError, AssertionError, BadZipFile)) else 3 if isinstance(exc, p.EvidenceMissing) else 2
+        if code == 3 and any(isinstance(c, dict) and c.get('status') == 'fail' for c in report['checks'].values()):
             code = 1
+        if isinstance(exc, FileNotFoundError):
+            key = 'FILE.MISSING'
+        if isinstance(exc, FileExistsError):
+            key = 'OUTPUT.EXISTS'
         report['error'] = str(exc) or type(exc).__name__
-    report['exitCode'] = code
+        if getattr(exc, 'filename', None):
+            report['errorFile'] = str(exc.filename)
+    target = report.get('errorFile') or next((str(v) for k, v in vars(args).items()
+                                             if k not in ('out', 'output') and isinstance(v, Path)), None)
+    if run and run.is_dir() and (args.command != 'compose' or code):
+        report['reportPath'] = str(run / f'{args.command}.report.json')
+    # Commands that publish an atomic receipt already finalized this exact object.
+    if report.get('protocolVersion') != 1 or report.get('exitCode') != code or key:
+        diagnostics.finish(report, code, target=target, error_code=key)
     if run and run.is_dir():
         if args.command == 'compose' and not code:
             shutil.rmtree(run, ignore_errors=True)
         else:
-            file = run / f'{args.command}.report.json'
-            report['reportPath'] = str(file)
             try:
-                p.dump(file, report)
+                p.dump(Path(report['reportPath']), report)
             except OSError as exc:
                 report['reportError'] = str(exc)
-                code = report['exitCode'] = 2
+                code = 2
+                diagnostics.finish(report, code, error_code='OUTPUT.WRITE')
+    if (args.command in ('probe', 'wave') or getattr(args, 'operation', None) == 'inject') and 'reportPath' in report:
+        output = Path(report['reportPath'])
+    if output:
+        try:
+            diagnostics.write_new(output, report)
+        except OSError as exc:
+            code = 2
+            report.update(stage='publish', reportError=str(exc))
+            diagnostics.finish(report, code, target=str(output), error_code='OUTPUT.WRITE')
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return code

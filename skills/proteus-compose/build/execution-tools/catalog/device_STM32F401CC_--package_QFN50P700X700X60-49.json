@@ -1,0 +1,1304 @@
+{
+  "runId": "48e6d820cc0d401bb35135df65778697",
+  "version": "0.2.0",
+  "command": "device",
+  "inputs": {
+    "library": "<local>/LIBRARY",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "name": "STM32F401CC",
+    "package": "QFN50P700X700X60-49",
+    "libraryCount": 132,
+    "libraryFile": "<local>/CM4_STM32.LIB",
+    "librarySha256": "3cfd1b4498d12a29b9cdd1836547318cf3b33c81e30db889ff17cfad2f67b9b8"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "device",
+  "result": {
+    "name": "STM32F401CC",
+    "library": "CM4_STM32.LIB",
+    "source": {
+      "path": "<local>/CM4_STM32.LIB",
+      "offset": 56384,
+      "bytes": 9556,
+      "sha256": "0ceaa45acaa2e0b39448a4706f0dbd8a32dba5822e7e4243285a8488e66d8b2b",
+      "fields": {
+        "properties": "*COMPONENT",
+        "propertyDefinitions": "*PROPDEFS",
+        "index": "*INDEX",
+        "pins": "DEVICE.$PIN",
+        "hidden": "ProteusLibScanner",
+        "number": "*PINOUT QFN50P700X700X60-49"
+      }
+    },
+    "prefix": "U",
+    "description": "ARM Cortex-M4, 84MHz, 256K/64K, 3 USART, 4 SPI, 2 I2C, ADC-12bit, 10 timers",
+    "index": {
+      "CAT": "Microprocessor ICs",
+      "MFR": "STMicroelectronics",
+      "DESC": "ARM Cortex-M4, 84MHz, 256K/64K, 3 USART, 4 SPI, 2 I2C, ADC-12bit, 10 timers",
+      "SUBCAT": "CM4"
+    },
+    "package": {
+      "declared": "QFN50P700X700X60-49",
+      "pinouts": [
+        "QFN50P700X700X60-49",
+        "WLCSP49"
+      ],
+      "selected": "QFN50P700X700X60-49",
+      "source": "--package"
+    },
+    "pins": [
+      {
+        "name": "VSS",
+        "number": "23",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": true,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "23",
+          "35",
+          "47"
+        ]
+      },
+      {
+        "name": "VDD",
+        "number": "24",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": true,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "24",
+          "36",
+          "48"
+        ]
+      },
+      {
+        "name": "BOOT0",
+        "number": "44",
+        "type": "INPUT",
+        "typeCode": 1,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "44"
+        ]
+      },
+      {
+        "name": "NRST",
+        "number": "7",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "7"
+        ]
+      },
+      {
+        "name": "PA0",
+        "number": "10",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "10"
+        ]
+      },
+      {
+        "name": "PB8",
+        "number": "45",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "45"
+        ]
+      },
+      {
+        "name": "PA2",
+        "number": "12",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "12"
+        ]
+      },
+      {
+        "name": "PA1",
+        "number": "11",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "11"
+        ]
+      },
+      {
+        "name": "PA3",
+        "number": "13",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "13"
+        ]
+      },
+      {
+        "name": "PA4",
+        "number": "14",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "14"
+        ]
+      },
+      {
+        "name": "PB9",
+        "number": "46",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "46"
+        ]
+      },
+      {
+        "name": "PA5",
+        "number": "15",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "15"
+        ]
+      },
+      {
+        "name": "PA6",
+        "number": "16",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "16"
+        ]
+      },
+      {
+        "name": "PA7",
+        "number": "17",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "17"
+        ]
+      },
+      {
+        "name": "PA8",
+        "number": "29",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "29"
+        ]
+      },
+      {
+        "name": "PA9",
+        "number": "30",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "30"
+        ]
+      },
+      {
+        "name": "PB10",
+        "number": "21",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "21"
+        ]
+      },
+      {
+        "name": "PA10",
+        "number": "31",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "31"
+        ]
+      },
+      {
+        "name": "PB0",
+        "number": "18",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "18"
+        ]
+      },
+      {
+        "name": "PB1",
+        "number": "19",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "19"
+        ]
+      },
+      {
+        "name": "PB2",
+        "number": "20",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "20"
+        ]
+      },
+      {
+        "name": "PB3",
+        "number": "39",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "39"
+        ]
+      },
+      {
+        "name": "PB11",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PB4",
+        "number": "40",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "40"
+        ]
+      },
+      {
+        "name": "PB5",
+        "number": "41",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "41"
+        ]
+      },
+      {
+        "name": "PB6",
+        "number": "42",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "42"
+        ]
+      },
+      {
+        "name": "PB7",
+        "number": "43",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "43"
+        ]
+      },
+      {
+        "name": "PC1",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC2",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC0",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC4",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC5",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC3",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC7",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC8",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC6",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC10",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC11",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC9",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PB12",
+        "number": "25",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "25"
+        ]
+      },
+      {
+        "name": "PB13",
+        "number": "26",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "26"
+        ]
+      },
+      {
+        "name": "PB14",
+        "number": "27",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "27"
+        ]
+      },
+      {
+        "name": "PB15",
+        "number": "28",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "28"
+        ]
+      },
+      {
+        "name": "PA11",
+        "number": "32",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "32"
+        ]
+      },
+      {
+        "name": "PA12",
+        "number": "33",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "33"
+        ]
+      },
+      {
+        "name": "PA13",
+        "number": "34",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "34"
+        ]
+      },
+      {
+        "name": "PA14",
+        "number": "37",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "37"
+        ]
+      },
+      {
+        "name": "PA15",
+        "number": "38",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "38"
+        ]
+      },
+      {
+        "name": "PC12",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PC13",
+        "number": "2",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "2"
+        ]
+      },
+      {
+        "name": "PC14-OSC32_IN",
+        "number": "3",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "3"
+        ]
+      },
+      {
+        "name": "PC15-OSC32_OUT",
+        "number": "4",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "4"
+        ]
+      },
+      {
+        "name": "VREF+",
+        "number": "9",
+        "type": "INPUT",
+        "typeCode": 1,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "9"
+        ]
+      },
+      {
+        "name": "VBAT",
+        "number": "1",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "1"
+        ]
+      },
+      {
+        "name": "PD1",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD2",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD0",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD4",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD5",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD3",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD7",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD8",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD6",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD10",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD11",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD9",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD12",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD13",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD14",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PD15",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE1",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE2",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE0",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE4",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE5",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE3",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE7",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE8",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE6",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE10",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE11",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE9",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE12",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE13",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE14",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PE15",
+        "number": "",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "PH1/OSC_OUT",
+        "number": "6",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "6"
+        ]
+      },
+      {
+        "name": "PH0/OSC_IN",
+        "number": "5",
+        "type": "BIDIR",
+        "typeCode": 3,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "5"
+        ]
+      },
+      {
+        "name": "VSSA/VREF-",
+        "number": "8",
+        "type": "PASSIVE",
+        "typeCode": 0,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "8"
+        ]
+      },
+      {
+        "name": "VDDA",
+        "number": "",
+        "type": "POWER",
+        "typeCode": 7,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      },
+      {
+        "name": "VCAP_1",
+        "number": "22",
+        "type": "INPUT",
+        "typeCode": 1,
+        "hidden": false,
+        "unavailable": false,
+        "symbol": "$PINDEFAULT",
+        "numbers": [
+          "22"
+        ]
+      },
+      {
+        "name": "VCAP_2",
+        "number": "",
+        "type": "INPUT",
+        "typeCode": 1,
+        "hidden": true,
+        "unavailable": true,
+        "symbol": "$PINDEFAULT"
+      }
+    ],
+    "elements": 1,
+    "subpartPins": {},
+    "ncPads": [
+      "49"
+    ],
+    "properties": {
+      "MODFILE": "STM32F401CC.MDF",
+      "ITFMOD": "CM4",
+      "DISABLE_INPUTS_TIM1": "0",
+      "DISABLE_INPUTS_TIM2": "0",
+      "DISABLE_INPUTS_TIM3": "0",
+      "DISABLE_INPUTS_TIM4": "0",
+      "DISABLE_INPUTS_TIM5": "0",
+      "DISABLE_INPUTS_TIM9": "0",
+      "DISABLE_INPUTS_TIM10": "0",
+      "DISABLE_INPUTS_TIM11": "0",
+      "OSC": "8M",
+      "HCLK": "0.0",
+      "DISASM_BIN": "0",
+      "USE_MCO1": "0",
+      "USE_MCO2": "0",
+      "CALLSTACK": "1",
+      "PACKAGE": "QFN50P700X700X60-49"
+    },
+    "propertyDefinitions": {
+      "PRIMITIVE": {
+        "raw": "\"Primitive Type\",HIDDEN STRING",
+        "label": "Primitive Type",
+        "type": "HIDDEN STRING"
+      },
+      "PROGRAM": {
+        "raw": "\"Program File\",FILENAME,FALSE,,HEX, COFF or ELF Files/*.hex;*.cof;*.elf",
+        "label": "Program File",
+        "type": "FILENAME"
+      },
+      "TRACE_DEFAULT": {
+        "raw": "\"Default Tracemode\",HIDDEN TRACEMODE",
+        "label": "Default Tracemode",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_INIT": {
+        "raw": "\"Model Initialization\",HIDDEN TRACEMODE",
+        "label": "Model Initialization",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_LOAD": {
+        "raw": "\"Program Loader\",HIDDEN TRACEMODE",
+        "label": "Program Loader",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_CORE": {
+        "raw": "\"Core Events\",HIDDEN TRACEMODE",
+        "label": "Core Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_CPU": {
+        "raw": "\"Instruction Execution\",HIDDEN TRACEMODE",
+        "label": "Instruction Execution",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_NVIC": {
+        "raw": "\"Interrupt Events\",HIDDEN TRACEMODE",
+        "label": "Interrupt Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_SYSTIMER": {
+        "raw": "\"SysTick Events\",HIDDEN TRACEMODE",
+        "label": "SysTick Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_DBG": {
+        "raw": "\"Extra debug\",HIDDEN TRACEMODE",
+        "label": "Extra debug",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_WWDG": {
+        "raw": "\"Watchdog Events\",HIDDEN TRACEMODE",
+        "label": "Watchdog Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_IWDG": {
+        "raw": "\"IWatchdog Events\",HIDDEN TRACEMODE",
+        "label": "IWatchdog Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_CRC": {
+        "raw": "\"CRC Events\",HIDDEN TRACEMODE",
+        "label": "CRC Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_RCC": {
+        "raw": "\"RCC Events\",HIDDEN TRACEMODE",
+        "label": "RCC Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_EXTI": {
+        "raw": "\"EXTI Events\",HIDDEN TRACEMODE",
+        "label": "EXTI Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_GPIO": {
+        "raw": "\"GPIO Events\",HIDDEN TRACEMODE",
+        "label": "GPIO Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_TIM1": {
+        "raw": "\"TIM1 Events\",HIDDEN TRACEMODE",
+        "label": "TIM1 Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_TIM25": {
+        "raw": "\"TIM2-TIM5 Events\",HIDDEN TRACEMODE",
+        "label": "TIM2-TIM5 Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_TIM911": {
+        "raw": "\"TIM9-TIM11 Events\",HIDDEN TRACEMODE",
+        "label": "TIM9-TIM11 Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_SPI": {
+        "raw": "\"SPI Events\",HIDDEN TRACEMODE",
+        "label": "SPI Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_USART": {
+        "raw": "\"USART Events\",HIDDEN TRACEMODE",
+        "label": "USART Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_I2C": {
+        "raw": "\"I2C Events\",HIDDEN TRACEMODE",
+        "label": "I2C Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_DMA": {
+        "raw": "\"DMA Events\",HIDDEN TRACEMODE",
+        "label": "DMA Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_USB": {
+        "raw": "\"USB Events\",HIDDEN TRACEMODE",
+        "label": "USB Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_RTC": {
+        "raw": "\"RTC Events\",HIDDEN TRACEMODE",
+        "label": "RTC Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_ADC": {
+        "raw": "\"ADC Events\",HIDDEN TRACEMODE",
+        "label": "ADC Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "TRACE_FLASH": {
+        "raw": "\"Flash Events\",HIDDEN TRACEMODE",
+        "label": "Flash Events",
+        "type": "HIDDEN TRACEMODE"
+      },
+      "MODFILE": {
+        "raw": "\"LISA Model File\",HIDDEN STRING",
+        "label": "LISA Model File",
+        "type": "HIDDEN STRING"
+      },
+      "ITFMOD": {
+        "raw": "\"Interface Model\",HIDDEN STRING",
+        "label": "Interface Model",
+        "type": "HIDDEN STRING"
+      },
+      "OSC": {
+        "raw": "\"External Crystal Frequency\",FLOAT,POZ",
+        "label": "External Crystal Frequency",
+        "type": "FLOAT"
+      },
+      "HCLK": {
+        "raw": "\"Forced HCLK (optional)\",ADVANCED FLOAT,POZ",
+        "label": "Forced HCLK (optional)",
+        "type": "ADVANCED FLOAT"
+      },
+      "DISASM_BIN": {
+        "raw": "\"Disassemble Binary Code\",ADVANCED YESNO",
+        "label": "Disassemble Binary Code",
+        "type": "ADVANCED YESNO"
+      },
+      "USE_MCO1": {
+        "raw": "\"Use MCO1 pin\",ADVANCED YESNO",
+        "label": "Use MCO1 pin",
+        "type": "ADVANCED YESNO"
+      },
+      "USE_MCO2": {
+        "raw": "\"Use MCO2 pin\",ADVANCED YESNO",
+        "label": "Use MCO2 pin",
+        "type": "ADVANCED YESNO"
+      },
+      "CALLSTACK": {
+        "raw": "\"Use CallStack feature\",ADVANCED TRUEFALSE",
+        "label": "Use CallStack feature",
+        "type": "ADVANCED TRUEFALSE"
+      },
+      "PACKAGE": {
+        "raw": "\"PCB Package\",PACKAGE,2,QFN50P700X700X60-49,WLCSP49",
+        "label": "PCB Package",
+        "type": "PACKAGE",
+        "choices": [
+          "QFN50P700X700X60-49",
+          "WLCSP49"
+        ]
+      },
+      "DISABLE_INPUTS_TIM1": {
+        "raw": "\"Disable TIM1 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM1 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM2": {
+        "raw": "\"Disable TIM2 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM2 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM3": {
+        "raw": "\"Disable TIM3 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM3 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM4": {
+        "raw": "\"Disable TIM4 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM4 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM5": {
+        "raw": "\"Disable TIM5 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM5 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM9": {
+        "raw": "\"Disable TIM9 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM9 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM10": {
+        "raw": "\"Disable TIM10 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM10 inputs",
+        "type": "ADVANCED YESNO"
+      },
+      "DISABLE_INPUTS_TIM11": {
+        "raw": "\"Disable TIM11 inputs\",ADVANCED YESNO",
+        "label": "Disable TIM11 inputs",
+        "type": "ADVANCED YESNO"
+      }
+    },
+    "model": {
+      "declarations": [
+        {
+          "section": "COMPONENT",
+          "key": "MODFILE",
+          "value": "STM32F401CC.MDF"
+        },
+        {
+          "section": "COMPONENT",
+          "key": "ITFMOD",
+          "value": "CM4"
+        }
+      ],
+      "directories": [
+        "<local>/LIBRARY",
+        "<local>/MODELS",
+        "<local>/BIN"
+      ],
+      "files": [
+        {
+          "section": "COMPONENT",
+          "key": "MODFILE",
+          "value": "STM32F401CC.MDF",
+          "paths": [],
+          "candidate": "STM32F401CC.MDF",
+          "inferredExtension": false,
+          "exists": false,
+          "status": "checked"
+        }
+      ],
+      "execution": "untested"
+    }
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

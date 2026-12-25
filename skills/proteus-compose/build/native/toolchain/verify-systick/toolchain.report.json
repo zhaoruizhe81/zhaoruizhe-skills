@@ -1,0 +1,22 @@
+{
+  "artifacts": {},
+  "command": "verify",
+  "exitCode": 0,
+  "firmware": {
+    "bytes": 215,
+    "device": "STM32F401CCU6",
+    "flashSha256": "b5a2b5ed1b002e013295c317fdd866b628e29186e33e3cdaf454e568bf5d319f",
+    "loadedBytes": 56,
+    "sha256": "5a7cef2a9a62282157990bf8b944fc3942395fba70694705a43816d8d8db3b94",
+    "variant": "systick-fixture"
+  },
+  "inputs": {
+    "buildRunId": "9fc2c8f2e5f44e6d914f0577583e86f8",
+    "firmwareSha256": "5a7cef2a9a62282157990bf8b944fc3942395fba70694705a43816d8d8db3b94",
+    "identitySha256": "e4162136b2b54285d501bab896bf828064eadc571a2bedbd307a9d8701c6084c"
+  },
+  "runId": "d402f4a721d34e66a61078b2fa2ca23e",
+  "schemaVersion": 1,
+  "stage": "complete",
+  "status": "pass"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "endPs": 2250000000000,
+  "channels": {
+    "led1_n": "LED1.K",
+    "led2_n": "LED2.K",
+    "led3_n": "LED3.K",
+    "led4_n": "LED4.K",
+    "led5_n": "LED5.K",
+    "led6_n": "LED6.K",
+    "led7_n": "LED7.K",
+    "led8_n": "LED8.K"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "instruments": [
+    {
+      "ref": "PORT",
+      "kind": "oscilloscope",
+      "pins": {"A": "LED1.K", "B": "U1.P1.4", "C": "@RAIL.VCC/VDD", "D": "GND"},
+      "config": {"HORIZVAL": "0.05"}
+    },
+    {
+      "ref": "UART",
+      "kind": "virtualTerminal",
+      "pins": {"RXD": "U1.P3.1/TXD", "RTS": null, "TXD": null, "CTS": null},
+      "config": {"BAUDRATE": 19200, "DATABITS": 8, "PARITY": "NONE", "STOPBITS": 1}
+    }
+  ]
+}

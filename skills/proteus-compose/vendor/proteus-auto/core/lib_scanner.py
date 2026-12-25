@@ -28,6 +28,12 @@ F401_PACKAGES = {
 }
 # C8 的库默认属性为 QFN，工程使用的 STM32F103C8T6 则为 LQFP48。
 DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48", **F401_PACKAGES}
+EXPLICIT_POWER_PINS = {
+    "BLUEPILL": (14, {"VBAT"}),
+    "OLED12864I2C": (14, {"VCC", "GND"}),
+    "MOTOR-PWMSERVO": (10, {"VCC", "GND"}),
+    **{device: (14, {"VBAT", "VDDA"}) for device in F401_PACKAGES},
+}
 
 
 def static_device_records(blob: bytes) -> tuple[bytes, list[tuple[bytes, str, str]], bytes]:
@@ -519,6 +525,7 @@ class ProteusLibScanner:
         # 解析所有引脚记录：定位每个 $PIN*\0 字符串及其前 16 字节二进制头
         pins: List[PinInfo] = []
         hidden_power: Dict[str, str] = {}
+        visible_flag, explicit_power = EXPLICIT_POWER_PINS.get(real_name.upper(), (None, ()))
         for m in re.finditer(rb"\$PIN[A-Z0-9_]*\x00", blob):
             p = m.start()
             if p < 16:
@@ -537,9 +544,8 @@ class ProteusLibScanner:
             plen = self.get_pin_length(sym)
             tip_xy = (_round_grid(gx + dx * plen), _round_grid(gy + dy * plen))
             is_hidden = (ptype == 7) or (pflag == 0)
-            # 8.17 的部分 POWER 脚可显式接线（14），与隐藏的 VDD/VSS（12）分开。
-            if pflag == 14 and ((real_name == "BLUEPILL" and pname == "VBAT") or
-                                (real_name.upper() in F401_PACKAGES and pname in ("VBAT", "VDDA"))):
+            # 8.17 的可接线 POWER 脚按已核对的型号、标志和脚名识别。
+            if ptype == 7 and pflag == visible_flag and pname in explicit_power:
                 is_hidden = False
 
             pin_info = PinInfo(
@@ -604,8 +610,10 @@ class ProteusLibScanner:
                     "latin1", errors="ignore"
                 )
                 elements, subpart_pins, po_power = self._parse_pinout_text(po_txt)
+                visible_power = {p.name for p in pins if p.pin_type == 7 and not p.hidden}
                 for k, v in po_power.items():
-                    hidden_power.setdefault(k, v)
+                    if k not in visible_power:
+                        hidden_power.setdefault(k, v)
 
         fp = DeviceFootprint(
             name=real_name,

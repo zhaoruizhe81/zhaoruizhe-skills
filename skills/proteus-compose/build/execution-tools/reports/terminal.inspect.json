@@ -1,0 +1,277 @@
+{
+  "runId": "7687a0826a3147de986e4b1a2910ff06",
+  "version": "0.2.0",
+  "command": "inspect",
+  "inputs": {
+    "project": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "readback",
+  "result": {
+    "scope": "ROOT.DSN / ROOT.CDB",
+    "rebuildable": false,
+    "coverage": {
+      "rootSheet": true,
+      "componentDatabase": true,
+      "wireLinks": true,
+      "networks": true
+    },
+    "omissions": [],
+    "limits": [
+      "单张根图，网名和电源终端位号按读取顺序生成。",
+      "DSN 和 CDB 字符串按 Latin-1 保留字节，其他代码页的文字需要另行解码。",
+      "网格坐标精度为 0.001 格。未还原图形样式、PCB、仿真状态或原始清单。",
+      "网络由工程推导，未运行原生 SDF 编译、ERC 或固件。"
+    ],
+    "release": "817",
+    "fileVersion": "847",
+    "power": {
+      "rails": {
+        "GND": "0,POWER",
+        "VCC/VDD": "3.3,POWER",
+        "+5V": "5,POWER"
+      },
+      "bindings": {
+        "VSS": "GND",
+        "GND": "GND",
+        "VDD": "VCC/VDD",
+        "VCC": "+5V",
+        "+5V": "+5V"
+      },
+      "explicitBindings": {
+        "VDD": "VCC/VDD",
+        "VCC": "+5V",
+        "VSS": "GND"
+      }
+    },
+    "counts": {
+      "components": 22,
+      "instruments": 1,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 140,
+      "wires": 53,
+      "junctions": 5,
+      "nets": 93
+    },
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "native.hex",
+        "status": "present",
+        "sha256": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b"
+      }
+    ],
+    "instruments": [
+      {
+        "ref": "$IVIRTUAL TERMINAL#0016",
+        "device": "$IVIRTUAL TERMINAL",
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "VTERM.DLL",
+          "BAUDRATE": "9600",
+          "DATABITS": "8",
+          "PARITY": "NONE",
+          "STOPBITS": "1",
+          "XONXOFF": "0",
+          "SIGPOL": "0",
+          "CTLPOL": "0",
+          "TRACE": "1"
+        },
+        "pins": {
+          "RXD": "NET_0014",
+          "RTS": "NET_0092",
+          "TXD": "NET_0093",
+          "CTS": "NET_0092"
+        }
+      }
+    ],
+    "components": [
+      {
+        "ref": "RV1",
+        "device": "POT-HG",
+        "kind": "component",
+        "pinCount": 3
+      },
+      {
+        "ref": "M1",
+        "device": "MOTOR-PWMSERVO",
+        "kind": "component",
+        "pinCount": 3
+      },
+      {
+        "ref": "K1",
+        "device": "BUTTON",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "R1",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "D1",
+        "device": "LED-RED",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "R2",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "OLED1",
+        "device": "OLED12864I2C",
+        "kind": "component",
+        "pinCount": 4
+      },
+      {
+        "ref": "R3",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "R4",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "U1",
+        "device": "STM32F401CC",
+        "kind": "component",
+        "pinCount": 92
+      },
+      {
+        "ref": "SYSB",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSB1",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSR",
+        "device": "RES",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSV1",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC1",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC2",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC3",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC4",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC5",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "SYSC6",
+        "device": "CAP",
+        "kind": "component",
+        "pinCount": 2
+      },
+      {
+        "ref": "$IVIRTUAL TERMINAL#0016",
+        "device": "$IVIRTUAL TERMINAL",
+        "kind": "instrument",
+        "pinCount": 4
+      }
+    ],
+    "instrumentNets": [
+      {
+        "id": "NET_0014",
+        "rail": null,
+        "pins": [
+          "U1.PA2",
+          "$IVIRTUAL TERMINAL#0016.RXD"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          108746
+        ]
+      },
+      {
+        "id": "NET_0092",
+        "rail": null,
+        "pins": [
+          "$IVIRTUAL TERMINAL#0016.RTS",
+          "$IVIRTUAL TERMINAL#0016.CTS"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          108812
+        ]
+      },
+      {
+        "id": "NET_0093",
+        "rail": null,
+        "pins": [
+          "$IVIRTUAL TERMINAL#0016.TXD"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      }
+    ],
+    "complete": true,
+    "source": {
+      "path": "build/native/terminal/f401-native.pdsprj",
+      "sha256": "eec772ce4ff93af187944619b1c16347e217462b5ab55b680d8f982363b034d9",
+      "unchanged": true,
+      "members": [
+        "SCRIPTS/PWRRAILS.DAT",
+        "ROOT.CDB",
+        "ROOT.DSN",
+        "GRAPHS.DAT",
+        "PROJECT.XML"
+      ]
+    }
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

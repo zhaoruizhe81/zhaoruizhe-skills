@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "sourceSha256": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008",
+  "planSha256": "65761548b689e7e2cd4723f7c15d9cfa1b138f16725a658dc173ddf20f85f102",
+  "stage": "compare",
+  "profileSha256": "e7553e5995d9e6007e6ce8498f8ed430f80c80cc9f822ce15d383e3a90512c3e",
+  "placementPid": 20984,
+  "projectSha256": "ff0a66f02c0ba467c21a445155ff40b0d15f9ef475bb261b95b9e321d09dc31a",
+  "verificationPid": 38640,
+  "sdfSha256": "b8f715c11e59e69621dce4897f20dca6850d01d7b58176aa759a618d62677fe6",
+  "comparison": {
+    "matched": true,
+    "design": "f401-native.pdsprj",
+    "missingParts": [],
+    "extraParts": [],
+    "missingNets": [],
+    "extraNets": [],
+    "errors": [],
+    "instruments": {
+      "SCOPE": "$IOSCILLOSCOPE#0016"
+    },
+    "expectedParts": 22,
+    "actualParts": 22,
+    "expectedNets": 94,
+    "actualNets": 94
+  },
+  "originalsUnchanged": true
+}

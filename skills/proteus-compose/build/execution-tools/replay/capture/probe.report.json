@@ -1,0 +1,133 @@
+{
+  "runId": "6d7e16058752419dba6a2ddccd3ac6a7",
+  "version": "0.2.0",
+  "command": "probe",
+  "inputs": {
+    "project": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f",
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "plan": "ecb0ccb92a6d2a2bc3362629e850fee055e0093853bbdeb927fc5f0332edbd4c"
+  },
+  "published": [],
+  "checks": {
+    "nativeSdf": "pass",
+    "transaction": "pass"
+  },
+  "stage": "sample",
+  "reportPath": "build/execution-tools/replay/capture/probe.report.json",
+  "result": {
+    "comparison": {
+      "matched": true,
+      "design": "f401-native.pdsprj",
+      "missingParts": [],
+      "extraParts": [],
+      "missingNets": [],
+      "extraNets": [],
+      "errors": [],
+      "instruments": {
+        "I2C": "$II2C DEBUGGER#0016"
+      },
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 92,
+      "actualNets": 92
+    },
+    "continuous": false,
+    "events": [
+      {
+        "kind": "i2c",
+        "source": "proteus.msaa",
+        "atUs": 120034,
+        "endUs": 120242,
+        "timeUnit": "us",
+        "addressByte": 120,
+        "address7": 60,
+        "direction": "write",
+        "addressAck": false,
+        "bytes": [
+          {
+            "value": 120,
+            "ack": false,
+            "atUs": 120054,
+            "endUs": 120212,
+            "bits": [
+              {
+                "atUs": 120054,
+                "sda": 0,
+                "strength": "WLO",
+                "line": 4
+              },
+              {
+                "atUs": 120074,
+                "sda": 1,
+                "strength": "WHI",
+                "line": 5
+              },
+              {
+                "atUs": 120094,
+                "sda": 1,
+                "strength": "WHI",
+                "line": 6
+              },
+              {
+                "atUs": 120114,
+                "sda": 1,
+                "strength": "WHI",
+                "line": 7
+              },
+              {
+                "atUs": 120133,
+                "sda": 1,
+                "strength": "WHI",
+                "line": 8
+              },
+              {
+                "atUs": 120153,
+                "sda": 0,
+                "strength": "WLO",
+                "line": 9
+              },
+              {
+                "atUs": 120173,
+                "sda": 0,
+                "strength": "WLO",
+                "line": 10
+              },
+              {
+                "atUs": 120192,
+                "sda": 0,
+                "strength": "WLO",
+                "line": 11
+              },
+              {
+                "atUs": 120212,
+                "sda": 1,
+                "strength": "WHI",
+                "line": 12
+              }
+            ]
+          }
+        ],
+        "summary": "S 78 N P",
+        "transaction": 0,
+        "pins": {
+          "SDA": "U1.PB7",
+          "SCL": "U1.PB6"
+        },
+        "evidence": {
+          "file": "probe.trace.json",
+          "sha256": "454422b25f065e42ac4bfb42d1460efb561f57623dcbd45aea2f31a6eb03c846",
+          "image": "instrument.png",
+          "imageSha256": "590380ed188ea0ff29dca556bb5d6cd457c8b72b82ba9bc36d9f3faaaa924dc2",
+          "sdfSha256": "1acc6e6696f006bcba19167da78b7781dfe02f583b9fc61aebe73c072c9b8396"
+        }
+      }
+    ],
+    "record": "build/execution-tools/probe"
+  },
+  "source": "replay",
+  "traceSha256": "454422b25f065e42ac4bfb42d1460efb561f57623dcbd45aea2f31a6eb03c846",
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

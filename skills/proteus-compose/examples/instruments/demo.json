@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "base": {
+    "parts": ["U1", "R1"],
+    "nets": [
+      ["U1.TX"],
+      ["U1.PWM", "R1.1"],
+      ["@RAIL.GND", "R1.2"]
+    ]
+  },
+  "instruments": [
+    {
+      "ref": "TERM",
+      "kind": "virtualTerminal",
+      "pins": {"RXD": "U1.TX", "RTS": "@LOCAL.FLOW", "TXD": null, "CTS": "@LOCAL.FLOW"},
+      "config": {"BAUDRATE": 9600, "DATABITS": 8, "PARITY": "NONE", "STOPBITS": 1}
+    },
+    {
+      "ref": "SCOPE",
+      "kind": "oscilloscope",
+      "pins": {"A": "U1.PWM", "B": null, "C": "@RAIL.GND", "D": "@RAIL.GND"},
+      "config": {"HORIZVAL": "0.001", "CHAVAL": 5, "TRIGAUTO": true}
+    }
+  ]
+}

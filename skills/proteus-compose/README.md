@@ -2,6 +2,32 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**从现有工程开始**　用 `search`、`device` 查真实库，用 `inspect`、`extract` 只读工程。`instrument inject` 按网络添加虚拟终端、示波器或被动 I²C 调试器。`wave` 记录 Proteus 原生数字电平变化，导出带仿真时间的 VCD。两条命令均使用独立副本。见[命令和结果协议](references/execution-tools.md)及[跨工程验收](build/wave/README.md)。
+
+```sh
+python -S prq.py instrument inject build/general/out/counter/counter.pdsprj --plan examples/wave/counter.inject.json --sdf build/wave/counter-injection/counter.SDF -o out/counter-scope
+python -S prq.py wave build/native/base/f401-native.pdsprj --plan examples/wave/f401.json --replay build/wave/f401 -o out/f401-wave
+```
+
+这两条命令只需标准库。第一条把示波器接到计数器的四个网络，并用留存的网表复核。第二条从原始记录还原 PA6、PA2、PB6 和 PB7。打开 `out/f401-wave/wave.vcd` 查看边沿，或读 `wave.report.json` 的 `result.summary.channels.pwm`，实测周期 19.999 ms、高电平宽度 1.5 ms。Windows 重新采集时去掉 `-S` 和 `--replay` 及其目录，另选新输出目录。
+
+`trace` 将桌面记录转成离散事件，`probe` 读取被动 I²C 调试器，`diagnose` 统一旧报告。见[首批执行工具验收](build/execution-tools/README.md)。
+
+```sh
+python -S prq.py inspect build/execution-tools/combined/f401-native.pdsprj
+python -S prq.py probe build/execution-tools/probe/f401-native.pdsprj --plan examples/stm32f401/native/i2c-only.json --replay build/execution-tools/probe -o out/observe
+```
+
+第二条命令只需标准库。打开 `out/observe/probe.report.json`，在 `result.events[0]` 中可见首笔 `S 78 N P`。用新目录加 `--expect-ack` 再跑，工具会在第九拍报告 NACK，退出码为 1。
+
+**复判一次真实的 F401 外设联调**　安装 Pillow 后，在仓库根目录执行下列命令即可从 [Proteus 桌面原图](build/native/README.md)重读仿真时钟、ADC、按键和 PWM 目标值。复判无需安装 Proteus，输出目录须为新目录。
+
+```sh
+python prq.py native build/native/terminal/f401-native.pdsprj --scenario examples/stm32f401/native/peripherals.desktop.json --replay build/native/peripherals -o out/peripherals-review
+```
+
+该场景验证调节电位器、按住回中、松开恢复。PA6 实际脉宽由[示波器截图](references/instruments.md#scope)独立复核。OLED 返回 `ADDR_NACK`，[显示测试未通过](references/f401-compatibility.md)。重新采集可从[样例工程](examples/stm32f401/native/README.md)和[桌面运行说明](references/native.md)开始。另见[器件供电与出线](references/power-models.md)、[版面复核](references/layout-review.md)和 [CubeMX / Keil 构建](references/toolchain.md)。
+
 **STM32F401** 支持 [12 个裸片型号](examples/stm32f401/README.md)和 Cortex-M4 离线执行。[工程包](build/stm32f401/stm32f401-projects.zip)内有 CCU6 按键和闪灯、RET6 与 VET6 的 84 MHz PLL 示例，以及各型号的按键工程。查看 [Proteus 原生记录和双端复判](build/stm32f401/README.md)或运行 [F401 外设实验](examples/stm32f401/lab/README.md)。
 
 **STM32F103C8T6 与 Blue Pill** 支持生成[五份可编辑工程](build/stm32/stm32-examples.zip)，加载 ARM HEX、ELF、AXF，并在 Mac 和 Windows [离线执行固件](references/stm32-offline.md)。[独立验证包](build/stm32-offline/stm32-offline.zip)含运行代码、示例和 84 组可复判轨迹。从[外设示例](examples/stm32/lab/README.md)可测试通信、显示、传感器和电机驱动。原生 [Proteus 按键与闪灯](build/stm32/README.md)和[离线验收](build/stm32-offline/README.md)分别记录。

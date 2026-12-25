@@ -1,0 +1,17 @@
+test_byte_and_halfword_gpio_stores_preserve_other_pins (test_arm_execution.CoreTests.test_byte_and_halfword_gpio_stores_preserve_other_pins) ... ok
+test_clock_counter_and_interrupt_independent_evidence (test_arm_execution.CoreTests.test_clock_counter_and_interrupt_independent_evidence) ... ok
+test_firmware_exception_and_invalid_memory (test_arm_execution.CoreTests.test_firmware_exception_and_invalid_memory) ... ok
+test_gpio_high_bits_and_floating_release (test_arm_execution.CoreTests.test_gpio_high_bits_and_floating_release) ... ok
+test_invalid_reset_truncation_and_ram_replacement (test_arm_execution.CoreTests.test_invalid_reset_truncation_and_ram_replacement) ... ok
+test_missing_matrix_read (test_arm_execution.CoreTests.test_missing_matrix_read) ... ok
+test_replay_no_engine_and_wrong_binding (test_arm_execution.CoreTests.test_replay_no_engine_and_wrong_binding) ... ok
+test_unconfirmed_input_cannot_pass (test_arm_execution.CoreTests.test_unconfirmed_input_cannot_pass) ... ok
+test_real_hex_and_independent_faults (test_arm_sensors.FirmwareTests.test_real_hex_and_independent_faults) ... ok
+test_missing_hse_never_enables_pwm (test_f401_integration.ExecutionTests.test_missing_hse_never_enables_pwm) ... ok
+test_pendstclr_leaves_other_interrupts_pending (test_f401_integration.ExecutionTests.test_pendstclr_leaves_other_interrupts_pending) ... ok
+test_rcc_trace_cross_checks (test_f401_integration.ExecutionTests.test_rcc_trace_cross_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.021s
+
+OK

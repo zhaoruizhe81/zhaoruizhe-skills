@@ -4,7 +4,7 @@ import re
 from sys import float_info
 
 from .manifest import (
-    _CONTROL, _MCU_FIELDS, _child, _choice, _fields, _filename, _firmware, _mcu_settings, _modules,
+    _CONTROL, _MCU_FIELDS, _child, _choice, _fields, _filename, _firmware, _layout, _mcu_settings, _modules,
 )
 from .profiles import canonical_pin, profile_for
 from .stm32 import is_arm
@@ -242,7 +242,8 @@ def _networks(data, refs, used, profile):
 
 def validate_v2(data, directory):
     arrays = ("modules", "components", "nets", "power_pins", "ground_pins", "peripherals")
-    _fields(data, "", ("schemaVersion", "name"), ("mcu", *arrays))
+    _fields(data, "", ("schemaVersion", "name"), ("mcu", "layout", *arrays))
+    _layout(data)
     _filename(data["name"], "/name")
     for field in arrays:
         if field in data and not isinstance(data[field], list):

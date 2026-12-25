@@ -1,0 +1,514 @@
+{
+  "checks": {
+    "erc": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "publish": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "sdf": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "verify",
+  "environment": {
+    "core": "vendor/proteus-auto/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.14.6",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "erc": {
+    "errors": 0,
+    "image": "erc.png",
+    "method": "Windows OCR",
+    "text": "erc.txt"
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "manifest": "20334933bcece85a9f353954c35f51bd4706aba89e405e32c37af96240d086d4",
+    "project": "86e74d8be249dce72b94a86663c34b1660916b1fe657f78f8509f5665d386008"
+  },
+  "originalsUnchanged": true,
+  "published": [],
+  "readback": {
+    "component_count": 21,
+    "ground_pin_count": 16,
+    "junction_count": 5,
+    "power_pin_count": 15,
+    "property_count": 23,
+    "signal_net_count": 11,
+    "terminal_count": 31,
+    "wire_count": 51
+  },
+  "reportPath": "<local>/verify.report.json",
+  "runId": "cf35518532ad498f8d69144171f5a0d6",
+  "sdf": {
+    "design": "f401-native.pdsprj",
+    "exportedAtNs": 1798170670483416700,
+    "extra": [],
+    "file": "f401-native.SDF",
+    "hiddenPowerPins": {
+      "U1": {
+        "VDD": "24",
+        "VSS": "23"
+      }
+    },
+    "missing": [],
+    "sha256": "131543837ccf13736aae46231a53d8f12d84ba150fe048d191e557d9f6aa28d9",
+    "singlePins": {
+      "#00022": [
+        "U1",
+        "IO",
+        "PB8"
+      ],
+      "#00023": [
+        "U1",
+        "IO",
+        "PA2"
+      ],
+      "#00024": [
+        "U1",
+        "IO",
+        "PA1"
+      ],
+      "#00025": [
+        "U1",
+        "IO",
+        "PA3"
+      ],
+      "#00026": [
+        "U1",
+        "IO",
+        "PA4"
+      ],
+      "#00027": [
+        "U1",
+        "IO",
+        "PB9"
+      ],
+      "#00028": [
+        "U1",
+        "IO",
+        "PA5"
+      ],
+      "#00029": [
+        "U1",
+        "IO",
+        "PA7"
+      ],
+      "#00030": [
+        "U1",
+        "IO",
+        "PA8"
+      ],
+      "#00031": [
+        "U1",
+        "IO",
+        "PA9"
+      ],
+      "#00032": [
+        "U1",
+        "IO",
+        "PB10"
+      ],
+      "#00033": [
+        "U1",
+        "IO",
+        "PA10"
+      ],
+      "#00034": [
+        "U1",
+        "IO",
+        "PB1"
+      ],
+      "#00036": [
+        "U1",
+        "IO",
+        "PB3"
+      ],
+      "#00038": [
+        "U1",
+        "IO",
+        "PB5"
+      ],
+      "#00051": [
+        "U1",
+        "IO",
+        "PB12"
+      ],
+      "#00052": [
+        "U1",
+        "IO",
+        "PB13"
+      ],
+      "#00053": [
+        "U1",
+        "IO",
+        "PB14"
+      ],
+      "#00054": [
+        "U1",
+        "IO",
+        "PB15"
+      ],
+      "#00055": [
+        "U1",
+        "IO",
+        "PA11"
+      ],
+      "#00056": [
+        "U1",
+        "IO",
+        "PA12"
+      ],
+      "#00057": [
+        "U1",
+        "IO",
+        "PA13"
+      ],
+      "#00058": [
+        "U1",
+        "IO",
+        "PA14"
+      ],
+      "#00059": [
+        "U1",
+        "IO",
+        "PA15"
+      ],
+      "#00061": [
+        "U1",
+        "IO",
+        "PC13"
+      ],
+      "#00062": [
+        "U1",
+        "IO",
+        "PC14-OSC32_IN"
+      ],
+      "#00063": [
+        "U1",
+        "IO",
+        "PC15-OSC32_OUT"
+      ],
+      "#00098": [
+        "U1",
+        "IO",
+        "PH1/OSC_OUT"
+      ],
+      "#00099": [
+        "U1",
+        "IO",
+        "PH0/OSC_IN"
+      ]
+    },
+    "summary": "MATCH: 100% (0 missing, 0 extra) [parts=21, nets=91]",
+    "supplies": {
+      "+5V": [
+        [
+          "+5V",
+          "PR",
+          ""
+        ],
+        [
+          "R4",
+          "PS",
+          "1"
+        ],
+        [
+          "R3",
+          "PS",
+          "1"
+        ],
+        [
+          "OLED1",
+          "PP",
+          "VCC"
+        ],
+        [
+          "M1",
+          "PP",
+          "VCC"
+        ]
+      ],
+      "GND": [
+        [
+          "GND",
+          "PR",
+          ""
+        ],
+        [
+          "VSS",
+          "PT",
+          ""
+        ],
+        [
+          "U1",
+          "PP",
+          "VSS"
+        ],
+        [
+          "SYSC6",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC5",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC4",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC3",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC2",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC1",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSV1",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSC",
+          "PS",
+          "2"
+        ],
+        [
+          "SYSB1",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSB",
+          "PS",
+          "2"
+        ],
+        [
+          "U1",
+          "PS",
+          "VSSA/VREF-"
+        ],
+        [
+          "OLED1",
+          "PP",
+          "GND"
+        ],
+        [
+          "D1",
+          "PS",
+          "K"
+        ],
+        [
+          "K1",
+          "PS",
+          "1"
+        ],
+        [
+          "M1",
+          "PP",
+          "GND"
+        ],
+        [
+          "RV1",
+          "PS",
+          "1"
+        ]
+      ],
+      "VCC/VDD": [
+        [
+          "VDD",
+          "PT",
+          ""
+        ],
+        [
+          "VCC/VDD",
+          "PR",
+          ""
+        ],
+        [
+          "SYSC6",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSC5",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSC4",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSC3",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSC2",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSC1",
+          "PS",
+          "1"
+        ],
+        [
+          "SYSR",
+          "PS",
+          "2"
+        ],
+        [
+          "U1",
+          "PP",
+          "VBAT"
+        ],
+        [
+          "U1",
+          "IP",
+          "VREF+"
+        ],
+        [
+          "U1",
+          "PP",
+          "VDD"
+        ],
+        [
+          "R1",
+          "PS",
+          "1"
+        ],
+        [
+          "RV1",
+          "PS",
+          "2"
+        ]
+      ]
+    },
+    "unbonded": [
+      "U1.PB11",
+      "U1.PC0",
+      "U1.PC1",
+      "U1.PC10",
+      "U1.PC11",
+      "U1.PC12",
+      "U1.PC2",
+      "U1.PC3",
+      "U1.PC4",
+      "U1.PC5",
+      "U1.PC6",
+      "U1.PC7",
+      "U1.PC8",
+      "U1.PC9",
+      "U1.PD0",
+      "U1.PD1",
+      "U1.PD10",
+      "U1.PD11",
+      "U1.PD12",
+      "U1.PD13",
+      "U1.PD14",
+      "U1.PD15",
+      "U1.PD2",
+      "U1.PD3",
+      "U1.PD4",
+      "U1.PD5",
+      "U1.PD6",
+      "U1.PD7",
+      "U1.PD8",
+      "U1.PD9",
+      "U1.PE0",
+      "U1.PE1",
+      "U1.PE10",
+      "U1.PE11",
+      "U1.PE12",
+      "U1.PE13",
+      "U1.PE14",
+      "U1.PE15",
+      "U1.PE2",
+      "U1.PE3",
+      "U1.PE4",
+      "U1.PE5",
+      "U1.PE6",
+      "U1.PE7",
+      "U1.PE8",
+      "U1.PE9",
+      "U1.VCAP_2",
+      "U1.VDDA"
+    ],
+    "unresolved": []
+  },
+  "version": "0.2.0",
+  "window": {
+    "pid": 26568,
+    "title": "f401-native - Proteus 8 Professional - 原理图绘制"
+  }
+}

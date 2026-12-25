@@ -4,6 +4,8 @@
 
 - 从仓库根目录运行命令。用 Python 3.10+ 执行 `python -m pip install -e ./vendor/proteus-auto`。`vendor/proteus-auto/package.json` 仅用于插件接入，父目录的 npm 自测命令不适用。
 - 四键八灯从 `examples/e1_key/manifest.json` 开始，流程见同目录 README。`prq.py` 使用仓库内引擎，运行 `python -m unittest discover -s tests` 做回归。旧示例 `scripts/build_examples.py` 优先加载 `PROTEUS_AUTO_HOME`，复用接线见 `scripts/circuit_kit.py`。
+- 执行工具见 `references/execution-tools.md`。维护 `diagnostics.py` 时核对 CLI 与落盘报告一致。改工程回读或仪表写入时，按 `build/execution-tools/README.md` 复核原件摘要、完整网表和原始树记录，区分采集成功与应答成功。
+- 修改 `instrument inject` 后运行 `python -S scripts/audit_injection.py -o out/injection-audit.json`，使用新路径。`wave` 的原生模型见 `scripts/vsm/README.md`。按 `build/wave/README.md` 分别复核接线、原始回调与 VCD，改动原生写入或采集逻辑后在 Windows 重测受影响的工程副本。
 - v2 见 `references/manifest-v2.md`。修改端口映射先看 `profiles/at89c51.json` 和 `proteus_compose/signals.py`，仿真采集通过 `proteus_compose/engine.py` 接口。保留 v1 场景及历史轨迹复判。
 - 数字外设见 `references/digital-peripherals.md`。从 `examples/digital/` 取清单和场景，用 `scripts/accept_digital.py` 跑真实 HEX 与反例。矩阵输入须同时核对行扫描、列反馈和锁存值。
 - STM32 原生工程见 `examples/stm32/README.md`。改封装、供电或时钟时核对 `profiles/`、`proteus_compose/stm32.py`、严格回读与原生 SDF。在 Windows 复测成品副本。`scripts/review_stm32.py` 仅复核现有帧和摘要。

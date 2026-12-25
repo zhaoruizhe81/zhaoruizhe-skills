@@ -4,7 +4,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 
-from .erc_loads import estimate, quantity
+from .erc_loads import check_model_supplies, estimate, quantity
 from .erc_stm32 import check_stm32
 from .profiles import profile_for
 
@@ -204,7 +204,7 @@ class _Circuit:
                       supply=rail, expectedV=VOLTAGES.get(rail), actualV=voltage)
         return terminals
 
-    def network(self, key):
+    def network(self, key, model_supplies):
         members = self.nets[key]
         types = {ep: self.pins[ep]["type"].upper() for ep in members}
         terminals = self.terminals[key]
@@ -215,7 +215,7 @@ class _Circuit:
         outputs = []
         conditional = []
         for ep, kind in types.items():
-            if ep in terminals or ep in self.system_pins:
+            if ep in terminals or ep in self.system_pins or ep in model_supplies:
                 continue
             mcu = _ref(ep) == self.mcu_ref
             name = _name(ep)
@@ -404,8 +404,9 @@ def check(electrical: dict, waivers: list | None = None) -> dict:
     """返回独立的离线 ERC 结果。错误优先于待验，豁免保留原诊断及理由。"""
     circuit = _Circuit(electrical)
     circuit.modules()
+    model_supplies = check_model_supplies(circuit)
     for key in sorted(circuit.nets):
-        circuit.network(key)
+        circuit.network(key, model_supplies)
     loads = estimate(circuit)
     issues = sorted(circuit.issues, key=lambda i: (i["rule"], i["pins"], i["fingerprint"]))
     reviewed = _apply_waivers(issues, [] if waivers is None else waivers)

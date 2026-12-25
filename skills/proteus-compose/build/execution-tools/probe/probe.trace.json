@@ -1,0 +1,75 @@
+{
+  "imageSha256": "590380ed188ea0ff29dca556bb5d6cd457c8b72b82ba9bc36d9f3faaaa924dc2",
+  "inputs": {
+    "firmware": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b",
+    "plan": "ecb0ccb92a6d2a2bc3362629e850fee055e0093853bbdeb927fc5f0332edbd4c",
+    "project": "6cbb0c76c5b4ee3914fe30600f5853c106e4a0b7df9aaedf0eb4e0a0c01edf0f"
+  },
+  "instrument": "$II2C DEBUGGER#0016",
+  "pid": 20828,
+  "rows": [
+    {
+      "depth": 0,
+      "text": "120.034ms 120.242ms S 78 N P"
+    },
+    {
+      "depth": 1,
+      "text": "120.034ms            S"
+    },
+    {
+      "depth": 1,
+      "text": "120.054ms 120.212ms  78 N"
+    },
+    {
+      "depth": 2,
+      "text": "120.054ms  Bit 7  SDA=0 (WLO)"
+    },
+    {
+      "depth": 2,
+      "text": "120.074ms  Bit 6  SDA=1 (WHI)"
+    },
+    {
+      "depth": 2,
+      "text": "120.094ms  Bit 5  SDA=1 (WHI)"
+    },
+    {
+      "depth": 2,
+      "text": "120.114ms  Bit 4  SDA=1 (WHI)"
+    },
+    {
+      "depth": 2,
+      "text": "120.133ms  Bit 3  SDA=1 (WHI)"
+    },
+    {
+      "depth": 2,
+      "text": "120.153ms  Bit 2  SDA=0 (WLO)"
+    },
+    {
+      "depth": 2,
+      "text": "120.173ms  Bit 1  SDA=0 (WLO)"
+    },
+    {
+      "depth": 2,
+      "text": "120.192ms  Bit 0  SDA=0 (WLO)"
+    },
+    {
+      "depth": 2,
+      "text": "120.212ms  Nak    SDA=1 (WHI)"
+    },
+    {
+      "depth": 1,
+      "text": "120.233ms 120.242ms  P"
+    },
+    {
+      "depth": 2,
+      "text": "120.233ms  Bit 7  SDA=0 (WLO)"
+    },
+    {
+      "depth": 2,
+      "text": "120.242ms  P"
+    }
+  ],
+  "sdfSha256": "1acc6e6696f006bcba19167da78b7781dfe02f583b9fc61aebe73c072c9b8396",
+  "transaction": 0,
+  "version": 1
+}

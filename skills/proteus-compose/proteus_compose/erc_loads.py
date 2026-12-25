@@ -1,4 +1,4 @@
-"""AT89C51 稳态灌电流筛查，计算值与原生测量分开记录。"""
+"""显式模型供电检查与 AT89C51 稳态灌电流估算。"""
 
 import math
 import re
@@ -8,6 +8,33 @@ MANUAL = "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10"
 SDF = "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF"
 PORT_LIMITS = {"P0": 26, "P1": 15, "P2": 15, "P3": 15}
 VCC = 5.0
+_MODEL_VCC_RAILS = {
+    "OLED12864I2C": ("3V3", "5V", "VCC"),
+    "MOTOR-PWMSERVO": ("5V", "VCC"),
+}
+
+
+def check_model_supplies(circuit):
+    """Check explicit supply terminals for the supported Proteus models."""
+    checked = set()
+    for ref, part in sorted(circuit.parts.items()):
+        rails = _MODEL_VCC_RAILS.get(circuit.device(ref))
+        if rails is None:
+            continue
+        for name, expected in (("VCC", rails), ("GND", ("GND",))):
+            ep = circuit.pin(ref, name)
+            key = circuit.on.get(ep)
+            actual = circuit.supply(ep)
+            visible = bool(ep and not circuit.pins[ep]["hidden"])
+            terminals = sorted(set(circuit.terminals.get(key, {}).values()))
+            if ep:
+                checked.add(ep)
+            circuit.test("MODEL.SUPPLY", visible and actual in expected and actual in terminals,
+                         [ep], f"{ref}.{name} 未显式接到 {' / '.join(expected)}",
+                         "核对器件库中可接线的电源脚和清单中的独立电源端子。",
+                         origin=part.get("origin"), pin=name, expected=list(expected),
+                         actual=actual, visible=visible, terminals=terminals)
+    return checked
 
 
 def quantity(value, units):

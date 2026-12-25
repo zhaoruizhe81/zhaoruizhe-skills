@@ -12,3 +12,13 @@ build/stm32-offline/renode/**/*.log -text whitespace=-trailing-space
 *.SDF -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 *.jsonl -text
 *.vcd -text
+examples/wave/*.json -text
+scripts/vsm/*.DLL binary
+scripts/vsm/*.cpp -text
+examples/stm32f401/native/*.json -text
+examples/stm32f401/native/native.c -text
+examples/stm32f401/native/native.sct -text
+examples/stm32f401/native/build.txt -text whitespace=cr-at-eol
+examples/stm32f401/native/evidence/*.json -text whitespace=cr-at-eol
+build/native/base/erc.txt -text whitespace=-trailing-space
+*.mp4 binary

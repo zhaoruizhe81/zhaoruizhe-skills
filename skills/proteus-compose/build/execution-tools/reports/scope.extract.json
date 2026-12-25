@@ -1,0 +1,6530 @@
+{
+  "runId": "6428a3922db54c788b3cd3a5fa6d819e",
+  "version": "0.2.0",
+  "command": "extract",
+  "inputs": {
+    "project": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c"
+  },
+  "published": [],
+  "checks": {},
+  "stage": "readback",
+  "result": {
+    "scope": "ROOT.DSN / ROOT.CDB",
+    "rebuildable": false,
+    "coverage": {
+      "rootSheet": true,
+      "componentDatabase": true,
+      "wireLinks": true,
+      "networks": true
+    },
+    "omissions": [],
+    "limits": [
+      "单张根图，网名和电源终端位号按读取顺序生成。",
+      "DSN 和 CDB 字符串按 Latin-1 保留字节，其他代码页的文字需要另行解码。",
+      "网格坐标精度为 0.001 格。未还原图形样式、PCB、仿真状态或原始清单。",
+      "网络由工程推导，未运行原生 SDF 编译、ERC 或固件。"
+    ],
+    "release": "817",
+    "fileVersion": "847",
+    "power": {
+      "rails": {
+        "GND": "0,POWER",
+        "VCC/VDD": "3.3,POWER",
+        "+5V": "5,POWER"
+      },
+      "bindings": {
+        "VSS": "GND",
+        "GND": "GND",
+        "VDD": "VCC/VDD",
+        "VCC": "+5V",
+        "+5V": "+5V"
+      },
+      "explicitBindings": {
+        "VDD": "VCC/VDD",
+        "VCC": "+5V",
+        "VSS": "GND"
+      }
+    },
+    "counts": {
+      "components": 22,
+      "instruments": 1,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 140,
+      "wires": 53,
+      "junctions": 6,
+      "nets": 94
+    },
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "native.hex",
+        "status": "present",
+        "sha256": "3bee15d19f587ef1670c1ae4f4b94f814d762df602d4e80233b92b01bef6b00b"
+      }
+    ],
+    "instruments": [
+      {
+        "ref": "$IOSCILLOSCOPE#0016",
+        "device": "$IOSCILLOSCOPE",
+        "properties": {
+          "MODDLL": "DSO.DLL",
+          "PRIMITIVE": "ANALOG",
+          "TRIGAUTO": "TRUE",
+          "TRIGSRC": "0",
+          "TRIGEDGE": "0",
+          "TRIGACDC": "1",
+          "TRIGLEVEL": "0",
+          "TRIGDELAY": "0",
+          "HORIZSRC": "0",
+          "HORIZVAL": "1.e-003",
+          "CHAINV": "FALSE",
+          "CHASUM": "FALSE",
+          "CHAACDC": "0",
+          "CHAVAL": "5.",
+          "CHAPOS": "120",
+          "CHBINV": "FALSE",
+          "CHBACDC": "0",
+          "CHBVAL": "5.",
+          "CHBPOS": "40",
+          "CHCINV": "FALSE",
+          "CHCSUM": "FALSE",
+          "CHCACDC": "0",
+          "CHCVAL": "5.",
+          "CHCPOS": "-40",
+          "CHDINV": "FALSE",
+          "CHDACDC": "0",
+          "CHDVAL": "5.",
+          "CHDPOS": "-120",
+          "HORIZPOS": "200",
+          "TRIGCURSORS": "FALSE"
+        },
+        "pins": {
+          "A": "NET_0004",
+          "B": "NET_0092",
+          "C": "NET_0093",
+          "D": "NET_0094"
+        }
+      }
+    ],
+    "components": [
+      {
+        "ref": "RV1",
+        "kind": "component",
+        "device": "POT-HG",
+        "uid": 1,
+        "dsnOffset": 92414,
+        "part": "A",
+        "properties": {
+          "VALUE": "10k",
+          "PRIMITIVE": "ANALOG,POT",
+          "MODDLL": "HGPOT.DLL",
+          "LAW": "0",
+          "RMIN": "0.1",
+          "TSWITCH": "1ms",
+          "POS": "50",
+          "STATE": "5",
+          "DCPATH": "*"
+        },
+        "position": [
+          -22.0,
+          23.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 105382,
+            "root": [
+              -22.0,
+              21.0
+            ],
+            "tip": [
+              -22.0,
+              20.0
+            ],
+            "direction": "D",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 105230,
+            "root": [
+              -22.0,
+              25.0
+            ],
+            "tip": [
+              -22.0,
+              26.0
+            ],
+            "direction": "U",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          },
+          {
+            "name": "3",
+            "number": "",
+            "pads": [],
+            "slot": 2,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 97221,
+            "root": [
+              -21.0,
+              23.0
+            ],
+            "tip": [
+              -20.0,
+              23.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0003"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 96,
+        "cdbPinCount": 3
+      },
+      {
+        "ref": "M1",
+        "kind": "component",
+        "device": "MOTOR-PWMSERVO",
+        "uid": 2,
+        "dsnOffset": 92855,
+        "part": "A",
+        "properties": {
+          "MODDLL": "ROTOR",
+          "PRIMITIVE": "DIGITAL,HSERVO",
+          "ANGLE_MIN": "-90.0",
+          "ANGLE_MAX": "+90.0",
+          "RPM": "60",
+          "PW_MIN": "1m",
+          "PW_MAX": "2m",
+          "ITFMOD": "NMOS",
+          "PACKAGE": "NULL"
+        },
+        "position": [
+          -39.0,
+          10.0
+        ],
+        "rotation": 180,
+        "pins": [
+          {
+            "name": "CTRL",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 108646,
+            "root": [
+              -37.0,
+              10.0
+            ],
+            "tip": [
+              -36.0,
+              10.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0004"
+          },
+          {
+            "name": "VCC",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105536,
+            "root": [
+              -37.0,
+              9.0
+            ],
+            "tip": [
+              -36.0,
+              9.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0005"
+          },
+          {
+            "name": "GND",
+            "number": "",
+            "pads": [],
+            "slot": 2,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105712,
+            "root": [
+              -37.0,
+              11.0
+            ],
+            "tip": [
+              -36.0,
+              11.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 141,
+        "cdbPinCount": 3
+      },
+      {
+        "ref": "K1",
+        "kind": "component",
+        "device": "BUTTON",
+        "uid": 3,
+        "dsnOffset": 93334,
+        "part": "A",
+        "properties": {
+          "STATE": "0",
+          "PRIMITIVE": "PASSIVE,RTSWITCH",
+          "R(0)": "100M",
+          "R(1)": "100m",
+          "TSWITCH": "1m",
+          "PACKAGE": "NULL"
+        },
+        "position": [
+          -54.0,
+          14.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 106042,
+            "root": [
+              -55.5,
+              14.0
+            ],
+            "tip": [
+              -56.5,
+              14.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107030,
+            "root": [
+              -52.5,
+              14.0
+            ],
+            "tip": [
+              -51.5,
+              14.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0006"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 192,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "R1",
+        "kind": "component",
+        "device": "RES",
+        "uid": 4,
+        "dsnOffset": 93744,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "10k"
+        },
+        "position": [
+          -45.0,
+          19.0
+        ],
+        "rotation": 90,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 105874,
+            "root": [
+              -45.0,
+              18.0
+            ],
+            "tip": [
+              -45.0,
+              17.0
+            ],
+            "direction": "D",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107080,
+            "root": [
+              -45.0,
+              21.0
+            ],
+            "tip": [
+              -45.0,
+              22.0
+            ],
+            "direction": "U",
+            "cdbNumber": "",
+            "net": "NET_0006"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 233,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "D1",
+        "kind": "component",
+        "device": "LED-RED",
+        "uid": 5,
+        "dsnOffset": 94115,
+        "part": "A",
+        "properties": {
+          "MODFILE": "LEDA",
+          "VF": "2.2V",
+          "IMAX": "10mA",
+          "ROFF": "100k",
+          "RS": "3",
+          "BV": "4V",
+          "TLITMIN": "10m",
+          "DRIVE": "1"
+        },
+        "position": [
+          -15.0,
+          -24.0
+        ],
+        "rotation": 90,
+        "pins": [
+          {
+            "name": "A",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 94894,
+            "root": [
+              -16.0,
+              -24.0
+            ],
+            "tip": [
+              -17.0,
+              -24.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0007"
+          },
+          {
+            "name": "K",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 106202,
+            "root": [
+              -14.0,
+              -24.0
+            ],
+            "tip": [
+              -13.0,
+              -24.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 274,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "R2",
+        "kind": "component",
+        "device": "RES",
+        "uid": 6,
+        "dsnOffset": 94524,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "1k"
+        },
+        "position": [
+          -15.0,
+          -16.0
+        ],
+        "rotation": 90,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 97271,
+            "root": [
+              -15.0,
+              -17.0
+            ],
+            "tip": [
+              -15.0,
+              -18.0
+            ],
+            "direction": "D",
+            "cdbNumber": "",
+            "net": "NET_0008"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 94894,
+            "root": [
+              -15.0,
+              -14.0
+            ],
+            "tip": [
+              -15.0,
+              -13.0
+            ],
+            "direction": "U",
+            "cdbNumber": "",
+            "net": "NET_0007"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 315,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "OLED1",
+        "kind": "component",
+        "device": "OLED12864I2C",
+        "uid": 7,
+        "dsnOffset": 94968,
+        "part": "A",
+        "properties": {
+          "MODDLL": "LCDPIXEL.DLL",
+          "MODFILE": "OLED12864I2C",
+          "TRACE": "1",
+          "TRACE_CWR": "1",
+          "TRACE_MWR": "1",
+          "TRACE_MRD": "1"
+        },
+        "position": [
+          -54.0,
+          -18.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106897,
+            "root": [
+              -47.0,
+              -15.0
+            ],
+            "tip": [
+              -47.0,
+              -13.0
+            ],
+            "direction": "U",
+            "cdbNumber": "1",
+            "net": "NET_0001"
+          },
+          {
+            "name": "VCC",
+            "number": "2",
+            "pads": [
+              "2"
+            ],
+            "slot": 1,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106380,
+            "root": [
+              -46.0,
+              -15.0
+            ],
+            "tip": [
+              -46.0,
+              -13.0
+            ],
+            "direction": "U",
+            "cdbNumber": "2",
+            "net": "NET_0005"
+          },
+          {
+            "name": "SCL",
+            "number": "3",
+            "pads": [
+              "3"
+            ],
+            "slot": 2,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 107327,
+            "root": [
+              -45.0,
+              -15.0
+            ],
+            "tip": [
+              -45.0,
+              -13.0
+            ],
+            "direction": "U",
+            "cdbNumber": "3",
+            "net": "NET_0009"
+          },
+          {
+            "name": "SDA",
+            "number": "4",
+            "pads": [
+              "4"
+            ],
+            "slot": 3,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 107468,
+            "root": [
+              -44.0,
+              -15.0
+            ],
+            "tip": [
+              -44.0,
+              -13.0
+            ],
+            "direction": "U",
+            "cdbNumber": "4",
+            "net": "NET_0010"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 356,
+        "cdbPinCount": 4
+      },
+      {
+        "ref": "R3",
+        "kind": "component",
+        "device": "RES",
+        "uid": 8,
+        "dsnOffset": 95419,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "4.7k"
+        },
+        "position": [
+          -54.0,
+          -4.0
+        ],
+        "rotation": 90,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 106636,
+            "root": [
+              -54.0,
+              -5.0
+            ],
+            "tip": [
+              -54.0,
+              -6.0
+            ],
+            "direction": "D",
+            "cdbNumber": "",
+            "net": "NET_0005"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107269,
+            "root": [
+              -54.0,
+              -2.0
+            ],
+            "tip": [
+              -54.0,
+              -1.0
+            ],
+            "direction": "U",
+            "cdbNumber": "",
+            "net": "NET_0009"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 418,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "R4",
+        "kind": "component",
+        "device": "RES",
+        "uid": 9,
+        "dsnOffset": 95791,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "4.7k"
+        },
+        "position": [
+          -43.0,
+          -4.0
+        ],
+        "rotation": 90,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 106806,
+            "root": [
+              -43.0,
+              -5.0
+            ],
+            "tip": [
+              -43.0,
+              -6.0
+            ],
+            "direction": "D",
+            "cdbNumber": "",
+            "net": "NET_0005"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107534,
+            "root": [
+              -43.0,
+              -2.0
+            ],
+            "tip": [
+              -43.0,
+              -1.0
+            ],
+            "direction": "U",
+            "cdbNumber": "",
+            "net": "NET_0010"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 459,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "U1",
+        "kind": "component",
+        "device": "STM32F401CC",
+        "uid": 10,
+        "dsnOffset": 96163,
+        "part": "A",
+        "properties": {
+          "MODFILE": "STM32F401CC.MDF",
+          "ITFMOD": "CM4",
+          "DISABLE_INPUTS_TIM1": "0",
+          "DISABLE_INPUTS_TIM2": "0",
+          "DISABLE_INPUTS_TIM3": "0",
+          "DISABLE_INPUTS_TIM4": "0",
+          "DISABLE_INPUTS_TIM5": "0",
+          "DISABLE_INPUTS_TIM9": "0",
+          "DISABLE_INPUTS_TIM10": "0",
+          "DISABLE_INPUTS_TIM11": "0",
+          "OSC": "0",
+          "HCLK": "0.0",
+          "DISASM_BIN": "0",
+          "USE_MCO1": "0",
+          "USE_MCO2": "0",
+          "CALLSTACK": "1",
+          "PACKAGE": "QFN50P700X700X60-49",
+          "PROGRAM": "native.hex"
+        },
+        "position": [
+          16.0,
+          24.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "VSS",
+            "number": "23",
+            "pads": [
+              "23",
+              "35",
+              "47"
+            ],
+            "slot": 0,
+            "role": "hiddenPower",
+            "type": "POWER",
+            "wireOffset": null,
+            "net": "NET_0001"
+          },
+          {
+            "name": "VDD",
+            "number": "24",
+            "pads": [
+              "24",
+              "36",
+              "48"
+            ],
+            "slot": 1,
+            "role": "hiddenPower",
+            "type": "POWER",
+            "wireOffset": null,
+            "net": "NET_0002"
+          },
+          {
+            "name": "BOOT0",
+            "number": "44",
+            "pads": [
+              "44"
+            ],
+            "slot": 2,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 97718,
+            "root": [
+              29.0,
+              -22.0
+            ],
+            "tip": [
+              31.0,
+              -22.0
+            ],
+            "direction": "R",
+            "cdbNumber": "44",
+            "net": "NET_0011"
+          },
+          {
+            "name": "NRST",
+            "number": "7",
+            "pads": [
+              "7"
+            ],
+            "slot": 3,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 107683,
+            "root": [
+              29.0,
+              -18.0
+            ],
+            "tip": [
+              31.0,
+              -18.0
+            ],
+            "direction": "R",
+            "cdbNumber": "7",
+            "net": "NET_0012"
+          },
+          {
+            "name": "PA0",
+            "number": "10",
+            "pads": [
+              "10"
+            ],
+            "slot": 4,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 97221,
+            "root": [
+              16.0,
+              23.0
+            ],
+            "tip": [
+              14.0,
+              23.0
+            ],
+            "direction": "L",
+            "cdbNumber": "10",
+            "net": "NET_0003"
+          },
+          {
+            "name": "PB8",
+            "number": "45",
+            "pads": [
+              "45"
+            ],
+            "slot": 5,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -2.0
+            ],
+            "tip": [
+              14.0,
+              -2.0
+            ],
+            "direction": "L",
+            "cdbNumber": "45",
+            "net": "NET_0013"
+          },
+          {
+            "name": "PA2",
+            "number": "12",
+            "pads": [
+              "12"
+            ],
+            "slot": 6,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              21.0
+            ],
+            "tip": [
+              14.0,
+              21.0
+            ],
+            "direction": "L",
+            "cdbNumber": "12",
+            "net": "NET_0014"
+          },
+          {
+            "name": "PA1",
+            "number": "11",
+            "pads": [
+              "11"
+            ],
+            "slot": 7,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              22.0
+            ],
+            "tip": [
+              14.0,
+              22.0
+            ],
+            "direction": "L",
+            "cdbNumber": "11",
+            "net": "NET_0015"
+          },
+          {
+            "name": "PA3",
+            "number": "13",
+            "pads": [
+              "13"
+            ],
+            "slot": 8,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              20.0
+            ],
+            "tip": [
+              14.0,
+              20.0
+            ],
+            "direction": "L",
+            "cdbNumber": "13",
+            "net": "NET_0016"
+          },
+          {
+            "name": "PA4",
+            "number": "14",
+            "pads": [
+              "14"
+            ],
+            "slot": 9,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              19.0
+            ],
+            "tip": [
+              14.0,
+              19.0
+            ],
+            "direction": "L",
+            "cdbNumber": "14",
+            "net": "NET_0017"
+          },
+          {
+            "name": "PB9",
+            "number": "46",
+            "pads": [
+              "46"
+            ],
+            "slot": 10,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -3.0
+            ],
+            "tip": [
+              14.0,
+              -3.0
+            ],
+            "direction": "L",
+            "cdbNumber": "46",
+            "net": "NET_0018"
+          },
+          {
+            "name": "PA5",
+            "number": "15",
+            "pads": [
+              "15"
+            ],
+            "slot": 11,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              18.0
+            ],
+            "tip": [
+              14.0,
+              18.0
+            ],
+            "direction": "L",
+            "cdbNumber": "15",
+            "net": "NET_0019"
+          },
+          {
+            "name": "PA6",
+            "number": "16",
+            "pads": [
+              "16"
+            ],
+            "slot": 12,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 108696,
+            "root": [
+              16.0,
+              17.0
+            ],
+            "tip": [
+              14.0,
+              17.0
+            ],
+            "direction": "L",
+            "cdbNumber": "16",
+            "net": "NET_0004"
+          },
+          {
+            "name": "PA7",
+            "number": "17",
+            "pads": [
+              "17"
+            ],
+            "slot": 13,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              16.0
+            ],
+            "tip": [
+              14.0,
+              16.0
+            ],
+            "direction": "L",
+            "cdbNumber": "17",
+            "net": "NET_0020"
+          },
+          {
+            "name": "PA8",
+            "number": "29",
+            "pads": [
+              "29"
+            ],
+            "slot": 14,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              15.0
+            ],
+            "tip": [
+              14.0,
+              15.0
+            ],
+            "direction": "L",
+            "cdbNumber": "29",
+            "net": "NET_0021"
+          },
+          {
+            "name": "PA9",
+            "number": "30",
+            "pads": [
+              "30"
+            ],
+            "slot": 15,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              14.0
+            ],
+            "tip": [
+              14.0,
+              14.0
+            ],
+            "direction": "L",
+            "cdbNumber": "30",
+            "net": "NET_0022"
+          },
+          {
+            "name": "PB10",
+            "number": "21",
+            "pads": [
+              "21"
+            ],
+            "slot": 16,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -4.0
+            ],
+            "tip": [
+              14.0,
+              -4.0
+            ],
+            "direction": "L",
+            "cdbNumber": "21",
+            "net": "NET_0023"
+          },
+          {
+            "name": "PA10",
+            "number": "31",
+            "pads": [
+              "31"
+            ],
+            "slot": 17,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              13.0
+            ],
+            "tip": [
+              14.0,
+              13.0
+            ],
+            "direction": "L",
+            "cdbNumber": "31",
+            "net": "NET_0024"
+          },
+          {
+            "name": "PB0",
+            "number": "18",
+            "pads": [
+              "18"
+            ],
+            "slot": 18,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 97271,
+            "root": [
+              16.0,
+              6.0
+            ],
+            "tip": [
+              14.0,
+              6.0
+            ],
+            "direction": "L",
+            "cdbNumber": "18",
+            "net": "NET_0008"
+          },
+          {
+            "name": "PB1",
+            "number": "19",
+            "pads": [
+              "19"
+            ],
+            "slot": 19,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              5.0
+            ],
+            "tip": [
+              14.0,
+              5.0
+            ],
+            "direction": "L",
+            "cdbNumber": "19",
+            "net": "NET_0025"
+          },
+          {
+            "name": "PB2",
+            "number": "20",
+            "pads": [
+              "20"
+            ],
+            "slot": 20,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 98158,
+            "root": [
+              16.0,
+              4.0
+            ],
+            "tip": [
+              14.0,
+              4.0
+            ],
+            "direction": "L",
+            "cdbNumber": "20",
+            "net": "NET_0026"
+          },
+          {
+            "name": "PB3",
+            "number": "39",
+            "pads": [
+              "39"
+            ],
+            "slot": 21,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              3.0
+            ],
+            "tip": [
+              14.0,
+              3.0
+            ],
+            "direction": "L",
+            "cdbNumber": "39",
+            "net": "NET_0027"
+          },
+          {
+            "name": "PB11",
+            "number": "",
+            "pads": [],
+            "slot": 22,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0028"
+          },
+          {
+            "name": "PB4",
+            "number": "40",
+            "pads": [
+              "40"
+            ],
+            "slot": 23,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 107146,
+            "root": [
+              16.0,
+              2.0
+            ],
+            "tip": [
+              14.0,
+              2.0
+            ],
+            "direction": "L",
+            "cdbNumber": "40",
+            "net": "NET_0006"
+          },
+          {
+            "name": "PB5",
+            "number": "41",
+            "pads": [
+              "41"
+            ],
+            "slot": 24,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              1.0
+            ],
+            "tip": [
+              14.0,
+              1.0
+            ],
+            "direction": "L",
+            "cdbNumber": "41",
+            "net": "NET_0029"
+          },
+          {
+            "name": "PB6",
+            "number": "42",
+            "pads": [
+              "42"
+            ],
+            "slot": 25,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 107377,
+            "root": [
+              16.0,
+              0.0
+            ],
+            "tip": [
+              14.0,
+              0.0
+            ],
+            "direction": "L",
+            "cdbNumber": "42",
+            "net": "NET_0009"
+          },
+          {
+            "name": "PB7",
+            "number": "43",
+            "pads": [
+              "43"
+            ],
+            "slot": 26,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": 107592,
+            "root": [
+              16.0,
+              -1.0
+            ],
+            "tip": [
+              14.0,
+              -1.0
+            ],
+            "direction": "L",
+            "cdbNumber": "43",
+            "net": "NET_0010"
+          },
+          {
+            "name": "PC1",
+            "number": "",
+            "pads": [],
+            "slot": 27,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0030"
+          },
+          {
+            "name": "PC2",
+            "number": "",
+            "pads": [],
+            "slot": 28,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0031"
+          },
+          {
+            "name": "PC0",
+            "number": "",
+            "pads": [],
+            "slot": 29,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0032"
+          },
+          {
+            "name": "PC4",
+            "number": "",
+            "pads": [],
+            "slot": 30,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0033"
+          },
+          {
+            "name": "PC5",
+            "number": "",
+            "pads": [],
+            "slot": 31,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0034"
+          },
+          {
+            "name": "PC3",
+            "number": "",
+            "pads": [],
+            "slot": 32,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0035"
+          },
+          {
+            "name": "PC7",
+            "number": "",
+            "pads": [],
+            "slot": 33,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0036"
+          },
+          {
+            "name": "PC8",
+            "number": "",
+            "pads": [],
+            "slot": 34,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0037"
+          },
+          {
+            "name": "PC6",
+            "number": "",
+            "pads": [],
+            "slot": 35,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0038"
+          },
+          {
+            "name": "PC10",
+            "number": "",
+            "pads": [],
+            "slot": 36,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0039"
+          },
+          {
+            "name": "PC11",
+            "number": "",
+            "pads": [],
+            "slot": 37,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0040"
+          },
+          {
+            "name": "PC9",
+            "number": "",
+            "pads": [],
+            "slot": 38,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0041"
+          },
+          {
+            "name": "PB12",
+            "number": "25",
+            "pads": [
+              "25"
+            ],
+            "slot": 39,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -6.0
+            ],
+            "tip": [
+              14.0,
+              -6.0
+            ],
+            "direction": "L",
+            "cdbNumber": "25",
+            "net": "NET_0042"
+          },
+          {
+            "name": "PB13",
+            "number": "26",
+            "pads": [
+              "26"
+            ],
+            "slot": 40,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -7.0
+            ],
+            "tip": [
+              14.0,
+              -7.0
+            ],
+            "direction": "L",
+            "cdbNumber": "26",
+            "net": "NET_0043"
+          },
+          {
+            "name": "PB14",
+            "number": "27",
+            "pads": [
+              "27"
+            ],
+            "slot": 41,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -8.0
+            ],
+            "tip": [
+              14.0,
+              -8.0
+            ],
+            "direction": "L",
+            "cdbNumber": "27",
+            "net": "NET_0044"
+          },
+          {
+            "name": "PB15",
+            "number": "28",
+            "pads": [
+              "28"
+            ],
+            "slot": 42,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -9.0
+            ],
+            "tip": [
+              14.0,
+              -9.0
+            ],
+            "direction": "L",
+            "cdbNumber": "28",
+            "net": "NET_0045"
+          },
+          {
+            "name": "PA11",
+            "number": "32",
+            "pads": [
+              "32"
+            ],
+            "slot": 43,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              12.0
+            ],
+            "tip": [
+              14.0,
+              12.0
+            ],
+            "direction": "L",
+            "cdbNumber": "32",
+            "net": "NET_0046"
+          },
+          {
+            "name": "PA12",
+            "number": "33",
+            "pads": [
+              "33"
+            ],
+            "slot": 44,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              11.0
+            ],
+            "tip": [
+              14.0,
+              11.0
+            ],
+            "direction": "L",
+            "cdbNumber": "33",
+            "net": "NET_0047"
+          },
+          {
+            "name": "PA13",
+            "number": "34",
+            "pads": [
+              "34"
+            ],
+            "slot": 45,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              10.0
+            ],
+            "tip": [
+              14.0,
+              10.0
+            ],
+            "direction": "L",
+            "cdbNumber": "34",
+            "net": "NET_0048"
+          },
+          {
+            "name": "PA14",
+            "number": "37",
+            "pads": [
+              "37"
+            ],
+            "slot": 46,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              9.0
+            ],
+            "tip": [
+              14.0,
+              9.0
+            ],
+            "direction": "L",
+            "cdbNumber": "37",
+            "net": "NET_0049"
+          },
+          {
+            "name": "PA15",
+            "number": "38",
+            "pads": [
+              "38"
+            ],
+            "slot": 47,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              8.0
+            ],
+            "tip": [
+              14.0,
+              8.0
+            ],
+            "direction": "L",
+            "cdbNumber": "38",
+            "net": "NET_0050"
+          },
+          {
+            "name": "PC12",
+            "number": "",
+            "pads": [],
+            "slot": 48,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0051"
+          },
+          {
+            "name": "PC13",
+            "number": "2",
+            "pads": [
+              "2"
+            ],
+            "slot": 49,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -24.0
+            ],
+            "tip": [
+              14.0,
+              -24.0
+            ],
+            "direction": "L",
+            "cdbNumber": "2",
+            "net": "NET_0052"
+          },
+          {
+            "name": "PC14-OSC32_IN",
+            "number": "3",
+            "pads": [
+              "3"
+            ],
+            "slot": 50,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -25.0
+            ],
+            "tip": [
+              14.0,
+              -25.0
+            ],
+            "direction": "L",
+            "cdbNumber": "3",
+            "net": "NET_0053"
+          },
+          {
+            "name": "PC15-OSC32_OUT",
+            "number": "4",
+            "pads": [
+              "4"
+            ],
+            "slot": 51,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              16.0,
+              -26.0
+            ],
+            "tip": [
+              14.0,
+              -26.0
+            ],
+            "direction": "L",
+            "cdbNumber": "4",
+            "net": "NET_0054"
+          },
+          {
+            "name": "VREF+",
+            "number": "9",
+            "pads": [
+              "9"
+            ],
+            "slot": 52,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 101854,
+            "root": [
+              29.0,
+              -15.0
+            ],
+            "tip": [
+              31.0,
+              -15.0
+            ],
+            "direction": "R",
+            "cdbNumber": "9",
+            "net": "NET_0002"
+          },
+          {
+            "name": "VBAT",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 53,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 101692,
+            "root": [
+              29.0,
+              -20.0
+            ],
+            "tip": [
+              31.0,
+              -20.0
+            ],
+            "direction": "R",
+            "cdbNumber": "1",
+            "net": "NET_0002"
+          },
+          {
+            "name": "PD1",
+            "number": "",
+            "pads": [],
+            "slot": 54,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0055"
+          },
+          {
+            "name": "PD2",
+            "number": "",
+            "pads": [],
+            "slot": 55,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0056"
+          },
+          {
+            "name": "PD0",
+            "number": "",
+            "pads": [],
+            "slot": 56,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0057"
+          },
+          {
+            "name": "PD4",
+            "number": "",
+            "pads": [],
+            "slot": 57,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0058"
+          },
+          {
+            "name": "PD5",
+            "number": "",
+            "pads": [],
+            "slot": 58,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0059"
+          },
+          {
+            "name": "PD3",
+            "number": "",
+            "pads": [],
+            "slot": 59,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0060"
+          },
+          {
+            "name": "PD7",
+            "number": "",
+            "pads": [],
+            "slot": 60,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0061"
+          },
+          {
+            "name": "PD8",
+            "number": "",
+            "pads": [],
+            "slot": 61,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0062"
+          },
+          {
+            "name": "PD6",
+            "number": "",
+            "pads": [],
+            "slot": 62,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0063"
+          },
+          {
+            "name": "PD10",
+            "number": "",
+            "pads": [],
+            "slot": 63,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0064"
+          },
+          {
+            "name": "PD11",
+            "number": "",
+            "pads": [],
+            "slot": 64,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0065"
+          },
+          {
+            "name": "PD9",
+            "number": "",
+            "pads": [],
+            "slot": 65,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0066"
+          },
+          {
+            "name": "PD12",
+            "number": "",
+            "pads": [],
+            "slot": 66,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0067"
+          },
+          {
+            "name": "PD13",
+            "number": "",
+            "pads": [],
+            "slot": 67,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0068"
+          },
+          {
+            "name": "PD14",
+            "number": "",
+            "pads": [],
+            "slot": 68,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0069"
+          },
+          {
+            "name": "PD15",
+            "number": "",
+            "pads": [],
+            "slot": 69,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0070"
+          },
+          {
+            "name": "PE1",
+            "number": "",
+            "pads": [],
+            "slot": 70,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0071"
+          },
+          {
+            "name": "PE2",
+            "number": "",
+            "pads": [],
+            "slot": 71,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0072"
+          },
+          {
+            "name": "PE0",
+            "number": "",
+            "pads": [],
+            "slot": 72,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0073"
+          },
+          {
+            "name": "PE4",
+            "number": "",
+            "pads": [],
+            "slot": 73,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0074"
+          },
+          {
+            "name": "PE5",
+            "number": "",
+            "pads": [],
+            "slot": 74,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0075"
+          },
+          {
+            "name": "PE3",
+            "number": "",
+            "pads": [],
+            "slot": 75,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0076"
+          },
+          {
+            "name": "PE7",
+            "number": "",
+            "pads": [],
+            "slot": 76,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0077"
+          },
+          {
+            "name": "PE8",
+            "number": "",
+            "pads": [],
+            "slot": 77,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0078"
+          },
+          {
+            "name": "PE6",
+            "number": "",
+            "pads": [],
+            "slot": 78,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0079"
+          },
+          {
+            "name": "PE10",
+            "number": "",
+            "pads": [],
+            "slot": 79,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0080"
+          },
+          {
+            "name": "PE11",
+            "number": "",
+            "pads": [],
+            "slot": 80,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0081"
+          },
+          {
+            "name": "PE9",
+            "number": "",
+            "pads": [],
+            "slot": 81,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0082"
+          },
+          {
+            "name": "PE12",
+            "number": "",
+            "pads": [],
+            "slot": 82,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0083"
+          },
+          {
+            "name": "PE13",
+            "number": "",
+            "pads": [],
+            "slot": 83,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0084"
+          },
+          {
+            "name": "PE14",
+            "number": "",
+            "pads": [],
+            "slot": 84,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0085"
+          },
+          {
+            "name": "PE15",
+            "number": "",
+            "pads": [],
+            "slot": 85,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0086"
+          },
+          {
+            "name": "PH1/OSC_OUT",
+            "number": "6",
+            "pads": [
+              "6"
+            ],
+            "slot": 86,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              29.0,
+              -12.0
+            ],
+            "tip": [
+              31.0,
+              -12.0
+            ],
+            "direction": "R",
+            "cdbNumber": "6",
+            "net": "NET_0087"
+          },
+          {
+            "name": "PH0/OSC_IN",
+            "number": "5",
+            "pads": [
+              "5"
+            ],
+            "slot": 87,
+            "role": "visible",
+            "type": "BIDIR",
+            "wireOffset": null,
+            "root": [
+              29.0,
+              -11.0
+            ],
+            "tip": [
+              31.0,
+              -11.0
+            ],
+            "direction": "R",
+            "cdbNumber": "5",
+            "net": "NET_0088"
+          },
+          {
+            "name": "VSSA/VREF-",
+            "number": "8",
+            "pads": [
+              "8"
+            ],
+            "slot": 88,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102046,
+            "root": [
+              29.0,
+              -16.0
+            ],
+            "tip": [
+              31.0,
+              -16.0
+            ],
+            "direction": "R",
+            "cdbNumber": "8",
+            "net": "NET_0001"
+          },
+          {
+            "name": "VDDA",
+            "number": "",
+            "pads": [],
+            "slot": 89,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0089"
+          },
+          {
+            "name": "VCAP_1",
+            "number": "22",
+            "pads": [
+              "22"
+            ],
+            "slot": 90,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 99316,
+            "root": [
+              29.0,
+              -24.0
+            ],
+            "tip": [
+              31.0,
+              -24.0
+            ],
+            "direction": "R",
+            "cdbNumber": "22",
+            "net": "NET_0090"
+          },
+          {
+            "name": "VCAP_2",
+            "number": "",
+            "pads": [],
+            "slot": 91,
+            "role": "unbonded",
+            "type": "PASSIVE",
+            "wireOffset": null,
+            "net": "NET_0091"
+          }
+        ],
+        "ncPads": [
+          "49"
+        ],
+        "cdbOffset": 500,
+        "cdbPinCount": 42
+      },
+      {
+        "ref": "SYSB",
+        "kind": "component",
+        "device": "RES",
+        "uid": 11,
+        "dsnOffset": 97345,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "10k"
+        },
+        "position": [
+          44.0,
+          -23.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 97718,
+            "root": [
+              43.0,
+              -23.0
+            ],
+            "tip": [
+              42.0,
+              -23.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0011"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102206,
+            "root": [
+              46.0,
+              -23.0
+            ],
+            "tip": [
+              47.0,
+              -23.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 884,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSB1",
+        "kind": "component",
+        "device": "RES",
+        "uid": 12,
+        "dsnOffset": 97784,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "10k"
+        },
+        "position": [
+          4.0,
+          4.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102382,
+            "root": [
+              3.0,
+              4.0
+            ],
+            "tip": [
+              2.0,
+              4.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 98158,
+            "root": [
+              6.0,
+              4.0
+            ],
+            "tip": [
+              7.0,
+              4.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0026"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 927,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSR",
+        "kind": "component",
+        "device": "RES",
+        "uid": 13,
+        "dsnOffset": 98208,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOG",
+          "PRIMTYPE": "RESISTOR",
+          "PACKAGE": "RES40",
+          "VALUE": "10k"
+        },
+        "position": [
+          46.0,
+          -16.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107733,
+            "root": [
+              45.0,
+              -16.0
+            ],
+            "tip": [
+              44.0,
+              -16.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0012"
+          },
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102560,
+            "root": [
+              48.0,
+              -16.0
+            ],
+            "tip": [
+              49.0,
+              -16.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 971,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 14,
+        "dsnOffset": 98581,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "100nF"
+        },
+        "position": [
+          57.0,
+          -16.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102752,
+            "root": [
+              58.0,
+              -16.0
+            ],
+            "tip": [
+              59.0,
+              -16.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 107791,
+            "root": [
+              56.0,
+              -16.0
+            ],
+            "tip": [
+              55.0,
+              -16.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0012"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1014,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSV1",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 15,
+        "dsnOffset": 98948,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "4.7uF"
+        },
+        "position": [
+          40.0,
+          -32.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 102928,
+            "root": [
+              41.0,
+              -32.0
+            ],
+            "tip": [
+              42.0,
+              -32.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 99316,
+            "root": [
+              39.0,
+              -32.0
+            ],
+            "tip": [
+              38.0,
+              -32.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0090"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1057,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC1",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 16,
+        "dsnOffset": 99382,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "100nF"
+        },
+        "position": [
+          -14.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103282,
+            "root": [
+              -13.0,
+              35.0
+            ],
+            "tip": [
+              -12.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103106,
+            "root": [
+              -15.0,
+              35.0
+            ],
+            "tip": [
+              -16.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1101,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC2",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 17,
+        "dsnOffset": 99750,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "100nF"
+        },
+        "position": [
+          -5.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103636,
+            "root": [
+              -4.0,
+              35.0
+            ],
+            "tip": [
+              -3.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103460,
+            "root": [
+              -6.0,
+              35.0
+            ],
+            "tip": [
+              -7.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1145,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC3",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 18,
+        "dsnOffset": 100118,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "100nF"
+        },
+        "position": [
+          4.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103990,
+            "root": [
+              5.0,
+              35.0
+            ],
+            "tip": [
+              6.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 103814,
+            "root": [
+              3.0,
+              35.0
+            ],
+            "tip": [
+              2.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1189,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC4",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 19,
+        "dsnOffset": 100486,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "100nF"
+        },
+        "position": [
+          13.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 104344,
+            "root": [
+              14.0,
+              35.0
+            ],
+            "tip": [
+              15.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 104168,
+            "root": [
+              12.0,
+              35.0
+            ],
+            "tip": [
+              11.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1233,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC5",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 20,
+        "dsnOffset": 100854,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "1uF"
+        },
+        "position": [
+          22.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 104698,
+            "root": [
+              23.0,
+              35.0
+            ],
+            "tip": [
+              24.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 104522,
+            "root": [
+              21.0,
+              35.0
+            ],
+            "tip": [
+              20.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1277,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "SYSC6",
+        "kind": "component",
+        "device": "CAP",
+        "uid": 21,
+        "dsnOffset": 101220,
+        "part": "A",
+        "properties": {
+          "PRIMITIVE": "ANALOGUE,CAPACITOR",
+          "PACKAGE": "CAP10",
+          "VALUE": "4.7uF"
+        },
+        "position": [
+          31.0,
+          35.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "2",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 105052,
+            "root": [
+              32.0,
+              35.0
+            ],
+            "tip": [
+              33.0,
+              35.0
+            ],
+            "direction": "R",
+            "cdbNumber": "",
+            "net": "NET_0001"
+          },
+          {
+            "name": "1",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "PASSIVE",
+            "wireOffset": 104876,
+            "root": [
+              30.0,
+              35.0
+            ],
+            "tip": [
+              29.0,
+              35.0
+            ],
+            "direction": "L",
+            "cdbNumber": "",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1321,
+        "cdbPinCount": 2
+      },
+      {
+        "ref": "$IOSCILLOSCOPE#0016",
+        "kind": "instrument",
+        "device": "$IOSCILLOSCOPE",
+        "uid": 22,
+        "dsnOffset": 107857,
+        "part": "A",
+        "properties": {
+          "MODDLL": "DSO.DLL",
+          "PRIMITIVE": "ANALOG",
+          "TRIGAUTO": "TRUE",
+          "TRIGSRC": "0",
+          "TRIGEDGE": "0",
+          "TRIGACDC": "1",
+          "TRIGLEVEL": "0",
+          "TRIGDELAY": "0",
+          "HORIZSRC": "0",
+          "HORIZVAL": "1.e-003",
+          "CHAINV": "FALSE",
+          "CHASUM": "FALSE",
+          "CHAACDC": "0",
+          "CHAVAL": "5.",
+          "CHAPOS": "120",
+          "CHBINV": "FALSE",
+          "CHBACDC": "0",
+          "CHBVAL": "5.",
+          "CHBPOS": "40",
+          "CHCINV": "FALSE",
+          "CHCSUM": "FALSE",
+          "CHCACDC": "0",
+          "CHCVAL": "5.",
+          "CHCPOS": "-40",
+          "CHDINV": "FALSE",
+          "CHDACDC": "0",
+          "CHDVAL": "5.",
+          "CHDPOS": "-120",
+          "HORIZPOS": "200",
+          "TRIGCURSORS": "FALSE"
+        },
+        "position": [
+          -6.0,
+          15.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "A",
+            "number": "",
+            "pads": [],
+            "slot": 0,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": 108762,
+            "root": [
+              -11.0,
+              18.0
+            ],
+            "tip": [
+              -13.0,
+              18.0
+            ],
+            "direction": "L",
+            "net": "NET_0004"
+          },
+          {
+            "name": "B",
+            "number": "",
+            "pads": [],
+            "slot": 1,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": null,
+            "root": [
+              -11.0,
+              16.0
+            ],
+            "tip": [
+              -13.0,
+              16.0
+            ],
+            "direction": "L",
+            "net": "NET_0092"
+          },
+          {
+            "name": "C",
+            "number": "",
+            "pads": [],
+            "slot": 2,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": null,
+            "root": [
+              -11.0,
+              14.0
+            ],
+            "tip": [
+              -13.0,
+              14.0
+            ],
+            "direction": "L",
+            "net": "NET_0093"
+          },
+          {
+            "name": "D",
+            "number": "",
+            "pads": [],
+            "slot": 3,
+            "role": "visible",
+            "type": "INPUT",
+            "wireOffset": null,
+            "root": [
+              -11.0,
+              12.0
+            ],
+            "tip": [
+              -13.0,
+              12.0
+            ],
+            "direction": "L",
+            "net": "NET_0094"
+          }
+        ],
+        "ncPads": [],
+        "cdbOffset": 1365,
+        "cdbPinCount": 0
+      }
+    ],
+    "terminals": [
+      {
+        "ref": "PWR1",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 101588,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          33.0,
+          -9.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 101692,
+            "root": [
+              33.0,
+              -9.0
+            ],
+            "tip": [
+              33.0,
+              -10.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR2",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 101750,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          33.0,
+          -4.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 101854,
+            "root": [
+              33.0,
+              -4.0
+            ],
+            "tip": [
+              33.0,
+              -5.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND1",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 101944,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          35.0,
+          -24.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102046,
+            "root": [
+              35.0,
+              -24.0
+            ],
+            "tip": [
+              35.0,
+              -23.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND2",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 102104,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          47.0,
+          -27.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102206,
+            "root": [
+              47.0,
+              -27.0
+            ],
+            "tip": [
+              47.0,
+              -26.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND3",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 102280,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -2.0,
+          2.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102382,
+            "root": [
+              -2.0,
+              2.0
+            ],
+            "tip": [
+              -2.0,
+              3.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR3",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 102456,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          43.0,
+          -13.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102560,
+            "root": [
+              43.0,
+              -13.0
+            ],
+            "tip": [
+              43.0,
+              -14.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND4",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 102650,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          59.0,
+          -20.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102752,
+            "root": [
+              59.0,
+              -20.0
+            ],
+            "tip": [
+              59.0,
+              -19.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND5",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 102826,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          42.0,
+          -36.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 102928,
+            "root": [
+              42.0,
+              -36.0
+            ],
+            "tip": [
+              42.0,
+              -35.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR4",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 103002,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          -20.0,
+          37.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103106,
+            "root": [
+              -20.0,
+              37.0
+            ],
+            "tip": [
+              -20.0,
+              36.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND6",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 103180,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -12.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103282,
+            "root": [
+              -12.0,
+              31.0
+            ],
+            "tip": [
+              -12.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR5",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 103356,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          -13.0,
+          39.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103460,
+            "root": [
+              -13.0,
+              39.0
+            ],
+            "tip": [
+              -13.0,
+              38.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND7",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 103534,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -3.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103636,
+            "root": [
+              -3.0,
+              31.0
+            ],
+            "tip": [
+              -3.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR6",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 103710,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          -4.0,
+          39.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103814,
+            "root": [
+              -4.0,
+              39.0
+            ],
+            "tip": [
+              -4.0,
+              38.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND8",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 103888,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          6.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 103990,
+            "root": [
+              6.0,
+              31.0
+            ],
+            "tip": [
+              6.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR7",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 104064,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          5.0,
+          39.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 104168,
+            "root": [
+              5.0,
+              39.0
+            ],
+            "tip": [
+              5.0,
+              38.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND9",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 104242,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          15.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 104344,
+            "root": [
+              15.0,
+              31.0
+            ],
+            "tip": [
+              15.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR8",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 104418,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          14.0,
+          39.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 104522,
+            "root": [
+              14.0,
+              39.0
+            ],
+            "tip": [
+              14.0,
+              38.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND10",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 104596,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          24.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 104698,
+            "root": [
+              24.0,
+              31.0
+            ],
+            "tip": [
+              24.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR9",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 104772,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          23.0,
+          39.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 104876,
+            "root": [
+              23.0,
+              39.0
+            ],
+            "tip": [
+              23.0,
+              38.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND11",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 104950,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          33.0,
+          31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105052,
+            "root": [
+              33.0,
+              31.0
+            ],
+            "tip": [
+              33.0,
+              32.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR10",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 105126,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          -22.0,
+          29.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105230,
+            "root": [
+              -22.0,
+              29.0
+            ],
+            "tip": [
+              -22.0,
+              28.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND12",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 105280,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -22.0,
+          17.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105382,
+            "root": [
+              -22.0,
+              17.0
+            ],
+            "tip": [
+              -22.0,
+              18.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR11",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 105432,
+        "part": "A",
+        "properties": {
+          "LABEL": "+5V"
+        },
+        "position": [
+          -38.0,
+          16.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105536,
+            "root": [
+              -38.0,
+              16.0
+            ],
+            "tip": [
+              -38.0,
+              15.0
+            ],
+            "direction": "D",
+            "net": "NET_0005"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND13",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 105610,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -34.0,
+          5.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105712,
+            "root": [
+              -34.0,
+              5.0
+            ],
+            "tip": [
+              -34.0,
+              6.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR12",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 105770,
+        "part": "A",
+        "properties": {
+          "LABEL": "VDD"
+        },
+        "position": [
+          -48.0,
+          17.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 105874,
+            "root": [
+              -48.0,
+              17.0
+            ],
+            "tip": [
+              -48.0,
+              16.0
+            ],
+            "direction": "D",
+            "net": "NET_0002"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND14",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 105940,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -60.0,
+          12.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106042,
+            "root": [
+              -60.0,
+              12.0
+            ],
+            "tip": [
+              -60.0,
+              13.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND15",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 106100,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -13.0,
+          -28.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106202,
+            "root": [
+              -13.0,
+              -28.0
+            ],
+            "tip": [
+              -13.0,
+              -27.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR13",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 106276,
+        "part": "A",
+        "properties": {
+          "LABEL": "+5V"
+        },
+        "position": [
+          -46.0,
+          -10.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106380,
+            "root": [
+              -46.0,
+              -10.0
+            ],
+            "tip": [
+              -46.0,
+              -11.0
+            ],
+            "direction": "D",
+            "net": "NET_0005"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "GND16",
+        "kind": "terminal",
+        "device": "GROUND",
+        "uid": null,
+        "dsnOffset": 106430,
+        "part": "A",
+        "properties": {
+          "LABEL": ""
+        },
+        "position": [
+          -33.0,
+          -31.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "GROUND",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106947,
+            "root": [
+              -33.0,
+              -31.0
+            ],
+            "tip": [
+              -33.0,
+              -30.0
+            ],
+            "direction": "U",
+            "net": "NET_0001"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR14",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 106532,
+        "part": "A",
+        "properties": {
+          "LABEL": "+5V"
+        },
+        "position": [
+          -57.0,
+          -6.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106636,
+            "root": [
+              -57.0,
+              -6.0
+            ],
+            "tip": [
+              -57.0,
+              -7.0
+            ],
+            "direction": "D",
+            "net": "NET_0005"
+          }
+        ],
+        "ncPads": []
+      },
+      {
+        "ref": "PWR15",
+        "kind": "terminal",
+        "device": "POWER",
+        "uid": null,
+        "dsnOffset": 106702,
+        "part": "A",
+        "properties": {
+          "LABEL": "+5V"
+        },
+        "position": [
+          -46.0,
+          -6.0
+        ],
+        "rotation": 0,
+        "pins": [
+          {
+            "name": "POWER",
+            "number": "1",
+            "pads": [
+              "1"
+            ],
+            "slot": 0,
+            "role": "visible",
+            "type": "POWER",
+            "wireOffset": 106806,
+            "root": [
+              -46.0,
+              -6.0
+            ],
+            "tip": [
+              -46.0,
+              -7.0
+            ],
+            "direction": "D",
+            "net": "NET_0005"
+          }
+        ],
+        "ncPads": []
+      }
+    ],
+    "generators": [],
+    "nets": [
+      {
+        "id": "NET_0001",
+        "rail": "GND",
+        "pins": [
+          "RV1.1",
+          "M1.GND",
+          "K1.1",
+          "D1.K",
+          "OLED1.GND",
+          "U1.VSS",
+          "U1.VSSA/VREF-",
+          "SYSB.2",
+          "SYSB1.1",
+          "SYSC.2",
+          "SYSV1.2",
+          "SYSC1.2",
+          "SYSC2.2",
+          "SYSC3.2",
+          "SYSC4.2",
+          "SYSC5.2",
+          "SYSC6.2"
+        ],
+        "terminals": [
+          "GND1",
+          "GND2",
+          "GND3",
+          "GND4",
+          "GND5",
+          "GND6",
+          "GND7",
+          "GND8",
+          "GND9",
+          "GND10",
+          "GND11",
+          "GND12",
+          "GND13",
+          "GND14",
+          "GND15",
+          "GND16"
+        ],
+        "wireOffsets": [
+          105382,
+          105712,
+          106042,
+          106202,
+          106897,
+          106947,
+          102046,
+          102206,
+          102382,
+          102752,
+          102928,
+          103282,
+          103636,
+          103990,
+          104344,
+          104698,
+          105052
+        ]
+      },
+      {
+        "id": "NET_0002",
+        "rail": "VCC/VDD",
+        "pins": [
+          "RV1.2",
+          "R1.1",
+          "U1.VDD",
+          "U1.VREF+",
+          "U1.VBAT",
+          "SYSR.2",
+          "SYSC1.1",
+          "SYSC2.1",
+          "SYSC3.1",
+          "SYSC4.1",
+          "SYSC5.1",
+          "SYSC6.1"
+        ],
+        "terminals": [
+          "PWR1",
+          "PWR2",
+          "PWR3",
+          "PWR4",
+          "PWR5",
+          "PWR6",
+          "PWR7",
+          "PWR8",
+          "PWR9",
+          "PWR10",
+          "PWR12"
+        ],
+        "wireOffsets": [
+          105230,
+          105874,
+          101854,
+          101692,
+          102560,
+          103106,
+          103460,
+          103814,
+          104168,
+          104522,
+          104876
+        ]
+      },
+      {
+        "id": "NET_0003",
+        "rail": null,
+        "pins": [
+          "RV1.3",
+          "U1.PA0"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          97221
+        ]
+      },
+      {
+        "id": "NET_0004",
+        "rail": null,
+        "pins": [
+          "M1.CTRL",
+          "U1.PA6",
+          "$IOSCILLOSCOPE#0016.A"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          108646,
+          108696,
+          108762
+        ]
+      },
+      {
+        "id": "NET_0005",
+        "rail": "+5V",
+        "pins": [
+          "M1.VCC",
+          "OLED1.VCC",
+          "R3.1",
+          "R4.1"
+        ],
+        "terminals": [
+          "PWR11",
+          "PWR13",
+          "PWR14",
+          "PWR15"
+        ],
+        "wireOffsets": [
+          105536,
+          106380,
+          106636,
+          106806
+        ]
+      },
+      {
+        "id": "NET_0006",
+        "rail": null,
+        "pins": [
+          "K1.2",
+          "R1.2",
+          "U1.PB4"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          107030,
+          107080,
+          107146
+        ]
+      },
+      {
+        "id": "NET_0007",
+        "rail": null,
+        "pins": [
+          "D1.A",
+          "R2.2"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          94894
+        ]
+      },
+      {
+        "id": "NET_0008",
+        "rail": null,
+        "pins": [
+          "R2.1",
+          "U1.PB0"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          97271
+        ]
+      },
+      {
+        "id": "NET_0009",
+        "rail": null,
+        "pins": [
+          "OLED1.SCL",
+          "R3.2",
+          "U1.PB6"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          107269,
+          107327,
+          107377
+        ]
+      },
+      {
+        "id": "NET_0010",
+        "rail": null,
+        "pins": [
+          "OLED1.SDA",
+          "R4.2",
+          "U1.PB7"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          107468,
+          107534,
+          107592
+        ]
+      },
+      {
+        "id": "NET_0011",
+        "rail": null,
+        "pins": [
+          "U1.BOOT0",
+          "SYSB.1"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          97718
+        ]
+      },
+      {
+        "id": "NET_0012",
+        "rail": null,
+        "pins": [
+          "U1.NRST",
+          "SYSR.1",
+          "SYSC.1"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          107683,
+          107733,
+          107791
+        ]
+      },
+      {
+        "id": "NET_0013",
+        "rail": null,
+        "pins": [
+          "U1.PB8"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0014",
+        "rail": null,
+        "pins": [
+          "U1.PA2"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0015",
+        "rail": null,
+        "pins": [
+          "U1.PA1"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0016",
+        "rail": null,
+        "pins": [
+          "U1.PA3"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0017",
+        "rail": null,
+        "pins": [
+          "U1.PA4"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0018",
+        "rail": null,
+        "pins": [
+          "U1.PB9"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0019",
+        "rail": null,
+        "pins": [
+          "U1.PA5"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0020",
+        "rail": null,
+        "pins": [
+          "U1.PA7"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0021",
+        "rail": null,
+        "pins": [
+          "U1.PA8"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0022",
+        "rail": null,
+        "pins": [
+          "U1.PA9"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0023",
+        "rail": null,
+        "pins": [
+          "U1.PB10"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0024",
+        "rail": null,
+        "pins": [
+          "U1.PA10"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0025",
+        "rail": null,
+        "pins": [
+          "U1.PB1"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0026",
+        "rail": null,
+        "pins": [
+          "U1.PB2",
+          "SYSB1.2"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          98158
+        ]
+      },
+      {
+        "id": "NET_0027",
+        "rail": null,
+        "pins": [
+          "U1.PB3"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0028",
+        "rail": null,
+        "pins": [
+          "U1.PB11"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0029",
+        "rail": null,
+        "pins": [
+          "U1.PB5"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0030",
+        "rail": null,
+        "pins": [
+          "U1.PC1"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0031",
+        "rail": null,
+        "pins": [
+          "U1.PC2"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0032",
+        "rail": null,
+        "pins": [
+          "U1.PC0"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0033",
+        "rail": null,
+        "pins": [
+          "U1.PC4"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0034",
+        "rail": null,
+        "pins": [
+          "U1.PC5"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0035",
+        "rail": null,
+        "pins": [
+          "U1.PC3"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0036",
+        "rail": null,
+        "pins": [
+          "U1.PC7"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0037",
+        "rail": null,
+        "pins": [
+          "U1.PC8"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0038",
+        "rail": null,
+        "pins": [
+          "U1.PC6"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0039",
+        "rail": null,
+        "pins": [
+          "U1.PC10"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0040",
+        "rail": null,
+        "pins": [
+          "U1.PC11"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0041",
+        "rail": null,
+        "pins": [
+          "U1.PC9"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0042",
+        "rail": null,
+        "pins": [
+          "U1.PB12"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0043",
+        "rail": null,
+        "pins": [
+          "U1.PB13"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0044",
+        "rail": null,
+        "pins": [
+          "U1.PB14"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0045",
+        "rail": null,
+        "pins": [
+          "U1.PB15"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0046",
+        "rail": null,
+        "pins": [
+          "U1.PA11"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0047",
+        "rail": null,
+        "pins": [
+          "U1.PA12"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0048",
+        "rail": null,
+        "pins": [
+          "U1.PA13"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0049",
+        "rail": null,
+        "pins": [
+          "U1.PA14"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0050",
+        "rail": null,
+        "pins": [
+          "U1.PA15"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0051",
+        "rail": null,
+        "pins": [
+          "U1.PC12"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0052",
+        "rail": null,
+        "pins": [
+          "U1.PC13"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0053",
+        "rail": null,
+        "pins": [
+          "U1.PC14-OSC32_IN"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0054",
+        "rail": null,
+        "pins": [
+          "U1.PC15-OSC32_OUT"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0055",
+        "rail": null,
+        "pins": [
+          "U1.PD1"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0056",
+        "rail": null,
+        "pins": [
+          "U1.PD2"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0057",
+        "rail": null,
+        "pins": [
+          "U1.PD0"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0058",
+        "rail": null,
+        "pins": [
+          "U1.PD4"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0059",
+        "rail": null,
+        "pins": [
+          "U1.PD5"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0060",
+        "rail": null,
+        "pins": [
+          "U1.PD3"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0061",
+        "rail": null,
+        "pins": [
+          "U1.PD7"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0062",
+        "rail": null,
+        "pins": [
+          "U1.PD8"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0063",
+        "rail": null,
+        "pins": [
+          "U1.PD6"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0064",
+        "rail": null,
+        "pins": [
+          "U1.PD10"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0065",
+        "rail": null,
+        "pins": [
+          "U1.PD11"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0066",
+        "rail": null,
+        "pins": [
+          "U1.PD9"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0067",
+        "rail": null,
+        "pins": [
+          "U1.PD12"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0068",
+        "rail": null,
+        "pins": [
+          "U1.PD13"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0069",
+        "rail": null,
+        "pins": [
+          "U1.PD14"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0070",
+        "rail": null,
+        "pins": [
+          "U1.PD15"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0071",
+        "rail": null,
+        "pins": [
+          "U1.PE1"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0072",
+        "rail": null,
+        "pins": [
+          "U1.PE2"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0073",
+        "rail": null,
+        "pins": [
+          "U1.PE0"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0074",
+        "rail": null,
+        "pins": [
+          "U1.PE4"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0075",
+        "rail": null,
+        "pins": [
+          "U1.PE5"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0076",
+        "rail": null,
+        "pins": [
+          "U1.PE3"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0077",
+        "rail": null,
+        "pins": [
+          "U1.PE7"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0078",
+        "rail": null,
+        "pins": [
+          "U1.PE8"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0079",
+        "rail": null,
+        "pins": [
+          "U1.PE6"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0080",
+        "rail": null,
+        "pins": [
+          "U1.PE10"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0081",
+        "rail": null,
+        "pins": [
+          "U1.PE11"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0082",
+        "rail": null,
+        "pins": [
+          "U1.PE9"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0083",
+        "rail": null,
+        "pins": [
+          "U1.PE12"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0084",
+        "rail": null,
+        "pins": [
+          "U1.PE13"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0085",
+        "rail": null,
+        "pins": [
+          "U1.PE14"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0086",
+        "rail": null,
+        "pins": [
+          "U1.PE15"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0087",
+        "rail": null,
+        "pins": [
+          "U1.PH1/OSC_OUT"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0088",
+        "rail": null,
+        "pins": [
+          "U1.PH0/OSC_IN"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0089",
+        "rail": null,
+        "pins": [
+          "U1.VDDA"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0090",
+        "rail": null,
+        "pins": [
+          "U1.VCAP_1",
+          "SYSV1.1"
+        ],
+        "terminals": [],
+        "wireOffsets": [
+          99316
+        ]
+      },
+      {
+        "id": "NET_0091",
+        "rail": null,
+        "pins": [
+          "U1.VCAP_2"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0092",
+        "rail": null,
+        "pins": [
+          "$IOSCILLOSCOPE#0016.B"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0093",
+        "rail": null,
+        "pins": [
+          "$IOSCILLOSCOPE#0016.C"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      },
+      {
+        "id": "NET_0094",
+        "rail": null,
+        "pins": [
+          "$IOSCILLOSCOPE#0016.D"
+        ],
+        "terminals": [],
+        "wireOffsets": []
+      }
+    ],
+    "wires": [
+      {
+        "dsnOffset": 94894,
+        "points": [
+          [
+            -17.0,
+            -24.0
+          ],
+          [
+            -19.0,
+            -24.0
+          ],
+          [
+            -19.0,
+            -11.0
+          ],
+          [
+            -15.0,
+            -11.0
+          ],
+          [
+            -15.0,
+            -13.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 97221,
+        "points": [
+          [
+            -20.0,
+            23.0
+          ],
+          [
+            14.0,
+            23.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 97271,
+        "points": [
+          [
+            -15.0,
+            -18.0
+          ],
+          [
+            -15.0,
+            -20.0
+          ],
+          [
+            1.0,
+            -20.0
+          ],
+          [
+            1.0,
+            6.0
+          ],
+          [
+            14.0,
+            6.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 97718,
+        "points": [
+          [
+            31.0,
+            -22.0
+          ],
+          [
+            40.0,
+            -22.0
+          ],
+          [
+            40.0,
+            -23.0
+          ],
+          [
+            42.0,
+            -23.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 98158,
+        "points": [
+          [
+            14.0,
+            4.0
+          ],
+          [
+            7.0,
+            4.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 99316,
+        "points": [
+          [
+            31.0,
+            -24.0
+          ],
+          [
+            33.0,
+            -24.0
+          ],
+          [
+            33.0,
+            -32.0
+          ],
+          [
+            38.0,
+            -32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 101692,
+        "points": [
+          [
+            31.0,
+            -20.0
+          ],
+          [
+            33.0,
+            -20.0
+          ],
+          [
+            33.0,
+            -10.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 101854,
+        "points": [
+          [
+            31.0,
+            -15.0
+          ],
+          [
+            32.5,
+            -15.0
+          ],
+          [
+            32.5,
+            -14.0
+          ],
+          [
+            32.0,
+            -14.0
+          ],
+          [
+            32.0,
+            -7.0
+          ],
+          [
+            33.0,
+            -7.0
+          ],
+          [
+            33.0,
+            -5.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102046,
+        "points": [
+          [
+            31.0,
+            -16.0
+          ],
+          [
+            35.0,
+            -16.0
+          ],
+          [
+            35.0,
+            -23.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102206,
+        "points": [
+          [
+            47.0,
+            -23.0
+          ],
+          [
+            49.0,
+            -23.0
+          ],
+          [
+            49.0,
+            -24.0
+          ],
+          [
+            47.0,
+            -24.0
+          ],
+          [
+            47.0,
+            -26.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102382,
+        "points": [
+          [
+            2.0,
+            4.0
+          ],
+          [
+            1.5,
+            4.0
+          ],
+          [
+            1.5,
+            3.5
+          ],
+          [
+            -2.0,
+            3.5
+          ],
+          [
+            -2.0,
+            3.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102560,
+        "points": [
+          [
+            49.0,
+            -16.0
+          ],
+          [
+            51.0,
+            -16.0
+          ],
+          [
+            51.0,
+            -14.0
+          ],
+          [
+            44.0,
+            -14.0
+          ],
+          [
+            44.0,
+            -15.5
+          ],
+          [
+            43.0,
+            -15.5
+          ],
+          [
+            43.0,
+            -14.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102752,
+        "points": [
+          [
+            59.0,
+            -16.0
+          ],
+          [
+            61.0,
+            -16.0
+          ],
+          [
+            61.0,
+            -17.0
+          ],
+          [
+            59.0,
+            -17.0
+          ],
+          [
+            59.0,
+            -19.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 102928,
+        "points": [
+          [
+            42.0,
+            -32.0
+          ],
+          [
+            44.0,
+            -32.0
+          ],
+          [
+            44.0,
+            -33.0
+          ],
+          [
+            42.0,
+            -33.0
+          ],
+          [
+            42.0,
+            -35.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103106,
+        "points": [
+          [
+            -16.0,
+            35.0
+          ],
+          [
+            -18.0,
+            35.0
+          ],
+          [
+            -18.0,
+            34.0
+          ],
+          [
+            -20.0,
+            34.0
+          ],
+          [
+            -20.0,
+            36.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103282,
+        "points": [
+          [
+            -12.0,
+            35.0
+          ],
+          [
+            -10.0,
+            35.0
+          ],
+          [
+            -10.0,
+            34.0
+          ],
+          [
+            -12.0,
+            34.0
+          ],
+          [
+            -12.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103460,
+        "points": [
+          [
+            -7.0,
+            35.0
+          ],
+          [
+            -9.0,
+            35.0
+          ],
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -13.0,
+            37.0
+          ],
+          [
+            -13.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103636,
+        "points": [
+          [
+            -3.0,
+            35.0
+          ],
+          [
+            -1.0,
+            35.0
+          ],
+          [
+            -1.0,
+            34.0
+          ],
+          [
+            -3.0,
+            34.0
+          ],
+          [
+            -3.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103814,
+        "points": [
+          [
+            2.0,
+            35.0
+          ],
+          [
+            0.0,
+            35.0
+          ],
+          [
+            0.0,
+            37.0
+          ],
+          [
+            -4.0,
+            37.0
+          ],
+          [
+            -4.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 103990,
+        "points": [
+          [
+            6.0,
+            35.0
+          ],
+          [
+            8.0,
+            35.0
+          ],
+          [
+            8.0,
+            34.0
+          ],
+          [
+            6.0,
+            34.0
+          ],
+          [
+            6.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 104168,
+        "points": [
+          [
+            11.0,
+            35.0
+          ],
+          [
+            9.0,
+            35.0
+          ],
+          [
+            9.0,
+            37.0
+          ],
+          [
+            5.0,
+            37.0
+          ],
+          [
+            5.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 104344,
+        "points": [
+          [
+            15.0,
+            35.0
+          ],
+          [
+            17.0,
+            35.0
+          ],
+          [
+            17.0,
+            34.0
+          ],
+          [
+            15.0,
+            34.0
+          ],
+          [
+            15.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 104522,
+        "points": [
+          [
+            20.0,
+            35.0
+          ],
+          [
+            18.0,
+            35.0
+          ],
+          [
+            18.0,
+            37.0
+          ],
+          [
+            14.0,
+            37.0
+          ],
+          [
+            14.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 104698,
+        "points": [
+          [
+            24.0,
+            35.0
+          ],
+          [
+            26.0,
+            35.0
+          ],
+          [
+            26.0,
+            34.0
+          ],
+          [
+            24.0,
+            34.0
+          ],
+          [
+            24.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 104876,
+        "points": [
+          [
+            29.0,
+            35.0
+          ],
+          [
+            27.0,
+            35.0
+          ],
+          [
+            27.0,
+            37.0
+          ],
+          [
+            23.0,
+            37.0
+          ],
+          [
+            23.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105052,
+        "points": [
+          [
+            33.0,
+            35.0
+          ],
+          [
+            35.0,
+            35.0
+          ],
+          [
+            35.0,
+            34.0
+          ],
+          [
+            33.0,
+            34.0
+          ],
+          [
+            33.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105230,
+        "points": [
+          [
+            -22.0,
+            26.0
+          ],
+          [
+            -22.0,
+            28.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105382,
+        "points": [
+          [
+            -22.0,
+            20.0
+          ],
+          [
+            -22.0,
+            18.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105536,
+        "points": [
+          [
+            -36.0,
+            9.0
+          ],
+          [
+            -34.5,
+            9.0
+          ],
+          [
+            -34.5,
+            14.5
+          ],
+          [
+            -38.0,
+            14.5
+          ],
+          [
+            -38.0,
+            15.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105712,
+        "points": [
+          [
+            -36.0,
+            11.0
+          ],
+          [
+            -34.0,
+            11.0
+          ],
+          [
+            -34.0,
+            6.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 105874,
+        "points": [
+          [
+            -45.0,
+            17.0
+          ],
+          [
+            -45.0,
+            15.0
+          ],
+          [
+            -48.0,
+            15.0
+          ],
+          [
+            -48.0,
+            16.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106042,
+        "points": [
+          [
+            -56.5,
+            14.0
+          ],
+          [
+            -60.0,
+            14.0
+          ],
+          [
+            -60.0,
+            13.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106202,
+        "points": [
+          [
+            -13.0,
+            -24.0
+          ],
+          [
+            -11.0,
+            -24.0
+          ],
+          [
+            -11.0,
+            -26.5
+          ],
+          [
+            -13.0,
+            -26.5
+          ],
+          [
+            -13.0,
+            -27.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106380,
+        "points": [
+          [
+            -46.0,
+            -13.0
+          ],
+          [
+            -46.0,
+            -11.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106636,
+        "points": [
+          [
+            -54.0,
+            -6.0
+          ],
+          [
+            -54.0,
+            -9.0
+          ],
+          [
+            -57.0,
+            -9.0
+          ],
+          [
+            -57.0,
+            -7.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106806,
+        "points": [
+          [
+            -43.0,
+            -6.0
+          ],
+          [
+            -43.0,
+            -8.0
+          ],
+          [
+            -46.0,
+            -8.0
+          ],
+          [
+            -46.0,
+            -7.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106897,
+        "points": [
+          [
+            -47.0,
+            -13.0
+          ],
+          [
+            -47.0,
+            -12.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 106947,
+        "points": [
+          [
+            -33.0,
+            -30.0
+          ],
+          [
+            -33.0,
+            -12.0
+          ],
+          [
+            -47.0,
+            -12.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107030,
+        "points": [
+          [
+            -51.5,
+            14.0
+          ],
+          [
+            -47.0,
+            14.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107080,
+        "points": [
+          [
+            -45.0,
+            22.0
+          ],
+          [
+            -45.0,
+            24.0
+          ],
+          [
+            -47.0,
+            24.0
+          ],
+          [
+            -47.0,
+            14.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107146,
+        "points": [
+          [
+            14.0,
+            2.0
+          ],
+          [
+            0.0,
+            2.0
+          ],
+          [
+            0.0,
+            4.0
+          ],
+          [
+            -4.0,
+            4.0
+          ],
+          [
+            -4.0,
+            3.0
+          ],
+          [
+            -42.0,
+            3.0
+          ],
+          [
+            -42.0,
+            14.0
+          ],
+          [
+            -47.0,
+            14.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107269,
+        "points": [
+          [
+            -54.0,
+            -1.0
+          ],
+          [
+            -54.0,
+            2.0
+          ],
+          [
+            -45.0,
+            2.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107327,
+        "points": [
+          [
+            -45.0,
+            -13.0
+          ],
+          [
+            -45.0,
+            2.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107377,
+        "points": [
+          [
+            14.0,
+            0.0
+          ],
+          [
+            -3.5,
+            0.0
+          ],
+          [
+            -3.5,
+            2.0
+          ],
+          [
+            -45.0,
+            2.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107468,
+        "points": [
+          [
+            -44.0,
+            -13.0
+          ],
+          [
+            -44.0,
+            -11.0
+          ],
+          [
+            -41.0,
+            -11.0
+          ],
+          [
+            -41.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107534,
+        "points": [
+          [
+            -43.0,
+            -1.0
+          ],
+          [
+            -43.0,
+            1.0
+          ],
+          [
+            -41.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107592,
+        "points": [
+          [
+            14.0,
+            -1.0
+          ],
+          [
+            -4.0,
+            -1.0
+          ],
+          [
+            -4.0,
+            1.0
+          ],
+          [
+            -41.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107683,
+        "points": [
+          [
+            31.0,
+            -18.0
+          ],
+          [
+            42.0,
+            -18.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107733,
+        "points": [
+          [
+            44.0,
+            -16.0
+          ],
+          [
+            42.0,
+            -16.0
+          ],
+          [
+            42.0,
+            -18.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 107791,
+        "points": [
+          [
+            55.0,
+            -16.0
+          ],
+          [
+            53.0,
+            -16.0
+          ],
+          [
+            53.0,
+            -18.0
+          ],
+          [
+            42.0,
+            -18.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 108646,
+        "points": [
+          [
+            -36.0,
+            10.0
+          ],
+          [
+            -15.0,
+            10.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 108696,
+        "points": [
+          [
+            14.0,
+            17.0
+          ],
+          [
+            12.0,
+            17.0
+          ],
+          [
+            12.0,
+            10.0
+          ],
+          [
+            -15.0,
+            10.0
+          ]
+        ]
+      },
+      {
+        "dsnOffset": 108762,
+        "points": [
+          [
+            -13.0,
+            18.0
+          ],
+          [
+            -15.0,
+            18.0
+          ],
+          [
+            -15.0,
+            10.0
+          ]
+        ]
+      }
+    ],
+    "junctions": [
+      {
+        "position": [
+          -47.0,
+          -12.0
+        ],
+        "wireOffsets": [
+          106897,
+          106947
+        ]
+      },
+      {
+        "position": [
+          -47.0,
+          14.0
+        ],
+        "wireOffsets": [
+          107030,
+          107080,
+          107146
+        ]
+      },
+      {
+        "position": [
+          -45.0,
+          2.0
+        ],
+        "wireOffsets": [
+          107269,
+          107327,
+          107377
+        ]
+      },
+      {
+        "position": [
+          -41.0,
+          1.0
+        ],
+        "wireOffsets": [
+          107468,
+          107534,
+          107592
+        ]
+      },
+      {
+        "position": [
+          42.0,
+          -18.0
+        ],
+        "wireOffsets": [
+          107683,
+          107733,
+          107791
+        ]
+      },
+      {
+        "position": [
+          -15.0,
+          10.0
+        ],
+        "wireOffsets": [
+          108646,
+          108696,
+          108762
+        ]
+      }
+    ],
+    "complete": true,
+    "source": {
+      "path": "build/execution-tools/direct/scope/f401-native.pdsprj",
+      "sha256": "0f80bdd2376da91ba2978082839439e9d6f72aae6b24bab5afdc9b4ccf98d79c",
+      "unchanged": true,
+      "members": [
+        "SCRIPTS/PWRRAILS.DAT",
+        "ROOT.CDB",
+        "ROOT.DSN",
+        "GRAPHS.DAT",
+        "PROJECT.XML"
+      ]
+    }
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

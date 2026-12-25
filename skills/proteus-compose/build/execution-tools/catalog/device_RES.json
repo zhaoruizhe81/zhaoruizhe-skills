@@ -1,0 +1,57 @@
+{
+  "runId": "0b6337bd419b401d9ff1e0b545bf8f28",
+  "version": "0.2.0",
+  "command": "device",
+  "inputs": {
+    "library": "<local>/LIBRARY",
+    "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+    "name": "RES",
+    "package": null,
+    "libraryCount": 132
+  },
+  "published": [],
+  "checks": {},
+  "stage": "lookup",
+  "result": {
+    "name": "RES",
+    "total": 2,
+    "candidates": [
+      {
+        "name": "RES",
+        "library": "DEVICE.LIB",
+        "path": "<local>/DEVICE.LIB",
+        "offset": 121797
+      },
+      {
+        "name": "RES",
+        "library": "DEVIEEE.LIB",
+        "path": "<local>/DEVIEEE.LIB",
+        "offset": 237068
+      }
+    ]
+  },
+  "error": "'RES' 有 2 个同名候选 DEVICE.LIB, DEVIEEE.LIB，请用 --library 指定单个 .LIB",
+  "protocolVersion": 1,
+  "exitCode": 1,
+  "status": "fail",
+  "diagnostics": [
+    {
+      "code": "DEVICE.AMBIGUOUS",
+      "stage": "lookup",
+      "severity": "error",
+      "object": "RES",
+      "message": "'RES' 有 2 个同名候选 DEVICE.LIB, DEVIEEE.LIB，请用 --library 指定单个 .LIB",
+      "expected": 1,
+      "actual": 2,
+      "evidence": {
+        "inputs": {
+          "library": "<local>/LIBRARY",
+          "scanner": "vendor/proteus-auto/core/lib_scanner.py",
+          "name": "RES",
+          "package": null,
+          "libraryCount": 132
+        }
+      }
+    }
+  ]
+}

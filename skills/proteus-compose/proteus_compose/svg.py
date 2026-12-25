@@ -274,10 +274,23 @@ def _annotations(svg, issues, endpoints, report):
     overlay.tail = '\n'
 
 
-def render(scene: dict, issues: list | None = None) -> tuple[str, dict]:
+class _LayoutSheet(Sheet):
+    def __init__(self, report, labels):
+        super().__init__(report)
+        self.layout_labels = labels
+
+    def text(self, group, value, size, positions, **options):
+        text = super().text(group, value, size, positions, **options)
+        box, _ = self.boxes[-1]
+        self.layout_labels.append(dict(ref=group.get('data-ref'), text=value, role=options['role'],
+                                       inside=options.get('inside'), box=box))
+        return text
+
+
+def render(scene: dict, issues: list | None = None, *, layout_labels: list | None = None) -> tuple[str, dict]:
     """返回可独立打开的 SVG 与几何报告。调用方在传入 issues 前核对报告的 designId。"""
     report = dict(warnings=[], unknownSymbols=[], unplacedIssues=[], markers=0)
-    sheet = Sheet(report)
+    sheet = Sheet(report) if layout_labels is None else _LayoutSheet(report, layout_labels)
     svg = ET.Element('svg', xmlns='http://www.w3.org/2000/svg', attrib={
         'font-family': 'Arial, Helvetica, DejaVu Sans, sans-serif',
         'stroke-linejoin': 'round', 'stroke-linecap': 'round',

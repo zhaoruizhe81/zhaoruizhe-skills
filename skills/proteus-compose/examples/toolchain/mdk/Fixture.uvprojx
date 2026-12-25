@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="project_projx.xsd">
+  <SchemaVersion>2.1</SchemaVersion>
+  <Header>### uVision Project, (C) Keil Software</Header>
+  <Targets>
+    <Target>
+      <TargetName>SysTick</TargetName>
+      <ToolsetNumber>0x4</ToolsetNumber>
+      <ToolsetName>ARM-ADS</ToolsetName>
+      <uAC6>0</uAC6>
+      <TargetOption>
+        <TargetCommonOption>
+          <Device>STM32F401CCUx</Device>
+          <Vendor>STMicroelectronics</Vendor>
+          <PackID>Keil.STM32F4xx_DFP.2.16.0</PackID>
+          <Cpu>IRAM(0x20000000-0x2000FFFF) IROM(0x08000000-0x0803FFFF) CLOCK(16000000) CPUTYPE("Cortex-M4")</Cpu>
+          <OutputDirectory>.\Objects\</OutputDirectory>
+          <OutputName>fixture</OutputName>
+          <CreateExecutable>1</CreateExecutable>
+          <CreateHexFile>1</CreateHexFile>
+          <ListingPath>.\Objects\</ListingPath>
+          <HexFormatSelection>1</HexFormatSelection>
+        </TargetCommonOption>
+        <CommonProperty><IncludeInBuild>1</IncludeInBuild></CommonProperty>
+        <TargetArmAds>
+          <ArmAdsMisc><AdsCpuType>"Cortex-M4"</AdsCpuType><hadIROM>1</hadIROM><hadIRAM>1</hadIRAM></ArmAdsMisc>
+          <LDads><umfTarg>0</umfTarg><useFile>1</useFile><ScatterFile>.\flash.sct</ScatterFile><Misc>--entry=Reset_Handler</Misc></LDads>
+        </TargetArmAds>
+      </TargetOption>
+      <Groups><Group><GroupName>Startup</GroupName><Files><File><FileName>startup.s</FileName><FileType>2</FileType><FilePath>.\startup.s</FilePath></File></Files></Group></Groups>
+    </Target>
+    <Target>
+      <TargetName>FreeRTOS</TargetName>
+      <ToolsetNumber>0x4</ToolsetNumber>
+      <ToolsetName>ARM-ADS</ToolsetName>
+      <uAC6>0</uAC6>
+      <TargetOption>
+        <TargetCommonOption>
+          <Device>STM32F401CCUx</Device>
+          <Vendor>STMicroelectronics</Vendor>
+          <PackID>Keil.STM32F4xx_DFP.2.16.0</PackID>
+          <Cpu>IRAM(0x20000000-0x2000FFFF) IROM(0x08000000-0x0803FFFF) CLOCK(16000000) CPUTYPE("Cortex-M4")</Cpu>
+          <OutputDirectory>.\Objects\</OutputDirectory>
+          <OutputName>fixture</OutputName>
+          <CreateExecutable>1</CreateExecutable>
+          <CreateHexFile>1</CreateHexFile>
+          <ListingPath>.\Objects\</ListingPath>
+          <HexFormatSelection>1</HexFormatSelection>
+        </TargetCommonOption>
+        <CommonProperty><IncludeInBuild>1</IncludeInBuild></CommonProperty>
+        <TargetArmAds>
+          <ArmAdsMisc><AdsCpuType>"Cortex-M4"</AdsCpuType><hadIROM>1</hadIROM><hadIRAM>1</hadIRAM></ArmAdsMisc>
+          <Aads><VariousControls><MiscControls>--pd "FREERTOS_FIXTURE SETL {TRUE}"</MiscControls></VariousControls></Aads>
+          <LDads><umfTarg>0</umfTarg><useFile>1</useFile><ScatterFile>.\flash.sct</ScatterFile><Misc>--entry=Reset_Handler</Misc></LDads>
+        </TargetArmAds>
+      </TargetOption>
+      <Groups><Group><GroupName>Startup</GroupName><Files><File><FileName>startup.s</FileName><FileType>2</FileType><FilePath>.\startup.s</FilePath></File></Files></Group></Groups>
+    </Target>
+  </Targets>
+</Project>

@@ -1,0 +1,29 @@
+# Proteus VSM 数字记录器
+
+[`wave`](../../references/execution-tools.md#wave) 在 Windows 上使用随附的 [PRQ_WAVE.DLL](PRQ_WAVE.DLL)，已在 Proteus 8.17.02 的 32 位 `PDS.EXE` 中实测。Python 可以是 64 位。采集命令校验模型摘要，复制到独立的工程目录，只给本次启动的进程设置 `PRQ_WAVE_DIR`。无需把 DLL 安装到 Proteus 的全局模型目录。复判只读原始文件，用标准库即可。
+
+## 接入和计时
+
+[模型源码](prq_wave.cpp)实现 `IACTIVEMODEL` 与 `IDSIMMODEL`。每组沿用工程内嵌的四通道示波器符号，A 到 D 均为输入，记录器读取 `istate()`，没有输出驱动。普通 `instrument inject` 保留仪表原有模型。`wave` 只在采集副本中指定此记录器，运行前从原生 SDF 核对 `MODDLL`、`PRQGROUP`、`PRQSTOP` 和网络。档案中的采集副本用于验证接线，重新实采仍从原工程开始。
+
+`group-00.raw` 至 `group-63.raw` 按组保存 ASCII 行。时间为整数皮秒。文件头为 `PRQ1 组号 endPs`。每次回调写入 `时间 模式 A B C D`，每列均为十进制整数。模式 `1`、`2`、`4` 分别表示启动、初始稳定和正常运行。首帧必须在零时刻。原生状态码映射见 [wave_raw.py](../../proteus_compose/wave_raw.py)，无法识别的状态导致校验失败。
+
+每组最多记录 100 万帧。超出时写 `OVERFLOW` 并关闭文件。记录器在 `endPs + 1` 请求独立回调，写入 `END 时刻 帧数`，因此恒定信号也有终点证据。同一时刻的所有回调在原始记录中保留。生成 VCD 时采用该皮秒的最后状态，再合并未变化的相邻状态。`END` 不计为边沿。示例见[计数器原始组](../../build/wave/counter/group-01.raw)和[五路 VCD](../../build/wave/counter/wave.vcd)。
+
+## 开发构建
+
+构建需要 Win32 MSVC 和兼容 `VSM_API_VERSION=110`、`DSIMTICK=1e-12` 的 VSM SDK `vsm.hpp`。仓库仅附记录器源码和已验证的 DLL。实测使用 VS2019 的 `vcvars32.bat` 和[公开示例中的头文件](https://github.com/MockbaTheBorg/VSMModel/blob/HEAD/sdk/vsm.hpp)。从仓库根目录，在已配置 x86 工具链的命令提示符中运行。将 `/I` 指向本机头文件目录。
+
+```bat
+mkdir out\vsm
+cl /nologo /EHsc /O2 /MT /LD /I"C:\VSM\sdk" /Foout\vsm\prq_wave.obj scripts\vsm\prq_wave.cpp /link /OUT:out\vsm\PRQ_WAVE.DLL
+certutil -hashfile out\vsm\PRQ_WAVE.DLL SHA256
+```
+
+| 实测文件 | SHA-256 |
+| --- | --- |
+| `vsm.hpp` | `08670e43928c1ff0de31764af53758dca191b04e5efee392bbea135af7d46137` |
+| `prq_wave.cpp` | `4cb5cc1a019c9f8143512d3424d5a95b200d115acba08db28b04deca758dc9cc` |
+| `PRQ_WAVE.DLL` | `4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed` |
+
+编译环境和链接时间可能改变 DLL 摘要。发布新版本时同步核对 [wave.py](../../proteus_compose/wave.py) 的 `MODEL_SHA256`，重新执行[原生采集和离线复判](../../build/wave/README.md)。旧档案按对应模型版本复核。常见的采集超时原因包括进程未加载记录器、固件缺失、Windows 路径过长、仿真提前停止或未到指定终点。先查 SDF、各组末行和报告阶段。

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pygments.style import Style
 from pygments.styles.monokai import MonokaiStyle
@@ -124,10 +124,10 @@ SYSTEM_FONTS = {
 
 
 def font_candidates(system, preset):
-    if not system:
+    if not system or (system == 'windows' and preset == 'devcpp'):
         return PRESETS[preset].fonts if preset else ()
     fonts = SYSTEM_FONTS[system]
-    return ('JetBrains Mono', *fonts) if preset == 'idea' else fonts
+    return ('JetBrains Mono', *fonts) if preset in ('idea', 'pycharm') else fonts
 
 
 def _preset(background: str, foreground: str, line_number: str, ansi: str,
@@ -139,16 +139,24 @@ def _preset(background: str, foreground: str, line_number: str, ansi: str,
     return Preset(bg, fg, gutter, palette, font_size, line_gap, fonts, code_style, default_lexer)
 
 
+_JETBRAINS_CONSOLE = _preset("2b2b2b", "bbbbbb", "606366", _DARCULA, 14, 2,
+                             ("JetBrains Mono", *_EDITOR), DarculaStyle)
+_WINDOWS_CONSOLE = _preset("000000", "c0c0c0", "808080", _WINDOWS, 16, 0, _CONSOLE)
+
+
 PRESETS = {
     "navicat": _preset("ffffff", "000000", "808080", _LIGHT, 14, 2, _EDITOR,
                        NavicatStyle, default_lexer="mysql"),
     "navicat-dark": _preset("252526", "e0e0e0", "929292", _DARK, 14, 2, _EDITOR,
                             NavicatDarkStyle, default_lexer="mysql"),
-    "idea": _preset("2b2b2b", "bbbbbb", "606366", _DARCULA, 14, 2,
-                    ("JetBrains Mono", *_EDITOR), DarculaStyle),
+    "idea": _JETBRAINS_CONSOLE,
+    "pycharm": _JETBRAINS_CONSOLE,
+    "keil": _preset("ffffff", "000000", "808080", _LIGHT, 13, 1,
+                    ("Courier New", "Consolas", "Liberation Mono"), VSCodeLightStyle),
     "vscode-dark": _preset("1e1e1e", "d4d4d4", "858585", _DARK, 14, 3, _EDITOR, VSCodeDarkStyle),
     "vscode-light": _preset("ffffff", "000000", "237893", _LIGHT, 14, 3, _EDITOR, VSCodeLightStyle),
-    "cmd": _preset("000000", "c0c0c0", "808080", _WINDOWS, 16, 0, _CONSOLE),
+    "cmd": _WINDOWS_CONSOLE,
+    "devcpp": replace(_WINDOWS_CONSOLE, fonts=("Consolas", "Lucida Console", "Sarasa Mono SC", "Courier New")),
     "powershell": _preset("012456", "eeedf0", "92aacf", _WINDOWS, 16, 0, _CONSOLE),
     "ubuntu": _preset("300a24", "eeeeec", "9a95a3", _TANGO, 15, 1,
                       SYSTEM_FONTS['linux']),

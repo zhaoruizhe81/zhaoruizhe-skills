@@ -1,0 +1,31 @@
+digraph SnippetToImage {
+  graph [rankdir=TB, bgcolor="white", pad=0.20, nodesep=0.34, ranksep=0.33,
+         dpi=165, fontname="Microsoft YaHei", ordering=out];
+  node [shape=box, style="rounded,filled", fillcolor="white", color="#27313D",
+        penwidth=1.2, margin="0.17,0.10", fontname="Microsoft YaHei",
+        fontcolor="#151D26", fontsize=13];
+  edge [color="#374555", penwidth=1.15, arrowsize=0.72];
+
+  cli [label="单条命令\n保留显式选项"];
+  batch [label="批量 JSON\n区分默认值和单项值"];
+  normalize [label="统一请求与初步校验\n别名、来源、互斥组、相对路径"];
+  catalog [label="软件与视图定义\n平台、主题、可用参数、默认值", style="rounded,filled,dashed"];
+  plan [label="生成渲染计划\n确定视图、引擎、边界和输出规则", fillcolor="#EBEFF3", penwidth=1.6];
+  content [label="读取内容并展开任务\n识别文本、拆分 SQL、配对结果、保留终端流"];
+  raster [label="Pillow\n代码、日志、表格、SQL 组合\n按字形或网格边界出图"];
+  browser [label="Playwright + Chromium\n离线模板，终端按需用 xterm.js\n按视图边界截图"];
+  output [label="逐张输出 PNG\n统一命名、检查重名、写入 DPI", fillcolor="#EBEFF3"];
+
+  { rank=same; cli; batch; }
+  { rank=same; catalog; plan; }
+  { rank=same; raster; browser; }
+  cli -> normalize;
+  batch -> normalize;
+  normalize -> content;
+  catalog -> plan [style=dashed, constraint=false];
+  content -> plan;
+  plan -> raster;
+  plan -> browser;
+  raster -> output;
+  browser -> output;
+}

@@ -53,7 +53,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | [docx](skills/docx/SKILL.md) | 创建、编辑和分析 Word 文档。 [许可文件](skills/docx/LICENSE.txt) |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
 | [psd-compose](skills/psd-compose/SKILL.md) | 用 JSON 生成多画板分层 PSD，支持富文本、矢量形状、蒙版、调整层、共享智能对象和智能滤镜。可在 Photopea 中复验编辑结果并生成差异热图。[快速开始](skills/psd-compose/README.md) |
-| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端输出和 SQL 查询结果渲染成图片。 [样图](skills/snippet-to-image/examples/) |
+| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 查询结果和 Jupyter 笔记本渲染为 PNG，支持模拟 Xshell、Navicat、IntelliJ IDEA 和 Eclipse 界面。 [样图](skills/snippet-to-image/examples/) |
 
 ### 数据分析与报表
 

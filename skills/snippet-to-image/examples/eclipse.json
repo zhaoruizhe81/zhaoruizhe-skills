@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "defaults": {"preset": "eclipse", "project": "GradeBook"},
+  "items": [
+    {
+      "view": "run", "current_line": 19,
+      "editor_input": "eclipse/src/demo/grades/ScoreReport.java",
+      "input": "eclipse/run.txt", "output": "eclipse-run.png"
+    },
+    {
+      "view": "debug", "current_line": 18, "breakpoints": [18],
+      "editor_input": "eclipse/src/demo/grades/ScoreReport.java",
+      "variable": ["args=String[0]  (id=20)", "scores=double[4]  (id=21)", "sum=357.0"],
+      "input": "eclipse/debug.txt", "output": "eclipse-debug.png"
+    },
+    {
+      "view": "editor", "width": 960, "frame": "session",
+      "tabs": ["ScoreReport.java", "Student.java"], "current_line": 8,
+      "input": "eclipse/src/demo/grades/ScoreReport.java", "output": "eclipse-editor.png"
+    },
+    {
+      "view": "project", "width": 440,
+      "project_tree": ["src/demo/grades/Student.java", {"path": "src/demo/grades/ScoreReport.java", "selected": true},
+                       "src/demo/io/GradeReader.java", "resources/grades.csv"],
+      "output": "eclipse-project.png"
+    },
+    {
+      "view": "run", "width": 910,
+      "input": "eclipse/run.txt", "output": "eclipse-console.png"
+    }
+  ]
+}

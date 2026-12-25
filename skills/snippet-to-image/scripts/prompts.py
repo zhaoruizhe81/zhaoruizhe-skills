@@ -1,7 +1,7 @@
 """Format single-line prompts without consulting the host or running commands."""
 
 _SHELL_OS = {'cmd': 'windows', 'powershell': 'windows', 'bash': 'linux', 'zsh': 'macos'}
-_PRESET_OS = {'cmd': 'windows', 'powershell': 'windows', 'ubuntu': 'linux'}
+_PRESET_OS = {'cmd': 'windows', 'powershell': 'windows', 'ubuntu': 'linux', 'xshell': 'linux'}
 
 
 def _check_text(field, value):
@@ -75,4 +75,6 @@ def make_prompt(os_name, shell, username, hostname, cwd, command, preset):
         mark = '#' if user == 'root' else '%'
         return f'{user}@{host} {path} {mark} {command}'
     mark = '#' if user == 'root' else '$'
+    if preset == 'xshell' and system == 'linux':
+        return f'[{user}@{host} {path}]{mark} {command}'
     return f'{user}@{host}:{path}{mark} {command}'

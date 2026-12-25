@@ -1,0 +1,36 @@
+[
+  {"path": ".idea/", "status": "ignored"},
+  {
+    "path": "backend", "module": "personal-finance-system",
+    "children": [
+      {
+        "path": "src/main/java/com/graduation/finance",
+        "children": [
+          "common/",
+          "config/",
+          {
+            "path": "controller",
+            "children": [
+              {"path": "FinanceBriefController.java", "status": "unversioned"},
+              "FinanceBudgetController.java",
+              "FinanceCategoryController.java",
+              "FinanceDashboardController.java",
+              {"path": "FinanceRecordController.java", "status": "modified"},
+              "FinanceStatisticsController.java"
+            ]
+          },
+          "dto/",
+          "entity/",
+          "exception/",
+          "mapper/",
+          "security/",
+          "service/",
+          "PersonalFinanceSystemApplication.java"
+        ]
+      },
+      "src/main/resources/",
+      "src/test/",
+      "pom.xml"
+    ]
+  }
+]

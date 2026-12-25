@@ -1,0 +1,7 @@
+Field,Type,Null,Key,Default,Comment
+id,int,NO,PRI,NULL,记录编号
+姓名,varchar(32),NO,,NULL,学生姓名
+班级,varchar(64),NO,,NULL,所属班级
+课程,varchar(64),NO,,NULL,课程名称
+成绩,"decimal(5,2)",YES,,NULL,百分制成绩
+备注,varchar(128),YES,,NULL,教师评语

@@ -38,10 +38,9 @@ def wrap_line(line, limit, tab_size):
     yield row
 
 
-def pages(lines, output, split_lines):
+def pages(lines, split_lines):
     if not split_lines:
-        yield 1, output, lines
+        yield 1, None, lines
         return
     for i in range(0, max(1, len(lines)), split_lines):
-        name = f'{output.stem}-{i // split_lines + 1:03d}{output.suffix}'
-        yield i + 1, output.with_name(name), lines[i:i + split_lines]
+        yield i + 1, i // split_lines + 1, lines[i:i + split_lines]

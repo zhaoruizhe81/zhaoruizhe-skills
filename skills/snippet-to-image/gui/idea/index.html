@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>IntelliJ IDEA</title>
+  <link rel="stylesheet" href="idea.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/editor.js"></script>
+  <script defer src="idea.js"></script>
+</head>
+<body>
+  <main id="workspace"></main>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Common controls and file types, drawn on a 16 px grid. -->
+      <path id="i-more" stroke-width="2" d="M8 3h.01M8 8h.01M8 13h.01"/>
+      <path id="i-minimize" d="M2.5 8.5h11"/>
+      <path id="i-close" d="m4.5 4.5 7 7m0-7-7 7"/>
+      <path id="i-chevron" d="m4.5 6.5 3.5 3.5 3.5-3.5"/>
+      <path id="i-collapse" d="m5 2.5 3 3 3-3m-6 11 3-3 3 3"/>
+      <path id="i-expand" d="m5 5 3-3 3 3m-6 6 3 3 3-3"/>
+      <path id="i-folder" d="M1.5 4a1.5 1.5 0 0 1 1.5-1.5h3l2 2h5A1.5 1.5 0 0 1 14.5 6v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12Z"/>
+      <g id="i-project">
+        <path fill="#393b40" d="M7 13.5H3A1.5 1.5 0 0 1 1.5 12V4A1.5 1.5 0 0 1 3 2.5h3l2 2h5A1.5 1.5 0 0 1 14.5 6v1"/>
+        <rect x="9.5" y="9.5" width="6" height="6" rx="1.5" stroke="#548af7" fill="#25324d"/>
+      </g>
+      <g id="i-class" stroke="var(--class-stroke, #548af7)">
+        <circle cx="8" cy="8" style="r:var(--class-radius, 6.5px)" fill="var(--class-fill, #25324d)"/>
+        <path stroke-width="1.25" d="M10 5.8a3 3 0 1 0 0 4.4"/>
+      </g>
+      <path id="i-file" d="M3.5 1.5h6l3 3v10h-9Zm5.5 0v4h3.5M6 8.5h4m-4 3h3"/>
+      <g id="i-package">
+        <path fill="#393b40" d="m8 1.5 6 3v7l-6 3-6-3v-7Z"/>
+        <path d="m2 4.5 6 3 6-3m-6 3v7m-3-11.5 6 3v2.5"/>
+      </g>
+      <g id="i-package-folder">
+        <use href="#i-folder"/>
+        <circle cx="8" cy="9" r="1.5"/>
+      </g>
+      <path id="i-maven" fill="#6ca6ff" stroke="none" d="M0 12 3 4.5h2.5l-.3 1a4 4 0 0 1 2.9-1.3c1 0 1.7.5 1.9 1.3a4.6 4.6 0 0 1 3.1-1.3c2 0 2.7 1.2 2 3.2L13.5 12H11l1.5-4.6q.5-1.4-.6-1.4-1.5 0-2.2 2L8.4 12H6l1.5-4.6Q8 6 6.9 6 5.4 6 4.7 8l-1.4 4Z"/>
+      <g id="i-ignored">
+        <circle cx="8" cy="8" r="6.5" fill="#393b40"/>
+        <path stroke-width="1.6" d="m3.5 12.5 9-9"/>
+      </g>
+      <g id="i-module">
+        <rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="#393b40"/>
+        <path d="M5 10.5h4"/>
+      </g>
+      <g id="i-libraries" fill="#393b40">
+        <path d="M1.5 3.5h3v10h-3zm3-2h3v12h-3z"/>
+        <path d="m8.5 4 3-1 3 9.5-3 1z"/>
+      </g>
+      <g id="i-scratches">
+        <path d="M1.5 4.5h6m-6 3h6m-6 3h10m-10 3h7"/>
+        <circle cx="12" cy="4.5" r="3" stroke="#548af7" fill="#25324d"/>
+        <path d="M12 3v1.5l1 1" stroke="#548af7"/>
+      </g>
+      <g id="i-application" stroke="#548af7">
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="#25324d"/>
+        <path d="M4.5 5.5h.1m2.4 0h.1" stroke-width="1.3"/>
+      </g>
+      <g id="i-live"><use href="#i-application"/><circle cx="13" cy="3" r="3" fill="#57965c" stroke="#2b2d30"/></g>
+      <path id="i-play" d="M3.5 2.8q0-1.2 1.1-.6l9 5.2q1 .6 0 1.2l-9 5.2q-1.1.6-1.1-.6Z"/>
+      <use id="i-run" href="#i-play" stroke="#57965c" fill="#253628"/>
+      <circle id="i-breakpoint" cx="8" cy="8" r="6.5" fill="#db5860" stroke="#e76971"/>
+      <g id="i-verified"><use href="#i-breakpoint"/><path d="m7.5 4.5 2.2 2.2 4.8-4.8" stroke="#2b2d30" stroke-width="2.8"/><path d="m7.5 4.5 2.2 2.2 4.8-4.8" stroke="#b4b8bf"/></g>
+
+      <!-- Tool window stripes. -->
+      <g id="i-structure">
+        <rect x="2" y="2" width="5" height="5" rx="1"/><rect x="2" y="9.5" width="5" height="5" rx="1"/>
+        <circle cx="12" cy="12" r="2.5"/>
+      </g>
+      <path id="i-services" d="M4.5 1.5h7l4 6.5-4 6.5h-7L.5 8Zm2 3.5 5 3-5 3Z"/>
+      <g id="i-debug">
+        <path d="M4.5 6.5h7v4a3.5 3.5 0 0 1-7 0Zm1 0V5a2.5 2.5 0 0 1 5 0v1.5M5 6.5 2.5 4m9 2.5 2.5-2.5M1.5 9h3m7 0h3M5 12l-2.5 2.5m8.5-2.5 2.5 2.5M8 9v4.5"/>
+      </g>
+      <path id="i-build" d="M3.5 1.5H9q4.5 0 5.5 4.5l-3.5-1H8.5v9.5h-3V5H4l-.5 1h-2v-5h2Z"/>
+      <g id="i-terminal">
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/>
+        <path d="m4.5 5.5 2.5 2.5-2.5 2.5m4 0h3"/>
+      </g>
+      <g id="i-problems"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4M8 11.5h.01" stroke-width="1.4"/></g>
+      <g id="i-branch">
+        <circle cx="4" cy="3.5" r="2"/><circle cx="12" cy="6" r="2"/>
+        <path d="M4 5.5v9M12 8v.5c0 3-7 .5-8 5"/>
+      </g>
+      <path id="i-bell" d="M3.5 6a4.5 4.5 0 0 1 9 0v3l2 3h-13l2-3Zm3 8q1.5 1.4 3 0"/>
+      <g id="i-database">
+        <ellipse cx="8" cy="4" rx="5.5" ry="2.5"/>
+        <path d="M2.5 4v8a5.5 2.5 0 0 0 11 0V4m-11 4a5.5 2.5 0 0 0 11 0"/>
+      </g>
+
+      <!-- Run, Debug and Console controls. -->
+      <path id="i-restart" d="M13.5 1.5v4h-4m4 0A6 6 0 1 0 6 13.7"/>
+      <g id="i-rerun"><use href="#i-restart"/><use href="#i-run" transform="translate(7 6.8) scale(.55)" stroke-width="1.8"/></g>
+      <g id="i-redebug"><use href="#i-restart"/><use href="#i-debug" transform="translate(6.6 6.6) scale(.6)" stroke="#57965c" stroke-width="1.6"/></g>
+      <rect id="i-stop" x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="#5a3035" stroke="#db5c5c"/>
+      <rect id="i-stopped" x="2" y="2" width="12" height="12" rx="2" fill="#5a5d63" stroke="none"/>
+      <g id="i-camera"><path d="M1.5 4.5h3l1.5-2h4l1.5 2h3v9h-13Z"/><circle cx="8" cy="9" r="2.5"/></g>
+      <g id="i-profile"><path d="M2 12a6.5 6.5 0 1 1 12 0Zm7-4 3-3m0 10h3v-3"/><circle cx="8" cy="9" r="1.5"/></g>
+      <path id="i-resume" stroke="#57965c" fill="#253628" d="M1.5 2.5h3v11h-3Zm6 0L15 8l-7.5 5.5Z"/>
+      <path id="i-pause" d="M3 2.5h3v11H3Zm7 0h3v11h-3Z"/>
+      <path id="i-step-over" d="m2 9 5-6 6.5 6.5m-5 0h5v-5m-11 9h11"/>
+      <path id="i-step-into" d="M8 1.5V11m-4.5-4.5L8 11l4.5-4.5m-10 7h11"/>
+      <path id="i-step-out" d="M8 11V1.5M3.5 6 8 1.5 12.5 6m-10 7.5h11"/>
+      <g id="i-breakpoints" stroke="#db5c5c"><circle cx="6" cy="10" r="4.5" fill="#402a2e"/><path d="M5.5 3.5a5 5 0 1 1 7 7"/></g>
+      <g id="i-mute"><circle cx="8" cy="8" r="5.5"/><path d="m2 14 12-12" stroke="#db5c5c" stroke-width="1.5"/></g>
+      <g id="i-layout"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M7 3v10m0-5h7"/></g>
+      <path id="i-up" d="M8 13.5v-11M4 6.5l4-4 4 4"/>
+      <path id="i-down" d="M8 2.5v11M4 9.5l4 4 4-4"/>
+      <path id="i-wrap" d="M1.5 3.5h13m-13 4H12a2.5 2.5 0 0 1 0 5H8m2-2-2 2 2 2m-8.5-2h3"/>
+      <path id="i-end" d="M1.5 3.5h5m-5 4h3m-3 6h13M11 3v8m-3-3 3 3 3-3"/>
+      <path id="i-print" d="M4 5V1.5h8V5M4 12H1.5V5.5h13V12H12m-8-2.5h8v5H4Zm7-2h1"/>
+      <path id="i-clear" d="M2.5 4.5h11m-10 0 1 10h7l1-10M6 4V2h4v2M6.5 7v5m3-5v5"/>
+    </defs>
+  </svg>
+</body>
+</html>

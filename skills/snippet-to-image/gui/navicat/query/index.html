@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>Navicat · 查询</title>
+  <link rel="stylesheet" href="query.css">
+  <script defer src="../../components/font.js"></script>
+  <script defer src="../../components/editor.js"></script>
+  <script defer src="query.js"></script>
+</head>
+<body>
+  <main id="workspace">
+    <header>
+      <nav id="menubar">
+        <span>文件</span><span>编辑</span><span>查看</span><span>查询</span><span>格式</span>
+        <span>收藏夹</span><span>工具</span><span>窗口</span><span>帮助</span>
+      </nav>
+      <div id="toolbar">
+        <span class="dropdown"><svg><use href="#plug"/></svg>连接</span>
+        <span><svg><use href="#new-query"/></svg>新建查询</span>
+        <i></i>
+        <span><svg><use href="#table"/></svg>表</span>
+        <span><svg><use href="#view"/></svg>视图</span>
+        <span><svg><use href="#function"/></svg>函数</span>
+        <span><svg><use href="#user"/></svg>用户</span>
+        <span class="dropdown"><svg><use href="#tools"/></svg>其它</span>
+        <span class="active"><svg><use href="#query"/></svg>查询</span>
+        <span><svg><use href="#backup"/></svg>备份</span>
+        <span><svg><use href="#automation"/></svg>自动运行</span>
+        <span><svg><use href="#model"/></svg>模型</span>
+        <span><svg><use href="#chart"/></svg>图表</span>
+        <svg class="profile"><use href="#profile"/></svg>
+      </div>
+    </header>
+    <div id="panes">
+      <aside id="tree"></aside>
+      <section id="document">
+        <div id="tabs">
+          <span class="objects">对象</span>
+          <span class="history"><svg><use href="#log"/></svg>历史日志</span>
+          <div id="query-tabs"></div>
+        </div>
+        <div id="query-toolbar">
+          <div class="commands">
+            <span><svg><use href="#save"/></svg>保存</span>
+            <i></i>
+            <span><svg><use href="#builder"/></svg>查询创建工具</span>
+            <span><svg><use href="#format"/></svg>美化 SQL</span>
+            <span><svg><use href="#snippet"/></svg>代码段</span>
+            <i></i>
+            <span class="dropdown"><svg><use href="#text"/></svg>文本</span>
+            <span><svg><use href="#export"/></svg>导出结果</span>
+            <span class="chart"><svg><use href="#create-chart"/></svg>创建图表</span>
+            <div class="layout">
+              <svg class="active"><use href="#horizontal"/></svg>
+              <svg><use href="#vertical"/></svg>
+              <i></i>
+              <svg><use href="#fullscreen"/></svg>
+            </div>
+          </div>
+          <div id="connection-bar">
+            <div class="selector"><svg><use href="#mysql"/></svg><span id="connection"></span><svg><use href="#down"/></svg></div>
+            <div class="selector"><svg><use href="#db"/></svg><span id="database"></span><svg><use href="#down"/></svg></div>
+            <span class="dropdown"><svg><use href="#run"/></svg>运行</span>
+            <span class="disabled"><svg><use href="#stop"/></svg>停止</span>
+            <span><svg><use href="#explain"/></svg>解释</span>
+          </div>
+        </div>
+        <div id="editor"></div>
+        <section id="results" hidden>
+          <div id="result-tabs"></div>
+          <div id="grid"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- Local vector symbols, shared by the ribbon, tree and editor controls. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <linearGradient id="blue"><stop stop-color="#00a4f6"/><stop offset="1" stop-color="#0070cc"/></linearGradient>
+      <linearGradient id="gray" x2="0" y2="1"><stop stop-color="#9ba6af"/><stop offset="1" stop-color="#55616c"/></linearGradient>
+      <linearGradient id="peach"><stop stop-color="#ff8055"/><stop offset="1" stop-color="#ed421c"/></linearGradient>
+      <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#ffca00"/><stop offset="1" stop-color="#ff9400"/></linearGradient>
+      <linearGradient id="cyan"><stop stop-color="#1fcbdc"/><stop offset="1" stop-color="#00bb7b"/></linearGradient>
+      <linearGradient id="purple"><stop stop-color="#fc008e"/><stop offset="1" stop-color="#852ffd"/></linearGradient>
+
+      <g id="blue-sheet">
+        <rect width="26" height="25" rx="3.6" fill="#91cdff"/>
+        <path d="M0 4Q0 0 4 0H22Q26 0 26 4V7H0Z" fill="url(#blue)"/>
+        <path d="M0 7H26V13H0ZM0 19H26V21Q26 25 22 25H4Q0 25 0 21Z" fill="#fff" opacity=".25"/>
+        <path d="M0 7H8V25H4Q0 25 0 21ZM8 13H17V19H8Z" fill="#fff" opacity=".29"/>
+        <path d="M17 7H26V21Q26 25 22 25H17Z" fill="#117fec" opacity=".12"/>
+      </g>
+      <g id="two-sheets">
+        <rect x="8" width="16" height="17" rx="2" fill="#ff926c"/>
+        <path d="M8 2Q8 0 10 0H22Q24 0 24 2V5H8Z" fill="url(#peach)"/>
+        <path d="M8 5H24V9H8ZM8 13H24V15Q24 17 22 17H8ZM14 5H19V17H14Z" fill="#fff" opacity=".28"/>
+        <path d="M6 7H16Q19 7 19 10V17H6Z" fill="var(--face)"/>
+        <use href="#blue-sheet" transform="translate(0 10) scale(.65 .68)"/>
+      </g>
+      <g id="plus">
+        <circle cx="26" cy="24" r="6" fill="#44c600"/>
+        <path d="M23 24H29M26 21V27" stroke="white"/>
+      </g>
+      <symbol id="plug" viewBox="0 0 32 32">
+        <g transform="translate(14 14) rotate(45)">
+          <path d="M0-16V-10M0 9V16M-4-4V4M4-4V4" fill="none" stroke="#74808a" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M-6-4Q-6-13 0-13T6-4V-2H-6ZM-6 2H6V6Q6 12 0 12T-6 6Z" fill="#929fab"/>
+          <path d="M-7-2H7M-7 2H7" stroke="#73808a" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <use href="#plus"/>
+      </symbol>
+      <symbol id="new-query" viewBox="0 0 32 32"><use href="#two-sheets" y="3"/><use href="#plus"/></symbol>
+      <symbol id="table" viewBox="0 0 32 32"><use href="#blue-sheet" x="3" y="3.5"/></symbol>
+      <symbol id="view" viewBox="0 0 32 32">
+        <use href="#blue-sheet" x="3" y="3.5"/>
+        <path d="M12 25H28" stroke="#007acc" stroke-width="2"/>
+        <g fill="var(--surface)" stroke="#007acc" stroke-width="2.2"><circle cx="14" cy="25" r="4.2"/><circle cx="25" cy="25" r="4.2"/></g>
+      </symbol>
+      <symbol id="function" viewBox="0 0 32 32">
+        <g stroke="url(#blue)" fill="none" stroke-linecap="round">
+          <path stroke-width="2.6" d="M1 28H3Q7 28 8 23L11 9Q12 4 17 4H19M5 12H17"/>
+          <path stroke-width="1.9" d="M17 17Q9 22 15 28M28 17Q34 22 27 28M19 19L24 26M25 19L18 26"/>
+        </g>
+      </symbol>
+      <symbol id="user" viewBox="0 0 32 32">
+        <path fill="url(#amber)" d="M5 26Q6 22 13 20H19Q26 22 27 26Q28 30 24 30H8Q4 30 5 26Z"/>
+        <path fill="#ffe6ce" d="M13 17H19V20L16 22L13 20Z"/>
+        <ellipse fill="#ffe1c3" cx="16" cy="12" rx="7.4" ry="8.2"/>
+        <path fill="#a45215" d="M9 13Q7 3 16 3Q24 4 23 12Q17 12 12 8Z"/>
+      </symbol>
+      <symbol id="tools" viewBox="0 0 32 32">
+        <path fill="url(#gray)" d="M8 3Q2 9 9 15V24H13V15Q20 9 14 3V10H8ZM20 3H23L25 10L23 13V23H20V13L18 10Z"/>
+        <rect x="3" y="17" width="26" height="13" rx="4" fill="url(#blue)"/>
+        <path d="M3 21Q3 17 7 17H25Q29 17 29 21V22H3Z" fill="#78befd"/>
+      </symbol>
+      <symbol id="query" viewBox="0 0 32 32"><use href="#two-sheets" x="4" y="2"/></symbol>
+      <symbol id="backup" viewBox="0 0 32 32">
+        <rect x="5" y="3" width="22" height="26" rx="4" fill="#4c565e"/>
+        <rect x="5" y="3" width="22" height="22" rx="4" fill="url(#gray)"/>
+        <path d="M11 14A5.1 5.1 0 1 1 13 18" fill="none" stroke="white" stroke-width="2"/>
+        <path d="M8 12L14 13L10.5 17Z" fill="white"/>
+      </symbol>
+      <symbol id="automation" viewBox="0 0 32 32">
+        <path d="M13 3V8M3 14H1M25 14H27M8 26H19" stroke="#17b8a5" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="13" cy="3" r="2.2" fill="#fb344d"/>
+        <rect x="1" y="6" width="25" height="16" rx="8" fill="url(#cyan)"/>
+        <rect x="5" y="9" width="17" height="10" rx="5" fill="white"/>
+        <g fill="#135893"><circle cx="10" cy="14" r="1.8"/><circle cx="17" cy="14" r="1.8"/></g>
+        <circle cx="24.5" cy="24" r="7" fill="url(#gray)"/>
+        <path d="M24.5 20V24H21" fill="none" stroke="white" stroke-width="1.4"/>
+      </symbol>
+      <symbol id="model" viewBox="0 0 32 32">
+        <path d="M7 8V17H25V8M16 17V23" stroke="#ee9229" stroke-width="2" fill="none"/>
+        <g fill="url(#amber)"><rect x="2" y="3" width="11" height="12" rx="2"/><rect x="19" y="3" width="11" height="12" rx="2"/><rect x="10" y="18" width="12" height="12" rx="2"/></g>
+        <path d="M2 7H13V10H2ZM19 7H30V10H19ZM10 22H22V25H10Z" fill="white" opacity=".3"/>
+      </symbol>
+      <symbol id="chart" viewBox="0 0 32 32">
+        <path d="M3 13V23M11 5V23M19 16V28M27 10V22" fill="none" stroke="url(#purple)" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M0 18L8 12L14 17L22 21L30 14V25H0Z" fill="white" opacity=".21"/>
+      </symbol>
+      <symbol id="profile" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#c1c7cc"/>
+        <circle cx="16" cy="12" r="6" fill="#f5f6f7"/>
+        <path d="M5 27C6 17 26 17 27 27Q16 37 5 27Z" fill="#f5f6f7"/>
+      </symbol>
+
+      <symbol id="mysql" viewBox="0 0 16 16">
+        <rect width="16" height="16" rx="2" fill="#39d642"/>
+        <path fill="white" d="M1 1C8 2 10 5 11 9L15 12L12 11L15 15Q10 14 8 11Q6 13 4 10L5 7Z"/>
+        <circle cx="5" cy="4" r=".68" fill="#39d642"/>
+      </symbol>
+      <symbol id="db" viewBox="0 0 16 16">
+        <path d="M1 3H15V13.5C15 16.7 1 16.7 1 13.5Z" fill="#007c43"/>
+        <path d="M1 3H15V9C15 12 1 12 1 9Z" fill="#00a85c"/>
+        <path d="M1 3H15V5C15 8 1 8 1 5Z" fill="#31c882"/>
+        <ellipse cx="8" cy="2.5" rx="7" ry="2.5" fill="#7bd8ab"/>
+      </symbol>
+      <symbol id="down" viewBox="0 0 16 16"><path d="M4 6L8 10L12 6" stroke="currentColor" fill="none"/></symbol>
+      <symbol id="branch" viewBox="0 0 16 16"><path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
+      <symbol id="cursor" viewBox="0 0 10 16"><path d="M2 3L7 8L2 13Z" fill="currentColor"/></symbol>
+      <symbol id="log" viewBox="0 0 16 16">
+        <path d="M1 1H9L13 5V15H1Z" fill="#c4d4e3"/>
+        <path d="M9 1V5H13M3 5H7V6H3ZM3 8H9V9H3ZM3 11H7V12H3Z" fill="#6396c8"/>
+        <circle cx="11.5" cy="11.5" r="4.5" fill="url(#blue)"/>
+        <path d="M11.5 9V11.5H9" fill="none" stroke="white"/>
+      </symbol>
+      <symbol id="save" viewBox="0 0 16 16">
+        <g stroke="var(--ink)" fill="none" stroke-linejoin="round">
+          <path d="M2 1.5H11.5L15.5 5.5V14Q15.5 15.5 14 15.5H2Q.5 15.5.5 14V3Q.5 1.5 2 1.5Z"/>
+          <path d="M4 1.5V6.5H10V1.5M7.5 3V5M3.5 15V10Q3.5 9.5 4.5 9.5H11.5Q12.5 9.5 12.5 10V15" stroke="var(--accent)"/>
+          <path d="M5 11.5H11M5 13.5H11"/>
+        </g>
+      </symbol>
+      <symbol id="builder" viewBox="0 0 16 16">
+        <path d="M7.5 5V14.5H10.5V5" fill="none" stroke="var(--ink)"/>
+        <path d="M.5 5.5L4 .5H14.5V5.5Z" fill="none" stroke="var(--accent)" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="format" viewBox="0 0 16 16">
+        <path d="M5 6L7 4L15 12Q16 13 15 14L14 15Q13 16 12 15Z" fill="none" stroke="var(--ink)"/>
+        <path d="M4 3L2 1M3 6H0M5 9L2 12M7 2V0M10 3L12 1M8 9L10 7" stroke="var(--accent)"/>
+      </symbol>
+      <symbol id="snippet" viewBox="0 0 16 16"><path d="M5 1Q-1 8 5 15M11 1Q17 8 11 15" stroke="var(--accent)" fill="none" stroke-width="1.8"/></symbol>
+      <symbol id="text" viewBox="0 0 16 16">
+        <path d="M2.5 1.5H10L14 5.5V15.5H2.5ZM9.5 2V5.5H14" fill="none" stroke="var(--ink)"/>
+        <path d="M4 7.5H11M4 10H12M4 12.5H12" stroke="var(--accent)"/>
+      </symbol>
+      <symbol id="export" viewBox="0 0 16 16">
+        <path d="M12.5 7V4L10 1.5H2Q.5 1.5.5 3V13Q.5 14.5 2 14.5H6" fill="none" stroke="var(--ink)"/>
+        <path d="M6.5 7Q6.5 13 14.5 13M12 10L15 13L12 15.5" stroke="#f29100" fill="none"/>
+      </symbol>
+      <symbol id="create-chart" viewBox="0 0 16 16"><g fill="none" stroke="var(--accent)"><rect x=".5" y="5.5" width="3" height="8" rx="1"/><rect x="6.5" y="1.5" width="3" height="12" rx="1"/><rect x="12.5" y="6.5" width="3" height="7" rx="1"/></g></symbol>
+      <symbol id="run" viewBox="0 0 16 16"><path d="M3 1.5L14 8L3 14.5Z" stroke="var(--accent)" fill="none" stroke-linejoin="round"/></symbol>
+      <symbol id="stop" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" stroke="#df8276" fill="none" opacity=".45"/></symbol>
+      <symbol id="explain" viewBox="0 0 16 16">
+        <path d="M.5.5H7V5.5H.5ZM9 5H15.5V9.5H9ZM9 11H15.5V15.5H9Z" stroke="var(--ink)" fill="none"/>
+        <path d="M2 3H5M3 6V13.5H8M3 7.5H8M10.5 7.5H14M10.5 13.5H14" stroke="var(--accent)" fill="none"/>
+      </symbol>
+      <symbol id="horizontal" viewBox="0 0 16 16"><path d="M1.5 1.5H14.5V14.5H1.5ZM2 8H14" stroke="var(--ink)" fill="none"/></symbol>
+      <symbol id="vertical" viewBox="0 0 16 16"><use href="#horizontal" transform="rotate(90 8 8)"/></symbol>
+      <symbol id="fullscreen" viewBox="0 0 16 16"><path d="M1.5 6V1.5H6M10 1.5H14.5V6M14.5 10V14.5H10M6 14.5H1.5V10" stroke="var(--accent)" fill="none"/></symbol>
+    </defs>
+  </svg>
+</body>
+</html>

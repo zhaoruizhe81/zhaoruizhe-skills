@@ -1,0 +1,53 @@
+"""Orchestrate lazy rendering and close resources even if a later page fails."""
+from contextlib import ExitStack, closing
+from datetime import datetime
+from functools import partial
+
+from ..engines import pillow
+from ..engines.browser import Browser
+from .output import Output, Page
+from .plan import make_plans
+
+
+def _now():
+    return datetime.now().astimezone()
+
+
+class RenderSession(ExitStack):
+    def __init__(self, clock=_now):
+        super().__init__()
+        self.clock = clock
+        self.output = Output()
+        self.gui = self.enter_context(Browser())
+
+    def _pages(self, plan):
+        template = plan.spec.template
+        if not template:
+            yield from pillow.layout_pages(plan)
+            return
+        config = template.configure(plan, clock=self.clock)
+        pages = template.paginate(plan, config) if template.paginate else ((None, config),)
+        for number, content in pages:
+            yield Page(number, partial(self.gui.image, template, content, plan.request.scale))
+
+    def render(self, request):
+        statement = number = None
+        try:
+            for plan in make_plans(request):
+                statement, number = plan.statement, None
+                with closing(self._pages(plan)) as pages:
+                    for page in pages:
+                        number = page.number
+                        self.output.save(plan, page)
+        except (OSError, ValueError, MemoryError, OverflowError) as exc:
+            where = [f'{key} {value}' for key, value in (('item', request.index), ('statement', statement),
+                                                        ('page', number)) if value is not None]
+            message = str(exc)
+            if isinstance(exc, (MemoryError, OverflowError)):
+                message = 'image or numeric option too large. Reduce --scale or paginate the input'
+            if request.index:
+                fields = [f'{origin}.{key}' for key, origin in request.origins
+                          if f"--{key.replace('_', '-')}" in message]
+                if fields:
+                    where.append(', '.join(fields))
+            raise ValueError(': '.join((*where, message))) from exc

@@ -1,0 +1,15 @@
+[root@master ~]# hive
+Logging initialized using configuration in file:/opt/hive/conf/log4j2.properties
+hive> load data local inpath '/opt/data/air_data.csv' overwrite into table air_data;
+Loading data to table default.air_data
+OK
+Time taken: 2.632 seconds
+hive> select count(*) from air_data;
+Query ID = root_20261119094256_6c4f4b43-8160-47e3-9c1b-417058619af6
+Total jobs = 1
+Launching Job 1 out of 1
+Number of reduce tasks determined at compile time: 1
+In order to change the average load for a reducer (in bytes):
+  set hive.exec.reducers.bytes.per.reducer=<number>
+In order to limit the maximum number of reducers:
+  set hive.exec.reducers.max=<number>

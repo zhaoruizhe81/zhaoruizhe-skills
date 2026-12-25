@@ -1,0 +1,21 @@
+{
+  "defaults": {"preset": "xshell"},
+  "items": [
+    {
+      "tabs": ["master", "slave1", "slave2"],
+      "right_tabs": ["master"],
+      "input": "hive.txt",
+      "right_text": "\u001b[1mXshell for Xmanager Enterprise 5\u001b[0m\nCopyright (c) 2002-2015 NetSarang\n\nType 'help' for local commands.\n\u001b[92m[c:\\~]$\u001b[0m\n\nConnecting to 192.0.2.10:22...\nConnection established.\nPress Ctrl+Alt+] to disconnect.\n\n\u001b[7mNOTICE\u001b[0m  Authorized users only.\nLast login: Thu Nov 19 09:25:34\n[root@master ~]# date\n2026年 11月 19日 星期四 09:43:08\n[root@master ~]# ",
+      "box": "hive> load data..Time taken:",
+      "right_box": "# date..星期",
+      "output": "xshell.png"
+    },
+    {
+      "tabs": ["master", "slave1", "slave2"],
+      "active_tab": 2,
+      "width": 820,
+      "text": "[root@slave1 ~]# hdfs dfs -ls /warehouse\nFound 2 items\ndrwxr-xr-x   - hive   hadoop          0 2026-11-19 09:35 /warehouse/air_data\ndrwxr-xr-x   - hive   hadoop          0 2026-11-19 09:40 /warehouse/customers\n[root@slave1 ~]# echo $LANG\nzh_CN.UTF-8\n[root@slave1 ~]# ",
+      "output": "xshell-single.png"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "defaults": {"preset": "jupyter", "input": "scores.ipynb", "width": 1040},
+  "items": [
+    {"notebook_name": "班级成绩分析", "active_cell": 2, "output": "jupyter.png"},
+    {"frame": "none", "cells": [2, 3], "width": 760, "output": "jupyter-cells.png"},
+    {"frame": "session", "cells": "4", "width": 860, "output": "jupyter-chart.png"},
+    {"text": "scores = [78.5, 82.0, 76.5, 85.0]\nprint(f'平均分为 {sum(scores) / len(scores):.1f}')", "cell_output": "平均分为 80.5", "execution_count": 7, "frame": "none", "width": 630, "scale": 2, "output": "jupyter-snippet.png"}
+  ]
+}

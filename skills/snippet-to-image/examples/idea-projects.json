@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "defaults": {"preset": "idea", "frame": "workspace", "width": 1160},
+  "items": [
+    {
+      "view": "run",
+      "project": "D:\\Code\\IdeaProjects\\HelloWorld",
+      "project_tree": [".idea/", "out/", "src/HelloWorld.java", "src/Main.java", ".gitignore", "HelloWorld.iml"],
+      "tabs": ["src/HelloWorld.java"],
+      "editor_text": "public class HelloWorld {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, World!\");\n    }\n}",
+      "text": "Hello, World!\n\nProcess finished with exit code 0",
+      "output": "idea-project.png"
+    },
+    {
+      "view": "debug", "width": 1280,
+      "project": "GradeBook",
+      "project_tree": [".idea/", "src/main/java/demo/model/Student.java", "src/main/resources/grades.csv", "src/test/", "pom.xml"],
+      "tabs": ["src/main/java/demo/summary/ScoreReport.java", "src/main/java/demo/detail/ScoreReport.java"],
+      "active_tab": 2,
+      "editor_text": "package demo.detail;\n\nimport java.util.Locale;\n\npublic class ScoreReport {\n    public static void main(String[] args) {\n        double[] scores = {96.5, 87.0, 100.0, 73.5};\n        double sum = 0;\n\n        for (double score : scores) {\n            sum += score;\n        }\n        double average = sum / scores.length;\n        System.out.printf(Locale.ROOT, \"平均分  %.2f%n\", average);\n    }\n}",
+      "breakpoints": [13], "current_line": 13,
+      "output": "idea-project-deep.png"
+    },
+    {
+      "view": "project", "frame": "none", "width": 472, "scale": 2,
+      "project": "~/Desktop/project/S/个人财务管理系统的设计与实现",
+      "input": "finance-tree.json",
+      "output": "idea-project-finance.png"
+    }
+  ]
+}

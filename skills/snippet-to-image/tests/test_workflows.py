@@ -51,7 +51,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual([''.join(s.text for s in r) for r in wrap_line(split, 3, 4)],
                          ['A👩‍💻', 'B'])
         self.assertEqual([wcswidth(r[0].text) for r in wrap_line([Span('中\t|', (0,0,0))], 4, 4)], [4, 1])
-        self.assertEqual([start for start, _, _ in pages([[]] * 9, Path('x.png'), 4)], [1, 5, 9])
+        self.assertEqual([(start, page) for start, page, _ in pages([[]] * 9, 4)], [(1, 1), (5, 2), (9, 3)])
 
     def test_batch(self):
         manifest = self.root / 'manifest.json'

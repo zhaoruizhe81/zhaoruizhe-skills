@@ -1,0 +1,147 @@
+body {
+    margin: 0;
+}
+
+#workspace {
+    display: grid;
+    width: 100%;
+}
+
+.xs-pane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    background: #000;
+}
+
+.xs-pane:not(:last-child)::after {
+    content: "";
+    grid-area: 2 / 2;
+    box-sizing: border-box;
+    width: 15px;
+    background: #ededed;
+    border-right: 3px solid #a6b7c6;
+}
+
+.xs-terminal {
+    grid-area: 2 / 1;
+    position: relative;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #000;
+}
+
+.xs-tabs {
+    grid-area: 1 / 1 / 2 / -1;
+    container-type: inline-size;
+    display: flex;
+    box-sizing: border-box;
+    height: 26px;
+    padding-top: 4px;
+    overflow: hidden;
+    background: #e6e6e6;
+    color: #222;
+    font: 12px/22px "Segoe UI", "Microsoft YaHei UI", Arial, "PingFang SC", sans-serif;
+    white-space: nowrap;
+}
+
+.xs-tab-list {
+    display: flex;
+    overflow: hidden;
+}
+
+.xs-tab {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0 7px;
+    border-right: 1px solid #e6e6e6;
+    background: #fff;
+}
+
+.xs-tab.is-active {
+    background: #919191;
+    color: #fff;
+}
+
+.xs-tabs.is-focused .xs-tab.is-active {
+    background: #008bd5;
+}
+
+.xs-tab::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #28bd56;
+}
+
+.xs-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.xs-tab::after {
+    content: "\00d7";
+    font: 15px/1 Arial, sans-serif;
+    color: #888;
+}
+
+.xs-tab.is-active::after {
+    color: inherit;
+}
+
+.xs-new {
+    flex: 0 0 22px;
+    background: #fff;
+    color: #666;
+    font-size: 16px;
+    text-align: center;
+}
+
+.xs-arrows {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex: 0 0 48px;
+    margin-left: auto;
+}
+
+.xs-arrows::before,
+.xs-forward,
+.xs-arrows::after {
+    content: "";
+    width: 5px;
+    height: 8px;
+    background: #b5b5b5;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.xs-forward {
+    transform: rotate(180deg);
+}
+
+.xs-arrows::after {
+    transform: rotate(-90deg);
+    background: #929292;
+}
+
+@container (max-width: 170px) {
+    .xs-arrows { display: none; }
+}
+
+@container (max-width: 120px) {
+    .xs-new { display: none; }
+}
+
+@container (max-width: 90px) {
+    .xs-tab::after { display: none; }
+    .xs-tab { gap: 3px; padding: 0 3px; }
+}

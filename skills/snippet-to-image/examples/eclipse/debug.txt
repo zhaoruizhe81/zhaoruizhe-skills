@@ -1,0 +1,5 @@
+ScoreReport [Java Application]
+Score: 96.50 (Pass)
+Score: 87.00 (Pass)
+Score: 100.00 (Pass)
+Score: 73.50 (Pass)

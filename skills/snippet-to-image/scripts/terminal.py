@@ -64,10 +64,7 @@ def _edited_row(parts, decode, tab_size):
 
 
 def terminal_lines(text: str, theme: Theme, tab_size: int = 4) -> list[list[Span]]:
-    if __package__:
-        from .parsers import Span
-    else:
-        from parsers import Span
+    from .parsers import Span
 
     decoder = AnsiDecoder()
     console = Console()

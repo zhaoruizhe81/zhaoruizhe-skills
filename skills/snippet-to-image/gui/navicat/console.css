@@ -1,0 +1,38 @@
+body { margin: 0; }
+#workspace {
+  color: #000;
+  background: #fff;
+  --track: #f1f1f1;
+  --arrow: #aaa;
+}
+#workspace.dark {
+  color: #e2e2e2;
+  background: #202124;
+  --track: #303134;
+  --arrow: #96999b;
+}
+#toolbar[hidden] { display: none; }
+#transcript {
+  position: relative;
+  padding: 3px 19px 3px 4px;
+  white-space: pre;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+}
+#transcript::before, #transcript::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 16px;
+  height: 50%;
+  background: var(--track);
+  background-image: linear-gradient(135deg, transparent 48%, var(--arrow) 50% 68%, transparent 70%),
+                    linear-gradient(225deg, transparent 48%, var(--arrow) 50% 68%, transparent 70%);
+  background-position: 4px 5px, 8px 5px;
+  background-size: 4px 5px;
+  background-repeat: no-repeat;
+}
+#transcript::before { top: 0; }
+#transcript::after { bottom: 0; transform: scaleY(-1); }
+#transcript > div { display: flex; height: var(--row); line-height: var(--row); }
+#transcript span { flex: none; text-align: center; }

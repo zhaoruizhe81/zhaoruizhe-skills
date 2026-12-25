@@ -5,13 +5,13 @@ from pygments.style import Style
 from rich.color import Color
 from rich.terminal_theme import TerminalTheme
 
-from scripts.presets import PRESETS
+from scripts.presets import PRESETS, font_candidates
 
 
 class PresetTests(unittest.TestCase):
     def test_render_defaults(self):
         self.assertEqual(set(PRESETS), {
-            "navicat", "navicat-dark",
+            "navicat", "navicat-dark", "devcpp", "pycharm", "keil",
             "vscode-dark", "vscode-light", "cmd", "powershell", "ubuntu", "mysql", "python-idle", "idea",
         })
         for name, preset in PRESETS.items():
@@ -31,7 +31,8 @@ class PresetTests(unittest.TestCase):
 
     def test_terminal_normal_and_bright_red(self):
         for name, normal, bright in [
-            ("idea", "f0524f", "ff4050"),
+            ("idea", "f0524f", "ff4050"), ("pycharm", "f0524f", "ff4050"),
+            ("devcpp", "800000", "ff0000"), ("keil", "cd3131", "cd3131"),
             ("cmd", "800000", "ff0000"), ("powershell", "800000", "ff0000"),
             ("mysql", "800000", "ff0000"), ("ubuntu", "cc0000", "ef2929"),
         ]:
@@ -39,6 +40,30 @@ class PresetTests(unittest.TestCase):
                 palette = PRESETS[name].palette
                 self.assertEqual(bytes(Color.from_ansi(1).get_truecolor(palette)).hex(), normal)
                 self.assertEqual(bytes(Color.from_ansi(9).get_truecolor(palette)).hex(), bright)
+
+    def test_run_and_build_defaults(self):
+        for name, background, foreground, family in [
+            ('devcpp', '000000', 'c0c0c0', 'Consolas'),
+            ('pycharm', '2b2b2b', 'bbbbbb', 'JetBrains Mono'),
+            ('keil', 'ffffff', '000000', 'Courier New'),
+        ]:
+            with self.subTest(name=name):
+                preset = PRESETS[name]
+                self.assertIsNone(preset.default_lexer)
+                self.assertEqual(bytes(preset.background).hex(), background)
+                self.assertEqual(bytes(preset.foreground).hex(), foreground)
+                self.assertEqual(font_candidates(None, name)[0], family)
+        self.assertEqual(font_candidates('windows', 'pycharm')[:2], ('JetBrains Mono', 'Consolas'))
+
+    def test_devcpp_font_fallback(self):
+        for system in (None, 'windows'):
+            with self.subTest(system=system):
+                self.assertEqual(font_candidates(system, 'devcpp'),
+                                 ('Consolas', 'Lucida Console', 'Sarasa Mono SC', 'Courier New'))
+                self.assertEqual(font_candidates(system, 'cmd'),
+                                 ('Consolas', 'Lucida Console', 'Courier New'))
+        for system in ('linux', 'macos'):
+            self.assertEqual(font_candidates(system, 'devcpp'), font_candidates(system, 'cmd'))
 
     def test_python_editor_colors(self):
         lexer = get_lexer_by_name("python")

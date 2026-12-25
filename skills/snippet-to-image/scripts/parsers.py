@@ -10,10 +10,7 @@ from pygments.styles.monokai import MonokaiStyle
 from pygments.token import Token
 from rich.terminal_theme import DEFAULT_TERMINAL_THEME, MONOKAI
 
-if __package__:
-    from .terminal import terminal_lines
-else:
-    from terminal import terminal_lines
+from .terminal import terminal_lines
 
 
 RGB = tuple[int, int, int]

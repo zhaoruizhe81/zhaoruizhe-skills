@@ -154,8 +154,6 @@ def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
     return image
 
 
-def render_png(lines, fonts, theme, output, dpi, **layout):
-    canvas = draw_canvas(lines, fonts, theme, **layout)
-    image = crop_to_content(canvas, theme.background)
-    canvas.close()
-    image.save(output, format='PNG', dpi=(dpi, dpi))
+def text_image(lines, fonts, theme, **layout):
+    with draw_canvas(lines, fonts, theme, **layout) as canvas:
+        return crop_to_content(canvas, theme.background)

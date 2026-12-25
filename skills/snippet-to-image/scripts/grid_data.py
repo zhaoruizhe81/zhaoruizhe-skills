@@ -71,6 +71,15 @@ def _delimited_grid(text, delimiter):
     return headers, rows
 
 
+def selected_cell(value, headers, rows):
+    if value is None:
+        return None
+    row, column = map(int, value.split(','))
+    if not 1 <= row <= len(rows) or not 1 <= column <= len(headers):
+        raise ValueError('--select-cell outside the result grid')
+    return row, column
+
+
 def parse_grid(text: str, suffix: str = '') -> tuple[list[str], list[list[str | None]], list[bool]]:
     """Return headers, rectangular rows and numeric flags, preserving cell spelling."""
     text = text.removeprefix('\ufeff')

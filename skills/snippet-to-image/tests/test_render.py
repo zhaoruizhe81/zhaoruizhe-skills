@@ -9,8 +9,10 @@ from pygments.lexers import get_lexer_by_name
 
 from scripts.fonts import FontSet
 from scripts.parsers import THEMES, parse_lines
-from scripts.renderer import cells, draw_canvas, render_png
-from scripts.render_snippet import main, prepare_text
+from scripts.renderer import cells, draw_canvas, text_image
+from scripts.core.output import save_png
+from scripts.content.source import prepare_text
+from scripts.render_snippet import main
 
 
 class InputTests(unittest.TestCase):
@@ -69,7 +71,8 @@ class PixelTests(unittest.TestCase):
                         box = ImageChops.difference(canvas, blank).getbbox()
                         self.assertGreater(min(box[0], box[1], canvas.width - box[2],
                                                canvas.height - box[3]), 0)
-                        render_png(lines, self.fonts, theme, output, 300, line_numbers=True)
+                        with text_image(lines, self.fonts, theme, line_numbers=True) as image:
+                            save_png(image, output, 300)
                         with Image.open(output) as png:
                             self.assertAlmostEqual(png.info['dpi'][0], 300, delta=.02)
                             self.assertEqual(png.size, canvas.crop(box).size)
@@ -84,7 +87,8 @@ class PixelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp, 'test.png')
             for text in ('', '   ', '\x1b[48;2;1;2;3m  \x1b[0m'):
-                render_png(parse_lines(text, theme, ansi=True), self.fonts, theme, output, 300)
+                with text_image(parse_lines(text, theme, ansi=True), self.fonts, theme) as drawn:
+                    save_png(drawn, output, 300)
                 with Image.open(output) as image:
                     if text.strip():
                         self.assertGreater(image.width, 1)

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "defaults": {"ui_os": "windows", "preset": "navicat", "view": "terminal", "input": "navicat-session.txt"},
+  "items": [
+    {"output": "navicat-terminal.png"},
+    {"frame": "session", "output": "navicat-session.png"},
+    {"preset": "navicat-dark", "frame": "session", "scale": 2, "output": "navicat-session-dark.png"},
+    {"preset": "xshell", "view": "terminal", "tabs": ["master", "slave1"], "os": "linux", "username": "student", "cwd": "/home/student/data", "command": "head -n 3 scores.csv", "text": "id,姓名,班级,课程,成绩,备注\n1,张三,软件工程 1 班,数据库原理,96.50,优秀\n2,李明,软件工程 2 班,数据库原理,87.00,NULL", "width": 650, "output": "xshell-linux.png"},
+    {"view": "result", "input": "result.csv", "select_cell": "3,5", "output": "navicat-result.png"}
+  ]
+}

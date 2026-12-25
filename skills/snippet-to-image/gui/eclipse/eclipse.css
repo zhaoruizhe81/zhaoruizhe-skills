@@ -1,0 +1,323 @@
+body { margin: 0; }
+
+#workspace {
+  --face: #f8f8f8;
+  --edge: #e5e5e5;
+  --track: #f0f0f0;
+  --row: 25px;
+  --scroll: 20px;
+  container: workspace / inline-size;
+  background: var(--face);
+  color: black;
+  font: 15.3px/20px "Segoe UI", "Microsoft YaHei UI", Arial, "PingFang SC", sans-serif;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+#workspace * { box-sizing: border-box; min-width: 0; }
+.label, .tab-hint { text-overflow: ellipsis; overflow: hidden; }
+.menubar, .status-bar, .view-header, .view-tab, .view-controls, .tree-row, .tree-item,
+.secondary-toolbar, .variable-name { display: flex; align-items: center; }
+
+.menubar {
+  background: white;
+  height: 24px;
+  border-bottom: 1px solid #f2f2f2;
+  padding-left: 9px;
+  gap: 18px;
+  overflow: hidden;
+}
+.menubar .label { flex: none; }
+.main-toolbar { height: 36px; overflow: hidden; }
+
+/* The left view spans both rows. A long editor or console grows only its own row. */
+.workbench {
+  display: grid;
+  grid-template-columns: max(176px, 25% - 1px) minmax(0, 1fr) 18.6%;
+  grid-template-areas: "left editor right" "left output output";
+  gap: 5px;
+}
+[data-view="debug"] .workbench { grid-template-columns: max(176px, 25% - 1px) minmax(0, 1fr) 26.1%; }
+.package-explorer, .debug-view { grid-area: left; }
+.editor { grid-area: editor; }
+.outline, .variables { grid-area: right; }
+.tool-window { grid-area: output; }
+.workbench .editor { min-height: clamp(230px, var(--editor-height), 880px); }
+.workbench .tool-window { min-height: clamp(128px, var(--output-height), 320px); }
+
+.package-explorer, .debug-view, .editor, .outline, .variables, .tool-window {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  border: 1px solid var(--edge);
+}
+.session > * + * { margin-top: 5px; }
+[data-frame="none"] :is(.editor, .tool-window, .package-explorer) { border: none; }
+[data-frame="none"] .editor + .tool-window { border-top: 1px solid var(--edge); margin: 0; }
+
+/* SWT tab strips use a grey underline for views and a white open edge for the editor. */
+.view-header {
+  height: 32px;
+  flex: none;
+  background: linear-gradient(var(--edge), var(--edge)) 0 calc(100% - 1px) / 100% 1px no-repeat;
+}
+.tab-list { height: 100%; display: flex; flex: 1; overflow: hidden; }
+.view-tab {
+  flex: none;
+  max-width: 100%;
+  padding: 2px 6px 0 5px;
+  gap: 4px;
+}
+.view-tab[hidden] { display: none; }
+.view-tab.active {
+  box-shadow: inset 0 -3px #8a8a8a;
+  border-inline: 1px solid var(--edge);
+}
+.view-tab:first-child { border-left: 0; }
+.view-tab > svg, .tree-item > svg, .variable-name > svg { flex: none; }
+.view-tab.active > svg:last-child { margin-left: 2px; }
+.editor-tab.active { background: white; box-shadow: none; padding-right: 10px; }
+.tab-hint { color: #797979; max-width: 14em; }
+.editor-tab:has(.tab-hint) .label { flex-shrink: 0; max-width: calc(100cqi - 145px); }
+.view-controls { flex: none; gap: 7px; padding: 0 9px 2px 5px; }
+.view-actions {
+  height: 100%;
+  max-width: max(0px, 100% - 254px);
+  flex: none;
+  overflow: hidden;
+}
+.debug-view .view-actions, .tool-window .view-actions { max-width: max(0px, 100% - 192px); }
+.secondary-toolbar { height: 26px; flex: none; justify-content: flex-end; overflow: hidden; }
+
+/* A selected tree item highlights its icon and label, leaving the indentation clear. */
+.tree {
+  --step: clamp(0px, (100cqi - 137px) / var(--levels, 1), 20px);
+  position: relative;
+  overflow: hidden;
+}
+.workbench .tree { flex: 1 1 0px; height: 0; }
+.workbench .package-explorer .tree { min-height: calc(var(--row) * var(--rows)); }
+.tree-row { height: var(--row); padding-left: calc(var(--depth) * var(--step)); }
+.tree-arrow { width: 20px; flex: none; position: relative; }
+[data-expanded] .tree-arrow::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: -4px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid #808080;
+  border-bottom: 1.5px solid #808080;
+  transform: rotate(-45deg);
+}
+[data-expanded="true"] .tree-arrow::before { border-color: #1b1b1b; transform: rotate(45deg); top: -5px; }
+.tree-item { height: 100%; padding: 1px 2px 0 3px; gap: 5px; }
+.tree-row.selected .tree-item { background: #d3d3d3; box-shadow: inset 0 0 0 1px #909090; }
+.project-root { position: sticky; top: 0; z-index: 1; background: var(--face); }
+.detail { color: #a5682a; }
+.selected .detail { color: inherit; }
+[data-view="project"] .tree { font: var(--size)/var(--line) var(--font); --row: max(21px, var(--line) + 5px); }
+.outline-tree { padding-left: 8px; }
+.outline-tree .tree-item { gap: 2px; }
+.outline-icon { display: grid; flex: 0 0 30px; }
+.outline-icon > svg { grid-area: 1 / 1; margin-left: 4px; }
+
+/* Source and console use the same fixed display cells. Wrapping never splits a logical row. */
+.source, .console {
+  flex: 1 0 auto;
+  position: relative;
+  font: var(--size)/var(--line) var(--font);
+  font-size-adjust: var(--adjust);
+  font-variant-ligatures: none;
+  font-kerning: none;
+  letter-spacing: calc(var(--cell) - 1ch);
+  min-height: calc(var(--line) + var(--scroll));
+  padding-bottom: var(--scroll);
+  background: white;
+}
+.source {
+  --ruler: 16px;
+  --gutter: calc(27px + var(--digits) * var(--cell));
+  padding-right: calc(var(--scroll) + var(--ruler));
+  background: linear-gradient(to right, var(--face) 15px, white 15px calc(var(--gutter) - 1px),
+    var(--face) calc(var(--gutter) - 1px) var(--gutter), white var(--gutter) calc(100% - var(--ruler)),
+    var(--face) calc(100% - var(--ruler)));
+}
+.source-line, .gutter { display: flex; }
+.gutter { flex: 0 0 var(--gutter); color: #737373; }
+.marker { width: 15px; flex: none; position: relative; padding-top: calc((var(--line) - 15px) / 2); }
+.marker svg { display: block; }
+.in-method .marker { background: repeating-conic-gradient(#0078d7 0 25%, transparent 0 50%) 0 0 / 2px 2px; }
+.line-number { flex: 1; text-align: right; }
+.fold { width: 12px; flex: none; }
+.fold-mark {
+  display: grid;
+  place-items: center;
+  margin-top: calc((var(--line) - 12px) / 2);
+  width: 11px;
+  height: 11px;
+  border: 1px solid #99adbf;
+  border-radius: 50%;
+  background: #edf2f8;
+}
+.fold-mark::before { content: ""; width: 7px; height: 1px; background: #5f7187; }
+.line-text {
+  position: relative;
+  min-height: var(--line);
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+.source .line-text { margin: 0 1px 0 3px; flex: 1; }
+.source-line.current .line-text { background: #e8f2fe; }
+[data-view="debug"] .current .line-text > span { background-color: #c6dbae; }
+[data-view="debug"] .current .line-text::before {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: var(--line);
+  background: #312047;
+}
+[data-view="debug"] .current .marker::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--line) - 12px) / 2) 0 auto 0;
+  height: 12px;
+  background: #507ca3;
+  clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
+}
+.breakpoint::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  width: 9px;
+  height: 4px;
+  margin-top: calc((var(--line) - 6px) / 2);
+  background: #c0c0ff;
+  border: 1px solid blue;
+}
+.console { padding: 0 var(--scroll) var(--scroll) 3px; }
+.console-title {
+  display: block;
+  background: white;
+  border-bottom: 1px solid #a0a0a0;
+  line-height: 20px;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  margin-bottom: 2px;
+}
+[data-frame="none"] .source { --ruler: 0px; padding: 0; min-height: var(--line); }
+[data-frame="none"] .console { padding: 0; min-height: var(--line); }
+[data-frame="none"] .breakpoint::after { display: none; }
+
+/* Windows scroll tracks and the editor overview ruler are part of the captured view. */
+.vertical-scroll, .horizontal-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  right: var(--ruler, 0px);
+  bottom: 0;
+  background: var(--track);
+}
+.vertical-scroll { width: var(--scroll); top: 0; padding: 7px 0 6px; flex-direction: column; bottom: var(--scroll); }
+.horizontal-scroll { height: var(--scroll); left: var(--gutter, 0px); padding: 0 28px 0 6px; }
+.vertical-scroll::before, .vertical-scroll::after, .horizontal-scroll::before, .horizontal-scroll::after {
+  content: "";
+  width: 10px;
+  height: 7px;
+  clip-path: polygon(40% 0, 60% 0, 100% 85%, 95% 100%, 5% 100%, 0 85%);
+  background: #a5a5a5;
+}
+.vertical-scroll::after { transform: rotate(180deg); }
+.horizontal-scroll::before { transform: rotate(-90deg); }
+.horizontal-scroll::after { transform: rotate(90deg); }
+
+.debug-view { position: relative; padding-bottom: var(--scroll); --row: 23px; }
+.debug-stack { --levels: 3; }
+.debug-view .horizontal-scroll::before {
+  margin-left: 15px;
+  width: 35%;
+  height: 3px;
+  border-radius: 2px;
+  background: #888;
+  clip-path: none;
+  transform: none;
+}
+.debug-view .horizontal-scroll::after { display: none; }
+.variable-grid { display: flex; flex-direction: column; flex: 1 0 auto; }
+.variable-header, .variable-row, .problem-header { display: grid; grid-template-columns: 50% 50%; }
+.variable-header, .problem-header { background: white; line-height: 26px; }
+.variable-header > *, .variable-row > *, .problem-header > * { padding: 0 6px; border-right: 1px solid #e3e3e3; }
+.variable-row { line-height: 22px; border-bottom: 1px solid #e3e3e3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.variable-name { padding-left: min(24px, 5cqi); gap: 4px; }
+.empty-rows {
+  flex: 1;
+  background: linear-gradient(#e3e3e3, #e3e3e3) calc(50% - 0.5px) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 22px, #e3e3e3 22px 23px);
+}
+.variable-detail {
+  flex: none;
+  position: relative;
+  background: white;
+  height: clamp(62px, var(--editor-height) * 0.293, 260px);
+  border-top: 7px solid var(--track);
+}
+.problem-header { grid-template-columns: 42% 16% 15% 14% 13%; border-bottom: 1px solid var(--edge); }
+.status-bar { height: 33px; justify-content: flex-end; padding: 1px 4px 4px 0; }
+.status-bar .label {
+  line-height: 28px;
+  width: 160px;
+  padding-left: 9px;
+  border-left: 1px solid #a0a0a0;
+  box-shadow: inset 1px 0 white;
+}
+.status-bar .label:first-child { width: 167px; }
+.status-space { width: 18.7%; margin-right: 7px; border-inline: 3px dotted #c0bab0; height: 18px; }
+
+@container (width < 380px) {
+  .source { --ruler: 0px; --scroll: 0px; }
+  .source .vertical-scroll, .source .horizontal-scroll, .breakpoint::after { display: none; }
+  .debug-view .horizontal-scroll { display: none; }
+  .workbench .debug-stack { height: auto; flex: 0 0 auto; font-size: 13.5px; line-height: 18px; }
+  .debug-stack .tree-row, [data-view="project"] .tree-row { height: auto; min-height: var(--row); }
+  .debug-stack .tree-item, [data-view="project"] .tree-item {
+    height: auto;
+    min-height: var(--row);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: 2px;
+  }
+}
+@container (width < 250px) {
+  .view-controls, .view-actions { display: none; }
+  .view-tab { padding-inline: 3px; gap: 3px; }
+  .variable-name { padding-left: 2px; gap: 1px; }
+  .workbench .tree { --step: clamp(0px, (100cqi - 156px) / var(--levels, 1), 20px); font-size: 13px; }
+  [data-view="project"] .tree { --step: clamp(0px, (100cqi - 188px) / var(--levels, 1), 16px); }
+}
+@container (width < 185px) {
+  .view-tab.active > svg:last-child { display: none; }
+}
+@container (width < 530px) {
+  .problem-header { grid-template-columns: 28% 22% 14% 21% 15%; font-size: 13px; }
+  .problem-header > * { padding-inline: 3px; }
+}
+@container workspace (width < 1120px) {
+  .outline { display: none; }
+  .workbench, [data-view="debug"] .workbench {
+    grid-template-columns: max(176px, 26%) minmax(0, 1fr);
+    grid-template-areas: "left editor" "left output";
+  }
+  [data-view="debug"] .workbench {
+    grid-template-areas: "left editor" "right editor" "output output";
+  }
+  .debug-view { padding-bottom: 0; }
+  .debug-view .tree { min-height: 92px; }
+  .variables .variable-detail { display: none; }
+  .variables { min-height: 168px; }
+}
+@container workspace (width < 680px) {
+  .menubar { gap: 12px; }
+  .menubar .label:nth-child(4), .menubar .label:nth-child(5), .status-space { display: none; }
+  .status-bar .label, .status-bar .label:first-child { width: 130px; }
+}

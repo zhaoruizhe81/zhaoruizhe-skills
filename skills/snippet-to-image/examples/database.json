@@ -1,0 +1,14 @@
+{
+  "defaults": {"scale": 2},
+  "items": [
+    {"text": "请输入三个整数：12 35 18\n最大值为：35\n\n--------------------------------\nProcess exited after 1.48 seconds with return value 0\n请按任意键继续. . .", "preset": "devcpp", "output": "devcpp.png"},
+    {"text": "D:\\Python312\\python.exe D:\\demo\\scores.py\nTraceback (most recent call last):\n  File \"D:\\demo\\scores.py\", line 8, in <module>\n    score = int(value)\nValueError: invalid literal for int() with base 10: 'A'\n\nProcess finished with exit code 1", "preset": "pycharm", "output": "pycharm.png"},
+    {"text": "Build target 'Target 1'\ncompiling main.c...\n*** WARNING C280 IN LINE 18 OF MAIN.C: 'delay': unreferenced local variable\nlinking...\nProgram Size: data=9.0 xdata=0 code=156\ncreating hex file from \".\\Objects\\LED\"...\n\".\\Objects\\LED\" - 0 Error(s), 1 Warning(s).\nBuild Time Elapsed: 00:00:01", "preset": "keil", "output": "keil.png"},
+    {"text": "SELECT id, 姓名, 班级, 课程, 成绩, 备注\nFROM scores\nWHERE 课程 = '数据库原理'\nORDER BY id;", "layout": "query-result", "result": "result.csv", "select_cell": "2,5", "output": "query-result.png"},
+    {"text": "UPDATE scores SET 备注 = '优秀'\nWHERE 成绩 >= 90;", "layout": "query-result", "mode": "messages", "result": "update.json", "preset": "navicat-dark", "output": "query-messages.png"},
+    {"mode": "messages", "text": "{\"error\":\"1146 - Table 'school.score' doesn't exist\",\"elapsed\":\"0.003 s\"}", "output": "messages.png"},
+    {"mode": "structure", "input": "structure.csv", "output": "structure.png"},
+    {"mode": "mysql_table", "input": "result.csv", "output": "mysql-table.png"},
+    {"sql_file": "queries.sql", "preset": "navicat-dark", "output_dir": "."}
+  ]
+}

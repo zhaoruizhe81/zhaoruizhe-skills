@@ -28,11 +28,16 @@
 - [x] **N5 · 构建与交接。** [CubeMX 和 Keil](references/toolchain.md)支持生成、重建、校验固件身份及准备仿真副本。已实编并验证交换两个目标的 HEX 会触发错配。
 - [x] **N6 · 版面复核。** [分区与朝向配置](references/layout-review.md)支持标注 SVG、导线穿越、文字遮挡和仪表留白检查，区分已确认的几何问题与排版建议。
 
+- [x] **N7 · OLED 供电与回读。** v2 清单支持 `vccRail`。3.3 V 统一使用 VCC 端子和 `VDD=VCC`，[原生 ERC](build/oled/erc.png)无同网电源名告警。兼容原生另存的无封装单件附属记录，保留索引冲突检查。
+- [x] **N8 · OLED 启动显示。** 保留[旧版地址无应答](build/execution-tools/probe/probe.trace.json)。原 HEX 换供电配置显示[棋盘格](build/oled/checkerBoard.png)。新固件使用静态页缓冲，[回归](tests/test_oled.py)检查地址、命令、数据应答、八页清零、文字末列与开屏命令。见[原图和波形](examples/stm32f401/oled/README.md)。
+
+- [x] **N9 · FreeRTOS 整数端口。** [F401CCU6 调度实验](examples/stm32f401/rtos/README.md)在 ARMCC5 下核对首次 SVC、PendSV、SysTick、双任务抢占和队列。保留启动屏蔽、宽队列、延时换算对照组，[回归](tests/test_rtos.py)逐组复判原始记录。
+
 ### 原生联调待办
 
-- [ ] **P0 · OLED。** 已从 [PB6/PB7 首笔记录](build/execution-tools/probe/probe.trace.json)确认 `S 78 N P`。仍需定位未应答原因，取得命令与数据应答、棋盘格原图，再验证动态刷新。
+- [ ] **P0 · OLED 动态刷新。** 改变输入，对照多帧原图与各帧写入，覆盖长文本变短、连续刷新和局部覆盖。
 - [ ] **P0 · 电气与保护。** 复核[离线 ERC 的五项待判](examples/stm32f401/native/evidence/offline.erc.json)，补测按住 K1 时的 PB0 电平与 PA6 脉宽。
-- [ ] **P1 · 运行时。** 用实际调度任务、节拍计数和浮点上下文测试分别核实 SysTick、FreeRTOS、FPU，扩展 ARM Compiler 6 与 GCC 记录。
+- [ ] **P1 · 硬浮点与其他编译器。** 定位 RVDS/ARM_CM4F 启动时的异常取指，取得跨任务 S16 哨兵的完整记录。扩展 ARM Compiler 6 与 GCC 实测。
 - [ ] **P1 · 仪表。** 被动 I²C 调试器已支持单笔观测。继续验证重复 START，为逻辑分析仪和电压表增加接线清单、完整网表核对与读数复判。
 - [ ] **P1 · 版面修正。** 补齐 M1、OLED1、RV1 的 SVG 符号，复核 RV1 自身走线告警，修正 M1 原生读数倒置。在保持网表一致的前提下验证自动调整方向和留白。
 

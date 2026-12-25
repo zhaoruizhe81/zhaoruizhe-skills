@@ -1,0 +1,258 @@
+{
+  "runId": "c161edb4a50a4769afcb807d2690021b",
+  "version": "0.2.0",
+  "command": "wave",
+  "inputs": {
+    "project": "42438b9a21289555091cd1a6fd0f53360a7230805a8df8e5fad8569d9ed9945c",
+    "plan": "520a615d437f797483182dda1e41963fa0ee0582a3ef2ec4f74c1df7ab639c95"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "nativeSdf": "pass",
+    "sdfComparison": "pass",
+    "execution": "untested",
+    "capture": "untested",
+    "waveform": "untested",
+    "function": "untested",
+    "firmwareCopy": "pass"
+  },
+  "stage": "sample",
+  "source": "vsm",
+  "reportPath": "build/rtos/cm4f/capture/wave.report.json",
+  "result": {
+    "mode": "wave",
+    "project": "build/rtos/cm4f/capture/f401-rtos.pdsprj",
+    "projectSha256": "fc16cd7c78b009e91c7034084c4439cc37d498dae825a5f334ad7d827964e099",
+    "source": "build/rtos/queue/f401-rtos.pdsprj",
+    "sourceSha256": "42438b9a21289555091cd1a6fd0f53360a7230805a8df8e5fad8569d9ed9945c",
+    "planSha256": "520a615d437f797483182dda1e41963fa0ee0582a3ef2ec4f74c1df7ab639c95",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "rtos.hex",
+        "status": "present",
+        "sha256": "a87447ed9d8db7a99a47a76031bfe1267a0c8fb5219f469fe8c6056814015ceb"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "PRQWAVE0",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#0011",
+        "uid": 17,
+        "targets": {
+          "A": {
+            "requested": "U1.PB0",
+            "endpoint": "U1.PB0",
+            "sourceNet": "NET_0003",
+            "rail": null,
+            "net": "NET_0003"
+          },
+          "B": {
+            "requested": "U1.PB1",
+            "endpoint": "U1.PB1",
+            "sourceNet": "NET_0005",
+            "rail": null,
+            "net": "NET_0005"
+          },
+          "C": {
+            "requested": "U1.PB2",
+            "endpoint": "U1.PB2",
+            "sourceNet": "NET_0023",
+            "rail": null,
+            "net": "NET_0023"
+          },
+          "D": {
+            "requested": "U1.PB3",
+            "endpoint": "U1.PB3",
+            "sourceNet": "NET_0024",
+            "rail": null,
+            "net": "NET_0024"
+          }
+        },
+        "channels": [
+          "FAST",
+          "SLOW",
+          "TICK",
+          "QUEUE"
+        ],
+        "position": [
+          -8.0,
+          -5.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "0",
+          "PRQSTOP": "62000000000"
+        }
+      },
+      {
+        "ref": "PRQWAVE1",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#0012",
+        "uid": 18,
+        "targets": {
+          "A": {
+            "requested": "U1.PB4",
+            "endpoint": "U1.PB4",
+            "sourceNet": "NET_0026",
+            "rail": null,
+            "net": "NET_0026"
+          },
+          "B": {
+            "requested": "U1.PB5",
+            "endpoint": "U1.PB5",
+            "sourceNet": "NET_0027",
+            "rail": null,
+            "net": "NET_0027"
+          },
+          "C": {
+            "requested": "U1.PB6",
+            "endpoint": "U1.PB6",
+            "sourceNet": "NET_0028",
+            "rail": null,
+            "net": "NET_0028"
+          },
+          "D": {
+            "requested": "U1.PB7",
+            "endpoint": "U1.PB7",
+            "sourceNet": "NET_0029",
+            "rail": null,
+            "net": "NET_0029"
+          }
+        },
+        "channels": [
+          "PREEMPT",
+          "SVC",
+          "PEND",
+          "FAIL"
+        ],
+        "position": [
+          -8.0,
+          13.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "1",
+          "PRQSTOP": "62000000000"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 18,
+      "actualParts": 18,
+      "expectedNets": 91,
+      "actualNets": 91,
+      "instruments": {
+        "PRQWAVE0": "$IOSCILLOSCOPE#0011",
+        "PRQWAVE1": "$IOSCILLOSCOPE#0012"
+      },
+      "addedTerminals": {}
+    },
+    "before": {
+      "components": 16,
+      "instruments": 0,
+      "terminals": 22,
+      "generators": 0,
+      "pins": 122,
+      "wires": 32,
+      "junctions": 1,
+      "nets": 91
+    },
+    "after": {
+      "components": 18,
+      "instruments": 2,
+      "terminals": 22,
+      "generators": 0,
+      "pins": 130,
+      "wires": 43,
+      "junctions": 4,
+      "nets": 91
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60",
+        "projectSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "1b7b522bca3df8e12823c53a416382d1e28e13ba5b13105c366e873605ef2c33",
+        "projectSha256": "ab8c8dc6af54f8c977d1c4041a9ac79fab077bcaa054ad9153131f2080cd35a4"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "2b310d0ce9b767de217ab45d9e86c21604a1384bfeaa3ef368a531bf0db4b406",
+        "projectSha256": "973aa29e8dc10fb6d6b0a68e69f18b5f4d5f728a007e416493c9ff740d689c3b"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "8b5a19a3acddbee2ede5da075988eee3da75efc6f603d4a2f466df28fbdc2aa8",
+        "projectSha256": "8b5a19a3acddbee2ede5da075988eee3da75efc6f603d4a2f466df28fbdc2aa8"
+      }
+    },
+    "continuous": true,
+    "channels": {
+      "FAST": "U1.PB0",
+      "SLOW": "U1.PB1",
+      "TICK": "U1.PB2",
+      "QUEUE": "U1.PB3",
+      "PREEMPT": "U1.PB4",
+      "SVC": "U1.PB5",
+      "PEND": "U1.PB6",
+      "FAIL": "U1.PB7"
+    },
+    "verificationPid": 5488
+  },
+  "binding": {
+    "modelSha256": "4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed",
+    "projectSha256": "fc16cd7c78b009e91c7034084c4439cc37d498dae825a5f334ad7d827964e099",
+    "firmware": {
+      "rtos.hex": "a87447ed9d8db7a99a47a76031bfe1267a0c8fb5219f469fe8c6056814015ceb"
+    },
+    "sdfSha256": "1e5fb4b1ef9f39372b6a4b3769565d7bdf6c13de4d24b4d4afe04a27c8ac359a"
+  },
+  "error": "采集超时，缺少结束记录 ['group-00.raw', 'group-01.raw']",
+  "protocolVersion": 1,
+  "exitCode": 3,
+  "status": "untested",
+  "diagnostics": [
+    {
+      "code": "EVIDENCE.MISSING",
+      "stage": "sample",
+      "severity": "error",
+      "object": "cm4f\\f401-rtos.pdsprj",
+      "message": "采集超时，缺少结束记录 ['group-00.raw', 'group-01.raw']",
+      "expected": null,
+      "actual": "采集超时，缺少结束记录 ['group-00.raw', 'group-01.raw']",
+      "evidence": {
+        "reportPath": "build/rtos/cm4f/capture/wave.report.json",
+        "inputs": {
+          "project": "42438b9a21289555091cd1a6fd0f53360a7230805a8df8e5fad8569d9ed9945c",
+          "plan": "520a615d437f797483182dda1e41963fa0ee0582a3ef2ec4f74c1df7ab639c95"
+        },
+        "binding": {
+          "modelSha256": "4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed",
+          "projectSha256": "fc16cd7c78b009e91c7034084c4439cc37d498dae825a5f334ad7d827964e099",
+          "firmware": {
+            "rtos.hex": "a87447ed9d8db7a99a47a76031bfe1267a0c8fb5219f469fe8c6056814015ceb"
+          },
+          "sdfSha256": "1e5fb4b1ef9f39372b6a4b3769565d7bdf6c13de4d24b4d4afe04a27c8ac359a"
+        }
+      }
+    }
+  ]
+}

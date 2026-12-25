@@ -130,7 +130,7 @@ def _normalize_ref_base(ref: str) -> str:
 
 def _arm_expected(sch):
     rails = {k: set() for k in ('3V3', '5V', 'GND')}
-    hidden = {'VDD': '3V3', 'VSS': 'GND', 'VCC': '5V', 'GND': 'GND'}
+    hidden = {'VDD': '3V3', 'VSS': 'GND', 'VCC': getattr(sch, 'vcc_rail', '5V'), 'GND': 'GND'}
     parts = {r for r, c in sch.components.items() if c.footprint.kind == 'component'}
     nets, seen = set(), set()
     for net in sch.nets:
@@ -154,15 +154,19 @@ def _arm_expected(sch):
     return parts, nets
 
 
-def _arm_actual(sdf):
+def _arm_actual(sdf, vcc_rail='5V'):
     aliases = {'+3.3V': '3V3', 'VCC/VDD': '3V3', 'VDD': '3V3', '+5V': '5V',
-               'VCC': '5V', 'GND': 'GND', 'VSS': 'GND'}
+               'VCC': vcc_rail, 'GND': 'GND', 'VSS': 'GND'}
     nets = set()
     for entries in sdf.nets.values():
         members = {(_normalize_ref_base(ref), pin) for ref, kind, pin in entries
                    if kind not in ('PR', 'PT', 'GT', 'IT', 'OT')}
         if not members:
             continue
+        if vcc_rail == '3V3' and any(ref == 'VCC/VDD' and kind == 'PR' for ref, kind, _ in entries):
+            labels = {ref for ref, kind, _ in entries if kind == 'PT'}
+            if labels != {'VCC'}:
+                raise NetlistMismatchError(f'VCC/VDD 应只含 VCC 端子，实测 {sorted(labels)}')
         members.update(('@RAIL', aliases.get(ref, ref)) for ref, kind, pin in entries if kind in ('PR', 'PT'))
         # Never merge separate SDF nets, even if both carry the same power label.
         nets.add(frozenset(members))
@@ -246,7 +250,7 @@ def _build_expected_sets(sch: Schematic) -> Tuple[Set[str], Set[FrozenSet[PinPai
 def _build_actual_sets(sch: Schematic, sdf: SdfNetlist) -> Tuple[Set[str], Set[FrozenSet[PinPair]]]:
     """将解析后的原生 `.SDF` 网表归一化为标准 `(REF_BASE, CANONICAL_PIN_NAME)` 等价类集合。"""
     if getattr(sch, 'arm', False):
-        return _arm_actual(sdf)
+        return _arm_actual(sdf, getattr(sch, 'vcc_rail', '5V'))
     actual_parts = {_normalize_ref_base(r) for r in sdf.parts}
     vcc_set: Set[PinPair] = set()
     gnd_set: Set[PinPair] = set()

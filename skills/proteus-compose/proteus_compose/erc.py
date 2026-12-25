@@ -183,6 +183,10 @@ class _Circuit:
                 label = self.prop(ref, "LABEL")
                 # 旧 51 快照把 VDD 作为 VCC 别名。STM32 的 VDD 绑定到独立 3.3 V 轨。
                 supply = POWER_LABELS.get(str(label))
+                if self.manifest.get('vccRail') == '3V3' and label in ('VCC', 'VDD'):
+                    supply = '3V3'
+                    self.test('NET.SUPPLY_LABEL', label == 'VCC', [ep],
+                              '同一电源轨须统一端子名', '将 3V3 的所有可见端子统一为 VCC。', label=label)
                 if rail == "VCC" and (supply == "5V" or (label == "VDD" and not self.voltage)):
                     supply = "VCC"
                 elif rail in ("3V3", "5V") and not supply:

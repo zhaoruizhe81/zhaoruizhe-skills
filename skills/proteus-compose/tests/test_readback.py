@@ -17,7 +17,8 @@ import circuit_kit as kit
 from core import dsn_builder as builder
 from core.lib_scanner import DeviceFootprint, PinInfo
 from core.models import PinRef, RoutedNet, RoutingResult
-from core.project_inspector import ProteusProjectInspector
+from core.project_inspector import (ExtractedComponent, ExtractedJunction, ExtractedPinState,
+                                    ExtractedWire, ProteusProjectInspector)
 from core.schematic import Schematic
 from proteus_compose.readback import IncompleteReadback, check_project
 
@@ -40,7 +41,8 @@ class Scanner:
 def library_record(scanner, device):
     defaults = {"AT89C51": "{PACKAGE=DIL40}\n{CLOCK=0}\n{PROGRAM=}\n",
                 "RES": "{PACKAGE=RES40}\n{VALUE=1k}\n"}
-    return device, 1, struct.pack("<I", 4), None, defaults.get(device, ""), int(device.startswith("LED"))
+    active = device.startswith("LED") or device == "BUZZER"
+    return device, 1, struct.pack("<I", 4), None, defaults.get(device, ""), int(active)
 
 
 def circuit(ohms="220"):
@@ -61,6 +63,58 @@ def route(sch):
         lines = [[tip, (tip[0], y)] for tip in tips]
         lines.append([(tips[0][0], y), (tips[-1][0], y)])
         sch.routing.routed_nets[net.name] = RoutedNet(net.name, lines, pin_tips=tips)
+
+
+class WireLinkTests(unittest.TestCase):
+    def setUp(self):
+        self.tip = (0, 0)
+        self.ground = ExtractedComponent('GND1', 'GROUND', 'terminal', '', self.tip, 0)
+        self.ground.pins = [ExtractedPinState('GND1', 'GROUND', '', 'U', 'POWER',
+                                             self.tip, self.tip, 1)]
+        self.branch = ExtractedComponent('U1', 'MCU', 'component', '', (0, 1), 0)
+        self.branch.pins = [ExtractedPinState('U1', 'VSSA', '1', 'D', 'POWER', (0, 2), (0, 1), 2)]
+        self.wires = [ExtractedWire(1, [self.tip, self.tip]), ExtractedWire(2, [self.tip, (0, 1)])]
+        self.nodes = [ExtractedJunction(self.tip, [1, 2])]
+
+    def check(self, exact):
+        ProteusProjectInspector._check_wire_links([self.ground, self.branch], self.wires,
+                                                  self.nodes, exact=exact)
+
+    def test_native_zero_length_terminal_to_junction(self):
+        for exact in (True, False):
+            self.check(exact)
+        roots = ProteusProjectInspector.wire_roots(self.wires, self.nodes)
+        self.assertEqual(roots[1], roots[2])
+
+    def test_zero_length_requires_both_pin_and_junction(self):
+        self.nodes.clear()
+        for exact in (True, False):
+            with self.assertRaisesRegex(ValueError, '未完整绑定 @ 1'):
+                self.check(exact)
+        self.nodes.append(ExtractedJunction(self.tip, [1, 2]))
+        self.ground.pins.clear()
+        with self.assertRaisesRegex(ValueError, '未完整绑定 @ 1'):
+            self.check(True)
+
+    def test_zero_length_rejects_duplicate_or_inexact_bindings(self):
+        self.nodes.append(ExtractedJunction(self.tip, [1, 2]))
+        with self.assertRaisesRegex(ValueError, '未完整绑定 @ 1'):
+            self.check(True)
+        self.nodes.pop()
+        self.ground.pins[0].tip_xy = (0.1, 0)
+        with self.assertRaises(ValueError):
+            self.check(False)
+        self.ground.pins[0].tip_xy = self.tip
+        self.ground.pins[0].wire_ptr = 99
+        with self.assertRaisesRegex(ValueError, '导线指针或端点无效'):
+            self.check(True)
+
+    def test_shared_start_does_not_validate_dangling_wire_or_loop(self):
+        for points in ([self.tip, (1, 0)], [self.tip, (0.1, 0)], [self.tip, (1, 0), self.tip]):
+            self.wires[0].points = points
+            for exact in (True, False):
+                with self.subTest(points=points, exact=exact), self.assertRaisesRegex(ValueError, '未完整绑定 @ 1'):
+                    self.check(exact)
 
 
 class ReadbackTests(unittest.TestCase):
@@ -117,6 +171,114 @@ class ReadbackTests(unittest.TestCase):
                 self.assertNotIn(b'{VALUE=220}', data)
                 self.assertNotIn(b'{VALUE=1k}', data)
                 self.assertEqual(data.count(b'\x03220'), 8)
+
+    def buzzer_sheet(self, explicit):
+        sch = Schematic("alarm", scanner=Scanner())
+        sch.add("BZ1", "BUZZER", at=(0, 0))
+        # 模拟 8.17 另存的显式主值，不改变生成器的默认写法。
+        with patch.object(builder, "_STORED_ACTIVE_VALUE", {"BUZZER"} if explicit else set()):
+            self.build(sch)
+        with zipfile.ZipFile(self.path) as archive:
+            dsn = archive.read("ROOT.DSN")
+            instances, records = ProteusProjectInspector.read_cdb(archive.read("ROOT.CDB"))
+        # 无 PCB 封装的原生 BUZZER 即使有值记录，子件索引仍是 -1。
+        instances[0]["partIndex"] = -1
+        return ProteusProjectInspector(sch.scanner), dsn, instances, records
+
+    def test_buzzer_hidden_and_explicit_active_values(self):
+        for explicit in (False, True):
+            with self.subTest(explicit=explicit):
+                reader, dsn, instances, records = self.buzzer_sheet(explicit)
+                parts, _, _ = reader._parse_sheet(dsn, True)
+                self.assertEqual([r['value'] for r in records], ['BUZZER'] if explicit else [])
+                reader.check_cdb_records(instances, records, parts, embedded=reader.scanner)
+
+    def test_buzzer_rejects_inconsistent_labels_and_database(self):
+        reader, dsn, instances, records = self.buzzer_sheet(True)
+        parts, _, _ = reader._parse_sheet(dsn, True)
+        value = dsn.index(b'\xff\x06BUZZER', parts[0].file_offset)
+        subcircuit = dsn.index(b'\xff\x06BUZZER', value + 1)
+        for offset in (value, subcircuit):
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, '型号标签'):
+                reader._parse_sheet(dsn[:offset+2] + b'BUZZEX' + dsn[offset+8:], True)
+        for field, value in [('value', 'BUZZEX'), ('flags', 1), ('device', 'BUZZEX')]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'ROOT.CDB'):
+                reader.check_cdb_records(instances, [dict(records[0], **{field: value})], parts,
+                                         embedded=reader.scanner)
+        with self.assertRaisesRegex(ValueError, '封装索引'):
+            reader.check_cdb_records([dict(instances[0], packageId=0)], [], parts, embedded=reader.scanner)
+        with self.assertRaisesRegex(ValueError, '封装索引'):
+            reader.check_cdb_records([dict(instances[0], partIndex=0)], records, parts, embedded=reader.scanner)
+
+    def test_native_unpacked_single_part_record(self):
+        sch = Schematic("indicator", scanner=Scanner())
+        sch.add("D1", "LED-RED", at=(0, 0), properties={"DRIVE": "1"})
+        self.build(sch)
+        with zipfile.ZipFile(self.path) as archive:
+            dsn, cdb = (archive.read(name) for name in ("ROOT.DSN", "ROOT.CDB"))
+        reader = ProteusProjectInspector(sch.scanner)
+        parts, _, _ = reader._parse_sheet(dsn, True)
+        instances, records = reader.read_cdb(cdb)
+        self.assertEqual(records, [])
+        reader.check_cdb_records(instances, records, parts)
+
+        # 合成 8.17 原生另存的无封装附属记录，主值和封装名为空。
+        ref_offset = instances[0]["offset"] + 16
+        pins_size = sum(len(name) + len(number) + 2 for name, number in instances[0]["pins"])
+        index_offset = ref_offset + 1 + cdb[ref_offset] + 4 + pins_size + 4
+        self.assertEqual(struct.unpack_from("<Ii", cdb, index_offset), (0, -1))
+        props = b"{DRIVE=1}\n\0"
+        record = (struct.pack("<IIIII", 1, 1, 0, 0, 1) + b"\x02D1\0\x07LED-RED\0"
+                  + struct.pack("<I", len(props) + 4) + props)
+        self.assertEqual(cdb[-8:], bytes(8))
+        for part_index in (0, -1):
+            with self.subTest(part_index=part_index):
+                native = (cdb[:index_offset] + struct.pack("<Ii", 1, part_index)
+                          + cdb[index_offset + 8:-8] + struct.pack("<I", 1) + record + bytes(4))
+                instances, records = reader.read_cdb(native)
+                reader.check_cdb_records(instances, records, parts, embedded=reader.scanner)
+                with self.assertRaisesRegex(ValueError, "封装索引"):
+                    reader.check_cdb_records(instances, records, parts)
+
+        instance = dict(instances[0], partIndex=0)
+        for bad in (dict(instance, packageId=0), dict(instance, packageId=2), dict(instance, partIndex=1)):
+            with self.subTest(instance=bad), self.assertRaisesRegex(ValueError, "封装索引"):
+                reader.check_cdb_records([bad], records, parts, embedded=reader.scanner)
+        for change in ({"flags": 0}, {"value": "LED-RED"}, {"package": "LED"}, {"ref": "D2"},
+                       {"device": "LED-GREEN"}, {"properties": {"DRIVE": "2"}}):
+            with self.subTest(record=change), self.assertRaisesRegex(ValueError, "ROOT.CDB"):
+                reader.check_cdb_records([instance], [dict(records[0], **change)], parts,
+                                         embedded=reader.scanner)
+
+    def test_terminal_label_is_specific_to_symbol(self):
+        for device, label, accepted in (("POWER", "VCC", True), ("POWER", "+5V", True),
+                                        ("POWER", "VDD", True), ("POWER", "5V", False),
+                                        ("POWER", "vcc", False), ("GROUND", "", True),
+                                        ("GROUND", "VCC", False)):
+            with self.subTest(device=device, label=label):
+                sch = Schematic("rail", scanner=Scanner())
+                sch.add("D1", "LED-RED", at=(0, 0))
+                if device == "POWER":
+                    sch.tie_power("D1.A", ref="PWR")
+                else:
+                    sch.tie_ground("D1.A", ref="GND")
+                pack = builder._pack_label
+
+                def terminal_label(value, *args, **kwargs):
+                    return pack(label if args[2] == "TERMINAL LABEL" else value, *args, **kwargs)
+
+                with patch.object(builder, "_pack_label", side_effect=terminal_label):
+                    self.build(sch)
+                with zipfile.ZipFile(self.path) as archive:
+                    dsn = archive.read("ROOT.DSN")
+                reader = ProteusProjectInspector(sch.scanner)
+                if accepted:
+                    parts, _, _ = reader._parse_sheet(dsn, True)
+                    terminals = [(part.device, part.properties["LABEL"]) for part in parts if part.kind == "terminal"]
+                    self.assertEqual(terminals, [(device, label)])
+                else:
+                    with self.assertRaisesRegex(ValueError, "终端 .* 标签异常"):
+                        reader._parse_sheet(dsn, True)
 
     def test_label_threshold_and_pin_branch(self):
         base = len("{PACKAGE=DIL40}\n{CLOCK=12000000}\n{PROGRAM=}\n")

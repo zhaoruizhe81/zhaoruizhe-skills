@@ -355,10 +355,17 @@ def verify_instrument_sdf(path, plan, *, parts=None, nets=None, schematic=None, 
     for name, rows in raw_nets.items():
         members = set()
         rail_names = set()
+        # Without a schematic, the exported PR identifies the physical rail
+        # of the configurable VCC terminal. Never merge distinct PR records.
+        physical = {raw for raw, kind, _ in rows if kind == 'PR'}
+        vcc = getattr(schematic, 'vcc_rail', '3V3' if physical == {'VCC/VDD'} else '5V')
+        if getattr(schematic, 'vcc_rail', None) == '3V3' and 'VCC/VDD' in physical:
+            if {raw for raw, kind, _ in rows if kind == 'PT'} != {'VCC'}:
+                errors.append(f'{name}: VCC/VDD 应只含 VCC 端子')
         for raw, kind, pin in rows:
             if kind in MARKERS:
                 if kind in {'PR', 'PT'}:
-                    rail_names.add(RAILS.get(raw, raw))
+                    rail_names.add(vcc if (raw, kind) == ('VCC', 'PT') else RAILS.get(raw, raw))
                 continue
             require(raw in refs, f'{name}: unknown SDF part {raw}')
             pair = (refs[raw], pin)

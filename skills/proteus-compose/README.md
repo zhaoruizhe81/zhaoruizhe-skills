@@ -2,6 +2,10 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**STM32F401 与 FreeRTOS**　[双任务示例](examples/stm32f401/rtos/README.md)在 Proteus 8.17 上验证了首次 SVC、PendSV、1 ms 节拍、抢占和队列。运行 `python -S scripts/review_rtos.py build/rtos/queue/capture/wave.vcd --mode queue` 复核实测波形。适用范围为 ARMCC5 整数端口，硬浮点仍待验证。
+
+**STM32F401 点亮 OLED**　打开[工程](build/oled/f401-oled.pdsprj)时把同目录的 `native.hex` 放在旁边。Proteus 8.17 已显示[三行文字](build/oled/oledClose.png)。运行 `python -S scripts/review_oled.py build/oled/capture/wave.vcd` 可复核全部 1,515 个字节的应答、清屏和字模。详见[清单与对照实验](examples/stm32f401/oled/README.md)。下方旧版 `native` 示例保留地址 NACK，供负例测试使用。
+
 **从现有工程开始**　用 `search`、`device` 查真实库，用 `inspect`、`extract` 只读工程。`instrument inject` 按网络添加虚拟终端、示波器或被动 I²C 调试器。`wave` 记录 Proteus 原生数字电平变化，导出带仿真时间的 VCD。两条命令均使用独立副本。见[命令和结果协议](references/execution-tools.md)及[跨工程验收](build/wave/README.md)。
 
 ```sh

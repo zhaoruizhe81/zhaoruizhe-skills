@@ -201,7 +201,7 @@ def _networks(data, refs, used, profile):
     names = {}
     supplies = {}
     stm32 = is_arm(data)
-    vcc = "5V" if stm32 else "VCC"
+    vcc = data.get('vccRail', '5V') if stm32 else 'VCC'
 
     def connect(ep, path, rail):
         key = _endpoint(ep, path, data, refs, profile)
@@ -242,7 +242,7 @@ def _networks(data, refs, used, profile):
 
 def validate_v2(data, directory):
     arrays = ("modules", "components", "nets", "power_pins", "ground_pins", "peripherals")
-    _fields(data, "", ("schemaVersion", "name"), ("mcu", "layout", *arrays))
+    _fields(data, "", ("schemaVersion", "name"), ("mcu", "layout", "vccRail", *arrays))
     _layout(data)
     _filename(data["name"], "/name")
     for field in arrays:
@@ -258,6 +258,10 @@ def validate_v2(data, directory):
     elif not data.get("components"):
         raise ValueError("/components: 未声明 /mcu 时至少需要一个器件")
     stm32 = is_arm(data)
+    if 'vccRail' in data:
+        if not stm32:
+            raise ValueError('/vccRail: 仅支持 STM32 清单')
+        _choice(data['vccRail'], '/vccRail', ('3V3', '5V'))
     for i, item in enumerate(data.get("components", [])):
         _component(item, f"/components/{i}", refs, reserve_sys=stm32)
     _networks(data, refs, used, profile)

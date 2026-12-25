@@ -1,0 +1,248 @@
+{
+  "runId": "f260b5a26f0444d4acd997bdb72e112d",
+  "version": "0.2.0",
+  "command": "wave",
+  "inputs": {
+    "project": "c6452d861cc0b55baa59941bdf566f9ced1fea4a94d0e588625160f0fed76a1b",
+    "plan": "1cdc3054e14693115d558e9bdc1d77f93b38d219a13272fef978a6032419aeca"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "nativeSdf": "pass",
+    "sdfComparison": "pass",
+    "execution": "pass",
+    "capture": "pass",
+    "waveform": "pass",
+    "function": "untested",
+    "firmwareCopy": "pass"
+  },
+  "stage": "complete",
+  "source": "vsm",
+  "reportPath": "build/oled/capture/wave.report.json",
+  "result": {
+    "mode": "wave",
+    "project": "build/oled/capture/f401-oled.pdsprj",
+    "projectSha256": "0334deb50c3bda2cdecbbc1a56d14ea0fb6a5a2d3d4bf2fc7c54e10c23623e88",
+    "source": "build/oled/f401-oled.pdsprj",
+    "sourceSha256": "c6452d861cc0b55baa59941bdf566f9ced1fea4a94d0e588625160f0fed76a1b",
+    "planSha256": "1cdc3054e14693115d558e9bdc1d77f93b38d219a13272fef978a6032419aeca",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "native.hex",
+        "status": "present",
+        "sha256": "d0ac885cd247e96d6206d3e7fdc2656f68111365f0eeca609d45f60b74101a57"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "PRQWAVE0",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#0016",
+        "uid": 22,
+        "targets": {
+          "A": {
+            "requested": "U1.PB6",
+            "endpoint": "U1.PB6",
+            "sourceNet": "NET_0009",
+            "rail": null,
+            "net": "NET_0009"
+          },
+          "B": {
+            "requested": "U1.PB7",
+            "endpoint": "U1.PB7",
+            "sourceNet": "NET_0010",
+            "rail": null,
+            "net": "NET_0010"
+          },
+          "C": {
+            "requested": null,
+            "endpoint": null,
+            "sourceNet": null,
+            "rail": null,
+            "net": "NET_0092"
+          },
+          "D": {
+            "requested": null,
+            "endpoint": null,
+            "sourceNet": null,
+            "rail": null,
+            "net": "NET_0093"
+          }
+        },
+        "channels": [
+          "SCL",
+          "SDA"
+        ],
+        "position": [
+          -5.0,
+          -7.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "0",
+          "PRQSTOP": "360000000000"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 22,
+      "actualParts": 22,
+      "expectedNets": 93,
+      "actualNets": 93,
+      "instruments": {
+        "PRQWAVE0": "$IOSCILLOSCOPE#0016"
+      },
+      "addedTerminals": {}
+    },
+    "before": {
+      "components": 21,
+      "instruments": 0,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 136,
+      "wires": 51,
+      "junctions": 5,
+      "nets": 91
+    },
+    "after": {
+      "components": 22,
+      "instruments": 1,
+      "terminals": 31,
+      "generators": 0,
+      "pins": 140,
+      "wires": 55,
+      "junctions": 7,
+      "nets": 93
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60",
+        "projectSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "0b998db5996b26651c415235c37742b326d84a50b82511ae8f5021cdcf65ede6",
+        "projectSha256": "2fba5b777ec1aa945bfdbf19e91cb164164fdb7e161223ea9dbb18cef622d24f"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "dfd5296b9ba3789a9af4f10e788eff4d5f1964a34089ee9f1ef25d4768fcfff4",
+        "projectSha256": "385109646d207c3a2f3be06de3011d370a100ca01602863991f00668466b0cf6"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "3557939dd83a3171919cff0101c83be02288fb6acbf26730186b7d92156e2658",
+        "projectSha256": "3557939dd83a3171919cff0101c83be02288fb6acbf26730186b7d92156e2658"
+      }
+    },
+    "continuous": true,
+    "channels": {
+      "SCL": "U1.PB6",
+      "SDA": "U1.PB7"
+    },
+    "verificationPid": 42836,
+    "groups": [
+      {
+        "rawCount": 31337,
+        "sameTimeCount": 1,
+        "file": "group-00.raw",
+        "channels": [
+          "SCL",
+          "SDA"
+        ]
+      }
+    ],
+    "summary": {
+      "timeUnit": "ps",
+      "startPs": 0,
+      "endPs": 360000000000,
+      "durationPs": 360000000000,
+      "channels": {
+        "SCL": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 27319,
+          "changeCount": 27318,
+          "lowPs": 53530966830,
+          "highPs": 306469033170,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 27318,
+          "risingEdges": 13659,
+          "fallingEdges": 13659,
+          "highPulseCount": 13658,
+          "highPulseTimePs": 49205469940,
+          "highWidthPs": 3602684.86894128,
+          "highWidthMinPs": 3500330,
+          "highWidthMaxPs": 137813230,
+          "cycleCount": 13658,
+          "cycleTimePs": 102731562500,
+          "cycleHighPs": 49205469940,
+          "periodPs": 7521713.464636111,
+          "periodMinPs": 7062500,
+          "periodMaxPs": 142687500,
+          "frequencyHz": 132948.43052737566,
+          "dutyPercent": 47.89712990104672
+        },
+        "SDA": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 4018,
+          "changeCount": 4017,
+          "lowPs": 91270562597,
+          "highPs": 268729436951,
+          "unknownPs": 452,
+          "highImpedancePs": 0,
+          "edgeCount": 4015,
+          "risingEdges": 2008,
+          "fallingEdges": 2007,
+          "highPulseCount": 2007,
+          "highPulseTimePs": 11472499146,
+          "highWidthPs": 5716242.723467862,
+          "highWidthMinPs": 999236,
+          "highWidthMaxPs": 131188230,
+          "cycleCount": 2007,
+          "cycleTimePs": 102730875000,
+          "cycleHighPs": 11472499146,
+          "periodPs": 51186285.50074738,
+          "periodMinPs": 7623506,
+          "periodMaxPs": 143375000,
+          "frequencyHz": 19536.48306801631,
+          "dutyPercent": 11.167527917970133
+        }
+      }
+    },
+    "vcd": "build/oled/capture/wave.vcd",
+    "status": "pass"
+  },
+  "binding": {
+    "modelSha256": "4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed",
+    "projectSha256": "0334deb50c3bda2cdecbbc1a56d14ea0fb6a5a2d3d4bf2fc7c54e10c23623e88",
+    "firmware": {
+      "native.hex": "d0ac885cd247e96d6206d3e7fdc2656f68111365f0eeca609d45f60b74101a57"
+    },
+    "sdfSha256": "0e14afa3fc522d5d129c4f0210eaecff58a977d48fa2684844f5935aecfd86d5",
+    "raw": {
+      "group-00.raw": "0953539c47d3576821762e230e3a29f8eb82c7576ef1f3889d153488a8c85034"
+    }
+  },
+  "traceSha256": "02dc3d94429012d3d0e71194b2a9cb4bca35fa5b358e8a084d421e56c8c98eb6",
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

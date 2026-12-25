@@ -1,0 +1,28 @@
+Host: Windows
+> armcc --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armcc [4d0efa]
+Exit code: 0
+> armlink --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: armlink [4d0efa]
+Exit code: 0
+> fromelf --vsn
+Product: MDK-ARM Lite 5.14
+Component: ARM Compiler 5.05 update 1 (build 106)
+Tool: fromelf [4d0efa]
+Exit code: 0
+A89EF490AD42C034A522C86153188453102DEA73EFCE4A4E796AEEEE9881AABE  native.c
+6112E4A51F1DE2E173DFE921698FB0BC17AD6D53E2F2459153BBFC80BCB5B11D  native.sct
+> armcc --cpu=Cortex-M4 --fpu=none --c99 --thumb -O2 -c native.c -o native.o
+Exit code: 0
+> armlink --cpu=Cortex-M4 --fpu=none --no_scanlib --no_comment_section --entry=Reset_Handler --scatter=native.sct --map --symbols --list=native.map native.o -o native.axf
+Exit code: 0
+> fromelf --i32combined --output=native.hex native.axf
+Exit code: 0
+> fromelf --text -c --output=native.dis native.axf
+Exit code: 0
+Verified the 128-byte OLED buffer, explicit byte clear, and absence of C startup or memory helpers.
+D0AC885CD247E96D6206D3E7FDC2656F68111365F0EECA609D45F60B74101A57  native.hex

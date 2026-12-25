@@ -1,0 +1,11 @@
+test_e1_real_library (test_circuit.CircuitTests.test_e1_real_library) ... ok
+test_real_library_supplies_when_installed (test_power_models.PowerModelTests.test_real_library_supplies_when_installed) ... ok
+test_real_lqfp48_against_st_pin_positions (test_stm32_packages.PackageTests.test_real_lqfp48_against_st_pin_positions) ... ok
+test_real_wiring_and_roundtrip_reject_pa1 (test_stm32_integration.ArmExamples.test_real_wiring_and_roundtrip_reject_pa1) ... ok
+test_real_f401_pinout (test_f401_profiles.F401Profiles.test_real_f401_pinout) ... ok
+test_real_library_and_embedded_symbol_against_st (test_f401_packages.F401Packages.test_real_library_and_embedded_symbol_against_st) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.235s
+
+OK

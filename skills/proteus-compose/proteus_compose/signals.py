@@ -72,7 +72,7 @@ class CircuitMap:
         self.devices = bind(self)
 
     def _add(self, origin, pins, name=None):
-        ends = tuple('5V' if ep == 'VCC' and is_arm(self.manifest) else canonical_pin(self.manifest, ep)
+        ends = tuple(self.manifest.get('vccRail', '5V') if ep == 'VCC' and is_arm(self.manifest) else canonical_pin(self.manifest, ep)
                      for ep in pins)
         net = Connection(origin, ends, name)
         self.nets.append(net)

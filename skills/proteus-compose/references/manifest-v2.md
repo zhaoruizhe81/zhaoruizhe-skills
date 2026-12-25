@@ -33,6 +33,8 @@ python -S prq.py render out/remap/remap.scene.json --erc out/remap/remap.erc.jso
 
 ## 器件和接线
 
+STM32 清单可在顶层设置 `vccRail`，取值为 `5V`（缺省）或 `3V3`。它同时决定 `nets` 中的 `VCC`、`power_pins` 和全局隐藏 VCC 脚使用哪条供电轨。显式 `3V3`、`5V`、`GND` 的含义固定。切换前核对所有依赖该别名的负载，其他架构不接受这个字段。见[双电源实例](../examples/stm32f401/oled/oled.json)。
+
 用[清单 Schema](../schemas/manifest.v2.schema.json)检查字段。`validate --syntax-only` 还检查重名、端口范围、重复占用和相对路径。库内器件、符号引脚和布局由有库端复核。
 
 - `name` 为工程名。省略 `mcu` 时至少声明一个 `components` 器件，不使用按键或灯组模块，构建不需要 Keil 和 HEX。

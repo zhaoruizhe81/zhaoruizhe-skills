@@ -1,13 +1,17 @@
 ---
 name: proteus-compose
-description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或从 JSON 生成可编辑电路、自动布局布线、检查电气规则和绘制 SVG。支持按指定网络添加虚拟终端、示波器和被动 I²C 调试器，连续采集原生数字波形，导出 VCD 并离线复判。用于 STM32F401、STM32F103C8T6、Blue Pill、数字逻辑和 51 单片机课程设计、Keil HEX、ELF、AXF、网表、ERC、仿真附图和 Word 实验报告。支持 AT89C51 与 STM32 离线波形断言和复判，含 GPIO、按键、数码管、PWM、PLL、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
+description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或从 JSON 生成可编辑电路、自动布局布线、检查电气规则和绘制 SVG。支持按指定网络添加虚拟终端、示波器和被动 I²C 调试器，连续采集原生数字波形，导出 VCD 并离线复判。用于 STM32F401、STM32F103C8T6、Blue Pill、数字逻辑和 51 单片机课程设计、Keil HEX、ELF、AXF、网表、ERC、仿真附图和 Word 实验报告。含 F401CCU6 FreeRTOS 整数端口调度及队列实测。支持 AT89C51 与 STM32 离线波形断言和复判，含 GPIO、按键、数码管、PWM、PLL、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
 ---
 
 # Proteus Compose · 声明式电路设计与仿真
 
 ## JSON 入口
 
+**STM32F401 与 FreeRTOS**　先用[裸机探针和双任务工程](examples/stm32f401/rtos/README.md)区分向量、启动屏蔽、队列复制与延时换算问题。运行 `python -S scripts/review_rtos.py build/rtos/queue/capture/wave.vcd --mode queue` 复判。只在本例 Proteus 8.17 仿真副本使用首次 SVC 前清 BASEPRI 的兼容处理。ARMCC5 整数端口已有成功记录，硬浮点上下文待验证。
+
 在包含 `prq.py` 的技能目录下执行命令，使用 Python 3.10 或更高版本。跨目录调用时，给 `prq.py` 和输入、输出传入明确路径。固件路径相对清单文件解析。[快速开始](README.md)提供无需安装 Proteus 的复判示例。
+
+**STM32F401 与 OLED12864I2C**　从[已点亮的示例](examples/stm32f401/oled/README.md)开始。v2 清单设 `"vccRail": "3V3"`，用 `["VCC", "OLED1.VCC"]` 接屏，明确使用 5 V 的负载另接 `5V`。生成器统一 3.3 V 端子名称和隐藏 VDD 绑定。用 `wave` 采集 PB6、PB7，`python -S scripts/review_oled.py build/oled/capture/wave.vcd` 只复核本例启动序列。另查[屏幕原图](build/oled/oledClose.png)。旧 `native` 联调工程保留 NACK 反例。实物的上拉电压须独立核对。
 
 **在已有工程接仪表**　用 `inspect` 检查覆盖范围，`extract` 确认引脚、端子、网络编号及供电轨。`search`、`device` 核对本机库中的型号和封装。对能完整回读的 8.17 单张根图，按[清单](examples/wave/e1_key.inject.json)运行 `instrument inject`，在 Windows 加 `--verify` 重开副本、导出并比对完整 SDF。换源工程后重新取网号。
 

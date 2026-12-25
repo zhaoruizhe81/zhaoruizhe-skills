@@ -31,7 +31,11 @@ AI 负责理解需求、读手册、编写清单与固件、选择实验和解�
 
 **本轮验收结果**　[Proteus 8.17.02 原始记录](build/native/README.md)覆盖 HSI 16 MHz 的 F401CCU6 裸机工程。RV1 从 50% 调到 51% 时，ADC 从 2047 变为 2088。按住 K1 后串口目标脉宽从 1510 µs 回到 1500 µs，松开恢复。独立示波器记录中，RV1 在 50% 和 60% 时的 PA6 周期均约 20 ms，脉宽分别约 1.50 ms 和 1.60 ms。
 
-**下一项验收**　[原生 I²C 记录](build/execution-tools/probe/probe.report.json)确认 OLED 首笔地址字节 `0x78` 的第九拍 SDA 为高。仍需定位原因、取得命令与数据应答并核对棋盘格和动态刷新。工具链已验证构建与固件身份，FreeRTOS 调度和 FPU 上下文仍需[运行测试](references/f401-compatibility.md)。[版面复核](references/layout-review.md)目前只输出问题位置与建议。
+**OLED 静态显示已验收**　保留[原始 NACK](build/execution-tools/probe/probe.report.json)。修正供电与隐藏脚绑定后，同一固件显示[中央棋盘格](build/oled/checkerBoard.png)。[文字示例](examples/stm32f401/oled/README.md)通过原生 ERC、完整传输复判和画面核对。
+
+**FreeRTOS 整数端口已验收**　[15 组构建和实测对照](examples/stm32f401/rtos/README.md)覆盖 ARMCC5、F401CCU6 和 Proteus 8.17。11 组完整波形可复判，含 6 组成功及 5 组故障。另 4 组硬浮点配置缺少完整采集。
+
+**下一项验收**　用连续变更的内容验证 OLED 动态刷新，继续定位[硬浮点启动与上下文问题](references/f401-compatibility.md)。[版面复核](references/layout-review.md)目前只输出问题位置与建议。
 
 > 让 AI 把设计意图写成一份电路清单，让程序生成可编辑的 Proteus 工程，让每项验收结论都能追溯到实际测量或文件证据。
 

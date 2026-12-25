@@ -4,6 +4,8 @@
 
 ## 选择示例
 
+运行 FreeRTOS 可从[整数端口的双任务与队列](rtos/README.md)开始。按 PB0…PB7 波形检查调度和传值，保留原版启动、宽队列和延时换算反例。
+
 | 目标与固件 | 清单 | 离线测试和观察点 |
 | --- | --- | --- |
 | STM32F401CCU6，HSI 16 MHz，HEX | [button](button.json) | [按下与释放](scenarios/button.json)，PA0 和 PC13 低有效 |

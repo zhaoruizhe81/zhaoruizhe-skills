@@ -46,5 +46,5 @@ python prq.py simulate examples/stm32/bare.json --scenario examples/stm32/scenar
 - [裸片配置](../../profiles/stm32f103c8t6.json)用 `STM32F103C8` 和 `stm32f103c8t6`，选定 `QFP50P900X900X160-48`。`U1.PA0`、`U1.PA0-WKUP`、`U1.10` 是同一脚，`U1.PC13` 对应 2 脚。PC0–PC12 与 PD2 未引出。自动生成 BOOT0、PB2 下拉、NRST 上拉与复位电容、去耦和模拟电源连接，保留 PA13、PA14 给 SWD。
 - [开发板配置](../../profiles/bluepill.json)用 `BLUEPILL` 和 `bluepill`。`U1.H1.5` 对应 PA0，`U1.H1.2` 对应 PC13。数字 `U1.10` 沿用模型脚号，排针第十位应写 `U1.H1.10`。板级模型复用自身的启动和时钟电路，额外把可见 VBAT 接到 3.3 V。
 - 两种目标的 `clockHz` 均为 `8000000`。裸片 `clockSource` 可选 `HSI` 或 `HSE`，板级当前只选 `HSI`。裸片 HSI 写 `OSC=0`，示例用 100 kΩ 下拉闲置的 OSCIN_PD0。HSE 自动接入 8 MHz 晶振和两只 18 pF 电容，占用 PD0 和 PD1。板载晶振属性和裸片 HSE 均为 `OSC=8MHz`。所有示例 `CLOCK_SCALE=Off`，实际系统时钟由固件配置 RCC。
-- 电源明确写 `3V3`、`5V`、`GND`。清单中兼容的 `VCC` 表示 5 V。原生电源配置把隐藏 VDD 和标为 VDD 的端子绑定到 3.3 V 的 `VCC/VDD`，VCC 单独绑定 `+5V`。裸片 VDD 为 24、36、48 脚，VSS 为 23、35、47 脚。VDDA、VBAT 接 3.3 V，VSSA 接地。
+- 电源明确写 `3V3`、`5V`、`GND`。本组清单使用默认配置，`VCC` 表示 5 V。隐藏 VDD 和标为 VDD 的端子绑定到 3.3 V 的 `VCC/VDD`，VCC 单独绑定 `+5V`。改绑见 [`vccRail`](../../references/power-models.md)。裸片 VDD 为 24、36、48 脚，VSS 为 23、35、47 脚。VDDA、VBAT 接 3.3 V，VSSA 接地。
 - 这组按键使用 Proteus 的 `PULLUP` 数字上拉，PA0 配成浮空输入。按键、上拉和 PA0 三端同网。D1 的阳极通过 1 kΩ 接 3.3 V，阴极接 PC13。更换为电阻上拉或其他模型后需要重新实测输入响应。

@@ -154,6 +154,7 @@ class ExtractedComponent:
     multi_unit: bool = False
     uid: Optional[int] = None
     file_offset: Optional[int] = None
+    has_active_value: bool = False
 
 
 @dataclass
@@ -541,9 +542,14 @@ class ProteusProjectInspector:
                         raise IncompleteInspection(f"{ref_raw} 未知仪表标记 @ {pos}")
                 if strict:
                     passive = dev_name.upper() in ("RES", "CAP", "CRYSTAL")
-                    valid_label = bool(val_lbl) if passive else val_lbl == dev_name
-                    hidden_value = instrument or (tag == 8 and dev_name not in _STORED_ACTIVE_VALUE)
-                    if sub_lbl != dev_name or not (val_lbl == "" if hidden_value else valid_label):
+                    if tag == 8 and dev_name == "BUZZER":
+                        # 8.17 另存时可将原本为空的动态器件主值写成型号。
+                        valid_label = val_lbl in ("", dev_name)
+                    elif instrument or (tag == 8 and dev_name not in _STORED_ACTIVE_VALUE):
+                        valid_label = not val_lbl
+                    else:
+                        valid_label = bool(val_lbl) if passive else val_lbl == dev_name
+                    if sub_lbl != dev_name or not valid_label:
                         raise ValueError(f"{ref_raw} 型号标签与 {dev_name} 不一致 @ {pos}")
                     if _mir or ang_tenth not in (0, 900, 1800, 2700):
                         raise IncompleteInspection(f"{ref_raw} 未支持的器件变换 @ {pos}")
@@ -644,6 +650,7 @@ class ProteusProjectInspector:
                         multi_unit=":" in ref_raw,
                         uid=_uid,
                         file_offset=pos,
+                        has_active_value=tag == 8 and bool(val_lbl),
                     )
                 )
                 pos = p
@@ -660,7 +667,7 @@ class ProteusProjectInspector:
                     raise IncompleteInspection(f"未知终端 {sym_name!r} @ {pos}")
                 p += slen + 6  # skip \x0d\x00\x00\x00\x00\x00
                 lbl_txt, p = self._consume_label(dsn, p, strict=strict)
-                if strict and lbl_txt not in (("+5V", "VDD") if sym_name == "$TERPOWER" else ("",)):
+                if strict and lbl_txt not in (("+5V", "VCC", "VDD") if sym_name == "$TERPOWER" else ("",)):
                     raise ValueError(f"终端 {sym_name} 标签异常 {lbl_txt!r} @ {pos}")
                 w_ptr = struct.unpack_from("<I", dsn, p)[0]
                 p += 4
@@ -911,21 +918,27 @@ class ProteusProjectInspector:
                 if pair != pin:
                     raise ValueError(f"ROOT.CDB 引脚不符: {comp.ref}.{pin[0]} @ {item['offset']}")
             idx = item['packageId']
-            if (item['partIndex'] != (ord(comp.part) - ord("A") if packaged else -1)
-                    or (embedded is None and idx != (len(packages) + 1 if packaged else 0))
-                    or (packaged and not idx) or idx > len(records) or idx in packages):
+            # BUZZER 的显式主值需要 CDB 记录，但无封装时 partIndex 仍为 -1。
+            has_value = packaged or comp.has_active_value
+            expected_part = ord(comp.part) - ord("A") if packaged else -1
+            # 原生单件的无封装附属记录可使用首子件索引 0。
+            native_single_part = (embedded is not None and idx > 0 and not package and not has_value
+                                  and not comp.multi_unit and comp.part == "A" and item['partIndex'] == 0)
+            if ((item['partIndex'] != expected_part and not native_single_part)
+                    or (embedded is None and idx != (len(packages) + 1 if has_value else 0))
+                    or (has_value and not idx) or idx > len(records) or idx in packages):
                 raise ValueError(f"ROOT.CDB 封装索引不符: {comp.ref}")
             if idx:
-                packages[idx] = (comp, packaged)
+                packages[idx] = (comp, has_value)
 
         if len(records) != len(packages):
             raise ValueError("ROOT.CDB 封装表异常")
         for row in records:
-            comp, packaged = packages[row['id']]
-            if row['flags'] != (0 if packaged else 1):
+            comp, has_value = packages[row['id']]
+            if row['flags'] != (0 if has_value else 1):
                 raise ValueError(f"ROOT.CDB 封装 ID 不符: {comp.ref}")
             passive = comp.device.upper() in ("RES", "CAP", "CRYSTAL")
-            expected_value = comp.properties.get("VALUE", comp.device) if passive else (comp.device if packaged else "")
+            expected_value = comp.properties.get("VALUE", comp.device) if passive else (comp.device if has_value else "")
             if (row['ref'], row['device'], row['package'], row['value']) != (
                     comp.ref, comp.device, comp.properties.get("PACKAGE", ""), expected_value):
                 raise ValueError(f"ROOT.CDB 封装型号不符: {comp.ref}")
@@ -940,18 +953,18 @@ class ProteusProjectInspector:
             w.file_offset: {cell_of(w.points[0]), cell_of(w.points[-1])}
             for w in wires if len(w.points) >= 2
         }
-        attached = defaultdict(set)
+        attached = defaultdict(list)
 
-        def attach(ptr, xy, source):
+        def attach(ptr, xy, source, kind):
             cell = cell_of(xy)
             if ptr not in endpoints or cell not in endpoints[ptr]:
                 raise ValueError(f"{source} 导线指针或端点无效 @ {ptr}")
-            attached[ptr].add(cell)
+            attached[ptr].append((xy, kind))
 
         for comp in components:
             for pin in comp.pins:
                 if pin.wire_ptr:
-                    attach(pin.wire_ptr, pin.tip_xy, f"{comp.ref}.{pin.pin_name}")
+                    attach(pin.wire_ptr, pin.tip_xy, f"{comp.ref}.{pin.pin_name}", "pin")
                 elif comp.kind == "terminal":
                     raise ValueError(f"{comp.ref} ({comp.device}) 终端悬空")
                 elif comp.kind == "generator":
@@ -960,9 +973,17 @@ class ProteusProjectInspector:
             if len(set(node.wire_ptrs)) < 2 or len(set(node.wire_ptrs)) != len(node.wire_ptrs):
                 raise ValueError(f"结点 {node.pos} 导线指针异常")
             for ptr in node.wire_ptrs:
-                attach(ptr, node.pos, f"结点 {node.pos}")
+                attach(ptr, node.pos, f"结点 {node.pos}", "junction")
         for wire in wires:
-            if len(attached[wire.file_offset]) != 2:
+            bindings = attached[wire.file_offset]
+            # 8.17 另存时可用两点重合的 WIRE 连接引脚和结点。此处必须核对原坐标，
+            # 避免把半格取整后重合的短线或折返线当成有效连接。
+            if len(wire.points) == 2 and wire.points[0] == wire.points[1]:
+                point = wire.points[0]
+                valid = len(bindings) == 2 and set(bindings) == {(point, "pin"), (point, "junction")}
+            else:
+                valid = len({cell_of(xy) for xy, _ in bindings}) == 2
+            if not valid:
                 raise ValueError(f"导线端点未完整绑定 @ {wire.file_offset}")
 
     @staticmethod

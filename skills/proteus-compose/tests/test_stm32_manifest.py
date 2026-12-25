@@ -193,7 +193,16 @@ class Stm32ManifestTests(unittest.TestCase):
         schema = json.loads((ROOT / "schemas/manifest.v2.schema.json").read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
+        oled = load_manifest(ROOT / "examples/stm32f401/oled/oled.json")
+        self.assertEqual(oled["vccRail"], "3V3")
+        self.assertTrue(validator.is_valid(oled), oled)
+        self.assertEqual(schema["then"]["properties"]["vccRail"]["default"], "5V")
+        for rail in ("3.3V", "VCC", 5, None):
+            self.assertFalse(validator.is_valid(dict(oled, vccRail=rail)), rail)
         for mcu in (LEGACY, None, CHIP, BOARD):
+            for rail in ("3V3", "5V"):
+                data = manifest(mcu, components=[dict(ref="R1", device="RES")], vccRail=rail)
+                self.assertEqual(validator.is_valid(data), mcu in (CHIP, BOARD), data)
             for rail in ("VCC", "GND", "3V3", "5V"):
                 valid = mcu in (CHIP, BOARD) or rail in ("VCC", "GND")
                 for net in ([rail, "R1.1"], dict(name="rail", pins=["R1.2", rail])):

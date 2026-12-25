@@ -30,7 +30,8 @@ def check_project(path: Path, sch) -> dict:
                 errors.append('PWRRAILS.DAT 供电电压或隐藏脚绑定不符')
         expected_power = {str(p): sch.rail(n) for n in sch.nets if n.is_power
                           for p in n.pins if p.ref in expected}
-        actual_power = {ep: ('3V3' if n['type'] == 'POWER (VDD)' else '5V')
+        rails = {f'POWER ({label})': rail for rail, label in sch.power_labels.items()}
+        actual_power = {ep: rails.get(n['type'], n['type'])
                         for n in report.reconstructed_nets if n['type'].startswith('POWER')
                         for ep in n['pins'] if ep.split('.', 1)[0] in actual}
         if expected_power != actual_power:

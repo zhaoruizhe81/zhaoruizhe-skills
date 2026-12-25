@@ -79,6 +79,7 @@
       "items": {"$ref": "#/$defs/peripheral"},
       "description": "非空外设声明目前只支持 AT89C51。"
     },
+    "vccRail": {"enum": ["5V", "3V3"], "description": "仅 STM32 清单可指定 VCC 端子对应的电源轨。"},
     "power_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 VCC 端子。"},
     "ground_pins": {"$ref": "#/$defs/supplyPins", "description": "每个引脚单独接到就近的 GND 端子。"}
   },
@@ -88,6 +89,7 @@
   },
   "then": {
     "properties": {
+      "vccRail": {"default": "5V"},
       "modules": {"maxItems": 0},
       "peripherals": {"maxItems": 0},
       "components": {"items": {"properties": {"ref": {"not": {"pattern": "^SYS"}}}}},
@@ -96,6 +98,7 @@
   },
   "else": {
     "properties": {
+      "vccRail": false,
       "nets": {
         "items": {
           "items": {"$ref": "#/$defs/legacyEndpoint"},
@@ -196,7 +199,7 @@
       "pattern": "^[A-Z][A-Z0-9_]*\\.[^\\s.](?:\\S*[^\\s.])?$",
       "description": "首个点分隔位号与引脚，例如 D1.K、U5.P2.3、U1.PA0-WKUP、U1.PA.0 或 U1.10。"
     },
-    "rail": {"enum": ["VCC", "GND", "3V3", "5V"], "description": "仅 STM32 支持 3V3 和 5V。VCC 保持 5 V 语义。"},
+    "rail": {"enum": ["VCC", "GND", "3V3", "5V"], "description": "仅 STM32 支持 3V3 和 5V。STM32 的 VCC 默认接 5V，可用 vccRail 指定为 3V3。"},
     "legacyEndpoint": {"not": {"enum": ["3V3", "5V"]}},
     "supplyPins": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/pin"}},
     "pins": {

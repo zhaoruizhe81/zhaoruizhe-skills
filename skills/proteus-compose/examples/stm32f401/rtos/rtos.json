@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2, "name": "f401-rtos", "vccRail": "3V3",
+  "mcu": {"ref":"U1", "device":"STM32F401CC", "profile":"stm32f401ccu6",
+          "clockSource":"HSI", "clockHz":16000000, "minimalSystem":true, "firmware":"rtos.hex"},
+  "components": [
+    {"ref":"D1", "device":"LED-GREEN", "rotation":90, "at":[-32,-48]},
+    {"ref":"R1", "device":"RES", "value":"1k", "rotation":90, "at":[-32,-40]},
+    {"ref":"D2", "device":"LED-RED", "rotation":90, "at":[-44,-48]},
+    {"ref":"R2", "device":"RES", "value":"1k", "rotation":90, "at":[-44,-40]}
+  ],
+  "nets": [
+    ["GND","D1.K"], ["GND","D2.K"], ["R1.2","D1.A"], ["R2.2","D2.A"],
+    {"name":"FAST", "pins":["R1.1","U1.PB0"]},
+    {"name":"SLOW", "pins":["R2.1","U1.PB1"]}
+  ]
+}

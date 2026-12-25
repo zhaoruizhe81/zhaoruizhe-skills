@@ -131,7 +131,8 @@ def _nets(rows, roots, bindings):
                 rail = power.get(root)
                 key = ('rail', rail) if rail else ('wire', root)
             elif pin['role'] in ('hiddenPower', 'hidden'):
-                rail = bindings.get(pin['name'])
+                target = obj['properties'].get(pin['name'], pin['name'])
+                rail = bindings.get(target)
                 if not rail or pin['type'] != 'POWER':
                     raise ValueError(f'未知隐藏引脚绑定 {endpoint}')
                 key = ('rail', rail)

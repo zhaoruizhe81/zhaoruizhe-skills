@@ -48,10 +48,11 @@ def regulator_caps(profile):
     return {'VCAP_1': '4.7uF'} if 'VCAP_1' in profile['systemPins'] else {}
 
 
-def power_script():
+def power_script(vcc_rail='5V'):
     # In ISIS the hidden pin must bind to the actual labelled terminal rail.
+    target = {'5V': b'+5V', '3V3': b'VCC/VDD'}[vcc_rail]
     return (b'{*RAILS}\n{GND=0,POWER}\n{VCC/VDD=3.3,POWER}\n'
-            b'{+5V=5,POWER}\n{*BINDINGS}\n{VDD=VCC/VDD}\n{VCC=+5V}\n{VSS=GND}\n')
+            b'{+5V=5,POWER}\n{*BINDINGS}\n{VDD=VCC/VDD}\n{VCC=' + target + b'}\n{VSS=GND}\n')
 
 
 def add_system(sch, mcu, program):
@@ -62,6 +63,9 @@ def add_system(sch, mcu, program):
     f401 = profile['architecture'] == 'cortex-m4'
     hse = mcu.get('clockSource', 'HSI') == 'HSE'
     props = {'PROGRAM': program, 'OSC': oscillator(mcu)}
+    if sch.vcc_rail == '3V3':
+        # ISIS also creates a terminal for the hidden supply pin by default.
+        props['VDD'] = 'VCC'
     if not f401:
         props['CLOCK_SCALE'] = 'Off'
     if not board:

@@ -7,7 +7,7 @@ import struct
 import unittest
 
 from proteus_compose import injection_binary, inspection, instrument_data as native
-from proteus_compose.injection_route import make_router
+from proteus_compose.injection_route import _Grid, _Pin, _Trial, make_router
 from proteus_compose.instruments import DEVICES, Instrument, load_plan
 from proteus_compose.pipeline import ROOT, digest
 
@@ -138,6 +138,19 @@ class InjectionRouteTests(unittest.TestCase):
             with self.subTest(plan=name):
                 plan = load_plan(ROOT / f'examples/stm32f401/native/{name}.json')
                 self.route(BASE, *plan.instruments)
+
+    def test_only_existing_pin_to_junction_links_may_have_zero_length(self):
+        point = (0, 0)
+        for key, points in ((-1, (point, point)), (1, (point, point, (1, 0))), (1, (point, (1, 1)))):
+            with self.subTest(key=key, points=points), self.assertRaisesRegex(ValueError, '非正交或零长度'):
+                _Grid([], [native._wire(key, points)], [])
+
+        wire = native._wire(1, (point, point))
+        pins = [_Pin(i, 0, point, 'U') for i in (2, 3)]
+        for body in (b'\x10', struct.pack('<Bii', 1, *point)):
+            ends = [native._Object(i, body, (1,)) for i in (2, 3)]
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, '导线端点或引用异常'):
+                _Trial([*ends, wire], pins, []).ordered()
 
     def test_both_ends_of_horizontal_and_vertical_wires_including_power_terminal(self):
         for pins in (('RV1.2', 'PWR10.POWER', 'RV1.3', 'U1.PA0'), ('PWR10.POWER', 'RV1.2', 'U1.PA0', 'RV1.3')):

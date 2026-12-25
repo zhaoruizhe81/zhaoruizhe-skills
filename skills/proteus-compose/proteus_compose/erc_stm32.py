@@ -20,6 +20,11 @@ FIVE_VOLT = {"5V", "VCC"}
 def _supplies(c, pins, profile):
     required = supply_pins(profile)
     f401 = profile['architecture'] == 'cortex-m4'
+    if c.manifest.get('vccRail') == '3V3':
+        target = c.prop(c.mcu['ref'], 'VDD')
+        c.test('STM32.VDD_BINDING', target == 'VCC', [pins.get('VDD')],
+               '隐藏 VDD 脚与可见 VCC 端子命名不一致', '设置主控属性 VDD=VCC。',
+               origin='/vccRail', actual=target)
     for name, expected in required.items():
         ep = pins.get(name)
         if ep:

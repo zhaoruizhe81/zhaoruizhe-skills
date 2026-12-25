@@ -1,15 +1,18 @@
 """通用仪表注入。所有工程与原生 SDF 来自留存样例，桌面路径只测试副本边界。"""
 
+from argparse import Namespace
 from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import shutil
+import struct
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from proteus_compose import inspection
+from proteus_compose import injection, injection_binary, inspection, instrument_data, wave
 from proteus_compose.cli import main
 from proteus_compose.instruments import read_json
 from proteus_compose.pipeline import ROOT, digest
@@ -33,6 +36,32 @@ def scope(a, b=None, c=None, d=None, **options):
 
 def extract(project):
     return inspection._inspect(project, *inspection._archive(project), detailed=True)
+
+
+def coincident_ground(directory):
+    """将四键八灯副本的 GND1 引脚移到原结点，保留其它两条分支。"""
+    before, files = injection._read(KEY)
+    ground = next(t for t in before['terminals'] if t['ref'] == 'GND1')
+    pin, = ground['pins']
+    ptr = pin['wireOffset']
+    node = next(j for j in before['junctions'] if ptr in j['wireOffsets'])
+    tip = instrument_data._point(*node['position'])
+    pos = instrument_data._point(*(a + b - c for a, b, c in zip(ground['position'], node['position'], pin['tip'])))
+    dsn = files['ROOT.DSN']
+    scanner, sheet, _, _ = injection_binary._read(dsn, files['ROOT.CDB'])
+    objects = injection_binary._objects(dsn, scanner, sheet)
+    for i, obj in enumerate(objects):
+        if obj.offset == ground['dsnOffset']:
+            obj.body = obj.body[:1] + struct.pack('<ii', *pos) + obj.body[9:]
+        elif obj.offset == ptr:
+            objects[i] = instrument_data._wire(ptr, (tip, tip))
+    files['ROOT.DSN'] = injection_binary._write_dsn(dsn, scanner.root_offset, sheet.object_offsets, objects)
+    project = directory / KEY.name
+    with ZipFile(project, 'x') as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    shutil.copyfile(KEY.with_suffix('.hex'), project.with_suffix('.hex'))
+    return project
 
 
 class InjectionTests(unittest.TestCase):
@@ -68,6 +97,40 @@ class InjectionTests(unittest.TestCase):
             self.assertEqual(result['sourceSha256'], originals[source])
             self.assertTrue(result['originalsUnchanged'])
         return report
+
+    def test_coincident_ground_instrument_and_wave_preserve_wire_and_nets(self):
+        source = coincident_ground(self.root)
+        before = extract(source)
+        self.assertCountEqual(map(injection._network, before['nets']), map(injection._network, extract(KEY)['nets']))
+
+        def link(path):
+            data, files = injection._read(path)
+            ground = next(t for t in data['terminals'] if t['ref'] == 'GND1')
+            pin, = ground['pins']
+            ptr = pin['wireOffset']
+            wire = next(w for w in data['wires'] if w['dsnOffset'] == ptr)
+            self.assertEqual(wire['points'], [pin['tip'], pin['tip']])
+            self.assertIn(pin['tip'], [j['position'] for j in data['junctions'] if ptr in j['wireOffsets']])
+            return files['ROOT.DSN'][ptr:ptr + 34 + 2 * 8]
+
+        original = link(source)
+        plans = ROOT / 'examples/wave'
+        scope_plan = read_json(plans / 'e1_key.inject.json')
+        scope_plan['instruments'][0]['pins']['D'] = 'GND1'
+        report = self.run_cli(source, self.plan(*scope_plan['instruments']), '--sdf',
+                              BUILD / 'wave/e1_key-injection/e1_key.SDF')
+        self.assertEqual(report['checks']['sdfComparison'], 'pass')
+        self.assertEqual(link(self.out / KEY.name), original)
+
+        args = Namespace(project=source, plan=plans / 'e1_key.json', out=self.root / 'wave')
+        _, end, channels = wave._settings(args.plan)
+        paths = dict(project=source, plan=args.plan)
+        report = dict(command='wave', checks={}, inputs={k: digest(v) for k, v in paths.items()})
+        recorded, plan, after, unchanged = injection._prepare(
+            args, report, paths, lambda _, data: wave._taps(data, channels, end))
+        injection._compare_sdf(BUILD / 'wave/e1_key/e1_key.SDF', KEY.name, after, plan)
+        self.assertTrue(unchanged())
+        self.assertEqual(link(recorded), original)
 
     def test_full_v1_plans_match_retained_sdfs_without_claiming_a_desktop_run(self):
         for name, parts, nets in (('terminal', 22, 93), ('scope', 22, 94), ('i2c-only', 22, 92), ('i2c', 23, 94)):

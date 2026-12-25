@@ -1,0 +1,115 @@
+{
+  "artifacts": {
+    "f401-oled.electrical.json": "5561381ebe262d13111fa3ebf13d0e6c83ab84a45cae634132d7d1e364672281",
+    "f401-oled.pdsprj": "c6452d861cc0b55baa59941bdf566f9ced1fea4a94d0e588625160f0fed76a1b",
+    "f401-oled.preview.png": "edf2ba23a0adc50ff0e0d3aab2326137527bbce1c22bd728bbd8ca5ec58aaa53",
+    "f401-oled.resolved.json": "14c8d5ddb3576f089ea87e5b714e8aab45eeb642eac7ebec3a33914f99fa9405",
+    "f401-oled.scene.json": "70ee100e46cd2c761961ac02074886286918b55c8a71e8bf7105ed967ac3fb15",
+    "native.hex": "d0ac885cd247e96d6206d3e7fdc2656f68111365f0eeca609d45f60b74101a57"
+  },
+  "checks": {
+    "erc": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "publish": {
+      "reason": "整组检查通过，报告最后发布",
+      "status": "pass"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "sdf": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "snapshot": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "compose",
+  "designId": "6e817580493335089b52bcf5ce89c911fcd0f534a1bf60b17e8a1137422aed6f",
+  "diagnostics": [],
+  "environment": {
+    "core": "vendor/proteus-auto/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.14.6",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "d0ac885cd247e96d6206d3e7fdc2656f68111365f0eeca609d45f60b74101a57",
+    "manifest": "ce0e9ca925355282275c0786b513f3b1b640768dd542d2ca927fff11bcd474e5"
+  },
+  "protocolVersion": 1,
+  "published": [
+    "build/oled/f401-oled.electrical.json",
+    "build/oled/f401-oled.pdsprj",
+    "build/oled/f401-oled.preview.png",
+    "build/oled/f401-oled.resolved.json",
+    "build/oled/f401-oled.scene.json",
+    "build/oled/native.hex",
+    "build/oled/f401-oled.report.json"
+  ],
+  "readback": {
+    "component_count": 21,
+    "ground_pin_count": 16,
+    "junction_count": 5,
+    "power_pin_count": 15,
+    "property_count": 24,
+    "signal_net_count": 11,
+    "terminal_count": 31,
+    "wire_count": 51
+  },
+  "runId": "9a3bb0cd353a49ce93df3dcd111c5653",
+  "stage": "complete",
+  "status": "pass",
+  "version": "0.2.0"
+}

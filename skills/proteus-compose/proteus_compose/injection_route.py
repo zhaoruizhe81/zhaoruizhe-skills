@@ -64,7 +64,15 @@ def _junction(obj):
     return struct.unpack_from('<ii', obj.body, 1)
 
 
+def _point_link(wire):
+    # 8.17 另存的引脚与结点可共用一个坐标。仅保留原图记录，新导线必须有长度。
+    return wire.offset > 0 and len(wire.points) == 2 and wire.points[0] == wire.points[1]
+
+
 def _segments(wire):
+    if _point_link(wire):
+        # 仍由 path 锁定端点，沿结点找同网分支，但此处没有可切分的线段。
+        return ()
     return zip(wire.points, wire.points[1:])
 
 
@@ -275,13 +283,16 @@ class _Trial:
                 if not ptr:
                     continue
                 end = self._end(obj, slot)
+                junction = obj.body[0] == 1
                 if ptr not in first:
-                    first[ptr] = end
+                    first[ptr] = end, junction
                     continue
+                start, from_junction = first[ptr]
                 wire = self.items.get(ptr)
-                require(wire and wire.points and ptr not in emitted and first[ptr] != end and
-                        {wire.points[0], wire.points[-1]} == {first[ptr], end}, f'导线端点或引用异常 @ {ptr}')
-                if wire.points[0] != first[ptr]:
+                require(wire and wire.points and ptr not in emitted and
+                        (start != end or (_point_link(wire) and from_junction != junction)) and
+                        {wire.points[0], wire.points[-1]} == {start, end}, f'导线端点或引用异常 @ {ptr}')
+                if wire.points[0] != start:
                     require(ptr < 0, f'原导线引用次序异常 @ {ptr}')
                     wire = native._wire(ptr, tuple(reversed(wire.points)))
                 ordered.append(wire)

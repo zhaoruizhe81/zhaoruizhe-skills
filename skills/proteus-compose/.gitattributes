@@ -21,4 +21,12 @@ examples/stm32f401/native/native.sct -text
 examples/stm32f401/native/build.txt -text whitespace=cr-at-eol
 examples/stm32f401/native/evidence/*.json -text whitespace=cr-at-eol
 build/native/base/erc.txt -text whitespace=-trailing-space
+examples/stm32f401/oled/*.json -text
+examples/stm32f401/oled/native.c -text
+examples/stm32f401/oled/native.sct -text
+examples/stm32f401/oled/build.txt -text whitespace=cr-at-eol
+build/oled/erc.txt -text whitespace=-trailing-space
+build/oled/capture/*.raw -text
+examples/stm32f401/rtos/*.json -text
+build/rtos/**/capture/*.raw -text
 *.mp4 binary

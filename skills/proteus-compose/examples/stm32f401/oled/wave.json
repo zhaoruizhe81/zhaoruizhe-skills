@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "channels": {"SCL": "U1.PB6", "SDA": "U1.PB7"},
+  "startPs": 0,
+  "endPs": 360000000000
+}

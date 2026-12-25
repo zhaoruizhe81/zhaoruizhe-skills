@@ -41,6 +41,15 @@ def _pin_use(manifest):
     return uses
 
 
+def _aliases(manifest):
+    if not is_arm(manifest):
+        return SUPPLY_ALIASES
+    if manifest.get('vccRail') == '3V3':
+        return {**ARM_ALIASES, '3V3': ARM_ALIASES['3V3'] + ['VCC'],
+                '5V': [name for name in ARM_ALIASES['5V'] if name != 'VCC']}
+    return ARM_ALIASES
+
+
 def electrical(manifest, sch, origins):
     """Include unused physical pins and explicit terminals, even when unrouted."""
     model = resolved(manifest, sch, origins)
@@ -48,7 +57,7 @@ def electrical(manifest, sch, origins):
     uses = _pin_use(manifest)
     unassigned = {}
     arm = is_arm(manifest)
-    aliases = ARM_ALIASES if arm else SUPPLY_ALIASES
+    aliases = _aliases(manifest)
     rails = {k: [] for k in aliases}
     for ref, part in sorted(sch.components.items()):
         comp = components[ref]
@@ -206,7 +215,7 @@ def _validate_model(doc):
                     del pin[key]
     endpoints, routed, ids = set(), set(), set()
     arm = is_arm(doc['manifest'])
-    aliases = ARM_ALIASES if arm else SUPPLY_ALIASES
+    aliases = _aliases(doc['manifest'])
     for net in doc['nets']:
         ends = net['pins']
         if not ends or net['id'] in ids or net['supply'] not in (None, *aliases):

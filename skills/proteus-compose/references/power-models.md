@@ -1,5 +1,11 @@
 # OLED、舵机供电与引脚出线
 
+### F401 的两条电源轨
+
+在 [8.17 点亮示例](../examples/stm32f401/oled/README.md)中，`vccRail` 取 `3V3`。图面上所有 3.3 V 端子统一显示 `VCC`，`PWRRAILS.DAT` 中 `VCC` 与 `VDD` 都绑定 `VCC/VDD`。主控属性 `VDD=VCC` 使隐藏脚指向同名端子。若只改可见端子，原生 ERC 仍可能提示 VDD 与 VCC 同网。复核 [SDF](../build/oled/f401-oled.SDF) 时，`VCC,PT`、`VCC/VDD,PR`、`U1,PP,VDD` 和 `OLED1,PP,VCC` 应在同一网，且没有 `VDD,PT`。舵机和两只 I²C 上拉电阻仍在独立的 `+5V` 轨。
+
+### 可见电源脚
+
 Proteus 8.17 的 `OLED12864I2C` 与 `MOTOR-PWMSERVO` 用电源端子显式连接 `VCC` 和 `GND`。扫描器按型号、脚名和真库的可见标记识别这四个 POWER 脚。OLED 的 `VCC`、`GND` 分别是 2、1 脚，舵机库未给两脚编号，清单应使用脚名。真正隐藏的供电脚仍按器件库接入全局电源，显式接线会报出端点。
 
 以下 v2 清单片段用 5 V 给两种模型供电，并设置舵机的脉宽范围。独立的单电源清单用 `VCC` 表示 5 V。STM32 清单可用 `5V` 和 `3V3` 分别声明两条电源轨，另按设计接入 OLED 的 `SDA`、`SCL` 和舵机的 `CTRL`。

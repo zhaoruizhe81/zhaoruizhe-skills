@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "channels": {"FAST":"U1.PB0", "SLOW":"U1.PB1", "TICK":"U1.PB2", "QUEUE":"U1.PB3",
+               "PREEMPT":"U1.PB4", "SVC":"U1.PB5", "PEND":"U1.PB6", "FAIL":"U1.PB7"},
+  "startPs":0, "endPs":62000000000
+}

@@ -51,7 +51,11 @@ class ManifestSchematic(_SourcedSchematic):
         self._profile = {"mcu": dict(manifest["mcu"])} if "mcu" in manifest else {}
         self.arm = is_arm(manifest)
         if self.arm:
-            self.power_script = power_script()
+            self.vcc_rail = manifest.get('vccRail', '5V')
+            self.power_script = power_script(self.vcc_rail)
+            # One visible name per physical rail. Mixing VDD and VCC terminals
+            # on VCC/VDD causes a multiple-power-names warning in ISIS 8.17.
+            self.power_labels = {'3V3': 'VCC' if self.vcc_rail == '3V3' else 'VDD', '5V': '+5V'}
         self._fixed = {c["ref"] for c in manifest.get("components", []) if "at" in c}
 
     def add(self, ref, device, *args, **kwargs):
@@ -137,7 +141,10 @@ class ManifestSchematic(_SourcedSchematic):
     def _terminal(self, supply):
         power = supply != 'GND'
         ref = kit._next_term_ref(self, "PWR" if power else "GND")
-        props = {'LABEL': 'VDD' if supply == '3V3' else '+5V'} if power and self.arm else {}
+        props = {}
+        if power and self.arm:
+            rail = self.vcc_rail if supply == 'VCC' else supply
+            props['LABEL'] = self.power_labels[rail]
         self.add(ref, "POWER" if power else "GROUND", properties=props)
         return ref
 
@@ -152,7 +159,10 @@ class ManifestSchematic(_SourcedSchematic):
                   if self.components[p.ref].device == 'POWER'}
         if len(labels) != 1:
             raise ValueError(f'{net.name} 电源轨冲突')
-        return '3V3' if labels == {'VDD'} else '5V'
+        for rail, label in self.power_labels.items():
+            if labels == {label}:
+                return rail
+        raise ValueError(f'{net.name} 电源端子与绑定不符 {labels}')
 
     def add_connections(self, manifest):
         for i, spec in enumerate(manifest.get("nets", [])):

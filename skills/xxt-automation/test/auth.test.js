@@ -16,6 +16,28 @@ function setup(t) {
   return storage(home);
 }
 const password=' mock-pass ';
+test('课表首页精确进入课程，凭据只提交一次，列表与离线课程共用完整快照',t=>{
+  const db=setup(t);
+  const mark=name=>fs.writeFileSync(path.join(db.home,name),'');
+  mark('timetable');
+  function call(...args) {
+    const r=spawnSync(process.execPath,['--import','./fixtures/offline.js','bin/xxt.js',...args,'--json'],
+      {input:args[0]==='login'?password:'',encoding:'utf8',timeout:30000});
+    assert.ifError(r.error);
+    assert.equal(r.status,0,r.stdout+r.stderr);
+    assert.doesNotMatch(r.stdout,/courseid=|_uid|mock-pass/);
+    return JSON.parse(r.stdout);
+  }
+  call('login','--username','student','--password-stdin');
+  assert.deepEqual(call('courses').courses.map(c=>[c.index,c.id,c.observedAt]),[[1,'1:2',null],[2,'3:4',null]]);
+  assert.equal(call('list','1').courses.length,1);
+  assert.deepEqual(call('courses').courses.map(c=>[c.id,!!c.observedAt]),[['1:2',true],['3:4',false]]);
+  mark('no-classes');
+  assert.equal(call('auth','status').authenticated,true);
+  assert.deepEqual(call('courses').courses,[]);
+  assert.equal(fs.readFileSync(path.join(db.home,'sign-ins'),'utf8'),'1');
+  assert.equal(fs.readFileSync(path.join(db.home,'opened-menu'),'utf8'),'111');
+});
 test('CLI 密码登录、状态、验证码、参数校验和失败保留原身份',t=>{
   const db=setup(t);
   const trace=path.join(db.home,'launch-mode');

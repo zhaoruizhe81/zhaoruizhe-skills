@@ -67,8 +67,19 @@ export function plan(courses, now=new Date()) {
 
 const formats = /(?<![a-z])(?:docx?|xlsx?|pptx?|pdf|zip|rar|7z|jpe?g|png|gif|bmp|svg|psd|ai|mp[34]|mov|avi|wmv|wav|html?|css|js|py|cpp|java|sql|ipynb|dwg|rp|pkt|circ|txt|csv|wps)(?![a-z\d])/gi;
 const naming = /命名|文件名|以.+为名|重命名/;
-const submit = /提交|上传|上交|交付|交作业|打包/;
-const reference = /参考|素材|模板|示例|样例|下载|原始数据|无需提交|不要提交/;
+const submit = /提交|上传|上交|交付|交作业|交件/;
+const reference = /参考|素材|模板|示例|样例|下载|原始数据/;
+const excluded = /(?:无需|无须|不必|不需(?:要)?|不用|不要|不得|禁止|请勿|不可|不允许|免|不)(?:单独|再|另行)?(?:提交|上传|上交)|(?:不接受|不支持|不包含|不要附带|不包括)/;
+const processFile = /输入(?:文件|数据)?|读取|导入|生成|保存为|导出|中间(?:文件|产物)|输出(?:文件|结果)?|过程文件|数据集|运行|处理步骤|实验步骤|源数据/;
+const formatLabel = /(?:附件|文件|报告|视频|作业)?格式(?:要求|为|需|仅|限|[：:\s])|附件类型/;
+const submissionHeading=/^[一二三四五六七八九十\d.、（()）\s【]*(?:最终|正式|作业)?(?:提交|上交|交付|上传)(?:的)?(?:附件|内容|文件|材料|要求|说明|清单|格式|物|方式|成果|如下|项)*(?:[：:】]|$)/;
+const sectionEnd=/评分(?:标准|细则|要求)|注意事项|实验(?:目标|目的|环境|内容|步骤)|任务描述|操作说明|参考资料/;
+
+function fileClauses(text) {
+  // 拆开同一句中的操作步骤、交件要求与括号里的排除项，保留各段原文。
+  return text.split(/[。；;\n，,]|(?=(?:[请并再后]|最终|仅需|只需|仅|只)(?:提交|上传|上交))|(?=[（(](?:无需|不要|不必|不需|不接受|不包括|请勿))/)
+    .map(part=>part.trim()).filter(Boolean);
+}
 const quantity = /([0-9]+|[一二两三四五六七八九十]+)\s*(?:个|份|张|段|件)\s*(?!文件夹)(?:[a-z0-9.]+\s*)?(?:文件(?!夹)|附件|压缩包|(?:实验)?报告|图片|截图|照片|视频|文档|作品|表格|源代码|作业|音频|论文|演示文稿|(?=[、）)]|$))/gi;
 
 function number(value) {
@@ -85,14 +96,22 @@ export function requirements(questions=[]) {
     const result = {number:q.number ?? i+1,formats:[],naming:[],count:null,evidence:[],
       references:(q.attachments ?? []).filter(Boolean)};
     const counts = [];
-    for (const raw of (q.text || '').split(/[。；;\n，,]|(?=[请并再](?:提交|上传|上交))/)) {
-      const line = raw.trim();
-      if (!line) continue;
-      if (reference.test(line) && (!submit.test(line) || /无需提交|不要提交/.test(line))) {
-        result.references.push(line);
+    let section=false,continued=false;
+    for (const line of fileClauses(q.text || '')) {
+      const found = [...line.matchAll(formats)].filter(m=>m[0].toLowerCase()!=='ai' || line[m.index-1]==='.').map(m=>m[0]);
+      const negative=excluded.test(line);
+      const direct=!negative && submit.test(line);
+      const process=!direct && (processFile.test(line) || reference.test(line) || sectionEnd.test(line));
+      if (negative || process || !direct && /[：:]$/.test(line) && !formatLabel.test(line)) section=false;
+      if (submissionHeading.test(line)) section=true;
+      const delivery=!negative && !process && (direct || section || formatLabel.test(line) || naming.test(line) ||
+        continued && found.length && /^(?:[（(\d.)）、\s]+|和|及|或|以及|\.|[a-z])/i.test(line));
+      continued=!!delivery;
+      if (!delivery) {
+        if (negative || reference.test(line)) result.references.push(line);
+        else if (found.length) (result.otherFiles??=[]).push(line);
         continue;
       }
-      const found = line.match(formats) ?? [];
       result.formats.push(...found.map(f=>f.toLowerCase()));
       if (naming.test(line)) result.naming.push(line);
       const amounts = [...line.matchAll(quantity)];

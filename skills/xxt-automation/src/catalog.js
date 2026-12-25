@@ -1,6 +1,8 @@
 import { detect, readFrames } from './detection.js'
 const space = 'https://i.mooc.chaoxing.com/space/index'
 const pause = () => new Promise(resolve => setTimeout(resolve, 100))
+const snapshots = new WeakMap()
+export const courseSnapshot = page => snapshots.get(page)
 
 export async function inspect(page, read = () => null) {
   const frames = await readFrames(page, async frame => {
@@ -20,14 +22,17 @@ export async function inspect(page, read = () => null) {
 
 function courseRows() {
   const rows = []
+  const visible = globalThis.__xxtVisible
+  if (!/(^|\.)chaoxing\.com$/i.test(location.hostname)) return { rows, empty:false }
   for (const el of document.querySelectorAll('a[href],[data-url],[data-courseid],[courseid]')) {
+    if (el.closest('[data-timetable],.timetable,.course-schedule,.courseTable,.classTable')) continue
     const raw = el.dataset.url || el.getAttribute('href')
     let url = URL.parse(raw || '', document.baseURI)
     if (!url) continue
     const params = Object.fromEntries([...url.searchParams].map(([k, v]) => [k.toLowerCase(), v]))
     const cid = params.courseid || el.dataset.courseid || el.getAttribute('courseid')
     const clz = params.clazzid || params.classid || el.dataset.clazzid || el.getAttribute('clazzid')
-    if (!cid || !clz) continue
+    if (!/^\d+$/.test(cid) || !/^\d+$/.test(clz)) continue
     if (!params.courseid) {
       url = new URL('https://mooc1.chaoxing.com/mooc-ans/visit/stucoursemiddle')
       url.search = new URLSearchParams({ courseid: cid, clazzid: clz, ismooc2: '1', v: '2' })
@@ -36,11 +41,37 @@ function courseRows() {
     }
     if (!/^https?:$/.test(url.protocol) || !/(^|\.)chaoxing\.com$/i.test(url.hostname)) continue
     const card = el.closest('.course,.courseItem,.course-item,.course-list-item,li') || el
+    if (!visible(el) && !visible(card)) continue
     const label = card.querySelector('.course-name,.courseName,.course-cover + h3,h3')
     const name = (label?.title || label?.textContent || el.title || el.textContent).trim()
     if (name) rows.push({ cid, clz, name, url: url.href })
   }
-  return { rows, empty: /暂无课程|暂无加入的课程|还没有课程/.test(document.body?.innerText) }
+  const walker = document.createTreeWalker(document.body ?? document,NodeFilter.SHOW_TEXT)
+  let empty=false, timetable=false
+  for (let node; (node=walker.nextNode());) {
+    const text=node.data.trim()
+    if (!/课程|课表/.test(text) || !visible(node.parentElement)) continue
+    if (/^(?:暂无(?:已加入的?|加入的?|在学的?)?课程|还没有(?:加入)?课程|您还没有加入任何课程)[。！!~～]?$/.test(text)) empty=true
+    if (/^(?:我的)?课表$/.test(text) && !node.parentElement.closest('nav,[role=navigation],[role=tab],.menu,.nav,button,a')) timetable=true
+  }
+  return {rows,empty,timetable}
+}
+
+// Prefer the actual navigation entry over a timetable link or a course named “课程”.
+async function courseEntry(frames) {
+  for (const text of ['课程','我的课程']) {
+    for (const {frame} of frames) {
+      if (!/^https:\/\/(?:[\w-]+\.)*chaoxing\.com\//i.test(frame.url())) continue
+      const entries=frame.getByText(text,{exact:true}).filter({visible:true})
+      const i=await entries.evaluateAll(nodes=>{
+        const candidates=nodes.filter(el=>globalThis.__xxtVisible(el) &&
+          !el.closest('[data-courseid],[courseid],a[href*="courseid=" i],.course-item,.courseItem,.course-name,.courseName'))
+        const nav=candidates.find(el=>el.closest('nav,[role=navigation],[role=tab],.nav,.menu,[class*=sidebar i]'))
+        return nodes.indexOf(nav ?? candidates.find(el=>el.closest('button,a,[onclick],li,[role=button]')) ?? candidates[0])
+      })
+      if (i>=0) return entries.nth(i)
+    }
+  }
 }
 
 function chapterRows() {
@@ -57,9 +88,10 @@ function chapterRows() {
 }
 
 // 等待 iframe 中的数据稳定，翻页时排除仍未替换的上一页。
-async function collect(page, read, tab, previous = '', opened=false) {
-  let clicked = opened || !!previous, last, since, unstable = 0
-  const end = Date.now() + 20000
+async function collect(page, read, tab, previous = '', {timeoutMs=20000,verify=false}={}) {
+  let clicked = !!previous, last, since, unstable = 0, menuChecked=false
+  const timetableFrames=new Map()
+  const start=Date.now(), end = start + timeoutMs
   while (Date.now() < end) {
     let frames
     try { frames = await inspect(page, read) }
@@ -70,12 +102,34 @@ async function collect(page, read, tab, previous = '', opened=false) {
       await new Promise(resolve => setTimeout(resolve, 250 * unstable))
       continue
     }
+    if (read===courseRows && !clicked && !menuChecked) {
+      const entry=await courseEntry(frames)
+      if (entry) {
+        for (const {frame,data} of frames) {
+          if (data.timetable) timetableFrames.set(frame, JSON.stringify(data.rows))
+        }
+        await entry.click({timeout:5000})
+        clicked=true
+        last=undefined
+        await pause()
+        continue
+      }
+      // A timetable may already contain links with valid course IDs.
+      if (frames.some(f=>f.data.timetable)) { await pause(); continue }
+      menuChecked=frames.some(f=>f.data.rows.length) && Date.now()-start>=500
+    }
+    // The previous timetable can remain visible while the course iframe is being replaced.
+    if (timetableFrames.size) frames=frames.filter(({frame,data})=>
+      !data.timetable || timetableFrames.get(frame)!==JSON.stringify(data.rows))
     const rows = frames.flatMap(f => f.data.rows)
     const signature = JSON.stringify(rows)
-    if (signature !== last) {
-      last = signature
+    const empty=frames.some(f=>f.data.empty)
+    const observation=rows.length?signature:empty?'empty':'loading'
+    if (observation !== last) {
+      last = observation
       since = Date.now()
     }
+    const settled=()=>Date.now()-since>=500 && (!verify || Date.now()-start>=1000)
     if (rows.length && signature !== previous) {
       for (const { frame, data } of frames) {
         if (read === courseRows && data.rows.length) {
@@ -88,8 +142,8 @@ async function collect(page, read, tab, previous = '', opened=false) {
           if (moved) since = Date.now()
         }
       }
-      if (Date.now() - since >= 500) return { rows, signature, frames }
-    } else if (!clicked) {
+      if (settled()) return { rows, signature, frames:frames.filter(f=>f.data.rows.length) }
+    } else if (!clicked && read!==courseRows) {
       for (const { frame } of frames) {
         const link = frame.getByText(tab).filter({visible:true}).first()
         if (await link.isVisible().catch(e=>{if (!frame.isDetached()) throw e; return false})) {
@@ -99,25 +153,26 @@ async function collect(page, read, tab, previous = '', opened=false) {
         }
       }
     }
-    if (!rows.length && frames.some(f => f.data.empty) && Date.now() - since >= 500) return { rows, frames: [] }
+    if (!rows.length && empty && !previous && settled()) return { rows, frames: [] }
     await pause()
   }
   throw Object.assign(new Error(previous ? '课程翻页后内容未更新' : `等待${read === courseRows ? '课程' : '章节'}列表超时`), {code:'STRUCTURE'})
 }
 
-export async function listCourses(page) {
-  await page.goto(space, { waitUntil: 'domcontentloaded' })
-  // 部分学校默认加载收件箱，等首页初始化后再切换，避免默认导航覆盖点击。
-  let opened=false
-  if (await page.getByText('收件箱',{exact:true}).count()) {
-    await page.waitForLoadState('load')
-    const tab = page.getByText('课程',{exact:true}).filter({visible:true}).first()
-    if (await tab.isVisible()) { await tab.click(); opened=true }
+export async function listCourses(page,{verify=false,firstOnly=false,timeoutMs=20000}={}) {
+  snapshots.delete(page)
+  const response=await page.goto(space,{waitUntil:'load',timeout:timeoutMs})
+  if (!response?.ok()) {
+    await inspect(page)
+    throw Object.assign(new Error('个人空间加载失败'),{code:'STRUCTURE'})
   }
   const courses = new Map(), seen = new Set()
   let previous
   while (true) {
-    const { rows, frames, signature } = await collect(page, courseRows, /^(我的)?课程$/, previous, opened)
+    const { rows, frames, signature } = await collect(page,courseRows,null,previous,{verify:verify&&!previous,timeoutMs})
+    if (verify && !/^https:\/\/i\.mooc\.chaoxing\.com\/space\//.test(page.url()))
+      throw Object.assign(new Error('未能确认个人空间'),{code:'STRUCTURE'})
+    if (firstOnly) return rows
     if (seen.has(signature)) throw Object.assign(new Error('课程分页重复'), {code:'STRUCTURE'})
     seen.add(signature)
     for (const row of rows) courses.set(`${row.cid}:${row.clz}`, row)
@@ -130,7 +185,11 @@ export async function listCourses(page) {
         break
       }
     }
-    if (!next) return [...courses.values()]
+    if (!next) {
+      const result=[...courses.values()]
+      snapshots.set(page,result)
+      return result
+    }
     previous = signature
     await next.click({ timeout: 5000 })
   }

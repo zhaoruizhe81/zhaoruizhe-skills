@@ -175,7 +175,6 @@ async function catalog(query,inspect) {
       }
       return rows;
     });
-    db.write('courses',rows);
     return rows;
   }));
   if (!rows.length) notify('当前账号暂无课程');
@@ -183,6 +182,13 @@ async function catalog(query,inspect) {
   output(inspect ? {course:courses[0]} : {courses},failure?.errorCode,failure?.error);
 }
 cli.command('list [query]').description('同步课程及章节进度').action(q=>catalog(q,false));
+cli.command('resources <course>').description('列出课程「资料」或通过页面下载指定文件')
+  .option('--folder <path>','课程内部文件夹，层级以 / 分隔')
+  .option('--download <filename>','在当前文件夹精确匹配文件名并下载')
+  .action(async(input,opts)=>{
+    const {resources}=await import('../src/resources.js');
+    present(await resources(db,input,opts));
+  });
 cli.command('inspect <courseOrTask>').description('查看一门课或指定任务当前页面结构').option('--screenshot','另存脱敏结构图')
   .action((q,opts)=>{
     if (/^[0-9a-f]{32}$/.test(q)) return single('page',opts.screenshot?'screenshot':'inspect',q,opts);
@@ -388,7 +394,17 @@ cli.command('capabilities [id]').description('查看动作语法、当前可用�
   const commands=cli.commands.map(cmd=>cmd.name());
   present({version:1,commands,operations:definitions.map(({name,syntax,online})=>({name,syntax,online})),actions,constraints});
 });
-cli.command('courses').description('本地课程快照，保留未读目录').action(()=>present(localIndex(index=>({courses:index.summary().courses}))));
+cli.command('courses').description('本地课程快照，保留未读目录').action(()=>present(offline(db,(index,owner)=>{
+  if (!owner) throw Object.assign(new Error('请先登录'),{code:'AUTH'});
+  const rows=db.read('courses'),known=index?.summary().courses??[];
+  if (!Array.isArray(rows)) {
+    if (!index) invalid('本地暂无课程记录，请先同步');
+    return {courses:known};
+  }
+  const directory=new Map(known.map(c=>[c.id,c]));
+  return {courses:rows.map((c,i)=>({observedAt:null,total:0,completed:0,zero:0,...directory.get(key(c)),
+    id:key(c),index:i+1,name:clean(c.name)}))};
+})));
 cli.command('chapters <courseId>').description('本地章节目录').action(courseId=>present(localIndex(index=>{
   const course=index.summary().courses.find(c=>c.id===courseId);
   if (!course) invalid('课程 ID 未找到');

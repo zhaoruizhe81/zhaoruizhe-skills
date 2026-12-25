@@ -101,7 +101,7 @@ async function direct(page, source, referer, image = false) {
   throw new MaterialError('下载重定向次数过多');
 }
 
-async function byClick(page, control) {
+async function byClick(page, control, waitMs=timeout) {
   // Chromium 在 download 事件之后自行写临时文件，点击前先限制网络吞吐。
   const session = await page.context().newCDPSession(page);
   let download, timer;
@@ -111,7 +111,7 @@ async function byClick(page, control) {
         downloadThroughput: 16 * 1024 ** 2, uploadThroughput: -1 }],
     });
     [download] = await Promise.all([
-      page.waitForEvent('download', { timeout }).catch(() => {
+      page.waitForEvent('download', { timeout:waitMs }).catch(() => {
         throw new MaterialError('点击后未收到下载事件，请检查预览是否过期');
       }), control.click({ timeout }),
     ]);
@@ -125,6 +125,17 @@ async function byClick(page, control) {
     await download?.cancel().catch(() => {});
     await download?.delete().catch(() => {});
     await session.detach().catch(() => {});
+  }
+}
+
+export async function downloadCourseFile(page,control,dir,label,checkOwner) {
+  try {
+    const {data,suggested}=await byClick(page,control,15000);
+    await checkOwner();
+    return await save(dir,filename(label,filename(suggested,'课程资料.bin')),data);
+  } catch (error) {
+    if (['AUTH','MANUAL'].includes(error.code)) throw error;
+    throw Object.assign(new Error(error instanceof MaterialError?error.message:'课程资料下载或保存失败'),{code:'STRUCTURE'});
   }
 }
 

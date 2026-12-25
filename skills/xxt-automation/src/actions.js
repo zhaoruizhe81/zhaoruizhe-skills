@@ -54,7 +54,7 @@ export function capabilities(db,id,facts=sessionFacts(db)) {
   const global=['capabilities','status','report','doctor','account list'];
   if (!facts.hasSession || facts.loginPaused) global.push('login');
   else global.push('courses','chapters','cards','inventory','tasks','task','events','diagnose','quiz list','work list');
-  if (!facts.browserBusy && !facts.loginPaused && facts.hasSession) global.push('scan','points','evidence');
+  if (!facts.browserBusy && !facts.loginPaused && facts.hasSession) global.push('scan','points','evidence','resources');
   if (!id) return {actions:global,constraints};
   return offline(db,(index,owner)=>{
     if (!owner) throw Object.assign(new Error('请先登录'),{code:'AUTH'});

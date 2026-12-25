@@ -67,7 +67,7 @@ export function storage(dir = process.env.XXT_HOME || path.join(os.homedir(), '.
         const pid=read(key)?.pid;
         if (!Number.isSafeInteger(pid) || pid<=0) continue;
         try { process.kill(pid,0); } catch (e) { if (e.code==='ESRCH') continue; throw e; }
-        throw Object.assign(new Error('播放进程仍在运行，请先核对任务状态'),{code:'ELOCKED'});
+        throw Object.assign(new Error('播放进程仍在运行并占用会话，请先核对任务状态'),{code:'ELOCKED'});
       }
     }
     try { release = await lockfile.lock(home, {lockfilePath, stale: 10000}); }

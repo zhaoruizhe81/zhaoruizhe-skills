@@ -60,3 +60,31 @@ test('逐题保留命名和依据，参考附件、题号、文件夹不参与�
   assert.equal(third.count,null);
   assert.deepEqual(third.formats,['png']);
 });
+
+test('只提取正式提交格式，保留输入文件、过程产物和提交原文',()=>{
+  const [item]=requirements([{text:`AI 课程设计：用 Python 运行 demo.py，读取 data.txt、data.csv 和 data.xlsx。
+    下载参考材料 guide.pdf。生成统计图 result.png。提交附件格式：.ipynb 和 .mp4。其他 .py 文件无需提交。`}]);
+  assert.deepEqual(item.formats,['ipynb','mp4']);
+  assert.deepEqual(item.evidence,['提交附件格式：.ipynb 和 .mp4']);
+  assert.equal(item.otherFiles.length,3);
+  assert.deepEqual(item.references,['下载参考材料 guide.pdf','其他 .py 文件无需提交']);
+});
+
+test('跨行提交清单止于过程说明，AI 仅以扩展名出现时识别',()=>{
+  const [list,design,none]=requirements([
+    {text:'提交内容：\n（1）Notebook（.ipynb）\n（2）演示视频 .MP4\n输入文件：\n数据.csv\n保存为 result.xlsx'},
+    {text:'提交 AI 设计报告 PDF，上传 .ai 源文件，不要提交 .png'},
+    {text:'读取 .csv，导出 .xlsx 和 .png。参考 AI 生成的说明书.pdf。'},
+  ]);
+  assert.deepEqual(list.formats,['ipynb','mp4']);
+  assert.deepEqual(design.formats,['pdf','ai']);
+  assert.deepEqual(none.formats,[]);
+});
+
+test('同一句的输入、生成、提交与排除项分开，提交清单不跨评分章节',()=>{
+  for (const text of [
+    '先读取 data.csv 生成图表.png 后提交 .ipynb 和 .mp4',
+    '提交附件格式：\n1. 项目文件（.ipynb）\n2. 演示视频（.mp4）\n三、评分标准\n代码规范 .py',
+    '下载 data.csv 并提交 .ipynb 和 .mp4（不要提交 .png）',
+  ]) assert.deepEqual(requirements([{text}])[0].formats,['ipynb','mp4'],text);
+});

@@ -51,6 +51,7 @@ chromium.launch = async options => {
             else location.href='/success?other='+(phone.value==='other');
           }</script>`;
       } else if (url.pathname === '/success') {
+        if (existsSync(marker('timetable'))) appendFileSync(marker('sign-ins'),'1');
         const value=url.searchParams.get('other')==='true'?'456':'123';
         await ctx.addCookies([{name:'fresh',value:'yes',domain:'.chaoxing.com',path:'/'}]);
         await ctx.addCookies([{name:'_uid',value,domain:'.chaoxing.com',path:'/'}]);
@@ -63,7 +64,10 @@ chromium.launch = async options => {
         const fresh = route.request().headers().cookie?.includes('fresh=yes');
         body = '<a href="/course?courseid=1&clazzid=2">测试课程</a>';
         if (verifyScan || existsSync(marker('second-course'))) body += '<a href="/course?courseid=3&clazzid=4">第二门课程</a>';
-        if (existsSync(marker('false-landing'))) body='<p>请先登录</p>';
+        if (existsSync(marker('timetable'))) body=`<nav><button onclick="document.body.innerHTML='请先登录'">我的课程</button>
+          <button onclick="document.querySelector('main').innerHTML='<iframe src=https://fixture.chaoxing.com/all-courses></iframe>'"><span>课程</span></button>消息</nav>
+          <main><h2>课表</h2><a href="/course?courseId=999&clazzId=888">非课程列表</a></main>`;
+        else if (existsSync(marker('false-landing'))) body='<p>请先登录</p>';
         else if (options?.storageState && fresh && existsSync(marker('fake-login'))) body='<input type="password">';
         else if (options?.storageState && fresh && existsSync(marker('transparent-space'))) {
           body=`<div style="opacity:0">${body}<p>我的课程</p><p>暂无课程</p></div>`;
@@ -73,6 +77,29 @@ chromium.launch = async options => {
         else if (!fresh && existsSync(marker('late-expiry'))) body+=`<script>
           setTimeout(()=>document.body.innerHTML='<input type="password">',800);
         </script>`;
+      } else if (url.pathname === '/all-courses') {
+        appendFileSync(marker('opened-menu'),'1');
+        body=existsSync(marker('no-classes'))?'<p>暂无课程</p>':
+          '<a href="/course?courseid=1&clazzid=2">测试课程</a><a href="/course?courseid=3&clazzid=4">第二门课程</a>';
+      } else if (url.pathname === '/course' && existsSync(marker('resources'))) {
+        body=`<nav><button>资料库</button><span class="nav_content" onclick="document.querySelector('iframe').src='https://mooc1.chaoxing.com/resource-list'">资料</span></nav><iframe></iframe>`;
+      } else if (url.pathname === '/resource-list') {
+        const file=(name,enabled=true)=>`<li><span class="fileName" title="${name}">手册…</span><span>23 KB</span>
+          ${enabled?'<a href="/refused?token=SECRET" title="下载" onclick="event.preventDefault();getManual()">下载</a>':''}</li>`;
+        const duplicate=existsSync(marker('duplicate'));
+        body=`<style>li:not(:hover) a{display:none}</style><script>
+          function getManual(){location.href='/native?sign=SECRET'}
+          </script><div class="data_list"><ul><li class="folder"><button class="fileName" title="实验" onclick="location.href='/nested'">实验…</button></li>
+          ${file('手册 v2.pdf')}${file('只读.pdf',false)}</ul></div><button onclick="location.href='/page2'">下一页</button>`;
+        if (duplicate) body=body.replace('/page2','/page2?duplicate=1');
+      } else if (url.pathname === '/page2' || url.pathname === '/nested') {
+        const name=url.searchParams.has('duplicate')?'手册 v2.pdf':'课件.zip';
+        body='<table><tr><td>'+name+'</td><td>1 MB</td></tr></table>';
+      } else if (url.pathname === '/native' || url.pathname === '/refused') {
+        appendFileSync(marker('resource-requests'),url.pathname);
+        if (url.pathname==='/refused' || !route.request().headers().cookie?.includes('_uid=')) return route.fulfill({status:403});
+        return route.fulfill({contentType:'application/octet-stream',headers:{'Content-Disposition':'attachment; filename=manual.pdf'},
+          body:existsSync(marker('login-html'))?'<html>SECRET</html>':'%PDF-1.5 manual'});
       } else if (url.pathname === '/course') {
         if (existsSync(join(process.env.XXT_HOME,'works'))) {
           let target='/mooc2/work/list';
@@ -182,6 +209,9 @@ chromium.launch = async options => {
         const submitted=existsSync(join(process.env.XXT_HOME,'submitted'));
         const review=`<li data="/mooc-ans/mooc2/work/eval-list?courseId=${cid}&classId=${clz}&workId=1&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告0</p><p class="status">未交</p></div></li>`;
         body='<div>1/4</div>'+review+[submitted?'已提交':'未交','已完成','待重做'].map((status,i)=>`<li data="https://mooc1.chaoxing.com/mooc-ans/mooc2/work/${['dowork','view','preview'][i]}?courseId=${cid}&classId=${clz}&workId=${i+1}&enc=SECRET"><div class="right-content"><p class="overHidden2">实验报告${i}</p><p class="status">${status}</p></div></li>`).join('');
+      } else if (existsSync(marker('notebook-work')) && url.pathname.endsWith('/work/dowork')) {
+        body=`<div class="detailsHead"><h2 class="mark_title">实验报告0</h2>题量: 1</div>
+          <div class="questionLi"><h3 class="mark_name">使用 AI 分析数据。运行 demo.py，读取 raw.txt、data.csv、scores.xlsx。生成 figure.png。<br>提交附件格式：.ipynb 和 .mp4</h3></div>`;
       } else if (existsSync(marker('answer-work')) && url.pathname.endsWith('/work/dowork')) {
         body=`<div class="detailsHead"><h2 class="mark_title">实验报告0</h2>题量: 1</div>
           <div class="questionLi"><h3 class="mark_name">填空题 ___ 和 ___</h3><input><textarea></textarea></div>

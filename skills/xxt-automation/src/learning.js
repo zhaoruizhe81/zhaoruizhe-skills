@@ -757,6 +757,7 @@ export function learning(db,owner,{readOnly=false}={}) {
     },
     finish:task=>transaction(()=>{record(task); activity(task.courseKey,task.chapterId,task.state==='error'?'failed':'paused');}),
     registerCourse:c=>transaction(()=>course(c)),
+    registerCourses:rows=>transaction(()=>rows.forEach(course)),
     catalog:(c,rows)=>transaction(()=>catalog(c,rows)),
     works:(c,rows,complete)=>transaction(()=>works(c,rows,complete)),
     discover:(...args)=>transaction(()=>discover(...args)),

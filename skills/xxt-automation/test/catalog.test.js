@@ -38,6 +38,17 @@ test('个人空间动态加载跨域课程，翻页保留不同班级并去重',
   }])
 })
 
+test('课表中已有课程链接，迟到的新列表仍取代课表，点击无反应不能通过复核', async t => {
+  const page=await fixture(t,{
+    [space]:`<nav><button>课表</button><button onclick="openList()">课程</button>消息</nav>
+      <main><h2>课表</h2><a href="/course?courseid=9&clazzid=9">课表链接</a></main>
+      <script>function openList(){if(!sessionStorage.block) setTimeout(()=>document.querySelector('main').innerHTML='<a href="${course.url}">示例</a>',1200)}</script>`
+  })
+  assert.deepEqual(await listCourses(page,{verify:true}),[course])
+  await page.evaluate(()=>sessionStorage.block='1')
+  await assert.rejects(listCourses(page,{verify:true,timeoutMs:1600}),{code:'STRUCTURE'})
+})
+
 test('滚动追加课程卡片，显式空目录返回空数组', async t => {
   const page = await fixture(t, {
     [space]: `<main style="height:2000px"><a href="${course.url}">示例</a></main>

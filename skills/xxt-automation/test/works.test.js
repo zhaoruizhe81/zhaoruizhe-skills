@@ -52,6 +52,16 @@ test('作业 CLI 忽略同名同 ID 互评、核对题目、班级及提交意�
   assert.equal(partial.courses[0].labs.length,1);
 });
 
+test('作业正文保留过程文件，CLI 提交要求只含目标格式及依据', async t=>{
+  const {home,run}=setup(t);
+  writeFileSync(join(home,'notebook-work'),'');
+  await run(0,'login');
+  const {work}=await run(0,'work','1','1');
+  assert.match(work.questions[0].text,/demo\.py.*scores\.xlsx.*figure\.png/);
+  assert.deepEqual(work.requirements[0].formats,['ipynb','mp4']);
+  assert.deepEqual(work.requirements[0].evidence,['提交附件格式：.ipynb 和 .mp4']);
+});
+
 test('纯答案 CLI 读取五题 42 空、阻止缺项、只确认一次并回查平台', {timeout:180000}, async t=>{
   const {home,run}=setup(t);
   const mark=name=>writeFileSync(join(home,name),'');

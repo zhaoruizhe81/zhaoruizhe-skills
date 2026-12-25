@@ -74,7 +74,6 @@ export async function execute(db, {resume,input,all,quizMode,mediaOnly,root=db.h
         let rows = !all && db.read('courses');
         if (!rows) {
           rows = await withPage(db,new AbortController().signal,listCourses);
-          db.write('courses',rows);
         }
         queue = resume ? expandQueue(queue,rows) : select(rows,input,all);
       }

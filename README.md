@@ -58,7 +58,6 @@ cp -R "skills/$skill" "$skill_dir/"
 
 | 技能 | 用途 |
 | --- | --- |
-| [jupyter-notebook](skills/jupyter-notebook/SKILL.md) | 创建和编辑用于实验或教程的 Jupyter Notebook。 |
 | [kaggle](skills/kaggle/SKILL.md) | 管理 Kaggle 竞赛、数据集与 Notebook。 |
 | [orange-homework](skills/orange-homework/SKILL.md) | 创建和验证 Orange `.ows` 工作流，导出组件图和模型评估指标。 |
 | [powerbi-pbip](skills/powerbi-pbip/SKILL.md) | 从 JSON 生成 Power BI 报表工程，支持数据模型、DAX 度量值和多页报表。 |

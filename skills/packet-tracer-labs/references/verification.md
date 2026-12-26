@@ -1,5 +1,7 @@
 # 验收链：gate → 打开 → 三角 → ping → 交付证据
 
+已有题目规划时优先用 [run、diff、package](live.md) 逐项验收。下列底层命令用于分步排障。`pkt_guard.py evidence` 只检查文件和截图的基本条件，不能替代带外部规划、命令回显及重开记录的实机核对。
+
 `.pkt` 最容易骗人的地方，是「文件层检查全绿、上机却是死线」。真实事故：一份
 11 设备的实验稿 `pkt_lint` 报 `PASS 0 errors 0 warnings`，PT 打开正常、配置全在，
 但三根线上的口 `state up / line protocol down`，为它耗了一整晚。旧检查只看

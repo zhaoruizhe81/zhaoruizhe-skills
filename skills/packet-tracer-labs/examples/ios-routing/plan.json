@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "ios-routing",
+  "target": "9.0.1",
+  "layout": "layered",
+  "devices": [
+    {"id": "Core", "model": "3560-24PS", "ip_routing": true,
+     "vlans": [{"id": 10, "name": "Office"}, {"id": 20, "name": "Lab"}],
+     "interfaces": {
+       "FastEthernet0/1": {"access": 10, "portfast": true},
+       "FastEthernet0/2": {"access": 20, "portfast": true},
+       "FastEthernet0/24": {"routed": true, "ip": "172.16.0.1/30"},
+       "Vlan10": {"ip": "192.168.10.1/24", "helper": "192.168.30.1"},
+       "Vlan20": {"ip": "192.168.20.1/24"}
+     },
+     "routes": [{"network": "0.0.0.0/0", "via": "172.16.0.2"}],
+     "rip": {"networks": ["192.168.10.0/24", "192.168.20.0/24", "172.16.0.0/30"], "passive": ["Vlan10", "Vlan20"]}},
+    {"id": "Branch", "model": "2811",
+     "interfaces": {"FastEthernet0/0": {"ip": "172.16.0.2/30"}, "FastEthernet0/1": {"ip": "172.17.0.1/30"}},
+     "rip": {"networks": ["172.16.0.0/30"]},
+     "eigrp": {"asn": 47, "networks": ["172.17.0.0/30"]}},
+    {"id": "Hub", "model": "2811",
+     "interfaces": {"FastEthernet0/0": {"ip": "172.17.0.2/30"}, "FastEthernet0/1": {"ip": "192.168.30.1/24"}},
+     "routes": [{"network": "0.0.0.0/0", "via": "172.17.0.1"}],
+     "eigrp": {"asn": 47, "networks": ["172.17.0.0/30", "192.168.30.0/24"], "passive": ["FastEthernet0/1"]},
+     "dhcp": [{"name": "OFFICE", "network": "192.168.10.0/24", "gateway": "192.168.10.1", "exclude": [["192.168.10.1", "192.168.10.20"]]}]},
+    {"id": "OfficePC", "model": "PC-PT", "vlan": 10, "ip": "dhcp"},
+    {"id": "LabPC", "model": "PC-PT", "vlan": 20, "ip": "192.168.20.10/24", "gateway": "192.168.20.1"},
+    {"id": "RemotePC", "model": "PC-PT", "ip": "192.168.30.10/24", "gateway": "192.168.30.1"}
+  ],
+  "links": [
+    {"id": "office", "a": "OfficePC:FastEthernet0", "b": "Core:FastEthernet0/1"},
+    {"id": "lab", "a": "LabPC:FastEthernet0", "b": "Core:FastEthernet0/2"},
+    {"id": "rip", "a": "Core:FastEthernet0/24", "b": "Branch:FastEthernet0/0"},
+    {"id": "eigrp", "a": "Branch:FastEthernet0/1", "b": "Hub:FastEthernet0/0"},
+    {"id": "remote", "a": "Hub:FastEthernet0/1", "b": "RemotePC:FastEthernet0"}
+  ],
+  "flows": [
+    {"id": "relay-gateway", "src": "OfficePC", "dst": "192.168.10.1", "protocol": "icmp", "expect": "allow"},
+    {"id": "svi-route", "src": "OfficePC", "dst": "LabPC", "protocol": "icmp", "expect": "allow"},
+    {"id": "dynamic-route", "src": "LabPC", "dst": "RemotePC", "protocol": "icmp", "expect": "allow"}
+  ]
+}

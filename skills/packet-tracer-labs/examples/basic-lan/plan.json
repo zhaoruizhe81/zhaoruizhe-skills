@@ -1,0 +1,21 @@
+{
+  "schema": 1, "id": "basic-lan", "target": "8.2.0",
+  "devices": [
+    {"id":"R1", "model":"2811", "x":310, "y":295,
+     "interfaces":{"FastEthernet0/0":{"ip":"192.168.47.1/24"}},
+     "dhcp":[{"name":"CLIENTS", "network":"192.168.47.0/24", "gateway":"192.168.47.1", "exclude":[["192.168.47.1","192.168.47.99"]]}]},
+    {"id":"SW1", "model":"2950-24", "x":750, "y":295,
+     "interfaces":{"FastEthernet0/1":{"access":1,"portfast":true},"FastEthernet0/2":{"access":1,"portfast":true},"FastEthernet0/3":{"access":1,"portfast":true}}},
+    {"id":"Client", "model":"PC-PT", "x":1160, "y":160, "ip":"dhcp"},
+    {"id":"Peer", "model":"PC-PT", "x":1160, "y":430, "ip":"192.168.47.12/24", "gateway":"192.168.47.1"}
+  ],
+  "links":[
+    {"id":"uplink", "a":"R1:FastEthernet0/0", "b":"SW1:FastEthernet0/1"},
+    {"id":"client", "a":"SW1:FastEthernet0/2", "b":"Client:FastEthernet0"},
+    {"id":"peer", "a":"SW1:FastEthernet0/3", "b":"Peer:FastEthernet0"}
+  ],
+  "flows":[
+    {"id":"gateway-ping", "src":"Client", "dst":"192.168.47.1", "protocol":"icmp", "expect":"allow"},
+    {"id":"peer-ping", "src":"Client", "dst":"Peer", "protocol":"icmp", "expect":"allow"}
+  ]
+}

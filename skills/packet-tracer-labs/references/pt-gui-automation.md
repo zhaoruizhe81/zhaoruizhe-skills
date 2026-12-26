@@ -42,7 +42,7 @@ Get-PtWindows | Format-List
 
 ## 2. 打开 / 保存
 
-1. `pt_open.ps1 -Path <完整路径>` 固定唯一主窗口的 PID 和句柄。当前已是该路径时返回 `ERR=ALREADY-OPEN`（2）。新版本用新文件名，避免旧内存工程冒充本次加载。
+1. `pt_open.ps1 -Path <完整路径>` 固定唯一主窗口的 PID 和句柄。当前已是该路径时返回 `ERR=ALREADY-OPEN`（2）。新版本用新文件名，避免旧内存工程冒充本次加载。由 `pt_accept.ps1` 调度时，打开和保存子进程都继承 `-ExpectedProcessId` 与 `-ExpectedHandle`。打开时未传 `-ExpectedCurrent` 要求是空白工程，切换则传入原工程完整路径，保存确认前再次核对原工程和唯一弹框。
 2. 脚本在后台调用工具栏 Open。遇到保存确认框默认保留弹框并返回 `ERR=UNSAVED`（4）。核对当前工程后取消提示，再按需要显式传 `-SaveCurrent` 或 `-DiscardCurrent`。两个开关互斥，只有确认可丢弃的测试副本才用后者。未知布局或其他弹框均停止。
 3. 脚本填写原生 Open File 的 1148 控件，回读路径再按按钮 1。等待进度框消失、UIA 返回、原主窗口恢复可用、标题完整路径匹配并稳定 1.8 秒。只有 `LOADED` 且退出 0 才算本次打开成功。`Incompatible File` 需回查版本、结构和接口名。
 4. `pt_save.ps1 -Path <已打开的完整路径>` 在发 Ctrl+S 前复核路径、PID、句柄和前台状态。`ERR=WRONG-PROJECT` 或 `ERR=DIALOG` 时先排查窗口。保存期间允许已知进度框，完成后两次读取必须为稳定的非空文件，且修改时间推进或哈希变化。`CHANGED=False` 返回 3。保存后回传到新路径，重新跑 `gate` 并核对启动配置。

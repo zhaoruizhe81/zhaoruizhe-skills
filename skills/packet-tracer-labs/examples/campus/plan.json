@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "campus",
+  "target": "8.2.0",
+  "layout": "vlan",
+  "design": {
+    "sites": [{
+      "id": "Main",
+      "network": "10.47.0.0/24",
+      "router": {"id": "R1", "model": "2811", "port": "FastEthernet0/0", "extra_ios": ["no ip domain-lookup"]},
+      "switch": {"id": "SW1", "model": "2950-24", "port": "FastEthernet0/1"},
+      "departments": [
+        {"id": "Staff", "people": 45, "sample": 2, "dhcp": true,
+         "hosts": [{"id": "StaffPC"}, {"id": "StaffProbe", "ip": "auto"}]},
+        {"id": "Guest", "people": 24, "sample": 2, "dhcp": true,
+         "hosts": [{"id": "GuestPC"}, {"id": "GuestProbe", "ip": "auto"}]},
+        {"id": "Ops", "people": 12, "sample": 2, "vlan": 30, "network": "10.47.0.96/28",
+         "gateway": "10.47.0.97", "dhcp": true,
+         "hosts": [
+           {"id": "OpsPC"},
+           {"id": "Web", "model": "Server-PT", "ip": "10.47.0.100/28", "port": "FastEthernet0/7",
+            "services": {"http": {"enabled": true, "page": "<html><body><h1>Campus Ops</h1><p>VLAN 30 | 10.47.0.100</p></body></html>"}}}
+         ]}
+      ]
+    }],
+    "isolation": [{"src": "Guest", "dst": "Ops"}]
+  },
+  "flows": [
+    {"id": "staff-gateway", "src": "StaffPC", "dst": "10.47.0.1", "protocol": "icmp", "expect": "allow"},
+    {"id": "guest-gateway", "src": "GuestPC", "dst": "10.47.0.65", "protocol": "icmp", "expect": "allow"},
+    {"id": "ops-gateway", "src": "OpsPC", "dst": "10.47.0.97", "protocol": "icmp", "expect": "allow"},
+    {"id": "staff-web", "src": "StaffPC", "dst": "Web", "protocol": "http", "expect": "allow"},
+    {"id": "guest-web", "src": "GuestPC", "dst": "Web", "protocol": "http", "expect": "deny", "expect_code": "acl"},
+    {"id": "probe-route", "src": "GuestProbe", "dst": "StaffProbe", "protocol": "icmp", "expect": "allow"},
+    {"id": "probe-web-allow", "src": "StaffProbe", "dst": "Web", "protocol": "http", "expect": "allow"},
+    {"id": "probe-web-deny", "src": "GuestProbe", "dst": "Web", "protocol": "http", "expect": "deny", "expect_code": "acl"}
+  ]
+}

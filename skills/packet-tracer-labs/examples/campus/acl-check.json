@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "acl-check",
+  "target": "8.2.0",
+  "layout": "vlan",
+  "design": {
+    "sites": [{
+      "id": "Main", "network": "10.47.0.0/24",
+      "router": {"id": "R1", "model": "2811", "port": "FastEthernet0/0"},
+      "switch": {"id": "SW1", "model": "2950-24", "port": "FastEthernet0/1"},
+      "departments": [
+        {"id": "Staff", "people": 45, "dhcp": false, "sample": 1, "hosts": [{"id": "StaffProbe"}]},
+        {"id": "Guest", "people": 24, "dhcp": false, "sample": 1, "hosts": [{"id": "GuestProbe"}]},
+        {"id": "Ops", "people": 12, "dhcp": false, "sample": 1,
+         "hosts": [{"id": "Web", "model": "Server-PT", "ip": "10.47.0.100/28"}]}
+      ]
+    }],
+    "isolation": [{"src": "Guest", "dst": "Ops"}]
+  },
+  "flows": [
+    {"id": "source-control", "src": "GuestProbe", "dst": "StaffProbe", "protocol": "icmp", "expect": "allow"},
+    {"id": "target-control", "src": "StaffProbe", "dst": "Web", "protocol": "icmp", "expect": "allow"},
+    {"id": "guest-denied", "src": "GuestProbe", "dst": "Web", "protocol": "icmp", "expect": "deny", "expect_code": "acl"}
+  ]
+}

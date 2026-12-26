@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "template": "template.json",
+  "instances": [
+    {"id": "lan-47", "vars": {"subnet": 47, "peer": 12, "portfast": true}},
+    {"id": "lan-48", "vars": {"subnet": 48, "peer": 15, "portfast": true}}
+  ]
+}

@@ -1,16 +1,24 @@
 [project]
 name = "packet-tracer-labs"
-version = "0.1.0"
-description = "Packet Tracer lab editing and verification scripts"
+version = "0.3.0"
+description = "Compose, inspect and check Packet Tracer labs"
 requires-python = ">=3.10"
 dependencies = ["packet-tracer-pkt-format>=0.4.1,<0.5", "Pillow>=10"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
-# This skill runs from its own directory. Install dependencies only.
+[project.scripts]
+pkt-compose = "pkt_compose.cli:main"
+
 [tool.setuptools]
-packages = []
+package-dir = {"" = "scripts"}
+packages = ["pkt_compose"]
+py-modules = ["pkt_edit", "pkt_guard", "pkt_image", "pkt_lint", "pkt_surgery", "pkt_topology"]
+
+[tool.setuptools.data-files]
+"share/packet-tracer-labs/scripts" = ["scripts/xfer.sh"]
+"share/packet-tracer-labs/scripts/win" = ["scripts/win/*.ps1"]
 
 [tool.pytest.ini_options]
 testpaths = ["scripts"]

@@ -1,0 +1,21 @@
+{
+  "schema": 1, "id": "serial", "target": "8.2.0",
+  "notes": [{"x": 180,"y": 60,"text": "LAN 192.168.80.0/24   |   PPP 10.0.0.0/30"}],
+  "devices": [
+    {"id":"Router2", "model":"2811", "x":260,"y":190, "modules":[{"slot":0,"model":"WIC-1ENET"}],
+     "interfaces":{"Ethernet0/0/0":{"ip":"192.168.80.1/24"}}},
+    {"id":"PC4", "model":"PC-PT", "x":790,"y":190,"ip":"192.168.80.2/24","gateway":"192.168.80.1"},
+    {"id":"Router5", "model":"2811", "x":260,"y":420, "modules":[{"slot":0,"model":"WIC-2T"}],
+     "interfaces":{"Serial0/0/0":{"ip":"10.0.0.1/30","encapsulation":"ppp"}}},
+    {"id":"Router1", "model":"1841", "x":790,"y":420,
+     "interfaces":{"Serial0/0/0":{"ip":"10.0.0.2/30","encapsulation":"ppp"}}}
+  ],
+  "links": [
+    {"id":"ethernet","a":"Router2:Ethernet0/0/0","b":"PC4:FastEthernet0"},
+    {"id":"serial","a":"Router5:Serial0/0/0","b":"Router1:Serial0/0/0","dce":"Router5","clock":64000}
+  ],
+  "flows":[
+    {"id":"pc-gw","src":"PC4","dst":"192.168.80.1","protocol":"icmp","expect":"allow"},
+    {"id":"ppp-peer","src":"Router5","dst":"10.0.0.2","protocol":"icmp","expect":"allow"}
+  ]
+}

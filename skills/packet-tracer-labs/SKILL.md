@@ -1,13 +1,11 @@
 ---
 name: packet-tracer-labs
-description: 读取、改写、生成并验证 Cisco Packet Tracer 的 .pkt 实验拓扑文件，并在 Windows 上的 Packet Tracer 里自动打开、验收、截图，不需要手工拖设备。用于这些场景：要做网络实验的 pkt（交换机/路由器/PC/服务器/无线路由器拓扑）、要改已有 pkt 的设备名或配置或 IP、要把实验拓扑交付给学生或客户、pkt 里的端口起不来或 ping 不通、PT 打开报 Incompatible File、设备之间的线是红三角、WIC/HWIC/NM 扩展卡上的以太口 line protocol down、串口线显示红色、DHCP 拿不到地址、重启后配置丢失、要把 pkt 转成拓扑图、要批量生成同类实验文件。只要话题涉及 .pkt 文件或 Packet Tracer 验收，即使没点名这些关键词，也先用本技能的 gate 脚本过一遍再动手。
+description: 用 pkt-compose 从 JSON 规划或已有 Cisco Packet Tracer 工程生成、返修和核对原生 .pkt。支持批量生成、网络设计、配置 IOS 与服务、拓扑出图、离线推演、Windows 实机自动验收、保存重开、断电复测和 ZIP 交付复核。涉及 PT 作业、设备与模块、DHCP、路由、ACL、NAT、无线、红三角、ping 不通或重启丢配置时使用。检查已有工程和交付前运行 gate。
 ---
 
 # Skill: packet-tracer-labs
 
-`.pkt` 是加密容器 + 未公开 XML。把它当结构化数据生成和修改，再回 Packet Tracer 实机验收。
-交付前用 `gate` 检查文件，上机后用 `lines` 识别端口三角，再实测 ping，最后用 `evidence` 核对交付目录。
-下面的内容解释每道门为什么存在；命令和坐标细节在 `references/` 里。
+新建工程先把需求写成 [JSON 规划](references/compose.md)，把预期写进 `flows`。已有 `.pkt` 从 `gate` 和 `import` 开始，保留原稿。用 `verify` 从磁盘回读，用 `simulate` 推演，再到目标版本的 PT 实测。每次报告分清离线结论、首次实测、保存重开与断电复测。
 
 ## 0. 三条事实（每条都付出过代价）
 
@@ -31,20 +29,35 @@ description: 读取、改写、生成并验证 Cisco Packet Tracer 的 .pkt 实�
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install .
+pkt-compose selfcheck
 ```
 
-- 从本目录执行，Python ≥ 3.10，依赖见 `pyproject.toml`。pkt_core 的设备模板来自 PT 9.0.1。从零生成的文件交给 PT 9.0.1 打开。
-  6.x 这类老版本走手术路线（拿同版本原生文件当底稿）。
-  8.2.0 已实测两个标记为 `8.2.0.0162` 的测试副本，包括 2811、2950 和双 PC 的 DHCP 拓扑，以及下方扩展网口与串口示例。改版本串不保证其它设备或工程兼容。
+- 从本目录执行，Python ≥ 3.10，依赖见 `pyproject.toml`。开发时用 `python3 -m pip install -e .`。命令名 `pkt-compose` 避开依赖包自带的 `pkt`。
+- 新建支持 `8.2.0`、`9.0.1` 两个目标标记，共用 pkt_core 的模板。8.2.0 实测范围见[版本记录](references/compose.md)，9.0.1 本轮仅离线。其他版本从对应版本原稿导入。修改版本号不保证跨版兼容。
 - 改脚本后运行 `python3 scripts/test_guard.py`。附加检查官方样本用 `--samples DIR`，目录顶层必须有 `.pkt`。
 
 ## 2. 选路线
 
 | 情况 | 路线 |
 |---|---|
-| 已有同版本原生文件（客户底稿、官方示例） | 手术式修改：只改差异，引擎认的结构原样保留 |
-| 目标是 PT 9.0.1，且没有底稿 | 从零生成，然后 `autofix` |
-| 只调位置、版式 | `pkt_surgery.py` 的 `move()` |
+| 新建局域网、园区或广域网 | `lint` → `expand` → `build` → `verify`。先看 `examples/` 下对应的规划 |
+| 已有原稿 | `inspect` → `import` → 修改导入的 JSON → `patch --dry-run` → 另存 → `diff` |
+| 调位置或生成拓扑图 | `layout --check` 检查，`layout --style` 重排，`render` 输出 SVG 或 PNG |
+| 推演与故障定位 | `simulate` 对照需求，`matrix` 检查方向，`diagnose` 查看首个失败点。`UNKNOWN` 按提示补测 |
+| 模板和批量生成 | `pkt-compose templates examples` → `pkt-compose batch examples/batch/spec.json -o out/batch`。逐实例实测 |
+| 独立验收与交付 | `doctor` → `accept` 列出用例 → `run` → `diff` 复判 → `package` → `package --check` |
+
+```bash
+pkt-compose lint examples/basic-lan/plan.json
+pkt-compose build examples/basic-lan/plan.json -o out/demo
+pkt-compose verify examples/basic-lan/plan.json out/demo/basic-lan.pkt
+pkt-compose render out/demo/basic-lan.pkt -o out/demo.svg
+pkt-compose simulate out/demo/basic-lan.pkt --flows examples/basic-lan/plan.json
+```
+
+最后一条命令在未提供实测 DHCP 租约时退出 3。到 PT 查看 `ipconfig`，再按[推演说明](references/simulation.md)补 `--lease`。已有输出默认受保护，复跑请选新目录。
+
+按任务直接执行[新建、返修或独立验收](references/live.md#三条执行路径)。返修保留两份 JSON，一份带原稿身份供 `patch` 使用，另一份独立描述目标地址和应测通信供 `verify` 与 `run` 对照。
 
 ## 3. 先看清现状
 
@@ -123,7 +136,9 @@ P.save(xml, "out/lab.pkt", c)
 所有写命令都可加 `--dry-run` 预演并省略输出路径。正式写入会原子替换指定目标，输出请选择新文件名，避开 `.pkt` 原稿和 `http-page --file` 指定的网页。
 不要预置 `duplex full` / `speed 100`，PT 里会让端口直接 down/down。
 
-### 从零生成
+### 需要直接使用 pkt_core 时
+
+普通串口实验直接运行 `pkt-compose build examples/serial/plan.json -o out/serial`。下面的底层示例用于研究模板与编辑器，若直接使用模板还需检查模块遗留的 IPv4、IPv6 和物理端口字段。
 
 ```python
 from pathlib import Path
@@ -181,6 +196,17 @@ python3 scripts/pkt_guard.py gate out/lab.pkt --target 8.2.0 --json
 
 ## 6. 实机打开、端口状态与 ping
 
+优先在 Windows 解锁的交互桌面用下列命令。已实测英文 PT 8.2.0.0162。保留已有工程，遇到已有 PT 进程或弹框时先检查 `doctor` 的记录。macOS 用 `run --host` 发送任务，在 Windows MCP 交互会话执行返回的 `windows` 命令，结束后原命令附加 `--collect`。离线准备和发送均退出 3。具体示例见[跨机流程](references/live.md#从-macos-调度)。
+
+```bash
+pkt-compose doctor --target 8.2.0
+pkt-compose accept examples/basic-lan/plan.json
+pkt-compose run examples/basic-lan/plan.json out/demo/basic-lan.pkt -o out/lan-run --cycle
+pkt-compose diff examples/basic-lan/plan.json out/lan-run
+```
+
+`run` 在独立副本上按轮次采集，自动读取本次终端命令、提示符、逐包回复和计数。输入是 PT 原生回存件时用 `run --resaved`，收取时保留相同的 `--cycle`、`--resaved` 选项。PC 需 4/4，IOS 需 5/5。验证隔离还需同源正常路径、同目标正常路径和 ACL 拒绝计数增量。HTTP 等未支持的需求保留 `UNKNOWN`。需要人工定位时可单独操作以下脚本。
+
 ```bash
 scripts/xfer.sh sync-ps1
 scripts/xfer.sh push --versioned out/lab.pkt lab.pkt
@@ -197,6 +223,13 @@ scripts/xfer.sh push --versioned out/lab.pkt lab.pkt
 2950 的 STP 收敛可能需要约 50 秒。刚开机或模拟断电后先等设备启动，60 秒后重拍。仍有红色端口时核对接线、接口状态和配置。
 
 ## 7. 交付门
+
+```bash
+pkt-compose package examples/basic-lan/plan.json out/lan-run -o out/lan.zip
+pkt-compose package examples/basic-lan/plan.json out/lan-run --check out/lan.zip
+```
+
+只在 `delivery_ready=true` 时交付。解压后用目标版本直接打开 `saved.pkt`，按报告检查地址和通信。外部规划、采集包和原始回显留在内部目录，勿随 ZIP 分发。另行检查工程与截图是否含敏感信息。手工整理的目录也可执行以下辅助检查，它仅核对材料完整性。
 
 ```bash
 python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --topology topology.png --min-triangles 6 --json
@@ -237,6 +270,16 @@ python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --to
 
 | 文件 | 什么时候读 |
 |---|---|
+| [工程入口](references/compose.md) | 规划字段、设备能力、七份样例、回读差异及版本证据 |
+| [返修](references/native.md) | 提取原生字段、预览补丁、保留未知结构和稳定身份 |
+| [布局](references/layout.md) | 分层、星形、按站点或 VLAN 分区、锁定坐标和图片导出 |
+| [网络设计](references/design.md) | 部门、子网、接口分配和 IOS 协议配置 |
+| [服务和无线](references/services.md) | Server、WRT、无线网卡、FTP 账号及 IPv6 |
+| [离线推演](references/simulation.md) | 双向路径、策略、动态路由、未知项和故障注入 |
+| [实机流程](references/live.md) | 新建或返修后的自动验收、独立复查、Windows 与 macOS 调度 |
+| [回显判定](references/acceptance.md) | 终端原文、租约、丢包、对照路径与 ACL 计数 |
+| [批量和交付](references/delivery.md) | 模板参数、安全筛选、清单和解压复验 |
+| [官方 IPC 探测](references/pt-ipc.md) | 可选的本机 ExApp 注册、原始统计与版本限制 |
 | `references/pt-gui-automation.md` | 要上 Windows 的 PT 打开、截图、进 CLI；所有坐标、坑、没走通的路 |
 | `references/verification.md` | 想知道 `gate` / `lines` / `evidence` 各查什么、阈值怎么来的、怎么加规则 |
 | `references/xml-structure.md` | 要直接改 XML：DEVICE 块、save-ref-id、LINKS 的 6.x 与 9.x 差异 |
@@ -246,6 +289,7 @@ python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --to
 
 | 文件 | 作用 |
 |---|---|
+| `pkt_compose/` | `pkt-compose` 入口、规划、生成与回读、返修、布局、服务、推演、实测和打包 |
 | `pkt_guard.py` | `gate`（文件检查）、`lines`（端口三角）、`evidence`（交付证据）、`ports`（真实接口名） |
 | `pkt_lint.py` | `check` 规则本体、`dump`、`configs`；加规则改这里 |
 | `pkt_topology.py` | 校验 XML 结构、解析设备、线缆、模块与端口 |
@@ -254,5 +298,5 @@ python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --to
 | `pkt_surgery.py` | 手术式改写；`autofix` / `fix-mdix` / `normalize-ports` / `sync-startup`；家用实验：`dhcp-client` / `wrt300n` / `http-page` |
 | `test_guard.py` | 收集 `test_*.py`，现场生成夹具，验证检出、修复和正常样本 |
 | `xfer.sh` | 和 Windows 机传文件（双端 SHA256）、同步脚本、跑非 GUI 脚本 |
-| `win/*.ps1` | Windows 端：`pt_kill` `pt_launch` `pt_open` `pt_save` `pt_fg` `pt_hash` `pt_uia` |
+| `win/*.ps1` | Windows 端由 `pt_doctor` 检查桌面，`pt_accept` 组织轮次，`pt_capture` 采集回显与截图。打开与保存分别调用 `pt_open` 和 `pt_save` |
 | `recv_server.py` | 没有 ssh 时的兜底文件接收服务 |

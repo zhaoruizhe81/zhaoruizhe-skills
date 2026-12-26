@@ -166,6 +166,12 @@ function Assert-PtStartup($Windows, [int]$ProcessId = 0) {
     }
 }
 
+function Get-PtOwner([int]$ProcessId, [long]$Handle) {
+    if ($ProcessId -eq 0 -and $Handle -eq 0) { return }
+    if ($ProcessId -le 0 -or $Handle -le 0) { throw 'EXPECTED-PID-AND-HWND' }
+    return [pscustomobject]@{ProcessId=$ProcessId; Handle=[IntPtr]$Handle}
+}
+
 function Get-PtMain($Windows, $Expected = $null) {
     $mains = @($Windows | Where-Object {
         $_.Title -ceq 'Cisco Packet Tracer' -or $_.Title.StartsWith('Cisco Packet Tracer - ', [StringComparison]::Ordinal)

@@ -5,12 +5,22 @@ param(
     [switch]$SaveCurrent,
     [ValidateRange(1, 120)][int]$TimeoutSec = 24,
     [ValidateRange(0, 120)][int]$BootWaitSec = 12,
-    [switch]$DiscardCurrent
+    [switch]$DiscardCurrent,
+    [int]$ExpectedProcessId,
+    [long]$ExpectedHandle,
+    [string]$ExpectedCurrent
 )
 $ErrorActionPreference = 'Stop'
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $job = $null
 $code = 1
+
+function Assert-PtOriginal($Main) {
+    if (!$expected) { return }
+    if ($original) {
+        if (!(Test-PtTitle $Main.Title $original)) { throw 'WRONG-ORIGINAL-PROJECT' }
+    } elseif ($Main.Title -cne 'Cisco Packet Tracer') { throw 'NOT-BLANK' }
+}
 
 function Confirm-PtSwitch($Dialog) {
     if (-not $SaveCurrent -and -not $DiscardCurrent) {
@@ -29,6 +39,12 @@ function Confirm-PtSwitch($Dialog) {
         $yesOffset = 220  # PT 9.0.1
     } else { throw "DIALOG-LAYOUT class=$($Dialog.ClassName) size=${width}x${height}" }
     $x = if ($SaveCurrent) { $rect.Right - $yesOffset } else { $rect.Right - 138 }
+    $visible = @(Get-PtWindows)
+    $source = Get-PtMain $visible $target
+    Assert-PtOriginal $source
+    $prompt = @($visible | Where-Object { $_.Handle -eq $Dialog.Handle -and $_.ProcessId -eq $source.ProcessId -and
+        $_.Title -ceq 'Open -- Cisco Packet Tracer' -and $_.ClassName -ceq $Dialog.ClassName })
+    if ($source.Title -cne $target.Title -or $visible.Count -ne 2 -or $prompt.Count -ne 1) { throw 'SWITCH-TARGET-CHANGED' }
     if (-not [PtCtl.Native]::Click($Dialog, $x, ($rect.Top + 100))) { throw 'CLICK-BLOCKED save prompt' }
 }
 
@@ -37,12 +53,18 @@ try {
     . (Join-Path $PSScriptRoot 'pt_windows.ps1')
     . (Join-Path $PSScriptRoot 'pt_automation.ps1')
     $full = Resolve-PtPath $Path
+    $expected = Get-PtOwner $ExpectedProcessId $ExpectedHandle
+    $original = $null
+    if ($ExpectedCurrent) {
+        if (!$expected) { throw 'EXPECTED-PID-AND-HWND' }
+        $original = Resolve-PtPath $ExpectedCurrent
+    }
 
     $code = 2
     $bootLimit = [Math]::Min($BootWaitSec, $TimeoutSec)
     do {
         $windows = @(Get-PtWindows)
-        $target = Get-PtMain $windows
+        $target = Get-PtMain $windows $expected
         if ($target) { break }
         Assert-PtStartup $windows
         if (-not (Get-Process -Name PacketTracer -ErrorAction SilentlyContinue)) { throw 'NOWINDOW Packet Tracer is not running' }
@@ -50,6 +72,7 @@ try {
         Start-Sleep -Milliseconds 300
     } while ($true)
     Assert-PtClear $windows $target
+    Assert-PtOriginal $target
     if (Test-PtTitle $target.Title $full) {
         # The on-disk file may have been replaced since this window loaded it.
         throw "ALREADY-OPEN PATH=$full use a distinct file name to verify a fresh load"

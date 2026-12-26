@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "wan",
+  "target": "8.2.0",
+  "layout": "sites",
+  "devices": [
+    {"id": "R1", "site": "West", "model": "2811", "modules": [{"model": "WIC-2T", "slot": 0}],
+     "interfaces": {
+       "FastEthernet0/0": {"ip": "10.1.0.1/24", "ipv6": "2001:db8:1::1/64"},
+       "FastEthernet0/1": {"ip": "172.16.47.1/24", "nat": "inside"},
+       "Serial0/0/0": {"ip": "192.0.2.1/29", "ipv6": "2001:db8:12::1/64", "encapsulation": "ppp", "nat": "outside"}
+     },
+     "ospf": {"process": 1, "router_id": "1.1.1.1", "passive": ["FastEthernet0/0"],
+              "networks": [{"network": "10.1.0.0/24", "area": 0}, {"network": "192.0.2.0/29", "area": 0}]},
+     "ipv6_routing": true,
+     "routes": [{"network": "2001:db8:2::/64", "via": "2001:db8:12::2"}],
+     "acls": [{"name": "1", "type": "standard", "rules": [{"action": "permit", "src": "172.16.47.0/24"}]}],
+     "nat": {
+       "overload": {"acl": "1", "interface": "Serial0/0/0"},
+       "forwards": [{"protocol": "tcp", "inside": "172.16.47.10", "inside_port": 80, "outside": "192.0.2.3", "outside_port": 8080}]
+     }},
+    {"id": "R2", "site": "East", "model": "2811", "modules": [{"model": "WIC-2T", "slot": 0}],
+     "interfaces": {
+       "FastEthernet0/0": {"ip": "10.2.0.1/24", "ipv6": "2001:db8:2::1/64"},
+       "Serial0/0/0": {"ip": "192.0.2.2/29", "ipv6": "2001:db8:12::2/64", "encapsulation": "ppp"}
+     },
+     "ospf": {"process": 1, "router_id": "2.2.2.2", "passive": ["FastEthernet0/0"],
+              "networks": [{"network": "10.2.0.0/24", "area": 0}, {"network": "192.0.2.0/29", "area": 0}]},
+     "ipv6_routing": true,
+     "routes": [{"network": "2001:db8:1::/64", "via": "2001:db8:12::1"}]},
+    {"id": "WestPC", "site": "West", "model": "PC-PT", "ip": "10.1.0.10/24", "gateway": "10.1.0.1",
+     "ipv6": "2001:db8:1::10/64", "gateway6": "2001:db8:1::1"},
+    {"id": "EastPC", "site": "East", "model": "PC-PT", "ip": "10.2.0.10/24", "gateway": "10.2.0.1",
+     "ipv6": "2001:db8:2::10/64", "gateway6": "2001:db8:2::1"},
+    {"id": "PrivateWeb", "site": "West", "model": "Server-PT", "ip": "172.16.47.10/24", "gateway": "172.16.47.1",
+     "services": {"http": {"enabled": true, "page": "<html><body><h1>West PPP lab</h1><p>PrivateWeb via TCP 8080</p></body></html>"}}}
+  ],
+  "links": [
+    {"id": "west-lan", "a": "R1:FastEthernet0/0", "b": "WestPC:FastEthernet0", "type": "cross"},
+    {"id": "west-server", "a": "R1:FastEthernet0/1", "b": "PrivateWeb:FastEthernet0", "type": "cross"},
+    {"id": "ppp", "a": "R1:Serial0/0/0", "b": "R2:Serial0/0/0", "type": "serial", "dce": "R1", "clock": 64000},
+    {"id": "east-lan", "a": "R2:FastEthernet0/0", "b": "EastPC:FastEthernet0", "type": "cross"}
+  ],
+  "flows": [
+    {"id": "ospf-ping", "src": "WestPC", "dst": "EastPC", "protocol": "icmp", "expect": "allow"},
+    {"id": "ipv6-ping", "src": "EastPC", "dst": "WestPC", "protocol": "icmp6", "family": 6, "expect": "allow"},
+    {"id": "overload", "src": "PrivateWeb", "dst": "EastPC", "protocol": "icmp", "expect": "allow"},
+    {"id": "published-web", "src": "EastPC", "dst": "192.0.2.3", "protocol": "http", "port": 8080, "expect": "allow"},
+    {"id": "unpublished-port", "src": "EastPC", "dst": "192.0.2.3", "protocol": "tcp", "port": 8081, "expect": "deny", "expect_code": "nat-miss"}
+  ]
+}

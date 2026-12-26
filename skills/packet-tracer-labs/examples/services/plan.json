@@ -1,0 +1,50 @@
+{
+  "schema": 1, "id": "services", "target": "9.0.1", "layout":"layered",
+  "devices": [
+    {"id":"Gateway", "model":"2811",
+     "interfaces":{"FastEthernet0/0":{"ip":"192.168.61.1/24", "ipv6":"2001:db8:61::1/64"}}},
+    {"id":"SW1", "model":"2950-24",
+     "interfaces":{
+       "FastEthernet0/1":{"access":1,"portfast":true},
+       "FastEthernet0/2":{"access":1,"portfast":true},
+       "FastEthernet0/3":{"access":1,"portfast":true},
+       "FastEthernet0/4":{"access":1,"portfast":true},
+       "FastEthernet0/5":{"access":1,"portfast":true}}},
+    {"id":"Server", "model":"Server-PT",
+     "ip":"192.168.61.10/24", "gateway":"192.168.61.1",
+     "ipv6":"2001:db8:61::10/64", "gateway6":"2001:db8:61::1",
+     "services":{
+       "http":{"enabled":true, "page":"<html><body><h1>Lab 61</h1><p>DNS &amp; HTTP</p></body></html>"},
+       "dns":{"enabled":true, "records":[{"name":"www.lab.test", "ip":"192.168.61.10", "ttl":3600}]},
+       "dhcp":{"enabled":true, "pools":[{"name":"serverPool", "network":"192.168.61.0/24", "start":"192.168.61.100", "end":"192.168.61.119", "gateway":"192.168.61.1", "dns":"192.168.61.10"}]},
+       "ftp":{"enabled":true, "accounts":[
+         {"username":"cisco", "password":"lab61-restricted", "permissions":"L"},
+         {"username":"reader", "password":"lab61-demo", "permissions":"RL"}]}
+     }},
+    {"id":"Client", "model":"PC-PT", "ip":"dhcp"},
+    {"id":"Probe", "model":"PC-PT",
+     "ip":"192.168.61.20/24", "gateway":"192.168.61.1", "dns":"192.168.61.10",
+     "ipv6":"2001:db8:61::20/64", "gateway6":"2001:db8:61::1"},
+    {"id":"Closed", "model":"Server-PT",
+     "ip":"192.168.61.11/24", "gateway":"192.168.61.1",
+     "services":{"http":{"enabled":false}, "dns":{"enabled":false}, "dhcp":{"enabled":false}, "ftp":{"enabled":false}}}
+  ],
+  "links":[
+    {"id":"gateway", "a":"SW1:FastEthernet0/1", "b":"Gateway:FastEthernet0/0", "type":"straight"},
+    {"id":"services", "a":"SW1:FastEthernet0/2", "b":"Server:FastEthernet0", "type":"straight"},
+    {"id":"lease", "a":"SW1:FastEthernet0/3", "b":"Client:FastEthernet0", "type":"straight"},
+    {"id":"static", "a":"SW1:FastEthernet0/4", "b":"Probe:FastEthernet0", "type":"straight"},
+    {"id":"closed", "a":"SW1:FastEthernet0/5", "b":"Closed:FastEthernet0", "type":"straight"}
+  ],
+  "flows":[
+    {"id":"lease-ping", "src":"Client", "dst":"Server", "protocol":"icmp", "expect":"allow"},
+    {"id":"lookup", "src":"Probe", "dst":"Server", "protocol":"dns", "expect":"allow"},
+    {"id":"home", "src":"Probe", "dst":"Server", "protocol":"http", "expect":"allow"},
+    {"id":"list", "src":"Probe", "dst":"Server", "protocol":"ftp", "expect":"allow"},
+    {"id":"ipv6", "src":"Probe", "dst":"Server", "protocol":"icmp6", "family":6, "expect":"allow"},
+    {"id":"control", "src":"Probe", "dst":"Closed", "protocol":"icmp", "expect":"allow"},
+    {"id":"no-home", "src":"Probe", "dst":"Closed", "protocol":"http", "expect":"deny", "expect_code":"service"},
+    {"id":"no-ftp", "src":"Probe", "dst":"Closed", "protocol":"ftp", "expect":"deny", "expect_code":"service"},
+    {"id":"no-dns", "src":"Probe", "dst":"Closed", "protocol":"dns", "expect":"deny", "expect_code":"service"}
+  ]
+}

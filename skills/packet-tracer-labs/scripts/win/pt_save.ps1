@@ -2,7 +2,9 @@
 # then require a stable, nonempty file with a new timestamp or different bytes.
 param(
     [Parameter(Mandatory)][string]$Path,
-    [ValidateRange(0, 20000)][int]$SettleMs = 2500
+    [ValidateRange(0, 20000)][int]$SettleMs = 2500,
+    [int]$ExpectedProcessId,
+    [long]$ExpectedHandle
 )
 $ErrorActionPreference = 'Stop'
 
@@ -36,7 +38,7 @@ function Get-FileState([string]$FilePath) {
 try {
     . (Join-Path $PSScriptRoot 'pt_windows.ps1')
     $full = Resolve-PtPath $Path
-    $target = Assert-SaveTarget $null
+    $target = Assert-SaveTarget (Get-PtOwner $ExpectedProcessId $ExpectedHandle)
     $ws = New-Object -ComObject WScript.Shell
     Set-PtForeground $target 700
     $before = Get-FileState $full

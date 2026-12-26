@@ -1,0 +1,20 @@
+{
+  "schema": 1, "id": "wireless", "target": "9.0.1",
+  "devices":[
+    {"id":"AP", "model":"Linksys-WRT300N", "x":520, "y":290,
+     "wireless":{"ssid":"Room71", "lan":"192.168.71.1/24", "wan":"dhcp",
+                 "dhcp":{"enabled":true, "start":"192.168.71.100", "end":"192.168.71.119"}}},
+    {"id":"Wired", "model":"PC-PT", "x":190, "y":290, "ip":"192.168.71.10/24", "gateway":"192.168.71.1"},
+    {"id":"Mobile", "model":"Laptop-PT", "x":850, "y":130, "ip":"dhcp", "wireless":{"ssid":"Room71"}},
+    {"id":"Desk", "model":"PC-PT", "x":850, "y":300, "ip":"192.168.71.20/24", "gateway":"192.168.71.1",
+     "wireless":{"ssid":"Room71"}},
+    {"id":"Other", "model":"PC-PT", "x":850, "y":470, "ip":"192.168.71.21/24", "gateway":"192.168.71.1",
+     "wireless":{"ssid":"Room72"}}
+  ],
+  "links":[{"id":"wired", "a":"AP:Ethernet 1", "b":"Wired:FastEthernet0", "type":"straight"}],
+  "flows":[
+    {"id":"mobile", "src":"Mobile", "dst":"Wired", "protocol":"icmp", "expect":"allow"},
+    {"id":"desk", "src":"Desk", "dst":"Wired", "protocol":"icmp", "expect":"allow"},
+    {"id":"wrong-ssid", "src":"Other", "dst":"Wired", "protocol":"icmp", "expect":"deny"}
+  ]
+}

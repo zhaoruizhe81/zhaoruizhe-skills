@@ -86,7 +86,6 @@ cp -R "skills/$skill" "$skill_dir/"
 | --- | --- |
 | [qq-mail](skills/qq-mail/SKILL.md) | 查询 QQ 邮箱收发件，发送带中文附件名的邮件。 |
 | [springboot2-crud-codegen](skills/springboot2-crud-codegen/SKILL.md) | 生成 Spring Boot 2 的 CRUD 代码。 |
-| [writing-skills](skills/writing-skills/SKILL.md) | 编写、测试和维护技能。 |
 | [xxt-automation](skills/xxt-automation/SKILL.md) | 管理学习通课程进度、作业待办、课件和音视频任务。 |
 | [zip-mojibake](skills/zip-mojibake/SKILL.md) | 诊断中文 ZIP 文件名乱码，并按正确编码解压或重新打包。 |
 

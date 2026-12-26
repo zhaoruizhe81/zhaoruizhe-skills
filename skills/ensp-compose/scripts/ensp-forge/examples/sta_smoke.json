@@ -1,0 +1,17 @@
+{
+  "name":"StaQA", "static_exit":true,
+  "vlans":[{"id":50,"name":"Wireless"},{"id":99,"name":"Management"}],
+  "sites":[{"code":"LAB","name":"Lab","gateway_host":254,
+            "vlans":{"50":"10.77.50.0/24","99":"10.77.99.0/24"}}],
+  "devices":[
+    {"name":"LabAC","model":"AC6005","site":"LAB","pos":[260,300],"vlans":[50,99],
+     "dhcp_enable":true,
+     "ports":[{"port":"GigabitEthernet0/0/1","type":"trunk","allow":[50,99],"pvid":99}],
+     "svis":[{"vlan":50,"site":"LAB","dhcp":true},{"vlan":99,"site":"LAB","dhcp":true}],
+     "wlan":{"ssid":"Forge-Lab","vlan":50,"capwap_source_vlan":99,"security":"wpa2-psk",
+             "ap_group":"lab","aps":["LabAP"]}},
+    {"name":"LabAP","model":"AP6050","site":"LAB","pos":[530,300]},
+    {"name":"LabSTA","model":"STA","site":"LAB","pos":[610,320],"terminal":{"dhcp":true}}
+  ],
+  "links":[{"a":"LabAC","a_port":"GigabitEthernet0/0/1","b":"LabAP","b_port":"GigabitEthernet0/0/1"}]
+}

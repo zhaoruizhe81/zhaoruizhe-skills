@@ -24,7 +24,7 @@ forge accept examples/smoke.json --topo out/smoke/ForgeSmoke.topo --host "$WIN_H
 ```
 
 1. 两台路由器各检查已保存的设备名和 OSPF Full 邻居，另核对三处 IPv4 接口地址和前缀。刚启动时若处于 2-Way，等收敛后重新运行 `accept`。
-2. 在 LabPC 的 Command 页运行 `ipconfig` 和 `ping 10.77.0.2`，保留截图。终端检查在 JSON 中标为 `MANUAL`。
+2. 在 Windows 同机运行 `forge terminal exec LabPC ipconfig` 和 `forge terminal ping LabPC 10.77.0.2`。题目要求截图时另开 Command 页取证，截图项仍为 `MANUAL`。
 3. 回到 eNSP 按 Ctrl+S，保留整个工程目录。关闭、重开、启动后直接验收，避免再次下发掩盖保存问题。
 
 `selfcheck` 只验证离线工具链。启动后用 `doctor` 并行检查拓扑中的 VRP 控制台，跳过 AP 与无控制台的终端。也可用 `forge doctor --port 2002 --host "$WIN_HOST"` 查单台。默认测一次，`--wait` 指每台设备的重试窗口，最后一轮探测可能晚于窗口结束。取得提示符、`display version` 中的 VRP 版本及结束提示符才算就绪。若持续 `BOOTING` 或 `NO_PROMPT`，见 [Windows 启动排查](../../references/windows-automation.md)。就绪后另用 `accept` 核实配置和协议。
@@ -55,22 +55,24 @@ forge accept examples/compose_smoke.json --topo out/saved/ComposeQA.topo --saved
 forge diff examples/compose_smoke.json --topo out/saved/ComposeQA.topo --runtime out/ready.json --require-runtime --json
 ```
 
-`diff` 按当前规划重新判断 `cases` 中的回显，不沿用历史 `PASS`。`missing`、`extra` 和 `different` 表示已发现差异。默认仅有 `uncollected` 时退出 0。加 `--require-runtime` 后，缺报告、没有自动项或缺任一自动项回显均退出 8，人工及未覆盖项仍单列。`diff` 不连接设备。以上读盘和打包命令的 `--json` 向标准输出写紧凑 JSON，`accept --json` 后面则需要报告路径。
+`diff` 离线复判 `cases` 中的回显。`missing`、`extra` 和 `different` 表示已发现差异。同一设备同一条 `display` 的快照相互矛盾时报告 `conflict`，整组均不采信。默认仅有 `uncollected` 时退出 0。`--require-runtime` 要求全量报告、匹配终端模式的工程指纹、完整用例和一致的统计，缺任一自动项的有效回显时退出 8。人工及未覆盖项仍单列。完整工程可移动目录，旧报告缺少新版 `project_id` 时需重新验收。`package` 在打包前和解压后均执行严格回读。以上读盘和打包命令的 `--json` 向标准输出写紧凑 JSON，`accept --json` 后面则需要报告路径。
 
 ## 示例和适用范围
 
 | 规划 | 内容 | 自动 / 手工 |
 |---|---|---|
 | [smoke.json](examples/smoke.json) | 双路由、OSPF、静态 PC、重开复验 | 7 / 1 |
-| [switch_smoke.json](examples/switch_smoke.json) | S5700、两台 PC、DHCP、IPv6、Telnet 服务、ACL | 12 / 2 |
-| [offline_smoke.json](examples/offline_smoke.json) | 独立的双路由和双栈交换网络，验证离线启动 | 19 / 2 |
+| [switch_smoke.json](examples/switch_smoke.json) | S5700、两台 PC、DHCP、IPv6、Telnet 服务、ACL | 13 / 2 |
+| [pc_smoke.json](examples/pc_smoke.json) | S5700、两台内置 PC、双栈 ICMP、ACL 阻断与对照 | 默认 13 / 6，`--endpoints` 20 / 2 |
+| [sta_smoke.json](examples/sta_smoke.json) | AC6005、AP6050 和隐藏 STA，管理 VLAN 99、业务 VLAN 50 | 10 / 1，另跑 `sta verify` |
+| [offline_smoke.json](examples/offline_smoke.json) | 独立的双路由和双栈交换网络，验证离线启动 | 20 / 2 |
 | [models_smoke.json](examples/models_smoke.json) | S3700、AC6005、Server 和四种 AR，Server 连通性另测 | 12 / 1 |
 | [compose_smoke.json](examples/compose_smoke.json) | 双路由、两种 EFZ 分块、AC、Server 和两条 ICMP 通信条件 | 17 / 1 |
-| [a1_chain_restaurant.json](examples/a1_chain_restaurant.json) | 总部和三个分店，13 份配置，5 台 AP、1 台无线终端 | 334 / 3 |
+| [a1_chain_restaurant.json](examples/a1_chain_restaurant.json) | 总部和三个分店，13 份配置，5 台 AP、1 台无线终端 | 358 / 3 |
 
-A1 先用 [STA 脚本](../../references/windows-automation.md) 关联无线。Ctrl+S 后将实际保存的 UUID 目录传回，`forge accept examples/a1_chain_restaurant.json --topo A1.topo --saved-project saved --json report.json` 核对 AC 启动包。详见[验收条件](../../references/acceptance-evidence.md)。
+A1 先用 `forge sta scan HQ-STA` 查找无线网络，再[按 BSSID 关联并复验](../../references/operations.md#sta-无线验收)。Ctrl+S 后将实际保存的 UUID 目录传回，`forge accept examples/a1_chain_restaurant.json --topo A1.topo --saved-project saved --json report.json` 核对 AC 启动包。详见[验收条件](../../references/acceptance-evidence.md)。
 
-小规划可能提示缺少部分课程要求。表中数量由当前规划推导。ComposeQA 在 Windows 重开后通过 17/17，PC 另取证。A1 历史实测为 295/295，新增的 39 条 IPv4 接口检查尚未在完整 A1 上重跑。开发工作区的 `TEST-RECORDS.md` 和 `evidence/` 记录实测过程，独立分发版不附现场数据，依赖这些数据的测试会跳过。示例口令仅供仿真使用。
+小规划可能提示缺少部分课程要求。表中数量由当前规划推导。ComposeQA 在 Windows 重开后通过 17/17，PC 另取证。A1 历史实测为 295/295，新增的 39 条 IPv4 和 24 条 DHCP 接口检查尚未在完整 A1 上重跑。开发工作区的 `TEST-RECORDS.md` 和 `evidence/` 记录实测过程，独立分发版不附现场数据，依赖这些数据的测试会跳过。示例口令仅供仿真使用。
 
 ## 网络检查
 
@@ -112,7 +114,11 @@ forge benchmark --report out/check/run.json
 
 默认执行 `save`，再回读 `display saved-configuration | include sysname`。`--no-save` 跳过这两步。全批成功仍需在 eNSP 按 Ctrl+S。交换机的 DHCP 客户端早于服务器启动时，可在 PC 上运行 `ipconfig /renew` 再验收。
 
-`accept --json` 仅向新文件原子写入命令、预期、回显和 `uncovered`。`all_ok` 要求自动检查非空、全部通过且没有待补对照的自动阻断项。终端转发、未覆盖的端口、静态路由和实际 NAT 转换需分别取证。详见[验收说明](../../references/acceptance-evidence.md)。
+`accept --json` 仅向新文件原子写入命令、预期、回显和 `uncovered`。`all_ok` 要求自动检查非空、全部通过且没有待补对照的自动阻断项。未覆盖的端口、静态路由和实际 NAT 转换需分别取证。详见[验收说明](../../references/acceptance-evidence.md)。
+
+Windows 同机执行 `forge terminal list --json`、`forge terminal inspect LabA` 查看隐藏 PC。`accept` 和 `run` 加 `--endpoints` 可读取实际地址，并从 PC 执行规划中的 IPv4 和静态 IPv6 ICMP 条件。续租、超时和原始回显判据见[内置 PC 命令与验收](../../references/operations.md#内置-pc-命令与验收)。
+
+无线终端独立使用 `forge sta inspect`、`scan`、`connect`、`exec`、`ping` 和 `verify`，不依赖屏幕坐标。`verify` 用本机 AC6005 的终端表和 VAP 表核对关联，再核实取址和 STA 主动发包。截图仍需另取，重开后须复查关联。
 
 | 退出码 | 含义 |
 |---|---|
@@ -127,6 +133,7 @@ forge benchmark --report out/check/run.json
 | 8 | `verify` 或 `diff` 发现差异、严格解析失败，或 `--require-runtime` 缺少自动项证据 |
 | 9 | `simulate` 或 `matrix` 存在失败、异常、待验、地址冲突或结果为空 |
 | 10 | `capture` 到时或文件读完仍缺完整报文 |
+| 11 | `terminal` 或 `sta` 定位、命令、关联或验收未成功，包括无结果、未取址和 ping 全丢包 |
 
 ## 开发与排错
 

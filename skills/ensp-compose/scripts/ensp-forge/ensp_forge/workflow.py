@@ -197,7 +197,8 @@ def _run(args, root, report):
     with _stage(report, root, 'accept') as row:
         path = root/'accept.json'
         code = _cmd_accept(SimpleNamespace(plan=args.plan, topo=topo, host=args.host, jobs=args.jobs,
-                           saved_project=None, changed=None, resume=None, json=path), plan)
+                           saved_project=None, changed=None, resume=None, json=path,
+                           endpoints=getattr(args, 'endpoints', False)), plan)
         accepted = _load(path)
         report['timings'].extend(dict(t, stage='accept') for t in accepted['timings'])
         row['all_ok'] = accepted['all_ok']

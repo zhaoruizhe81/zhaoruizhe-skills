@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 
 from ..lib.models import check_port, get_spec
-from ..lib.settings import MAC_OUI_AP, stable_mac
+from ..lib.settings import ap_mac_vrp
 from ..lib.vrp import Script, gateway_ip, net_and_wildcard, split_cidr
 from ..spec.model import NAT_ACL_BASE, DeviceSpec, Planning, SpecError, SubIfSpec, TerminalSpec
 
@@ -289,12 +289,9 @@ def _wlan(p: Planning, d: DeviceSpec) -> Section:
         Section(f'ap-group name {group}', [f'vap-profile {group} wlan 1 radio all']),
     ])
     if w.auth_mode == 'no-auth':
-        names = w.aps if w.aps is not None else [
-            x.name for x in p.devices if get_spec(x.model).category == 'ap' and x.site == d.site]
-        for i, name in enumerate(names):
+        for i, name in enumerate(p.ap_names(d)):
             # AP 登记与拓扑的 -apMac 同源，避免首次入线落入 default 组。
-            mac = stable_mac(name, MAC_OUI_AP).replace('-', '').lower()
-            commands.append(Section(f'ap-id {i}', [f'ap-mac {mac[:4]}-{mac[4:8]}-{mac[8:]}',
+            commands.append(Section(f'ap-id {i}', [f'ap-mac {ap_mac_vrp(name)}',
                             f'ap-name {name}', f'ap-group {group}']))
     return Section('wlan', commands)
 

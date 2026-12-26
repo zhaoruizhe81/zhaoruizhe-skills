@@ -126,6 +126,10 @@ class Simulator:
                 raise Stop('offline', owner[0], '', '目的设备已离线')
             src = self._source(source, dst)
             result.update(source_ip=str(src), destination_ip=str(dst))
+            target = getattr(dst, 'ipv4_mapped', None) or dst
+            owner = self.fabric.owners.get(target)
+            if src == target or target.is_loopback or (owner and owner[0] == source):
+                raise Stop('self_probe', source, '', '本机地址不能证明网络转发')
             packet = Packet(src, dst, protocol, source_port, destination_port)
             mappings = []
             inbound_sessions = set()

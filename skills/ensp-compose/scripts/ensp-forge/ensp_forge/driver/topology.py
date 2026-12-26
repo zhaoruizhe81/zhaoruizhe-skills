@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..lib.models import MODELS
@@ -25,6 +25,7 @@ class TopoEntry:
     model: str
     com_port: int
     dev_id: str
+    settings: str = field(default='', repr=False, compare=False)
 
     @property
     def reachable(self) -> bool:
@@ -43,6 +44,7 @@ def read_topo(path: str) -> list[TopoEntry]:
             model=dev.get("model", ""),
             com_port=int(dev.get("com_port", "0") or 0),
             dev_id=dev.get("id", ""),
+            settings=dev.get('settings', '') if dev.get('model') == 'STA' else '',
         ))
     return out
 

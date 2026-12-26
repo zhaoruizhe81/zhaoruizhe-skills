@@ -12,6 +12,7 @@ from ensp_forge import artifacts, cli
 from ensp_forge.compiler import efz, project, topo
 from ensp_forge.driver import acceptance as ac, provision as pr
 from ensp_forge.spec.loader import load
+from vrp_samples import display, ping_output
 
 EX = Path(__file__).resolve().parents[1] / 'examples'
 SMOKE = EX / 'smoke.json'
@@ -35,7 +36,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_acl_earlier_permit(self):
         rules = [c for c in ac.derive_checks(load(EX / 'switch_smoke.json')) if c.kind == 'acl_rule']
-        table = 'Advanced ACL 3000\n' + '\n'.join(c.expect for c in rules)
+        table = display(rules[0], 'Advanced ACL 3000\n' + '\n'.join(c.expect for c in rules))
         self.assertTrue(all(ac._eval(c, table)[0] for c in rules))
         ok, evidence = ac._eval(rules[0], table.replace('rule 5', 'rule 1 permit ip\nrule 5'))
         self.assertFalse(ok)
@@ -139,9 +140,9 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(len(checks), 6)
         for c in checks:
             port, planned = c.expect.split()
-            self.assertTrue(ac._eval(c, c.expect + ' up up')[0])
+            self.assertTrue(ac._eval(c, display(c, c.expect + ' up up'))[0])
             for wrong in [planned.split('/')[0] + '/29', '10.0.0.20/32']:
-                ok, detail = ac._eval(c, port+' '+wrong)
+                ok, detail = ac._eval(c, display(c, port+' '+wrong))
                 self.assertFalse(ok)
                 for token in (port, c.device, wrong, planned):
                     self.assertIn(token, detail.splitlines()[-1])
@@ -192,26 +193,29 @@ class ComposeTests(unittest.TestCase):
         self.assertTrue(any(c['field']=='ipaddr' and c['actual']=='10.81.10.22' for c in artifacts.compare(p,file)['differences']))
 
     def test_deny_requires_complete_probe_and_control(self):
-        loss = '5 packet(s) transmitted\n0 packet(s) received\n100.00% packet loss'
-        self.assertEqual(ac.deny_result(loss, True)[:2], (True, False))
-        self.assertEqual(ac.deny_result(loss, False)[:2], (False, True))
-        self.assertEqual(ac.deny_result('Timeout', True)[:2], (False, True))
-        self.assertEqual(ac.deny_result('1 packet(s) received', True)[:2], (False, False))
-        self.assertFalse(ac.deny_result(loss+'\nReply from 1.1.1.1',True)[0])
         p = load(MIX)
         p.flows[0].expect = 'deny'
         p.flows[0].control = 'EdgeSW'
         p.flows[1].protocol = 'tcp'
         flow = [c for c in ac.derive_checks(p) if c.kind in ('flow','control')]
         self.assertEqual([(c.device,c.manual) for c in flow],[('EdgeSW',False),('LabAC',False),('LabR2',True)])
+        target = p.flows[0].destination
+        loss = ping_output('LabAC', target, 0)
+        self.assertEqual(ac.deny_result(flow[1], loss, True)[:2], (True, False))
+        self.assertEqual(ac.deny_result(flow[1], loss, False)[:2], (False, True))
+        for bad in ('Timeout',loss.replace(target,'192.0.2.1'),loss+'\nReply from 1.1.1.1'):
+            self.assertEqual(ac.deny_result(flow[1], bad, True)[:2], (False, True))
+        self.assertEqual(ac.deny_result(flow[1],ping_output('LabAC',target,1),True)[:2], (False, False))
         file = project.build(p,self.out,offline=True).topo
         records = [{'device': c.device, 'command': c.command, 'title':c.name,
-                    'output': loss if c.kind=='flow' else '5 packet(s) received'} for c in flow[:2]]
+                    'output': loss if c.kind=='flow' else ping_output('EdgeSW', target)} for c in flow[:2]]
         def statuses(rows):
             result = artifacts.compare(p,file,runtime={'cases': rows},diff=True)
             return [r['status'] for r in result['differences'] if r['field']==flow[1].name]
         self.assertEqual(statuses(records), [])
         self.assertEqual(statuses(records[1:]), ['uncollected'])
+        records[0]['output'] = ping_output('EdgeSW', '192.0.2.1')
+        self.assertEqual(statuses(records), ['uncollected'])
 
     def test_flow_validation(self):
         data = json.loads(MIX.read_text(encoding='utf8'))

@@ -5,11 +5,13 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, IPv6Interface
 
 from .compiler.startup import ROUTER_MODELS, SUPPORTED_MODELS, SWITCH_MODELS
 from .lib.models import check_port
+from .lib.settings import mac_issues
 from .spec.lint import _interfaces, lint
 from .spec.model import (AclApplySpec, AclSpec, DeviceSpec, LinkSpec, NatSpec, OspfAreaSpec,
                          OspfSpec, Planning, PortSpec, RouteSpec, SiteSpec, SubIfSpec,
                          SviSpec, TerminalSpec, VlanSpec, WlanSpec)
-from .spec.validate import errors, validate
+from .spec.model import valid_psk
+from .spec.validate import _check_gateway, _reserved_host, errors, validate
 
 
 def _require(condition, reason='命令不支持或所在视图错误'):
@@ -30,6 +32,7 @@ def _terminal(model, dev):
         return TerminalSpec()  # 无线关联状态无法从文件确定
     if model == 'Server':
         card = dev['startup']
+        _require(card['eth'] == opts['eth'], 'PC.xml 网卡 MAC 与拓扑不符')
         ip, mask, gateway = card['ipaddr'], card['ipmask'], card['gateway']
         v6, prefix, gw6 = card['ipv6addr'], opts.get('prefixlen'), card['ipv6gateway']
         dhcp = dhcp6 = False
@@ -40,10 +43,22 @@ def _terminal(model, dev):
         flags = [opts['simpc_dhcp_state'], opts.get('simpc_dhcpv6_state', '0')]
         _require(all(x in ('0', '1') for x in flags), 'DHCP 模式未知')
         dhcp, dhcp6 = (x == '1' for x in flags)
+        if dhcp:
+            check_saved_lease(ip, mask, gateway)
     addr = None if dhcp else str(IPv4Interface(f'{ip}/{_prefix(mask)}'))
     ipv6 = None if not v6 or v6 == '::' or dhcp6 else str(IPv6Interface(f'{v6}/{prefix}'))
     return TerminalSpec(dhcp, addr, None if dhcp else gateway, ipv6=ipv6,
                         ipv6_gateway=gw6 if ipv6 else None, dhcpv6=dhcp6)
+
+
+def check_saved_lease(ip, mask, gateway):
+    if ip == mask == gateway == '0.0.0.0':
+        return
+    addr = IPv4Interface(f'{ip}/{mask}')
+    _require(str(addr.netmask) == mask and addr.network.prefixlen and not addr.ip.is_unspecified
+             and not addr.ip.is_loopback and not addr.ip.is_multicast and not _reserved_host(addr.ip, addr.network),
+             'DHCP 保存的地址或掩码无效')
+    _require(gateway and not _check_gateway('PC', gateway, addr), 'DHCP 保存的网关无效')
 
 
 def _route(line):
@@ -175,6 +190,9 @@ def _wlan(d, body):
         values = [s[len(prefix):] for s in body if s.startswith(prefix)]
         _require(len(values) == 1, '缺少或重复 WLAN 参数')
         return values[0]
+    _require(one('ap auth-mode ') == 'no-auth')
+    security = re.fullmatch(r'wpa2 psk pass-phrase (.+) aes', one('security '))
+    _require(security and valid_psk(security[1]), '无线认证参数无效')
     src = int(one('capwap source interface vlanif '))
     _require(src in {s.vlan for s in d.svis}, '缺少 CAPWAP 源接口')
     d.wlan = WlanSpec(one('ssid '), int(one('service-vlan vlan-id ')), password='',
@@ -245,6 +263,8 @@ def _startup(d, lines):
 
 
 def recover(snapshot, endpoints):
+    for name, key, issue in mac_issues(snapshot['devices']):
+        raise ValueError(f'{name} {key} {issue}')
     plan = Planning('Native', static_exit=True, links=[LinkSpec(*edge) for edge in endpoints])
     vlans, networks = set(), {}
     for name, dev in snapshot['devices'].items():

@@ -30,6 +30,14 @@ class Wireless(unittest.TestCase):
             with ZipFile(path) as z:
                 self.assertEqual(z.read('vrpcfg.cfg'), cfg.lstrip('\n').replace('\n', '\r\n').encode())
             self.assertIn('SHA256=', verify_archive(root, e, c, startup, c.expect))
+            echo = '<HQ-AC>display current-configuration | include sysname'
+            for sep in (' ', '\r\n '):
+                current = echo + sep + c.expect + '\r\n<HQ-AC>'
+                self.assertIn('SHA256=', verify_archive(root, e, c, startup, current))
+                with self.assertRaisesRegex(ValueError, '运行设备名'):
+                    verify_archive(root, e, c, startup, current.replace('<HQ-AC>', 'sysname Other\n<HQ-AC>', 1))
+            with self.assertRaisesRegex(ValueError, '启动路径'):
+                verify_archive(root, e, c, startup+'\nNext startup saved-configuration file: NULL', c.expect)
             with self.assertRaisesRegex(ValueError, '运行描述'):
                 verify_archive(root, e, c, startup, c.expect, ' description QA-AC-PERSIST-18')
             for text, name in [(startup.splitlines()[0], c.expect), (startup, c.expect+'2')]:

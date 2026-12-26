@@ -20,6 +20,7 @@ from ensp_forge.simulation import simulate
 from ensp_forge.spec.loader import load
 from ensp_forge.spec.model import RouteSpec, PortSpec, LinkSpec
 from ensp_forge.workflow import benchmark
+from vrp_samples import ping_output
 
 
 SMOKE = 'examples/smoke.json'
@@ -68,11 +69,11 @@ class Operations(unittest.TestCase):
             run.assert_called_once()
 
     def test_resume_rechecks_evidence_and_pairs(self):
-        ok = '5 packet(s) transmitted\n5 packet(s) received\n0.00% packet loss'
-        deny = '5 packet(s) transmitted\n0 packet(s) received\n100.00% packet loss'
-        checks = [Check('a','a','ping'), Check('b','b','ping','flow','deny',control='c'),
-                  Check('b 对照可达','c','ping','control'), Check('d','d','ping')]
-        old = AcceptanceReport([CheckResult(c,True,s) for c,s in zip(checks,[ok,deny,ok,deny])]).to_dict()
+        cmd = 'ping -c 5 192.0.2.1'
+        checks = [Check('a','a',cmd), Check('b','b',cmd,'flow','deny',control='c'),
+                  Check('b 对照可达','c',cmd,'control'), Check('d','d',cmd)]
+        old = AcceptanceReport([CheckResult(c,True,ping_output(c.device,'192.0.2.1',n))
+                                for c,n in zip(checks,[5,0,5,0])]).to_dict()
         old['project_id'] = 'id'
         todo, kept = resume(checks,old,'id')
         self.assertEqual(todo, checks[3:])
@@ -94,6 +95,28 @@ class Operations(unittest.TestCase):
         path.write_bytes(path.read_bytes()+b'\n')
         self.assertNotEqual(key,identity(self.plan,path,'localhost'))
 
+    def test_report_portable_between_directories_but_not_projects(self):
+        topo = build(self.plan, self.root/'source', offline=True).topo
+        report = self.root/'accepted.json'
+        args = ['accept', SMOKE, '--topo', topo, '--host', 'localhost']
+        with patch('ensp_forge.driver.acceptance.run_checks', return_value=AcceptanceReport()):
+            cli(*args, '--json', report)
+        data = json.loads(report.read_text())
+        self.assertEqual(data['resume_id'], identity(self.plan, topo, 'localhost'))
+        self.assertNotEqual(data['project_id'], data['resume_id'])
+        moved = topo.parent.rename(self.root/'delivered') / topo.name
+        self.assertEqual(data['project_id'], identity(self.plan, moved))
+        moved.write_bytes(moved.read_bytes()+b'\n')
+        self.assertNotEqual(data['project_id'], identity(self.plan, moved))
+
+    def test_resume_distinguishes_vrp_headers_from_prompts(self):
+        check = Check('ipv6', 'R1', 'display ipv6 interface brief', 'contains', '2001:DB8::1')
+        raw = check.command+'\r\n[V200R003C00]\r\n[IPv6 Address] 2001:DB8::1\r\n<R1>\r\n<R1>'
+        old = dict(AcceptanceReport([CheckResult(check, True, raw)]).to_dict(), project_id='id')
+        self.assertEqual(resume([check], old, 'id')[0], [])
+        old['cases'][0]['output'] = raw.replace('<R1>', '[Other]', 1)
+        self.assertEqual(resume([check], old, 'id'), ([check], []))
+
     def test_resume_refreshes_entire_display_table(self):
         for example, device, kind in [('smoke', 'LabR1', 'ipv4'), ('switch_smoke', 'LabSW', 'acl_rule')]:
             plan = load(f'examples/{example}.json')
@@ -106,9 +129,16 @@ class Operations(unittest.TestCase):
             else:
                 good = '\n'.join(c.expect+' up up' for c in checks)
                 bad = good.replace('up up', 'down down', 1)
+            good = f'{checks[0].command}\n{good}\n<{device}>'
+            bad = f'{checks[0].command}\n{bad}\n<{device}>'
             base = AcceptanceReport([CheckResult(c, True, good) for c in checks]).to_dict()
             base['project_id'] = 'id'
             self.assertEqual(resume(checks, base, 'id')[0], [])
+            for tail in ('', '<Wrong>', f'<Wrong>\n<{device}>', f'[Other]\n<{device}>'):
+                previous = deepcopy(base)
+                for row in previous['cases']:
+                    row['output'] = good.replace(f'<{device}>', tail)
+                self.assertEqual(resume(checks, previous, 'id'), (checks, []))
             for cause in ('missing', 'failed', 'conflict'):
                 with self.subTest(kind=kind, cause=cause):
                     previous = deepcopy(base)
@@ -144,7 +174,7 @@ class Operations(unittest.TestCase):
             topo = build(plan, self.root/sw.model, offline=True).topo
             self.assertTrue(compare(plan, topo, strict=True)['ok'])
             check, = [c for c in derive_checks(plan) if c.device == sw.name and c.kind == 'telnet_off']
-            output = 'TELNET IPv4 server :Disable\nTELNET IPv6 server :Disable'
+            output = f'{check.command}\nTELNET IPv4 server :Disable\nTELNET IPv6 server :Disable\n<{name}>'
             report = AcceptanceReport()
             report.results.append(CheckResult(check, True, output))
             todo, kept = resume([check], dict(report.to_dict(), scope='full', project_id='test'), 'test')
@@ -163,15 +193,15 @@ class Operations(unittest.TestCase):
             selected = changed(old, plan, derive_checks(plan))
             telnet, = [c for c in selected if c.kind == 'telnet_off']
             off = 'TELNET IPV4 server :Disable\nTELNET IPV6 server :Disable'
-            self.assertTrue(_eval(telnet, off)[0])
+            self.assertTrue(_eval(telnet, f'{telnet.command}\n{off}\n<LabSW>')[0])
             for error in ('', 'TELNET IPV4 server :Disable', 'TELNET IPV6 server :Disable',
                           off.replace('6 server :Disable', '6 server :Enable')):
-                self.assertFalse(_eval(telnet, error)[0])
+                self.assertFalse(_eval(telnet, f'{telnet.command}\n{error}\n<LabSW>')[0])
             removed = [c for c in selected if c.kind == 'removed']
             self.assertEqual({c.expect for c in removed}, {
                 '全局 dhcp enable', 'Vlanif10 dhcp select interface',
                 'GigabitEthernet0/0/1 traffic-filter inbound acl 3000'})
-        template = '#\nsysname LabSW\n#\nuser-interface vty 0 4\n set authentication password cipher SECRET\n#\n{}#\nreturn\n<LabSW>'
+        template = 'display current-configuration\n#\nsysname LabSW\n#\nuser-interface vty 0 4\n set authentication password cipher SECRET\n#\n{}#\nreturn\n<LabSW>'
         clean = template.format('interface Vlanif20\n dhcp select interface\n')
         for c in removed:
             port, cmd = c.expect.split(' ', 1)
@@ -210,7 +240,7 @@ class Operations(unittest.TestCase):
             if cmd == 'ospf 1':
                 cmd += ' router-id 1.1.1.1'
             cmd = cmd.replace('ipv6 acl ', 'acl ipv6 ')
-            config = '#\nsysname HQ-AR1\n#\n{}#\nreturn\n<HQ-AR1>'
+            config = 'display current-configuration\n#\nsysname HQ-AR1\n#\n{}#\nreturn\n<HQ-AR1>'
             self.assertTrue(_eval(c, config.format(''))[0], c.expect)
             self.assertFalse(_eval(c, config.format(header + cmd + '\n'))[0], c.expect)
 
@@ -264,11 +294,11 @@ class Operations(unittest.TestCase):
             def send_line(self,cmd): self.cmd = cmd
             def read_until(self,*args,**kwargs):
                 if self.cmd == 'display version':
-                    return 'VRP (R) software, Version 5.130\n'+self.prompt()
+                    return 'display version\nVRP (R) software, Version 5.130\n'+self.prompt()
                 me = '.'.join([str(self.n)]*4)
                 peer = '.'.join([str(3-self.n)]*4)
                 state = '2-Way' if clock[0]+1 == self.n else 'Full'
-                return f'OSPF Process 1 with Router ID {me}\n0.0.0.0 GigabitEthernet0/0/0 {peer} {state}\n'+self.prompt()
+                return f'{self.cmd}\nOSPF Process 1 with Router ID {me}\n0.0.0.0 GigabitEthernet0/0/0 {peer} {state}\n'+self.prompt()
         with patch('ensp_forge.driver.converge.ConsoleSession', Session), patch('time.monotonic',lambda:clock[0]), patch('time.sleep',sleep):
             report = converge(self.plan,path,wait=0)
             self.assertEqual(report['pending'],['LabR1/ospf'])

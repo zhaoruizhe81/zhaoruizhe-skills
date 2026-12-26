@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from ..lib.models import get_spec, index_of, ports_of
 from ..lib.vrp import gateway_ip
-from .model import NAT_ACL_BASE, AclSpec, Planning, SubIfSpec, TerminalSpec
+from .model import NAT_ACL_BASE, AclSpec, Planning, SubIfSpec, TerminalSpec, valid_psk
 
 
 # 在 macOS 上生成的配置也要能直接复制到 Windows。
@@ -47,7 +47,7 @@ def validate(p: Planning, *, native=False) -> list[Issue]:
     issues += _check_unique_names(p)
     issues += _check_vlans(p)
     issues += _check_sites(p)
-    issues += _check_devices(p)
+    issues += _check_devices(p, native=native)
     issues += _check_addresses(p)
     issues += _check_links(p)
     if not native:
@@ -186,7 +186,7 @@ def _check_rules(name: str, acl: AclSpec) -> list[Issue]:
     return out
 
 
-def _check_devices(p: Planning) -> list[Issue]:
+def _check_devices(p: Planning, *, native=False) -> list[Issue]:
     out: list[Issue] = []
     # VLAN 1 是交换机出厂默认 VLAN，不需要在规划里声明，也不需要 vlan batch
     vlan_ids = {v.id for v in p.vlans} | {1}
@@ -215,6 +215,23 @@ def _check_devices(p: Planning) -> list[Issue]:
                                  "SVI 开了 DHCP 但设备没有 dhcp_enable，会生成不完整的配置"))
 
         local = set(d.vlans) | {1}
+        if d.wlan:
+            w = d.wlan
+            if d.model != 'AC6005' or w.auth_mode != 'no-auth' or w.security != 'wpa2-psk':
+                out.append(Issue('error', d.name, 'WLAN 仅支持 AC6005、no-auth 和 WPA2-PSK'))
+            if not native and not valid_psk(w.password):
+                out.append(Issue('error', d.name, 'WLAN 口令须为 8–63 位可打印 ASCII 字符'))
+            if w.vlan not in local or w.vlan not in vlan_ids:
+                out.append(Issue('error', d.name, f'WLAN 业务 VLAN {w.vlan} 未在规划及 AC 上声明'))
+            src = w.capwap_source_vlan or w.vlan
+            if not any(s.vlan == src for s in d.svis):
+                out.append(Issue('error', d.name, f'缺少 CAPWAP 源接口 Vlanif{src}'))
+            if not native:
+                for site in {ap.site for ap in p.devices if ap.name in p.ap_names(d)}:
+                    try:
+                        p.subnet_of(site, w.vlan)
+                    except ValueError:
+                        out.append(Issue('error', d.name, f'AP 站点 {site} 缺少业务 VLAN {w.vlan} 网段'))
         for pt in d.ports:
             refs = []
             if pt.type == 'access':
@@ -313,6 +330,7 @@ def _check_gateway(name: str, raw: str | None,
 
 def _check_addresses(p: Planning) -> list[Issue]:
     out: list[Issue] = []
+    local = set()
     owners: dict[ipaddress.IPv4Address | ipaddress.IPv6Address, str] = {}
     prefixes: dict[str, ipaddress.IPv6Network] = {}
     for site in p.sites:
@@ -343,6 +361,7 @@ def _check_addresses(p: Planning) -> list[Issue]:
         if not active:
             return None
         ip = iface.ip
+        local.add((name, getattr(ip, 'ipv4_mapped', None) or ip))
         if not v6 and _reserved_host(ip, iface.network):
             out.append(Issue("error", name, f"{field} {iface} 是网络地址或广播地址"))
         # IPv6 链路本地地址可以在不同链路复用，不能按全网地址查重。
@@ -407,6 +426,14 @@ def _check_addresses(p: Planning) -> list[Issue]:
                 out.append(Issue("error", d.name, f"terminal.gateway 推导失败：{e}"))
         out += _check_gateway(d.name, gateway, v4)
         out += _check_gateway(d.name, t.ipv6_gateway, v6, v6=True)
+    # Reuse the resolved addresses, including inferred gateway addresses on VRP devices.
+    for i, flow in enumerate(p.flows):
+        target = ipaddress.ip_address(flow.destination)
+        target = getattr(target, 'ipv4_mapped', None) or target
+        for key in ('source', 'control'):
+            name = getattr(flow, key)
+            if (name, target) in local:
+                out.append(Issue('error', f'flows[{i}].{key}', f'{name} 不能以本机地址验证通信'))
     return out
 
 

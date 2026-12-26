@@ -85,10 +85,11 @@ class TestReadTopo(unittest.TestCase):
 
 class TestPingEval(unittest.TestCase):
     def setUp(self):
-        self.c = Check("t", "d", "ping 1.1.1.1 -c 3")
+        self.c = Check("t", "d", "ping -c 5 1.1.1.1")
 
     def test_success(self):
-        out = "  --- 1.1.1.1 ping statistics ---\n    5 packet(s) transmitted\n    5 packet(s) received\n    0.00% packet loss"
+        from vrp_samples import ping_output
+        out = ping_output('d', '1.1.1.1')
         self.assertTrue(_eval(self.c, out)[0])
 
     def test_total_loss(self):
@@ -105,8 +106,8 @@ class TestPingEval(unittest.TestCase):
 
     def test_contains_kind(self):
         c = Check("o", "d", "display ospf peer brief", kind="contains", expect="Full")
-        self.assertTrue(_eval(c, "  1.1.1.1  Full")[0])
-        self.assertFalse(_eval(c, "  1.1.1.1  Init")[0])
+        self.assertTrue(_eval(c, "display ospf peer brief\n  1.1.1.1  Full\n<d>")[0])
+        self.assertFalse(_eval(c, "display ospf peer brief\n  1.1.1.1  Init\n<d>")[0])
 
 
 class TestDefaultRoute(unittest.TestCase):

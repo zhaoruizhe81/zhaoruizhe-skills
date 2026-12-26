@@ -338,11 +338,52 @@ class ConsoleSession:
         return out
 
 
+def prompt_matches(device, out):
+    lines = out.strip().splitlines()
+    expected = f'<{device}>'
+    if not lines or lines[-1].strip() != expected:
+        return False
+    for line in lines:
+        # VRP 的版本号和 IPv6 表头也带方括号。
+        if re.fullmatch(r'\[V\d+R\d+C\d+\]', line.strip()) or line.lstrip().startswith('[IPv6 Address] '):
+            continue
+        prompt = re.match(r'\s*(<[^<>]+>|\[[^\[\]]+\])', line)
+        if prompt and prompt[1] != expected:
+            return False
+    return True
+
+
+def display_matches(device, command, out):
+    if not prompt_matches(device, out) or MORE_PATTERN.search(out) or any(s in out for s in ERROR_MARKERS):
+        return False
+    lines = out.strip().splitlines()
+    first = ' '.join(lines[0].removeprefix(f'<{device}>').split())
+    if first != command:
+        # 首启导入的短配置有时紧跟在命令回显之后，没有换行。
+        if not command.endswith(' | include sysname') or first != f'{command} sysname {device}':
+            return False
+    for i, line in enumerate(lines[1:], 1):
+        line = line.strip()
+        if line.startswith(f'<{device}>'):
+            return all(x.strip() in ('', f'<{device}>') for x in lines[i:])
+        if re.match(r'(?i)^display\s+', line):
+            return False
+    return False
+
+
+def config_name_matches(out: str, expected: str, command: str) -> bool:
+    device = expected.removeprefix('sysname ')
+    lines = [' '.join(line.split()) for line in out.strip().splitlines()]
+    if not lines:
+        return False
+    lines[0] = lines[0].removeprefix(f'<{device}>').strip().removeprefix(command + ' ')
+    return [line for line in lines if line.lower().startswith('sysname ')] == [expected]
+
+
 def saved_name_matches(out: str, expected: str) -> bool:
-    # 首启导入的短配置有时紧跟在命令回显之后，没有换行。
-    echo = 'display saved-configuration | include sysname '
-    return any(' '.join(line.split()).removeprefix(echo) == expected
-               for line in out.splitlines())
+    command = 'display saved-configuration | include sysname'
+    return (display_matches(expected.removeprefix('sysname '), command, out)
+            and config_name_matches(out, expected, command))
 
 
 def _looks_like_error(out: str, command: str = "") -> bool:

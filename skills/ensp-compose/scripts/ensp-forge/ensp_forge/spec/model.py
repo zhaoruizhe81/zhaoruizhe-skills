@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any
 
 from ..lib.models import get_spec
@@ -17,6 +18,10 @@ from ..lib.models import get_spec
 
 class SpecError(ValueError):
     """规划文件本身有问题。"""
+
+
+def valid_psk(value):
+    return isinstance(value, str) and bool(re.fullmatch(r'[ -~]{8,63}', value))
 
 
 # ───────────────────────────── 叶子结构 ─────────────────────────────
@@ -308,7 +313,7 @@ class WlanSpec:
         if not 1 <= vlan <= 4094:
             raise SpecError(f"{path}.vlan 必须是 1-4094")
         src = d.get("capwap_source_vlan")
-        if src is not None and not 1 <= int(src) <= 4094:
+        if src is not None and (type(src) is not int or not 1 <= src <= 4094):
             raise SpecError(f"{path}.capwap_source_vlan 必须是 1-4094")
         aps = d.get("aps")
         if aps is not None and (not isinstance(aps, list) or not all(isinstance(x, str) for x in aps)):
@@ -483,7 +488,9 @@ class FlowSpec:
             address = ip_address(destination)
         except ValueError as exc:
             raise SpecError(f'{path}.destination 必须是 IP 地址') from exc
-        if address.version != family or '%' in destination or address.is_multicast or address.is_unspecified:
+        remote = getattr(address, 'ipv4_mapped', None) or address
+        if (address.version != family or '%' in destination or remote.is_multicast or remote.is_unspecified
+                or remote.is_loopback or str(remote) == '255.255.255.255'):
             raise SpecError(f'{path}.destination 需要与 family 一致的单播地址')
         protocol = _req_str(data, 'protocol', path).lower()
         expect = _req_str(data, 'expect', path)
@@ -534,6 +541,12 @@ class Planning:
         return p
 
     # ── 查询 ──
+    def ap_names(self, ac: DeviceSpec) -> tuple[str, ...]:
+        """按登记顺序取 AP 名单，只有省略 aps 时才使用同站点 AP。"""
+        if ac.wlan.aps is not None:
+            return tuple(ac.wlan.aps)
+        return tuple(d.name for d in self.devices if d.site == ac.site and d.spec.category == 'ap')
+
     def device(self, name: str) -> DeviceSpec:
         for d in self.devices:
             if d.name == name:

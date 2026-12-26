@@ -11,6 +11,7 @@ from ensp_forge.compiler import efz
 from ensp_forge.compiler.project import build
 from ensp_forge.compiler.startup import pack_startup
 from ensp_forge.driver import acceptance as acc
+from ensp_forge.driver.selection import identity
 from ensp_forge.simulation import Simulator, matrix
 from ensp_forge.spec.lint import check_plan
 from ensp_forge.spec.loader import load
@@ -64,9 +65,9 @@ class Regression(unittest.TestCase):
     def test_ipv4_both_states_required(self):
         check = next(c for c in acc.derive_checks(load(AR)) if c.kind == 'ipv4')
         for suffix in (' up up', ' UP UP(s)', ' up up(l)'):
-            self.assertTrue(acc._eval(check, check.expect + suffix)[0])
+            self.assertTrue(acc._matches(check, check.expect + suffix))
         for suffix in (' down down', ' up down', ' *down up', '', ' up', ' up up\n' + check.expect + ' up up'):
-            self.assertFalse(acc._eval(check, check.expect + suffix)[0])
+            self.assertFalse(acc._matches(check, check.expect + suffix))
 
     def test_ospf_automatic_id_and_exact_set(self):
         p = load(AR)
@@ -75,11 +76,11 @@ class Regression(unittest.TestCase):
         check = next(c for c in acc.derive_checks(p) if c.kind == 'ospf')
         header = 'OSPF Process 1 with Router ID 10.77.1.1\n'
         peer = '0.0.0.0 GE0/0/0 10.77.0.2 Full\n'
-        self.assertTrue(acc._eval(check, header + peer)[0])
+        self.assertTrue(acc._matches(check, header + peer))
         for bad in [peer, header + header + peer, header + peer + peer.replace('.2 ', '.3 '),
                     header + peer.replace('10.77.0.2', '10.77.1.1'), header + peer.replace('Full', '2-Way'),
                     header + peer.replace('GE0/0/0', 'GE0/0/1'), header.replace('1 with', '2 with') + peer]:
-            self.assertFalse(acc._eval(check, bad)[0], bad)
+            self.assertFalse(acc._matches(check, bad), bad)
 
     def test_report_no_clobber_or_partial_write(self):
         src = self.root / 'plan.json'
@@ -209,16 +210,50 @@ class Native(unittest.TestCase):
         self.assertEqual(command(*args, '--require-runtime')[0], 8)
         path = self.root / 'report.json'
         args.extend(['--require-runtime', '--runtime', path])
+        plan = load(AR)
+        project_id = identity(plan, topo)
         cases = []
-        for check in acc.derive_checks(load(AR)):
+        checks = acc.derive_checks(plan)
+        for check in checks:
             if check.manual:
+                cases.append(acc.CheckResult(check, False, '手工待验'))
                 continue
             output = check.expect + {'ospf': ' Full', 'ipv4': ' up up', 'sysname': ''}[check.kind]
-            cases.append(dict(title=check.name, device=check.device, command=check.command, output=output))
+            if check.kind == 'ipv4':
+                output = '\n'.join(c.expect + ' up up' for c in checks if c.kind == 'ipv4' and c.device == check.device)
+            output = f'{check.command}\n{output}\n<{check.device}>'
+            cases.append(acc.CheckResult(check, True, output))
+        complete = dict(acc.AcceptanceReport(cases).to_dict(), project_id=project_id, endpoints=False,
+                        scope='full', planned=len(checks))
+        cases = complete['cases']
         for rows, expected in (([], 8), (cases[:-1], 8), (cases, 0)):
-            path.write_text(json.dumps(dict(cases=rows)))
+            path.write_text(json.dumps(dict(complete, cases=rows)))
             code, result = command(*args)
             self.assertEqual(code, expected, result)
-        cases[0]['output'] = cases[0]['output'].replace('up up', 'down down')
-        path.write_text(json.dumps(dict(cases=cases)))
-        self.assertEqual(command(*args)[0], 8)
+        for metadata in ({}, {'project_id': 'unrelated'}):
+            path.write_text(json.dumps(dict(cases=cases, **metadata)))
+            code, result = command(*args)
+            self.assertEqual(code, 8)
+            self.assertTrue(any(d['field'] == 'project_id' for d in result['differences']))
+            self.assertTrue(artifacts.compare(plan, topo, runtime={'cases': cases}, diff=True)['ok'])
+        first, second = [r for r in cases if r['device']=='LabR1' and r['command']=='display ip interface brief']
+        report = dict(complete, cases=[c for c in cases if c is not second])
+        self.assertTrue(artifacts.compare(plan,topo,runtime=report,diff=True)['ok'])
+        self.assertFalse(artifacts.compare(plan,topo,runtime=report,require_runtime=True)['ok'])
+        blank = dict(complete, cases=[dict(c, output='') if c is second else c for c in cases])
+        self.assertTrue(artifacts.compare(plan,topo,runtime=blank,diff=True)['ok'])
+        self.assertFalse(artifacts.compare(plan,topo,runtime=blank,require_runtime=True)['ok'])
+        for field, bad in [('endpoints', 0), ('endpoints','true'), ('endpoints',None), ('endpoints',True),
+                           ('scope','changed'), ('total',0), ('auto_total',True), ('manual',False),
+                           ('all_ok',1), ('passed',0), ('planned',0), ('cases',cases[:-1]+cases[:1])]:
+            invalid = dict(complete, **{field:bad})
+            self.assertFalse(artifacts.compare(plan,topo,runtime=invalid,require_runtime=True)['ok'],field)
+        self.assertNotEqual(identity(plan,topo,endpoints=True),project_id)
+        rows = first['output'].splitlines()
+        first['output'] = '\n'.join([rows[0],rows[1],rows[2].replace('up up','down down'),rows[3]])
+        second['output'] = '\n'.join([rows[0],rows[1].replace('up up','down down'),rows[2],rows[3]])
+        for strict in (True, False):
+            result = artifacts.compare(plan,topo,runtime=dict(cases=cases,project_id=project_id),
+                                       diff=True,require_runtime=strict)
+            self.assertFalse(result['ok'])
+            self.assertTrue(any(d['status']=='conflict' for d in result['differences']))

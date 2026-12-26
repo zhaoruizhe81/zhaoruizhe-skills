@@ -22,7 +22,21 @@ eNSP 在 Windows 上运行，Mac 通过同一局域网访问。下发和验收�
 
 [Clash Verge 维护者](https://github.com/clash-verge-rev/clash-verge-rev/issues/7421#issuecomment-4902543060)说明，相关版本由 TUN 开关旁的齿轮管理排除地址，订阅覆写可能被 GUI 覆盖。另见 [Mihomo TUN 文档](https://wiki.metacubex.one/config/inbound/tun/#route-exclude-address)、[ensp-mcp 的控制通道说明](https://github.com/yaoyaoming485-creator/ensp-mcp#readme) 和 [ensp-vbox-shim 排错记录的根因 F](https://github.com/LBXaaa/ensp-vbox-shim/blob/main/docs/troubleshooting-error40.md)（原文仅复现 USG6000V 10054）。
 
-## A1 无线终端复测
+## S3700 有转发但控制台无提示符
+
+在 A1 保存副本上曾遇到两台 S3700 持续 `NO_PROMPT`。PC 仍可跨网段通信，eNSP 也在监听控制台端口。先按当前拓扑核实设备和端口，退出占用该端口的手工会话，等同一设备的采集任务结束后运行 `forge doctor --port 端口号`。仅有监听或绿色链路不足以确认 VRP 就绪。
+
+若持续无响应，在独立测试副本上保留失败报告，确认没有待保存的改动，再取消全选，右键逐台停止并启动故障交换机。该操作会短暂中断下游通信。待 `doctor` 返回预期设备名和 VRP 版本后，重新收敛、复查无线和终端，再做完整验收。不要复用重启前的报告续验。
+
+## STA 保存与重开
+
+需要验证通信时优先用[隐藏窗口 STA 命令](operations.md#sta-无线验收)。在经典版 1.2.00.510 的 StaQA 上，连接后 Ctrl+S 保存的原生工程只有拓扑和 AC 启动包。STA 的 `settings` 保留 `-simsta_mac`、`-simsta_check 0`，IP、掩码、网关均为 `0.0.0.0`。没有发现该 STA 的 SSID、BSSID、租约或独立配置文件。AC 启动包仍含 WLAN 配置，需按含凭据文件保管。
+
+重开副本后，在 AP 为 `nor`、两个 VAP 为 `ON` 时，`display station all` 仍为 0，STA 扫描看见两个同名网络但均未连接，`ipconfig` 为 `0.0.0.0`。指定 BSSID 后恢复关联。判断重开行为时先记录这些状态，再执行 `connect`，避免主动关联掩盖现场结果。此结论限该版和该工程。
+
+## A1 无线终端截图
+
+下列屏幕布局限制只适用于 `sta.ps1` 和 `forge evidence` 截图。用 `forge sta connect` 按 BSSID 关联后，截图直接用 `-Connected`。
 
 使用 1920×1080 主屏、100% 缩放、单个最大化 eNSP 和默认 A1 画布。等 5 台 AP 均为 `nor` 且 VAP 已开启，在本机给进程环境变量 `ENSP_STA_PSK` 设置无线口令，避免写进命令历史。运行期间保持前台，输出文件须为新路径。
 
@@ -106,7 +120,8 @@ powershell -ExecutionPolicy Bypass -File tshark_capture.ps1 -Iface $CaptureIface
 
 - BPF 只匹配外层。抓 UDP 再解封装。工具识别任一端端口在 10000–10009 的隧道，支持 pcap 与 pcapng，按接口时间分辨率换算到微秒。
 - 解封装：`python3 scripts/ensp-forge/tools/unwrap_pcap.py raw.pcap outdir project.topo` → `dhcp.pcap / ospf.pcap / icmp.pcap / other.pcap`，按 (秒, 帧字节) 去重（每帧两端各抓一次），打印隧道端口表（VM ip:port → 设备名，靠 .topo 的 MAC 对照）。输出帧带 802.1Q 标签，自己解析先剥 4 字节。
-- **PC 与交换机由 eNSP_Client 内部模拟，不走隧道**：PC 的 DHCP、PC 的 ping 在 HQ 侧抓不到。要抓 PC 的 DORA 就抓**分店 PC 经分店 AR**（AR 是 VM）的流量；Wireshark 里过滤 `dhcp` 看四步（Discover → Offer → Request → Ack），NAT 看 `icmp` 同一 id/seq 在 HQ-AR1 两侧源地址 192.168.10.253 → 100.1.1.2。
+- 总部 PC 与交换机之间的流量在 eNSP 内部转发，Host-Only 网卡只看得到经过虚拟机的报文。抓 PC 的 DORA 可选分店 PC 经分店 AR 的流量，在 Wireshark 里过滤 `dhcp` 看 Discover、Offer、Request、Ack。
+- 验证 NAT 时，让一台 PC 单独 ping 外网服务器。按时间、目标、序号和载荷比对出口两侧的 `icmp` 请求和应答。标识符应在同一侧的请求与应答间对应，跨出口时可能被改写。A1 实测首包从 `192.168.30.253` 转为 `100.1.1.2`，标识符从 `0x7d91` 变为 `0x0f28`，应答回到内网时恢复。
 - VM 映射以本次 `VBoxManage list runningvms` 和 `unwrap_pcap.py` 的端口表为准。A1 一次实测使用 `192.168.56.0/24`，末段对应 .2 HQ-AR1 / .3 HQ-AC / .4 HQ-AP1 / .5 HQ-AP2 / .6 BR1-AR1 / .7 BR1-AP / .8 BR2-AR1 / .9 BR2-AP / .10 BR3-AR1 / .11 BR3-AP / .12 ISP。
 - Wireshark 截图：打开解封装后的抓包文件，设置对应显示过滤器，最大化窗口后截图上传。
 

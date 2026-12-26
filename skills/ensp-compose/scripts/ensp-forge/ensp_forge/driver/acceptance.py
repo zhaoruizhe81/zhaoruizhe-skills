@@ -1,8 +1,7 @@
 """验收断言：配置灌完之后，用设备自己的命令行证明网是通的。
 
 能自动验的：跨 VLAN 路由、站点互通、出口可达、OSPF 邻居、接口 up。
-不能自动验的：ACL 拦截效果 —— 需要终端从源网段发包，而 eNSP 的 PC
-没有 console 口（com_port=0），只能手工点开验证。
+Windows 本机可选用内置 PC 验证 flows，截图和未声明的 ACL 效果另验。
 
 同机 SVI 间的 ping 只能验证网关地址，跨 VLAN 转发仍需终端验证。
 
@@ -13,16 +12,19 @@ eNSP 精简版 VRP 的 `ping` 要求**选项全部放在目标地址前面**：
 
 from __future__ import annotations
 
+import json
 import re
 from time import perf_counter
 from collections import Counter, defaultdict
-from ipaddress import IPv4Address, IPv4Interface, IPv4Network, IPv6Interface
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, IPv6Interface, ip_address
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
 from ..compiler.config import NAT_ACL_BASE, _svi_cidr, _v6_gateway, nat_acl_rules, needs_nat_acl
 from ..lib.models import get_spec
-from .console import ERROR_MARKERS, MORE_PATTERN, PROMPT_ANY, ConsoleConfig, ConsoleError, ConsoleSession, saved_name_matches
+from ..lib.settings import ap_mac_vrp, stable_mac
+from .console import (ERROR_MARKERS, MORE_PATTERN, PROMPT_ANY, ConsoleConfig, ConsoleError,
+                      ConsoleSession, config_name_matches, display_matches, prompt_matches)
 from .topology import TopoEntry, reachable_devices
 
 
@@ -38,6 +40,10 @@ class Check:
     required: tuple[str, ...] = ()
     control: str = ''
     radios: tuple[tuple[str, str], ...] = ()
+    pc: bool = False
+    security: str = 'WPA2-PSK'
+    ap_group: str = ''
+    ap_ids: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass
@@ -47,6 +53,7 @@ class CheckResult:
     detail: str = ""
     pending: bool = False
     reused: bool = False
+    note: str = ''
 
     @property
     def status(self) -> str:
@@ -84,6 +91,8 @@ class AcceptanceReport:
             if r.status != 'PASS' and r.detail:
                 for ln in r.detail.splitlines()[-4:]:
                     lines.append(f"        | {ln}")
+            if r.note:
+                lines.append(f'        | {r.note}')
         return "\n".join(lines)
 
     def to_dict(self) -> dict:
@@ -108,6 +117,7 @@ class AcceptanceReport:
                 "command": r.check.command,
                 "expect": r.check.expect,
                 "output": r.detail.strip(),
+                **({'note': r.note} if r.note else {}),
             } for i, r in enumerate(self.results)],
         }
 
@@ -195,13 +205,55 @@ def _ospf_peers(p):
     return peers
 
 
+def _wireless_sites(p):
+    """Track the serving AP's site, even when the controller is remote."""
+    from ..spec.lint import _interfaces, _ipv4_gateways
+    groups = defaultdict(list)
+    if not any(d.wlan for d in p.devices):
+        return groups
+    gateways = defaultdict(list)
+    reserved = set()
+    for d in p.devices:
+        interfaces = _interfaces(p, d)
+        reserved.update(addr.ip for addr in interfaces.values())
+        if d.terminal and not d.terminal.dhcp and d.terminal.ip:
+            reserved.add(IPv4Interface(d.terminal.ip).ip)
+        for port, g in _ipv4_gateways(d):
+            gateways[g.site or d.site, g.vlan].append((interfaces[port], g))
+    for ac in p.devices:
+        if not ac.wlan:
+            continue
+        by_site = defaultdict(list)
+        for name in p.ap_names(ac):
+            by_site[p.device(name).site].append(name)
+        for site, local in by_site.items():
+            vlan = ac.wlan.vlan
+            candidates = gateways[site, vlan]
+            pools = [(addr, g) for addr, g in candidates if g.dhcp]
+            excluded = []
+            try:
+                if candidates:
+                    (gateway, interface), = pools or candidates
+                    excluded.extend(interface.dhcp_exclude)
+                else:
+                    gateway = IPv4Interface(_svi_cidr(p, site, vlan))
+                cidr = str(gateway)
+                excluded.extend(str(ip) for ip in sorted(reserved) if ip in gateway.network)
+            except (KeyError, ValueError):
+                cidr = None
+            groups[site].append((ac.name, tuple(local), cidr, tuple(excluded)))
+    return groups
+
+
 def uncovered_items(p):
-    return [f'{d.name} {item}' for d in p.devices for item in (
+    sites = _wireless_sites(p)
+    return [f'{d.name} 无线终端缺少唯一的服务 AC、本地 AP 或业务网段' for d in p.devices
+            if d.model == 'STA' and (len(sites[d.site]) != 1 or not sites[d.site][0][2])] + [f'{d.name} {item}' for d in p.devices for item in (
         [f'静态路由 {r.dest} 经 {r.next_hop or r.interface}' for r in d.routes] +
         [f'二层端口 {pt.port} {pt.type}' for pt in d.ports if pt.type in ('access', 'trunk', 'hybrid')])]
 
 
-def derive_checks(p) -> list[Check]:
+def derive_checks(p, *, endpoints=None) -> list[Check]:
     """从规划里推出可自动执行的用例。
 
     判断依据全部来自结构特征（有没有 SVI、有没有子接口、有没有 NAT），
@@ -261,11 +313,21 @@ def derive_checks(p) -> list[Check]:
                                     d.name, f"display acl {NAT_ACL_BASE}", "acl_rule", rule))
 
     # 3b. 设备级累计计数，不能证明某个终端已取址。
+    from ..spec.lint import _ipv4_gateways
     for d in p.devices:
         if d.dhcp_enable and (any(s.dhcp for s in d.svis) or any(s.dhcp for s in d.subinterfaces)):
             checks.append(Check(f"{d.name} DHCP 已发送 Offer 和 ACK", d.name,
                                 "display dhcp server statistics",
                                 kind="dhcp", expect="Offer > 0, ACK > 0"))
+            for port, gateway in _ipv4_gateways(d):
+                if gateway.dhcp:
+                    required = ['dhcp select interface']
+                    if getattr(gateway, 'option43', None):
+                        required.append(f'dhcp server option 43 sub-option 3 ascii {gateway.option43}')
+                    required.extend(f'dhcp server excluded-ip-address {span}' for span in gateway.dhcp_exclude)
+                    checks.append(Check(f'{d.name} {port} DHCP 接口配置', d.name,
+                                        f'display current-configuration interface {port}', 'dhcp_interface',
+                                        '\n'.join(required)))
 
     # 3c. ACL 规则落地
     for d in p.devices:
@@ -295,29 +357,32 @@ def derive_checks(p) -> list[Check]:
                                 'display telnet server status', 'telnet_off', 'IPv4+IPv6 Disable'))
 
     # 3e. WLAN：AP 在线 + VAP 广播 SSID
+    sites = _wireless_sites(p)
     for d in p.devices:
         if d.wlan:
-            names = d.wlan.aps if d.wlan.aps is not None else [
-                x.name for x in p.devices if x.site == d.site and get_spec(x.model).category == "ap"]
+            names = p.ap_names(d)
+            ids = tuple((name, str(i)) for i, name in enumerate(names))
             checks.append(Check(f"{d.name} AP 全部 nor", d.name,
-                                "display ap all", "ap", "nor", ap_names=tuple(names)))
+                                "display ap all", "ap", "nor", ap_names=names,
+                                ap_group=d.wlan.ap_group, ap_ids=ids))
             # AP6050 在 AC6005 的 radio all 下应同时出现 RfID 0、1。
             radios = tuple((name, radio) for name in names if p.device(name).model == 'AP6050'
                            for radio in ('0', '1'))
             checks.append(Check(f"{d.name} VAP 已广播 SSID {d.wlan.ssid}", d.name,
-                                "display vap all", "vap", d.wlan.ssid, ap_names=tuple(names), radios=radios))
-            from ..lib.settings import stable_mac
+                                "display vap all", "vap", d.wlan.ssid, ap_names=names, radios=radios,
+                                security=d.wlan.security.upper(), ap_ids=ids))
             for sta in p.devices:
-                if sta.model != 'STA' or sta.site != d.site:
+                if sta.model != 'STA' or len(sites[sta.site]) != 1 or sites[sta.site][0][0] != d.name:
                     continue
-                local = tuple(n for n in names if p.device(n).site == sta.site)
+                _, local, cidr, excluded = sites[sta.site][0]
+                if not cidr:
+                    continue
                 mac = stable_mac(sta.name).replace('-', '').lower()
                 vlan = d.wlan.vlan
-                cidr = _svi_cidr(p, sta.site, vlan)
                 checks.append(Check(f'{sta.name} 无线关联、地址与反向 ping', d.name,
                                     'display station all', 'station',
                                     f'{mac[:4]}-{mac[4:8]}-{mac[8:]} {vlan} {cidr} {d.wlan.ssid}',
-                                    ap_names=local))
+                                    ap_names=local, ap_ids=ids, radios=radios, required=excluded))
 
     # 3f. IPv6 地址已配在三层接口上
     for d in p.devices:
@@ -344,20 +409,36 @@ def derive_checks(p) -> list[Check]:
             for port, ip in _interfaces(p, d).items():
                 checks.append(Check(f'{d.name} {port} IPv4 {ip}', d.name,
                                     'display ip interface brief', 'ipv4', f'{port} {ip}'))
+    pcs = {}
+    if endpoints is not None:
+        from .endpoints import profiles
+        pcs = profiles(p, endpoints)
+        for name, spec in pcs.items():
+            checks.append(Check(f'{name} PC 地址与网卡', name, 'ipconfig', 'pc_ip',
+                                json.dumps(spec, sort_keys=True), pc=True))
     for index, flow in enumerate(p.flows):
         title = f'flows[{index}] {flow.source} → {flow.destination} IPv{flow.family} {flow.protocol} {flow.expect}'
         cmd = 'ping ' + ('ipv6 ' if flow.family == 6 else '') + f'-c 5 {flow.destination}'
         def automatic(name):
             spec = p.device(name).spec
+            if name in pcs:
+                return flow.family == 4 or 'ipv6' in pcs[name]
             return spec.console and spec.category != 'ap'
+        def command(name):
+            if name in pcs and flow.protocol == 'icmp':
+                from .terminal import normalize
+                return normalize(f'ping {flow.destination}')
+            return cmd
         manual = flow.protocol != 'icmp' or not automatic(flow.source)
         if flow.protocol != 'icmp':
             cmd = f'人工验证 {flow.protocol} {flow.destination}'
             if flow.source_port or flow.destination_port:
                 cmd += f' 源端口 {flow.source_port or "任意"} 目的端口 {flow.destination_port or "任意"}'
         if flow.expect == 'deny' and not manual and flow.control and automatic(flow.control):
-            checks.append(Check(title + ' 对照可达', flow.control, cmd, 'control', 'allow'))
-        checks.append(Check(title, flow.source, cmd, 'flow', flow.expect, manual, control=flow.control))
+            checks.append(Check(title + ' 对照可达', flow.control, command(flow.control), 'control', 'allow',
+                                pc=flow.control in pcs))
+        checks.append(Check(title, flow.source, command(flow.source), 'flow', flow.expect, manual,
+                            control=flow.control, pc=flow.source in pcs and not manual))
 
     # 3g. 配置已保存（打开工程即生效的前提）
     for d in p.devices:
@@ -369,7 +450,7 @@ def derive_checks(p) -> list[Check]:
             if d.wlan:
                 checks[-1].required = (f'ssid {d.wlan.ssid}', f'service-vlan vlan-id {d.wlan.vlan}',
                                        f'ap-group name {d.wlan.ap_group}')
-                checks[-1].ap_names = tuple(d.wlan.aps or ())
+                checks[-1].ap_names = p.ap_names(d)
 
     # 4. OSPF 邻居
     peers = _ospf_peers(p)
@@ -380,14 +461,14 @@ def derive_checks(p) -> list[Check]:
                                 "display ospf peer brief", kind="ospf",
                                 expect='\n'.join([header, *peers[d.name]])))
 
-    # 5. ACL 只能手工验 —— 终端在 eNSP 里没有 console 口
+    # 一条 ICMP flow 不能证明整张 ACL 的业务效果。
     for d in p.devices:
         for a in d.acl_applies:
             checks.append(Check(f"ACL {a.acl} 拦截效果（{a.interface} {a.direction}）",
                                 d.name, "（需在终端上从源网段 ping 目标网段）", manual=True))
 
     # 6. 终端侧截图：作业要求 ping 覆盖同 VLAN / 跨 VLAN / 到出口，
-    #    这些必须从 PC 发起，eNSP 的 PC 没有 console，只能手工点开
+    #    文字回显与题目要求的终端截图分开计。
     checks.append(Check("终端侧 ping 截图（同 VLAN / 跨 VLAN / 到外网）",
                         "任意 PC", f"ping 同网段主机 / 其它 VLAN 网关 / {server or '外网服务器'}",
                         manual=True))
@@ -402,27 +483,105 @@ def derive_checks(p) -> list[Check]:
     return checks
 
 
-def _ping_ok(out: str) -> bool:
-    # 首包常因 ARP 丢失。收包计数优先，只有缺失计数时才接受独立的零丢包统计。
-    received = re.findall(r"(?im)^\s*(\d+)\s+packet(?:\(s\)|s?)\s+received\s*$", out)
-    loss = re.findall(r"(?im)^\s*(\d+(?:\.\d+)?)%\s+packet loss\s*$", out)
-    if len(loss) > 1 or (loss and float(loss[0]) >= 100):
+def _ping_received(check, out):
+    """All automatic VRP probes request five packets. Missing evidence is not zero reception."""
+    if not prompt_matches(check.device, out) or any(marker in out for marker in ERROR_MARKERS):
+        return None
+    lines = [' '.join(line.split()) for line in out.splitlines() if line.strip()]
+    while lines and lines[-1] == f'<{check.device}>':
+        lines.pop()
+    if len(lines) < 11:
+        return None
+    try:
+        command = check.command.split()
+        target = ip_address(command[-1])
+        echo = lines[0].removeprefix(f'<{check.device}>').split()
+        header = re.fullmatch(r'PING (\S+): (\d+) data bytes(?:, press CTRL_C to break)?', lines[1], re.I)
+        if (echo[:-1] != command[:-1] or ip_address(echo[-1]) != target
+                or not header or ip_address(header[1]) != target):
+            return None
+        received = 0
+        for seq, line in enumerate(lines[2:7], 1):
+            if re.fullmatch('Request time out', line, re.I):
+                continue
+            reply = re.fullmatch(r'Reply from (\S+): bytes=(\d+) Sequence=(\d+) '
+                                 r'(?:ttl|hop limit)=\d+ time[=<]\d+(?:\.\d+)? ms', line, re.I)
+            if (not reply or ip_address(reply[1]) != target or reply[2] != header[2]
+                    or reply[3] != str(seq)):
+                return None
+            received += 1
+        stats = re.fullmatch(r'--- (\S+) ping statistics ---\n5 packet\(s\) transmitted\n'
+                             r'([0-5]) packet\(s\) received\n(\d+(?:\.\d+)?)% packet loss'
+                             r'(?:\nround-trip min/avg/max = [\d./]+ ms)?', '\n'.join(lines[7:]), re.I)
+        if (stats and ip_address(stats[1]) == target and int(stats[2]) == received
+                and float(stats[3]) == 20 * (5 - received)):
+            return received
+    except (IndexError, ValueError):
+        pass
+    return None
+
+
+def display_snapshot(command, out):
+    # A station record appends a per-client ping to the shared station table.
+    if command == 'display station all':
+        return re.split(r'(?im)^(?=[ \t]*ping[ \t]+)', out, maxsplit=1)[0].rstrip()
+    return out
+
+
+def station_tables(tables):
+    from .wireless import check_counts
+    if 'display station all' not in tables:
+        return
+    if not all(key in tables for key in ('display vap all', 'display ap all')):
+        raise ValueError('STA 关联缺少同轮 AP 或 VAP 表')
+    check_counts(display_snapshot('display station all', tables['display station all']),
+                 tables['display vap all'], tables['display ap all'])
+
+
+def _station_ok(check, out):
+    from .wireless import station_ip
+    table = display_snapshot(check.command, out)
+    try:
+        ip = station_ip(check, table)
+    except ValueError:
         return False
-    if received:
-        return len(received) == 1 and int(received[0]) > 0
-    return len(loss) == 1 and bool(re.fullmatch(r"0(?:\.0+)?", loss[0]))
+    probe = Check(check.name, check.device, f'ping -c 5 {ip}')
+    return display_matches(check.device, check.command, table) and bool(_ping_received(probe, out[len(table):]))
 
 
 def _interface_lines(check: Check, lines: list[str]):
     interface = _iface(check.command.lower().partition(" interface ")[2])
-    active = False
-    for line in lines:
-        if line.startswith("interface "):
-            active = _iface(line.removeprefix("interface ")) == interface
-        elif line in ("#", "quit", "return"):
-            active = False
-        elif active:
-            yield line
+    views = [i for i, line in enumerate(lines) if line.startswith('interface ')]
+    if len(views) != 1 or _iface(lines[views[0]][10:]) != interface:
+        return
+    for line in lines[views[0] + 1:]:
+        if line in ('#', 'quit', 'return'):
+            break
+        yield line
+
+
+def _dhcp_settings(lines):
+    """S5700 may coalesce neighbouring exclusions. Compare their union without expanding it."""
+    settings, spans = Counter(), []
+    for raw in lines:
+        line = ' '.join(raw.lower().split())
+        if line.startswith('dhcp server excluded-ip-address'):
+            parts = line.split()
+            if len(parts) not in (4, 5) or parts[2] != 'excluded-ip-address':
+                raise ValueError('DHCP 排除地址格式错误')
+            lo, hi = int(IPv4Address(parts[3])), int(IPv4Address(parts[-1]))
+            if hi < lo:
+                raise ValueError('DHCP 排除地址范围倒置')
+            spans.append((lo, hi))
+        elif re.match(r'^dhcp (?:select|server option 43)\b', line):
+            settings[line] += 1
+    merged = []
+    for lo, hi in sorted(spans):
+        if merged and lo <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(hi, merged[-1][1]))
+        else:
+            merged.append((lo, hi))
+    return settings, merged
 
 
 def _ospf_ok(expect, lines):
@@ -492,21 +651,35 @@ def _ipv6_ok(expect, lines):
 
 def _wireless_ok(check: Check, out: str) -> bool:
     # AC6005 的 AP 和 VAP 表首列都是数字 ID。忽略标题、状态图例和汇总。
-    online = set()
+    online = {}
     active = Counter()
     ap_ids = {}
+    expected = dict(check.ap_ids)
+    bssids = set()
     for line in out.splitlines():
         row = line.split(maxsplit=8)
         if not row or not row[0].isdigit():
             continue
         if check.kind == "ap":
             # ID MAC Name Group IP Type State STA Uptime
-            if len(row) < 7 or row[6].lower() != "nor":
+            if (len(row) < 7 or row[6].lower() != "nor" or (check.ap_group and row[3] != check.ap_group)
+                    or (expected and expected.get(row[2]) != row[0])):
                 return False
-            online.add(row[2])
+            if row[2] in online or row[0] in ap_ids or row[1].lower() in online.values():
+                return False
+            online[row[2]] = row[1].lower()
+            ap_ids[row[0]] = row[2]
         # AP-ID Name RfID WID BSSID Status Auth-type STA SSID
-        elif len(row) == 9 and row[1] in check.ap_names and row[3] == '1':
-            if row[5].upper() != 'ON' or row[8].strip() != check.expect:
+        else:
+            if len(row) != 9 or row[1] not in check.ap_names or row[3] != '1':
+                return False
+            bssid = row[4].lower()
+            if (not re.fullmatch(r'[a-f0-9]{4}(?:-[a-f0-9]{4}){2}', bssid) or bssid in bssids
+                    or bssid == '0000-0000-0000' or int(bssid[:2], 16) & 1
+                    or (expected and expected.get(row[1]) != row[0])):
+                return False
+            bssids.add(bssid)
+            if row[5].upper() != 'ON' or row[6].upper() != check.security or row[8].strip() != check.expect:
                 return False
             if ap_ids.setdefault(row[1], row[0]) != row[0]:
                 return False
@@ -514,7 +687,13 @@ def _wireless_ok(check: Check, out: str) -> bool:
     if check.kind == 'vap':
         return (bool(active) and active == Counter(check.radios) and ap_ids.keys() == set(check.ap_names)
                 and len(set(ap_ids.values())) == len(ap_ids))
-    return bool(online) and online.issuperset(check.ap_names)
+    return bool(check.ap_names) and all(online.get(name) == ap_mac_vrp(name) for name in check.ap_names)
+
+
+def route_key(route):
+    net = IPv4Network(route.dest, strict=False)
+    via = ' '.join(s for s in (_iface(route.interface or ''), route.next_hop) if s)
+    return f'ip route-static {net.network_address} {net.netmask} {via} preference {route.preference or 60}'
 
 
 def _removal_evidence(out):
@@ -524,7 +703,22 @@ def _removal_evidence(out):
     lines = []
     for raw in re.sub(r'\x1b\[\d*[dD]', ' ', out).splitlines():
         line = ' '.join(raw.split())
-        if re.fullmatch(r'#|return|sysname \S+|interface [\w./ -]+|<[^<> ]+>', line, re.I):
+        if re.match(r'^ip route-static\b', line, re.I):
+            from ..native import _route
+            line = re.sub(r'(?i)\b(GigabitEthernet|Ethernet|Vlanif|NULL|GE) (?=\d)', r'\1', line)
+            try:
+                route = _route(line.lower())
+                if route.interface and not re.fullmatch(r'(?:gigabitethernet|ethernet|vlanif|ge|null|loopback)[\d./]+', route.interface):
+                    raise ValueError
+                if route.preference is not None and not 1 <= route.preference <= 255:
+                    raise ValueError
+                if route.next_hop:
+                    IPv4Address(route.next_hop)
+                lines.append(route_key(route))
+            except ValueError:
+                return '运行配置含未识别的静态路由，需现场核对'
+            continue
+        if re.fullmatch(r'display current-configuration|#|return|sysname \S+|interface [\w./ -]+|<[^<> ]+>', line, re.I):
             lines.append(line)
         elif m := re.match(r'(dhcp enable|dhcp select \w+|ospf \d+|nat outbound \d+|'
                            r'acl (?:ipv6 )?number \d+|traffic-filter (?:inbound|outbound) '
@@ -535,7 +729,7 @@ def _removal_evidence(out):
     return '\n'.join(lines)
 
 
-def _removed(check, out):
+def _binding_matches(check, out):
     lines = out.splitlines()
     if [line for line in lines if line.startswith('sysname ')] != [f'sysname {check.device}']:
         return False
@@ -545,6 +739,7 @@ def _removed(check, out):
         return False
     port, command = check.expect.lower().split(' ', 1)
     scope = '全局'
+    count = 0
     for line in lines:
         line = line.lower().replace(' acl ipv6 ', ' ipv6 acl ')
         if line == '#':
@@ -552,8 +747,10 @@ def _removed(check, out):
         elif line.startswith('interface '):
             scope = _iface(line[10:])
         elif line == command and (port == '全局' or scope == _iface(port)):
-            return False
-    return True
+            if check.kind == 'route_added' and scope != '全局':
+                return False
+            count += 1
+    return count == (1 if check.kind == 'route_added' else 0)
 
 
 def ipv4_values(out, port):
@@ -592,7 +789,9 @@ def _matches(check: Check, out: str) -> bool:
     if kind == 'flow' and expect == 'deny':
         return False  # 需等同轮的对照探测返回后才能判定
     if kind in ('ping', 'control', 'flow'):
-        return _ping_ok(out)
+        return bool(_ping_received(check, out))
+    if kind == 'station':
+        return _station_ok(check, out)
     if kind == 'ipv4':
         port, ip = expect.split()
         values = ipv4_values(out, port)
@@ -609,13 +808,15 @@ def _matches(check: Check, out: str) -> bool:
         m = re.search(expect, out)
         return bool(m and int(m.group(1)) > 0)
     if kind == "sysname":
-        names = re.findall(r'(?im)^[ \t]*(?:display saved-configuration \| include sysname[ \t]+)?sysname[ \t]+(\S+)', out)
-        prompts = re.findall(r'(?m)^<([^<>\r\n]+)>', out)
-        return (saved_name_matches(out, expect) and names == [check.device]
-                and all(name == check.device for name in prompts))
+        return expect == f'sysname {check.device}' and config_name_matches(out, expect, check.command)
     if kind in ("ap", "vap"):
         return _wireless_ok(check, out)
     lines = [" ".join(line.lower().split()) for line in out.splitlines()]
+    if kind == 'dhcp_interface':
+        try:
+            return _dhcp_settings(_interface_lines(check, lines)) == _dhcp_settings(expect.splitlines())
+        except ValueError:
+            return False
     if kind == 'dhcp':
         for field in ('offer', 'ack'):
             counts = [m[1] for line in lines if (m := re.fullmatch(fr'dhcp {field} *: *(\d+)', line))]
@@ -635,8 +836,8 @@ def _matches(check: Check, out: str) -> bool:
                 if addr == IPv6Interface(expect):
                     return True
         return False
-    if kind == 'removed':
-        return _removed(check, out)
+    if kind in ('removed', 'route_added'):
+        return _binding_matches(check, out)
     if kind in ('telnet', 'telnet_off'):
         states = [m[1] for line in lines if (m := re.fullmatch(r'telnet (?:ipv4 )?server *: *(.*)', line))]
         if kind == 'telnet_off':
@@ -682,7 +883,13 @@ def _matches(check: Check, out: str) -> bool:
 
 
 def _eval(check: Check, out: str) -> tuple[bool, str]:
-    if check.kind == 'removed':
+    if check.pc:
+        from .endpoints import evaluate
+        return evaluate(check, out), out
+    if check.command.startswith('display ') and not display_matches(
+            check.device, check.command, display_snapshot(check.command, out)):
+        return False, '运行配置回显不完整或设备、命令不符' if check.command == 'display current-configuration' else out
+    if check.command == 'display current-configuration':
         out = _removal_evidence(out)
     ok = _matches(check, out)
     if not ok and check.kind == 'ipv4':
@@ -695,19 +902,15 @@ def _eval(check: Check, out: str) -> tuple[bool, str]:
     return ok, out
 
 
-def deny_result(reply, control):
-    if _ping_ok(reply) or re.search(r'(?im)^\s*reply from\b', reply):
+def deny_result(check, reply, control):
+    received = _ping_received(check, reply)
+    if received is None:
+        return False, True, '缺少目标一致的完整收发统计，阻断待验'
+    if received:
         return False, False, '预期阻断，实际收到应答'
-    if (re.findall(r'(?im)^\s*(\d+) packet\(s\) transmitted\s*$', reply) == ['5']
-            and re.findall(r'(?im)^\s*(\d+) packet\(s\) received\s*$', reply) == ['0']
-            and re.findall(r'(?im)^\s*([\d.]+)% packet loss\s*$', reply) in (['100.00'], ['100'], ['100.0'])
-            and not any(marker in reply for marker in ERROR_MARKERS)):
-        if control:
-            return True, False, ''
+    if not control:
         return False, True, '缺少同轮对照可达证据，阻断待验'
-    if re.search(r'(?i)timeout|timed out|超时|100(?:\.0+)?% packet loss', reply):
-        return False, True, '缺少完整收发统计，阻断待验'
-    return False, False, '未获得有效的阻断测试结果'
+    return True, False, ''
 
 
 def run_checks(
@@ -729,9 +932,12 @@ def run_checks(
     # 对同一设备的多条连接是广播模式，并发连接会互相读到对方命令的回显
     # （ping 的统计尾巴被下一条 display 当成自己的输出）
     grouped: dict[str, list[Check]] = {}
+    pc_checks = []
     for c in checks:
         if c.manual:
             report.results.append(CheckResult(c, False, "手工待验"))
+        elif c.pc:
+            pc_checks.append(c)
         elif c.device not in by_name:
             report.results.append(CheckResult(c, False, "拓扑缺少设备或无可用控制台端口"))
         elif names[c.device] != 1 or ports[by_name[c.device].com_port] != 1:
@@ -767,28 +973,38 @@ def run_checks(
                             out = query(c.command)
                             lost = 0
                             # 同一张表可对应多条断言，只复用原始回显。
-                            if (re.match(r'\s*display\s+', c.command, re.I) and out.strip()
-                                    and not any(marker in out for marker in ERROR_MARKERS)):
+                            if c.command.startswith('display ') and display_matches(device, c.command, out):
                                 display_cache[c.command] = out
                         if c.kind == 'station':
                             from .wireless import station_ip
+                            if not display_matches(device, c.command, out):
+                                raise ValueError('STA 表设备或命令不符')
+                            station_tables(display_cache)
                             ip = station_ip(c, out)
                             reply = query(f'ping -c 5 {ip}')
-                            ok, _ = _eval(Check(c.name, device, 'ping'), reply)
                             detail = out + '\n' + reply
+                            ok = _station_ok(c, detail)
                         elif c.kind == 'sysname' and e.model == 'AC6005' and saved_project:
                             from .wireless import verify_archive
-                            detail = verify_archive(saved_project, e, c, query('display startup'),
-                                                    query('display current-configuration | include sysname'),
-                                                    query('display current-configuration | include description'))
+                            def confirmed(cmd):
+                                raw = query(cmd)
+                                if not display_matches(device, cmd, raw):
+                                    raise ValueError('AC 启动核验回显不符 ' + cmd)
+                                return raw
+                            detail = verify_archive(saved_project, e, c, confirmed('display startup'),
+                                                    confirmed('display current-configuration | include sysname'),
+                                                    confirmed('display current-configuration | include description'))
                             ok = True
                         else:
                             ok, detail = _eval(c, out)
-                        results.append(CheckResult(c, ok, detail))
+                        note = ''
+                        if c.kind in ('ipv4', 'acl_rule', 'vap') and detail.startswith(out):
+                            note, detail = detail[len(out):].strip(), out
+                        results.append(CheckResult(c, ok, detail, note=note))
                     except Exception as exc:
                         if isinstance(exc, (ConsoleError, OSError)):
                             lost += 1
-                        reason = '未获得完整运行配置' if c.kind == 'removed' else str(exc)
+                        reason = '未获得完整运行配置' if c.command == 'display current-configuration' else str(exc)
                         results.append(CheckResult(c, False, f"{type(exc).__name__}: {reason}"))
         except Exception as exc:
             return [CheckResult(c, False, f"{type(exc).__name__}: {exc}") for c in items]
@@ -801,12 +1017,18 @@ def run_checks(
         for fut in as_completed(futures):
             report.results.extend(fut.result())
 
+    if pc_checks:
+        from .endpoints import collect, blocked
+        collect(pc_checks, report)
     controls = {r.check.name for r in report.results if r.check.kind == 'control' and r.ok}
     for r in report.results:
         if r.check.kind != 'flow' or r.check.manual or r.check.expect != 'deny':
             continue
-        r.ok, r.pending, note = deny_result(r.detail, r.check.name + ' 对照可达' in controls)
-        if note:
-            r.detail += '\n' + note
+        control = r.check.name + ' 对照可达' in controls
+        if r.check.pc:
+            r.ok, r.pending, note = blocked(r.check, r.detail, control)
+        else:
+            r.ok, r.pending, note = deny_result(r.check, r.detail, control)
+        r.note = note
     report.results.sort(key=lambda r: (r.check.manual, r.check.device, r.check.name))
     return report

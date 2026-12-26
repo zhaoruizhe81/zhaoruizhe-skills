@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from .compiler import efz, topo
 from .compiler.startup import SUPPORTED_MODELS, SWITCH_MODELS, compile_startup
 from .lib.models import MODELS, ports_of
+from .lib.settings import mac_issues
 
 
 def _native(model):
@@ -132,9 +133,27 @@ def inspect(path):
     return result
 
 
-def _runtime(plan, devices, report, changes):
-    from .driver.acceptance import Check, deny_result, derive_checks, _eval, ipv4_values, uncovered_items
-    from .driver.wireless import station_ip
+def _check_scope(report, checks, changes):
+    """A complete report must cover the declared mode, even for shared display tables."""
+    automatic = sum(not c.manual for c in checks)
+    expected = dict(scope='full', planned=len(checks), total=len(checks), auto_total=automatic,
+                    manual=len(checks)-automatic, passed=automatic, all_ok=True)
+    for field, value in expected.items():
+        actual = report.get(field)
+        if type(actual) is not type(value) or actual != value:
+            changes.append(dict(source='runtime', field=field, status='different', expected=value))
+    rows = report.get('cases', [])
+    wanted = Counter((c.device, c.name, c.command, c.kind, c.expect, c.manual,
+                      'MANUAL' if c.manual else 'PASS') for c in checks)
+    fields = ('device', 'title', 'command', 'kind', 'expect', 'manual', 'status')
+    if (any(type(r.get('manual')) is not bool or not all(isinstance(r.get(k), str) for k in fields if k != 'manual')
+            for r in rows) or Counter(tuple(r[k] for k in fields) for r in rows) != wanted):
+        changes.append(dict(source='runtime', field='cases', status='conflict', automatic=True))
+
+
+def _runtime(plan, devices, report, changes, *, require_runtime=False):
+    from .driver.acceptance import (deny_result, derive_checks, display_snapshot, _eval, ipv4_values,
+                                    station_tables, uncovered_items)
     if not isinstance(report, dict):
         raise ValueError('运行记录必须是 JSON 对象')
     cases = report.get('cases', [])
@@ -146,35 +165,81 @@ def _runtime(plan, devices, report, changes):
             raise ValueError('运行记录的设备、命令、标题和回显必须是字符串')
         by_command.setdefault((row.get('device'), row.get('command')), []).append(row)
     seen = set()
-    checks = derive_checks(plan)
+    has_pc = any(d.model == 'PC' for d in plan.devices)
+    if ((require_runtime or 'endpoints' in report) and type(report.get('endpoints')) is not bool
+            or (report.get('endpoints') is True and not has_pc)):
+        changes.append(dict(source='runtime', field='endpoints', status='invalid'))
+    checks = derive_checks(plan, endpoints=devices if has_pc and report.get('endpoints') is True else None)
+    if require_runtime:
+        _check_scope(report, checks, changes)
+    # Repeated assertions may share a table, but never combine inconsistent captures.
+    wireless = {}
+    for (device, command), rows in by_command.items():
+        if command and command.startswith('display '):
+            snapshots = {display_snapshot(command, r['output']) for r in rows
+                         if r.get('output') and not r.get('manual')}
+            if len(snapshots) > 1:
+                changes.append(dict(source='runtime', device=device, field=_safe(command),
+                                    status='conflict', automatic=True))
+                rows.clear()
+            elif snapshots and command in ('display ap all', 'display vap all', 'display station all'):
+                wireless.setdefault(device, {})[command] = next(iter(snapshots))
+    for device, tables in wireless.items():
+        try:
+            station_tables(tables)
+        except ValueError as exc:
+            changes.append(dict(source='runtime', device=device, field='display station all',
+                                status='conflict', actual=str(exc), automatic=True))
+    controls = {c.name: c for c in checks if c.kind == 'control'}
+    from .driver import endpoints, terminal
+    samples = []
+    for c in checks:
+        if c.kind == 'pc_ip':
+            rows = [r for r in by_command.get((c.device, c.command), []) if r.get('title') == c.name]
+            if len(rows) == 1 and not rows[0].get('manual'):
+                samples.append((c, rows[0].get('output', '')))
+    verified, conflicts = endpoints.verified_addresses(samples)
     for c in checks:
         key = (c.device, c.command)
         seen.add(key)
         matches = by_command.get(key, [])
         exact = [r for r in matches if r.get('title') == c.name]
         # 同一 display 的输出可复判多项。ping 对照和业务探测必须分别取证。
-        row = (exact or (matches if c.command.startswith('display ') else []) or [{}])[0]
+        if not require_runtime and c.command.startswith('display ') and c.kind != 'station':
+            row = next((r for r in matches if r.get('output') and not r.get('manual')), {})
+        else:
+            row = exact[0] if len(exact) == 1 else {}
+        if c.pc and (len(exact) != 1 or (c.kind != 'pc_ip' and c.device not in verified)):
+            row = {}
         out = row.get('output', '')
         state = 'uncollected'
         actual = None
         if out and not c.manual and not row.get('manual'):
-            ok, _ = _eval(c, out)
-            if c.kind == 'station':
-                try:
-                    station_ip(c, out)
-                    ok = _eval(Check(c.name, c.device, 'ping'), out)[0]
-                except ValueError:
-                    ok = False
+            if c.kind == 'pc_ip':
+                ok = c.device in verified
+                actual = conflicts.get(c.device)
+            else:
+                ok = (endpoints.evaluate(c, out, verified.get(c.device)) if c.pc else _eval(c, out)[0])
             if c.kind == 'sysname' and 'vrpcfg.cfg SHA256=' in out:
                 dev = devices.get(c.device, {})
                 prefix = f"{dev.get('file')} vrpcfg.cfg SHA256={dev.get('config_sha256')} {c.expect} AP="
                 ok = (dev.get('model') == 'AC6005' and bool(dev.get('config_sha256'))
                       and out == prefix + str(len(c.ap_names)))
             if c.kind == 'flow' and c.expect == 'deny':
-                control = any(r.get('device') == c.control and r.get('command') == c.command
-                              and r.get('title') == c.name + ' 对照可达' and not r.get('manual')
-                              and _eval(Check(c.name, c.control, 'ping'), r.get('output', ''))[0] for r in cases)
-                ok, pending, _ = deny_result(out, control)
+                probe = controls.get(c.name + ' 对照可达')
+                refs = [r for r in cases if probe and r.get('device') == probe.device and
+                        r.get('command') == probe.command and r.get('title') == probe.name]
+                control = (len(refs) == 1 and not refs[0].get('manual') and
+                           (endpoints.evaluate(probe, refs[0].get('output', ''), verified.get(probe.device))
+                            if probe.pc else _eval(probe, refs[0].get('output', ''))[0]))
+                if c.pc:
+                    try:
+                        terminal.check_remote(c.command.split()[-1], verified[c.device])
+                        ok, pending, _ = endpoints.blocked(c, out, control)
+                    except ValueError:
+                        ok, pending = False, False
+                else:
+                    ok, pending, _ = deny_result(c, out, control)
                 if pending:
                     out = ''
             if ok:
@@ -198,8 +263,15 @@ def compare(plan, path, *, runtime=None, diff=False, strict=False, require_runti
     endpoints = []
     snapshot = _read(path, endpoints=endpoints)
     devices, changes = snapshot['devices'], []
+    for name, key, issue in mac_issues(devices):
+        changes.append(dict(source='disk', device=name, file=path.name, field=key, status='invalid', actual=issue))
     if strict:
         from .native import recover
+        from .spec.validate import errors, validate
+        for issue in errors(validate(plan)):
+            changes.append(dict(source='semantic', field=issue.where, status='invalid', actual=issue.message))
+        if changes:
+            return dict(ok=False, devices=len(devices), links=len(snapshot['links']), differences=changes)
         try:
             recover(snapshot, endpoints)
         except ValueError as exc:
@@ -226,6 +298,12 @@ def compare(plan, path, *, runtime=None, diff=False, strict=False, require_runti
         slots = [(n.get('sztype'), n.get('interfacename'), int(n.get('count', 0))) for n in dev['slots']]
         change(d.name, 'slots', groups, slots)
         saved = dev['settings']
+        if not strict and d.model == 'PC' and saved.get('simpc_dhcp_state') == '1':
+            from .native import check_saved_lease
+            try:
+                check_saved_lease(*(saved.get('simpc_' + k, '') for k in ('ip','mask','gateway')))
+            except ValueError as exc:
+                changes.append(dict(source='disk', device=d.name, field='DHCP', status='invalid', actual=str(exc)))
         prev = ' '.join(f'-{k} {v}' for k, v in saved.items())
         # AP 注册和 STA 验收均使用规划派生的 MAC，不能用待查文件自身作为期望值。
         if d.spec.category == 'ap' or d.model == 'STA':
@@ -254,7 +332,12 @@ def compare(plan, path, *, runtime=None, diff=False, strict=False, require_runti
     for link in sorted(links.keys() | actual.keys()):
         change('', link, links.get(link), actual.get(link))
     if diff or require_runtime:
-        automatic = _runtime(plan, devices, {} if runtime is None else runtime, changes)
+        automatic = _runtime(plan, devices, {} if runtime is None else runtime, changes, require_runtime=require_runtime)
+        if require_runtime:
+            from .driver.selection import identity
+            key = runtime.get('project_id') if runtime else None
+            if key != identity(plan, path, endpoints=bool(runtime and runtime.get('endpoints') is True)):
+                changes.append(dict(source='runtime', field='project_id', status='different' if key else 'missing'))
         if require_runtime and not (automatic and runtime and runtime.get('cases')):
             changes.append(dict(source='runtime', field='cases', status='missing'))
     return dict(ok=not any(c['status'] != 'uncollected' or (require_runtime and c.get('automatic')) for c in changes), devices=len(devices),
@@ -263,7 +346,7 @@ def compare(plan, path, *, runtime=None, diff=False, strict=False, require_runti
 
 def package(plan, path, output):
     path, output = Path(path), Path(output)
-    report = compare(plan, path)
+    report = compare(plan, path, strict=True)
     if not report['ok']:
         raise ValueError(f'工程回读失败，请先 verify，首项 {report["differences"][0]}')
     if output.suffix.lower() != '.zip' or output.exists() or output.is_symlink():
@@ -282,7 +365,7 @@ def package(plan, path, output):
                     z.write(path.parent / dev['file'], dev['file'])
         with ZipFile(bundle) as z:
             z.extractall(Path(tmp) / 'check')
-            if not compare(plan, Path(tmp) / 'check' / path.name)['ok']:
+            if not compare(plan, Path(tmp) / 'check' / path.name, strict=True)['ok']:
                 raise ValueError('压缩包解压回读失败')
         os.link(bundle, output)
     return report

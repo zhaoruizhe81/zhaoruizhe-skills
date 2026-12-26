@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 # eNSP 给 PC / Server 随机分配的 MAC 前缀（Realtek OUI），AP 是华为 OUI
 MAC_OUI_TERMINAL = "54-89-98"
@@ -25,11 +26,36 @@ MAC_OUI_AP = "00-E0-FC"
 AP_SN_PREFIX = "2102354483"
 
 
+def mac_issues(devices):
+    """Preserve valid customer-assigned addresses, but require unique unicast NICs."""
+    fields = {'PC': 'simpc_mac', 'Server': 'eth', 'STA': 'simsta_mac', 'AP6050': 'apMac'}
+    seen = {}
+    for name, device in devices.items():
+        key = fields.get(device['model'])
+        if not key:
+            continue
+        raw = device['settings'].get(key, '')
+        mac = raw.replace(':', '-').upper()
+        if (not re.fullmatch(r'[0-9a-fA-F]{2}([-:])[0-9a-fA-F]{2}(?:\1[0-9a-fA-F]{2}){4}', raw)
+                or int(mac[:2], 16) & 1 or mac == '00-00-00-00-00-00'):
+            yield name, key, '需要有效单播 MAC'
+        elif mac in seen:
+            yield name, key, f'MAC 与 {seen[mac]} 重复'
+        else:
+            seen[mac] = name
+
+
 def stable_mac(name: str, oui: str = MAC_OUI_TERMINAL) -> str:
     """设备名 → 确定性 MAC。同一份规划每次生成的 MAC 一样，
     eNSP 里的 DHCP 绑定、STP 端口标识才不会每次打开都变。"""
     digest = hashlib.sha1(f"ensp-forge/mac/{name}".encode()).hexdigest()[:6].upper()
     return f"{oui}-{digest[0:2]}-{digest[2:4]}-{digest[4:6]}"
+
+
+def ap_mac_vrp(name: str) -> str:
+    """AC registration and runtime checks use the AP's topology MAC in VRP notation."""
+    mac = stable_mac(name, MAC_OUI_AP).replace('-', '').lower()
+    return f'{mac[:4]}-{mac[4:8]}-{mac[8:]}'
 
 
 def stable_sn(name: str) -> str:

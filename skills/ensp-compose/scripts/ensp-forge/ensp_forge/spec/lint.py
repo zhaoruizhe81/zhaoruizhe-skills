@@ -305,10 +305,7 @@ def _wireless(p):
     controllers = [d for d in p.devices if d.wlan]
     assigned = set()
     for ac in controllers:
-        names = ac.wlan.aps
-        if names is None:
-            names = [name for name, site in aps.items() if site == ac.site]
-        for name in names:
+        for name in p.ap_names(ac):
             if name not in aps:
                 yield Issue('error', ac.name, f'wlan.aps 中的 {name!r} 不是规划中的 AP')
             elif name in assigned:

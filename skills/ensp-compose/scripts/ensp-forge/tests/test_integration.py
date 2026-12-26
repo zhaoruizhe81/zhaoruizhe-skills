@@ -39,7 +39,7 @@ class CliTests(unittest.TestCase):
         path = ROOT / 'examples/a1_chain_restaurant.json'
         self.assertEqual(json.loads(path.read_text(encoding='utf8')), a1_plan())
         cases = derive_checks(load(path))
-        self.assertEqual((len(cases), sum(c.manual for c in cases)), (337, 3))
+        self.assertEqual((len(cases), sum(c.manual for c in cases)), (361, 3))
 
     def test_workbook_matches_gateway_and_pool(self):
         from openpyxl import load_workbook

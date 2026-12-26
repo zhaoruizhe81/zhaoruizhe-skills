@@ -41,7 +41,7 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 
 `source` 和可选的 `control` 是两个不同的规划设备名。上例的 `BlockedRouter` 需换为实际经过隔离策略的设备。`destination` 为单播 IP，`family` 为数字 4 或 6。`protocol` 取 `icmp`、`tcp`、`udp`，`expect` 取 `allow` 或 `deny`。TCP 和 UDP 可填 `source_port`、`destination_port`，均为 1 至 65535 的整数。条件供推演和验收使用，不生成 ACL。
 
-[离线推演](simulation.md)遇到依赖未填端口的规则时标为待验。控制台设备的 ICMP 使用设备选定的源地址。指定源网段的终端测试、TCP 和 UDP 另行取证。在线自动判定阻断需要同轮从 `control` 到同一目标的可达证据和源设备完整的丢包统计。可运行的例子见 [compose_smoke.json](../scripts/ensp-forge/examples/compose_smoke.json)。
+[离线推演](simulation.md)遇到依赖未填端口的规则时标为待验。控制台设备的 ICMP 使用设备选定的源地址。Windows 同机加 `--endpoints` 时，内置 PC 可作 ICMP 的 `source` 或 `control`，IPv6 需在该 PC 上声明静态 `terminal.ipv6`。在线判定阻断需要同轮从 `control` 到同一目标的可达证据和源设备完整的丢包统计。TCP、UDP 另行取证。示例见 [PC 双栈与 ACL](../scripts/ensp-forge/examples/pc_smoke.json) 和 [控制台发包](../scripts/ensp-forge/examples/compose_smoke.json)。
 
 ### VlanSpec
 | 字段 | 类型 | 说明 |
@@ -81,7 +81,7 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 | `subinterfaces[].ipv6_only` | 仅配置 IPv6，排斥 IPv4、DHCP、地址排除和 Option 43。AR2240 子接口启用 `ipv6 nd ns multicast-enable`。A1 总部核心承载 IPv4，AR 父口接无标签 VLAN 100，带标签的子接口承载 IPv6。 |
 | `dhcp_enable` / `ipv6` | bool，启用 DHCP 或 IPv6 |
 | `telnet` | bool，省略时保留设备默认状态。S3700、S5700 显式填 `false` 时，在线脚本和离线镜像都关闭 IPv4、IPv6 Telnet，并分别核验。其他机型的 `false` 仅跳过启用配置，不保证关闭已有服务。AC6005 不支持设为 `true` |
-| `wlan` | `WlanSpec`：`ssid`、`vlan`、`security`（wpa2-psk）、`password`、`ap_group`（默认 default）、`auth_mode`（no-auth）、`capwap_source_vlan`、`aps[]`（不写 = 同站点全部 AP） |
+| `wlan` | 仅用于 AC6005。填写 `ssid`、`vlan` 和 `password`（8–63 个可打印 ASCII 字符）。`security` 限 `wpa2-psk`，`auth_mode` 限 `no-auth`，`ap_group` 默认 `default`。省略 `aps[]` 时登记同站点全部 AP。业务 VLAN 须在顶层和 AC 上声明，各 AP 站点须有对应网段。`capwap_source_vlan` 默认使用业务 VLAN，AC 上须有相应的 Vlanif。 |
 | `terminal` | `TerminalSpec`，仅 PC/Server：`dhcp`（默认 true）、`ip`（dhcp=false 必填，`a.b.c.d/nn`）、`gateway`、`dns`、`ipv6`、`ipv6_gateway`、`dhcpv6` |
 
 ### LinkSpec

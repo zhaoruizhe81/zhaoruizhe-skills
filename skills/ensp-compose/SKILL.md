@@ -31,11 +31,12 @@ description: 用 JSON 规划生成、修改和验收华为 eNSP 网络仿真工�
 forge accept examples/offline_smoke.json --topo out/qa/OfflineQA.topo --host "$WIN_HOST" --json out/first.json
 ```
 
-1. 按[验收判据](references/acceptance-evidence.md)核对 `cases` 和 `uncovered`。自动项须非空、全过且无证据不足的自动阻断项。补验 `MANUAL`、静态路由和二层端口。协议尚未收敛时保留初测记录，复测另写文件。
-2. 在终端用 `ipconfig` 确认地址。验证 ACL 时，同一源分别访问应放行和应阻断的目标，并从允许的源验证被拦目标可达。验证 NAT 时对照出口两侧的源地址。无线需检查 AP、VAP、终端关联、取址和实际通信。截图与抓包步骤见 [Windows 操作](references/windows-automation.md)。
+1. 按[验收判据](references/acceptance-evidence.md)核对 `cases` 和 `uncovered`。自动项须非空、全过且无证据不足的自动阻断项。补验 `MANUAL`、静态路由、二层端口和未匹配服务 AC 的 STA。DHCP 逐接口核对配置，实际取址另看终端或抓包。协议尚未收敛时保留初测记录，复测另写文件。
+2. 在 Windows 同机用 `forge terminal list` 找到内置 PC，`forge terminal exec LabA ipconfig` 读取实际地址。`accept` 和 `run` 加 `--endpoints` 可直接核对 PC 及 `flows`，见[隐藏窗口命令与验收](references/operations.md#内置-pc-命令与验收)。验证 ACL 时，同一源分别访问应放行和应阻断的目标，并从允许的源验证被拦目标可达。验证 NAT 时对照出口两侧的源地址。截图与抓包步骤见 [Windows 操作](references/windows-automation.md)。
+   无线工程等 AP 上线、VAP 开启后，先 `forge sta scan LabSTA`，按 SSID 和 BSSID 用 `sta connect` 关联，再用 `sta verify` 核对 WPA2-PSK、地址及转发。业务网关位于 AC 之外时加 `--gateway 网关IPv4/前缀`。选择其他设备的单播地址测试，重开后重新检查关联，见 [STA 无线验收](references/operations.md#sta-无线验收)。
 3. 在设备保存配置后，回到 eNSP 前台按 Ctrl+S，回收整个工程。AC6005 保存忙或回显为空时，按[持久化步骤](references/provisioning.md)核对运行配置和启动包，验收加 `--saved-project 实际回收的工程目录`。保留初始镜像作对照。
 4. 关闭后重开要交付的副本，启动并直接复验，另存 `reopened.json`。重测关键放行、隔离和无线场景。若需补发才能通过，记录保存失败并修复后重新验证。命令差异查 [VRP 机型说明](references/vrp-quirks.md)。
-5. `accept --json` 每轮使用新路径。用 `forge diff plan.json --topo 工程.topo --runtime reopened.json --require-runtime --json` 复判回显。自动项缺证会失败，人工及未覆盖项目仍须逐项补证。
+5. `accept --json` 每轮使用新路径。用 `forge diff plan.json --topo 工程.topo --runtime reopened.json --require-runtime --json` 复判回显。工程指纹不匹配、同一张表的回显冲突、自动项缺证均会失败。旧报告缺少新版指纹时重新验收。人工及未覆盖项目仍须逐项补证。
 
 调试时，`accept --changed 旧规划.json` 只查变化涉及的用例，`accept --resume 上次报告.json` 复判同一工程的既有回显。重启、改过运行配置或准备交付时重新全验。`capture --until` 按协议收包，`evidence` 批量截图，`benchmark --report` 汇总阶段、设备和命令耗时。
 
@@ -55,4 +56,4 @@ forge accept examples/offline_smoke.json --topo out/qa/OfflineQA.topo --host "$W
 | `simulate`、`matrix` | 按规划或原生工程推导双向路径。无规划时用 `forge matrix --topo 工程.topo` | 未支持的 VRP 命令、无线关联、真实租约、协议收敛和报文转发 |
 | `verify` | AR201/1220/2220/2240/3260 和 AC6005 用 `vrpcfg.zip`，通用 Router 用 1 KiB 分块的 `flash.efz`，S3700/5700 用 4 KiB 分块，Server 用 `PC.xml` | 设备重存可能改写配置格式。逐条复核差异。PC、STA 参数随拓扑，AP 由 AC 下发业务 |
 | `doctor` | 控制台提示符和 VRP 版本响应 | 加载了哪份配置、AP 和终端是否可用 |
-| `accept` | IPv4 接口地址、前缀与双状态，整组 IPv4/IPv6 ACL 顺序、OSPF 邻居集合及支持的 ICMP 条件 | 终端实际转发、TCP/UDP、人工项和保存重开。缺少 Windows 环境时将现场结果标为待验 |
+| `accept` | IPv4 接口地址、前缀与双状态，整组 IPv4/IPv6 ACL 顺序、OSPF 邻居集合及支持的 ICMP 条件。`--endpoints` 增加内置 PC 实测 | 未声明的通信、无线关联、TCP/UDP、截图和保存重开。缺少 Windows 环境时将现场结果标为待验 |

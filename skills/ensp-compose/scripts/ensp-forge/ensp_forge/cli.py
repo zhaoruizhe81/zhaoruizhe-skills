@@ -110,12 +110,54 @@ def _run(argv: list[str] | None) -> int:
     p_prov.add_argument("--no-save", action="store_true", help="下发后不执行 save")
     p_prov.add_argument("--dry-run", action="store_true", help="检查全部脚本和端口映射，不连接设备")
 
+    term = sub.add_parser('terminal', help='直接读写 Windows eNSP 内置 PC 命令行')
+    actions = term.add_subparsers(dest='action', required=True)
+    for action in ('list', 'inspect', 'exec', 'ping'):
+        sp = actions.add_parser(action)
+        sp.add_argument('--json', action='store_true')
+        sp.add_argument('--pid', type=int, help='限定 eNSP_Client 的进程 ID')
+        if action != 'list':
+            sp.add_argument('name', help='区分大小写的 PC 名称')
+        if action in ('exec', 'ping'):
+            sp.add_argument('--timeout', type=float, default=30)
+        if action == 'exec':
+            sp.add_argument('command', choices=('ipconfig',))
+            sp.add_argument('--renew', action='store_true', help='显式执行 ipconfig /renew')
+        if action == 'ping':
+            sp.add_argument('target', help='IPv4 或 IPv6 单播地址')
+
+    sta = sub.add_parser('sta', help='按名称定位 Windows 无线终端，扫描、关联并与 AC 交叉核验')
+    commands = sta.add_subparsers(dest='action', required=True)
+    for action in ('inspect', 'scan', 'connect', 'exec', 'ping', 'verify'):
+        sp = commands.add_parser(action)
+        sp.add_argument('name', help='区分大小写的 STA 名称')
+        sp.add_argument('--pid', type=int)
+        sp.add_argument('--json', action='store_true')
+        if action != 'inspect':
+            sp.add_argument('--timeout', type=float, default=5 if action == 'scan' else 30)
+        if action in ('connect', 'verify'):
+            sp.add_argument('--ssid', required=True)
+            sp.add_argument('--bssid', help='同名网络用 VAP MAC 指定射频')
+        if action == 'exec':
+            sp.add_argument('command', choices=('ipconfig',))
+            sp.add_argument('--renew', action='store_true')
+        if action == 'ping':
+            sp.add_argument('target')
+        if action == 'verify':
+            sp.add_argument('--topo', required=True)
+            sp.add_argument('--ac', required=True, help='拓扑中的 AC6005 名称')
+            sp.add_argument('--vlan', required=True, type=int)
+            sp.add_argument('--gateway', help='业务网关 IPv4/前缀，省略时核对 AC 的业务 Vlanif')
+            sp.add_argument('--target', required=True, help='从 STA 实测的单播地址')
+            sp.add_argument('--ap', help='限定 AP 名称')
+
     p_acc = sub.add_parser("accept", help="对运行中的工程跑验收断言")
     p_acc.add_argument("plan")
     p_acc.add_argument("--topo", required=True, help="已生成的 .topo 路径")
     p_acc.add_argument('--saved-project', help='从 eNSP 保存后回收的工程目录，核验 AC 的 UUID/vrpcfg.zip 和启动路径')
     p_acc.add_argument("--host", default="127.0.0.1")
     p_acc.add_argument("--jobs", type=int, default=4)
+    p_acc.add_argument('--endpoints', action='store_true', help='同机核对 Windows PC 地址并实测 ICMP flows')
     p_acc.add_argument("--json", default="", help="把完整结果（含设备输出）写入新文件")
     select = p_acc.add_mutually_exclusive_group()
     select.add_argument('--changed', type=Path, help='旧规划，仅检查受影响项')
@@ -138,6 +180,7 @@ def _run(argv: list[str] | None) -> int:
             sp.add_argument('--ensp', type=Path, help='eNSP_Client.exe 的路径')
             sp.add_argument('--retry-neighbors', action='store_true', help='启动时限时清理 VirtualBox 专用网卡的失效邻居，需管理员')
             sp.add_argument('--evidence', type=Path, help='终端截图任务 JSON')
+            sp.add_argument('--endpoints', action='store_true', help='验收时读取内置 PC 地址及 ICMP 回显')
             sp.add_argument('--dry-run', action='store_true', help='实际构建、复验、打包，跳过在线阶段')
     bench = sub.add_parser('benchmark', help='实测离线阶段或汇总 run/accept/converge 记录')
     source = bench.add_mutually_exclusive_group(required=True)
@@ -179,6 +222,21 @@ def _run(argv: list[str] | None) -> int:
             cmd.add_argument('-o', '--out', type=Path, required=True)
 
     args = ap.parse_args(argv)
+    if args.cmd in ('terminal', 'sta'):
+        from .driver.terminal import terminal
+        from .driver.sta import station
+        from .driver.console import ConsoleError
+        try:
+            result = (station if args.cmd == 'sta' else terminal)(args)
+        except (ValueError, OSError, ParseError, ConsoleError) as exc:
+            result = dict(ok=False, error=str(exc))
+        if args.json or 'output' not in result:
+            print(json.dumps(result, ensure_ascii=False, indent=None if args.json else 2))
+        else:
+            print(result['output'])
+            if 'error' in result:
+                print(result['error'], file=sys.stderr)
+        return 0 if result['ok'] else 11
     if args.cmd in ('simulate', 'matrix'):
         return _simulate(args)
     if args.cmd in ('inspect', 'verify', 'diff', 'package'):
@@ -461,30 +519,45 @@ def _cmd_accept(args, plan) -> int:
             raise ValueError(f'验收报告必须写入新文件，目标已占用 {out}')
         out.parent.mkdir(parents=True, exist_ok=True)
     start = perf_counter()
-    fingerprint = identity(plan, args.topo, args.host, args.saved_project)
-    checks = derive_checks(plan)
+    endpoints = getattr(args, 'endpoints', False)
+    fingerprint = identity(plan, args.topo, args.host, args.saved_project, endpoints=endpoints)
+    project_id = identity(plan, args.topo, endpoints=endpoints)
+    devices = None
+    if endpoints:
+        if args.host not in ('127.0.0.1', 'localhost', '::1') or sys.platform != 'win32':
+            raise ValueError('--endpoints 请在 eNSP 所在 Windows 上使用本机控制台')
+        from .artifacts import _read
+        devices = _read(Path(args.topo))['devices']
+    checks = derive_checks(plan, endpoints=devices)
     total = len(checks)
     reused = []
     if args.changed:
         old_plan = loader.load(args.changed)
         planned = checks
-        checks = changed(old_plan, plan, planned)
-        removals = sum(c not in planned for c in checks)
-        print(f'局部验收 {len(checks)-removals}/{total} 条，另查撤销 {removals} 条，未选项不计入通过')
+        checks = changed(old_plan, plan, planned, endpoints=devices)
+        additions = sum(c.kind == 'route_added' for c in checks)
+        removals = sum(c not in planned for c in checks) - additions
+        print(f'局部验收 {len(checks)-removals-additions}/{total} 条，另查撤销 {removals} 条、新增路由 {additions} 条，未选项不计入通过')
     if args.resume:
-        checks, reused = resume(checks, json.loads(args.resume.read_text(encoding='utf-8-sig')), fingerprint)
+        previous = json.loads(args.resume.read_text(encoding='utf-8-sig'))
+        if isinstance(previous, dict) and 'resume_id' in previous and previous.get('project_id') != project_id:
+            raise ValueError('续验报告缺少匹配的工程指纹，请重新验收')
+        if isinstance(previous, dict) and previous.get('endpoints', False) is not endpoints:
+            raise ValueError('续验的 --endpoints 模式须与原报告一致')
+        checks, reused = resume(checks, previous, fingerprint)
         print(f'复用 {len(reused)} 条，未通过项重新执行')
     auto = [c for c in checks if not c.manual]
     print(f"验收用例 {len(checks)} 条（自动 {len(auto)}，手工 {len(checks) - len(auto)}）")
     rep = run_checks(args.topo, checks, host=args.host, jobs=args.jobs, saved_project=args.saved_project)
     rep.results.extend(reused)
-    rep.metadata.update(project_id=fingerprint, scope='changed' if args.changed else 'full',
-                        planned=total, reused=len(reused), seconds=perf_counter()-start)
+    rep.metadata.update(project_id=project_id, resume_id=fingerprint, scope='changed' if args.changed else 'full',
+                        planned=total, endpoints=devices is not None, reused=len(reused), seconds=perf_counter()-start)
     if args.changed:
         rep.metadata['removal_total'] = removals
+        rep.metadata['route_added_total'] = additions
     if args.changed and loader.load(args.changed) != old_plan:
         raise ValueError('验收中对照规划发生变化，请重试')
-    if fingerprint != identity(loader.load(args.plan), args.topo, args.host, args.saved_project):
+    if fingerprint != identity(loader.load(args.plan), args.topo, args.host, args.saved_project, endpoints=endpoints):
         raise ValueError('验收中工程文件发生变化，请重试')
     rep.uncovered = uncovered_items(plan)
     print()

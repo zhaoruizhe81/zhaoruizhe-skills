@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from vrp_samples import display, ping_output
 
 from ensp_forge.driver import acceptance as acc
 from ensp_forge.driver.topology import TopoEntry
@@ -15,7 +16,7 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples/a1_chain_restaurant.js
 class TestReport(unittest.TestCase):
     def setUp(self):
         self.manual = acc.Check("截图", "PC", "ping", manual=True)
-        self.ping = acc.Check("连通", "AR", "ping 192.0.2.1")
+        self.ping = acc.Check("连通", "AR", "ping -c 5 192.0.2.1")
         self.entry = TopoEntry("AR", "AR2220", 2001, "1")
         self.sessions = self.enter_patch("ConsoleSession")
         self.devices = self.enter_patch("reachable_devices")
@@ -50,7 +51,7 @@ class TestReport(unittest.TestCase):
     def test_partial_topology_and_one_session(self):
         self.devices.return_value = [self.entry]
         console = self.sessions.return_value.__enter__.return_value
-        console.read_until.side_effect = ["1 packet(s) received", "sysname AR"]
+        console.read_until.side_effect = [ping_output('AR', '192.0.2.1', 1), "display saved-configuration\nsysname AR\n<AR>"]
         saved = acc.Check("保存", "AR", "display saved-configuration", "sysname", "sysname AR")
         missing = acc.Check("缺失", "SW", "ping 192.0.2.1")
         report = acc.run_checks("mock", [self.manual, self.ping, missing, saved])
@@ -64,8 +65,8 @@ class TestReport(unittest.TestCase):
         self.devices.return_value = [self.entry]
         console = self.sessions.return_value.__enter__.return_value
         command = 'display acl 3000'
-        output = 'Advanced ACL 3000, 1 rules\r\n rule 5 permit ip'
-        console.read_until.side_effect = [output, '1 packet(s) received', '100% packet loss']
+        output = command+'\r\nAdvanced ACL 3000, 1 rules\r\n rule 5 permit ip\r\n<AR>'
+        console.read_until.side_effect = [output, ping_output('AR', '192.0.2.1', 1), '100% packet loss']
         missing = acc.Check('A', 'AR', command, 'acl_rule', 'rule 10 deny ip')
         present = acc.Check('B', 'AR', command, 'acl_rule', 'rule 5 permit ip')
         report = acc.run_checks('mock', [missing, self.ping, present, self.ping])
@@ -78,7 +79,7 @@ class TestReport(unittest.TestCase):
     def test_display_retries_after_failed_read(self):
         self.devices.return_value = [self.entry]
         console = self.sessions.return_value.__enter__.return_value
-        console.read_until.side_effect = [TimeoutError(), '', 'Error: Wrong parameter', 'sysname AR']
+        console.read_until.side_effect = [TimeoutError(), '', 'Error: Wrong parameter', 'display saved-configuration\nsysname AR\n<AR>']
         check = acc.Check('保存', 'AR', 'display saved-configuration', 'sysname', 'sysname AR')
         report = acc.run_checks('mock', [check] * 5)
         self.assertEqual([r.ok for r in report.results], [False, False, False, True, True])
@@ -95,7 +96,8 @@ class TestReport(unittest.TestCase):
     def test_display_cache_scoped_to_device_and_run(self):
         self.devices.return_value = [self.entry, TopoEntry('SW', 'S5700', 2002, '2')]
         console = self.sessions.return_value.__enter__.return_value
-        console.read_until.side_effect = ['sysname AR', 'sysname SW', 'sysname Old', 'sysname SW']
+        console.read_until.side_effect = [f'display saved-configuration\nsysname {n}\n<{d}>'
+                                          for n, d in [('AR','AR'),('SW','SW'),('Old','AR'),('SW','SW')]]
         checks = [acc.Check('保存', name, 'display saved-configuration', 'sysname', f'sysname {name}')
                   for name in ('AR', 'SW')]
         self.assertTrue(acc.run_checks('mock', checks, jobs=1).all_ok)
@@ -104,7 +106,7 @@ class TestReport(unittest.TestCase):
 
     def test_manual_does_not_override_automatic_success(self):
         self.devices.return_value = [self.entry]
-        self.sessions.return_value.__enter__.return_value.read_until.return_value = "0.00% packet loss"
+        self.sessions.return_value.__enter__.return_value.read_until.return_value = ping_output('AR', '192.0.2.1')
         report = acc.run_checks("mock", [self.manual, self.ping])
         self.assertTrue(report.all_ok)
         self.assertEqual((report.passed, report.auto_total), (1, 1))
@@ -123,6 +125,10 @@ class TestVrpOutput(unittest.TestCase):
         cls.checks = acc.derive_checks(loader.load(str(EXAMPLE)))
 
     def verify(self, check, good, *bad):
+        if check.command.startswith('display ') and check.kind != 'station':
+            def wrap(s):
+                return s if s.startswith(check.command) else display(check, s)
+            good, bad = wrap(good), [wrap(s) for s in bad]
         self.assertEqual(acc._eval(check, good), (True, good), check.name)
         for out in bad:
             with self.subTest(check=check.name, out=out):
@@ -133,10 +139,29 @@ class TestVrpOutput(unittest.TestCase):
                     and (device is None or c.device == device))
 
     def test_ping_statistics(self):
-        self.verify(self.find("ping"), "Request time out\r\n  4 packet(s) received\r\n  20.00% packet loss",
+        check = self.find('ping')
+        target = check.command.split()[-1]
+        good = ping_output(check.device, target, 4, check.command.split()[-2])
+        self.verify(check, good, good.replace(target, '192.0.2.1'), '0.00% packet loss',
+                    good.replace('Reply from '+target, 'Reply from 192.0.2.1', 1),
+                    good.replace('--- '+target, '--- 192.0.2.1'), good.replace('20.00%', '0.00%'),
+                    good.replace('PING '+target, 'PING 192.0.2.1'), good.replace(target,'192.0.2.1',1),
                     "100.00% packet loss", "10.00% packet loss", "0 packet(s) received\n0.00% packet loss",
                     "1 packet(s) received\n100.00% packet loss", "100.00% packet loss\n0.00% packet loss",
                     "Error: Wrong parameter\n0.00% packet loss")
+
+    def test_ipv6_target_checked_by_value(self):
+        c = acc.Check('v6', 'AR', 'ping ipv6 -c 5 2001:db8::a', 'flow', 'allow')
+        good = ping_output('AR', '2001:0DB8::A')
+        self.verify(c, good, good.replace('::A', '::B'), good.replace('::A', '::B', 1))
+
+    def test_sta_ping_matches_assigned_address(self):
+        c = self.find('station')
+        mac, vlan, _, ssid = c.expect.split(' ', 3)
+        table = display(c, f'{mac} 0 {c.ap_names[0]} 0/1 2.4G - -/- - {vlan} 192.168.50.51 {ssid}')+'\n'
+        good = table + ping_output(c.device,'192.168.50.51')
+        self.verify(c, good, table + ping_output(c.device,'192.168.50.99'), table,
+                    good.replace(' 0/1 ', ' 9/8 '), good.replace(' 0 HQ-AP1', ' 1 HQ-AP1'))
 
     def test_saved_name_and_telnet(self):
         self.verify(self.find("sysname", "HQ-AR1"), "  sysname  HQ-AR1\r\n<HQ-AR1>",
@@ -151,23 +176,26 @@ class TestVrpOutput(unittest.TestCase):
 
     def test_ap_table_and_vap(self):
         aps = [
-            ("HQ-AP1", "0011-2222-3333", "10.0.0.1"),
-            ("HQ-AP2", "0011-2222-3334", "10.0.0.2"),
-            ("BR1-AP", "0011-2222-3335", "10.0.0.3"),
-            ("BR2-AP", "0011-2222-3336", "10.0.0.4"),
-            ("BR3-AP", "0011-2222-3337", "10.0.0.5"),
+            ("HQ-AP1", "00e0-fc4a-1b92", "10.0.0.1"),
+            ("HQ-AP2", "00e0-fce9-00cd", "10.0.0.2"),
+            ("BR1-AP", "00e0-fc59-16a0", "10.0.0.3"),
+            ("BR2-AP", "00e0-fc04-2363", "10.0.0.4"),
+            ("BR3-AP", "00e0-fc2d-46c0", "10.0.0.5"),
         ]
         rows = [f"{i} {mac} {name} kfc {ip} AP6050 nor 0 2H\n"
                 for i, (name, mac, ip) in enumerate(aps)]
         table = "nor : normal\n" + "".join(rows)
         only_hq = "nor : normal\n" + "".join(rows[:2])
         self.verify(self.find("ap"), table, "nor : normal", only_hq,
+                    table.replace(aps[0][1], '00e0-aaaa-bbbb'), table + rows[0], table.replace(' kfc ', ' old '),
                     "".join(rows[:4] + [rows[4].replace("nor", "fault")]),
                     "".join(rows[:4] + [rows[4].replace("BR3-AP", "BR3-AP20")]))
-        vaps = [f"{i} {name} {radio} 1 {mac} ON WPA2-PSK 0 KFC-WiFi\n"
+        vaps = [f"{i} {name} {radio} 1 00e0-fc00-{i:03d}{radio} ON WPA2-PSK 0 KFC-WiFi\n"
                 for i, (name, mac, _) in enumerate(aps) for radio in (0, 1)]
         all_vaps = "".join(vaps)
         self.verify(self.find("vap"), all_vaps, "".join(vaps[:2]),
+                    all_vaps.replace('WPA2-PSK', 'Open'),
+                    all_vaps.replace('fc00-0001', 'fc00-0000'),
                     ''.join(vaps[::2]), ''.join(vaps[:-1]), all_vaps + vaps[0],
                     all_vaps.replace(' 1 1 ', ' 1 2 '),
                     all_vaps.replace(' 1 1 ', ' 0 1 '),
@@ -185,10 +213,10 @@ class TestVrpOutput(unittest.TestCase):
                     row.replace("3999", "2001") + "\n" + row.replace("/1 ", "/2 "))
         acl = next(c for c in checks if c.command == "display acl 3999")
         rule = f"Advanced ACL 3999, {len(acl.required)} rules\n" + '\n'.join(acl.required)
-        self.assertTrue(acc._eval(acl, rule)[0])
+        self.assertTrue(acc._eval(acl, display(acl, rule))[0])
         for bad in (rule.replace('deny', 'permit'),
                     rule.replace('192.168.10.0 0.0.0.255', '192.168.0.0 0.0.255.255')):
-            ok, detail = acc._eval(acl, bad)
+            ok, detail = acc._eval(acl, display(acl, bad))
             self.assertFalse(ok)
             self.assertIn('第 1 条冲突', detail)
 
@@ -217,6 +245,7 @@ class TestVrpOutput(unittest.TestCase):
         )
         for bad in wrong:
             for out in (header + residue + f" {bad}", header + f" {bad}\n"):
+                out = display(check, out)
                 self.assertEqual(acc._eval(check, out), (False, out))
         other = "Basic ACL 2001, 1 rules\r\n" + residue + f" {rule}"
         self.assertFalse(acc._matches(check, other))

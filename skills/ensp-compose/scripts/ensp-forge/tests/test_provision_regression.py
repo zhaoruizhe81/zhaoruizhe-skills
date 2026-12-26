@@ -191,6 +191,9 @@ class TestProvisionSession(unittest.TestCase):
 
     def test_save_requires_exact_persisted_sysname(self):
         for output in ('', 'display saved-configuration | include sysname\r\n<AR1>',
+                       'display saved-configuration | include sysname\nsysname AR1\n<Other>',
+                       'display saved-configuration | include sysname sysname AR1\nsysname Other\n<AR1>',
+                       'display current-configuration | include sysname\nsysname AR1\n<AR1>',
                        'sysname AR10', 'description sysname AR1', 'sysname AR1-old'):
             with self.subTest(output=output):
                 self.session.run.side_effect = ['[AR1]', output]

@@ -4,7 +4,7 @@ import time
 from math import isfinite
 from concurrent.futures import ThreadPoolExecutor
 
-from .acceptance import derive_checks, _eval
+from .acceptance import derive_checks, _eval, display_matches
 from .console import ConsoleConfig, ConsoleError, ConsoleSession, PROMPT_ANY
 from .doctor import VERSION, PROMPT
 from .provision import _is_ap
@@ -18,7 +18,7 @@ def converge(plan, topo, *, host='127.0.0.1', jobs=4, wait=180, interval=3):
     expected = {d.name: d.model for d in plan.devices if d.spec.console and d.spec.category != 'ap'}
     if not expected or expected != {k: v.model for k, v in entries.items()}:
         raise ValueError('规划与拓扑的 VRP 设备清单不一致或为空')
-    checks = [c for c in derive_checks(plan) if c.kind in ('ospf', 'dhcp', 'ap', 'vap') and not c.manual]
+    checks = [c for c in derive_checks(plan) if c.kind in ('ospf', 'dhcp', 'dhcp_interface', 'ap', 'vap') and not c.manual]
     start = time.monotonic()
     deadline = start + wait
     timings = []
@@ -53,7 +53,11 @@ def converge(plan, topo, *, host='127.0.0.1', jobs=4, wait=180, interval=3):
                 if prompt not in (f'<{name}>', f'[{name}]', f'[~{name}]', f'[*{name}]'):
                     result['reason'] = f'控制台设备名不符，期望 {name}，实际提示符 {prompt}'
                     return result
-                version = VERSION.search(command('display version'))
+                if prompt != f'<{name}>':
+                    s.ensure_user_view()
+                    prompt = f'<{name}>'
+                reply = command('display version')
+                version = display_matches(name, 'display version', reply) and VERSION.search(reply)
                 if not version or s.prompt() != prompt:
                     result['reason'] = 'VRP 版本或提示符不完整'
                     return result
@@ -70,6 +74,7 @@ def converge(plan, topo, *, host='127.0.0.1', jobs=4, wait=180, interval=3):
                         state[c.kind] = ok and (c.kind not in completed or state[c.kind])
                         completed.add(c.kind)
         except (ConsoleError, OSError) as exc:
+            state['vrp'] = False
             result['reason'] = type(exc).__name__
         finally:
             timings.append(dict(device=name, seconds=time.monotonic()-began))

@@ -50,7 +50,6 @@ cp -R "skills/$skill" "$skill_dir/"
 | --- | --- |
 | [ai-compose](skills/ai-compose/SKILL.md) | 从 JSON 离线生成多画板 `.ai`，自动检查串页、空白和文字遮挡，生成逐页预览总览。支持多字体排版、图片嵌入、SVG 导入、按对象改稿、差异热图和 CMYK PDF 导出。[安装与示例](skills/ai-compose/README.md) · [兼容性测试](skills/ai-compose/COMPAT.md) |
 | [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
-| [docx](skills/docx/SKILL.md) | 创建、编辑和分析 Word 文档。 [许可文件](skills/docx/LICENSE.txt) |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
 | [psd-compose](skills/psd-compose/SKILL.md) | 用 JSON 生成多画板分层 PSD，支持富文本、矢量形状、蒙版、调整层、共享智能对象和智能滤镜。可在 Photopea 中复验编辑结果并生成差异热图。[快速开始](skills/psd-compose/README.md) |
 | [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 查询结果和 Jupyter 笔记本渲染为 PNG，支持模拟 Xshell、Navicat、IntelliJ IDEA 和 Eclipse 界面。 [样图](skills/snippet-to-image/examples/) |

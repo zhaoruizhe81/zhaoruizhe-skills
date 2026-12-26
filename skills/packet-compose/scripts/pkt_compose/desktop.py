@@ -24,7 +24,7 @@ _PS_CMD = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File'
 
 def scripts_dir():
     local = Path(__file__).resolve().parents[1]
-    installed = Path(sysconfig.get_path('data')) / 'share/packet-tracer-labs/scripts'
+    installed = Path(sysconfig.get_path('data')) / 'share/packet-compose/scripts'
     for path in (local, installed):
         if (path / 'win/pt_accept.ps1').is_file() and (path / 'xfer.sh').is_file():
             return path

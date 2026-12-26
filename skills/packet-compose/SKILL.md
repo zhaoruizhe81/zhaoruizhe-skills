@@ -1,9 +1,9 @@
 ---
-name: packet-tracer-labs
+name: packet-compose
 description: 用 pkt-compose 从 JSON 规划或已有 Cisco Packet Tracer 工程生成、返修和核对原生 .pkt。支持批量生成、网络设计、配置 IOS 与服务、拓扑出图、离线推演、Windows 实机自动验收、保存重开、断电复测和 ZIP 交付复核。涉及 PT 作业、设备与模块、DHCP、路由、ACL、NAT、无线、红三角、ping 不通或重启丢配置时使用。检查已有工程和交付前运行 gate。
 ---
 
-# Skill: packet-tracer-labs
+# Packet Tracer Compose
 
 新建工程先把需求写成 [JSON 规划](references/compose.md)，把预期写进 `flows`。已有 `.pkt` 从 `gate` 和 `import` 开始，保留原稿。用 `verify` 从磁盘回读，用 `simulate` 推演，再到目标版本的 PT 实测。每次报告分清离线结论、首次实测、保存重开与断电复测。
 

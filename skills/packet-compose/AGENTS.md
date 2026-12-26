@@ -1,4 +1,4 @@
-# packet-tracer-labs
+# packet-compose
 
 这里是独立的 Python 技能开发副本。改当前目录里的脚本和 `SKILL.md`，不会自动更新 OpenCode 已安装的同名技能。
 

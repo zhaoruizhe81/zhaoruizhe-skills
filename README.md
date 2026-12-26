@@ -75,7 +75,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | --- | --- |
 | [ensp-compose](skills/ensp-compose/SKILL.md) | 从 JSON 规划生成华为 eNSP 工程，支持离线通信推演、故障模拟、增量验收和抓包取证。 |
 | [opnet-compose](skills/opnet-compose/SKILL.md) | 用 JSON 构建 OPNET Modeler 14.5.A 原生工程，配置多子网、队列和 Proto-C 状态机，命令行仿真并从交付包复跑。支持离线查模型、查手册和绘图。[快速开始](skills/opnet-compose/README.md) |
-| [packet-tracer-labs](skills/packet-tracer-labs/SKILL.md) | 生成、修改和验证 Cisco Packet Tracer `.pkt` 实验拓扑。 |
+| [packet-compose](skills/packet-compose/SKILL.md) | 从 JSON 规划或已有 `.pkt` 生成和返修 Cisco Packet Tracer 工程，支持离线通信推演、Windows 实机验收、保存重开复测和交付包复核。[工程命令](skills/packet-compose/references/compose.md) · [示例](skills/packet-compose/examples/) |
 | [pe-dynamic](skills/pe-dynamic/SKILL.md) | 在 Windows 上观察 PE 文件运行时行为。 |
 | `redteam-ops` | 红队行动流程参考。 |
 | [winpe-static](skills/winpe-static/SKILL.md) | 静态分析 Windows PE 文件，检查文件结构、导入表和可疑指标。 |

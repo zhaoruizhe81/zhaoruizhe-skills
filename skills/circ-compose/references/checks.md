@@ -9,7 +9,7 @@
 | 静态连接 | `connectivity=passed`，检查所有层，包含向量未断言的输出 | 被动元件或自定义器件几何未知时检查 `unknownGeometry`。`unchecked` 表示证据不足。 |
 | 运行行为 | `simulation=passed`，列出 `steps` 行数、`assertions` 断言数和关键输入 | 只覆盖所测步骤。缺断言时为 `unchecked`。 |
 | 覆盖情况 | `coverage.asserted` 是各输出断言次数，`unasserted` 为漏测输出，`distinctInputs` 是不同输入组合数 | 另查[未接线输入、未翻转位和未测控制分支](coverage.md)。同一输入可能对应不同历史状态。 |
-| 图面质量 | `layout.byCircuit` 分层统计。`raw` 为原始条数，`unique` 按电路、类型、位置、消息去重，`crossings` 是交叉点总数，`wireLength` 是导线长度之和 | 实际查看本次 `png` 或 `images`，核对标签、总线分支和交点。`visual` 保持 `unchecked`，另记人工检查结果。 |
+| 图面质量 | `layout.byCircuit` 分层统计。`raw` 为按引脚朝向复核后的条数，`unique` 按电路、类型、位置、消息去重，`crossings` 是交叉点总数，`wireLength` 是导线长度之和。原始标签告警保存在 [`layout.toolkitLabelWarnings`](layout.md#引脚标签与原始证据) | 实际查看本次 `png` 或 `images`，核对标签、总线分支和交点。`visual` 保持 `unchecked`，另记人工检查结果。 |
 | 编辑与演示 | 目标 GUI 打开副本、进入子电路、操作输入、保存并重开 | 只跑无头检查时，GUI 编辑与其他版本均列为待验。 |
 
 ## 定位故障

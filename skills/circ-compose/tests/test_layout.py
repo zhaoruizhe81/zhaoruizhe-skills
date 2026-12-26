@@ -45,6 +45,78 @@ class LayoutTests(unittest.TestCase):
             hidden = layout.metrics([Issue(code, 'warning', 'Bank', 'obscured')])
             self.assertLess(layout.score(result), layout.score(hidden))
 
+    def test_pin_label_geometry_is_scoped_and_restored(self):
+        from guards import pin_label_geometry
+        from logisim.model import Component, Project
+
+        project = Project.new()
+        circuit = project.add_circuit('Top')
+        circuit.add(Component('Pin', (100, 100), {'labelloc': 'east'}, '0'))
+        circuit.add(Component('Pin', (200, 100), {'facing': 'west'}, '0'))
+        circuit.add(Component('Pin', (300, 100), {'facing': 'north'}, '0'))
+        circuit.add(Component('Pin', (400, 100), {'facing': 'south'}, '0'))
+        circuit.add(Component('Clock', (500, 100), {'facing': 'west'}, '0'))
+        circuit.add(Component('Pin', (600, 100), {'facing': 'west'}))
+        before = [dict(c.attrs) for c in circuit.components]
+        with self.assertRaisesRegex(RuntimeError, 'route failed'):
+            with pin_label_geometry(project):
+                self.assertEqual([c.get('labelloc') for c in circuit.components],
+                                 ['west', 'east', 'south', 'north', None, None])
+                raise RuntimeError('route failed')
+        self.assertEqual([c.attrs for c in circuit.components], before)
+
+    def test_native_output_labels_clear_their_incoming_wires(self):
+        from logisim import io, lint
+
+        for example in ('xor', 'alu4'):
+            with self.subTest(example=example):
+                spec = verification.load(ROOT / 'examples' / f'{example}.json')
+                raw = self.work / f'{example}.circ'
+                saved = self.work / f'{example}-saved.circ'
+                models.build(spec['design'], self.work, raw)
+                result = verification.check(raw, saved, spec['steps'], self.env)
+                before = saved.read_bytes()
+                project = io.load(saved)
+                pin, = project.main_circuit.find('Pin', 'Y')
+                self.assertEqual(pin.facing, 'west')
+                self.assertNotIn('labelloc', pin.attrs)
+                original = [str(i) for i in lint.lint(project) if i.code == 'label-overlap']
+                self.assertEqual(len(original), 1)
+                self.assertIn("label 'Y' overlaps a wire", original[0])
+                for report in (result, verification.diagnose(saved)):
+                    stats = report['layout']
+                    self.assertEqual(stats['toolkitLabelWarnings'], original)
+                    self.assertFalse(any('[label-overlap]' in w for w in report['warnings']))
+                    self.assertNotIn('label-overlap', stats['raw'])
+                    self.assertNotIn('label-overlap', stats['byCircuit'][result['main']]['unique'])
+                    self.assertEqual(layout.score(stats)[1], 0)
+                self.assertEqual(saved.read_bytes(), before)
+
+    def test_wire_through_actual_output_label_still_scores(self):
+        from logisim import io
+        from logisim.model import Component, Project
+
+        project = Project.new()
+        circuit = project.add_circuit('Clearance')
+        for label, loc, facing, output in [('A', (100, 100), 'east', 'false'),
+                                           ('Yout', (200, 100), 'west', 'true'),
+                                           ('B', (230, 50), 'south', 'false'),
+                                           ('Z', (230, 150), 'north', 'true')]:
+            attrs = dict(label=label, facing=facing, output=output, appearance='classic')
+            circuit.add(Component('Pin', loc, attrs, '0'))
+        circuit.add_wire((100, 100), (200, 100))
+        # The vertical net crosses the text to the right of Yout, clear of its body.
+        circuit.add_wire((230, 50), (230, 150))
+        raw = io.save(project, self.work / 'cross.circ')
+        report = verification.check(raw, self.work / 'saved.circ', None, self.env)
+        stats = report['layout']
+        self.assertIn('(100,100)', stats['toolkitLabelWarnings'][0])
+        self.assertEqual(report['warnings'], [
+            "Clearance: warning [label-overlap] at (230,50): label 'Yout' overlaps a wire"])
+        self.assertEqual(stats['raw']['label-overlap'], 1)
+        self.assertEqual(stats['byCircuit']['Clearance']['unique']['label-overlap'], 1)
+        self.assertEqual(layout.score(stats)[1], 1)
+
     def test_native_baseline_and_winner(self):
         raw = self.work / 'memory.circ'
         models.build(self.spec['design'], self.work, raw)
@@ -57,7 +129,12 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(stats['byCircuit']['Bank']['crossings'], 17)
         self.assertEqual(stats['raw']['wire-spacing'], 30)
         self.assertEqual(stats['unique']['wire-spacing'], 25)
-        self.assertEqual(stats['raw']['label-overlap'], 4)
+        self.assertNotIn('label-overlap', stats['raw'])
+        self.assertEqual(layout.score(stats), (0, 0, 103, 27, 32))
+        self.assertEqual(len(stats['toolkitLabelWarnings']), 4)
+        for name in ('Memory', 'Bank'):
+            self.assertEqual(sum(w.startswith(name + ':') for w in stats['toolkitLabelWarnings']), 2)
+            self.assertNotIn('label-overlap', stats['byCircuit'][name]['raw'])
 
         layout.apply(raw, 'hierarchical')
         winner = verification.check(raw, self.work / 'winner.circ', self.spec['steps'], self.env)

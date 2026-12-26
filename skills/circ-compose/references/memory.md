@@ -32,4 +32,4 @@ python3 "$Q" export "$S/examples/ram.json" --layout auto --steps "$out/rows.json
 
 读 `selectedLayout` 和 `candidates`，按 `images` 打开归档内两层 PNG。`--layout auto` 对四组双路 `ram` 逐一验证候选，优先使用 `--steps`，其次用清单里的 `steps`，两者均缺失时才自动生成。其他拓扑走[通用布局](layout.md)。省略 `--layout` 时只使用原始布局。
 
-在[布局对照](layout.md)中，八片示例的 `hierarchical` 将 `Memory` 交叉从 86 处降到 42 处，`Bank` 从 17 处降到 12 处。两层合计 30 条线距、4 条标签告警均消除。分线器位号较小，打印前放大查看。不同参数以本次报告和原图为准。
+在[布局对照](layout.md)中，八片示例的 `hierarchical` 将 `Memory` 交叉从 86 处降到 42 处，`Bank` 从 17 处降到 12 处，两层合计的线距告警从 30 条降到 0 条。基线的 4 条标签告警都源于引脚方向估计错误，按原生朝向复核后，四种布局均无标签重叠告警。分线器位号较小，打印前放大查看。不同参数以本次报告和原图为准。

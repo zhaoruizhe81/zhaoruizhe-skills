@@ -125,9 +125,16 @@ def diagnose(path):
     import layout
     from logisim import io, lint
     project = io.load(path)
-    findings = lint.lint(project)
-    guards.check_findings(findings)
-    stats = layout.metrics(lint.lint(project, config=lint.LintConfig(max_crossings=0)))
+    original = lint.lint(project)
+    guards.check_findings(original)
+    with guards.pin_label_geometry(project):
+        measured = lint.lint(project, config=lint.LintConfig(max_crossings=0))
+    stats = layout.metrics(measured)
+    stats['toolkitLabelWarnings'] = [str(i) for i in original if i.code == 'label-overlap']
+    # Keep the normal crossing threshold for warnings. Only label geometry changed.
+    findings = [i for i in original if i.code != 'label-overlap']
+    findings.extend(i for i in measured if i.code == 'label-overlap')
+    findings.sort(key=lambda i: (i.circuit, i.code))
     stats['wireLength'] = 0
     for circuit in project.circuits:
         layer = stats['byCircuit'].setdefault(circuit.name, {'raw': {}, 'unique': {}, 'errors': 0, 'crossings': 0})

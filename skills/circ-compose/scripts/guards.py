@@ -1,5 +1,6 @@
 """Validation shared by the design builder, native checks and doctor."""
 
+from contextlib import contextmanager
 import hashlib
 from importlib import metadata
 from pathlib import Path
@@ -24,6 +25,30 @@ def check_findings(findings):
     errors = [str(i) for i in findings if i.severity == 'error' or i.code in WIRING_FAULTS]
     if errors:
         raise ValueError('electrical or structural faults:\n' + '\n'.join(errors))
+
+
+@contextmanager
+def pin_label_geometry(project):
+    """Expose Logisim 3.9.0 Pin.pinLabelLoc to toolkit geometry, only in memory."""
+    opposite = {'east': 'west', 'west': 'east', 'north': 'south', 'south': 'north'}
+    changed = []
+    try:
+        for circuit in project.circuits:
+            for pin in circuit.find('Pin'):
+                if project.lib_desc(pin) != '#Wiring':
+                    continue
+                # PinAttributes omits labelloc, even when a builder wrote one.
+                side = opposite.get(pin.get('facing', 'east'))
+                if side and pin.get('labelloc', 'west') != side:
+                    changed.append((pin, pin.get('labelloc')))
+                    pin.set('labelloc', side)
+        yield
+    finally:
+        for pin, previous in changed:
+            if previous is None:
+                pin.attrs.pop('labelloc')
+            else:
+                pin.set('labelloc', previous)
 
 
 def _toolkit_version(root):

@@ -5,7 +5,7 @@ from collections import defaultdict, deque
 from logisim import edit, geometry, io, layout, lint
 
 from editing import _load, _nets
-from guards import check_findings
+from guards import check_findings, pin_label_geometry
 
 
 def _physical(project, circuit):
@@ -171,27 +171,19 @@ def redraw(path, name):
     check_findings(lint.lint(original))
     project = original.copy()
     plans = {}
-    # Native saves omit default label positions. The toolkit assumes west for
-    # every missing value, which would block the wire exit of a west-facing pin.
-    opposite = {'west': 'east', 'east': 'west', 'north': 'south', 'south': 'north'}
-    for old in original.circuits:
-        if any(e.tag == 'appear' for e in old.extras):
-            raise ValueError(f'{old.name}: custom appearance references pin locations')
-        new = project.circuit(old.name)
-        for pin in new.find('Pin'):
-            if project.lib_desc(pin) == '#Wiring':
-                pin.attrs.setdefault('labelloc', opposite.get(pin.facing, 'west'))
-        plans[old.name] = _trees(old, _physical(original, old))
-        _place(project, new, plans[old.name], name == 'rows')
-        if _pin_order(original, old) != _pin_order(project, new):
-            raise ValueError(f'{old.name}: layout would reorder symbol pins')
+    with pin_label_geometry(project):
+        for old in original.circuits:
+            if any(e.tag == 'appear' for e in old.extras):
+                raise ValueError(f'{old.name}: custom appearance references pin locations')
+            new = project.circuit(old.name)
+            plans[old.name] = _trees(old, _physical(original, old))
+            _place(project, new, plans[old.name], name == 'rows')
+            if _pin_order(original, old) != _pin_order(project, new):
+                raise ValueError(f'{old.name}: layout would reorder symbol pins')
 
-    # Finish placing every child before resolving any instance port in a caller.
-    for new in project.circuits:
-        _route(project, new, plans[new.name])
-        for src, dst in zip(original.circuit(new.name).components, new.components):
-            if 'labelloc' not in src.attrs:
-                dst.attrs.pop('labelloc', None)
+        # Finish placing every child before resolving any instance port in a caller.
+        for new in project.circuits:
+            _route(project, new, plans[new.name])
     saved = io.loads(io.dumps(project))
     for old in original.circuits:
         new = saved.circuit(old.name)

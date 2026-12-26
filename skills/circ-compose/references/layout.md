@@ -25,9 +25,15 @@ python3 -B -m unittest discover -s "$S/tests" -p test_relayout.py -v
 
 `layout.general_strategies()` 列出通用候选。`layout.apply_general(path, name)` 只处理暂存副本。`flow` 和 `rows` 逐层放置原有元件，再根据每个实例的引脚重建正交连线。写回前将副本序列化并重新解析，按电路、元件序号、端口名、方向和位宽比对各网络。对同名隧道既检查合并后的网络，也单独检查每条引线。未知端口、自定义外观或布线失败会淘汰相应候选。节点顺序只用于布局，功能仍要靠独立向量验证。比较器会在 Logisim 中重存、重开并重放每个候选。
 
-使用 [ALU4](../examples/alu4.json) 的 6 条断言实测，`layered`、`flow` 和 `rows` 的总线长分别为 1660、1340、2040，交叉分别为 1、1、4，选中 `flow`。对归档里的结果再次执行 `layout`，原图已与 `flow` 同分，保留 `layered`。原生 PNG 中 `Y` 在输出引脚右侧，重存省略默认标签方向后，工具按左侧估计，报告仍有一条标签告警。
+使用 [ALU4](../examples/alu4.json) 的 6 条断言实测，`layered`、`flow` 和 `rows` 的总线长分别为 1660、1340、2040，交叉分别为 1、1、4，选中 `flow`。对归档里的结果再次执行 `layout`，原图已与 `flow` 同分，保留 `layered`。三个候选的 `Y` 都在输出引脚右侧，标签重叠计数均为 0。
 
 `diff` 按坐标识别元件，适合比较同一布局的两次原生重存。跨布局时元件坐标会改变。直接比较 builder 草稿和首次重存的 ALU4 时，Logisim 还会省略多路器的 `enable=false`，toolkit 可能额外列出一个孤立的 `en` 端口。应核对差异中的实际端点，并重放两档 `Sel`。
+
+### 引脚标签与原始证据
+
+Logisim-evolution 3.9.0 的 `Pin.pinLabelLoc` 把标签放在 `facing` 的反方向。省略 `facing` 时引脚朝东，标签在西侧。`PinAttributes` 不保存 `labelloc`，即使草稿写了该属性，原生绘制仍由朝向决定。固定版本 toolkit 的 `geometry.label_box` 在缺少 `labelloc` 时一律按西侧估计。`circq` 在诊断与重排时仅为 `#Wiring` 的 `Pin` 临时设置实际方向，完成后恢复原属性。`Clock` 等其他元件保持原规则。文字宽高仍由 toolkit 估算，长标签、自定义字体和窄间距需看原生 PNG。
+
+`layout.toolkitLabelWarnings` 和各候选的 `metrics.toolkitLabelWarnings` 保留校正前的全部 `label-overlap` 消息，包含电路、坐标和对象。`warnings`、`layout.raw`、`unique`、`byCircuit` 和评分采用重新检测的结果。原始证据与复核结果可能指向不同的线。比如 [XOR](../examples/xor.json) 的输出 `Y` 只有左侧入线，复核后无告警。`test_wire_through_actual_output_label_still_scores` 中，右侧竖线穿过 `Yout`，告警坐标从左侧入线的 `(100,100)` 变为竖线起点 `(230,50)`，评分仍计一次遮挡。
 
 ## 四组双路 RAM
 
@@ -51,12 +57,12 @@ python3 -B -m unittest discover -s "$S/tests" -p test_layout.py -v
 
 | 策略 | 排列方式 | Memory 交叉 | Bank 交叉 | 线距原始 / 去重 | 标签重叠 | 穿元件 |
 |---|---|---:|---:|---:|---:|---:|
-| `layered` | builder 按逻辑深度分层 | 86 | 17 | 30 / 25 | 4 | 0 |
+| `layered` | builder 按逻辑深度分层 | 86 | 17 | 30 / 25 | 0 | 0 |
 | `array` | 两列两行，每列共用一组输入干线 | 67 | 12 | 0 / 0 | 0 | 0 |
 | `datapath` | 单列四行，从顶部向下分配片选 | 66 | 12 | 0 / 0 | 0 | 0 |
 | `hierarchical` | 译码器居中，每组就近连接门控与三态输出 | 42 | 12 | 0 / 0 | 0 | 0 |
 
-基线中，`Memory` 线距为 25 / 21，`Bank` 为 5 / 4，两层各有两条标签告警。`layout.raw` 按代码计告警条数，`unique` 以电路、代码、坐标和消息完全相同为重复。`byCircuit` 按电路使用相同口径，缺失的代码按零条处理。去重只反映告警文本差异，同一坐标处的多条相邻线仍要看图。
+基线中，`Memory` 线距为 25 / 21，`Bank` 为 5 / 4。toolkit 原始标签告警在两层各有两条。原生图中 `Memory` 的 `clk` 和 `Bank` 的 `WE` 位于引脚上方，`Dout` 和 `Q` 位于引脚右侧，按实际方向复核后四条告警均消失。基线 `score` 为 `[0, 0, 103, 27, 32]`，CLI 另附总线长。`layout.raw` 按代码计复核后未去重的告警条数，`unique` 以电路、代码、坐标和消息完全相同为重复。`byCircuit` 按电路使用相同口径，缺失的代码按零条处理。去重只反映告警文本差异，同一坐标处的多条相邻线仍要看图。
 
 `wireLength` 累加图中各段导线长度，单位为 Logisim 坐标单位。按表中顺序，工程总线长分别为 16710、23880、20080、16070。层次布局中，Memory 从 13460 降至 12710，Bank 从 3250 增至 3360。
 
@@ -66,4 +72,4 @@ python3 -B -m unittest discover -s "$S/tests" -p test_layout.py -v
 
 `layout.apply` 处理 `models.build` 生成的暂存副本，复用原元件和 toolkit 的实际端口位置。按生成顺序配对芯片、片选和门，写回前逐网比对元件索引及端口名。此步骤依赖模板的元件顺序，不用于任意来源或原生重排过的 `.circ`。`auto` 仅在通过相同检查的候选间比较，`score` 依次考虑错误数、遮挡与穿元件数、交叉数、去重告警总数和原始告警总数，按字典序取小。CLI 在前述项目相同时优先选择导线总长度较短的布局。
 
-复查本次原生 PNG 时，`Memory` 基线的控制线在左侧多次折返，末级门与所属 Bank 错位。层次布局让四组 `Bank → Controlled Buffer → DOUT` 按行对齐，`Dout` 接首行隧道。主干仍与支路交叉，黑点标记实际连接。`Bank` 中两片 RAM 上下对齐，左侧分流数据，右侧合并到 Q，常量 1 位于两片之间。基线的部分标签告警源于重存后工具对标签方向的估计，PNG 中未见相应文字被遮住。分线器位号较小，缩印时应放大复核。这里验收的是原生渲染结果，目标机器 GUI 仍需独立检查。
+复查本次原生 PNG 时，`Memory` 基线的控制线在左侧多次折返，末级门与所属 Bank 错位。层次布局让四组 `Bank → Controlled Buffer → DOUT` 按行对齐，`Dout` 接首行隧道。主干仍与支路交叉，黑点标记实际连接。`Bank` 中两片 RAM 上下对齐，左侧分流数据，右侧合并到 Q，常量 1 位于两片之间。分线器位号较小，缩印时应放大复核。这里验收的是原生渲染结果，目标机器 GUI 仍需独立检查。

@@ -378,7 +378,7 @@ class DeviceSpec:
     ipv6_acl_applies: list[AclApplySpec] = field(default_factory=list)
     nat: list[NatSpec] = field(default_factory=list)
     dhcp_enable: bool = False
-    telnet: bool = False
+    telnet: bool | None = None  # 省略时保留镜像默认值，显式 false 表示关闭
     ipv6: bool = False
     wlan: WlanSpec | None = None
     terminal: TerminalSpec | None = None   # PC / Server 的地址方式
@@ -386,6 +386,10 @@ class DeviceSpec:
     @property
     def spec(self):
         return get_spec(self.model)
+
+    @property
+    def disable_switch_telnet(self) -> bool:
+        return self.telnet is False and self.model in ('S3700', 'S5700')
 
     @classmethod
     def parse(cls, d: dict, path: str) -> DeviceSpec:
@@ -432,7 +436,7 @@ class DeviceSpec:
             nat=[NatSpec.parse(n, f"{path}.nat[{i}]")
                  for i, n in enumerate(_list(d, "nat", path))],
             dhcp_enable=_bool(d, 'dhcp_enable', path),
-            telnet=_bool(d, 'telnet', path),
+            telnet=_bool(d, 'telnet', path) if 'telnet' in d else None,
             ipv6=_bool(d, 'ipv6', path),
             wlan=WlanSpec.parse(d["wlan"], f"{path}.wlan") if d.get("wlan") else None,
             terminal=TerminalSpec.parse(d["terminal"], f"{path}.terminal")

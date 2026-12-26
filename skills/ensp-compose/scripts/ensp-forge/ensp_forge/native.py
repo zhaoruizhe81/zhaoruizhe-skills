@@ -3,7 +3,7 @@
 import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network, IPv6Interface
 
-from .compiler.startup import ROUTER_MODELS, SUPPORTED_MODELS
+from .compiler.startup import ROUTER_MODELS, SUPPORTED_MODELS, SWITCH_MODELS
 from .lib.models import check_port
 from .spec.lint import _interfaces, lint
 from .spec.model import (AclApplySpec, AclSpec, DeviceSpec, LinkSpec, NatSpec, OspfAreaSpec,
@@ -182,6 +182,7 @@ def _wlan(d, body):
 
 
 def _startup(d, lines):
+    disabled = set()
     interfaces = set()
     for i, section in enumerate(re.split(r'(?m)^#$', '\n'.join(lines[:-1])), 1):
         block = section.strip().splitlines()
@@ -222,7 +223,13 @@ def _startup(d, lines):
                     elif line == 'dhcp enable':
                         d.dhcp_enable = True
                     elif line == 'telnet server enable' and d.model != 'AC6005':
+                        _require(not disabled, 'Telnet 启停配置冲突')
                         d.telnet = True
+                    elif line in ('undo telnet server enable', 'undo telnet ipv6 server enable') and d.model in SWITCH_MODELS:
+                        _require(not d.telnet, 'Telnet 启停配置冲突')
+                        disabled.add(line)
+                        if len(disabled) == 2:
+                            d.telnet = False
                     elif line.startswith('vlan batch ') and d.model not in ROUTER_MODELS:
                         d.vlans.extend(map(int, line.split()[2:]))
                     elif line.startswith('ip route-static '):

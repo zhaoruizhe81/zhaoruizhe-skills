@@ -9,6 +9,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from ensp_forge.cli import main
+from ensp_forge.artifacts import compare
+from ensp_forge.compiler.config import compile_device
+from ensp_forge.compiler.startup import compile_startup
 from ensp_forge.compiler.project import build
 from ensp_forge.driver.acceptance import AcceptanceReport, Check, CheckResult, _eval, derive_checks, run_checks
 from ensp_forge.driver.converge import converge
@@ -126,6 +129,27 @@ class Operations(unittest.TestCase):
                     self.assertFalse(result.all_ok)
                     self.assertEqual(result.passed, 1)
 
+    def test_explicit_switch_telnet_off_is_compiled_verified_and_reusable(self):
+        for example, name in (('models_smoke', 'EdgeSW'), ('switch_smoke', 'LabSW')):
+            plan = load(f'examples/{example}.json')
+            sw = plan.device(name)
+            sw.telnet = None
+            self.assertNotIn('telnet', compile_device(plan, sw).text.lower())
+            self.assertFalse(any(c.device == sw.name and c.kind.startswith('telnet') for c in derive_checks(plan)))
+            sw.telnet = False
+            for content in (compile_device(plan, sw).text, compile_startup(plan, sw).decode()):
+                self.assertIn('undo telnet server enable', content)
+                self.assertIn('undo telnet ipv6 server enable', content)
+                self.assertNotIn('user-interface vty', content)
+            topo = build(plan, self.root/sw.model, offline=True).topo
+            self.assertTrue(compare(plan, topo, strict=True)['ok'])
+            check, = [c for c in derive_checks(plan) if c.device == sw.name and c.kind == 'telnet_off']
+            output = 'TELNET IPv4 server :Disable\nTELNET IPv6 server :Disable'
+            report = AcceptanceReport()
+            report.results.append(CheckResult(check, True, output))
+            todo, kept = resume([check], dict(report.to_dict(), scope='full', project_id='test'), 'test')
+            self.assertEqual((todo, len(kept)), ([], 1))
+
     def test_changed_proves_services_and_bindings_removed(self):
         old = load('examples/switch_smoke.json')
         plan = deepcopy(old)
@@ -138,8 +162,10 @@ class Operations(unittest.TestCase):
                 plan.name += 'New'
             selected = changed(old, plan, derive_checks(plan))
             telnet, = [c for c in selected if c.kind == 'telnet_off']
-            self.assertTrue(_eval(telnet, 'TELNET IPV4 server :Disable')[0])
-            for error in ('', 'TELNET IPV4 server :Enable', 'TELNET IPV6 server :Disable'):
+            off = 'TELNET IPV4 server :Disable\nTELNET IPV6 server :Disable'
+            self.assertTrue(_eval(telnet, off)[0])
+            for error in ('', 'TELNET IPV4 server :Disable', 'TELNET IPV6 server :Disable',
+                          off.replace('6 server :Disable', '6 server :Enable')):
                 self.assertFalse(_eval(telnet, error)[0])
             removed = [c for c in selected if c.kind == 'removed']
             self.assertEqual({c.expect for c in removed}, {

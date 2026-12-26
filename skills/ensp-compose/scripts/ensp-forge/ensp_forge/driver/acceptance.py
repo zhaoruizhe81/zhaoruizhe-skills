@@ -284,12 +284,15 @@ def derive_checks(p) -> list[Check]:
             from ..compiler.ipv6_acl import ipv6_acl_checks
             checks.extend(ipv6_acl_checks(d, Check))
 
-    # 3d. Telnet 服务已开
+    # 3d. 只检查规划明确要求的 Telnet 状态。
     for d in p.devices:
         if d.telnet:
             checks.append(Check(f"{d.name} Telnet 服务已启用", d.name,
                                 "display telnet server status",
                                 kind="telnet", expect="TELNET IPV4 server :Enable"))
+        elif d.disable_switch_telnet:
+            checks.append(Check(f'{d.name} IPv4 和 IPv6 Telnet 服务已关闭', d.name,
+                                'display telnet server status', 'telnet_off', 'IPv4+IPv6 Disable'))
 
     # 3e. WLAN：AP 在线 + VAP 广播 SSID
     for d in p.devices:
@@ -637,7 +640,9 @@ def _matches(check: Check, out: str) -> bool:
     if kind in ('telnet', 'telnet_off'):
         states = [m[1] for line in lines if (m := re.fullmatch(r'telnet (?:ipv4 )?server *: *(.*)', line))]
         if kind == 'telnet_off':
-            return states in (['disable'], ['disabled'])
+            v6 = [m[1] for line in lines if (m := re.fullmatch(r'telnet ipv6 server *: *(.*)', line))]
+            disabled = (['disable'], ['disabled'])
+            return states in disabled and (v6 in disabled or (not v6 and expect != 'IPv4+IPv6 Disable'))
         ports = [m[1] for line in lines if (m := re.fullmatch(r'telnet (?:ipv4 )?server port *: *(.*)', line))]
         return len(states) == 1 and states[0] in ('enable', 'enabled') and ports in ([], ['23'])
     if kind == "ospf":

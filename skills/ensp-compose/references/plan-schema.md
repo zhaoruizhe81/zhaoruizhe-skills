@@ -79,7 +79,8 @@ python3 -m ensp_forge.cli build plan.json -o out/lab
 | `nat[]` | `easy-ip` 省略 `acl` 时生成高级 ACL 3999，先排除内部目的网段，再匹配业务源网段。`outbound` 必填 `acl`。自定义 ACL 需在本设备定义并自行维护豁免规则。 |
 | `ipv6_acls[]`、`ipv6_acl_applies[]` | 高级编号 3000–3999，规则使用 `rule 5 deny ipv6 source 2001:db8:1:1e:: 64 destination 2001:db8:1:a:: 64`。A1 在 AR2240 终结子接口绑定。实测 S5700 物理口可回读规则但前缀过滤未生效。 |
 | `subinterfaces[].ipv6_only` | 仅配置 IPv6，排斥 IPv4、DHCP、地址排除和 Option 43。AR2240 子接口启用 `ipv6 nd ns multicast-enable`。A1 总部核心承载 IPv4，AR 父口接无标签 VLAN 100，带标签的子接口承载 IPv6。 |
-| `dhcp_enable` / `telnet` / `ipv6` | bool，总开关。Telnet 生成 vty 0-4 密码 `Huawei@123` level 15 |
+| `dhcp_enable` / `ipv6` | bool，启用 DHCP 或 IPv6 |
+| `telnet` | bool，省略时保留设备默认状态。S3700、S5700 显式填 `false` 时，在线脚本和离线镜像都关闭 IPv4、IPv6 Telnet，并分别核验。其他机型的 `false` 仅跳过启用配置，不保证关闭已有服务。AC6005 不支持设为 `true` |
 | `wlan` | `WlanSpec`：`ssid`、`vlan`、`security`（wpa2-psk）、`password`、`ap_group`（默认 default）、`auth_mode`（no-auth）、`capwap_source_vlan`、`aps[]`（不写 = 同站点全部 AP） |
 | `terminal` | `TerminalSpec`，仅 PC/Server：`dhcp`（默认 true）、`ip`（dhcp=false 必填，`a.b.c.d/nn`）、`gateway`、`dns`、`ipv6`、`ipv6_gateway`、`dhcpv6` |
 

@@ -467,8 +467,9 @@ def _cmd_accept(args, plan) -> int:
     reused = []
     if args.changed:
         old_plan = loader.load(args.changed)
-        checks = changed(old_plan, plan, checks)
-        removals = sum(c.kind in ('removed', 'telnet_off') for c in checks)
+        planned = checks
+        checks = changed(old_plan, plan, planned)
+        removals = sum(c not in planned for c in checks)
         print(f'局部验收 {len(checks)-removals}/{total} 条，另查撤销 {removals} 条，未选项不计入通过')
     if args.resume:
         checks, reused = resume(checks, json.loads(args.resume.read_text(encoding='utf-8-sig')), fingerprint)

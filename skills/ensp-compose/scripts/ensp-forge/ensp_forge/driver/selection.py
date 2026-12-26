@@ -63,7 +63,7 @@ def _removals(before, after):
         old, new = before[name], after[name]
         if not new.spec.console or new.spec.category == 'ap':
             continue
-        if old.telnet and not new.telnet:
+        if old.telnet and not new.telnet and not new.disable_switch_telnet:
             yield Check(f'{name} Telnet 服务已关闭', name, 'display telnet server status',
                         'telnet_off', 'TELNET IPV4 server :Disable')
         for port, command in sorted(set(_bindings(old)) - set(_bindings(new))):
@@ -93,7 +93,7 @@ def changed(old, plan, checks):
         if not fields:
             continue
         if fields == {'telnet'}:
-            direct.update((name, k) for k in ('telnet', 'sysname'))
+            direct.update((name, k) for k in ('telnet', 'telnet_off', 'sysname'))
             continue
         if fields <= {'routes', 'ospf'}:
             routing.add(name)
@@ -132,7 +132,9 @@ def resume(checks, previous, fingerprint):
     if not isinstance(records, list) or not all(isinstance(row, dict) for row in records):
         raise ValueError('续验报告缺少 cases')
     # 新规划本身无法推导已删除的命令，不能把这些失败项当作无需重试。
-    if previous.get('removal_total') or any(r.get('kind') in ('removed', 'telnet_off') for r in records):
+    explicit_off = {c.device for c in checks if c.kind == 'telnet_off'}
+    if previous.get('removal_total') or any(r.get('kind') == 'removed' or
+            (r.get('kind') == 'telnet_off' and r.get('device') not in explicit_off) for r in records):
         raise ValueError('报告含配置撤销检查，请用 --changed 指定原对照规划重新验收')
     kept = {}
     tables = defaultdict(list)

@@ -310,6 +310,10 @@ def compile_sections(p: Planning, d: DeviceSpec, *, online: bool) -> list[Sectio
         if enabled:
             sections.append(Section('', [command]))
 
+    if d.disable_switch_telnet:
+        # VRP 5.110 的两个 Telnet 服务默认开启，需分别关闭。
+        sections.append(Section('', ['undo telnet server enable', 'undo telnet ipv6 server enable']))
+
     acls = _acl_blocks(p, d, online)
     for number, rules in acls.items():
         sections.append(Section(f'acl number {number}', rules))

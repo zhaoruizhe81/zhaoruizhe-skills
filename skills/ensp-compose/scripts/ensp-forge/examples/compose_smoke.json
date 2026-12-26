@@ -1,0 +1,227 @@
+{
+  "name": "ComposeQA",
+  "static_exit": true,
+  "sites": [
+    {
+      "code": "LAB",
+      "vlans": {
+        "10": "10.81.10.0/24"
+      }
+    }
+  ],
+  "devices": [
+    {
+      "name": "LabR1",
+      "model": "AR2220",
+      "site": "LAB",
+      "pos": [
+        520,
+        300
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "10.77.0.1/30"
+        },
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "routed",
+          "ip": "10.77.1.1/24"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "1.1.1.1",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.77.0.0/30",
+              "10.77.1.0/24"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "LabR2",
+      "model": "AR2220",
+      "site": "LAB",
+      "pos": [
+        850,
+        300
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/0",
+          "type": "routed",
+          "ip": "10.77.0.2/30"
+        }
+      ],
+      "ospf": {
+        "process": 1,
+        "router_id": "2.2.2.2",
+        "areas": [
+          {
+            "area": "0.0.0.0",
+            "networks": [
+              "10.77.0.0/30"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "LabPC",
+      "model": "PC",
+      "site": "LAB",
+      "pos": [
+        200,
+        300
+      ],
+      "terminal": {
+        "dhcp": false,
+        "ip": "10.77.1.10/24",
+        "gateway": "10.77.1.1"
+      }
+    },
+    {
+      "name": "EdgeSW",
+      "model": "S3700",
+      "site": "LAB",
+      "pos": [
+        520,
+        560
+      ],
+      "vlans": [
+        10
+      ],
+      "ports": [
+        {
+          "port": "Ethernet0/0/1",
+          "type": "access",
+          "vlan": 10
+        },
+        {
+          "port": "Ethernet0/0/2",
+          "type": "access",
+          "vlan": 10
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 10,
+          "ip": "10.81.10.2/24"
+        }
+      ]
+    },
+    {
+      "name": "LabAC",
+      "model": "AC6005",
+      "site": "LAB",
+      "pos": [
+        840,
+        560
+      ],
+      "vlans": [
+        10
+      ],
+      "ports": [
+        {
+          "port": "GigabitEthernet0/0/1",
+          "type": "access",
+          "vlan": 10
+        }
+      ],
+      "svis": [
+        {
+          "vlan": 10,
+          "ip": "10.81.10.1/24"
+        }
+      ]
+    },
+    {
+      "name": "LabServer",
+      "model": "Server",
+      "site": "LAB",
+      "pos": [
+        200,
+        560
+      ],
+      "terminal": {
+        "dhcp": false,
+        "ip": "10.81.10.21/24",
+        "gateway": "10.81.10.1"
+      }
+    },
+    {
+      "name": "Generic",
+      "model": "Router",
+      "site": "LAB",
+      "pos": [
+        1120,
+        300
+      ],
+      "loopback": "10.81.20.5/32"
+    },
+    {
+      "name": "SecondSW",
+      "model": "S5700",
+      "site": "LAB",
+      "pos": [
+        1120,
+        560
+      ],
+      "loopback": "10.81.20.6/32"
+    }
+  ],
+  "links": [
+    {
+      "a": "LabR1",
+      "a_port": "GigabitEthernet0/0/0",
+      "b": "LabR2",
+      "b_port": "GigabitEthernet0/0/0"
+    },
+    {
+      "a": "LabR1",
+      "a_port": "GigabitEthernet0/0/1",
+      "b": "LabPC",
+      "b_port": "Ethernet0/0/1"
+    },
+    {
+      "a": "EdgeSW",
+      "a_port": "Ethernet0/0/1",
+      "b": "LabServer",
+      "b_port": "Ethernet0/0/1"
+    },
+    {
+      "a": "EdgeSW",
+      "a_port": "Ethernet0/0/2",
+      "b": "LabAC",
+      "b_port": "GigabitEthernet0/0/1"
+    }
+  ],
+  "vlans": [
+    {
+      "id": 10,
+      "name": "LAN"
+    }
+  ],
+  "flows": [
+    {
+      "source": "LabAC",
+      "destination": "10.81.10.21",
+      "protocol": "icmp",
+      "family": 4,
+      "expect": "allow"
+    },
+    {
+      "source": "LabR2",
+      "destination": "10.77.1.10",
+      "protocol": "icmp",
+      "family": 4,
+      "expect": "allow"
+    }
+  ]
+}

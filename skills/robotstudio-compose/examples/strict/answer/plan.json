@@ -1,0 +1,17 @@
+{
+  "version":3, "name":"VentValve", "dt":0.05, "timeout":0.4,
+  "inputs":{"Temp":{"source":"analog","initial":20,"threshold":60,"max_age":0.5}},
+  "assembly": {
+    "links":[{"id":"Gate","parent":"base","joint":"prismatic","axis":[1,0,0],
+      "origin":[0,0,0.1,0,0,0],"limits":[0,0.05],"speed":0.2,
+      "shapes":[{"kind":"box","size":[0.008,0.04,0.04],"pose":[0,0,0,0,0,0]}]}],
+    "tools":{"Edge":{"link":"Gate","pose":[0.004,0,0,0,0,0]}}
+  },
+  "program":{"Vent":[
+    {"op":"delay","seconds":0.05},
+    {"op":"if","signal":"Temp","value":true,
+      "then":[{"op":"set","signal":"Fan","value":true},{"op":"joint","to":{"Gate":0.03}}],
+      "else":[{"op":"set","signal":"Fan","value":false},{"op":"delay","seconds":0.15}]}
+  ]},
+  "checks":[{"kind":"duration","maximum":0.3}]
+}

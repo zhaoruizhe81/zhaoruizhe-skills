@@ -1,0 +1,120 @@
+{
+  "version": 2,
+  "title": "机场行李分拣线推板行程巡检",
+  "dt": 0.1,
+  "timeout": 65,
+  "seed": 42,
+  "scene": {
+    "size": [10, 7],
+    "objects": {
+      "Conveyor": {
+        "kind": "box",
+        "pose": [3.8, 3.5, 0.7, 0],
+        "size": [1.6, 4.6, 1.4],
+        "solid": true,
+        "color": "#45657D"
+      },
+      "Pusher": {
+        "kind": "box",
+        "pose": [8.8, 3.5, 0.6, 0],
+        "size": [0.2, 1.4, 1.2],
+        "solid": true,
+        "motion": [[0, 8.8, 3.5], [24, 8.8, 3.5], [28, 7.6, 3.5], [34, 7.6, 3.5], [38, 8.8, 3.5]],
+        "color": "#E78325"
+      }
+    }
+  },
+  "robots": {
+    "Inspector": {
+      "kind": "mobile",
+      "pose": [1, 3.5, 0],
+      "radius": 0.25,
+      "height": 0.4,
+      "speed": 1,
+      "turn_rate": 2,
+      "wheelbase": 0.36,
+      "wheel_radius": 0.075,
+      "sensors": {"beams": 72, "range": 5, "noise": 0}
+    }
+  },
+  "signals": {
+    "WindowOpen": false,
+    "NearBaseline": true,
+    "NearExtended": false,
+    "NearReturned": true
+  },
+  "tasks": {
+    "Clock": {
+      "start": 0,
+      "steps": [
+        {"op": "delay", "seconds": 18},
+        {"op": "set", "signal": "WindowOpen", "value": true},
+        {"op": "delay", "seconds": 4.9},
+        {"op": "set", "signal": "WindowOpen", "value": false},
+        {"op": "delay", "seconds": 5.9},
+        {"op": "set", "signal": "WindowOpen", "value": true},
+        {"op": "delay", "seconds": 3.9},
+        {"op": "set", "signal": "WindowOpen", "value": false},
+        {"op": "delay", "seconds": 5.9},
+        {"op": "set", "signal": "WindowOpen", "value": true},
+        {"op": "delay", "seconds": 3.9},
+        {"op": "set", "signal": "WindowOpen", "value": false}
+      ]
+    },
+    "Patrol": {
+      "robot": "Inspector",
+      "start": 0,
+      "steps": [
+        {"op": "navigate", "goal": [6.4, 3.5, 0], "planner": "astar", "resolution": 0.1, "margin": 0.2},
+        {"op": "wait", "signal": "WindowOpen", "value": true, "timeout": 23},
+        {"op": "delay", "seconds": 1.8},
+        {"op": "sample", "distance": 1.5, "signal": "NearBaseline"},
+        {"op": "wait", "signal": "WindowOpen", "value": false, "timeout": 5},
+        {"op": "wait", "signal": "WindowOpen", "value": true, "timeout": 7},
+        {"op": "delay", "seconds": 1.8},
+        {"op": "sample", "distance": 1.5, "signal": "NearExtended"},
+        {"op": "wait", "signal": "WindowOpen", "value": false, "timeout": 5},
+        {"op": "wait", "signal": "WindowOpen", "value": true, "timeout": 7},
+        {"op": "delay", "seconds": 1.8},
+        {"op": "sample", "distance": 1.5, "signal": "NearReturned"},
+        {"op": "wait", "signal": "WindowOpen", "value": false, "timeout": 5},
+        {"op": "navigate", "goal": [1, 3.5, 0], "planner": "astar", "resolution": 0.1, "margin": 0.2}
+      ]
+    }
+  },
+  "checks": [
+    {"id": "ParkBeforeWindows", "kind": "order", "before": "Patrol/1", "after": "Clock/2"},
+    {"id": "BaselineFrom18", "kind": "order", "before": "Clock/1", "after": "Patrol/4"},
+    {"id": "BaselineBy23", "kind": "order", "before": "Patrol/4", "after": "Clock/4"},
+    {"id": "ExtendedFrom29", "kind": "order", "before": "Clock/5", "after": "Patrol/8"},
+    {"id": "ExtendedBy33", "kind": "order", "before": "Patrol/8", "after": "Clock/8"},
+    {"id": "ReturnedFrom39", "kind": "order", "before": "Clock/9", "after": "Patrol/12"},
+    {"id": "ReturnedBy43", "kind": "order", "before": "Patrol/12", "after": "Clock/12"},
+    {"id": "DepartAfterWindows", "kind": "order", "before": "Clock/11", "after": "Patrol/14"},
+    {"id": "ThreeReadings", "kind": "count", "robot": "Inspector", "op": "sample", "exact": 3},
+    {"id": "BaselineFar", "kind": "signal", "signal": "NearBaseline", "value": false},
+    {"id": "ExtensionNear", "kind": "signal", "signal": "NearExtended", "value": true},
+    {"id": "ReturnFar", "kind": "signal", "signal": "NearReturned", "value": false},
+    {"id": "HomeEast", "kind": "base", "robot": "Inspector", "at": [1, 3.5, 0], "tolerance": 0.02, "yaw_error": 0.02},
+    {"id": "RouteLimits", "kind": "navigation", "robot": "Inspector", "max_error": 0.1, "max_distance": 24, "min_scans": 30},
+    {"id": "Within65s", "kind": "duration", "maximum": 65}
+  ],
+  "assumptions": [
+    "车体按半径 0.25 米的差速底盘建模。选用车高 0.40 米、轮距 0.36 米、轮半径 0.075 米、最大偏航速率 2 弧度每秒。导航扫描用 72 束，工位测量仅用前向单束，量程 5 米，无噪声。",
+    "输送机与推板均为落地实体。推板按给定的绝对时刻匀速插值，38 秒后保持末点。接触复算用于核对路线，未模拟驱动扭矩、轮胎打滑或推板受载变形。"
+  ],
+  "notes": [
+    {
+      "title": "绕行与定时停车",
+      "text": "去程与返程分别由 A* 按目标位姿规划，网格 0.10 米，在车体半径外留 0.20 米规划余量。巡检车在输送机东侧朝东停车，18 至 43 秒保持静止。独立时钟从零开始，在 18～23、29～33、39～43 秒依次开放测量。开关信号各占一个 0.1 秒周期，车端读到开窗后再等 1.8 秒，使单束落在各段静止平台内部。第三窗关闭后返航。"
+    },
+    {
+      "title": "按原始帧验收行程",
+      "text": "逐帧核对停车段底盘和轮角保持不变，车心距 (6.4, 3.5) 不超过 0.02 米，朝东偏航误差不超过 0.02 弧度。每窗只取一次 sample，命中对象均须为 Pusher。以采样顺序记读数为 d1、d2、d3。推板迎车面位于中心以西 0.10 米，须满足 |(d1−d2)−1.20| ≤ 0.03 米且 |d1−d3| ≤ 0.03 米。上述几何和读数须复核原始帧，单凭阈值信号不足以判定行程合格。全程复核无碰撞、速度不超过 1 米每秒，回到 (1, 3.5) 朝东时沿用停车公差。"
+    },
+    {
+      "title": "独立信号与故障复验",
+      "text": "三个接近信号分别由对应的单束采样写入，阈值均为 1.5 米。初值与合格值相反，防止遗漏写入后误判合格。正常末态为假、真、假。只把副本第 38 秒推板中心 x 从 8.8 米改到 7.8 米，保留原判据。此时末次应接近，NearReturned 为真，ReturnFar 失败，首末读数差也超限，判为回位不全。"
+    }
+  ]
+}

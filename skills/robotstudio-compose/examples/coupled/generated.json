@@ -1,0 +1,37 @@
+{
+  "version": 4,
+  "morphology": {
+    "version": 1, "name": "DrivenOrbitalLift", "dt": 0.01,
+    "motor": [0, 0, 0.04],
+    "drive": {"law": "smooth", "points": [
+      [0, 0], [0.5, 3.141592653589793], [0.6, 3.141592653589793], [1.1, 0], [1.2, 0]
+    ]},
+    "targets": [
+      {"tool": "Index", "poses": [
+        [0.12, 0, 0.04, 0], [0.10, -0.02, 0.04, -1.5707963267948966],
+        [0.10, -0.02, 0.04, -1.5707963267948966], [0.12, 0, 0.04, 0], [0.12, 0, 0.04, 0]
+      ]},
+      {"tool": "Lift", "poses": [
+        [0.18, 0, 0.10, 0], [0.10, -0.08, 0.11, -1.5707963267948966],
+        [0.10, -0.08, 0.11, -1.5707963267948966], [0.18, 0, 0.10, 0], [0.18, 0, 0.10, 0]
+      ]}
+    ],
+    "catalog": {"gears": [[16, 32], [16, 16]], "belts": [[0.012, 0.024]], "screws": [0.02, 0.012]},
+    "resources": {"joints": 3, "angular": 14, "linear": 0.08, "sweep": 3.25, "stroke": 0.013, "reach": 0.12},
+    "margin": {"angular": 0.05, "linear": 0.001},
+    "tolerance": 0.001, "yaw_tolerance": 0.01, "budget": 160
+  },
+  "physics": {
+    "dt": 0.001, "motors": {"Motor": {"limit": 20, "armature": 0.001}},
+    "transmission_tolerance": 0.0001
+  },
+  "servo": {"axes": {"Motor": {"mode": "pid"}}},
+  "checks": [
+    {"kind": "tracking", "axis": "Motor", "maximum": 0.02},
+    {"kind": "tracking", "axis": "J1", "maximum": 0.01},
+    {"kind": "tracking", "axis": "J2", "maximum": 0.0001},
+    {"kind": "visits", "tool": "Lift", "targets": [[0.18, 0, 0.10], [0.10, -0.08, 0.11], [0.18, 0, 0.10]], "tolerance": 0.002},
+    {"kind": "visits", "tool": "Index", "targets": [[0.12, 0, 0.04], [0.10, -0.02, 0.04], [0.12, 0, 0.04]], "tolerance": 0.001},
+    {"kind": "at", "tool": "Lift", "target": [0.18, 0, 0.10], "tolerance": 0.0005}
+  ]
+}

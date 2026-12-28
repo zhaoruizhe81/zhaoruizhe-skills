@@ -1,0 +1,20 @@
+{
+  "version": 4,
+  "mechanism": {"path": "pin-axis.json", "sha256": "58376b9cf534792525ed723519ca6014643f4b2eb0509a81651bb6a3503cf586"},
+  "physics": {
+    "dt": 0.001, "links": {"Ram": {"mass": 0.2}}, "motors": {"Ram": {"limit": 8}},
+    "allow": [["Ram", "obstacle/0"]]
+  },
+  "sensors": {"Reaction": {"kind": "force", "axis": "Ram", "faults": [{"kind": "drop", "start": 213, "steps": 1}]}},
+  "servo": {
+    "axes": {"Ram": {"mode": "force", "sensor": "Reaction", "target": -3, "travel": 0.012,
+                     "kp": 0.2, "ki": 12, "kd": 35, "i_limit": 0.5, "limit": 6}},
+    "recovery": {"steps": 2, "attempts": 1}
+  },
+  "checks": [
+    {"kind": "force", "axis": "Ram", "value": -3, "tolerance": 0.005, "seconds": 0.1},
+    {"kind": "axis", "joint": "Ram", "value": 0.006, "tolerance": 0.00001},
+    {"kind": "effort", "axis": "Ram", "maximum": 6},
+    {"kind": "speed", "axis": "Ram", "maximum": 0.2}
+  ]
+}

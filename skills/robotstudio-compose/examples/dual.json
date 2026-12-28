@@ -1,0 +1,21 @@
+{
+  "name":"TwoBatches", "target":{"robotstudio":"6.08","robotware":"6.08"},
+  "assets":{"arm":"Robots/IRB6700_200_260__04","paintArm":"Robots/IRB2600_12_165_C_01","gun":"Tools/ECCO_70AS__03","belt":"Equipment/Conveyor Guide 400","tool":[450,300,180],"deck":[1280,1100,350],"block":[600,400,250]},
+  "frames":{"line":{"parent":"world","pose":[480,0,0,0]}},
+  "layout":{
+    "picker":{"asset":"arm","frame":"world","pose":[-4194.5,-16,0,0]},
+    "grip":{"asset":"tool","tcp":180},
+    "sprayer":{"asset":"paintArm","frame":"world","pose":[350,950,255,-90]},
+    "nozzle":{"asset":"gun","tcp":"library"},
+    "infeed":{"asset":"belt","frame":"line","pose":[1521.5,0,945,180],"surface":775},
+    "outfeed":{"asset":"belt","frame":"line","pose":[-1521.5,0,945,0],"surface":775},
+    "left":{"asset":"deck","frame":"world","pose":[-4395,-1240,350,0],"grid":[2,1,2],"pitch":[640,450]},
+    "right":{"asset":"deck","frame":"world","pose":[-4427,1237,350,0],"grid":[2,1,2],"pitch":[640,450]},
+    "piece":{"asset":"block"}
+  },
+  "controllers":{"pick":{"robot":"picker","tool":"grip","name":"PickVC","task":"T_ROB1","entry":"PickMain"},"spray":{"robot":"sprayer","tool":"nozzle","name":"PaintVC","task":"T_ROB1","entry":"PaintMain"}},
+  "io":[["PickReady","pick.diPart"],["pick.doVac","Vacuum"],["pick.doDone","PickDone"],["SprayReady","spray.diPart"],["spray.doSpray","SprayOn"],["spray.doDone","SprayDone"]],
+  "process":{"steps":["feed","spray","transfer","pick","place"],"feed":[1950,0,1025],"paint":[330,0,1025],"pick":[-2150,0,1025],"travel_ms":[2500,3300],"stroke":620,"gap":220,"lift":210,"clear":1375,"batches":[{"count":4,"tray":"left","color":"#226936"},{"count":4,"tray":"right","color":"#245DB1"}]},
+  "cases":[{"id":"paint-before-pick","object":"piece","expect":"spray","timeout_ms":40000,"evidence":"trace"},{"id":"slots","object":"piece","expect":"release","mm":15,"deg":2,"timeout_ms":90000,"evidence":"trace"}],
+  "assumptions":["沿负 X 输送，左为负 Y。颜色按批次切换。仅验证虚拟工艺。"]
+}

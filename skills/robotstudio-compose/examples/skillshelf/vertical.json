@@ -1,0 +1,27 @@
+{
+  "version": 3, "name": "VerticalGauge", "dt": 0.01, "timeout": 2,
+  "assembly": {
+    "base": [0.1,0.2,0,0,0,0],
+    "links": [{
+      "id": "Lift", "parent": "base", "joint": "prismatic", "origin": [0,0,0,0,0,0],
+      "axis": [0,0,1], "limits": [0,0.1], "speed": 0.3,
+      "shapes": [{"kind": "cylinder", "size": [0.012,0.02], "pose": [0,0,0,0,0,0]}]
+    }],
+    "tools": {"Eye": {"link": "Lift", "pose": [0,0,0.03,0,0,0]}}
+  },
+  "program": {
+    "Inspect": [
+      {"op": "delay", "seconds": 0.03},
+      {"op": "joint", "to": {"Lift": 0.05}},
+      {"op": "set", "signal": "Exposed", "value": true},
+      {"op": "delay", "seconds": 0.06},
+      {"op": "set", "signal": "Exposed", "value": false},
+      {"op": "joint", "to": {"Lift": 0}}
+    ]
+  },
+  "checks": [
+    {"kind": "pulse", "signal": "Exposed", "count": 1, "minimum": 0.06},
+    {"kind": "interlock", "signal": "Exposed", "tool": "Eye", "target": [0.1,0.2,0.08], "tolerance": 0.0001},
+    {"kind": "axis", "joint": "Lift", "value": 0, "tolerance": 0.0001}
+  ]
+}

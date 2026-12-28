@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "domain": "光学标定",
+  "requirements": [
+    {"quote":"为光学标定台设计一套换片装置。升降位移端口 Lift_1 从零出发，初始误差不超过 0.00001 米。",
+     "check":{"kind":"axis_start", "joint":"Lift_1", "value":0, "tolerance":0.00001}},
+    {"quote":"数字输入 Permit 初始为低，有效期 1 秒。低电平期间位移绝对值不得超过 0.00001 米。常规试验在第 1 拍送序号 1 的高电平，采样时刻为 0.01 秒。放行可能延后到第 4 拍。",
+     "check":{"kind":"axis_interlock", "joint":"Lift_1", "value":0, "tolerance":0.00001, "signal":"Permit", "high":false}},
+    {"quote":"最后 0.03 秒，Lift_1 应保持在 0.020 米，允许偏差 0.0002 米。",
+     "check":{"kind":"axis_hold", "joint":"Lift_1", "value":0.020, "tolerance":0.0002, "seconds":0.03}},
+    {"quote":"输出 Expose 只发一个完整的高脉冲，至少持续 0.02 秒。",
+     "check":{"kind":"pulse", "signal":"Expose", "count":1, "minimum":0.02}},
+    {"quote":"全程不超过 0.30 秒。",
+     "check":{"kind":"duration", "maximum":0.30}},
+    {"quote":"控制周期 0.01 秒，积分步长 0.001 秒。升降件 Lift_1 标称质量 0.25 千克，可能增至 0.36 千克。重力向下，标称 9.81 米每二次方秒，可能降到 9.7。各种条件下，从 0.22 秒之后到 0.24 秒为止，位移均须在 0.0198 至 0.0202 米之间。",
+     "check":{"kind":"window", "metric":"position", "axis":"Lift_1", "start":0.22, "end":0.24, "minimum":0.0198, "maximum":0.0202}},
+    {"quote":"所有轴的额定速度上限为 0.2 米每秒或弧度每秒，电机出力上限为 30 牛或牛米。",
+     "check":{"kind":"effort", "axis":"Lift_1", "maximum":30}},
+    {"quote":"换片台中心的工具测点 Center 固定在升降件 Lift_1 上。Center 的初始世界坐标为 (0, 0, 0.076) 米，空间位置误差不超过 0.00001 米。",
+     "check":{"kind":"start", "tool":"Center", "target":[0,0,0.076], "tolerance":0.00001}},
+    {"quote":"最后 0.03 秒，Center 的世界坐标应保持在 (0, 0, 0.096) 米，空间位置误差不超过 0.0002 米。",
+     "check":{"kind":"hold", "tool":"Center", "target":[0,0,0.096], "tolerance":0.0002, "seconds":0.03}}
+  ],
+  "unquantified": [],
+  "admission": {
+    "control_dt":0.01, "joints":{"Lift_1":"prismatic"}, "max_effort":30, "max_speed":0.2,
+    "mounts":{"Center":"Lift_1"},
+    "inputs":{"Permit":{"source":"digital", "initial":false, "max_age":1}}
+  },
+  "public":[{
+    "physics":{"dt":0.001, "gravity":[0,0,-9.81], "links":{"Lift_1":{"mass":0.25}}},
+    "samples":[{"tick":1, "samples":[{"signal":"Permit", "seq":1, "t":0.01, "value":true}]}]
+  }],
+  "hidden":[
+    {"physics":{"gravity":[0,0,-9.7], "links":{"Lift_1":{"mass":0.36}}}},
+    {"samples":[{"tick":4, "samples":[{"signal":"Permit", "seq":1, "t":0.04, "value":true}]}]}
+  ]
+}

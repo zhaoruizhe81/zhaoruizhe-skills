@@ -1,0 +1,28 @@
+{
+  "version": 3, "name": "CheckWeigher", "dt": 0.05, "timeout": 4,
+  "inputs": {
+    "Present": {"source":"digital", "initial":false, "max_age":0.30},
+    "Mass": {"source":"analog", "initial":0, "threshold":2.5, "max_age":0.30},
+    "AtGate": {"source":"joint", "joint":"Ram", "value":0.06, "tolerance":0.0001},
+    "Returned": {"source":"tool", "tool":"Face", "target":[0,0,0.1], "tolerance":0.0001}
+  },
+  "assembly":{
+    "links":[{"id":"Ram", "parent":"base", "joint":"prismatic", "axis":[1,0,0],
+      "origin":[0,0,0.10,0,0,0], "limits":[-0.10,0.10], "speed":0.2,
+      "shapes":[{"kind":"box", "size":[0.04,0.08,0.05], "pose":[0,0,0,0,0,0]}]}],
+    "tools":{"Face":{"link":"Ram", "pose":[0,0,0,0,0,0]}}
+  },
+  "program":{"Weigh":[
+    {"op":"wait", "signal":"Present", "value":true, "timeout":0.5},
+    {"op":"if", "signal":"Mass", "value":true,
+      "then":[{"op":"joint", "to":{"Ram":0.06}},
+              {"op":"wait", "signal":"AtGate", "value":true, "timeout":0.10},
+              {"op":"set", "signal":"Heavy", "value":true}],
+      "else":[{"op":"joint", "to":{"Ram":-0.04}}, {"op":"set", "signal":"Light", "value":true}]},
+    {"op":"joint", "to":{"Ram":0}},
+    {"op":"wait", "signal":"Returned", "value":true, "timeout":0.1},
+    {"op":"set", "signal":"Complete", "value":true}
+  ]},
+  "checks":[{"kind":"axis", "joint":"Ram", "value":0, "tolerance":0.0001},
+    {"kind":"signal", "signal":"Complete", "value":true}, {"kind":"duration", "maximum":1.6}]
+}

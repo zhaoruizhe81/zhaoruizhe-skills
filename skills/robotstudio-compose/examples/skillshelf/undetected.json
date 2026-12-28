@@ -1,0 +1,11 @@
+{
+  "op": "publish", "name": "Expose", "version": "1.0.1",
+  "params": {"channel": "id", "width": "positive"},
+  "steps": [
+    {"op": "set", "signal": "$channel", "value": true},
+    {"op": "delay", "seconds": "$width"},
+    {"op": "set", "signal": "$channel", "value": false}
+  ],
+  "checks": [{"kind": "signal", "signal": "$channel", "value": false}],
+  "test": {"args": {"channel": "Exposed", "width": 0.06}}
+}

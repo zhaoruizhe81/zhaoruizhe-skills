@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "brief_sha256": "755fde9c6f07c0c8e761811913b0f76962c7908d1eee123be0f5d865ed0e8d77",
+  "requirements": [
+    {
+      "id": "bay", "kind": "scene", "line": 5,
+      "source": "工位长宽为 (4.00,3.60)",
+      "size": [4.00, 3.60]
+    },
+    {
+      "id": "washer", "kind": "fleet", "line": 5,
+      "source": "只用一台带转向喷头的桁架 Rinse",
+      "robots": {"Rinse": "gantry"}
+    },
+    {
+      "id": "verticalFace", "kind": "surface", "line": 6,
+      "source": "立面 Riser 的原点为 (1.40,2.40,0.80)，单位轴 u=(1,0,0)、v=(0,0,1)，沿两轴的尺寸为 (1.20,0.36)，唯一检修口为 (0.44,0.11,0.32,0.14)。",
+      "surface": "Riser", "origin": [1.40, 2.40, 0.80], "u": [1, 0, 0], "v": [0, 0, 1],
+      "size": [1.20, 0.36], "holes": [[0.44, 0.11, 0.32, 0.14]]
+    },
+    {
+      "id": "horizontalFace", "kind": "surface", "line": 7,
+      "source": "踏面 Tread 的原点为 (1.40,1.80,0.80)，单位轴 u=(1,0,0)、v=(0,1,0)，沿两轴的尺寸为 (1.20,0.60)，仅有两条排水槽 (0.18,0.12,0.18,0.10)、(0.84,0.12,0.18,0.10)。",
+      "surface": "Tread", "origin": [1.40, 1.80, 0.80], "u": [1, 0, 0], "v": [0, 1, 0],
+      "size": [1.20, 0.60], "holes": [[0.18, 0.12, 0.18, 0.10], [0.84, 0.12, 0.18, 0.10]]
+    },
+    {
+      "id": "riserWash", "kind": "coverage", "line": 9,
+      "source": "Rinse 冲洗 Riser 时，幅宽至多 0.08，复算网格边长至多 0.01，扣除检修口后的覆盖率至少 98%，开水时喷流中心不得越界或触及检修口。",
+      "surface": "Riser", "robot": "Rinse", "max_width": 0.08, "max_cell": 0.01, "minimum": 0.98
+    },
+    {
+      "id": "treadWash", "kind": "coverage", "line": 10,
+      "source": "Rinse 冲洗 Tread 时，幅宽至多 0.10，复算网格边长至多 0.01，扣除排水槽后的覆盖率至少 99%，开水时喷流中心不得越界或触及排水槽。",
+      "surface": "Tread", "robot": "Rinse", "max_width": 0.10, "max_cell": 0.01, "minimum": 0.99
+    },
+    {
+      "id": "park", "kind": "position", "line": 12,
+      "source": "结束时 Rinse 喷头中心停在 (3.05,1.50,1.40)，空间误差不超过 0.005。",
+      "robot": "Rinse", "at": [3.05, 1.50, 1.40], "tolerance": 0.005
+    },
+    {
+      "id": "deadline", "kind": "duration", "line": 13,
+      "source": "从开工到停妥总时长不超过 110 秒。",
+      "maximum": 110
+    }
+  ]
+}

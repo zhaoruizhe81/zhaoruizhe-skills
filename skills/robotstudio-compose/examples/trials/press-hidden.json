@@ -1,0 +1,5 @@
+[
+  {"sensors":{"Enc":{"delay":2,"faults":[{"kind":"drop","start":20,"steps":3}]}}},
+  {"physics":{"links":{"Ram":{"mass":0.42}},"motors":{"Ram":{"frictionloss":0.04}}},
+   "samples":[{"tick":4,"samples":[{"signal":"Locked","seq":1,"t":0.04,"value":false}]}]}
+]

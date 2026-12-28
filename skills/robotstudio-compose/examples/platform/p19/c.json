@@ -1,0 +1,129 @@
+{
+  "version": 2,
+  "title": "玻璃试片光学检验台除尘与双片上样",
+  "dt": 0.05,
+  "timeout": 85,
+  "scene": {
+    "size": [5.40, 3.80],
+    "objects": {
+      "Bench": {
+        "kind": "box",
+        "solid": true,
+        "pose": [2.70, 1.90, 0.375, 0],
+        "size": [1.20, 0.80, 0.75]
+      },
+      "Rack": {
+        "kind": "box",
+        "solid": true,
+        "pose": [3.90, 1.90, 0.375, 0],
+        "size": [0.60, 1.00, 0.75]
+      },
+      "Ref": {
+        "kind": "item",
+        "solid": false,
+        "pose": [3.90, 1.65, 0.77, 0],
+        "size": [0.24, 0.18, 0.04]
+      },
+      "Test": {
+        "kind": "item",
+        "solid": false,
+        "pose": [3.90, 2.15, 0.77, 0],
+        "size": [0.24, 0.18, 0.04]
+      }
+    }
+  },
+  "surfaces": {
+    "Field": {
+      "origin": [2.10, 1.50, 0.75],
+      "u": [1, 0, 0],
+      "v": [0, 1, 0],
+      "size": [1.20, 0.80],
+      "holes": []
+    }
+  },
+  "robots": {
+    "Purge": {
+      "kind": "gantry",
+      "pose": [1.30, 1.90, 0],
+      "radius": 0.15,
+      "height": 0.60,
+      "reach": 2.30,
+      "z_range": [0.70, 1.40],
+      "tcp": [1.60, 1.90, 1.15],
+      "speed": 0.50
+    },
+    "Load": {
+      "kind": "gantry",
+      "pose": [4.60, 1.90, 0],
+      "radius": 0.15,
+      "height": 0.60,
+      "reach": 2.50,
+      "z_range": [0.70, 1.40],
+      "tcp": [3.90, 1.90, 1.15],
+      "speed": 0.50
+    }
+  },
+  "signals": {
+    "Clean": false
+  },
+  "tasks": {
+    "DustRemoval": {
+      "robot": "Purge",
+      "start": 0,
+      "steps": [
+        {
+          "op": "scan",
+          "surface": "Field",
+          "direction": "u",
+          "gap": 0.20,
+          "width": 0.15,
+          "overlap": 0.30,
+          "cell": 0.01,
+          "speed": 0.40
+        },
+        {"op": "move", "to": [1.60, 1.90, 1.15]},
+        {"op": "set", "signal": "Clean", "value": true}
+      ]
+    },
+    "LoadSlides": {
+      "robot": "Load",
+      "start": 0,
+      "steps": [
+        {"op": "move", "to": [3.90, 1.65, 1.15]},
+        {"op": "move", "to": [3.90, 1.65, 0.77], "speed": 0.20},
+        {"op": "grip", "item": "Ref"},
+        {"op": "move", "to": [3.90, 1.65, 1.15], "speed": 0.20},
+        {"op": "wait", "signal": "Clean", "value": true, "timeout": 60},
+        {"op": "move", "to": [2.40, 1.90, 1.15]},
+        {"op": "move", "to": [2.40, 1.90, 0.77], "speed": 0.20},
+        {"op": "release", "item": "Ref"},
+        {"op": "move", "to": [2.40, 1.90, 1.15], "speed": 0.20},
+        {"op": "move", "to": [3.90, 2.15, 1.15]},
+        {"op": "move", "to": [3.90, 2.15, 0.77], "speed": 0.20},
+        {"op": "grip", "item": "Test"},
+        {"op": "move", "to": [3.90, 2.15, 1.15], "speed": 0.20},
+        {"op": "move", "to": [3.00, 1.90, 1.15]},
+        {"op": "move", "to": [3.00, 1.90, 0.77], "speed": 0.20},
+        {"op": "release", "item": "Test"},
+        {"op": "move", "to": [3.00, 1.90, 1.15], "speed": 0.20},
+        {"op": "move", "to": [3.90, 1.90, 1.15]}
+      ]
+    }
+  },
+  "checks": [
+    {"id": "purgedArea", "kind": "coverage", "surface": "Field", "minimum": 0.98},
+    {"id": "parallelWork", "kind": "overlap", "tasks": ["DustRemoval", "LoadSlides"], "minimum": 1.00},
+    {"id": "parkBeforeClean", "kind": "order", "before": "DustRemoval/2", "after": "DustRemoval/3"},
+    {"id": "refHeldBeforeClean", "kind": "order", "before": "LoadSlides/3", "after": "DustRemoval/3"},
+    {"id": "cleanBeforeEntry", "kind": "order", "before": "DustRemoval/3", "after": "LoadSlides/6"},
+    {"id": "refBeforeTest", "kind": "order", "before": "LoadSlides/8", "after": "LoadSlides/12"},
+    {"id": "grips", "kind": "count", "robot": "Load", "op": "grip", "exact": 2},
+    {"id": "releases", "kind": "count", "robot": "Load", "op": "release", "exact": 2},
+    {"id": "refEnd", "kind": "placed", "item": "Ref", "at": [2.40, 1.90, 0.77], "tolerance": 0.002},
+    {"id": "testEnd", "kind": "placed", "item": "Test", "at": [3.00, 1.90, 0.77], "tolerance": 0.002},
+    {"id": "purgePark", "kind": "position", "robot": "Purge", "at": [1.60, 1.90, 1.15], "tolerance": 0.005},
+    {"id": "loadPark", "kind": "position", "robot": "Load", "at": [3.90, 1.90, 1.15], "tolerance": 0.005},
+    {"id": "ready", "kind": "signal", "signal": "Clean", "value": true},
+    {"id": "deadline", "kind": "duration", "maximum": 85}
+  ]
+}

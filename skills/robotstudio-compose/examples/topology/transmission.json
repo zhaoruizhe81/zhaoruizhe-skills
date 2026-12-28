@@ -1,0 +1,22 @@
+{
+  "version":1, "name":"MeteredFeed", "dt":0.05, "tolerance":0.001,
+  "bodies":{
+    "Pinion":[{"kind":"cylinder","size":[0.03,0.02],"pose":[0,0,0,0,0,0]}],
+    "Wheel":[{"kind":"cylinder","size":[0.06,0.02],"pose":[0,0,0,0,0,0]},{"kind":"cylinder","size":[0.08,0.015],"pose":[0,0,0.04,0,0,0]}],
+    "Pulley":[{"kind":"cylinder","size":[0.04,0.015],"pose":[0,0,0.04,0,0,0]}],
+    "Table":[{"kind":"box","size":[0.1,0.1,0.02],"pose":[0,0,0,0,0,0]}]
+  },
+  "connections":[
+    {"id":"Input","kind":"revolute","a":{"body":"base"},"b":{"body":"Pinion"},"axis":[0,0,1],"limits":[0,6.283185307179586],"speed":6},
+    {"id":"Gear","kind":"revolute","a":{"body":"base","pose":[0.09,0,0,0,0,0]},"b":{"body":"Wheel"},"axis":[0,0,1],"limits":[-3.141592653589793,0],"speed":3},
+    {"id":"Belt","kind":"revolute","a":{"body":"base","pose":[0.34,0,0,0,0,0]},"b":{"body":"Pulley"},"axis":[0,0,1],"limits":[0,7],"speed":6},
+    {"id":"Feed","kind":"prismatic","a":{"body":"base","pose":[0.34,0,0.1,0,0,0]},"b":{"body":"Table"},"axis":[0,0,1],"limits":[0.01,0.022],"speed":0.012}
+  ],
+  "tools":{"Tip":{"link":"Table","pose":[0,0,0.01,0,0,0]}},
+  "transmissions":[
+    {"kind":"screw","input":"Belt","output":"Feed","lead":0.012,"offset":0.01},
+    {"kind":"belt","input":"Gear","output":"Belt","radii":[0.08,0.04],"crossed":true},
+    {"kind":"gear","input":"Input","output":"Gear","teeth":[20,40]}
+  ],
+  "drives":{"Input":{"law":"quintic","points":[[0,0],[2,6.283185307179586],[3,3.141592653589793]]}}
+}

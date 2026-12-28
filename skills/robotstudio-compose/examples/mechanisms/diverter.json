@@ -1,0 +1,27 @@
+{
+  "version":3, "name":"PartDiverter", "dt":0.05, "timeout":6,
+  "inputs":{"PartOK":{"source":"digital","initial":false,"max_age":6}},
+  "native_choice":{"input":"PartOK","tick":6},
+  "assembly":{
+    "base":[0.30,0.50,0,0,0,0],
+    "links":[
+      {"id":"Bed","parent":"base","joint":"fixed","origin":[0,0,0,0,0,0],
+       "shapes":[{"kind":"box","size":[0.48,0.16,0.06],"pose":[0,0,0.03,0,0,0]}]},
+      {"id":"Slide","parent":"Bed","joint":"prismatic","origin":[0,0,0.10,0,0,0],
+       "axis":[1,0,0],"limits":[-0.18,0.18],"speed":0.12,
+       "shapes":[{"kind":"box","size":[0.08,0.12,0.06],"pose":[0,0,0,0,0,0]}]}
+    ],
+    "tools":{"Pusher":{"link":"Slide","pose":[0,0.06,0,0,0,0]}}
+  },
+  "program":{"Sort":[
+    {"op":"delay","seconds":0.30},
+    {"op":"if","signal":"PartOK","value":true,
+     "then":[{"op":"joint","to":{"Slide":0.15}},{"op":"guard","joint":"Slide","value":0.15,"tolerance":0.0001},{"op":"set","signal":"Accepted","value":true}],
+     "else":[{"op":"joint","to":{"Slide":-0.12}},{"op":"guard","joint":"Slide","value":-0.12,"tolerance":0.0001},{"op":"set","signal":"Reject","value":true}]},
+    {"op":"delay","seconds":0.25},
+    {"op":"joint","to":{"Slide":0}},
+    {"op":"set","signal":"Home","value":true}
+  ]},
+  "checks":[{"kind":"axis","joint":"Slide","value":0,"tolerance":0.0001},
+    {"kind":"signal","signal":"Home","value":true},{"kind":"duration","maximum":4}]
+}

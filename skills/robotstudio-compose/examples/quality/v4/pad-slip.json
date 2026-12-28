@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "mechanism": {"path": "pad-axis.json", "sha256": "1f6d2408fd63daccbf81d0ef5703aa2a4ba2c75f00f1756a688895f8752b45ae"},
+  "physics": {
+    "dt": 0.001,
+    "links": {"Feed": {"mass": 0.29}, "Shoe": {"mass": 0.14, "friction": 0.1}},
+    "motors": {"Feed": {"limit": 13, "damping": 0.2}, "Shoe": {"limit": 40, "damping": 0.2}},
+    "allow": [["Shoe", "obstacle/0"]], "obstacle_friction": {"obstacle/0": 0.95}
+  },
+  "sensors": {"Pressure": {"kind": "force", "axis": "Shoe"}},
+  "servo": {"axes": {
+    "Feed": {"mode": "pid", "kp": 9200, "kd": 118, "limit": 13},
+    "Shoe": {"mode": "force", "sensor": "Pressure", "target": -20, "travel": 0.01,
+             "kp": 0.1, "kd": 72, "ki": 8, "i_limit": 4, "limit": 35}
+  }},
+  "checks": [
+    {"kind": "force", "axis": "Shoe", "value": -20, "tolerance": 1, "seconds": 0.08},
+    {"kind": "tracking", "axis": "Feed", "maximum": 0.0003},
+    {"kind": "axis", "joint": "Feed", "value": 0.024, "tolerance": 0.0002},
+    {"kind": "axis", "joint": "Shoe", "value": 0.0005, "tolerance": 0.00005}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "assembly": {
+    "links": [{"id": "Ram", "parent": "base", "joint": "prismatic", "axis": [0, 0, 1],
+      "origin": [0, 0, 0.2, 0, 0, 0], "limits": [-0.12, 0.12], "speed": 0.5,
+      "shapes": [{"kind": "cylinder", "size": [0.02, 0.08], "pose": [0, 0, 0, 0, 0, 0]}]}],
+    "tools": {"Punch": {"link": "Ram", "pose": [0, 0, -0.04, 0, 0, 0]}}
+  },
+  "physics": {"dt": 0.005, "links": {"Ram": {"mass": 0.45}},
+    "motors": {"Ram": {"limit": 8, "damping": 1.25, "frictionloss": 0.315}}},
+  "steps": 60, "hold": 24,
+  "goals": [{"Ram": -0.039}],
+  "checks": {"Ram": {"tracking": 0.000375, "settled": 0.000125, "velocity": 0.0035}}
+}

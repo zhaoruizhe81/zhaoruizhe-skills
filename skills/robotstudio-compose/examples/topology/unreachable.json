@@ -1,0 +1,15 @@
+{
+  "version":1, "name":"ShortTie", "dt":0.05, "refinements":0,
+  "bodies":{
+    "AlongX":[{"kind":"box","size":[0.02,0.02,0.02],"pose":[0,0,0,0,0,0]}],
+    "AlongY":[{"kind":"box","size":[0.02,0.02,0.02],"pose":[0,0,0,0,0,0]}]
+  },
+  "connections":[
+    {"id":"X","kind":"prismatic","a":{"body":"base"},"b":{"body":"AlongX"},"axis":[1,0,0],"limits":[0,0.4],"speed":1},
+    {"id":"Y","kind":"prismatic","a":{"body":"base"},"b":{"body":"AlongY"},"axis":[0,1,0],"limits":[0,0.4],"speed":10},
+    {"id":"Rod","kind":"distance","a":{"body":"AlongX"},"b":{"body":"AlongY"},"length":0.25}
+  ],
+  "tools":{"Tip":{"link":"AlongY","pose":[0,0,0,0,0,0]}},
+  "drives":{"X":{"law":"linear","points":[[0,0.20],[0.5,0.35]]}},
+  "seed":{"Y":0.15}
+}

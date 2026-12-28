@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "coupled": {"path": "v4/pad-slip.json", "sha256": "35a87d21b810a2747927ac798f394fc7122e6c609f44517606e681edf581692d"},
+  "processes": [{
+    "id": "Polish", "kind": "grind", "tool": "Pad", "workpiece": "obstacle/0",
+    "region_m": [-0.0035, -0.006, 0.0035, 0.006], "cells": [14, 6],
+    "preston_Pa_inv": 4e-11, "removal_um": [4.3, 4.95],
+    "segments": [{"start": 0.18, "end": 1.14, "belt_m_s": 2, "force_N": [18, 22]}]
+  }]
+}

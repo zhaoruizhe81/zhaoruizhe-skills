@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "calibration": {
+    "train": {"path":"train.json", "sha256":"19c889e8b4cd65844ebaaa3d4f865cb7d7ed946750969f36584b6d8bea427709"},
+    "holdout": {"path":"holdout.json", "sha256":"3500a5d1def30105d67d1bd478e9587c19ebdff355928675f7c7390331dc6cd9"},
+    "max_error_N": 0.015
+  },
+  "pads": [
+    {"link":"A", "pose":[0,0,0,0,0,3.141592653589793], "grid":[3,2]},
+    {"link":"B", "pose":[0,0,0,0,0,3.141592653589793], "grid":[3,2]},
+    {"link":"C", "pose":[0,0,0,0,0,3.141592653589793], "grid":[3,2]}
+  ],
+  "grip": {
+    "load":"Slug", "tool":"Center", "from_s":0.12, "hold_s":0.1, "min_lift_m":0.025,
+    "max_slip_m":0.001, "max_strain":0.25, "min_cells":6, "min_compression_m":0.0003,
+    "min_spread_m":0.00025, "min_cell_N":0.2, "max_pad_N":8
+  },
+  "experiment": {
+    "version": 4,
+    "mechanism": {
+      "version":3, "name":"ConformingChuck", "dt":0.01, "timeout":1,
+      "assembly": {
+        "links": [
+          {"id":"Lift", "parent":"base", "joint":"prismatic", "axis":[0,0,1], "origin":[0,0,0,0,0,0],
+           "limits":[0.10,0.22], "home":0.12, "speed":0.4,
+           "shapes":[{"kind":"cylinder", "size":[0.052,0.012], "pose":[0,0,0.049,0,0,0]}]},
+          {"id":"A", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[0.0385,0,0,0,0,0],
+           "limits":[-0.004,0.006], "speed":0.1,
+           "shapes":[{"kind":"box", "size":[0.005,0.023,0.056], "pose":[0.0025,0,0.014,0,0,0]}]},
+          {"id":"B", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.01925,0.03334197804570089,0,0,0,2.0943951023931953],
+           "limits":[-0.004,0.006], "speed":0.1,
+           "shapes":[{"kind":"box", "size":[0.005,0.023,0.056], "pose":[0.0025,0,0.014,0,0,0]}]},
+          {"id":"C", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.01925,-0.03334197804570089,0,0,0,-2.0943951023931953],
+           "limits":[-0.004,0.006], "speed":0.1,
+           "shapes":[{"kind":"box", "size":[0.005,0.023,0.056], "pose":[0.0025,0,0.014,0,0,0]}]}
+        ],
+        "tools":{"Center":{"link":"Lift", "pose":[0,0,0,0,0,0]}}
+      },
+      "obstacles":[{"kind":"box", "size":[0.052,0.052,0.02], "pose":[0,0,0.085,0,0,0]}],
+      "program":{"Raise":[
+        {"op":"joint", "to":{"A":0.0043,"B":0.0043,"C":0.0043}},
+        {"op":"delay", "seconds":0.10},
+        {"op":"line", "tool":"Center", "target":[0,0,0.15], "speed":0.12},
+        {"op":"delay", "seconds":0.15}
+      ]},
+      "checks":[{"kind":"at", "tool":"Center", "target":[0,0,0.15], "tolerance":0.0005}]
+    },
+    "physics": {
+      "dt":0.0005, "gravity":[0,0,-9.81], "max_penetration":0.0002,
+      "links":{"Lift":{"mass":0.45}, "A":{"mass":0.08}, "B":{"mass":0.08}, "C":{"mass":0.08}},
+      "motors":{"Lift":{"limit":16}, "A":{"limit":6,"damping":8}, "B":{"limit":6,"damping":8}, "C":{"limit":6,"damping":8}},
+      "loads":{"Slug":{"mass":0.15, "friction":0.8, "pose":[0,0,0.12,0,0,0], "shapes":[
+        {"kind":"cylinder", "size":[0.024,0.005], "pose":[0,0,-0.0225,0,0,0]},
+        {"kind":"box", "size":[0.0156,0.022,0.04], "pose":[0.0218,0,0,0,0,0]},
+        {"kind":"box", "size":[0.0004,0.005,0.04], "pose":[0.0298,0,0,0,0,0]},
+        {"kind":"box", "size":[0.0156,0.022,0.04], "pose":[-0.0109,0.018879353802500765,0,0,0,2.0943951023931953]},
+        {"kind":"box", "size":[0.0004,0.005,0.04], "pose":[-0.0149,0.025807557032776273,0,0,0,2.0943951023931953]},
+        {"kind":"box", "size":[0.0156,0.022,0.04], "pose":[-0.0109,-0.018879353802500765,0,0,0,-2.0943951023931953]},
+        {"kind":"box", "size":[0.0004,0.005,0.04], "pose":[-0.0149,-0.025807557032776273,0,0,0,-2.0943951023931953]}
+      ]}},
+      "allow":[["A","Slug"],["B","Slug"],["C","Slug"],["Slug","obstacle/0"]]
+    },
+    "servo":{"axes":{
+      "A":{"mode":"impedance", "stiffness":1250, "damping":13},
+      "B":{"mode":"impedance", "stiffness":1250, "damping":13},
+      "C":{"mode":"impedance", "stiffness":1250, "damping":13}
+    }},
+    "sensors":{"Weight":{"kind":"force", "axis":"Lift"}, "Finger":{"kind":"force", "axis":"A"}},
+    "checks":[
+      {"kind":"load", "load":"Slug", "target":[0,0,0.15], "tolerance":0.001},
+      {"kind":"force", "axis":"Lift", "value":-1.4715, "tolerance":0.08, "seconds":0.06},
+      {"kind":"force", "axis":"A", "value":-3.55, "tolerance":0.15, "seconds":0.06},
+      {"kind":"force", "axis":"B", "value":-3.55, "tolerance":0.15, "seconds":0.06},
+      {"kind":"force", "axis":"C", "value":-3.55, "tolerance":0.15, "seconds":0.06}
+    ]
+  }
+}

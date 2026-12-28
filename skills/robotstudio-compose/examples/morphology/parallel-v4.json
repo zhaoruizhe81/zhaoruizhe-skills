@@ -1,0 +1,10 @@
+{
+  "version": 4,
+  "morphology": {"path": "parallel.json", "sha256": "820db36ff62f9d6f707eef1e5102bf16d8db9b1e9edce6a2b9eb7a8403d9f1d1"},
+  "physics": {"dt": 0.001, "motors": {"J1": {"limit": 6, "armature": 0.006}, "J2": {"limit": 6, "armature": 0.006}}},
+  "checks": [
+    {"kind": "tracking", "axis": "J1", "maximum": 0.006},
+    {"kind": "tracking", "axis": "J2", "maximum": 0.006},
+    {"kind": "at", "tool": "Probe", "target": [0.145, 0.13, 0.04], "tolerance": 0.0001}
+  ]
+}

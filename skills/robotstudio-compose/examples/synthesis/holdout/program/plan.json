@@ -1,0 +1,69 @@
+{
+  "assembly": {
+    "base": [0.0,-0.2735755975068582,0.0,0,0,2.2876835129522313],
+    "links": [
+      {"id":"Stand","joint":"fixed","origin":[0,0,0,0,0,0],"parent":"base","shapes":[{"kind":"cylinder","pose":[0,0,0.0064,0,0,0],"size":[0.032,0.0128]},{"kind":"cylinder","pose":[0,0,0.16519999999999999,0,0,0],"size":[0.016,0.3048]}]},
+      {"axis":[0,0,1],"home":0,"id":"Turn","joint":"revolute","limits":[-1.4437743723146694,0.01],"origin":[0,0,0.33039999999999997,0,0,0],"parent":"Stand","shapes":[{"kind":"cylinder","pose":[0,0,0,0,0,0],"size":[0.019200000000000002,0.0256]},{"kind":"box","pose":[0,-0.016,0,0,0,0],"size":[0.019200000000000002,0.032,0.019200000000000002]},{"kind":"box","pose":[0.20821219442828084,-0.032,0,0,0,0],"size":[0.4164243888565617,0.019200000000000002,0.019200000000000002]}],"speed":1.2},
+      {"axis":[1,0,0],"home":0,"id":"Radius","joint":"prismatic","limits":[-0.0631403157308602,0.15690847561884327],"origin":[0.24351591323771843,0,0,0,0,0],"parent":"Turn","shapes":[{"kind":"box","pose":[0,-0.016,0,0,0,0],"size":[0.0256,0.057600000000000005,0.0256]}],"speed":0.25},
+      {"axis":[0,0,1],"home":0,"id":"Z","joint":"prismatic","limits":[-0.01599999999999998,0.0032],"origin":[0,0,-0.03839999999999999,0,0,0],"parent":"Radius","shapes":[{"kind":"cylinder","pose":[0,0,0.03519999999999998,0,0,0],"size":[0.0064,0.07039999999999996]},{"kind":"cylinder","pose":[0,0,-0.009600000000000001,0,0,0],"size":[0.00384,0.019200000000000002]}],"speed":0.25}
+    ],
+    "tools": {"Probe":{"link":"Z","pose":[0,0,-0.019200000000000002,0,0,0.0]}}
+  },
+  "checks": [
+    {"kind":"visits","targets":[[-0.16,-0.09,0.26],[0.16,-0.09,0.26],[0.16,0.09,0.26],[-0.16,0.09,0.26]],"tolerance":0.0005,"tool":"Probe"},
+    {"kind":"at","target":[-0.16,0.09,0.26],"tolerance":0.0005,"tool":"Probe"},
+    {"kind":"duration","maximum":30},
+    {"kind":"signal","signal":"CycleDone","value":true},
+    {"kind":"signal","signal":"InkFeed","value":false},
+    {"kind":"signal","signal":"PadDose","value":false},
+    {"count":3,"kind":"pulse","minimum":0.25,"signal":"PadDose"}
+  ],
+  "dt": 0.05,
+  "name": "HeaterFilmTrace",
+  "obstacles": [],
+  "modules": [
+    {"path":"rpp_settled_dose.json", "sha256":"a7bd9af4713993e757a04f09e8503e5e5f5bc35ae7bb7990bdbb19313cf3016f"}
+  ],
+  "program": {
+    "Process": [
+      {"op":"move","speed":0.18,"target":[-0.16,-0.09,0.26],"tool":"Probe"},
+      {
+        "op":"call", "name":"RppSettledDose",
+        "args": {
+          "tool":"Probe", "point":[-0.16,-0.09,0.26], "feed":"InkFeed", "dose":"PadDose",
+          "turnAxis":"Turn", "turn":0, "turnTolerance":0.002053255349,
+          "radiusAxis":"Radius", "radius":0, "heightAxis":"Z", "height":-0.0128,
+          "settle":0.10, "width":0.25, "dwell":0.20
+        }
+      },
+      {"op":"set","signal":"InkFeed","value":true},
+      {"op":"line","speed":0.18,"target":[0.16,-0.09,0.26],"tool":"Probe"},
+      {"op":"line","speed":0.18,"target":[0.16,0.09,0.26],"tool":"Probe"},
+      {"op":"set","signal":"InkFeed","value":false},
+      {
+        "op":"call", "name":"RppSettledDose",
+        "args": {
+          "tool":"Probe", "point":[0.16,0.09,0.26], "feed":"InkFeed", "dose":"PadDose",
+          "turnAxis":"Turn", "turn":-1.1314556704204117, "turnTolerance":0.001258734726,
+          "radiusAxis":"Radius", "radius":0.15370847561884332, "heightAxis":"Z", "height":-0.0128,
+          "settle":0.10, "width":0.35, "dwell":0.20
+        }
+      },
+      {"op":"set","signal":"InkFeed","value":true},
+      {"op":"line","speed":0.18,"target":[-0.16,0.09,0.26],"tool":"Probe"},
+      {"op":"set","signal":"InkFeed","value":false},
+      {
+        "op":"call", "name":"RppSettledDose",
+        "args": {
+          "tool":"Probe", "point":[-0.16,0.09,0.26], "feed":"InkFeed", "dose":"PadDose",
+          "turnAxis":"Turn", "turn":-0.30231870189425769, "turnTolerance":0.001258734726,
+          "radiusAxis":"Radius", "radius":0.15370847561884332, "heightAxis":"Z", "height":-0.0128,
+          "settle":0.10, "width":0.30, "dwell":0.20
+        }
+      },
+      {"op":"set","signal":"CycleDone","value":true}
+    ]
+  },
+  "timeout": 30,
+  "version": 3
+}

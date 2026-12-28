@@ -1,0 +1,15 @@
+{
+  "op": "publish", "name": "PairedExposure", "version": "1.0.0",
+  "tags": ["双通道", "曝光"],
+  "dependencies": [{"name": "Expose", "version": "1.0.0"}],
+  "params": {"left": "id", "right": "id", "width": "positive"},
+  "steps": [
+    {"op": "call", "name": "Expose", "args": {"channel": "$left", "width": "$width"}},
+    {"op": "call", "name": "Expose", "args": {"channel": "$right", "width": "$width"}}
+  ],
+  "checks": [
+    {"kind": "pulse", "signal": "$left", "count": 1, "minimum": "$width"},
+    {"kind": "pulse", "signal": "$right", "count": 1, "minimum": "$width"}
+  ],
+  "test": {"args": {"left": "CameraA", "right": "CameraB", "width": 0.04}}
+}

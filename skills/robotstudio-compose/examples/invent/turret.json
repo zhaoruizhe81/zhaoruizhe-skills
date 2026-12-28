@@ -1,0 +1,13 @@
+{
+  "assembly": {
+    "links": [{"id": "Yaw", "parent": "base", "joint": "revolute", "axis": [0, 0, 1],
+      "origin": [0, 0, 0, 0, 0, 0], "limits": [-1.2, 1.2], "speed": 2,
+      "shapes": [{"kind": "box", "size": [0.04, 0.04, 0.04], "pose": [0.1, 0, 0, 0, 0, 0]}]}],
+    "tools": {"Probe": {"link": "Yaw", "pose": [0.13, 0, 0, 0, 0, 0]}}
+  },
+  "physics": {"dt": 0.005, "links": {"Yaw": {"mass": 0.3}},
+    "motors": {"Yaw": {"limit": 0.42, "armature": 0.00692, "damping": 0.031, "frictionloss": 0.027}}},
+  "steps": 60, "hold": 24,
+  "goals": [{"Yaw": -0.16}, {"Yaw": 0.041}],
+  "checks": {"Yaw": {"tracking": 0.0015, "settled": 0.0005, "velocity": 0.014}}
+}

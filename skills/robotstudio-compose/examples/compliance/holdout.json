@@ -1,0 +1,23 @@
+{
+  "series": "synthetic-B",
+  "kind": "synthetic",
+  "note": "同一解析模型的独立留出工况。与拟合样点错开，供程序验证，无台架实测。",
+  "coupon": {"width_m":0.006, "height_m":0.011, "thickness_m":0.008, "gap_m":0.0006, "mass_kg":0.004},
+  "normal": [
+    {"compression_m":0,       "speed_m_s":0.2,  "neighbor_delta_m":0,      "force_N":0.6},
+    {"compression_m":0.0006,  "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":0.54},
+    {"compression_m":0.00125, "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":1.125},
+    {"compression_m":0.0024,  "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":2.16},
+    {"compression_m":0.0009,  "speed_m_s":0.3,  "neighbor_delta_m":0,      "force_N":1.71},
+    {"compression_m":0.0018,  "speed_m_s":-0.3, "neighbor_delta_m":0,      "force_N":0.72},
+    {"compression_m":0.002,   "speed_m_s":0,    "neighbor_delta_m":0.003,  "force_N":2.34},
+    {"compression_m":0.001,   "speed_m_s":0,    "neighbor_delta_m":-0.002, "force_N":0.54},
+    {"compression_m":0.00085, "speed_m_s":0.04, "neighbor_delta_m":0.0005, "force_N":0.975}
+  ],
+  "sliding": [
+    {"normal_N":0.4, "shear_N":0.3},
+    {"normal_N":1.2, "shear_N":0.9},
+    {"normal_N":3,   "shear_N":2.25},
+    {"normal_N":8,   "shear_N":6}
+  ]
+}

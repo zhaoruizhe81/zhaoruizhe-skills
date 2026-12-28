@@ -1,0 +1,58 @@
+{
+  "name": "LayerTransfer",
+  "target": {"robotstudio": "6.08", "robotware": "6.08"},
+  "assets": {
+    "arm": "Robots/IRB6700_200_260__04",
+    "tool": [450, 300, 180],
+    "deck": [900, 800, 350],
+    "block": [600, 400, 250]
+  },
+  "frames": {"cell": {"parent": "world", "pose": [-4194.5, -16, 0, 0]}},
+  "layout": {
+    "picker": {"asset": "arm", "frame": "cell", "pose": [0, 0, 0, 0]},
+    "grip": {"asset": "tool", "tcp": 180},
+    "source": {"asset": "deck", "frame": "cell", "pose": [2044.5, 16, 350, 0]},
+    "tray": {"asset": "deck", "frame": "cell", "pose": [-520.5, -1224, 350, 0], "grid": [1, 1, 2], "pitch": [640, 450]},
+    "piece": {"asset": "block"}
+  },
+  "controllers": {"loader": {"name": "LayerVC"}},
+  "tasks": {
+    "pick": {
+      "controller": "loader", "robot": "picker", "tool": "grip", "task": "T_ROB1", "entry": "LayerMain",
+      "actions": [
+        {"id": "ready", "op": "wait", "signal": "diPart", "value": 1},
+        {"id": "approach", "op": "joint", "point": "pick_clear", "speed": 500},
+        {"id": "descend", "op": "linear", "point": "pick", "speed": 150},
+        {"id": "settlePick", "op": "delay", "ms": 250},
+        {"id": "attach", "op": "grip"},
+        {"id": "lift", "op": "linear", "point": "pick_clear", "speed": 200},
+        {"id": "cross", "op": "joint", "point": "slot_clear", "speed": 500},
+        {"id": "lower", "op": "linear", "point": "slot", "speed": 150},
+        {"id": "settlePlace", "op": "delay", "ms": 250},
+        {"id": "detach", "op": "release"},
+        {"id": "released", "op": "delay", "ms": 150},
+        {"id": "withdraw", "op": "linear", "point": "slot_clear", "speed": 200},
+        {"id": "done", "op": "set", "signal": "doDone", "value": 1},
+        {"id": "settle", "op": "delay", "ms": 250},
+        {"id": "ack", "op": "wait", "signal": "diPart", "value": 0},
+        {"id": "reset", "op": "set", "signal": "doDone", "value": 0}
+      ]
+    }
+  },
+  "io": [
+    ["PickReady", "pick.diPart"], ["pick.doVac", "Vacuum"], ["pick.doDone", "PickDone"],
+    ["GripReady", "pick.diGripReady"], ["Stacked", "pick.diStacked"],
+    ["pick.doDeckHold", "DeckHold"], ["pick.doStackHold", "StackHold"]
+  ],
+  "process": {
+    "actions": [{"id": "take", "op": "exchange", "task": "pick"}, {"id": "finish", "op": "complete"}],
+    "pick": [-2150, 0, 600], "clear": 1375,
+    "grip_check": {"deck_ms": 500, "stack_ms": 1300, "timeout_ms": 3000},
+    "batches": [{"count": 2, "tray": "tray", "color": "#D3D3D3"}]
+  },
+  "cases": [{"id": "transfer", "object": "piece", "expect": "release", "mm": 10, "deg": 2, "timeout_ms": 65000, "evidence": "trace"}],
+  "assumptions": [
+    "虚拟传感器检查取件位及目标下方已落件的顶面中心，容差 1 mm。",
+    "吸附和释放前分别静止 250 ms。空托盘握持 500 ms，叠放前握持 1300 ms。用虚拟真空信号及工件随动验证。"
+  ]
+}

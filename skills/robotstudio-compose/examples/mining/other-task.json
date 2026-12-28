@@ -1,0 +1,27 @@
+{
+  "train":["slide.json", "lift.json"],
+  "targets":[{
+    "version":3, "name":"ConcurrentTimeout", "dt":0.01, "timeout":0.5,
+    "assembly":{
+      "links":[{
+        "id":"Carriage", "parent":"base", "joint":"prismatic", "origin":[0,0,0,0,0,0],
+        "axis":[1,0,0], "limits":[0,0.1], "speed":0.6,
+        "shapes":[{"kind":"box", "size":[0.01,0.01,0.01], "pose":[0,0,0,0,0,0]}]
+      }],
+      "tools":{"Gauge":{"link":"Carriage", "pose":[0,0,0,0,0,0]}}
+    },
+    "inputs":{"AtMark":{"source":"joint", "joint":"Carriage", "value":0.04, "tolerance":0.0001}},
+    "program":{
+      "Watch":[{"op":"wait", "signal":"Sample", "value":true, "timeout":0.12}],
+      "GaugeTask":[
+        {"op":"move", "tool":"Gauge", "target":[0.04,0,0], "speed":0.5},
+        {"op":"guard", "joint":"Carriage", "value":0.04, "tolerance":0.0001},
+        {"op":"wait", "signal":"AtMark", "value":true, "timeout":0.04},
+        {"op":"set", "signal":"Sample", "value":true},
+        {"op":"delay", "seconds":0.04},
+        {"op":"set", "signal":"Sample", "value":false}
+      ]
+    },
+    "checks":[{"kind":"pulse", "signal":"Sample", "count":1, "minimum":0.04}]
+  }]
+}

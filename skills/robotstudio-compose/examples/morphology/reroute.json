@@ -1,0 +1,12 @@
+{
+  "version": 2, "name": "FreeElbows", "dt": 0.01,
+  "times": [0, 0.2, 0.3], "law": "cosine",
+  "anchors": [[0, 0], [0.32, 0]],
+  "targets": [{"tool": "Probe", "poses": [
+    [0.16, 0.155, 0.04], [0.17, 0.139, 0.04], [0.17, 0.139, 0.04]
+  ]}],
+  "catalog": {"lengths": [0.1, 0.125], "intersections": [[0.1, 0.125]]},
+  "resources": {"joints": 5, "drives": [2, 2], "cycles": [1, 1], "moving_drives": 0, "angular": 5},
+  "obstacles": [{"kind": "box", "size": [0.002, 0.002, 0.006], "pose": [0.03, 0.04, 0.008, 0, 0, 0]}],
+  "budget": 256
+}

@@ -1,0 +1,16 @@
+{
+  "version":4,
+  "topology":{
+    "version":1, "name":"IndexTable", "dt":0.01,
+    "bodies":{"Plate":[{"kind":"box","size":[0.16,0.04,0.02],"pose":[0.08,0,0,0,0,0]}]},
+    "connections":[{"id":"Turn","kind":"revolute","a":{"body":"base"},"b":{"body":"Plate"},
+                    "axis":[0,0,1],"limits":[-0.4,0.4],"speed":2}],
+    "tools":{"Pin":{"link":"Plate","pose":[0.16,0,0,0,0,0]}},
+    "drives":{"Turn":{"law":"quintic","points":[[0,0],[0.14,0.1],[0.22,0.1]]}}
+  },
+  "physics":{"dt":0.001, "motors":{"Turn":{"limit":0.35}}, "links":{"Turn":{"mass":0.2}}},
+  "servo":{},
+  "checks":[{"kind":"axis","joint":"Turn","value":0.1,"tolerance":0.0003},
+            {"kind":"tracking","axis":"Turn","maximum":0.006},
+            {"kind":"speed","axis":"Turn","maximum":1.8}]
+}

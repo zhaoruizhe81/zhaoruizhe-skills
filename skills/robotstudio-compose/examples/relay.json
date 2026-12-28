@@ -1,0 +1,36 @@
+{
+  "name":"RelayCell", "target":{"robotstudio":"6.08","robotware":"6.08"},
+  "assets":{"arm":"Robots/IRB6700_200_260__04","tool":[450,300,180],"deck":[900,800,350],"block":[600,400,250]},
+  "frames":{"cell":{"parent":"world","pose":[-4194.5,-16,0,0]}},
+  "layout":{
+    "picker":{"asset":"arm","frame":"cell","pose":[0,0,0,0]},
+    "grip":{"asset":"tool","tcp":180},
+    "source":{"asset":"deck","frame":"cell","pose":[2044.5,16,350,0]},
+    "buffer":{"asset":"deck","frame":"world","pose":[-4427,1237,350,0]},
+    "tray":{"asset":"deck","frame":"cell","pose":[-520.5,-1224,350,0],"grid":[1,1,1],"pitch":[640,450]},
+    "piece":{"asset":"block"}
+  },
+  "controllers":{"relay":{"name":"RelayVC"}},
+  "tasks":{
+    "pick":{
+      "controller":"relay","robot":"picker","tool":"grip","task":"T_ROB1","entry":"RelayMain",
+      "actions":[
+        {"id":"ready","op":"wait","signal":"diPart","value":1},
+        {"id":"toBuffer","op":"transfer","from":"pick","to":"buffer"},
+        {"id":"dwell","op":"repeat","count":2,"actions":[{"id":"pause","op":"delay","ms":500}]},
+        {"id":"toTray","op":"transfer","from":"buffer","to":"slot"},
+        {"id":"done","op":"set","signal":"doDone","value":1},
+        {"id":"settle","op":"delay","ms":250},
+        {"id":"ack","op":"wait","signal":"diPart","value":0},
+        {"id":"reset","op":"set","signal":"doDone","value":0}
+      ]
+    }
+  },
+  "io":[["PickReady","pick.diPart"],["pick.doVac","Vacuum"],["pick.doDone","PickDone"]],
+  "process":{
+    "actions":[{"id":"relayPart","op":"exchange","task":"pick"},{"id":"finish","op":"complete"}],
+    "pick":[-2150,0,600],"clear":1375,"batches":[{"count":1,"tray":"tray","color":"#D3D3D3"}]
+  },
+  "cases":[{"id":"relay","object":"piece","expect":"release","via":["buffer"],"mm":10,"deg":2,"timeout_ms":100000,"evidence":"trace"}],
+  "assumptions":["A 为取件台 source，B 为中转台 buffer，C 为托盘 tray。三处台面等高，吸具简化为矩形。","在 B 松开工件并撤至世界高度 1375 mm 后，等待两次 500 ms 再取同一件。到 C 释放并完成握手后计一件。"]
+}

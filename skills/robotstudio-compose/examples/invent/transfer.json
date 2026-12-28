@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "train": ["slide.json", "lift.json"],
+  "holdout": ["turret.json", "column.json"],
+  "rounds": 4,
+  "width": 2
+}

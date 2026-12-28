@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "ShortSlide",
+  "workspace": {"min": [-0.4, -0.4, 0], "max": [0.6, 0.6, 0.9]},
+  "targets": [
+    {"at": [0.1, 0.0, 0.16], "pulse": {"signal": "Read", "seconds": 0.1}},
+    {"at": [0.2, 0.1, 0.42], "dwell": 0.15}
+  ],
+  "speed": {"tcp": 0.25, "linear": 0.35, "angular": 1.4},
+  "resources": {"stroke": 0.12},
+  "cycle": 8,
+  "budget": 128
+}

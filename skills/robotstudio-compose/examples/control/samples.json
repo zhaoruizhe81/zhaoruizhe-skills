@@ -1,0 +1,7 @@
+[
+  {"tick":2, "samples":[{"signal":"Present", "seq":0, "t":0.1, "value":true}]},
+  {"tick":3, "samples":[{"signal":"Mass", "seq":0, "t":0.14, "value":2.8}]},
+  {"tick":7, "samples":[{"signal":"Present", "seq":1, "t":0.35, "value":true}, {"signal":"Mass", "seq":1, "t":0.35, "value":1.9}]},
+  {"tick":13, "samples":[{"signal":"Present", "seq":2, "t":0.65, "value":false}, {"signal":"Mass", "seq":2, "t":0.65, "value":0}]},
+  {"tick":19, "samples":[{"signal":"Present", "seq":3, "t":0.95, "value":false}, {"signal":"Mass", "seq":3, "t":0.95, "value":0}]}
+]

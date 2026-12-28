@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "GaugeAndSeal",
+  "workspace": {"min": [0, 0, 0], "max": [0.90, 0.80, 0.65]},
+  "targets": [
+    {"at": [0.24, 0.30, 0.20], "yaw": 0, "pulse": {"signal": "Measure", "seconds": 0.15}},
+    {"at": [0.48, 0.30, 0.20], "yaw": 0},
+    {"at": [0.54, 0.30, 0.20], "yaw": 0, "line": "Seal", "dwell": 0.10}
+  ],
+  "obstacles": [
+    {"kind": "box", "pose": [0.36, 0.30, 0.131, 0, 0, 0], "size": [0.055, 0.022, 0.262]}
+  ],
+  "speed": {"tcp": 0.24, "linear": 0.30, "angular": 1.2},
+  "resources": {"stroke": 0.35, "travel": 0.60, "height": 0.52},
+  "dt": 0.05,
+  "cycle": 3.5,
+  "budget": 32,
+  "optimization": {
+    "sections": [0.006, 0.008],
+    "lift_extra": [0, 0.02],
+    "speed_factors": [1, 0.85],
+    "settle_ticks": [0, 1],
+    "pulse_extra_ticks": [0, 1],
+    "dwell_extra_ticks": [0, 1],
+    "weights": {"time": 1, "slides": 0.2, "material": 0.01, "settle": 0.08, "pulse": 0.04, "dwell": 0.04}
+  }
+}

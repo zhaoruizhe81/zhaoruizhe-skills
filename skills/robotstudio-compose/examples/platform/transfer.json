@@ -1,0 +1,38 @@
+{
+  "version": 2, "title": "异构机械臂交接与双工位互锁", "timeout": 40, "dt": 0.05,
+  "frames": {"nest": {"pose": [3,2,0,1.5707963267948966]}},
+  "scene": {"size": [6,4], "height": 2.5, "objects": {
+    "part": {"kind":"item", "size":[0.12,0.12,0.08], "pose":[1.5,2.7,0.5,0]},
+    "buffer": {"kind":"fixture", "size":[0.45,0.45,0.46], "pose":[0,0,0.23,0], "frame":"nest"},
+    "receiver": {"kind":"fixture", "size":[0.5,0.5,0.46], "pose":[4.6,2.6,0.23,0]}
+  }},
+  "robots": {
+    "left": {"kind":"arm", "pose":[2,2,0], "links":[0.75,0.65], "tcp":[1.4,2.5,0.85]},
+    "right": {"kind":"gantry", "pose":[4,2,0], "reach":1.5, "tcp":[4,1.3,0.8]}
+  },
+  "signals":{"loaded":false}, "resources":["handover"],
+  "tasks": {
+    "load":{"robot":"left", "steps":[
+      {"op":"move","to":[1.5,2.7,0.5]}, {"op":"grip","item":"part"},
+      {"op":"acquire","resource":"handover"},
+      {"op":"path","points":[[1.5,2.7,0.85],[3,2,0.85],[3,2,0.5]]},
+      {"op":"release","item":"part"}, {"op":"set","signal":"loaded","value":true},
+      {"op":"move","frame":"nest","to":[0.5,0.5,0.85]}, {"op":"free","resource":"handover"}
+    ]},
+    "unload":{"robot":"right", "steps":[
+      {"op":"arc","via":[4.25,1.55,0.8],"to":[4,1.8,0.8]},
+      {"op":"wait","signal":"loaded","value":true,"timeout":15},
+      {"op":"acquire","resource":"handover","timeout":5},
+      {"op":"path","points":[[3,2,0.8],[3,2,0.5]]}, {"op":"grip","item":"part"},
+      {"op":"path","points":[[3,2,0.8],[4.6,2.6,0.8]]}, {"op":"free","resource":"handover"},
+      {"op":"move","to":[4.6,2.6,0.5]}, {"op":"release","item":"part"}
+    ]}
+  },
+  "checks":[
+    {"id":"arrived","kind":"placed","item":"part","at":[4.6,2.6,0.5],"tolerance":0.001},
+    {"id":"parallel","kind":"overlap","tasks":["load","unload"],"minimum":0.5},
+    {"id":"order","kind":"order","before":"load/8","after":"unload/4"},
+    {"id":"twice","kind":"count","op":"release","exact":2}
+  ],
+  "assumptions":["物料中心作为夹持点，按刚性随动计算。两个工位通过同一交接区互斥锁协调。"]
+}

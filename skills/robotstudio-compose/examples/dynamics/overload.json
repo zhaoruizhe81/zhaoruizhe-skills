@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Transfer",
+  "gravity": 9.81,
+  "assembly": {
+    "size": [0.09, 0.13, 0.02],
+    "masses": [0.5, 0.4, 0.6, 0.24],
+    "limits": [[-0.1, 0.4], [-0.2, 0.2], [0.04, 0.28], [-1.5, 1.5]],
+    "speeds": [1.2, 1.2, 1, 4, 0.5]
+  },
+  "gripper": {"size": [0.042, 0.012, 0.036], "mass": 0.06, "gap": 0.078, "stroke": 0.02, "friction": 0.8},
+  "part": {"size": [0.05, 0.05, 0.05], "mass": 1.5, "start": [0, 0, 0.075, 0], "goal": [0.25, 0.06, 0.095, 0.45]},
+  "supports": {
+    "source": {"size": [0.14, 0.14, 0.05], "pose": [0, 0, 0.025, 0], "friction": 0.65},
+    "target": {"size": [0.14, 0.14, 0.07], "pose": [0.25, 0.06, 0.035, 0.45], "friction": 0.65}
+  },
+  "control": {"dt": 0.001, "lift": 0.1, "release_gap": 0.004, "limit": [45, 40, 35, 1, 5]},
+  "checks": {"min_lift": 0.06, "min_normal": 0.25, "max_slip": 0.004, "position": 0.003, "angle": 0.04}
+}

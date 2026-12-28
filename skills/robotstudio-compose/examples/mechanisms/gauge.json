@@ -1,0 +1,42 @@
+{
+  "version":3, "name":"SwingGauge", "dt":0.05, "timeout":20,
+  "modules":[{"path":"indexer.json","sha256":"010a829f6a5253220d6c42882e6cb30eb4ab8d651d197491bb4841f6a3bf1dc1"}],
+  "assembly":{
+    "base":[0.20,0.10,0,0,0,0],
+    "links":[
+      {"id":"Pedestal","parent":"base","joint":"fixed","origin":[0,0,0,0,0,0],
+       "shapes":[{"kind":"box","size":[0.28,0.24,0.04],"pose":[0,0,0.02,0,0,0]},
+                 {"kind":"cylinder","size":[0.056,0.38],"pose":[0,0,0.23,0,0,0]}]},
+      {"id":"Swing","parent":"Pedestal","joint":"revolute","origin":[0,0,0.45,0,0,0],
+       "axis":[0,0,1],"limits":[-1.4,1.4],"speed":0.8,
+       "shapes":[{"kind":"box","size":[0.46,0.08,0.06],"pose":[0.19,0,0,0,0,0]}]},
+      {"id":"Slide","parent":"Swing","joint":"prismatic","origin":[0.38,0,0,0,0,0],
+       "axis":[0,0,-1],"limits":[0,0.16],"speed":0.12,
+       "shapes":[{"kind":"cylinder","size":[0.016,0.40],"pose":[0,0,0,0,0,0]}]}
+    ],
+    "tools":{"Probe":{"link":"Slide","pose":[0,0,-0.20,0,0,0]}}
+  },
+  "program":{
+    "Arm":[
+      {"op":"wait","signal":"Permit","value":true,"timeout":2},
+      {"op":"call","name":"ProbeAt","args":{"angle":-0.6,"depth":0.10,"channel":"Acquire","hold":0.3}},
+      {"op":"call","name":"ProbeAt","args":{"angle":0.6,"depth":0.12,"channel":"Acquire","hold":0.4}},
+      {"op":"joint","to":{"Swing":0}},
+      {"op":"set","signal":"Parked","value":true}
+    ],
+    "Gate":[
+      {"op":"delay","seconds":0.2},
+      {"op":"set","signal":"Permit","value":true},
+      {"op":"wait","signal":"Parked","value":true,"timeout":15},
+      {"op":"if","signal":"Acquire","value":false,"then":[{"op":"set","signal":"Permit","value":false}],"else":[{"op":"set","signal":"Fault","value":true}]}
+    ]
+  },
+  "checks":[
+    {"kind":"visits","tool":"Probe","targets":[[0.51362753,-0.11456414,0.15],[0.51362753,0.31456414,0.13]],"tolerance":0.0002},
+    {"kind":"pulse","signal":"Acquire","count":2,"minimum":0.3},
+    {"kind":"at","tool":"Probe","target":[0.58,0.1,0.25,0,0,0],"tolerance":0.0001},
+    {"kind":"signal","signal":"Permit","value":false},
+    {"kind":"signal","signal":"Fault","value":false},
+    {"kind":"duration","maximum":12}
+  ]
+}

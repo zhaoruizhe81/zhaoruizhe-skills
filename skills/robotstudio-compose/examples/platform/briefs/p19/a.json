@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "brief_sha256": "311662c65ea23484a128071ef04c28829ad690b2b61259736c2ff9cd7aa6ae19",
+  "requirements": [
+    {
+      "id": "floor", "kind": "scene", "line": 5,
+      "source": "场地长宽为 (9.00,6.00)",
+      "size": [9.00, 6.00]
+    },
+    {
+      "id": "car", "kind": "fleet", "line": 5,
+      "source": "只用一台差速巡检车 Scout",
+      "robots": {"Scout": "mobile"}
+    },
+    {
+      "id": "cabinet", "kind": "solid", "line": 6,
+      "source": "配电柜 Cabinet 是固定实心箱体，中心及偏航为 (2.70,2.10,0.90,0)，长宽高为 (1.20,2.60,1.80)。",
+      "object": "Cabinet", "shape": "box", "pose": [2.70, 2.10, 0.90, 0],
+      "size": [1.20, 2.60, 1.80], "motion": []
+    },
+    {
+      "id": "movingDrum", "kind": "solid", "line": 7,
+      "source": "空罐 Drum 按竖直实心圆柱计，初始中心及偏航为 (6.80,3.60,0.70,0)，直径 1.00，高 1.40。罐心按 (时刻,X,Y) 依次经过 (0,6.80,3.60)、(21,6.80,3.60)、(24,6.10,3.90)、(28,6.10,3.90)、(31,6.80,3.60)，相邻记录间匀速，之后保持不动。",
+      "object": "Drum", "shape": "cylinder", "pose": [6.80, 3.60, 0.70, 0],
+      "size": [1.00, 1.00, 1.40],
+      "motion": [[0, 6.80, 3.60], [21, 6.80, 3.60], [24, 6.10, 3.90], [28, 6.10, 3.90], [31, 6.80, 3.60]]
+    },
+    {
+      "id": "chassis", "kind": "vehicle", "line": 9,
+      "source": "Scout 底盘半径为 0.24，设备限速设为 0.60 米/秒，实测车速也不得超过此值。",
+      "robot": "Scout", "radius": 0.24, "max_speed": 0.60
+    },
+    {
+      "id": "departure", "kind": "base", "line": 10,
+      "source": "出发时 Scout 车心在 (0.90,1.20)，偏航 0，位置和偏航误差分别不超过 0.01 和 0.01。",
+      "robot": "Scout", "when": "start", "at": [0.90, 1.20, 0], "tolerance": 0.01, "yaw_error": 0.01
+    },
+    {
+      "id": "measuringStand", "kind": "stationary", "line": 11,
+      "source": "17 至 35 秒期间，Scout 车心须静止在 (4.60,3.60)，偏航 0，位置和偏航误差分别不超过 0.01 和 0.005，双轮不得转动。",
+      "robot": "Scout", "window": [17, 35], "at": [4.60, 3.60, 0], "tolerance": 0.01, "yaw_error": 0.005
+    },
+    {
+      "id": "echoes", "kind": "samples", "line": 12,
+      "source": "Scout 在闭区间 [18,20]、[25,27]、[32,34] 内各取一次正前方单束读数，全程仅这三次，每次首先命中 Drum。量程至少 3.00，噪声标准差至多 0.001。",
+      "robot": "Scout", "target": "Drum", "windows": [[18, 20], [25, 27], [32, 34]],
+      "min_range": 3.00, "max_noise": 0.001
+    },
+    {
+      "id": "approach", "kind": "delta", "line": 13,
+      "source": "第一次读数减第二次读数应为 0.60±0.02。",
+      "robot": "Scout", "first": 1, "second": 2, "expected": 0.60, "tolerance": 0.02
+    },
+    {
+      "id": "repeatability", "kind": "delta", "line": 13,
+      "source": "第一次与第三次读数的差值绝对值不得超过 0.02。",
+      "robot": "Scout", "first": 1, "second": 3, "expected": 0, "tolerance": 0.02
+    },
+    {
+      "id": "proximity", "kind": "switches", "line": 14,
+      "source": "三次采样各自写入一个独立的接近开关，距离阈值均为 1.40，按时间顺序应为假、真、假，结果保留到结束。",
+      "robot": "Scout", "threshold": 1.40, "values": [false, true, false]
+    },
+    {
+      "id": "arrival", "kind": "base", "line": 16,
+      "source": "收车时 Scout 车心在 (1.20,4.80)，偏航 1.570796，位置和偏航误差分别不超过 0.02 和 0.01。",
+      "robot": "Scout", "when": "end", "at": [1.20, 4.80, 1.570796], "tolerance": 0.02, "yaw_error": 0.01
+    },
+    {
+      "id": "route", "kind": "navigation", "line": 17,
+      "source": "Scout 全程车心累计行程不超过 11.50，至少记录 80 帧导航扫描，每帧定位平面误差不超过 0.15。",
+      "robot": "Scout", "max_distance": 11.50, "min_scans": 80, "max_error": 0.15
+    },
+    {
+      "id": "deadline", "kind": "duration", "line": 18,
+      "source": "从零时刻至收车总时长不超过 52 秒。",
+      "maximum": 52
+    }
+  ]
+}

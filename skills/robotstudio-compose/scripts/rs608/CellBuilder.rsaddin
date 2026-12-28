@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RobotStudioAddIn xmlns="urn:abb-robotics-robotstudio-addin" autoLoad="true">
+  <DisplayName>Spray and Palletizing Cell Builder</DisplayName>
+  <DisplayVersion>1.0</DisplayVersion>
+  <Description>Builds the spray and palletizing station from its source models.</Description>
+  <Assembly>
+    <FileName>CellBuilder.dll</FileName>
+    <Entrypoint>SprayPallet.CellBuilder.AddinMain</Entrypoint>
+  </Assembly>
+  <AddInType>General</AddInType>
+  <Dependencies>Station</Dependencies>
+  <Platform>Any</Platform>
+</RobotStudioAddIn>

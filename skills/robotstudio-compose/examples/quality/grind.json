@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "coupled": {"path": "v4/pad.json", "sha256": "4c8249af5bf1fa539ab7b3fea2ad39008b7c73f7e7f0f9aa9eb2510656a984d9"},
+  "processes": [{
+    "id": "Polish", "kind": "grind", "tool": "Pad", "workpiece": "obstacle/0",
+    "region_m": [-0.0035, -0.006, 0.0035, 0.006], "cells": [14, 6],
+    "preston_Pa_inv": 4e-11, "removal_um": [4.3, 4.95],
+    "segments": [{"start": 0.18, "end": 1.14, "belt_m_s": 2, "force_N": [18, 22]}]
+  }]
+}

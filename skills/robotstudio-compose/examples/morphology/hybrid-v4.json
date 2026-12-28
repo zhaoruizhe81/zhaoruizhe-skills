@@ -1,0 +1,23 @@
+{
+  "version": 4,
+  "morphology": {"path": "hybrid.json", "sha256": "3c5d8b933a23faaa56ef6c1951914a3b1cb61df6f8da89eff812fb2114603120"},
+  "physics": {
+    "dt": 0.001,
+    "motors": {"J2": {"limit": 8, "armature": 0.006}, "J7": {"limit": 3, "armature": 0.002}}
+  },
+  "checks": [
+    {"kind": "tracking", "axis": "J2", "maximum": 0.005},
+    {"kind": "tracking", "axis": "J7", "maximum": 0.006},
+    {"kind": "tracking", "axis": "J1", "maximum": 0.005},
+    {"kind": "tracking", "axis": "J3", "maximum": 0.005},
+    {"kind": "tracking", "axis": "J4", "maximum": 0.005},
+    {"kind": "tracking", "axis": "J6", "maximum": 0.005},
+    {"kind": "visits", "tool": "Wrist", "targets": [
+      [0.18, 0.2, 0.088, 0, 0, 0],
+      [0.15649262579852719, 0.1937420649299561, 0.088, 0, 0, -0.15],
+      [0.17772896364313762, 0.19653295753367883, 0.088, 0, 0, 0.24],
+      [0.18, 0.2, 0.088, 0, 0, 0]
+    ], "tolerance": 0.0002},
+    {"kind": "at", "tool": "Wrist", "target": [0.18, 0.2, 0.088, 0, 0, 0], "tolerance": 0.0002}
+  ]
+}

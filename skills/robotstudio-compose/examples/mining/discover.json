@@ -1,0 +1,5 @@
+{
+  "train": ["slide.json", "lift.json"],
+  "targets": ["scan.json"],
+  "require": ["motion", "perception", "control", "composition"]
+}

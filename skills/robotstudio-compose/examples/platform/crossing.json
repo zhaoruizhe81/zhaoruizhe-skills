@@ -1,0 +1,19 @@
+{
+  "version":2,"title":"双车路口错峰与冲突复判","dt":0.1,"timeout":15,
+  "scene":{"size":[6,6]},
+  "robots":{
+    "a":{"kind":"mobile","pose":[1,3,0],"radius":0.25},
+    "b":{"kind":"mobile","pose":[3,1,1.5707963267948966],"radius":0.25}
+  },
+  "tasks":{
+    "east":{"robot":"a","steps":[{"op":"navigate","goal":[5,3,0]}]},
+    "north":{"robot":"b","steps":[{"op":"navigate","goal":[3,5,1.5707963267948966]}]}
+  },
+  "strategies":[{"starts":{"north":2}}],
+  "checks":[
+    {"id":"eastEnd","kind":"base","robot":"a","at":[5,3,0],"tolerance":0.01,"yaw_error":0.01},
+    {"id":"northEnd","kind":"base","robot":"b","at":[3,5,1.5707963267948966],"tolerance":0.01,"yaw_error":0.01},
+    {"id":"concurrent","kind":"overlap","tasks":["east","north"],"minimum":5}
+  ],
+  "assumptions":["故意安排同一时刻进入交叉口，复判拦截后，仅允许北向车辆延后两秒出发。"]
+}

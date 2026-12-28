@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "cases": [
+    {"id":"vent", "brief":"vent.md", "engineering":"vent.json", "inputs":"samples.json", "hidden":"switch.json"},
+    {"id":"lift", "brief":"lift.md", "engineering":"lift.json", "hidden":"load.json"},
+    {"id":"feed", "brief":"feed.md", "engineering":"feed.json", "hidden":"drive.json"}
+  ]
+}

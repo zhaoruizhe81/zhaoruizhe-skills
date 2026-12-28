@@ -1,0 +1,7 @@
+{
+  "op": "bind", "name": "SpotAt", "version": "1.0.0",
+  "test": {
+    "plan": "vertical.json", "task": "Inspect", "range": [1,5],
+    "args": {"tool": "Eye", "point": [0.1,0.2,0.08], "speed": 0.25, "channel": "Exposed", "width": 0.06}
+  }
+}

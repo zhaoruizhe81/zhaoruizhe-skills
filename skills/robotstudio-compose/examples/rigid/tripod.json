@@ -1,0 +1,43 @@
+{
+  "assembly": {
+    "links": [
+      {"id":"Lift", "parent":"base", "joint":"prismatic", "axis":[0,0,1], "origin":[0,0,0,0,0,0], "limits":[0.1,0.4], "home":0.16, "speed":0.8,
+       "shapes":[{"kind":"cylinder", "size":[0.065,0.012], "pose":[0,0,0.05,0,0,0]}]},
+      {"id":"A", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[0.03615,0,0,0,0,0], "limits":[-0.01,0.012], "speed":0.4,
+       "shapes":[{"kind":"box", "size":[0.012,0.024,0.012], "pose":[0,0,0.034,0,0,0]}]},
+      {"id":"B", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.018075,0.03130681834680746,0,0,0,2.0943951023931953], "limits":[-0.01,0.012], "speed":0.4,
+       "shapes":[{"kind":"box", "size":[0.012,0.024,0.012], "pose":[0,0,0.034,0,0,0]}]},
+      {"id":"C", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.018075,-0.03130681834680746,0,0,0,-2.0943951023931953], "limits":[-0.01,0.012], "speed":0.4,
+       "shapes":[{"kind":"box", "size":[0.012,0.024,0.012], "pose":[0,0,0.034,0,0,0]}]},
+      {"id":"PadA", "parent":"A", "joint":"fixed", "origin":[0,0,0,0,0,0],
+       "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]}]},
+      {"id":"PadB", "parent":"B", "joint":"fixed", "origin":[0,0,0,0,0,0],
+       "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]}]},
+      {"id":"PadC", "parent":"C", "joint":"fixed", "origin":[0,0,0,0,0,0],
+       "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]}]}
+    ],
+    "tools": {
+      "Grip":{"link":"Lift", "pose":[0,0,0,0,0,0]},
+      "Face":{"link":"PadA", "pose":[-0.006,0,0,0,0,0]}
+    }
+  },
+  "obstacles": [{"kind":"box", "size":[0.3,0.3,0.02], "pose":[0,0,0.02,0,0,0]}],
+  "physics": {
+    "dt":0.0005, "gravity":[0,0,-9.81],
+    "links": {
+      "Lift":{"mass":0.6}, "A":{"mass":0.08}, "B":{"mass":0.08}, "C":{"mass":0.08},
+      "PadA":{"mass":0.02,"friction":0.9}, "PadB":{"mass":0.02,"friction":0.9}, "PadC":{"mass":0.02,"friction":0.9}
+    },
+    "motors": {
+      "Lift":{"limit":14,"damping":8}, "A":{"limit":6,"damping":30},
+      "B":{"limit":6,"damping":30}, "C":{"limit":6,"damping":30}
+    },
+    "loads": {
+      "Slug":{"mass":0.15,"friction":0.8,"pose":[0,0,0.16,0,0,0],
+              "shapes":[{"kind":"cylinder", "size":[0.03,0.05], "pose":[0,0,0,0,0,0]}]}
+    },
+    "allow":[["PadA","Slug"],["PadB","Slug"],["PadC","Slug"]]
+  },
+  "efforts":{"Lift":11.5,"A":4,"B":4,"C":4},
+  "steps":800
+}

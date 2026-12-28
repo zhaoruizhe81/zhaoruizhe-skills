@@ -1,0 +1,10 @@
+{
+  "op": "publish", "name": "Expose", "version": "1.0.0",
+  "tags": ["曝光", "脉冲"],
+  "params": {"channel": "id", "width": "positive"},
+  "extract": {
+    "plan": "vertical.json", "task": "Inspect", "range": [2,5],
+    "slots": {"channel": ["0.signal", "2.signal"], "width": ["1.seconds"]}
+  },
+  "checks": [{"kind": "pulse", "signal": "$channel", "count": 1, "minimum": "$width"}]
+}

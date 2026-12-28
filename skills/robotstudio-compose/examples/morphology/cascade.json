@@ -1,0 +1,10 @@
+{
+  "version": 1, "name": "ReducedFeed", "dt": 0.05,
+  "motor": [0, 0, 0.02], "bearings": [[0.08, 0, 0.02]],
+  "drive": {"law": "linear", "points": [[0, 0], [0.2, 3.141592653589793]]},
+  "targets": [
+    {"tool": "Gauge", "poses": [[0.18, 0, 0.09, 0], [0.18, 0, 0.095, 0]]}
+  ],
+  "catalog": {"gears": [[15, 30]], "screws": [0.02]},
+  "resources": {"joints": 3, "angular": 20, "linear": 0.1, "depth": 1}
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "brief_sha256": "90b68c0aa5e6ab60018f7370e25930145680fddfe8acbcf6d36fc8b9aa3f1e67",
+  "requirements": [
+    {
+      "id": "lab", "kind": "scene", "line": 5,
+      "source": "工位长宽为 (6.00,6.00)",
+      "size": [6.00, 6.00]
+    },
+    {
+      "id": "singleArm", "kind": "fleet", "line": 5,
+      "source": "只设一台固定机械臂 Lift",
+      "robots": {"Lift": "arm"}
+    },
+    {
+      "id": "pedestalStart", "kind": "base", "line": 6,
+      "source": "Lift 基座固定在 (3.00,3.00)，偏航 0，初末平面位置和偏航误差分别不超过 0.001 和 0.001。",
+      "robot": "Lift", "when": "start", "at": [3.00, 3.00, 0], "tolerance": 0.001, "yaw_error": 0.001
+    },
+    {
+      "id": "pedestalEnd", "kind": "base", "line": 6,
+      "source": "Lift 基座固定在 (3.00,3.00)，偏航 0，初末平面位置和偏航误差分别不超过 0.001 和 0.001。",
+      "robot": "Lift", "when": "end", "at": [3.00, 3.00, 0], "tolerance": 0.001, "yaw_error": 0.001
+    },
+    {
+      "id": "calibrationStand", "kind": "solid", "line": 7,
+      "source": "校准台 Cal 是固定实心长方体台座，中心及偏航为 (4.94,3.04,0.20,0)，长宽高为 (0.80,0.60,0.40)。",
+      "object": "Cal", "shape": "box", "pose": [4.94, 3.04, 0.20, 0],
+      "size": [0.80, 0.60, 0.40], "motion": []
+    },
+    {
+      "id": "storageStand", "kind": "solid", "line": 8,
+      "source": "恒温台 Rest 是固定实心长方体台座，中心及偏航为 (2.48,1.76,0.20,0)，长宽高为 (0.80,0.60,0.40)。",
+      "object": "Rest", "shape": "box", "pose": [2.48, 1.76, 0.20, 0],
+      "size": [0.80, 0.60, 0.40], "motion": []
+    },
+    {
+      "id": "gaugeStart", "kind": "item", "line": 11,
+      "source": "Gauge 初始中心为 (4.94,3.04,0.50)，误差不超过 0.001。",
+      "item": "Gauge", "when": "start", "at": [4.94, 3.04, 0.50], "tolerance": 0.001
+    },
+    {
+      "id": "gaugeDrop", "kind": "release", "line": 12,
+      "source": "Gauge 首次释放时和任务结束时的中心均为 (2.48,1.76,0.50)，空间误差不超过 0.002。",
+      "item": "Gauge", "index": 1, "at": [2.48, 1.76, 0.50], "tolerance": 0.002
+    },
+    {
+      "id": "gaugeEnd", "kind": "item", "line": 12,
+      "source": "Gauge 首次释放时和任务结束时的中心均为 (2.48,1.76,0.50)，空间误差不超过 0.002。",
+      "item": "Gauge", "when": "end", "at": [2.48, 1.76, 0.50], "tolerance": 0.002
+    },
+    {
+      "id": "liftPark", "kind": "position", "line": 16,
+      "source": "按通用仿真的箱心基准，Lift 最终末端为 (2.48,1.76,1.275)，空间误差不超过 0.002。",
+      "robot": "Lift", "at": [2.48, 1.76, 1.275], "tolerance": 0.002
+    },
+    {
+      "id": "deadline", "kind": "duration", "line": 18,
+      "source": "总时长不超过 70 秒。",
+      "maximum": 70
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "servo":{"recovery":{"steps":5,"attempts":1}},
+  "program":{"Advance":[
+    {"op":"wait","signal":"Locked","value":false,"timeout":0.05},
+    {"op":"joint","to":{"Ram":0.024}},
+    {"op":"wait","signal":"Seated","value":true,"timeout":0.12},
+    {"op":"delay","seconds":0.03},
+    {"op":"set","signal":"Ready","value":true},
+    {"op":"delay","seconds":0.02},
+    {"op":"set","signal":"Ready","value":false}
+  ]}
+}

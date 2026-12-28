@@ -1,0 +1,10 @@
+{
+  "version": 2, "name": "BeyondReach", "dt": 0.01,
+  "times": [0, 0.4, 0.5],
+  "anchors": [[0, 0], [0.32, 0]], "sites": [[0.06, 0.08], [0.26, 0.08]],
+  "targets": [{"tool": "Probe", "poses": [
+    [0.16, 0.155, 0.04], [0.178, 0.142, 0.04], [0.178, 0.142, 0.04]
+  ]}],
+  "catalog": {"lengths": [0.1, 0.125]},
+  "resources": {"joints": 5, "drives": [2, 2], "cycles": [1, 1], "moving_drives": 0, "angular": 5}
+}

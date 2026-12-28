@@ -1,0 +1,14 @@
+{
+  "drives":["Input"], "tolerance":0.001, "fixed":{"dt":0.05},
+  "connections":{
+    "Input":["revolute","base","Pinion"],
+    "Gear":["revolute","base","Wheel"],
+    "Belt":["revolute","base","Pulley"],
+    "Feed":["prismatic","base","Table"]
+  },
+  "transmissions":[
+    {"kind":"gear","input":"Input","output":"Gear","teeth":[20,40]},
+    {"kind":"belt","input":"Gear","output":"Belt","radii":[0.08,0.04],"crossed":true},
+    {"kind":"screw","input":"Belt","output":"Feed","lead":0.012,"offset":0.01}
+  ]
+}

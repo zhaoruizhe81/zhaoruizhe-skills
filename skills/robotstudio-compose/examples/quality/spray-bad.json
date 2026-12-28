@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "coupled": {"path": "v4/gun.json", "sha256": "b38715cdd1547203ee9e8a9e19ce66adab74d68871d9efa09b9b7a246c12f024"},
+  "processes": [{
+    "id": "Primer", "kind": "spray", "tool": "Gun", "workpiece": "obstacle/0",
+    "region_m": [-0.05, -0.008, 0.05, 0.008], "cells": [50, 8],
+    "gap_m": [0.095, 0.105], "tilt_rad": 0.08,
+    "transfer": 0.72, "solids": 0.48, "spread": 0.12, "dry_um": [43, 59],
+    "segments": [
+      {"start": 0, "end": 0.24, "flow_ml_s": 1.6},
+      {"start": 0.24, "end": 0.4, "flow_ml_s": 0},
+      {"start": 0.4, "end": 0.64, "flow_ml_s": 1.6}
+    ]
+  }]
+}

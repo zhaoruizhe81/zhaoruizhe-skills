@@ -1,0 +1,28 @@
+{
+  "version": 3, "name": "LiftPrinter", "dt": 0.02, "timeout": 1,
+  "assembly": {
+    "links": [{
+      "id": "Ram", "parent": "base", "joint": "prismatic", "origin": [0,0,0,0,0,0],
+      "axis": [0,0,1], "limits": [0,0.16], "speed": 0.6,
+      "shapes": [{"kind":"cylinder", "size":[0.012,0.02], "pose":[0,0,0,0,0,0]}]
+    }],
+    "tools": {"Nozzle": {"link":"Ram", "pose":[0.1,0,0.02,0,0,0]}}
+  },
+  "inputs": {"Top":{"source":"joint", "joint":"Ram", "value":0.08, "tolerance":0.0001}},
+  "program": {
+    "Print": [
+      {"op":"move", "tool":"Nozzle", "target":[0.1,0,0.1], "speed":0.4},
+      {"op":"guard", "joint":"Ram", "value":0.08, "tolerance":0.0001},
+      {"op":"wait", "signal":"Top", "value":true, "timeout":0.04},
+      {"op":"set", "signal":"Ink", "value":true},
+      {"op":"delay", "seconds":0.06},
+      {"op":"set", "signal":"Ink", "value":false},
+      {"op":"joint", "to":{"Ram":0}}
+    ]
+  },
+  "checks": [
+    {"kind":"pulse", "signal":"Ink", "count":1, "minimum":0.06},
+    {"kind":"axis", "joint":"Ram", "value":0, "tolerance":0.0001},
+    {"kind":"interlock", "tool":"Nozzle", "signal":"Ink", "target":[0.1,0,0.1], "tolerance":0.0001}
+  ]
+}

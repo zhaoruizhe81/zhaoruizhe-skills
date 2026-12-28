@@ -1,0 +1,24 @@
+{
+  "train":["slide.json", "lift.json"],
+  "targets":[{
+    "version":3, "name":"ShortMove", "dt":0.01, "timeout":0.5,
+    "assembly":{
+      "links":[{
+        "id":"Fine", "parent":"base", "joint":"prismatic", "origin":[0,0,0,0,0,0],
+        "axis":[1,0,0], "limits":[0,0.01], "speed":0.02,
+        "shapes":[{"kind":"box", "size":[0.01,0.01,0.01], "pose":[0,0,0,0,0,0]}]
+      }],
+      "tools":{"Eye":{"link":"Fine", "pose":[0,0,0,0,0,0]}}
+    },
+    "inputs":{"Exact":{"source":"joint", "joint":"Fine", "value":0.00005, "tolerance":0.000001}},
+    "program":{"Read":[
+      {"op":"move", "tool":"Eye", "target":[0.00005,0,0], "speed":0.01},
+      {"op":"guard", "joint":"Fine", "value":0.00005, "tolerance":0.0001},
+      {"op":"wait", "signal":"Exact", "value":true, "timeout":0.04},
+      {"op":"set", "signal":"Save", "value":true},
+      {"op":"delay", "seconds":0.05},
+      {"op":"set", "signal":"Save", "value":false}
+    ]},
+    "checks":[{"kind":"pulse", "signal":"Save", "count":1, "minimum":0.05}]
+  }]
+}

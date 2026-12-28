@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "coupled": {"path": "v4/torch.json", "sha256": "203b1658789e52a81272e380aa9fcdc6f15fb9a73dcc67dfd06a32489a1caceb"},
+  "processes": [{
+    "id": "Root", "kind": "weld", "tool": "Torch", "workpiece": "obstacle/0",
+    "seam_m": [-0.009, 0, 0.009, 0], "cells": 36, "gap_m": [0.0025, 0.0035], "tilt_rad": 0.09,
+    "efficiency": 0.76, "sigma_m": 0.00075, "width_m": 0.0025, "section_mm2": 5,
+    "density_kg_m3": 7800, "specific_heat_J_kgK": 630, "initial_K": 293, "melt_K": 1780,
+    "latent_J_kg": 270000, "tau_s": 0.22, "heat_J_mm": [60, 95], "fusion_min": 0.98,
+    "segments": [{"start": 0, "end": 1.2, "voltage_V": 20, "current_A": 120}]
+  }]
+}

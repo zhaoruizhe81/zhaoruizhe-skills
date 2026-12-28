@@ -1,0 +1,19 @@
+{
+  "version": 1, "name": "TiltedFourBar", "dt": 0.1, "tolerance": 0.0004,
+  "base": [0.2,-0.15,0.4,0.25,-0.2,0.3],
+  "bodies": {
+    "Arm": [{"kind":"box","size":[0.14,0.022,0.018],"pose":[0.07,0,0,0,0,0]}],
+    "Bridge": [{"kind":"box","size":[0.32,0.02,0.018],"pose":[0.16,0,0.035,0,0,0]}],
+    "Lever": [{"kind":"box","size":[0.25,0.025,0.018],"pose":[0.125,0,0.07,0,0,0]}]
+  },
+  "connections": [
+    {"id":"Crank","kind":"revolute","a":{"body":"base"},"b":{"body":"Arm"},"axis":[0,0,1],"limits":[0.5,1.2],"speed":1.1},
+    {"id":"Elbow","kind":"revolute","a":{"body":"Arm","pose":[0.14,0,0,0,0,0]},"b":{"body":"Bridge"},"axis":[0,0,1],"limits":[-4,4],"speed":2.5},
+    {"id":"Rocker","kind":"revolute","a":{"body":"base","pose":[0.36,0,0,0,0,0]},"b":{"body":"Lever"},"axis":[0,0,1],"limits":[-4,4],"speed":2.5},
+    {"id":"Pin","kind":"revolute","a":{"body":"Bridge","pose":[0.32,0,0,0,0,0]},"b":{"body":"Lever","pose":[0.25,0,0,0,0,0]},"axis":[0,0,1],"limits":[-4,4],"speed":2.5}
+  ],
+  "tools": {"Tip":{"link":"Bridge","pose":[0.16,0.04,0.035,0,0,0]}},
+  "drives": {"Crank":{"law":"smooth","points":[[0,0.55],[1,1.15]]}},
+  "seed": {"Elbow":0.02,"Rocker":1.46,"Pin":0.88},
+  "branches": [{"a":{"body":"Arm","pose":[0.14,0,0,0,0,0]},"b":{"body":"base","pose":[0.36,0,0,0,0,0]},"c":{"body":"Lever","pose":[0.25,0,0,0,0,0]},"normal":[0,0,1],"side":1}]
+}

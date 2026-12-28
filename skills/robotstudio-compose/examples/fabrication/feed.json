@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "topology": {
+    "version":1, "name":"OpenFeed", "dt":0.05, "tolerance":0.001,
+    "bodies":{
+      "Pinion":[{"kind":"cylinder","size":[0.03,0.02],"pose":[0,0,0,0,0,0]}],
+      "Wheel":[{"kind":"cylinder","size":[0.06,0.02],"pose":[0,0,0,0,0,0]},{"kind":"cylinder","size":[0.08,0.015],"pose":[0,0,0.04,0,0,0]}],
+      "Pulley":[{"kind":"cylinder","size":[0.04,0.015],"pose":[0,0,0.04,0,0,0]}],
+      "Table":[{"kind":"box","size":[0.1,0.1,0.02],"pose":[0,0,0,0,0,0]}]
+    },
+    "connections":[
+      {"id":"Input","kind":"revolute","a":{"body":"base"},"b":{"body":"Pinion"},"axis":[0,0,1],"limits":[0,6.283185307179586],"speed":6},
+      {"id":"Gear","kind":"revolute","a":{"body":"base","pose":[0.09,0,0,0,0,0]},"b":{"body":"Wheel"},"axis":[0,0,1],"limits":[-3.141592653589793,0],"speed":3},
+      {"id":"Belt","kind":"revolute","a":{"body":"base","pose":[0.34,0,0,0,0,0]},"b":{"body":"Pulley"},"axis":[0,0,1],"limits":[-7,0],"speed":6},
+      {"id":"Feed","kind":"prismatic","a":{"body":"base","pose":[0.34,0,0.1,0,0,0]},"b":{"body":"Table"},"axis":[0,0,1],"limits":[0.01,0.022],"speed":0.012}
+    ],
+    "tools":{"Tip":{"link":"Table","pose":[0,0,0.01,0,0,0]}},
+    "transmissions":[
+      {"kind":"screw","input":"Belt","output":"Feed","lead":0.012,"left_hand":true,"offset":0.01},
+      {"kind":"belt","input":"Gear","output":"Belt","radii":[0.08,0.04]},
+      {"kind":"gear","input":"Input","output":"Gear","teeth":[20,40]}
+    ],
+    "drives":{"Input":{"law":"quintic","points":[[0,0],[2,6.283185307179586],[3,3.141592653589793]]}}
+  },
+  "material": "C45_normalized", "process": "turn_hob",
+  "service_factor": 1.4, "min_safety": 1.5, "hours": 12000,
+  "loads": {"Feed": {"force_n": 140}},
+  "shafts": {
+    "Input": {"diameter_mm": 15, "supports_mm": [-26,25], "shaft_um": [-20,-6], "bore_um": [0,18]},
+    "Gear": {"diameter_mm": 17, "supports_mm": [-26,70], "shaft_um": [-20,-6], "bore_um": [0,18]},
+    "Belt": {"diameter_mm": 17, "supports_mm": [12,179], "shaft_um": [-20,-6], "bore_um": [0,18]}
+  },
+  "stages": {
+    "Gear": {"kind": "gear", "input": "Input", "teeth": [20,40], "module_mm": 3, "width_mm": 20, "z_mm": 0, "backlash_mm": 0.2},
+    "Belt": {"kind": "belt", "input": "Gear", "radii_mm": [80,40], "crossed": false, "face_mm": 15, "width_mm": 12, "thickness_mm": 1.5, "free_mm": 875, "z_mm": 40},
+    "Feed": {"kind": "screw", "input": "Belt", "lead_mm": 12, "left_hand": true, "major_mm": 24, "starts": 3, "threads_mm": [80,152], "nut_mm": 24, "self_lock": false}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "PanelCoat", "dt": 0.01, "timeout": 1,
+    "assembly": {
+      "links": [{
+        "id": "Slide", "parent": "base", "joint": "prismatic", "axis": [1, 0, 0],
+        "origin": [-0.08, 0, 0.12, 0, 0, 0], "limits": [-0.02, 0.2], "speed": 0.5,
+        "shapes": [{"kind": "box", "pose": [0, 0, 0, 0, 0, 0], "size": [0.04, 0.04, 0.04]}]
+      }],
+      "tools": {"Gun": {"link": "Slide", "pose": [0, 0, -0.02, 0, 0, 0]}}
+    },
+    "obstacles": [{"kind": "box", "pose": [0, 0, -0.01, 0, 0, 0], "size": [0.3, 0.12, 0.02]}],
+    "program": {"Pass": [
+      {"op": "line", "tool": "Gun", "target": [0.08, 0, 0.1], "speed": 0.25},
+      {"op": "delay", "seconds": 0.1}
+    ]},
+    "checks": [{"kind": "at", "tool": "Gun", "target": [0.08, 0, 0.1], "tolerance": 0.00001}]
+  },
+  "physics": {"dt": 0.001, "links": {"Slide": {"mass": 0.2}}, "motors": {"Slide": {"limit": 32}}},
+  "checks": [{"kind": "tracking", "axis": "Slide", "maximum": 0.001}]
+}

@@ -1,0 +1,25 @@
+{
+  "assembly": {
+    "links": [{
+      "id": "Jaw", "parent": "base", "joint": "prismatic", "axis": [1, 0, 0],
+      "origin": [0, 0, 0, 0, 0, 0], "limits": [-0.02, 0.02], "speed": 0.5,
+      "shapes": [{"kind": "box", "pose": [0, 0, 0, 0, 0, 0], "size": [0.04, 0.04, 0.04]}]
+    }],
+    "tools": {"Tip": {"link": "Jaw", "pose": [0.02, 0, 0, 0, 0, 0]}}
+  },
+  "obstacles": [{"kind": "box", "pose": [0.046, 0, 0, 0, 0, 0], "size": [0.04, 0.08, 0.08]}],
+  "physics": {
+    "dt": 0.001, "links": {"Jaw": {"mass": 0.2}}, "motors": {"Jaw": {"limit": 8}},
+    "allow": [["Jaw", "obstacle/0"]]
+  },
+  "sensors": {
+    "Contact": {"kind": "force", "axis": "Jaw"}, "Motor": {"kind": "effort", "axis": "Jaw"}
+  },
+  "servo": {
+    "axes": {"Jaw": {
+      "mode": "force", "sensor": "Contact", "target": -3, "travel": 0.012,
+      "kp": 0.2, "ki": 12, "kd": 35, "i_limit": 0.5, "limit": 6
+    }}
+  },
+  "targets": {"Jaw": 0}, "steps": 650
+}

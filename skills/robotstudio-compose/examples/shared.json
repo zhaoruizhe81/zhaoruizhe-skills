@@ -1,0 +1,106 @@
+{
+  "name": "SharedCell",
+  "target": {"robotstudio": "6.08", "robotware": "6.08"},
+  "assets": {
+    "arm": "Robots/IRB6700_200_260__04",
+    "paintArm": "Robots/IRB2600_12_165_C_01",
+    "gun": "Tools/ECCO_70AS__03",
+    "belt": "Equipment/Conveyor Guide 400",
+    "tool": [450, 300, 180],
+    "deck": [1280, 1100, 350],
+    "block": [600, 400, 250]
+  },
+  "frames": {
+    "line": {"parent": "world", "pose": [480, 0, 0, 0]}
+  },
+  "layout": {
+    "picker": {"asset": "arm", "frame": "world", "pose": [-4194.5, -16, 0, 0]},
+    "grip": {"asset": "tool", "tcp": 180},
+    "sprayer": {"asset": "paintArm", "frame": "world", "pose": [350, 950, 255, -90]},
+    "nozzle": {"asset": "gun", "tcp": "library"},
+    "infeed": {"asset": "belt", "frame": "line", "pose": [1521.5, 0, 945, 180], "surface": 775},
+    "outfeed": {"asset": "belt", "frame": "line", "pose": [-1521.5, 0, 945, 0], "surface": 775},
+    "left": {"asset": "deck", "frame": "world", "pose": [-4395, -1240, 350, 0], "grid": [1, 1, 1], "pitch": [640, 450]},
+    "right": {"asset": "deck", "frame": "world", "pose": [-4427, 1237, 350, 0], "grid": [1, 1, 1], "pitch": [640, 450]},
+    "piece": {"asset": "block"}
+  },
+  "controllers": {
+    "unit": {"name": "SharedVC"}
+  },
+  "tasks": {
+    "pick": {
+      "controller": "unit",
+      "robot": "picker",
+      "tool": "grip",
+      "task": "T_ROB1",
+      "entry": "PickMain",
+      "actions": [
+        {"id": "ready", "op": "wait", "signal": "diPart", "value": 1},
+        {"id": "palletize", "op": "transfer", "from": "pick", "to": "slot"},
+        {"id": "done", "op": "set", "signal": "doDone", "value": 1},
+        {"id": "holdDone", "op": "delay", "ms": 250},
+        {"id": "ack", "op": "wait", "signal": "diPart", "value": 0},
+        {"id": "reset", "op": "set", "signal": "doDone", "value": 0}
+      ]
+    },
+    "spray": {
+      "controller": "unit",
+      "robot": "sprayer",
+      "tool": "nozzle",
+      "task": "T_ROB2",
+      "entry": "PaintMain",
+      "actions": [
+        {"id": "ready", "op": "wait", "signal": "diPart", "value": 1},
+        {"id": "approach", "op": "joint", "point": "above", "speed": 500},
+        {"id": "position", "op": "joint", "point": "start", "speed": 200},
+        {"id": "gunOn", "op": "set", "signal": "doSpray", "value": 1},
+        {"id": "coat", "op": "linear", "point": "end", "speed": 150},
+        {"id": "gunOff", "op": "set", "signal": "doSpray", "value": 0},
+        {"id": "retract", "op": "joint", "point": "above", "speed": 400},
+        {"id": "done", "op": "set", "signal": "doDone", "value": 1},
+        {"id": "holdDone", "op": "delay", "ms": 250},
+        {"id": "ack", "op": "wait", "signal": "diPart", "value": 0},
+        {"id": "reset", "op": "set", "signal": "doDone", "value": 0}
+      ]
+    }
+  },
+  "io": [
+    ["PickReady", "pick.diPart"],
+    ["pick.doVac", "Vacuum"],
+    ["pick.doDone", "PickDone"],
+    ["SprayReady", "spray.diPart"],
+    ["spray.doSpray", "SprayOn"],
+    ["spray.doDone", "SprayDone"]
+  ],
+  "process": {
+    "actions": [
+      {"id": "toPaint", "op": "convey", "segment": "feed"},
+      {"id": "ifPainted", "op": "when", "spray": true, "actions": [
+        {"id": "paint", "op": "exchange", "task": "spray"}
+      ]},
+      {"id": "toPick", "op": "convey", "segment": "transfer"},
+      {"id": "loadTray", "op": "exchange", "task": "pick"},
+      {"id": "finish", "op": "complete"}
+    ],
+    "feed": [1950, 0, 1025],
+    "paint": [330, 0, 1025],
+    "pick": [-2150, 0, 1025],
+    "travel_ms": [2500, 3300],
+    "stroke": 620,
+    "gap": 220,
+    "lift": 210,
+    "clear": 1375,
+    "batches": [
+      {"count": 1, "tray": "left", "spray": false, "color": "#D3D3D3"},
+      {"count": 1, "tray": "right", "spray": true, "color": "#518917"}
+    ]
+  },
+  "cases": [
+    {"id": "selective-paint", "object": "piece", "expect": "spray", "timeout_ms": 40000, "evidence": "trace"},
+    {"id": "slots", "object": "piece", "expect": "release", "mm": 15, "deg": 2, "timeout_ms": 90000, "evidence": "trace"}
+  ],
+  "assumptions": [
+    "两件均沿负 X 方向走完两段输送。首件跳过喷涂，保持灰色，放入左盘。第二件喷绿后放入右盘。",
+    "以工件变色表示虚拟喷涂效果。"
+  ]
+}

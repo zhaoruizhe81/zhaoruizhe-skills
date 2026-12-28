@@ -1,0 +1,49 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "CrossingSlide", "dt": 0.01, "timeout": 2,
+    "assembly": {
+      "links": [
+        {"id":"Rail", "parent":"base", "joint":"prismatic", "axis":[1,0,0],
+         "origin":[0,0,0,0,0,0], "limits":[-0.02,0.34], "speed":0.5,
+         "shapes":[{"kind":"box", "pose":[0,0,0.08,0,0,0], "size":[0.03,0.18,0.02]}]},
+        {"id":"Cross", "parent":"Rail", "joint":"prismatic", "axis":[0,1,0],
+         "origin":[0,0,0,0,0,0], "limits":[-0.09,0.09], "speed":0.5,
+         "shapes":[{"kind":"cylinder", "pose":[0,0,0,0,0,0], "size":[0.009,0.022]}]}
+      ],
+      "tools": {"Tip":{"link":"Cross", "pose":[0,0,0,0,0,0]}}
+    },
+    "inputs": {"Arrived":{"source":"tool", "tool":"Tip", "target":[0.3,0,0], "tolerance":0.0004}},
+    "program": {"Traverse":[
+      {"op":"line", "tool":"Tip", "target":[0.3,0,0], "speed":0.32},
+      {"op":"wait", "signal":"Arrived", "value":true, "timeout":0.65},
+      {"op":"delay", "seconds":0.06}
+    ]},
+    "checks": [{"kind":"at", "tool":"Tip", "target":[0.3,0,0], "tolerance":0.0003}]
+  },
+  "physics": {
+    "dt":0.001, "gravity":[0,-0.36,0],
+    "links":{"Rail":{"mass":0.15}, "Cross":{"mass":0.08}},
+    "motors":{"Rail":{"limit":24}, "Cross":{"limit":12}},
+    "loads":{"Part":{"mass":0.05, "pose":[0.148,0.04,0,0,0,0],
+                     "shapes":[{"kind":"cylinder", "pose":[0,0,0,0,0,0], "size":[0.013,0.024]}]}}
+  },
+  "sensors": {
+    "U":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"u",
+         "noise":0.004, "seed":2, "delay":2, "faults":[{"kind":"offset", "start":180, "steps":12, "value":36}]},
+    "V":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"v",
+         "noise":0.004, "seed":3, "delay":2},
+    "Depth":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"depth",
+             "noise":0.00001, "seed":4, "delay":2}
+  },
+  "servo": {
+    "online": {
+      "tool":"Tip", "axes":["Rail","Cross"], "speed":0.32, "horizon":0.2,
+      "tracking":0.0015, "tolerance":0.0004, "innovation":0.002, "confirm":3,
+      "obstacles":{"Part":{"channels":["U","V","Depth"], "clearance":0.029, "max_speed":0.75}}
+    },
+    "recovery":{"steps":35, "attempts":2}
+  },
+  "checks":[{"kind":"speed", "axis":"Cross", "maximum":0.5},
+            {"kind":"effort", "axis":"Rail", "maximum":24}]
+}

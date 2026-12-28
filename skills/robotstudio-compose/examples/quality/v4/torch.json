@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "SeamPass", "dt": 0.01, "timeout": 1.5,
+    "assembly": {
+      "links": [{
+        "id": "Traverse", "parent": "base", "joint": "prismatic", "axis": [1, 0, 0],
+        "origin": [-0.012, 0, 0.023, 0, 0, 0], "limits": [-0.02, 0.05], "speed": 0.15,
+        "shapes": [{"kind": "cylinder", "pose": [0, 0, 0, 0, 0, 0], "size": [0.004, 0.04]}]
+      }],
+      "tools": {"Torch": {"link": "Traverse", "pose": [0, 0, -0.02, 0, 0, 0]}}
+    },
+    "obstacles": [{"kind": "box", "pose": [0, 0, -0.003, 0, 0, 0], "size": [0.05, 0.03, 0.006]}],
+    "program": {"Pass": [
+      {"op": "line", "tool": "Torch", "target": [0.012, 0, 0.003], "speed": 0.02},
+      {"op": "delay", "seconds": 0.1}
+    ]},
+    "checks": [{"kind": "at", "tool": "Torch", "target": [0.012, 0, 0.003], "tolerance": 0.00001}]
+  },
+  "physics": {"dt": 0.001, "links": {"Traverse": {"mass": 0.2}}, "motors": {"Traverse": {"limit": 12}}},
+  "checks": [{"kind": "tracking", "axis": "Traverse", "maximum": 0.0001}]
+}

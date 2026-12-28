@@ -1,0 +1,93 @@
+{
+  "version": 2,
+  "title": "客车折弯踏步翻修清洗",
+  "dt": 0.05,
+  "timeout": 110,
+  "scene": {
+    "size": [4.00, 3.60]
+  },
+  "robots": {
+    "Rinse": {
+      "kind": "gantry",
+      "pose": [2.00, 1.20, 0],
+      "radius": 0.16,
+      "height": 0.50,
+      "reach": 1.80,
+      "z_range": [0.60, 1.65],
+      "tcp": [3.05, 1.50, 1.40],
+      "speed": 0.60
+    }
+  },
+  "surfaces": {
+    "Riser": {
+      "origin": [1.40, 2.40, 0.80],
+      "u": [1, 0, 0],
+      "v": [0, 0, 1],
+      "size": [1.20, 0.36],
+      "holes": [[0.44, 0.11, 0.32, 0.14]]
+    },
+    "Tread": {
+      "origin": [1.40, 1.80, 0.80],
+      "u": [1, 0, 0],
+      "v": [0, 1, 0],
+      "size": [1.20, 0.60],
+      "holes": [
+        [0.18, 0.12, 0.18, 0.10],
+        [0.84, 0.12, 0.18, 0.10]
+      ]
+    }
+  },
+  "signals": {
+    "SupplyEnabled": false
+  },
+  "tasks": {
+    "Wash": {
+      "robot": "Rinse",
+      "steps": [
+        {"op": "set", "signal": "SupplyEnabled", "value": true},
+        {
+          "op": "scan",
+          "surface": "Riser",
+          "direction": "u",
+          "gap": 0.12,
+          "width": 0.08,
+          "overlap": 0.25,
+          "speed": 0.40,
+          "cell": 0.01
+        },
+        {
+          "op": "scan",
+          "surface": "Tread",
+          "direction": "u",
+          "gap": 0.12,
+          "width": 0.10,
+          "overlap": 0.25,
+          "speed": 0.40,
+          "cell": 0.01
+        },
+        {"op": "set", "signal": "SupplyEnabled", "value": false},
+        {"op": "move", "to": [3.05, 1.50, 1.40], "speed": 0.60}
+      ]
+    }
+  },
+  "checks": [
+    {"id": "washOrder", "kind": "order", "before": "Wash/2", "after": "Wash/3"},
+    {"id": "washCount", "kind": "count", "robot": "Rinse", "op": "scan", "exact": 2},
+    {"id": "riserWash", "kind": "coverage", "surface": "Riser", "minimum": 0.98},
+    {"id": "treadWash", "kind": "coverage", "surface": "Tread", "minimum": 0.99},
+    {"id": "shutBeforeReturn", "kind": "order", "before": "Wash/4", "after": "Wash/5"},
+    {"id": "supplyOff", "kind": "signal", "signal": "SupplyEnabled", "value": false},
+    {"id": "park", "kind": "position", "robot": "Rinse", "at": [3.05, 1.50, 1.40], "tolerance": 0.005},
+    {"id": "deadline", "kind": "duration", "maximum": 110}
+  ],
+  "assumptions": [
+    "喷头从规定的停放点出发。桁架的基座位置、行程和速度按本工位选定。",
+    "SupplyEnabled 表示总供水许可。喷头实际启闭由 scan 控制，越孔、转场及停机时以实测帧的 tool 状态判定。"
+  ],
+  "notes": [
+    {
+      "title": "折边两侧的喷射方向",
+      "text": "沿各面局部 u 轴往返。立面开喷时喷头位于世界坐标 y = 2.28 m，朝 +Y 喷射。踏面开喷时喷头位于 z = 0.92 m，朝 -Z 喷射。每面按孔边分带，跨孔时关喷。"
+    }
+  ]
+}

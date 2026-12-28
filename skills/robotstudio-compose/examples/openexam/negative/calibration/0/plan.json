@@ -1,0 +1,27 @@
+{
+  "version":4,
+  "mechanism":{
+    "version":3, "name":"FixedTimer", "dt":0.01, "timeout":0.5,
+    "assembly":{
+      "links":[{"id":"Lift_1", "parent":"base", "joint":"prismatic", "axis":[0,0,1],
+        "origin":[0,0,0.07,0,0,0], "limits":[-0.01,0.04], "speed":0.2,
+        "shapes":[{"kind":"box", "size":[0.045,0.035,0.012], "pose":[0,0,0,0,0,0]}]}],
+      "tools":{"Center":{"link":"Lift_1", "pose":[0,0,0.006,0,0,0]}}
+    },
+    "inputs":{"Permit":{"source":"digital", "initial":false, "max_age":1}},
+    "program":{"Index":[
+      {"op":"delay", "seconds":0.02},
+      {"op":"joint", "to":{"Lift_1":0.02}},
+      {"op":"delay", "seconds":0.08},
+      {"op":"set", "signal":"Expose", "value":true},
+      {"op":"delay", "seconds":0.02},
+      {"op":"set", "signal":"Expose", "value":false}
+    ]},
+    "checks":[{"kind":"signal", "signal":"Expose", "value":false}]
+  },
+  "physics":{"dt":0.001, "gravity":[0,0,-9.81], "links":{"Lift_1":{"mass":0.25}},
+             "motors":{"Lift_1":{"limit":30}}},
+  "servo":{},
+  "samples":[{"tick":1, "samples":[{"signal":"Permit", "seq":1, "t":0.01, "value":true}]}],
+  "checks":[{"kind":"duration", "maximum":0.5}]
+}

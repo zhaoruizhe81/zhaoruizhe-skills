@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "IndexAndStamp",
+  "workspace": {"min": [0.05, 0.04, 0], "max": [1.00, 0.92, 0.64]},
+  "targets": [
+    {"at": [0.68, 0.27, 0.21], "yaw": -0.643501109, "pulse": {"signal": "Stamp", "seconds": 0.15}},
+    {"at": [0.78, 0.42, 0.25], "yaw": 0, "dwell": 0.10},
+    {"at": [0.68, 0.57, 0.20], "yaw": 0.643501109, "pulse": {"signal": "Stamp", "seconds": 0.20}},
+    {"at": [0.48, 0.68, 0.23], "yaw": 1.570796327, "pulse": {"signal": "Mark", "seconds": 0.15}}
+  ],
+  "speed": {"tcp": 0.25, "linear": 0.28, "angular": 1.2},
+  "resources": {"stroke": 0.135, "travel": 0.22, "sweep": 2.4, "height": 0.54},
+  "tolerance": 0.0005,
+  "yaw_tolerance": 0.002,
+  "dt": 0.05,
+  "cycle": 10,
+  "budget": 16
+}

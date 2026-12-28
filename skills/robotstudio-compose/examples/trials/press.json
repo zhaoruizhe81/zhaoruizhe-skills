@@ -1,0 +1,41 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name":"Release", "dt":0.01, "timeout":0.5,
+    "assembly": {
+      "links":[{"id":"Ram", "parent":"base", "joint":"prismatic", "axis":[1,0,0],
+        "origin":[0,0,0.1,0,0,0], "limits":[-0.01,0.05], "speed":0.3,
+        "shapes":[{"kind":"box", "size":[0.04,0.03,0.03], "pose":[0,0,0,0,0,0]}]}],
+      "tools":{"Face":{"link":"Ram", "pose":[0,0,0,0,0,0]}}
+    },
+    "inputs": {
+      "Locked":{"source":"digital", "initial":true, "max_age":0.5},
+      "Seated":{"source":"analog", "initial":0, "threshold":0.02395, "max_age":0.03}
+    },
+    "program":{"Feed":[
+      {"op":"wait", "signal":"Locked", "value":false, "timeout":0.05},
+      {"op":"joint", "to":{"Ram":0.024}},
+      {"op":"wait", "signal":"Seated", "value":true, "timeout":0.15},
+      {"op":"delay", "seconds":0.03},
+      {"op":"set", "signal":"Ready", "value":true},
+      {"op":"delay", "seconds":0.02},
+      {"op":"set", "signal":"Ready", "value":false}
+    ]},
+    "checks":[
+      {"kind":"interlock", "signal":"Ready", "tool":"Face", "target":[0.024,0,0.1], "tolerance":0.0002},
+      {"kind":"interlock", "signal":"Locked", "tool":"Face", "target":[0,0,0.1], "tolerance":0.0001},
+      {"kind":"pulse", "signal":"Ready", "count":1, "minimum":0.02},
+      {"kind":"duration", "maximum":0.35}
+    ]
+  },
+  "physics":{"dt":0.002, "motors":{"Ram":{"limit":20}}, "links":{"Ram":{"mass":0.18}}},
+  "servo":{"axes":{"Ram":{"limit":18}}, "recovery":{"steps":8,"attempts":2}},
+  "sensors":{"Enc":{"kind":"position", "axis":"Ram"}},
+  "bindings":{"Seated":"Enc"},
+  "samples":[{"tick":1, "samples":[{"signal":"Locked", "seq":1, "t":0.01, "value":false}]}],
+  "checks":[
+    {"kind":"axis", "joint":"Ram", "value":0.024, "tolerance":0.0002},
+    {"kind":"tracking", "axis":"Ram", "maximum":0.006},
+    {"kind":"effort", "axis":"Ram", "maximum":18}
+  ]
+}

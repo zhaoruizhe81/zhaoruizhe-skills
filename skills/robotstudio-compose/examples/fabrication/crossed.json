@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "topology": {
+    "scope": "examples", "path": "topology/transmission.json",
+    "sha256": "a2f8156b4cc5b3f4924a31a7d2faeaa2a8505ce3b1d76eed0d3985976071729e"
+  },
+  "material": "C45_normalized", "process": "turn_hob",
+  "service_factor": 1.4, "min_safety": 1.5, "hours": 12000,
+  "loads": {"Feed": {"force_n": 140}},
+  "shafts": {
+    "Input": {"diameter_mm": 15, "supports_mm": [-26,25], "shaft_um": [-20,-6], "bore_um": [0,18]},
+    "Gear": {"diameter_mm": 17, "supports_mm": [-26,70], "shaft_um": [-20,-6], "bore_um": [0,18]},
+    "Belt": {"diameter_mm": 17, "supports_mm": [12,179], "shaft_um": [-20,-6], "bore_um": [0,18]}
+  },
+  "stages": {
+    "Gear": {"kind": "gear", "input": "Input", "teeth": [20,40], "module_mm": 3, "width_mm": 20, "z_mm": 0, "backlash_mm": 0.2},
+    "Belt": {"kind": "belt", "input": "Gear", "radii_mm": [80,40], "crossed": true, "face_mm": 15, "width_mm": 12, "thickness_mm": 1.5, "free_mm": 927, "z_mm": 40},
+    "Feed": {"kind": "screw", "input": "Belt", "lead_mm": 12, "left_hand": false, "major_mm": 24, "starts": 3, "threads_mm": [80,152], "nut_mm": 24, "self_lock": false}
+  }
+}

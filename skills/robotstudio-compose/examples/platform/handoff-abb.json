@@ -1,0 +1,8 @@
+{
+  "station": "InspectionMove",
+  "controller": "InspectionVC",
+  "arm": "Robots/IRB6700_200_260__04",
+  "base_z_mm": 80,
+  "tool_mm": [450,300,190],
+  "clear_mm": 1455
+}

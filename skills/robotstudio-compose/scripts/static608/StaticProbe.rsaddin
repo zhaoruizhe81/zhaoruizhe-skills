@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RobotStudioAddIn xmlns="urn:abb-robotics-robotstudio-addin" autoLoad="true">
+  <DisplayName>Static Station Probe</DisplayName>
+  <DisplayVersion>1.0</DisplayVersion>
+  <Description>Read back top-level parts from an unpacked static station.</Description>
+  <Assembly>
+    <FileName>StaticProbe.dll</FileName>
+    <Entrypoint>StaticProbe.Probe.AddinMain</Entrypoint>
+  </Assembly>
+  <AddInType>General</AddInType>
+  <Dependencies>Station</Dependencies>
+  <Platform>Any</Platform>
+</RobotStudioAddIn>

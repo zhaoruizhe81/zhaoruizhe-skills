@@ -1,0 +1,17 @@
+{
+  "version": 3, "name": "PinSeat", "dt": 0.01, "timeout": 1,
+  "assembly": {
+    "links": [{
+      "id": "Ram", "parent": "base", "joint": "prismatic", "axis": [0, 0, -1],
+      "origin": [0.00002, 0, 0.026, 0, 0, 0], "limits": [-0.02, 0.02], "speed": 0.5,
+      "shapes": [{"kind": "cylinder", "pose": [0, 0, 0, 0, 0, 0], "size": [0.005, 0.04]}]
+    }],
+    "tools": {"Pin": {"link": "Ram", "pose": [0, 0, -0.02, 0, 0, 0]}}
+  },
+  "obstacles": [{"kind": "box", "pose": [0, 0, -0.01, 0, 0, 0], "size": [0.06, 0.06, 0.02]}],
+  "program": {"Insert": [
+    {"op": "delay", "seconds": 0.64},
+    {"op": "guard", "joint": "Ram", "value": 0.006, "tolerance": 0.00001}
+  ]},
+  "checks": [{"kind": "at", "tool": "Pin", "target": [0, 0, 0], "tolerance": 0.00005}]
+}

@@ -1,0 +1,28 @@
+{
+  "op": "publish", "name": "SpotAt", "version": "1.0.0",
+  "description": "移动工具至给定世界坐标，定位后输出一次脉冲，整个高电平期间保持位置。",
+  "tags": ["定点", "触发", "脉冲"],
+  "params": {"tool": "id", "point": "pose", "speed": "positive", "channel": "id", "width": "positive"},
+  "steps": [
+    {"op": "move", "tool": "$tool", "target": "$point", "speed": "$speed"},
+    {"op": "set", "signal": "$channel", "value": true},
+    {"op": "delay", "seconds": "$width"},
+    {"op": "set", "signal": "$channel", "value": false}
+  ],
+  "checks": [
+    {"kind": "interlock", "signal": "$channel", "tool": "$tool", "target": "$point", "tolerance": 0.0001},
+    {"kind": "pulse", "signal": "$channel", "count": 1, "minimum": "$width"}
+  ],
+  "test": {
+    "assembly": {
+      "links": [{
+        "id": "Rail", "parent": "base", "joint": "prismatic", "origin": [0,0,0,0,0,0],
+        "axis": [1,0,0], "limits": [0,0.2], "speed": 0.4,
+        "shapes": [{"kind": "box", "size": [0.02,0.02,0.02], "pose": [0,0,0,0,0,0]}]
+      }],
+      "tools": {"Probe": {"link": "Rail", "pose": [0,0,0,0,0,0]}}
+    },
+    "args": {"tool": "Probe", "point": [0.04,0,0], "speed": 0.2, "channel": "Sample", "width": 0.04},
+    "checks": [{"kind": "axis", "joint": "Rail", "value": 0.04, "tolerance": 0.0001}]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "morphology": {
+    "scope": "examples", "path": "morphology/mesh.json",
+    "sha256": "4d8765bf3a31f86cb669ae97ee2ee4eb0f75a5e80f2702b541f53aa7557d265a"
+  },
+  "topology_sha256": "cd19597070951156bf540a4ff60bbe43b2c1900e7b8743c30c8a2d13ccfff863",
+  "material": "C45_normalized", "process": "finish_grind",
+  "service_factor": 1.5, "min_safety": 1.5, "hours": 12000,
+  "loads": {"J1": {"torque_nm": 6}},
+  "shafts": {
+    "Motor": {"diameter_mm": 15, "supports_mm": [0,65], "shaft_um": [-17,-6], "bore_um": [0,18]},
+    "J1": {"diameter_mm": 17, "supports_mm": [0,65], "shaft_um": [-17,-6], "bore_um": [0,18]}
+  },
+  "stages": {
+    "J1": {"kind": "gear", "input": "Motor", "teeth": [20,40], "module_mm": 3, "width_mm": 14, "z_mm": 20, "backlash_mm": 0.2}
+  }
+}

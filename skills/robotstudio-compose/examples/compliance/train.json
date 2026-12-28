@@ -1,0 +1,25 @@
+{
+  "series": "synthetic-A",
+  "kind": "synthetic",
+  "note": "解析测试数据。法向反力 F = 900 x + 3 v + 180 Δ，滑动阻力 T = 0.75 N。几何、质量和系数均为仿真假设。",
+  "coupon": {"width_m":0.006, "height_m":0.011, "thickness_m":0.008, "gap_m":0.0006, "mass_kg":0.004},
+  "normal": [
+    {"compression_m":0,      "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":0},
+    {"compression_m":0.0003, "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":0.27},
+    {"compression_m":0.0008, "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":0.72},
+    {"compression_m":0.0016, "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":1.44},
+    {"compression_m":0.003,  "speed_m_s":0,    "neighbor_delta_m":0,      "force_N":2.7},
+    {"compression_m":0.001,  "speed_m_s":0.4,  "neighbor_delta_m":0,      "force_N":2.1},
+    {"compression_m":0.002,  "speed_m_s":-0.4, "neighbor_delta_m":0,      "force_N":0.6},
+    {"compression_m":0.0015, "speed_m_s":0,    "neighbor_delta_m":0.004,  "force_N":2.07},
+    {"compression_m":0.0012, "speed_m_s":0,    "neighbor_delta_m":-0.004, "force_N":0.36},
+    {"compression_m":0.001,  "speed_m_s":0.05, "neighbor_delta_m":0.0006, "force_N":1.158}
+  ],
+  "sliding": [
+    {"normal_N":0.2, "shear_N":0.15},
+    {"normal_N":0.8, "shear_N":0.6},
+    {"normal_N":2,   "shear_N":1.5},
+    {"normal_N":6,   "shear_N":4.5},
+    {"normal_N":12,  "shear_N":9}
+  ]
+}

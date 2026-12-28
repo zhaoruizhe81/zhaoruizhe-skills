@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "exports": {
+    "RppSettledDose": {
+      "params": {
+        "tool": "id",
+        "point": "pose",
+        "feed": "id",
+        "dose": "id",
+        "turnAxis": "id",
+        "turn": "number",
+        "turnTolerance": "positive",
+        "radiusAxis": "id",
+        "radius": "number",
+        "heightAxis": "id",
+        "height": "number",
+        "settle": "positive",
+        "width": "positive",
+        "dwell": "positive"
+      },
+      "steps": [
+        {"op":"wait", "signal":"$feed", "value":false, "timeout":0.10},
+        {"op":"delay", "seconds":"$settle"},
+        {"op":"guard", "joint":"$turnAxis", "value":"$turn", "tolerance":"$turnTolerance"},
+        {"op":"guard", "joint":"$radiusAxis", "value":"$radius", "tolerance":0.0005},
+        {"op":"guard", "joint":"$heightAxis", "value":"$height", "tolerance":0.0005},
+        {"op":"set", "signal":"$dose", "value":true},
+        {"op":"delay", "seconds":"$width"},
+        {"op":"set", "signal":"$dose", "value":false},
+        {"op":"delay", "seconds":"$dwell"}
+      ],
+      "checks": [
+        {"kind":"pulse", "signal":"$dose", "count":1, "minimum":"$width"},
+        {"kind":"interlock", "signal":"$dose", "tool":"$tool", "target":"$point", "tolerance":0.0005},
+        {"kind":"signal", "signal":"$dose", "value":false},
+        {"kind":"signal", "signal":"$feed", "value":false},
+        {"kind":"at", "tool":"$tool", "target":"$point", "tolerance":0.0005}
+      ]
+    }
+  }
+}

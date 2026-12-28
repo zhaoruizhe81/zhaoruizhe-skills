@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "title": "轨道车辆检修盖板的表面活化与密封点胶",
+  "dt": 0.02,
+  "timeout": 120,
+  "seed": 42,
+  "frames": {
+    "Jig": {"pose": [2, 1.2, 0, 0.5235987755982988]},
+    "Panel": {"parent": "Jig", "pose": [0, 0, 0.8, 0]}
+  },
+  "scene": {
+    "size": [5, 4],
+    "height": 3,
+    "objects": {
+      "SupportLeft": {"kind": "fixture", "frame": "Jig", "pose": [0.14, 0.4, 0.352, 0], "size": [0.18, 0.72, 0.704], "solid": true, "color": "#344A5B"},
+      "SupportRight": {"kind": "fixture", "frame": "Jig", "pose": [1.06, 0.4, 0.352, 0], "size": [0.18, 0.72, 0.704], "solid": true, "color": "#344A5B"},
+      "SeatFront": {"kind": "fixture", "frame": "Jig", "pose": [0.6, 0.12, 0.744, 0], "size": [1.12, 0.16, 0.08], "solid": true, "color": "#55758B"},
+      "SeatBack": {"kind": "fixture", "frame": "Jig", "pose": [0.6, 0.68, 0.744, 0], "size": [1.12, 0.16, 0.08], "solid": true, "color": "#55758B"},
+      "PlateFront": {"kind": "box", "frame": "Panel", "pose": [0.6, 0.12, -0.008, 0], "size": [1.2, 0.24, 0.016], "solid": true, "color": "#A0C6CE"},
+      "PlateBack": {"kind": "box", "frame": "Panel", "pose": [0.6, 0.68, -0.008, 0], "size": [1.2, 0.24, 0.016], "solid": true, "color": "#A0C6CE"},
+      "PlateLeft": {"kind": "box", "frame": "Panel", "pose": [0.14, 0.4, -0.008, 0], "size": [0.28, 0.32, 0.016], "solid": true, "color": "#A0C6CE"},
+      "PlateRight": {"kind": "box", "frame": "Panel", "pose": [1.06, 0.4, -0.008, 0], "size": [0.28, 0.32, 0.016], "solid": true, "color": "#A0C6CE"}
+    }
+  },
+  "surfaces": {
+    "Cover": {
+      "frame": "Panel", "origin": [0, 0, 0], "u": [1, 0, 0], "v": [0, 1, 0],
+      "size": [1.2, 0.8], "holes": [[0.28, 0.24, 0.64, 0.32]]
+    }
+  },
+  "robots": {
+    "Plasma": {
+      "kind": "gantry", "frame": "Jig", "pose": [-0.7, 0.4, 0], "tcp": [-0.4, 0.4, 1.1],
+      "radius": 0.14, "height": 1.45, "reach": 2.0, "z_range": [0.7, 1.4], "speed": 0.4
+    },
+    "Dispenser": {
+      "kind": "arm", "frame": "Jig", "pose": [0.6, -0.7, 1.5707963267948966], "tcp": [0.6, -0.26, 1.05],
+      "radius": 0.14, "height": 1.26, "links": [0.8, 0.8], "reach": 1.6, "z_range": [0.72, 1.3], "speed": 0.16
+    }
+  },
+  "signals": {"ScanComplete": false, "PanelClear": false, "GlueOn": false, "SealDone": false},
+  "tasks": {
+    "Activate": {
+      "robot": "Plasma",
+      "steps": [
+        {"op": "scan", "surface": "Cover", "direction": "u", "gap": 0.06, "width": 0.1, "overlap": 0.25, "cell": 0.01, "speed": 0.4},
+        {"op": "set", "signal": "ScanComplete", "value": true},
+        {"op": "move", "frame": "Jig", "to": [-0.4, 0.4, 1.1], "speed": 0.4},
+        {"op": "set", "signal": "PanelClear", "value": true}
+      ]
+    },
+    "Seal": {
+      "robot": "Dispenser",
+      "steps": [
+        {"op": "wait", "signal": "PanelClear", "value": true, "timeout": 80},
+        {"op": "move", "frame": "Panel", "to": [0.2, 0.1, 0.25], "speed": 0.16},
+        {"op": "move", "frame": "Panel", "to": [0.2, 0.1, 0.01], "speed": 0.16},
+        {"op": "set", "signal": "GlueOn", "value": true},
+        {"op": "move", "frame": "Panel", "to": [1, 0.1, 0.01], "speed": 0.16},
+        {"op": "arc", "frame": "Panel", "via": [1.0707106781186548, 0.12928932188134524, 0.01], "to": [1.1, 0.2, 0.01], "speed": 0.16},
+        {"op": "move", "frame": "Panel", "to": [1.1, 0.6, 0.01], "speed": 0.16},
+        {"op": "arc", "frame": "Panel", "via": [1.0707106781186548, 0.6707106781186547, 0.01], "to": [1, 0.7, 0.01], "speed": 0.16},
+        {"op": "move", "frame": "Panel", "to": [0.2, 0.7, 0.01], "speed": 0.16},
+        {"op": "arc", "frame": "Panel", "via": [0.12928932188134524, 0.6707106781186547, 0.01], "to": [0.1, 0.6, 0.01], "speed": 0.16},
+        {"op": "move", "frame": "Panel", "to": [0.1, 0.2, 0.01], "speed": 0.16},
+        {"op": "arc", "frame": "Panel", "via": [0.12928932188134524, 0.12928932188134524, 0.01], "to": [0.2, 0.1, 0.01], "speed": 0.16},
+        {"op": "set", "signal": "GlueOn", "value": false},
+        {"op": "move", "frame": "Panel", "to": [0.2, 0.1, 0.25], "speed": 0.16},
+        {"op": "move", "frame": "Jig", "to": [0.6, -0.26, 1.05], "speed": 0.16},
+        {"op": "set", "signal": "SealDone", "value": true}
+      ]
+    }
+  },
+  "checks": [
+    {"id": "ActiveArea", "kind": "coverage", "surface": "Cover", "minimum": 0.95},
+    {"id": "OneScan", "kind": "count", "robot": "Plasma", "op": "scan", "exact": 1},
+    {"id": "Scanned", "kind": "signal", "signal": "ScanComplete", "value": true},
+    {"id": "ScanBeforePark", "kind": "order", "before": "Activate/1", "after": "Activate/3"},
+    {"id": "ParkBeforePermit", "kind": "order", "before": "Activate/3", "after": "Activate/4"},
+    {"id": "HeadOutside", "kind": "position", "robot": "Plasma", "at": [1.4535898384862245, 1.3464101615137756, 1.1], "tolerance": 0.001},
+    {"id": "Cleared", "kind": "signal", "signal": "PanelClear", "value": true},
+    {"id": "PermitBeforeEntry", "kind": "order", "before": "Activate/4", "after": "Seal/2"},
+    {"id": "WaitBeforeEntry", "kind": "order", "before": "Seal/1", "after": "Seal/2"},
+    {"id": "StartAtHeight", "kind": "order", "before": "Seal/3", "after": "Seal/4"},
+    {"id": "FourFillets", "kind": "count", "robot": "Dispenser", "op": "arc", "exact": 4},
+    {"id": "CloseBeforeShutoff", "kind": "order", "before": "Seal/12", "after": "Seal/13"},
+    {"id": "ShutoffBeforeLift", "kind": "order", "before": "Seal/13", "after": "Seal/14"},
+    {"id": "ValveClosed", "kind": "signal", "signal": "GlueOn", "value": false},
+    {"id": "ArmOutside", "kind": "position", "robot": "Dispenser", "at": [2.649615242270663, 1.274833395016046, 1.05], "tolerance": 0.001},
+    {"id": "Sealed", "kind": "signal", "signal": "SealDone", "value": true},
+    {"id": "Cycle", "kind": "duration", "maximum": 120}
+  ],
+  "assumptions": [
+    "盖板刚性固定在同一副夹具上，工序间不移位。假定板厚 16 毫米，板下两条承座支撑长边，中央通孔下方留空。",
+    "工具姿态固定，处理头朝板面法向的反向作用，喷嘴末端取胶枪的工具中心点。工艺判断采用仿真帧中的工具开关及末端轨迹。"
+  ],
+  "notes": [
+    {"title": "工件与通孔", "text": "板面原点在世界坐标 (2, 1.2, 0.8) 米，长边 u 轴沿正 X 逆时针转 π/6，短边 v 轴再逆时针转 π/2。通孔用左下角坐标和长宽表示，u 范围为 0.28 至 0.92 米，v 范围为 0.24 至 0.56 米。以 10 毫米网格中心复算，120 × 80 格中扣掉 64 × 32 格，余下 7552 格即 0.7552 平方米。覆盖率至少 95%，须命中至少 7175 格。"},
+    {"title": "处理头开关与覆盖", "text": "逐帧读取 robots.Plasma.tool，真为开、假为关。沿 u 轴往复扫描，幅宽 0.10 米、工作间距 0.06 米。将 robots.Plasma.tcp 投影回板面，越孔的每一帧都须关工具。仅用开工具帧复算覆盖，将距投影点不超过 0.05 米的有效网格中心计作命中，重复命中只计一次。"},
+    {"title": "退让与放行", "text": "ScanComplete 只标记扫描完成。龙门退至局部 (−0.40, 0.40) 米后才将 PanelClear 从假置为真，要求置位帧及以后处理头投影距板外缘至少 0.20 米。放行前胶枪在 (0.60, −0.26) 米处静候。仅阻断 PanelClear 时，机械臂应在等待满 80 秒时报告超时，保持原位且全程关阀，整轮失败。"},
+    {"title": "出胶与闭环", "text": "逐帧读取 signals.GlueOn 作为胶枪阀门指令，真为开、假为关。机械臂使用 move 和 arc，扫描专用的 robots.Dispenser.tool 保持为假。喷嘴降至起点后开阀，沿四段直线和四段相切的四分之一圆弧逆时针走完一周，回到起点关阀再抬升。每个圆弧的中间点取圆心沿角平分线偏移 0.10 米。出胶时标称速度 0.16 米每秒，理论长度为 2.4 + 0.2π 米。SealDone 在退回板外后置位。"},
+    {"title": "逐帧验收与模型边界", "text": "将 GlueOn 唯一连续真值区间内的喷嘴世界坐标逆变换至 Panel 系。对坐标 (u,v,h)，将 u 限于 [0.2,1.0]、v 限于 [0.2,0.6] 得内矩形最近点，记平面距离为 d。沿本圈外侧路径，三维误差为 √((d−0.10)²+(h−0.01)²)，须不超过 0.002 米。首尾三维距离不超过 0.001 米，相邻帧三维位移除以时间差不超过 0.20 米每秒。另核实走完整圈、无接触且总时长不超过 120 秒。MuJoCo 复算受建模几何与关节运动约束，未验证全部连杆接触、自碰、驱动力矩、摩擦和结构强度。开关表示理想工艺指令，活化效果、胶厚、流量和粘接强度另检。"}
+  ]
+}

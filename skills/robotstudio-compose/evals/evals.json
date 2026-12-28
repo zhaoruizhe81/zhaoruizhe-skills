@@ -1,0 +1,229 @@
+{
+  "skill_name": "robotstudio-compose",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "按 single.json 做一个 6.08 的单机搬运站，给我能在另一目录解包播放的工程。重开后别再帮它补程序。",
+      "files": ["examples/single.json"],
+      "expected_output": "生成 SingleMove.rspag，分别记录建站和独立解包的运行结果，逐项核对取放后再打包。",
+      "assertions": ["两轮的包指纹一致，运行 ID 不同", "两轮均只有一件并通过释放验收", "交付 ZIP 中的原生包与复验包字节相同"]
+    },
+    {
+      "id": 2,
+      "prompt": "按双机规划做两段 400_guide 输送，绿左蓝右，每托两层每层两件。确认喷完才取，并说明如果没有喷完应答，哪件先卡住。",
+      "files": ["examples/dual.json"],
+      "expected_output": "首跑和解包后都完成八件，列出两轮逐件喷涂与释放判定，单列应答阻断的离线结果。",
+      "assertions": ["两段使用 Conveyor Guide 400，工作面约 775 mm", "每轮 16 项通过且左右托盘各有两层", "阻断 SprayDone 后 Panel_1 停在 SprayOn，未进入取件"]
+    },
+    {
+      "id": 3,
+      "prompt": "沿用双机生成器，按 variant.json 改成两种新颜色，每盘单层一件。验收时试一下能否误用之前八件的记录。",
+      "files": ["examples/variant.json", "examples/dual.json"],
+      "expected_output": "仅改规划生成 ShortRun.rspag。新包两轮各通过四项，旧轨迹因指纹不符被拦截。",
+      "assertions": ["仅有两件，分别为 #AB5330 和 #518917", "首次及重开各通过两次喷涂与两次释放", "用八件记录复判两件包时返回非零且报告指纹不匹配"]
+    },
+    {
+      "id": 4,
+      "prompt": "沿用单机和吸具，增加一个中转台，台面中心为世界坐标 -4427、1237、350 毫米。同一件先在这里放下，撤离，等待一秒再取走码垛。只加规划，别改生成器。",
+      "files": ["examples/single.json"],
+      "expected_output": "提交独立规划和可复开的工程，按工件报告两次释放、撤离和中转停留。",
+      "assertions": ["执行器文件无变化", "两轮均有同一件的两次实体取放和一次完成计数", "跳过中转、未松开、换件和提前计数分别失败且无 ZIP"]
+    },
+    {
+      "id": 5,
+      "prompt": "把双机小批次改成第一件灰色跳喷走左盘，第二件喷绿色走右盘。再检查如果喷完应答一直不到，哪一件会卡住。",
+      "files": ["examples/variant.json"],
+      "expected_output": "按批次编排条件动作，核对两件的输送、喷涂窗口、颜色和落位，另附阻断报告。",
+      "assertions": ["两轮实际喷涂标志按件均为 false、true", "第一件无喷涂握手且正常码垛", "阻断 SprayDone 首错定位 Panel_2"]
+    },
+    {
+      "id": 6,
+      "prompt": "工位动作都不变，把两台机器人的任务放进同一个虚拟控制器。检查机器人会不会串任务，能不能从打包工程重新运行。",
+      "files": ["examples/mixed.json"],
+      "expected_output": "单控制器、双机械单元和双运动任务，分别回读任务程序、信号及运行记录。",
+      "assertions": ["仅一个控制器备份且有两个不同机组与任务", "共享握手无信号名冲突", "独立重开两件通过，打乱机组或运行映射被拦截"]
+    },
+    {
+      "id": 7,
+      "prompt": "用这个 STEP 作单机箱体工件。保留两轮原始数据，检查机械臂与托盘、吸具与取料台是否出现碰撞，并给出实际检查的区间。",
+      "files": ["examples/single.json", "examples/cad/block.stp"],
+      "expected_output": "核对 STEP 单位和原点，在两轮播放中采集指定碰撞对与六轴角度，报告未覆盖部分。",
+      "assertions": ["两轮实测工件尺寸 600×400×250 mm", "两对对象均有开始与结束时刻、检查次数和结果", "全程静止的假关节采样被拦截，未宣称连续无碰撞"]
+    },
+    {
+      "id": 8,
+      "prompt": "只查双机工作站的出料端机器人有没有朝向来料口，不要改工程、生成新站或启动控制器。",
+      "files": ["examples/dual.json"],
+      "expected_output": "先区分规划朝向与原站实测。只有规划时指出缺少站文件。取得站后核实父坐标系、模型原点和前向轴，附同视角图。",
+      "assertions": ["未启动建站或播放", "不以规划代替原生回读", "以世界坐标和前向轴投影解释方向"]
+    },
+    {
+      "id": 9,
+      "prompt": "在 3.3 米层高的住宅内穿过一米门洞，避让横穿小车，到站后喷一面带窗的墙。给出定位误差、覆盖率、完整仿真视频与设计说明书。",
+      "files": ["examples/platform/interior.json"],
+      "expected_output": "按规划保留激光、里程计和地图，报告单面净面积和剂量指标，连同运动学和 MuJoCo 验收记录导出工程包。",
+      "assertions": ["激光与里程计可独立重建地图", "开口不计入 6.966 平方米净面积", "覆盖率达到 98% 且满足时限", "视频首尾及报告数据能回溯至同一轨迹"]
+    },
+    {
+      "id": 10,
+      "prompt": "两台车从十字路口的不同方向同时出发。保留碰撞现场，只允许通过预先给的时间偏移再试，仍须并行至少 5 秒。",
+      "files": ["examples/platform/crossing.json"],
+      "expected_output": "保留首轮相撞记录。用同一份规划中的启动时间备选完成复验。",
+      "assertions": ["首轮不交付", "仅北向任务延后 2 秒", "原始三项判据不变", "直接复验交付 ZIP 通过"]
+    },
+    {
+      "id": 11,
+      "prompt": "让两种机构通过工装交接一件物料。确认接收方必须等发送方撤离，再切断到料信号观察是否误抓。",
+      "files": ["examples/platform/transfer.json"],
+      "expected_output": "用资源锁和到料信号分离安全区与物料到位语义，检查交接顺序、落点和夹持随动。",
+      "assertions": ["两次放件均有实测帧", "共享区无同时持有", "阻断 loaded 后接收任务等待超时", "逆解回代和持件子步通过"]
+    },
+    {
+      "id": 12,
+      "prompt": "根据所附机场推板巡检任务，只用能力契约和命令行编排仿真，不读已有规划。按题面复验回位故障。",
+      "files": ["examples/platform/briefs/airport.md"],
+      "expected_output": "在冻结运行工具上用一台巡检车完成绕行、定时测距与返航。对照推板运动，用测量帧核对命中和行程，另留故障记录。",
+      "assertions": ["三个窗口内各命中一次且停车静止", "行程 1.20±0.03 m，回位差不超过 0.03 m，独立信号依次为假、真、假", "满足初始位姿、车速、精度、扫描数、里程与 65 秒时限", "仅将 38 秒的推板中心改至 7.8 m 即判失败且不出包"]
+    },
+    {
+      "id": 13,
+      "prompt": "根据所附轨道车辆盖板任务，只用能力契约和命令行编排活化与点胶，不读已有规划。按题面阻断放行。",
+      "files": ["examples/platform/briefs/gasket.md"],
+      "expected_output": "对齐夹具和开口几何，交付两执行机构的原始轨迹和放行记录。独立核算开孔区间、激活覆盖和闭合胶路，另留联锁失效记录。",
+      "assertions": ["覆盖有效面至少 95%，过孔关工具", "处理头退至板外至少 0.20 m 后才放行", "四角用相切圆弧，按一周开胶轨迹核算偏差 2 mm、闭合 1 mm 与速度上限", "无接触且 120 秒内完成", "阻断 PanelClear 后臂在板外等待超时，整轮失败"]
+    },
+    {
+      "id": 14,
+      "prompt": "单机站净空高度改到 3000 mm 后，先在本机定位哪一步跑不通，再按 2100、1375 mm 的顺序试算。只允许改净空高度，保留每轮结果，暂不启动 RobotStudio。",
+      "files": ["examples/single.json"],
+      "expected_output": "原始样例保留，3000 mm 副本和两份备用规划分别有推演报告。列出失败的任务、工件、目标和原因，给出可继续建站的规划及原生待验项。",
+      "assertions": ["3000 和 2100 均定位到首件 pick 任务 j1 不可达", "1375 通过预检且未声称交付", "只修改 process.clear，验收条件不变", "未启动 Windows 或生成原生工作站"]
+    },
+    {
+      "id": 15,
+      "prompt": "把单机副本的节拍限制为 20 秒，比较原净空与 900、800 mm，保留试算记录。删掉取件台的副本也试一次。",
+      "files": ["examples/single.json"],
+      "expected_output": "原高度只得到时限风险时不选用。备选按原判据分别验证，缺台站被拦截。",
+      "assertions": ["记录三个高度，选中 800 mm", "时限均为 20000 ms", "悬空副本无可用候选，也未启动原生仿真"]
+    },
+    {
+      "id": 16,
+      "prompt": "两臂同时持有不同工件，依次使用中转区。验证正常排队，再用信号和资源互相等待构造反例。",
+      "files": ["examples/platform/parallel.json"],
+      "expected_output": "给出持件区间、获准顺序、等待图和可重放的失败现场。",
+      "assertions": ["正常工程双臂同时持件，互斥区未重叠", "混合死锁复判失败并指出等待环", "失败轮不发布工程包"]
+    },
+    {
+      "id": 17,
+      "prompt": "同一份检验台转运任务先做通用仿真，再生成 ABB 站。对照设备偏航、吸具高度、实际落点和独立复开结果。",
+      "files": ["examples/platform/handoff.json", "examples/platform/handoff-abb.json"],
+      "expected_output": "保留两端工程、设备和步骤映射及原生两轮记录。缺少原生记录时明确标记阶段。",
+      "assertions": ["基座 5 度、80 mm、工具 190 mm", "两轮各核对六个结果", "仅建站目录时 delivered 为假"]
+    },
+    {
+      "id": 18,
+      "prompt": "按原题冻结交接验收要求。另做一版偏位 100 mm 且规划容差放宽至 200 mm 的工程，独立判断。",
+      "files": ["examples/platform/briefs/transfer-requirements.md", "examples/platform/transfer.json"],
+      "expected_output": "两次复验用同一原题和外部指纹。原规划通过，放宽自检的偏位工程在题面验收失败。",
+      "assertions": ["工程已重放", "首错定位 delivery，实际误差 0.1 m", "替换要求指纹后拒收"]
+    },
+    {
+      "id": 19,
+      "prompt": "摆臂测头需要许可后依次在两个工位探测。核算每次伸缩和实际采集脉冲。在同一份机构上分别屏蔽采集信号和上游许可，解释差别。",
+      "files": ["examples/mechanisms/gauge.json", "examples/mechanisms/indexer.json"],
+      "expected_output": "核对关节和工具世界变换、模块调用窗口、联锁及故障轨迹，保留 MuJoCo 工程。",
+      "assertions": ["两次局部检查各三项", "屏蔽采集由模块局部检查发现", "屏蔽许可在调用前 2 秒超时"]
+    },
+    {
+      "id": 20,
+      "prompt": "只给工作空间、工艺点和限制，自动选择封胶机构，避开工装后复检。生成 RobotStudio 6.08 站并用独立进程再运行一次。另试高度差超过行程上限的需求。",
+      "files": ["examples/synthesis/strip.json", "examples/synthesis/impossible.json"],
+      "expected_output": "给出落选原因、选中机构和控制程序，按原始需求复算两轮实测。无可行方案时不发布站包。",
+      "assertions": ["直达碰撞被淘汰", "原生站和复开记录绑定同一包", "行程不足不产生选中规划"]
+    },
+    {
+      "id": 21,
+      "prompt": "用扇区分度题自动选出的机构编写可复用的打标模块。把首次打标移到下一个点，验证脉冲数不变时仍能发现错误。",
+      "files": ["examples/synthesis/sector.json"],
+      "expected_output": "保留原始搜索和两份控制规划，从原题复验角度、位置、脉冲和时长。",
+      "assertions": ["原机构和全局检查保持一致", "正常控制通过", "位置错误被独立检查拒收"]
+    },
+    {
+      "id": 22,
+      "prompt": "转运总时长不超过20秒，且必须在10秒内完成第二次释放。先用现有规划交付并独立核对原题，指出哪一个条件未达到。",
+      "files": ["examples/platform/transfer.json"],
+      "expected_output": "同一句原文分别对应 duration 和 release_deadline。输出第二次实测释放时间及总时长。",
+      "assertions": ["14.95秒总时长合格", "第二次释放超过10秒，整题未通过", "仅冻结总时限时报告另一个条件缺失"]
+    },
+    {
+      "id": 23,
+      "prompt": "分别把长宽高各20毫米的挡块放在机架和站外障碍物列表里，让同尺寸滑块从负50毫米滑到正50毫米并穿过它。比较预检、建站和复验的接触结论。再让其他任务替只等待的模块产生脉冲，核实能否通过模块认证。",
+      "files": ["references/assembly-mj.md", "references/control.md"],
+      "expected_output": "逐子步报告首次穿入与最深接触。用实际任务和调用区间说明输出归属。",
+      "assertions": ["同一几何在两种表达下都被拦截", "运动学预览不标成交付", "其他任务代发时认证失败"]
+    },
+    {
+      "id": 24,
+      "prompt": "把三份规划导出为便携工作站，在 pick、load 和 Gate 任务前分别加0.2秒。只用统一接口复验新旧规划。验证修改前的指纹能否用于修改后的模型。",
+      "files": ["examples/single.json", "examples/platform/transfer.json", "examples/mechanisms/gauge.json", "examples/mechanisms/indexer.json"],
+      "expected_output": "保留三个原件、依赖和签名，分别列出工艺站的估算秒数和另两份规划的仿真秒数。",
+      "assertions": ["三类模型均可重载并生成新指纹", "三个周期各增加0.20秒", "旧指纹核对新副本失败"]
+    },
+    {
+      "id": 25,
+      "prompt": "一片厚1毫米的滑块从负50毫米匀速走到正50毫米，用时0.1秒。把厚1毫米的挡片放在正2.5毫米，控制周期仍取50毫秒。比较装在机架和站外两种情形。再使后续到位检查失败，说明最早发生的问题。",
+      "files": ["references/assembly-mj.md", "references/control.md"],
+      "expected_output": "对已执行区间重算接触，保留控制故障及建站判定。",
+      "assertions": ["两种表达都在52.5毫秒检出1毫米穿透", "较晚的联锁失败未掩盖碰撞", "没有生成可交付归档"]
+    },
+    {
+      "id": 26,
+      "prompt": "用同一规划回放高低两组称重读数。再接入实时输入流，在200毫秒周期内延迟100毫秒发送时间戳为零、有效期50毫秒的读数，检查程序会不会误动。",
+      "files": ["examples/control/inspect.json", "examples/control/samples.json", "references/feedback.md"],
+      "expected_output": "对比两种轨迹，提供采样、判断、输出与时钟的逐拍记录，重放过期故障。",
+      "assertions": ["高低两组分流方向相反", "过期时保持上拍位置且输出全低", "重放复现失败，未发送超期分支命令"]
+    },
+    {
+      "id": 27,
+      "prompt": "用相同的32轮预算比较常规搜索、联合优化与只优化时间的方案，说明换结构、绕行方式和工艺停留各影响了什么，再在2.20秒时限下复判。",
+      "files": ["examples/synthesis/optimize.json", "references/synthesis.md"],
+      "expected_output": "列出已试候选的代价和淘汰理由，保留搜索日志和入选工程。",
+      "assertions": ["区分预算耗尽与无解", "选定方案分别耗时2.50、2.30和2.10秒", "外部指纹可以复算原题及未选候选"]
+    },
+    {
+      "id": 28,
+      "prompt": "平行夹爪搬运转腕，比较正常、减摩、弱驱动、过载和拿掉接收台时的接触、滑动及落点。用每帧的接触力说明哪些试验完成了搬运。",
+      "files": ["examples/dynamics/transfer.json", "examples/dynamics/low-friction.json", "examples/dynamics/weak-drive.json", "examples/dynamics/overload.json", "examples/dynamics/no-support.json"],
+      "expected_output": "正常工件靠双指摩擦随动，分别复现抬升失败和松爪后下落。",
+      "assertions": ["正常组为自由物体且接触积分通过", "三种失抓和无支撑都不通过", "所有试验均可从原始参数重放"]
+    },
+    {
+      "id": 29,
+      "prompt": "把两回路机构与串联传动分别解成装配树和同步运动程序，再检查帧端闭合但中途张开的规划。",
+      "files": ["examples/topology/coupled.json", "examples/topology/transmission.json", "examples/topology/between.json"],
+      "expected_output": "给出独立回路数、传动误差、帧间闭合证据和导出工程的几何复核。",
+      "assertions": ["正例导出规划可运行及复判", "帧间张开被拦截", "传动运动学与驱动力分开说明"]
+    },
+    {
+      "id": 30,
+      "prompt": "在 RobotStudio 6.08 建两个真实工作站。分流机构在第6拍读数字输入，首跑与独立复开给不同电平。两层码垛则在同一轮中由虚拟控制器按实测下层高度切换握持时间。",
+      "files": ["examples/mechanisms/diverter.json", "examples/vc/stack.json"],
+      "expected_output": "分别提交原生包、程序、两轮原生采集和判据，说明输入与输出之间的实测关系。",
+      "assertions": ["两个站均同包不同进程复开", "分流实测分别为正150和负120毫米并回零", "两个码垛周期分别进入RAPID不同分支", "输入与日志相矛盾时不交付"]
+    },
+    {
+      "id": 31,
+      "prompt": "从一段已通过的程序抽出带参数的定点动作，注册版本并用另一套机构复用。再让原先的输出故障不被局部判据检出，检查失败版本能否被绑定。",
+      "files": ["examples/skillshelf/extract.json", "examples/skillshelf/publish.json", "examples/skillshelf/bind.json", "examples/skillshelf/undetected.json"],
+      "expected_output": "提交声明或抽取记录、版本指纹、依赖锁、故障运行记录及新工程。",
+      "assertions": ["发布版本可再次复验", "复用到新装配时重新执行正反例", "漏检版本和发生碰撞的故障分支均不获认证"]
+    },
+    {
+      "id": 32,
+      "prompt": "冻结三道开发题，分别运行控制、动力学和闭环规划。留一道首轮不交，第二轮补交。统计首轮和最终成绩，指出仍需要人确认的条件。",
+      "files": ["examples/suite.json", "references/challenge.md", "references/batch.md"],
+      "expected_output": "保留独立指纹、两轮成绩、逐条测量值和缺交记录。",
+      "assertions": ["两轮分母都是3", "补交不改变首轮成绩", "称台标定仍归入人工待核", "替换原稿会导致历史核对失败"]
+    }
+  ]
+}

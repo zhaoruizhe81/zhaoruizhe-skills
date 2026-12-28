@@ -1,0 +1,41 @@
+{
+  "assembly": {
+    "links": [
+      {"id":"Turn", "parent":"base", "joint":"revolute", "axis":[0,1,0], "origin":[-0.35,0,0.32,0,0,0], "limits":[-0.8,0.8], "home":0.22, "speed":3,
+       "shapes":[{"kind":"box", "size":[0.22,0.032,0.028], "pose":[0.11,0,0,0,0,0]}]},
+      {"id":"Shuttle", "parent":"base", "joint":"prismatic", "axis":[1,0,0], "origin":[0.15,0,0.3,0,0,0], "limits":[-0.05,0.35], "home":0.06, "speed":1,
+       "shapes":[{"kind":"box", "size":[0.05,0.05,0.05], "pose":[0,0,0,0,0,0]}]},
+      {"id":"Spin", "parent":"Turn", "joint":"revolute", "axis":[0,0,1], "origin":[0.26,0,0,0,0,0], "limits":[-2.5,2.5], "home":-0.4, "speed":4,
+       "shapes":[{"kind":"cylinder", "size":[0.025,0.04], "pose":[0,0,0,0,0,0]}]},
+      {"id":"ProbeHead", "parent":"Spin", "joint":"fixed", "origin":[0,0,-0.05,0,0,0],
+       "shapes":[{"kind":"box", "size":[0.02,0.02,0.05], "pose":[0,0,0,0,0,0]},
+                 {"kind":"cylinder", "size":[0.004,0.025], "pose":[0,0,-0.0375,0,0,0]}]},
+      {"id":"Shelf", "parent":"base", "joint":"fixed", "origin":[0,0.24,0.065,0,0,0],
+       "shapes":[{"kind":"box", "size":[0.6,0.2,0.03], "pose":[0,0,0,0,0,0]}]}
+    ],
+    "tools": {
+      "Probe":{"link":"ProbeHead", "pose":[0,0,-0.05,0,0,0]},
+      "Locator":{"link":"Shuttle", "pose":[0.025,0,0,0,1.5707963267948966,0]},
+      "Datum":{"link":"base", "pose":[0,0.24,0.08,0,0,0]}
+    }
+  },
+  "obstacles":[{"kind":"box", "size":[0.02,0.15,0.15], "pose":[0.47,0,0.3,0,0,0]}],
+  "physics": {
+    "links": {"Turn":{"mass":1.1}, "Shuttle":{"mass":0.7}, "Spin":{"mass":0.3}, "ProbeHead":{"mass":0.1}},
+    "motors": {
+      "Spin":{"limit":0.4, "damping":0.04, "armature":0.02},
+      "Shuttle":{"limit":8, "damping":3, "frictionloss":0.1},
+      "Turn":{"limit":3.5, "damping":0.08, "armature":0.015}
+    },
+    "loads": {
+      "Puck":{"mass":0.18,"pose":[0.12,0.24,0.095,0,0,0],
+              "shapes":[{"kind":"cylinder","size":[0.03,0.03],"pose":[0,0,0,0,0,0]}]},
+      "Block":{"mass":0.32,"pose":[-0.12,0.24,0.1,0,0,0.45],
+               "shapes":[{"kind":"box","size":[0.08,0.05,0.04],"pose":[0,0,0,0,0,0]},
+                         {"kind":"box","size":[0.04,0.02,0.02],"pose":[0.01,0,0.03,0,0,0]}]}
+    },
+    "allow":[["Shelf","Puck"],["Block","Shelf"]]
+  },
+  "efforts":{"Turn":-2.4,"Spin":0.16,"Shuttle":2},
+  "steps":350
+}

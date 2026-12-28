@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "name": "HeaterFilmTrace",
+  "workspace": {
+    "min": [-0.95, -0.90, 0.00],
+    "max": [0.95, 0.90, 1.50]
+  },
+  "targets": [
+    {
+      "at": [-0.16, -0.09, 0.26],
+      "pulse": {"signal": "PadDose", "seconds": 0.25},
+      "dwell": 0.20
+    },
+    {
+      "at": [0.16, -0.09, 0.26],
+      "line": "InkFeed"
+    },
+    {
+      "at": [0.16, 0.09, 0.26],
+      "line": "InkFeed",
+      "pulse": {"signal": "PadDose", "seconds": 0.35},
+      "dwell": 0.20
+    },
+    {
+      "at": [-0.16, 0.09, 0.26],
+      "line": "InkFeed",
+      "pulse": {"signal": "PadDose", "seconds": 0.30},
+      "dwell": 0.20
+    }
+  ],
+  "speed": {"tcp": 0.18, "linear": 0.25, "angular": 1.20},
+  "cycle": 30,
+  "dt": 0.05,
+  "tolerance": 0.0005,
+  "budget": 32
+}

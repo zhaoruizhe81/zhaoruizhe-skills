@@ -1,0 +1,18 @@
+{
+  "commit": "b54479b28de8837288ae85e90cd8bffdbac2fb94",
+  "scripts": "eb14c6c138c79d34e27a15f845cb971e7168eaa8",
+  "tests": "db6b6eb512a8b118eeae9f63c7bdab4bf599a7da",
+  "runtime": "dd0d30786ffad492608db1a6ac3c8d9f53dae65f5d6af9440c71ee7fc625f7c5",
+  "handbook": {
+    "assembly.md": "0297d78173e999dc41f1abdc2c14d9ffa17a207a72ed169e621be2333c3ea2a2",
+    "control.md": "5c52f1b04d2f66bd6a0a0acf54888dde4b8d2f6a66c80d6ee2d9bab6036daa39",
+    "discover.json": "7a109657c0af92da855ddb89fb15cff752e7e962f9d1cf22f7af5549df377f7a",
+    "synthesis.md": "c88a35174bca1b5fc78f09c286489e5f77d9c301272ce6b6499a0040d8d01265"
+  },
+  "briefs": {
+    "a.json": "e4556513d5e00a4b3433f50d3ab5fd1f49bf0b21c45120abac95957f835759e9",
+    "b.json": "53787afd7ba8bc7bfdf2e8779ee66ea1f326ddfefa812c4d51dd2ab752698dc8",
+    "brief.md": "2b4a32fc9c64d4a210d3ccc0a744212f6104fc29c2e9f751c6b1908ec162c7f5",
+    "c.json": "8c9a0bf7831b1c7ce4afd46a73063cf19c74ae9fd5df6351b31fd104545cd382"
+  }
+}

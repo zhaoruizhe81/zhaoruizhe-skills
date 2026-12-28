@@ -1,0 +1,10 @@
+{
+  "servo":{"recovery":{"steps":5,"attempts":1}},
+  "program":{"Unsafe":[
+    {"op":"wait","signal":"Locked","value":false,"timeout":0.05},
+    {"op":"set","signal":"Ready","value":true},
+    {"op":"joint","to":{"Ram":0.024}},
+    {"op":"delay","seconds":0.09},
+    {"op":"set","signal":"Ready","value":false}
+  ]}
+}

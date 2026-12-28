@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "exports": {
+    "ProbeAt": {
+      "params": {"angle":"number", "depth":"number", "channel":"id", "hold":"positive"},
+      "steps": [
+        {"op":"joint", "to":{"Swing":"$angle"}},
+        {"op":"joint", "to":{"Slide":"$depth"}},
+        {"op":"guard", "joint":"Slide", "value":"$depth", "tolerance":0.00001},
+        {"op":"set", "signal":"$channel", "value":true},
+        {"op":"delay", "seconds":"$hold"},
+        {"op":"set", "signal":"$channel", "value":false},
+        {"op":"joint", "to":{"Slide":0}}
+      ],
+      "checks": [
+        {"kind":"pulse", "signal":"$channel", "count":1, "minimum":"$hold"},
+        {"kind":"axis", "joint":"Slide", "value":0, "tolerance":0.00001},
+        {"kind":"axis", "joint":"Swing", "value":"$angle", "tolerance":0.00001}
+      ]
+    }
+  }
+}

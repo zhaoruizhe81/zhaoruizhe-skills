@@ -1,0 +1,17 @@
+{
+  "name":"SingleMove", "target":{"robotstudio":"6.08","robotware":"6.08"},
+  "assets":{"arm":"Robots/IRB6700_200_260__04","tool":[450,300,180],"deck":[900,800,350],"block":[600,400,250]},
+  "frames":{"cell":{"parent":"world","pose":[-4194.5,-16,0,0]}},
+  "layout":{
+    "picker":{"asset":"arm","frame":"cell","pose":[0,0,0,0]},
+    "grip":{"asset":"tool","tcp":180},
+    "source":{"asset":"deck","frame":"cell","pose":[2044.5,16,350,0]},
+    "tray":{"asset":"deck","frame":"cell","pose":[-520.5,-1224,350,0],"grid":[1,1,1],"pitch":[640,450]},
+    "piece":{"asset":"block"}
+  },
+  "controllers":{"pick":{"robot":"picker","tool":"grip","name":"PickVC","task":"T_ROB1","entry":"PickMain"}},
+  "io":[["PickReady","pick.diPart"],["pick.doVac","Vacuum"],["pick.doDone","PickDone"]],
+  "process":{"steps":["pick","place"],"pick":[-2150,0,600],"clear":1375,"batches":[{"count":1,"tray":"tray","color":"#D3D3D3"}]},
+  "cases":[{"id":"transfer","object":"piece","expect":"release","mm":10,"deg":2,"timeout_ms":65000,"evidence":"trace"}],
+  "assumptions":["自建箱体，吸盘几何为简化矩形。放置面取托盘上表面中心。"]
+}

@@ -1,0 +1,103 @@
+{
+  "version": 2,
+  "title": "灌装车间空罐移载架靠站与复位检查",
+  "dt": 0.1,
+  "timeout": 52,
+  "seed": 42,
+  "scene": {
+    "size": [9.00, 6.00],
+    "objects": {
+      "Cabinet": {
+        "kind": "box",
+        "solid": true,
+        "pose": [2.70, 2.10, 0.90, 0],
+        "size": [1.20, 2.60, 1.80]
+      },
+      "Drum": {
+        "kind": "cylinder",
+        "solid": true,
+        "pose": [6.80, 3.60, 0.70, 0],
+        "size": [1.00, 1.00, 1.40],
+        "motion": [
+          [0, 6.80, 3.60],
+          [21, 6.80, 3.60],
+          [24, 6.10, 3.90],
+          [28, 6.10, 3.90],
+          [31, 6.80, 3.60]
+        ]
+      }
+    }
+  },
+  "robots": {
+    "Scout": {
+      "kind": "mobile",
+      "pose": [0.90, 1.20, 0],
+      "radius": 0.24,
+      "height": 0.48,
+      "speed": 0.60,
+      "turn_rate": 1.8,
+      "wheelbase": 0.34,
+      "wheel_radius": 0.075,
+      "tcp": [0.90, 1.20, 0.50],
+      "reach": 0.30,
+      "z_range": [0.10, 0.80],
+      "sensors": {"beams": 180, "range": 8.00, "noise": 0}
+    }
+  },
+  "signals": {
+    "BaselineDue": false,
+    "DockedDue": false,
+    "ResetDue": false,
+    "MayLeave": false,
+    "NearBaseline": false,
+    "NearDocked": false,
+    "NearReset": false
+  },
+  "tasks": {
+    "Clock": {
+      "start": 16.5,
+      "steps": [
+        {"op": "delay", "seconds": 2.3},
+        {"op": "set", "signal": "BaselineDue", "value": true},
+        {"op": "delay", "seconds": 6.9},
+        {"op": "set", "signal": "DockedDue", "value": true},
+        {"op": "delay", "seconds": 6.9},
+        {"op": "set", "signal": "ResetDue", "value": true},
+        {"op": "delay", "seconds": 2.5},
+        {"op": "set", "signal": "MayLeave", "value": true}
+      ]
+    },
+    "Inspect": {
+      "robot": "Scout",
+      "steps": [
+        {"op": "navigate", "goal": [1.60, 4.20, 0], "planner": "astar", "resolution": 0.05, "margin": 0.08},
+        {"op": "navigate", "goal": [4.60, 3.60, 0], "planner": "astar", "resolution": 0.05, "margin": 0.08},
+        {"op": "wait", "signal": "BaselineDue", "value": true, "timeout": 20},
+        {"op": "sample", "distance": 1.40, "signal": "NearBaseline"},
+        {"op": "wait", "signal": "DockedDue", "value": true, "timeout": 10},
+        {"op": "sample", "distance": 1.40, "signal": "NearDocked"},
+        {"op": "wait", "signal": "ResetDue", "value": true, "timeout": 10},
+        {"op": "sample", "distance": 1.40, "signal": "NearReset"},
+        {"op": "wait", "signal": "MayLeave", "value": true, "timeout": 5},
+        {"op": "navigate", "goal": [1.20, 4.80, 1.570796], "planner": "astar", "resolution": 0.05, "margin": 0.08}
+      ]
+    }
+  },
+  "checks": [
+    {"id": "ArriveBeforeHold", "kind": "order", "before": "Inspect/2", "after": "Clock/1"},
+    {"id": "LeaveAfterHold", "kind": "order", "before": "Clock/8", "after": "Inspect/10"},
+    {"id": "ThreeEchoes", "kind": "count", "robot": "Scout", "op": "sample", "exact": 3},
+    {"id": "InitiallyFar", "kind": "signal", "signal": "NearBaseline", "value": false},
+    {"id": "DockedNear", "kind": "signal", "signal": "NearDocked", "value": true},
+    {"id": "ResetFar", "kind": "signal", "signal": "NearReset", "value": false},
+    {"id": "Parked", "kind": "base", "robot": "Scout", "at": [1.20, 4.80, 1.570796], "tolerance": 0.02, "yaw_error": 0.01},
+    {"id": "Route", "kind": "navigation", "robot": "Scout", "max_distance": 11.50, "min_scans": 80, "max_error": 0.15},
+    {"id": "Deadline", "kind": "duration", "maximum": 52}
+  ],
+  "notes": [
+    {
+      "title": "罐壁回波判据",
+      "text": "测站沿世界坐标正 X 方向测距。原位和复位时光束穿过罐心，理论读数均为 1.70 米。靠站时罐心横向偏离光束 0.30 米，半径 0.50 米对应半弦长 0.40 米，理论读数为 1.10 米。首读减次读应为 0.60±0.02 米，首读与末读之差的绝对值应至多为 0.02 米。"
+    }
+  ]
+}

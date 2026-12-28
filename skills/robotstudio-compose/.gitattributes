@@ -1,0 +1,5 @@
+# The station binds the original plan and CAD bytes, including line endings.
+examples/**/*.json text eol=lf
+examples/platform/briefs/**/*.md text eol=lf
+examples/**/*.stp binary
+examples/**/*.step binary

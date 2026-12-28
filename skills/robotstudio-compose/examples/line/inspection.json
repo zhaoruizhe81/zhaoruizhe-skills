@@ -1,0 +1,92 @@
+{
+  "name": "FinishLine",
+  "target": {"robotstudio": "6.08", "robotware": "6.08"},
+  "assets": {
+    "arm": "Robots/IRB6700_200_260__04",
+    "paintArm": "Robots/IRB2600_12_165_C_01",
+    "gun": "Tools/ECCO_70AS__03",
+    "belt": "Equipment/Conveyor Guide 400",
+    "tool": [440, 280, 180], "deck": [900, 800, 350], "block": [600, 360, 250]
+  },
+  "frames": {"line": {"parent": "world", "pose": [480, 0, 0, 0]}},
+  "layout": {
+    "picker": {"asset": "arm", "frame": "world", "pose": [-4194.5, -16, 0, 0]},
+    "grip": {"asset": "tool", "tcp": 180},
+    "sprayer": {"asset": "paintArm", "frame": "world", "pose": [350, 950, 255, -90]},
+    "nozzle": {"asset": "gun", "tcp": "library", "spacer_mm": 75},
+    "infeed": {"asset": "belt", "frame": "line", "pose": [1521.5, 0, 945, 180], "surface": 775},
+    "outfeed": {"asset": "belt", "frame": "line", "pose": [-1521.5, 0, 945, 0], "surface": 775},
+    "tray": {"asset": "deck", "frame": "world", "pose": [-4715, -1240, 350, 0], "grid": [1, 1, 2], "pitch": [640, 450]},
+    "piece": {"asset": "block"}
+  },
+  "controllers": {"loader": {"name": "FinishPickVC"}, "painter": {"name": "FinishPaintVC"}},
+  "tasks": {
+    "pick": {
+      "controller": "loader", "robot": "picker", "tool": "grip", "task": "T_ROB1", "entry": "LoadMain",
+      "actions": [
+        {"id": "ready", "op": "wait", "signal": "diPart", "value": 1},
+        {"id": "approach", "op": "joint", "point": "pick_clear", "speed": 500},
+        {"id": "descend", "op": "linear", "point": "pick", "speed": 150},
+        {"id": "settlePick", "op": "delay", "ms": 250},
+        {"id": "attach", "op": "grip"},
+        {"id": "lift", "op": "linear", "point": "pick_clear", "speed": 200},
+        {"id": "cross", "op": "joint", "point": "slot_clear", "speed": 500},
+        {"id": "lower", "op": "linear", "point": "slot", "speed": 150},
+        {"id": "settlePlace", "op": "delay", "ms": 250},
+        {"id": "detach", "op": "release"},
+        {"id": "released", "op": "delay", "ms": 150},
+        {"id": "withdraw", "op": "linear", "point": "slot_clear", "speed": 200},
+        {"id": "done", "op": "set", "signal": "doDone", "value": 1},
+        {"id": "settle", "op": "delay", "ms": 250},
+        {"id": "ack", "op": "wait", "signal": "diPart", "value": 0},
+        {"id": "reset", "op": "set", "signal": "doDone", "value": 0}
+      ]
+    },
+    "spray": {
+      "controller": "painter", "robot": "sprayer", "tool": "nozzle", "task": "T_ROB1", "entry": "PaintMain",
+      "actions": [
+        {"id": "ready", "op": "wait", "signal": "diPart", "value": 1},
+        {"id": "approach", "op": "joint", "point": "above", "speed": 500},
+        {"id": "position", "op": "joint", "point": "start", "speed": 200},
+        {"id": "open", "op": "set", "signal": "doSpray", "value": 1},
+        {"id": "finish", "op": "linear", "point": "end", "speed": 150},
+        {"id": "close", "op": "set", "signal": "doSpray", "value": 0},
+        {"id": "retract", "op": "joint", "point": "above", "speed": 400},
+        {"id": "done", "op": "set", "signal": "doDone", "value": 1},
+        {"id": "settle", "op": "delay", "ms": 250},
+        {"id": "ack", "op": "wait", "signal": "diPart", "value": 0},
+        {"id": "reset", "op": "set", "signal": "doDone", "value": 0}
+      ]
+    }
+  },
+  "io": [
+    ["PickReady", "pick.diPart"], ["pick.doVac", "Vacuum"], ["pick.doDone", "PickDone"],
+    ["SprayReady", "spray.diPart"], ["spray.doSpray", "SprayOn"], ["spray.doDone", "SprayDone"],
+    ["CoatReady", "pick.diCoatReady"], ["Coated", "pick.diCoated"],
+    ["pick.doCure", "Cure"], ["pick.doBypass", "Bypass"],
+    ["GripReady", "pick.diGripReady"], ["Stacked", "pick.diStacked"],
+    ["pick.doDeckHold", "DeckHold"], ["pick.doStackHold", "StackHold"]
+  ],
+  "process": {
+    "steps": ["feed", "spray", "transfer", "pick", "place"],
+    "feed": [1950, 0, 1025], "paint": [330, 0, 1025], "pick": [-2150, 0, 1025],
+    "travel_ms": [2500, 3300], "stroke": 620, "gap": 220, "lift": 210, "clear": 1375,
+    "coat_check": {"bare_ms": 800, "coated_ms": 1800, "timeout_ms": 3000},
+    "grip_check": {"deck_ms": 800, "stack_ms": 1300, "timeout_ms": 3000},
+    "batches": [
+      {"count": 1, "tray": "tray", "spray": false, "color": "#D3D3D3"},
+      {"count": 1, "tray": "tray", "spray": true, "color": "#137B73"}
+    ]
+  },
+  "watch": {"full_cell": true, "pairs": [["picker", "sprayer"], ["nozzle", "grip"]], "max_step_deg": 6, "max_gap_ms": 50},
+  "cases": [
+    {"id": "finish", "object": "piece", "expect": "spray", "timeout_ms": 40000, "evidence": "trace"},
+    {"id": "place", "object": "piece", "expect": "release", "mm": 10, "deg": 2, "timeout_ms": 65000, "evidence": "trace"}
+  ],
+  "assumptions": [
+    "首件保持灰色，第二件喷青绿色。用取件位工件的实时颜色作为检色输入，固化仅由数字输出与等待表示。",
+    "检色后再接近，吸附与释放前各静置 250 ms。下层支撑独立决定真空握持时间。",
+    "喷枪沿法兰正 Z 方向加装 75 mm 方柱垫块，随枪臂参与逐对检测。",
+    "全站按 Simulator.Tick 做离散几何检查，尚未验证相邻采样之间的实际运动。"
+  ]
+}

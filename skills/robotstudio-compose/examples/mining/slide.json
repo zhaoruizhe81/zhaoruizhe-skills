@@ -1,0 +1,27 @@
+{
+  "version": 3, "name": "SlideGauge", "dt": 0.01, "timeout": 1,
+  "assembly": {
+    "links": [{
+      "id": "Slide", "parent": "base", "joint": "prismatic", "origin": [0,0,0,0,0,0],
+      "axis": [1,0,0], "limits": [0,0.2], "speed": 0.8,
+      "shapes": [{"kind":"box", "size":[0.02,0.03,0.01], "pose":[0,0,0,0,0,0]}]
+    }],
+    "tools": {"Lens": {"link":"Slide", "pose":[0,0,0,0,0,0]}}
+  },
+  "inputs": {"Aligned":{"source":"joint", "joint":"Slide", "value":0.06, "tolerance":0.0001}},
+  "program": {
+    "Capture": [
+      {"op":"delay", "seconds":0.03},
+      {"op":"move", "tool":"Lens", "target":[0.06,0,0], "speed":0.3},
+      {"op":"guard", "joint":"Slide", "value":0.06, "tolerance":0.0001},
+      {"op":"wait", "signal":"Aligned", "value":true, "timeout":0.04},
+      {"op":"set", "signal":"Shutter", "value":true},
+      {"op":"delay", "seconds":0.03},
+      {"op":"set", "signal":"Shutter", "value":false}
+    ]
+  },
+  "checks": [
+    {"kind":"pulse", "signal":"Shutter", "count":1, "minimum":0.03},
+    {"kind":"interlock", "tool":"Lens", "signal":"Shutter", "target":[0.06,0,0], "tolerance":0.0001}
+  ]
+}

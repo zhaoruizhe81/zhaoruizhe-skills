@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "ThreeFingerTransfer", "dt": 0.01, "timeout": 2,
+    "assembly": {
+      "links": [
+        {"id":"Rail", "parent":"base", "joint":"prismatic", "axis":[1,0,0], "origin":[0,0,0,0,0,0], "limits":[-0.02,0.16], "speed":0.45,
+         "shapes":[{"kind":"box", "size":[0.15,0.11,0.02], "pose":[0,0,0.33,0,0,0]}]},
+        {"id":"Lift", "parent":"Rail", "joint":"prismatic", "axis":[0,0,1], "origin":[0,0,0,0,0,0], "limits":[0.1,0.25], "home":0.16, "speed":0.5,
+         "shapes":[{"kind":"cylinder", "size":[0.06,0.012], "pose":[0,0,0.05,0,0,0]}]},
+        {"id":"A", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[0.037,0,0,0,0,0], "limits":[-0.005,0.008], "speed":0.4,
+         "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]},
+                   {"kind":"box", "size":[0.006,0.02,0.022], "pose":[0.004,0,0.03,0,0,0]}]},
+        {"id":"B", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.0185,0.032042939940024226,0,0,0,2.0943951023931953], "limits":[-0.005,0.008], "speed":0.4,
+         "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]},
+                   {"kind":"box", "size":[0.006,0.02,0.022], "pose":[0.004,0,0.03,0,0,0]}]},
+        {"id":"C", "parent":"Lift", "joint":"prismatic", "axis":[-1,0,0], "origin":[-0.0185,-0.032042939940024226,0,0,0,-2.0943951023931953], "limits":[-0.005,0.008], "speed":0.4,
+         "shapes":[{"kind":"box", "size":[0.012,0.03,0.038], "pose":[0,0,0,0,0,0]},
+                   {"kind":"box", "size":[0.006,0.02,0.022], "pose":[0.004,0,0.03,0,0,0]}]}
+      ],
+      "tools": {"Grip":{"link":"Lift", "pose":[0,0,0,0,0,0]}}
+    },
+    "obstacles": [{"kind":"box", "size":[0.09,0.09,0.1], "pose":[0,0,0.085,0,0,0]}],
+    "inputs": {"AtGap":{"source":"joint", "joint":"A", "value":0.001, "tolerance":0.0001}},
+    "program": {
+      "Transfer": [
+        {"op":"joint", "to":{"A":0.00435,"B":0.00435,"C":0.00435}},
+        {"op":"wait", "signal":"AtGap", "value":true, "timeout":0.12},
+        {"op":"delay", "seconds":0.06},
+        {"op":"line", "tool":"Grip", "target":[0,0,0.23], "speed":0.14},
+        {"op":"line", "tool":"Grip", "target":[0.08,0,0.23], "speed":0.16},
+        {"op":"delay", "seconds":0.23}
+      ]
+    },
+    "checks": [
+      {"kind":"at", "tool":"Grip", "target":[0.08,0,0.23], "tolerance":0.0005},
+      {"kind":"duration", "maximum":1.4}
+    ]
+  },
+  "physics": {
+    "dt":0.001, "gravity":[0,0,-9.81],
+    "links": {
+      "Rail":{"mass":0.45}, "Lift":{"mass":0.6},
+      "A":{"mass":0.1,"friction":0.9}, "B":{"mass":0.1,"friction":0.9}, "C":{"mass":0.1,"friction":0.9}
+    },
+    "motors": {
+      "Rail":{"limit":8,"damping":0.5}, "Lift":{"limit":16,"damping":0.5},
+      "A":{"limit":6,"damping":8}, "B":{"limit":6,"damping":8}, "C":{"limit":6,"damping":8}
+    },
+    "loads": {
+      "Slug":{"mass":0.15, "friction":0.8, "pose":[0,0,0.16,0,0,0],
+              "shapes":[{"kind":"cylinder", "size":[0.03,0.05], "pose":[0,0,0,0,0,0]}]}
+    },
+    "allow":[["A","Slug"],["B","Slug"],["C","Slug"],["Slug","obstacle/0"]]
+  },
+  "servo": {
+    "axes": {
+      "Rail":{"mode":"pid", "kp":1200, "kd":70},
+      "A":{"mode":"impedance", "stiffness":1200, "damping":13},
+      "B":{"mode":"impedance", "stiffness":1200, "damping":13},
+      "C":{"mode":"impedance", "stiffness":1200, "damping":13}
+    }
+  },
+  "sensors": {
+    "FingerA":{"kind":"force","axis":"A"}, "FingerB":{"kind":"force","axis":"B"},
+    "FingerC":{"kind":"force","axis":"C"}, "Weight":{"kind":"force","axis":"Lift"}
+  },
+  "checks": [
+    {"kind":"load", "load":"Slug", "target":[0.08,0,0.23], "tolerance":0.001},
+    {"kind":"force", "axis":"Lift", "value":-1.4715, "tolerance":0.08, "seconds":0.07},
+    {"kind":"force", "axis":"A", "value":-4, "tolerance":0.2, "seconds":0.07},
+    {"kind":"force", "axis":"B", "value":-4, "tolerance":0.2, "seconds":0.07},
+    {"kind":"force", "axis":"C", "value":-4, "tolerance":0.2, "seconds":0.07}
+  ]
+}

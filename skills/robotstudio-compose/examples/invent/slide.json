@@ -1,0 +1,13 @@
+{
+  "assembly": {
+    "links": [{"id": "Slide", "parent": "base", "joint": "prismatic", "axis": [1, 0, 0],
+      "origin": [0, 0, 0, 0, 0, 0], "limits": [-0.15, 0.15], "speed": 0.6,
+      "shapes": [{"kind": "box", "size": [0.06, 0.05, 0.04], "pose": [0, 0, 0, 0, 0, 0]}]}],
+    "tools": {"Head": {"link": "Slide", "pose": [0, 0, 0.04, 0, 0, 0]}}
+  },
+  "physics": {"dt": 0.005, "links": {"Slide": {"mass": 1}},
+    "motors": {"Slide": {"limit": 14, "damping": 3, "frictionloss": 0.8}}},
+  "steps": 60, "hold": 24,
+  "goals": [{"Slide": 0.055}],
+  "checks": {"Slide": {"tracking": 0.00045, "settled": 0.00015, "velocity": 0.004}}
+}

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"calibration", "brief":"calibration.md", "rules":"calibration.json"}
+  ]
+}

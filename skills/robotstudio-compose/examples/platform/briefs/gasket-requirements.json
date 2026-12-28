@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "brief_sha256": "f17bd16f1456d07098e4627a179e478b8e2fa2ecd6e3f57e064ebae207a22bfb",
+  "requirements": [
+    {
+      "id": "machines", "kind": "fleet", "line": 3,
+      "source": "用一台直角坐标龙门和一台带升降轴的双连杆机械臂",
+      "robots": {"Plasma": "gantry", "Dispenser": "arm"}
+    },
+    {
+      "id": "floor", "kind": "scene", "line": 3, "source": "场地为 5×4 米。", "size": [5, 4]
+    },
+    {
+      "id": "plate", "kind": "surface", "line": 3,
+      "source": "水平板面局部原点在世界坐标 (2,1.2,0.8) 米，长边相对世界正 X 轴偏转 π/6，短边沿长边逆时针转 90° 的方向。板长 1.20 米、宽 0.80 米，正中有长 0.64 米、宽 0.32 米的矩形通孔，孔边平行于板边。",
+      "surface": "Cover", "origin": [2, 1.2, 0.8], "u": [0.8660254037844386, 0.5, 0], "v": [-0.5, 0.8660254037844386, 0],
+      "size": [1.2, 0.8], "holes": [[0.28, 0.24, 0.64, 0.32]]
+    },
+    {
+      "id": "activated", "kind": "coverage", "line": 5,
+      "source": "龙门须扫描整个有效面，处理幅宽≤0.10 米，复算网格边长≤0.01 米，扣除通孔后覆盖率≥95%，越孔时关闭工具。",
+      "surface": "Cover", "robot": "Plasma", "max_width": 0.1, "max_cell": 0.01, "minimum": 0.95
+    },
+    {
+      "id": "permit", "kind": "clearance", "line": 5,
+      "source": "仅当扫描结束且处理头水平投影已退至板外、距板边至少 0.20 米时，龙门才可置位初值为假的 `PanelClear`。机械臂须在板外等待该信号放行，之后方可进入板面上方。",
+      "surface": "Cover", "robot": "Plasma", "waiting": "Dispenser", "signal": "PanelClear", "minimum": 0.2
+    },
+    {
+      "id": "seal", "kind": "rounded_path", "line": 7,
+      "source": "胶路为沿四边向内偏置 0.10 米的闭合圆角矩形，四角半径均为 0.10 米，采用与直边相切的圆弧插补。喷嘴在板面上方 0.01 米处连续走完一周，速度≤0.20 米/秒。按轨迹逐帧核对，至理论胶路的三维偏差≤2 毫米，首尾距离≤1 毫米。",
+      "surface": "Cover", "robot": "Dispenser", "signal": "GlueOn", "inset": 0.1, "radius": 0.1,
+      "height": 0.01, "max_speed": 0.2, "max_error": 0.002, "max_seam": 0.001
+    },
+    {
+      "id": "deadline", "kind": "duration", "line": 7, "source": "120 秒内完工。", "maximum": 120
+    }
+  ]
+}

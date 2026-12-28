@@ -1,0 +1,20 @@
+{
+  "assembly": {
+    "links": [
+      {"id": "Index", "parent": "base", "joint": "revolute", "axis": [0, 0, 1],
+       "origin": [0, 0, 0, 0, 0, 0], "limits": [-1, 1], "speed": 1.5,
+       "shapes": [{"kind": "cylinder", "size": [0.04, 0.05], "pose": [0, 0, 0, 0, 0, 0]}]},
+      {"id": "Feed", "parent": "Index", "joint": "prismatic", "axis": [0, 0, -1],
+       "origin": [0.14, 0, 0.15, 0, 0, 0], "limits": [-0.12, 0.12], "speed": 0.4,
+       "shapes": [{"kind": "box", "size": [0.04, 0.04, 0.08], "pose": [0, 0, 0, 0, 0, 0]}]}
+    ],
+    "tools": {"Spindle": {"link": "Feed", "pose": [0, 0, -0.04, 0, 0, 0]}}
+  },
+  "physics": {"dt": 0.005, "links": {"Index": {"mass": 0.5}, "Feed": {"mass": 0.3}},
+    "motors": {"Index": {"limit": 0.35, "armature": 0.00364, "damping": 0.029, "frictionloss": 0.021},
+               "Feed": {"limit": 5, "damping": 0.88, "frictionloss": 0.16}}},
+  "steps": 60, "hold": 24,
+  "goals": [{"Index": 0.151, "Feed": -0.03}, {"Index": 0.034, "Feed": 0.009}],
+  "checks": {"Index": {"tracking": 0.001125, "settled": 0.000375, "velocity": 0.011},
+             "Feed": {"tracking": 0.0003, "settled": 0.0001, "velocity": 0.003}}
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "topology": {
+    "version": 1, "name": "SmallPinion", "dt": 0.05,
+    "bodies": {
+      "Rotor": [{"kind": "cylinder", "size": [0.03,0.02], "pose": [0,0,0,0,0,0]}],
+      "Disc": [{"kind": "cylinder", "size": [0.06,0.02], "pose": [0,0,0,0,0,0]}]
+    },
+    "connections": [
+      {"id": "Motor", "kind": "revolute", "a": {"body": "base"}, "b": {"body": "Rotor"}, "axis": [0,0,1], "limits": [0,1], "speed": 5},
+      {"id": "Output", "kind": "revolute", "a": {"body": "base", "pose": [0.09,0,0,0,0,0]}, "b": {"body": "Disc"}, "axis": [0,0,1], "limits": [-1,0], "speed": 5}
+    ],
+    "tools": {"Index": {"link": "Disc", "pose": [0.03,0,0,0,0,0]}},
+    "transmissions": [{"kind": "gear", "input": "Motor", "output": "Output", "teeth": [15,30]}],
+    "drives": {"Motor": {"law": "linear", "points": [[0,0],[0.2,0.6]]}}
+  },
+  "material": "C45_normalized", "process": "turn_hob",
+  "service_factor": 1.5, "min_safety": 1.5, "hours": 12000,
+  "loads": {"Output": {"torque_nm": 6}},
+  "shafts": {
+    "Motor": {"diameter_mm": 15, "supports_mm": [-26,26], "shaft_um": [-20,-6], "bore_um": [0,18]},
+    "Output": {"diameter_mm": 17, "supports_mm": [-26,26], "shaft_um": [-20,-6], "bore_um": [0,18]}
+  },
+  "stages": {
+    "Output": {"kind": "gear", "input": "Motor", "teeth": [15,30], "module_mm": 4, "width_mm": 20, "z_mm": 0, "backlash_mm": 0.2}
+  }
+}

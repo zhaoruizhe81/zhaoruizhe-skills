@@ -1,0 +1,47 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version":3, "name":"FollowMovingPart", "dt":0.01, "timeout":1,
+    "assembly": {
+      "base":[0.01,0.02,0,0,0,0.22],
+      "links":[
+        {"id":"Rail", "parent":"base", "joint":"prismatic", "axis":[1,0,0],
+         "origin":[0,0,0,0,0,0], "limits":[-0.02,0.34], "speed":0.5,
+         "shapes":[{"kind":"box", "pose":[0,0,0.08,0,0,0], "size":[0.03,0.18,0.02]}]},
+        {"id":"Cross", "parent":"Rail", "joint":"prismatic", "axis":[0,1,0],
+         "origin":[0,0,0,0,0,0], "limits":[-0.12,0.12], "speed":0.5,
+         "shapes":[{"kind":"cylinder", "pose":[0,0,0.04,0,0,0], "size":[0.009,0.022]}]},
+        {"id":"Lift", "parent":"Cross", "joint":"prismatic", "axis":[0,0,1],
+         "origin":[0,0,0,0,0,0], "limits":[-0.05,0.05], "speed":0.5,
+         "shapes":[{"kind":"cylinder", "pose":[0,0,0,0,0,0], "size":[0.008,0.02]}]}
+      ],
+      "tools":{"Tip":{"link":"Lift", "pose":[0,0,0,0,0,0]}}
+    },
+    "program":{"Follow":[{"op":"delay", "seconds":0.6}]},
+    "checks":[{"kind":"duration", "maximum":0.61}]
+  },
+  "physics": {
+    "dt":0.001, "gravity":[0.16,0.12,-0.1],
+    "links":{"Rail":{"mass":0.15}, "Cross":{"mass":0.08}, "Lift":{"mass":0.05}},
+    "motors":{"Rail":{"limit":24}, "Cross":{"limit":12}, "Lift":{"limit":10}},
+    "loads":{"Part":{"mass":0.05, "pose":[0.08,-0.016,-0.06,0,0,0],
+                     "shapes":[{"kind":"cylinder", "pose":[0,0,0,0,0,0], "size":[0.013,0.024]}]}}
+  },
+  "sensors": {
+    "U":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"u",
+         "noise":0.004, "seed":2, "delay":2},
+    "V":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"v",
+         "noise":0.004, "seed":3, "delay":2},
+    "Depth":{"kind":"vision", "target":"load/Part/0", "pose":[0.14,0,-0.65,0,0,0], "component":"depth",
+             "noise":0.00001, "seed":4, "delay":2}
+  },
+  "servo": {
+    "online": {
+      "tool":"Tip", "axes":["Rail","Cross","Lift"], "speed":0.32, "horizon":0.2,
+      "tracking":0.0015, "tolerance":0.0004, "innovation":0.002, "confirm":3,
+      "target":{"channels":["U","V","Depth"], "offset":[0,0,0.06], "max_speed":0.5}
+    },
+    "recovery":{"steps":35, "attempts":2}
+  },
+  "checks":[{"kind":"at", "tool":"Tip", "target":[0.108848,0.005636,-0.01803], "tolerance":0.0001}]
+}

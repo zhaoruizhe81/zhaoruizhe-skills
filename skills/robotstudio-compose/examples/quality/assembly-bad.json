@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "coupled": {"path": "v4/pin-drop.json", "sha256": "7f9ad9604502d4ed75dcf2cd46fe6e97bc5a33d3ca9b97fb79dd0b4a9d3d39d5"},
+  "processes": [{
+    "id": "Seat", "kind": "assembly", "tool": "Pin", "workpiece": "obstacle/0",
+    "mouth_m": [0, 0, 0.006], "pin_m": [0.00998, 0.01002], "bore_m": [0.0101, 0.0102],
+    "clearance_m": [0.00005, 0.00025], "depth_m": [0.00595, 0.00605], "peak_N": 14,
+    "segments": [{"start": 0.15, "end": 0.65, "force_N": [2.85, 3.15]}]
+  }]
+}

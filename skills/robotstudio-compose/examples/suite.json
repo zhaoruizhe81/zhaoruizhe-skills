@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"sort","brief":"challenge/control.md","rules":"challenge/control.json","inputs":"control/samples.json"},
+    {"id":"lift","brief":"challenge/dynamics.md","rules":"challenge/dynamics.json"},
+    {"id":"closure","brief":"challenge/topology.md","rules":"challenge/topology.json"}
+  ]
+}

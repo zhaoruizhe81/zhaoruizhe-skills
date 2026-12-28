@@ -1,0 +1,17 @@
+{
+  "version":1, "name":"TwoTurns", "dt":0.25, "tolerance":0.0001, "refinements":0,
+  "bodies":{
+    "Arm":[{"kind":"box","size":[0.05,0.01,0.01],"pose":[0.025,0,0,0,0,0]}],
+    "Stage":[{"kind":"box","size":[0.01,0.12,0.01],"pose":[0,0,-0.04,0,0,0]}],
+    "Head":[{"kind":"box","size":[0.01,0.01,0.01],"pose":[0,0,-0.02,0,0,0]}]
+  },
+  "connections":[
+    {"id":"Drive","kind":"revolute","a":{"body":"base"},"b":{"body":"Arm"},"axis":[0,0,1],"limits":[0,13],"speed":60},
+    {"id":"Slide","kind":"prismatic","a":{"body":"base"},"b":{"body":"Stage"},"axis":[1,0,0],"limits":[-0.1,0.1],"speed":3},
+    {"id":"Lift","kind":"prismatic","a":{"body":"Stage"},"b":{"body":"Head"},"axis":[0,1,0],"limits":[-0.1,0.1],"speed":3},
+    {"id":"TipPin","kind":"point","a":{"body":"Arm","pose":[0.05,0,0,0,0,0]},"b":{"body":"Head"}}
+  ],
+  "tools":{"Probe":{"link":"Head","pose":[0,0,0,0,0,0]}},
+  "drives":{"Drive":{"law":"linear","points":[[0,0],[0.25,12.566370614359172]]}},
+  "seed":{"Slide":0.05,"Lift":0}
+}

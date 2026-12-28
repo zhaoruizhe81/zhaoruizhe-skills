@@ -1,0 +1,45 @@
+{
+  "version": 3, "name": "TwoPointScan", "dt": 0.01, "timeout": 2,
+  "assembly": {
+    "links": [
+      {
+        "id":"Track", "parent":"base", "joint":"prismatic", "origin":[0.2,0,0,0,0,0],
+        "axis":[0,1,0], "limits":[0,0.25], "speed":0.7,
+        "shapes":[{"kind":"box", "size":[0.01,0.01,0.02], "pose":[0,0,0,0,0,0]}]
+      },
+      {
+        "id":"Belt", "parent":"base", "joint":"prismatic", "origin":[0,0,0,0,0,0],
+        "axis":[0,1,0], "limits":[0,0.5], "speed":0.5,
+        "shapes":[{"kind":"box", "size":[0.01,0.01,0.02], "pose":[0,0,0,0,0,0]}]
+      }
+    ],
+    "tools": {"Reader": {"link":"Track", "pose":[0,0,0.04,0,0,0]}}
+  },
+  "inputs": {
+    "MarkA":{"source":"joint", "joint":"Track", "value":0.04, "tolerance":0.0001},
+    "MarkB":{"source":"joint", "joint":"Track", "value":0.12, "tolerance":0.0001}
+  },
+  "program": {
+    "Feed": [{"op":"joint", "to":{"Belt":0.36}}, {"op":"set", "signal":"Fed", "value":true}],
+    "Inspect": [
+      {"op":"move", "tool":"Reader", "target":[0.2,0.04,0.04], "speed":0.2},
+      {"op":"guard", "joint":"Track", "value":0.04, "tolerance":0.0001},
+      {"op":"wait", "signal":"MarkA", "value":true, "timeout":0.04},
+      {"op":"set", "signal":"Read", "value":true},
+      {"op":"delay", "seconds":0.02},
+      {"op":"set", "signal":"Read", "value":false},
+      {"op":"delay", "seconds":0.01},
+      {"op":"move", "tool":"Reader", "target":[0.2,0.12,0.04], "speed":0.5},
+      {"op":"guard", "joint":"Track", "value":0.12, "tolerance":0.0001},
+      {"op":"wait", "signal":"MarkB", "value":true, "timeout":0.04},
+      {"op":"set", "signal":"Read", "value":true},
+      {"op":"delay", "seconds":0.05},
+      {"op":"set", "signal":"Read", "value":false}
+    ]
+  },
+  "checks": [
+    {"kind":"pulse", "signal":"Read", "count":2, "minimum":0.02},
+    {"kind":"visits", "tool":"Reader", "targets":[[0.2,0.04,0.04],[0.2,0.12,0.04]], "tolerance":0.0001},
+    {"kind":"signal", "signal":"Fed", "value":true}
+  ]
+}

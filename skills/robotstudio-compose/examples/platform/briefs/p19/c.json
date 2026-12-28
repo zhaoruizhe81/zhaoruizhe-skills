@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "brief_sha256": "21ae6455d1bb7c262cb763c09667ce89006e6924681a6bc16283253d886c067d",
+  "requirements": [
+    {
+      "id": "bay", "kind": "scene", "line": 5,
+      "source": "工位长宽为 (5.40,3.80)",
+      "size": [5.40, 3.80]
+    },
+    {
+      "id": "pair", "kind": "fleet", "line": 5,
+      "source": "仅有除尘桁架 Purge 和上样桁架 Load",
+      "robots": {"Purge": "gantry", "Load": "gantry"}
+    },
+    {
+      "id": "inspectionBench", "kind": "solid", "line": 6,
+      "source": "检验台 Bench 是固定实心箱体，中心及偏航为 (2.70,1.90,0.375,0)，长宽高为 (1.20,0.80,0.75)。",
+      "object": "Bench", "shape": "box", "pose": [2.70, 1.90, 0.375, 0],
+      "size": [1.20, 0.80, 0.75], "motion": []
+    },
+    {
+      "id": "sampleRack", "kind": "solid", "line": 7,
+      "source": "备料台 Rack 是固定实心箱体，中心及偏航为 (3.90,1.90,0.375,0)，长宽高为 (0.60,1.00,0.75)。",
+      "object": "Rack", "shape": "box", "pose": [3.90, 1.90, 0.375, 0],
+      "size": [0.60, 1.00, 0.75], "motion": []
+    },
+    {
+      "id": "workArea", "kind": "surface", "line": 8,
+      "source": "检验台顶面 Field 的原点为 (2.10,1.50,0.75)，单位轴 u=(1,0,0)、v=(0,1,0)，沿两轴的尺寸为 (1.20,0.80)，无开口。",
+      "surface": "Field", "origin": [2.10, 1.50, 0.75], "u": [1, 0, 0], "v": [0, 1, 0],
+      "size": [1.20, 0.80], "holes": []
+    },
+    {
+      "id": "purgedArea", "kind": "coverage", "line": 10,
+      "source": "Purge 对 Field 除尘的有效覆盖率至少 98%，幅宽至多 0.15，复算网格边长至多 0.01，开气时喷流中心不得越界。",
+      "surface": "Field", "robot": "Purge", "max_width": 0.15, "max_cell": 0.01, "minimum": 0.98
+    },
+    {
+      "id": "interlock", "kind": "clearance", "line": 11,
+      "source": "放行信号 Clean 初始为假。Purge 扫描结束后才可置真，置位帧及前一帧的除尘头投影都要退到 Field 外，距最近板边至少 0.25。Load 必须等待 Clean 为真，从初帧到置位帧，上样头投影始终严格在 Field 外。",
+      "surface": "Field", "robot": "Purge", "waiting": "Load", "signal": "Clean", "minimum": 0.25
+    },
+    {
+      "id": "ready", "kind": "signal", "line": 12,
+      "source": "Clean 在完工时保持为真。",
+      "signal": "Clean", "value": true
+    },
+    {
+      "id": "refStart", "kind": "item", "line": 16,
+      "source": "基准片 Ref 初始中心为 (3.90,1.65,0.77)，误差不超过 0.001。",
+      "item": "Ref", "when": "start", "at": [3.90, 1.65, 0.77], "tolerance": 0.001
+    },
+    {
+      "id": "testStart", "kind": "item", "line": 17,
+      "source": "待检片 Test 初始中心为 (3.90,2.15,0.77)，误差不超过 0.001。",
+      "item": "Test", "when": "start", "at": [3.90, 2.15, 0.77], "tolerance": 0.001
+    },
+    {
+      "id": "refDrop", "kind": "release", "line": 18,
+      "source": "Ref 首次释放时和完工时的中心均为 (2.40,1.90,0.77)，误差不超过 0.002。",
+      "item": "Ref", "index": 1, "at": [2.40, 1.90, 0.77], "tolerance": 0.002
+    },
+    {
+      "id": "refEnd", "kind": "item", "line": 18,
+      "source": "Ref 首次释放时和完工时的中心均为 (2.40,1.90,0.77)，误差不超过 0.002。",
+      "item": "Ref", "when": "end", "at": [2.40, 1.90, 0.77], "tolerance": 0.002
+    },
+    {
+      "id": "testDrop", "kind": "release", "line": 19,
+      "source": "Test 首次释放时和完工时的中心均为 (3.00,1.90,0.77)，误差不超过 0.002。",
+      "item": "Test", "index": 1, "at": [3.00, 1.90, 0.77], "tolerance": 0.002
+    },
+    {
+      "id": "testEnd", "kind": "item", "line": 19,
+      "source": "Test 首次释放时和完工时的中心均为 (3.00,1.90,0.77)，误差不超过 0.002。",
+      "item": "Test", "when": "end", "at": [3.00, 1.90, 0.77], "tolerance": 0.002
+    },
+    {
+      "id": "purgePark", "kind": "position", "line": 21,
+      "source": "Purge 完工时的末端在 (1.60,1.90,1.15)，误差不超过 0.005。",
+      "robot": "Purge", "at": [1.60, 1.90, 1.15], "tolerance": 0.005
+    },
+    {
+      "id": "loadPark", "kind": "position", "line": 22,
+      "source": "Load 完工时的末端在 (3.90,1.90,1.15)，误差不超过 0.005。",
+      "robot": "Load", "at": [3.90, 1.90, 1.15], "tolerance": 0.005
+    },
+    {
+      "id": "deadline", "kind": "duration", "line": 23,
+      "source": "全批总时长不超过 85 秒。",
+      "maximum": 85
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version":1, "name":"LiftLinkage", "dt":0.04, "tolerance":0.0002,
+  "bodies":{
+    "Rotor":[{"kind":"cylinder","size":[0.03,0.03],"pose":[0,0,0,0,0,0]}],
+    "Disk":[{"kind":"cylinder","size":[0.1,0.02],"pose":[0,0,0,0,0,0]}],
+    "Rod":[{"kind":"box","size":[0.33,0.018,0.018],"pose":[0,0,0.03,0,0,0]}],
+    "Carriage":[{"kind":"box","size":[0.045,0.045,0.025],"pose":[0,0,0.06,0,0,0]}],
+    "Head":[{"kind":"box","size":[0.04,0.05,0.04],"pose":[0,0,0,0,0,0]}]
+  },
+  "connections":[
+    {"id":"EndPin","kind":"point","a":{"body":"Rod","pose":[0.165,0,0,0,0,0]},"b":{"body":"Carriage"}},
+    {"id":"Tie","kind":"distance","a":{"body":"Carriage"},"b":{"body":"Head"},"length":0.26},
+    {"id":"Motor","kind":"revolute","a":{"body":"base","pose":[-0.24,0,0,0,0,0]},"b":{"body":"Rotor"},"axis":[0,0,1],"limits":[0,3],"speed":4},
+    {"id":"Wheel","kind":"revolute","a":{"body":"base"},"b":{"body":"Disk"},"axis":[0,0,1],"limits":[0,1.5],"speed":2},
+    {"id":"Conrod","kind":"revolute","a":{"body":"Disk","pose":[0.1,0,0,0,0,0]},"b":{"body":"Rod","pose":[-0.165,0,0,0,0,0]},"axis":[0,0,1],"limits":[-2,1],"speed":3},
+    {"id":"Slide","kind":"prismatic","a":{"body":"Carriage"},"b":{"body":"base","pose":[0,0.05,0,0,0,0]},"axis":[-1,0,0],"limits":[0.2,0.5],"speed":0.3},
+    {"id":"Lift","kind":"prismatic","a":{"body":"base","pose":[0.56,0.05,0.08,0,0,0]},"b":{"body":"Head"},"axis":[0,1,0],"limits":[-0.3,0.3],"speed":0.3}
+  ],
+  "tools":{"Gauge":{"link":"Head","pose":[0,0,0.04,0,0,0]}},
+  "transmissions":[{"kind":"belt","input":"Motor","output":"Wheel","radii":[0.03,0.06]}],
+  "drives":{"Motor":{"law":"cosine","points":[[0,0.5],[1.2,2.3],[2.4,0.5]]}},
+  "seed":{"Conrod":-0.17,"Slide":0.425,"Lift":0.21},
+  "branches":[{"a":{"body":"Carriage"},"b":{"body":"base","pose":[0.56,0.05,0,0,0,0]},"c":{"body":"Head"},"normal":[0,0,1],"side":1}]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1, "name": "BlockedArc", "dt": 0.2,
+  "motor": [0, 0, 0],
+  "drive": {"law": "linear", "points": [[0, 0], [0.2, 1.5707963267948966]]},
+  "targets": [
+    {"tool": "Needle", "poses": [[0.1, 0, 0, 0], [0, 0.1, 0, 1.5707963267948966]]}
+  ],
+  "catalog": {}, "resources": {"joints": 1, "angular": 10, "linear": 0.1},
+  "obstacles": [{"kind": "box", "size": [0.01, 0.01, 0.01], "pose": [0.07, 0.07, 0, 0, 0, 0]}]
+}

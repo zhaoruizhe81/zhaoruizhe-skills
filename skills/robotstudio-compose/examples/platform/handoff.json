@@ -1,0 +1,26 @@
+{
+  "version": 2, "title": "检验台转运", "dt": 0.05, "timeout": 65,
+  "frames": {"work": {"pose": [3,3,0.08,0]}},
+  "scene": {"size": [7,6], "height": 3.5, "objects": {
+    "casting": {"kind": "item", "size": [0.6,0.4,0.25], "frame": "work", "pose": [2.0445,0.016,0.475,0]},
+    "supply": {"kind": "fixture", "size": [0.9,0.8,0.43], "pose": [5.0445,3.016,0.215,0]},
+    "inspection": {"kind": "fixture", "size": [0.9,0.8,0.43], "pose": [2.4795,1.776,0.215,0]}
+  }},
+  "robots": {"handler": {"kind": "gantry", "pose": [3,3,0.08726646259971647], "tcp": [5.0445,3.016,1.33], "reach": 2.6}},
+  "tasks": {"transfer": {"robot": "handler", "steps": [
+    {"op": "move", "frame": "work", "to": [2.0445,0.016,0.475], "speed": 0.15},
+    {"op": "delay", "seconds": 0.2}, {"op": "grip", "item": "casting"}, {"op": "delay", "seconds": 0.15},
+    {"op": "move", "frame": "work", "to": [2.0445,0.016,1.25], "speed": 0.2},
+    {"op": "path", "frame": "work", "points": [[1.6,-1.15,1.25],[-0.5205,-1.224,1.25]], "speed": 0.5},
+    {"op": "move", "frame": "work", "to": [-0.5205,-1.224,0.475], "speed": 0.15},
+    {"op": "delay", "seconds": 0.2}, {"op": "release", "item": "casting"}, {"op": "delay", "seconds": 0.15},
+    {"op": "move", "frame": "work", "to": [-0.5205,-1.224,1.25], "speed": 0.2}
+  ]}},
+  "checks": [
+    {"id": "target", "kind": "placed", "item": "casting", "at": [2.4795,1.776,0.555], "tolerance": 0.005},
+    {"id": "pickup", "kind": "count", "op":"grip", "exact": 1},
+    {"id": "drop", "kind": "count", "op":"release", "exact": 1},
+    {"id": "cycle", "kind": "duration", "maximum": 50}
+  ],
+  "assumptions": ["以物料中心描述搬运路径，夹持期间保持姿态。通用后端用三轴运动验证工艺，ABB 后端验证六轴可达性。"]
+}

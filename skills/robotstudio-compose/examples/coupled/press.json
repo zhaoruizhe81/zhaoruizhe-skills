@@ -1,0 +1,39 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "ForcePress", "dt": 0.01, "timeout": 1,
+    "assembly": {
+      "links": [{
+        "id": "Jaw", "parent": "base", "joint": "prismatic", "axis": [1, 0, 0],
+        "origin": [0, 0, 0, 0, 0, 0], "limits": [-0.02, 0.02], "speed": 0.5,
+        "shapes": [{"kind": "box", "pose": [0, 0, 0, 0, 0, 0], "size": [0.04, 0.04, 0.04]}]
+      }],
+      "tools": {"Tip": {"link": "Jaw", "pose": [0.02, 0, 0, 0, 0, 0]}}
+    },
+    "obstacles": [{"kind": "box", "pose": [0.046, 0, 0, 0, 0, 0], "size": [0.04, 0.08, 0.08]}],
+    "program": {"Press": [
+      {"op": "delay", "seconds": 0.64},
+      {"op": "guard", "joint": "Jaw", "value": 0.006, "tolerance": 0.00001}
+    ]},
+    "checks": [{"kind": "duration", "maximum": 0.66}]
+  },
+  "physics": {
+    "dt": 0.001, "links": {"Jaw": {"mass": 0.2}}, "motors": {"Jaw": {"limit": 8}},
+    "allow": [["Jaw", "obstacle/0"]]
+  },
+  "sensors": {
+    "Contact": {"kind": "force", "axis": "Jaw"}, "Motor": {"kind": "effort", "axis": "Jaw"}
+  },
+  "servo": {
+    "axes": {"Jaw": {
+      "mode": "force", "sensor": "Contact", "target": -3, "travel": 0.012,
+      "kp": 0.2, "ki": 12, "kd": 35, "i_limit": 0.5, "limit": 6
+    }}
+  },
+  "checks": [
+    {"kind": "force", "axis": "Jaw", "value": -3, "tolerance": 0.005, "seconds": 0.1},
+    {"kind": "axis", "joint": "Jaw", "value": 0.006, "tolerance": 0.00001},
+    {"kind": "effort", "axis": "Jaw", "maximum": 6},
+    {"kind": "speed", "axis": "Jaw", "maximum": 0.2}
+  ]
+}

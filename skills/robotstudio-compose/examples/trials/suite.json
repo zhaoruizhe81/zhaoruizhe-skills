@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"press", "brief":"press.md", "plan":"press.json", "hidden":"press-hidden.json",
+     "editable":["servo","program"], "negative":["early-release.json"]},
+    {"id":"index", "plan":"index.json", "hidden":"index-hidden.json", "negative":["idle.json"]}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "op":"reuse",
+  "test":{
+    "plan":{
+      "version":3, "name":"SealPress", "dt":0.01, "timeout":1,
+      "assembly":{
+        "links":[{
+          "id":"Plunger", "parent":"base", "joint":"prismatic", "origin":[0.1,0,0.2,0,0,0],
+          "axis":[0,0,-1], "limits":[0,0.18], "speed":0.6,
+          "shapes":[{"kind":"cylinder", "size":[0.01,0.02], "pose":[0,0,0,0,0,0]}]
+        }],
+        "tools":{"Die":{"link":"Plunger", "pose":[0,0,0,0,0,0]}}
+      },
+      "inputs":{"Down":{"source":"joint", "joint":"Plunger", "value":0.09, "tolerance":0.0001}},
+      "program":{"Stamp":[{"op":"delay", "seconds":0.02}, {"op":"joint", "to":{"Plunger":0}}]},
+      "checks":[
+        {"kind":"pulse", "signal":"Seal", "count":1, "minimum":0.07},
+        {"kind":"interlock", "tool":"Die", "signal":"Seal", "target":[0.1,0,0.11], "tolerance":0.0001},
+        {"kind":"axis", "joint":"Plunger", "value":0, "tolerance":0.0001}
+      ]
+    },
+    "range":[1,1],
+    "args":{
+      "speed1":0.45, "target2":[0.1,0,0.11], "tool3":"Die", "joint4":"Plunger",
+      "position5":0.09, "signal6":"Down", "signal7":"Seal", "seconds8":0.07
+    }
+  }
+}

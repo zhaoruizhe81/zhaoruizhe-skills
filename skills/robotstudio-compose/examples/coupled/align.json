@@ -1,0 +1,35 @@
+{
+  "version": 4,
+  "mechanism": {
+    "version": 3, "name": "MeasureGap", "dt": 0.01, "timeout": 1,
+    "assembly": {
+      "links": [{
+        "id": "Lift", "parent": "base", "joint": "prismatic", "axis": [0, 0, 1],
+        "origin": [0, 0, 0, 0, 0, 0], "limits": [-0.1, 0.1], "speed": 0.5,
+        "shapes": [{"kind": "box", "pose": [0, 0, 0, 0, 0, 0], "size": [0.04, 0.04, 0.04]}]
+      }],
+      "tools": {"TCP": {"link": "Lift", "pose": [0, 0, 0.03, 0, 0, 0]}}
+    },
+    "obstacles": [{"kind": "box", "pose": [0, 0, 0.28, 0, 0, 0], "size": [0.3, 0.3, 0.04]}],
+    "program": {"Adjust": [{"op": "delay", "seconds": 0.9}]},
+    "checks": [{"kind": "axis", "joint": "Lift", "value": 0.03, "tolerance": 0.0001}]
+  },
+  "physics": {"dt": 0.001, "links": {"Lift": {"mass": 0.2}}, "motors": {"Lift": {"limit": 12}}},
+  "sensors": {
+    "Gap": {
+      "kind": "distance", "tool": "TCP", "target": "obstacle/0", "range": [0.01, 0.5],
+      "noise": 0.00005, "seed": 7, "delay": 2,
+      "faults": [{"kind": "drop", "start": 120, "steps": 3}]
+    },
+    "Camera": {"kind": "vision", "tool": "TCP", "target": "obstacle/0", "component": "depth"}
+  },
+  "servo": {
+    "axes": {"Lift": {"mode": "pid", "ki": 5, "limit": 10}},
+    "corrections": [{
+      "axis": "Lift", "sensor": "Gap", "target": 0.2, "mode": "integral",
+      "gain": 18, "limit": 0.04, "rate": 0.1
+    }],
+    "recovery": {"steps": 5, "attempts": 1}
+  },
+  "checks": [{"kind": "effort", "axis": "Lift", "maximum": 10}]
+}

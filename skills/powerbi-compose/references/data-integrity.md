@@ -1,5 +1,39 @@
 # 数据口径校验
 
+<a id="excel"></a>
+## 从 Excel 导入和复算
+
+安装 `openpyxl==3.1.5`。以下 `mapping.json` 从同一工作簿读取两张表。`workbook` 相对映射文件解析，支持 `.xlsx` 和 `.xlsm`，不执行宏。`header` 是从 1 开始的单行表头，默认 1。`source` 按去掉首尾空格的原表头匹配，`name` 是复算和生成时的字段名。可另加 `relationships`，格式同[模型关系](spec-reference.md#relationships[])。
+
+```json
+{
+  "workbook": "销售.xlsx",
+  "tables": [
+    {"name":"销售", "sheet":"销售事实表", "header":2, "columns":[
+      {"source":"订单号", "name":"订单", "type":"text"},
+      {"source":"销售额", "name":"收入", "type":"double"}]},
+    {"name":"目标", "sheet":"销售目标表", "columns":[
+      {"source":"目标销售额", "name":"目标", "type":"double"}]}
+  ]
+}
+```
+
+```sh
+python3 -B scripts/pbipgen.py excel mapping.json --out build/import
+python3 -B scripts/pbipgen.py recalc mapping.json plan.json --checks checks.json --pbix final.pbix --capture capture.json --report result.json
+```
+
+`excel` 在新目录生成编号 CSV、`tables.json` 和来源记录 `mapping.json`。来源记录含输入指纹、列映射及原工作表行号。映射列全空的行跳过。表头缺失、重名、映射数据含公式或错误值时停止。合并表头需先在工作簿副本整理为单行，公式应核实结果后转值。
+
+`recalc` 直接读取原始映射和工作簿，无需运行导入。对应的 `plan.json` 可写成下例。只复算时省略 `--checks`、`--pbix` 和 `--capture`。对照 Desktop 时，在检查配置中用 `workbook` 绑定同一文件，查询名和列名需与方案一致。报告 `excel` 记录来源，`queries` 列出参与各组汇总的原始行。
+
+```json
+{"queries": {
+  "销售":{"table":"销售","values":{"销售额":{"sum":"收入"},"单据数":{"distinct":"订单"}}},
+  "目标":{"table":"目标","values":{"销售目标":{"sum":"目标"}}}
+}}
+```
+
 <a id="recalc"></a>
 ## 从原始行离线复算
 
@@ -50,7 +84,7 @@ python3 -B scripts/pbipgen.py recalc examples/sales/spec.json examples/sales/rec
 - `queries` 给出分组、原始行和复算值。指标有自身筛选时看 `sources`。CSV 从第 1 行计表头，内联数据按 JSON 数组下标计。
 - `coverage` 按每条声明关系模拟内连接，列出关联前后行数及已配置的金额。`unmatched`、`duplicateKeys`、`repeated`、`blankKeys` 分别定位漏配、重复键、被重复计入的事实行和空维表键。即使损失与重复金额抵消也失败。非活动关系只审计覆盖，不用于筛选。覆盖完整仍需用有区分度的筛选核对模型。
 - `baseline` 报告变动行和分组。差额为本次减基准，已有行的空金额保留 `null`。新增或删除行只有不存在的一侧按 0 计算。
-- `expected` 对照同名查询的 `expected`，要求查询集合、分组、顺序和列名对应。`desktop` 只在同时给出 `--checks`、`--pbix` 和 `--capture` 时核对 `verify` 原始读数。`checks.json` 应引用本次 spec。核验 PBIX、配置、规格及显式 CSV 指纹后重新比较返回行，差额为复算值减对照值。模型读数通过仍须另验视觉和交互，见[离线复判](export-pipeline.md#recheck)。
+- `expected` 对照同名查询的 `expected`，要求查询集合、分组、顺序和列名对应。`desktop` 只在同时给出 `--checks`、`--pbix` 和 `--capture` 时核对 `verify` 原始读数。`checks.json` 应引用本次 spec 或 Excel 工作簿。核验 PBIX、配置和所绑定的输入指纹后重新比较返回行，差额为复算值减对照值。模型读数通过仍须另验视觉和交互，见[离线复判](export-pipeline.md#recheck)。
 
 ## 一、季度累计营收
 

@@ -5,11 +5,12 @@ from datetime import datetime
 from decimal import Decimal, DecimalException, localcontext
 
 from .fingerprints import snapshot, spec_files
+from .excel import read_excel, workbook_path
 from .metrics import delta, evaluate, group_changes
 from .readback import unique_keys
 from .source_data import Pending, Sources, changed_rows, name, obj
 from .spec import _load_spec
-from .verify import _changed, _load_capture, _load_checks, _result
+from .verify import _changed, _load_capture, _load_checks, _result, numeric_match
 
 
 def _decimal(text):
@@ -39,17 +40,18 @@ def _public(value):
     return value
 
 
-def _matches(actual, expected, check):
+def _matches(actual, expected, check, column):
     diff = delta(actual, expected)
     if diff is None:
         if isinstance(actual, datetime):
             actual = _public(actual)
         return type(actual) is type(expected) and actual == expected
-    if actual == int(actual) and expected == int(expected):
-        return actual == expected
-    absolute = Decimal(str(check.get('absTol', 1e-9)))
-    relative = Decimal(str(check.get('relTol', 0)))
-    return abs(diff) <= max(absolute, relative * max(abs(Decimal(str(actual))), abs(Decimal(str(expected)))))
+    if column not in check.get('columnTolerance', {}):
+        # 旧复算方案保留严格的默认值，避免放宽既有财务验收。
+        if actual == int(actual) and expected == int(expected):
+            return actual == expected
+        check = {'relTol': 0, **check}
+    return numeric_match(actual, expected, check, column)
 
 
 def _compare(query, check, reference):
@@ -86,7 +88,7 @@ def _compare(query, check, reference):
             origin = group['sources'].get(col, {})
             if col not in current or col not in other:
                 differences.append({**detail, **origin, 'field': col, 'error': '复算缺列' if col not in current else '对照缺列'})
-            elif not _matches(current[col], other[col], check):
+            elif not _matches(current[col], other[col], check, col):
                 differences.append({**detail, **origin, 'field': col, 'computed': current[col], 'reference': other[col],
                                     'delta': delta(current[col], other[col])})
     for number, row in pairs.values():
@@ -98,14 +100,16 @@ def _compare(query, check, reference):
 def _desktop_rows(capture, files, checks, section):
     old = _load_capture(capture, section)
     # 页面操作不属于本命令的对照范围。检查其余输入，禁止混用别版报表的查询行。
-    expected = {k: v for k, v in files.items() if k in ('pbix', 'checks', 'spec') or k.startswith('csv:')}
+    expected = {k: v for k, v in files.items() if k in ('pbix', 'checks', 'workbook', 'pagePlan')}
+    if 'spec' in checks:
+        expected.update({k:v for k,v in files.items() if k == 'spec' or k.startswith('csv:')})
     changed = _changed(expected, {k: v for k, v in old['files'].items() if k != 'observations'})
     if changed:
         raise ValueError(f'采集文件指纹不符 {changed}')
     results = old.get('checks')
-    if not isinstance(results, list) or len(results) != len(checks):
+    if not isinstance(results, list) or len(results) != len(checks['checks']):
         raise ValueError('采集报告缺少查询行')
-    for q, result in zip(checks, results):
+    for q, result in zip(checks['checks'], results):
         _result(q, result, True)
     # 与 verify 共用原有的报告校验，再从原始 JSON 取十进制行，避免先经 float 舍入。
     return {r['name']: r['rows'] for r in _read(capture)['checks']}
@@ -123,7 +127,9 @@ def _compare_checks(report, spec, config, capture):
     cached = None
     if capture:
         try:
-            cached = _desktop_rows(capture, report['files'], checks, desk)
+            if 'spec' not in data and ('workbook' not in data or 'excel' not in report):
+                raise ValueError('采集配置需绑定复算规格或本次 Excel 工作簿')
+            cached = _desktop_rows(capture, report['files'], data, desk)
             desk.update(status='已对照', queries={})
         except (ValueError, OSError) as exc:
             desk.update(status='证据无效', error=str(exc))
@@ -186,12 +192,22 @@ def recalculate(spec, plan, *, baseline=None, checks=None, pbix=None, capture=No
     queries = obj(config.get('queries'), 'queries')
     if not queries:
         raise ValueError('queries 不能为空')
-    specs = {}
+    specs, traces = {}, {}
     for prefix, path in [('', spec), ('baseline:', baseline)]:
         if path:
             sp, data = _load_spec(path, parse_float=_decimal, parse_constant=_decimal, object_pairs_hook=unique_keys)
             specs[prefix] = data
+            if 'workbook' in data:
+                paths[prefix+'workbook'] = workbook_path(sp, data)
             paths.update({prefix + k: v for k, v in spec_files(sp, data).items() if k != 'spec'})
+    if checks:
+        settings = _load_checks(checks)
+        for key in ('workbook', 'pagePlan'):
+            if key in settings:
+                attachment = checks.parent / settings[key]
+                if key in paths and not paths[key].samefile(attachment):
+                    raise ValueError('checks 工作簿与复算映射不符')
+                paths[key] = attachment
     files = snapshot(paths)
     if any(files[k] != v for k, v in initial.items()):
         raise ValueError('读取期间输入发生变化')
@@ -200,8 +216,12 @@ def recalculate(spec, plan, *, baseline=None, checks=None, pbix=None, capture=No
         with localcontext() as context:
             # 两个 double 相乘的十进制指数约覆盖 -648 到 616。先保留整个跨度，再单独舍入比率。
             context.prec = 1400
-            current = Sources(specs[''], options)
-            old = Sources(specs['baseline:'], options) if baseline else None
+            for prefix, data in specs.items():
+                if 'workbook' in data:
+                    specs[prefix], traces[prefix] = read_excel(paths[prefix+'workbook'], data)
+                    result[prefix+'excel'] = traces[prefix]
+            current = Sources(specs[''], options, traces.get(''))
+            old = Sources(specs['baseline:'], options, traces.get('baseline:')) if baseline else None
             _calculate(current, queries, result, old)
             if checks:
                 _compare_checks(result, spec, checks, capture)

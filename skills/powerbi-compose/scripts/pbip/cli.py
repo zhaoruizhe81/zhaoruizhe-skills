@@ -19,7 +19,8 @@ COMMANDS = {
     'gen': '按规格生成或安全重建 PBIP，可只做静态校验',
     'inspect': '只读盘点 PBIP 或 PBIR 格式 PBIX 的结构、绑定与布局',
     'diff': '只读对比两份 PBIP 或 PBIX，输出 JSON，默认预期无变化',
-    'recalc': '独立复算 CSV 和内联行，不执行 M、DAX 或 Desktop',
+    'excel': '按工作表映射导出 CSV、表定义和来源行号',
+    'recalc': '独立复算 Excel 映射、CSV 和内联行，不执行 M、DAX 或 Desktop',
     'patch': '局部返修 PBIX 视觉，先离线预览，实际修改原生文件需 Windows Desktop',
     'title': '按规格同步 PBIX 标题，先离线预览，实际修改原生文件需 Windows Desktop',
     'capture': '用 Windows Desktop 与 pbidriver 在临时副本上采集页面和操作记录',
@@ -57,6 +58,13 @@ def _run() -> None:
     cmd = argv.pop(0) if argv and argv[0] in COMMANDS else 'gen'
     ap = argparse.ArgumentParser(prog=f'pbipgen.py {cmd}', description=COMMANDS[cmd])
 
+    if cmd == 'excel':
+        from .excel import import_excel
+        ap.add_argument('mapping', type=Path, help='Excel 工作簿与工作表字段映射 JSON')
+        ap.add_argument('--out', type=Path, required=True, help='导出到新目录')
+        print(json.dumps(import_excel(**vars(ap.parse_args(argv))), ensure_ascii=False, indent=2))
+        return
+
     if cmd == 'extend':
         from .extend import extend
         ap.add_argument('project', type=Path)
@@ -74,11 +82,11 @@ def _run() -> None:
             ap.add_argument('--pbix', type=Path, help='交付原始缓存文件')
             ap.add_argument('--project', type=Path, help='可编辑 PBIP 入口')
             ap.add_argument('--spec', type=Path, help='随包提供规格，支持重新生成工程')
-            ap.add_argument('--include-data', action='store_true', help='允许随包分发规格直接引用的相对 CSV')
+            ap.add_argument('--include-data', action='store_true', help='允许随包分发规格引用的相对 CSV 和检查配置引用的工作簿')
             ap.add_argument('--checks', type=Path, help='验收检查配置')
             ap.add_argument('--capture', type=Path, help='verify 采集报告')
             ap.add_argument('--observations', type=Path, help='操作记录及其引用的页面截图')
-            ap.add_argument('--run', type=Path, help='从 run.json 同目录选取已验收的报表和证据，配合 --spec --checks')
+            ap.add_argument('--run', type=Path, help='从 run.json 同目录选取已验收的报表和证据，配合 --checks，生成工程另传 --spec')
         else:
             ap.add_argument('archive' if cmd == 'unpack' else 'folder', type=Path)
             ap.add_argument('--local', type=Path, help='在包外新目录建立本机工作副本，重新绑定 CSV 路径')

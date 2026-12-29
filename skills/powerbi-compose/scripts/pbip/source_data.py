@@ -59,7 +59,7 @@ def product(row, columns):
 
 
 class Table:
-    def __init__(self, spec, options):
+    def __init__(self, spec, options, trace=None):
         self.name = spec['name']
         self.types = {}
         if not isinstance(spec.get('columns'), list) or not spec['columns']:
@@ -85,7 +85,9 @@ class Table:
                 self.column(c, number=True)
         self.rows = {}
         self.ids = {}
-        for where, raw in numbered_records(spec):
+        for pos, (where, raw) in enumerate(numbered_records(spec)):
+            if trace:
+                where = f"{trace['sheet']} 第 {trace['sourceRows'][pos]} 行"
             row = {}
             for c, kind in self.types.items():
                 try:
@@ -160,7 +162,7 @@ def _coverage(fact, fk, dim, pk):
 
 
 class Sources:
-    def __init__(self, spec, options):
+    def __init__(self, spec, options, traces=None):
         self.tables, self.coverage, self.links = {}, {}, {}
         self.pending, self.errors = [], []
         seen = set()
@@ -178,7 +180,7 @@ class Sources:
             if 'csv' in item:
                 name(item['csv'], f'{tn} CSV 路径')
             try:
-                self.tables[tn] = Table(item, opts)
+                self.tables[tn] = Table(item, opts, (traces or {}).get(tn))
             except Pending as exc:
                 self.pending.append(str(exc))
             except csv.Error as exc:

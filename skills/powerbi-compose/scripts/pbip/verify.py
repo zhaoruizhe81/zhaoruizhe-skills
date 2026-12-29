@@ -1,7 +1,7 @@
 """重开 PBIX 采集缓存，或按原始行和当前输入离线复判。"""
 
 import json
-import math
+from decimal import Decimal
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,7 +44,7 @@ def _load_checks(path):
     seen = set()
     for i, check in enumerate(data['checks']):
         label = f'checks[{i}]'
-        if not isinstance(check, dict) or set(check) - {'name', 'dax', 'expected', 'absTol', 'relTol', 'columnOrder'}:
+        if not isinstance(check, dict) or set(check) - {'name', 'dax', 'expected', 'absTol', 'relTol', 'columnOrder', 'columnTolerance'}:
             raise ValueError(f'{label} 格式错误或含有未知字段')
         for key in ('name', 'dax'):
             if not isinstance(check.get(key), str) or not check[key].strip():
@@ -64,11 +64,32 @@ def _load_checks(path):
             if row.keys() != expected[0].keys() or any(
                     v is not None and not isinstance(v, (str, bool)) and not _number(v) for v in row.values()):
                 raise ValueError(f'{label}.expected 各行须包含相同列，值须为 JSON 标量')
-        for key in ('absTol', 'relTol'):
-            value = check.get(key, 0)
-            if not _number(value) or value < 0 or (key == 'relTol' and value >= 1):
-                raise ValueError(f'{label}.{key} 容差无效')
+        rules = check.get('columnTolerance', {})
+        columns = check.get('columnOrder', expected[0] if expected else [])
+        if not isinstance(rules, dict) or rules.keys() - set(columns):
+            raise ValueError(f'{label}.columnTolerance 需要已声明列名')
+        for col, rule in rules.items():
+            if (not isinstance(rule, dict) or not rule or rule.keys() - {'absTol', 'relTol'}
+                    or any(r[col] is not None and not _number(r[col]) for r in expected)):
+                raise ValueError(f'{label}.{col} 需要数值列及明确的容差')
+        for rule in [check, *rules.values()]:
+            for key in ('absTol', 'relTol'):
+                value = rule.get(key, 0)
+                if not _number(value) or value < 0 or (key == 'relTol' and value >= 1):
+                    raise ValueError(f'{label}.{key} 容差无效')
     return data
+
+
+def numeric_match(a, b, check, column):
+    if type(a) is int and type(b) is int:
+        return a == b
+    rule = check.get('columnTolerance', {}).get(column)
+    if rule is None:
+        rule = {'absTol': 1e-9, 'relTol': 1e-9, **check}
+    absolute = Decimal(str(rule.get('absTol', 0)))
+    relative = Decimal(str(rule.get('relTol', 0)))
+    left, right = Decimal(str(a)), Decimal(str(b))
+    return abs(left-right) <= max(absolute, relative * max(abs(left), abs(right)))
 
 
 def _differences(check, rows):
@@ -81,10 +102,7 @@ def _differences(check, rows):
         for key in sorted(want.keys() & got.keys()):
             a, b = want[key], got[key]
             if _number(a) and _number(b):
-                if type(a) is int and type(b) is int:
-                    match = a == b
-                else:
-                    match = math.isclose(a, b, abs_tol=check.get('absTol', 1e-9), rel_tol=check.get('relTol', 1e-9))
+                match = numeric_match(a, b, check, key)
             else:
                 match = type(a) is type(b) and a == b
             if not match:
@@ -178,7 +196,7 @@ def _changed(left, right):
     return sorted((left.keys() ^ right.keys()) | {key for key in left.keys() & right.keys() if left[key] != right[key]})
 
 
-def _prepare(report, pbix, config, observations, old):
+def _prepare(report, pbix, config, observations, old, bundled=None):
     # 在解析检查配置和规格之前记录身份，防止解析后文件被替换。
     files = report['files']
     files['checks'] = fingerprint(config)
@@ -197,7 +215,7 @@ def _prepare(report, pbix, config, observations, old):
     paths = input_files(pbix, config, observations, spec_path, spec)
     for key in ('workbook','pagePlan'):
         if key in data:
-            paths[key] = config.parent / data[key]
+            paths[key] = config.parent / data[key] if bundled is None else bundled[key]
     if 'modelContract' in data:
         report['modelContract'] = data['modelContract']
     if 'pagePlan' in paths:
@@ -269,8 +287,14 @@ def _assess(report, pbix, checks, plan, old, observations):
             errors = [f'操作记录不可读 {exc}']
         report['pages'] = {'status': '待验' if errors else '已采集', 'errors': errors}
         if not errors:
-            partial = sorted({f"{frame['page']}/{v}" for frame in doc['pageEvidence']['frames']
-                              for v, data in frame.get('detail', {}).items() if data['scroll'] or data['cut']})
+            evidence = doc['pageEvidence']
+            full = set(evidence['plan'].get('fullTables', []))
+            partial = sorted({f"{frame['page']}/{v}" for frame in evidence['frames']
+                              for v, data in frame.get('detail', {}).items() if data['scroll'] or data['cut']} - full)
+            if full:
+                report['pages']['fullTables'] = sorted(full)
+            if evidence['plan'].get('expectedEmpty'):
+                report['pages']['expectedEmpty'] = evidence['plan']['expectedEmpty']
             if partial:
                 report['pages']['visibleOnly'] = partial
         if errors:
@@ -292,7 +316,7 @@ def _assess(report, pbix, checks, plan, old, observations):
             report['allPassed'] = False
 
 
-def verify_model(pbix, config, output=None, *, observations=None, evidence=None):
+def verify_model(pbix, config, output=None, *, observations=None, evidence=None, bundled=None):
     if not pbix.is_file() or pbix.suffix.lower() != '.pbix':
         raise ValueError(f'需要已有的 PBIX 文件 {pbix}')
     if output and (output.exists() or output.is_symlink()):
@@ -301,7 +325,7 @@ def verify_model(pbix, config, output=None, *, observations=None, evidence=None)
               'mode': 'verify' if evidence is None else 'recheck', 'files': {}}
     try:
         old = _load_capture(evidence, report) if evidence is not None else None
-        inputs = _prepare(report, pbix, config, observations, old)
+        inputs = _prepare(report, pbix, config, observations, old, bundled)
     except (ValueError, OSError) as exc:
         if evidence is None:
             raise

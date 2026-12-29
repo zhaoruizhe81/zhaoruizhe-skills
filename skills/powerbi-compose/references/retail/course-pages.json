@@ -7,5 +7,12 @@
   "focus": ["basket/basket_dynamic"],
   "forecasts": ["forecast/native_forecast"],
   "expanded": ["regions/region_store"],
-  "visibleOnly": ["basket/basket_dynamic", "basket/rules_top10", "campaigns/comparison", "dupont/annual", "members/demographics", "omnichannel/channel_metrics", "products/abc", "products/sku_rank", "regions/region_store", "rfm/segment_detail", "store_age/details", "target/months_rank", "target/stores_rank"]
+  "expectedEmpty": {
+    "rules_top10": {
+      "steps": ["选择 A", "选择 B", "清除 B"],
+      "headers": ["行选择", "商品A", "商品B", "支持度", "置信度", "提升度"]
+    }
+  },
+  "fullTables": ["regions/region_store", "products/sku_rank", "members/demographics"],
+  "visibleOnly": ["basket/basket_dynamic", "basket/rules_top10", "campaigns/comparison", "dupont/annual", "omnichannel/channel_metrics", "products/abc", "rfm/segment_detail", "store_age/details", "target/months_rank", "target/stores_rank"]
 }

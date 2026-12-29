@@ -77,6 +77,9 @@ python -B scripts/pbipgen.py recheck build/pages-01/MultiTableDemo.pbix examples
 - [多表示例计划](../examples/multitable/pages.json) 的 `sequence` 指定一页 `page`、一个经典 `slicer` 和若干单值 `cards`，都用内部名。按 `initial`、`select` 中各项、`clear` 依次记录。名称与 `checks.json` 的 `step` 一致。要求初始未选择，每次单选一项并复核选中值，清除后卡片应恢复。
 - [课程计划](retail/course-pages.json) 的 `matrix` 与 `sequence` 互斥。按 `slicers` 声明顺序选择 A、B，再清除 B、A，连同初始状态共五帧。两个选项都须唯一且可见。双选时在 `visual` 的非空单元格中匹配 `expect` 连续文本，清除后核对是否恢复相应状态。`focus` 单独采集目标焦点画面并核对返回，`expanded` 检查矩阵展开证据。
 - [财务计划](retail/finance-pages.json) 的 `forecasts` 按 `页/视觉` 读取原生预测配置、预测线和区间。发现滚动或文字截断默认转人工复核。仅在明确接受局部检查时把目标加入 `visibleOnly`，复判报告 `pages.visibleOnly` 列出实际受限的视觉。不可将屏幕外的行列视为已核对，精确总数或明细另用 DAX 验证。
+- 表格和矩阵需要含非空数据单元格的明细行。表头、行选择控件、合计行单独出现时均不足以通过。旧记录缺少 `rows` 时须重新采集。启动时连接中断或超时最多重连两次，`startupRetries` 按发生顺序记录每次重连前的异常类型，已执行的切片器操作不会重放。
+- 若源数据证明双切片器筛选后同页附表应为空，参照[课程计划](retail/course-pages.json)在 `expectedEmpty` 中按表格内部名声明 `steps` 和 `headers`。步骤仅限「选择 A」「选择 B」「清除 B」。该步必须没有数据行且表头逐项相同，其他步骤仍要有明细行。主矩阵和 `fullTables` 目标不可使用此例外。
+- 例如将 `"fullTables":["regions/region_store","products/sku_rank"]` 加入计划，同时从 `visibleOnly` 移出这些目标。采集器读取网格提供的行列总数和每次滚动后的坐标、文本及截断状态，并检查滚动后是否恢复初始视口。单个网格上限 100 万格，最多尝试 300 步，滚动循环限时 90 秒。`recheck` 重新拼合各视口，首帧不一致、同一坐标读数冲突、截断、缺格或缺少坐标均不通过。`pages.fullTables` 只表示覆盖当前筛选和展开状态下网格声明的全部坐标，折叠层级和模型中未加载的行仍需另验。
 - `steps` 中的实际值来自可见卡片文本。支持数字、千分位、千、万、百万、亿和百分号。`27.46 千` 读作 `27460`，保留 `raw` 原文。显示值可能已舍入，精确数值仍用 DAX 独立验证。
 - `pageEvidence` 保存计划、页面、诊断和逐帧记录。每帧含时间、采集方式、内部名、显示名、操作、尺寸、视觉索引、原件和 PNG 的 SHA-256。采集只打开临时副本，核对实例 PID 和文件路径，用独立 WebView2 目录和本机临时端口，退出后清理。仅在可信桌面上打开可信文件，勿共享调试端口。
 
@@ -155,7 +158,8 @@ pwsh -NoProfile -MTA -File scripts/pbip/desktop.ps1 build/reversed/ReversedMappi
 - `checks` 至少包含一个查询，每项名称唯一，返回一个结果集。`expected` 为行对象数组，`[]` 表示预期无行，`null` 表示空值。别名 `[行数]` 写作 `行数`，表限定列 `Sales[产品]` 保留全名。多行按顺序逐列比较，DAX 中使用 `ORDER BY` 固定顺序。完整示例见 `examples/sales/checks.json`。
 - 查询可加 `"columnOrder":["行数","销售额"]`，逐列声明完整顺序。顶层可用 `workbook`、`pagePlan` 指向相对于检查配置的工作簿和计划，绑定文件指纹。`run` 须同时传入匹配的 `--page-plan`。工作簿指纹用于辨认输入，预期数值仍须独立复算。
 - 顶层 `modelContract` 可写为 `{"tablesCount":2,"relationshipsCount":1,"relationships":[{"from":"订单[客户]","to":"客户表[客户]","active":true}]}`。计数与必需关系列表分别检查，`active` 可指定为 `false`。重判依赖原始模型证据，旧报告缺失时需要重新采集。
-- 整数间精确比较，布尔值和字符串分别匹配。浮点数使用 `math.isclose`，默认绝对和相对容差各为 `1e-9`，可逐项覆盖。`absTol` 非负，`relTol` 在 `[0,1)` 内。预期值从源数据独立核算。
+- 整数间精确比较，布尔值和字符串分别匹配。浮点数按十进制差额判断，取绝对容差与相对容差乘双方绝对值较大者的较大值。`verify` 和 `recheck` 默认绝对和相对容差各为 `1e-9`，`recalc` 默认相对容差为零。`absTol` 非负，`relTol` 在 `[0,1)` 内。
+- 同一查询可设置 `"columnTolerance":{"销售额":{"absTol":0.005},"达成率":{"relTol":0.000001}}`。指定列只使用列内规则，省略项按零处理。此例销售额允许半分差额，金额规模再大也不会放宽阈值。三种命令都使用这些列规则。预期值应从源数据独立核算。
 - 标准输出为 JSON。`--report` 可省略，指定时须使用尚不存在的文件路径。全部通过返回 0，差异、查询失败或运行环境缺失返回非零。参数或配置错误直接报错。报告包含实际行，请优先查询摘要和必要的分组。
 
 关闭导出的报表，再打开 PBIX。**刷新前**查询行数与关键度量值，才能验证数据是否已随文件保存。例如在 DAX 查询视图执行以下查询。
@@ -264,11 +268,13 @@ python3 -B scripts/pbipgen.py recheck build/multitable/MultiTableDemo.pbix examp
 |---|---|---|
 | 只需看现有数据 | `--pbix 原件.pbix` | PBIR 格式、本地 `DataModel` 非空、ZIP 及报表结构。原文件逐字保留，数据源路径也保留。没有 `recheck` 时未验数字或交互。 |
 | 换机生成工程 | `--spec spec.json --include-data` | 直接声明的 CSV 和内联数据，按规格在新位置生成工程并严格回读。 |
-| 携带可编辑工程 | `--project 项目.pbip` | 同名报表、模型及支持的静态资源。未提供规格时保留原路径，列出待确认的数据源。另加 `--spec` 可按规格迁移直接声明的 CSV。 |
+| 携带可编辑工程 | `--project 项目.pbip` | 按入口引用收取同级报表、模型及支持的静态资源，允许三者不同名。未提供规格时保留原路径，列出待确认的数据源。另加 `--spec` 可按规格迁移直接声明的 CSV。 |
 | 携带原验收记录 | `--pbix 原件.pbix --checks checks.json --capture capture.json` | 用 `verify` 的原始采集报告重新判定。若当时有操作记录，加 `--observations observations.json`，截图随记录收取。若配置引用规格，必须原本就是 `"spec": "spec.json"`，并提供 `--spec`。 |
 | 从已完成的验收运行中选择报表和证据 | `--run 运行目录/run.json --spec spec.json --checks checks.json` | 核对运行指纹，按运行目录读取 PBIX、采集报告、操作记录及截图。无需原机器的绝对路径。可另加 `--project`，不要重复指定 PBIX 或证据。 |
 
-以[页面取证](#pages)生成的多表工程为例，下面假定运行目录为 `build/pages-01`。先确认数据可以分发。`--include-data` 只控制规格直接声明的 CSV，必须是规格同目录或下级的相对路径，分隔符用 `/`。PBIX 缓存、内联行、截图、文件路径和采集行本身也可能含有敏感信息。
+已有 PBIX 的验收运行可省略 `--spec`，此时运行目录须有唯一一份 PBIX。`checks` 引用的页面计划随包保存到 `inputs/pagePlan.json`，工作簿须显式加 `--include-data` 才会保存到 `inputs/workbook.xlsx` 或 `inputs/workbook.xlsm`。`audit` 按包内路径和原始采集指纹复判，保留检查配置的原始字节。工作簿包含未映射的工作表，分发前请确认整个文件均可交付。
+
+以[页面取证](#pages)生成的多表工程为例，下面假定运行目录为 `build/pages-01`。`--include-data` 也控制规格直接声明的 CSV，必须是规格同目录或下级的相对路径，分隔符用 `/`。PBIX 缓存、内联行、截图、文件路径和采集行本身也可能含有敏感信息。
 
 ```sh
 python3 -B scripts/pbipgen.py pack --run build/pages-01/run.json --spec examples/multitable/spec.json --include-data --checks examples/multitable/checks.json --project build/pages-01/MultiTableDemo.pbip --out build/delivery.zip
@@ -276,10 +282,12 @@ python3 -B scripts/pbipgen.py unpack build/delivery.zip --out "接收 目录.1" 
 python3 -B scripts/pbipgen.py audit "接收 目录.1"
 ```
 
-`manifest.json` 登记包内文件的相对路径、字节数和 SHA-256。路径越界、重名、链接、文件缺失、额外文件或指纹不符均会失败。清单不证明发布者身份。工程只收取入口、同名定义、支持的资源和仍有效的归属清单，排除 `.pbi`、未完成的工作目录及无关日志。工具会拦截常见明文凭据赋值，未扫描二进制模型内部，也无法识别所有密钥和个人数据。交付前仍要人工核对内容及分发权限。
+`manifest.json` 登记包内文件的相对路径、字节数和 SHA-256。路径越界、重名、链接、文件缺失、额外文件或指纹不符均会失败。清单不证明发布者身份。工程只收取入口、引用的定义、支持的资源和仍有效的归属清单，排除 `.pbi`、未完成的工作目录及无关日志。工具会拦截常见明文凭据赋值，未扫描二进制模型内部，也无法识别所有密钥和个人数据。交付前仍要人工核对内容及分发权限。
 
 1. 先核对 `passed`、`errors` 和 `recheck`。原目录不必在线。保持接收目录完整，缺少 CSV 时按 `csv` 和错误中的表名补回原文件。手工修改过模型或图表的工程不会被重新纳入生成器管理。
 2. `unpack` 或 `audit` 加 `--local`，在包外全新目录建立工作副本。副本引用接收目录的 `inputs/`。只对分区模板与相对路径均匹配的 CSV 改写 `File.Contents` 根目录。遇到手工 M 差异时停止。自定义 M 不会自动收取源文件，检查 `project.external` 中列出的路径及外部源，在目标机器另行配置。再次搬家要从接收目录重新制作副本。
+
+旧工程仅更换目录名时，严格回读可接受经软链接指向同一份 CSV 的旧绝对路径，其他 M 文本仍须一致。要去除旧路径依赖，使用 `pack --project` 配合原始 `--spec`、`--include-data`，再 `unpack --local` 到新目录，原件保留。
 3. 静态回读通过后，在目标机器用 Desktop 打开副本、刷新、另存到新 PBIX。重新采集页面或交互，使用 `inputs/checks.json` 运行 `verify` 和 `recheck`。旧 `capture.json` 仅适用于原件。即使新旧数值相同，重新导出后也要核对文件身份。
 
 <a id="diff"></a>

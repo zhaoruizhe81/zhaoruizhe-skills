@@ -29,7 +29,7 @@ def load_plan(path):
 
 
 def _validate_plan(data):
-    if not isinstance(data, dict) or set(data) - {'includeHidden', 'sequence', 'matrix', 'expanded', 'forecasts', 'focus', 'visibleOnly'}:
+    if not isinstance(data, dict) or set(data) - {'includeHidden', 'sequence', 'matrix', 'expanded', 'forecasts', 'focus', 'visibleOnly', 'fullTables', 'expectedEmpty'}:
         raise ValueError('页面计划含未知字段，请核对 includeHidden 和 sequence 等选项')
     validate_detail(data)
     _names(data.get('includeHidden', []), 'includeHidden')
@@ -62,13 +62,18 @@ def _inventory(pbix, plan, expected):
         if forecasts:
             pages[-1]['forecast'] = {v: forecast_properties(node['visuals'][v]['visual']) for v in forecasts}
     seq = plan.get('sequence') or plan.get('matrix')
+    for vis in plan.get('expectedEmpty', {}):
+        if not any(p['page'] == seq['page'] and p['visuals'].get(vis) == 'tableEx' for p in pages):
+            raise ValueError(f'缺少预期空表目标 {vis}')
     if seq and any(p['page'] == seq['page'] and not p['required'] for p in pages):
         raise ValueError('交互页已隐藏，需在 includeHidden 中明确指定')
-    for kind in ('expanded','forecasts','focus','visibleOnly'):
+    for kind in ('expanded','forecasts','focus','visibleOnly','fullTables'):
         for target in plan.get(kind, []):
             page, vis = target.split('/')
             if not any(p['page'] == page and p['required'] and vis in p['visuals'] for p in pages):
                 raise ValueError(f'缺少必验目标 {target}')
+            if kind == 'fullTables' and not any(p['page'] == page and p['visuals'][vis] in ('pivotTable','tableEx') for p in pages):
+                raise ValueError(f'{target} 需要表格或矩阵')
     for name in dict.fromkeys([*expected, *sorted(include), *([seq['page']] if seq else [])]):
         if name not in structure['pages']:
             pages.append(dict(page=name, required=True, status='缺失'))
@@ -152,7 +157,9 @@ def _capture_page(driver, page, tab, seq, doc, folder):
                          visualIndex=index, fingerprint=fingerprint(file))
             continue
         control = (action[0] if matrix else seq['slicer']) if index and seq else None
-        display, shot, reads = driver.frame(tab, file, action, index[control] if control else None)
+        full = targets(evidence['plan'], page['page'], 'fullTables')
+        options = {'full':full} if full else {}
+        display, shot, reads = driver.frame(tab, file, action, index[control] if control else None, **options)
         frame.update(capturedAt=datetime.now(timezone.utc).isoformat(), display=display,
                      size=shot['size'], fingerprint=fingerprint(file))
         if display != page['display']:
@@ -222,6 +229,9 @@ def check_frames(doc, folder):
                     raise ValueError(f'{name} 焦点模式图片重复或未确认返回')
                 seen[identity] = (page['page'], action['focus'])
                 continue
+            for vis, data in frame.get('detail', {}).items():
+                if vis not in mapping or data['index'] != mapping[vis]:
+                    raise ValueError(f'{name} {vis} 单元格与视觉编号不符')
             verify_detail(frame, page, plan, matrix, selected, previous)
             state = (page['page'], tuple(tuple(v) for v in selected.values()) if matrix else action or None)
             if identity in seen and (not seq or seen[identity] != state):
@@ -281,7 +291,12 @@ def capture_pages(pbix, out, *, plan=None, spec=None):
         if (config.get('sequence') or config.get('matrix', {})).get('page') in [p['page'] for p in pages if not p['required']]:
             raise ValueError('操作目标是隐藏页，请显式指定 includeHidden')
         with desktop_copy(pbix, digest) as driver:
-            tabs = driver.pages()
+            try:
+                tabs = driver.pages()
+            finally:
+                retries = getattr(driver, 'startup_retries', None)
+                if isinstance(retries, list) and retries:
+                    evidence['startupRetries'] = retries
             _tabs(pages, tabs)
             for page, tab in zip(pages, tabs):
                 if not page['required']:

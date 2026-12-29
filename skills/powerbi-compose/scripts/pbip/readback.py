@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import re
+from pathlib import Path, PurePosixPath
 
 from .bindings import read_bindings
 from .advanced import advanced
@@ -80,14 +81,19 @@ def _inventory(errors, where, expected, actual):
         errors.extend(f'{where}: 多余 {key}' for key in sorted(actual - expected))
 
 
-def _reference(path, key, ref, target):
+def _reference(path, key, ref, parent, suffix):
     if not isinstance(ref, str) or not ref:
         raise ValueError(f'{path}: 缺少 {key}')
-    relative = Path(ref.replace('\\', '/'))
-    actual = path.parent / relative
-    if relative.is_absolute() or actual.resolve() != target or not actual.is_dir():
-        raise ValueError(f'{path}: {key} 应指向 {target}，实际 {ref!r} 指向其他工程或目标缺失')
-    return actual.resolve()
+    prefix = '../' if suffix == '.SemanticModel' else ''
+    normalized = PurePosixPath(ref.replace('\\', '/')).as_posix()
+    name = normalized.removeprefix(prefix)
+    if (not normalized.startswith(prefix) or not name.endswith(suffix) or name == suffix
+            or any(c in name for c in '/:') or path.resolve() != path):
+        raise ValueError(f'{path}: {key} 需要同目录 {suffix} 引用，实际 {ref!r}')
+    actual = parent / name
+    if actual.resolve() != actual or not actual.is_dir():
+        raise ValueError(f'{path}: {key} 实际 {ref!r} 重定向或目标缺失')
+    return actual
 
 
 def report_entry(base):
@@ -99,16 +105,18 @@ def report_entry(base):
     if not isinstance(artifacts, list) or len(artifacts) != 1:
         raise ValueError(f'{entry}: artifacts 应有一个 report.path 引用，实际 {_short(artifacts)}')
     report = _reference(entry, 'artifacts[0].report.path', _get(artifacts[0], 'report', 'path'),
-                        base.parent / (base.name + '.Report'))
+                        base.parent, '.Report')
     return entry, data, report
 
 
 def model_entry(base, report):
     pbir = report / 'definition.pbir'
+    if pbir.resolve() != pbir:
+        raise ValueError(f'{pbir}: 报表入口重定向')
     definition = _json(pbir)
     model = _reference(pbir, 'datasetReference.byPath.path',
                        _get(definition, 'datasetReference', 'byPath', 'path'),
-                       base.parent / (base.name + '.SemanticModel'))
+                       base.parent, '.SemanticModel')
     return pbir, definition, model
 
 
@@ -362,6 +370,23 @@ def _pages(errors, folder, spec, bindings, warnings):
     return count
 
 
+def _expected_source(spec, actual):
+    expected = expected_table(spec)
+    if not spec.get('csv') or spec.get('m'):
+        return expected
+    name = spec['name']
+    source = actual['partitions'].get(name, {}).get('source', '')
+    # 只承认能定位到同一个文件的绝对路径别名，其他 M 文本仍逐字比较。
+    match = re.search(r'File\.Contents\("([^"#]+)"\)', source)
+    if match and Path(match[1]).is_absolute():
+        try:
+            if Path(match[1]).samefile(spec['csv']):
+                return expected_table({**spec, 'csv': match[1]})
+        except OSError:
+            pass
+    return expected
+
+
 def _model(errors, folder, spec):
     file = folder / 'model.tmdl'
     tables = {p.stem: p for p in (folder / 'tables').glob('*.tmdl')}
@@ -385,7 +410,7 @@ def _model(errors, folder, spec):
         try:
             table = read_table(path)
             if name in wanted:
-                _compare(errors, str(path), expected_table(wanted[name]), table)
+                _compare(errors, str(path), _expected_source(wanted[name], table), table)
         except ValueError as exc:
             errors.append(f'{path}: 表待验 {exc}')
 

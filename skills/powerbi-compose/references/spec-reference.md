@@ -25,6 +25,8 @@
 
 ## tables[]
 
+工作簿先用 `python3 -B scripts/pbipgen.py excel mapping.json --out build/import` 转成 CSV。把输出的 `tables.json` 中的表和关系并入同目录规格，补齐项目名、度量值和页面。`mapping.json` 输入单独保留，用于[直接读取工作簿复算](data-integrity.md#excel)。
+
 ```jsonc
 {
   "name": "销售订单表",              // 必填。TMDL 表名，也是字段引用的前缀
@@ -320,7 +322,11 @@
 
 [月序列样例](retail/forecast.json)使用连续日期轴、单个 Y 度量值，按日期升序。`forecast` 接受正整数 `length`、`unit: "points"`、非负整数 `ignoreLast`、介于 0 和 1 之间的 `confidence` 和可选 `series` 查询引用。历史月份是否连续、未来点数和区间是否绘制需另验。移动均线、OLS 应使用单独的度量和视觉。
 
-对同名 `.pbip`、`.Report` 和 `.SemanticModel` 工程运行 `python3 -B scripts/pbipgen.py extend base.pbip delta.json --preview`，核对后用 `--out 新目录` 替代 `--preview`。增量只接受 `tables`、`relationships`、`requireRelationships`（关系名数组）和 `pages`。已有表只追加 `calc` 和 `measures`，新表用 `rows` 或 `m`，关系一端需有 `isKey`。未修改对象、查询参数和资源随副本保留，缓存不复制。重复相同增量依赖副本中的 `.工程名.extensions.json`，修改已登记文件后停止。已有表键值和新增计算要在 Desktop 刷新后验证。原件始终保留，撤回时继续使用原件。
+运行 `python3 -B scripts/pbipgen.py extend base.pbip delta.json --preview`，核对后用 `--out 新目录` 替代 `--preview`。入口通过 `artifacts` 引用同级 `.Report`，报表通过 `definition.pbir` 的 `byPath` 引用同级 `.SemanticModel`。三者允许异名，外部目录和路径重定向会报错。
+
+增量只接受 `tables`、`relationships`、`requireRelationships`（关系名数组）和 `pages`。已有表只追加 `calc` 和 `measures`，新表用 `rows` 或 `m`，新增关系一端需有 `isKey`。合并检查已有与新增关系的列、类型、名称和重复端点。按活动关系的筛选方向检查环和第二条路径，非活动关系不传播筛选。已有表键值和新增计算要在 Desktop 刷新后验证。
+
+未修改对象、查询参数和资源随副本保留，缓存不复制。重复相同增量依赖副本中的 `.工程名.extensions.json`，修改已登记文件后停止。原件始终保留，撤回时继续使用原件。
 
 ### table
 

@@ -1,6 +1,6 @@
 ---
 name: powerbi-compose
-description: 按 JSON 规格、CSV 或内联数据构建、修改和验收 Power BI 原生可编辑报表。适用于 Power BI 作业和看板、PBIP 工程增量扩展、PBIR 和 TMDL 检查、PBIX 返修、Power Query 与 DAX 建模、高级视觉、Desktop 刷新导出、页面截图和切片器联动验收、独立数据复算、版本比较与跨机交付。修改已有 PBIX 模型时使用配套的活模型指南。
+description: 按 JSON 规格、Excel 工作表映射、CSV 或内联数据构建、修改和验收 Power BI 原生可编辑报表。适用于 Power BI 作业和看板、PBIP 工程增量扩展、PBIR 和 TMDL 检查、PBIX 返修、Power Query 与 DAX 建模、高级视觉、Desktop 刷新导出、页面截图和切片器联动验收、独立数据复算、版本比较与跨机交付。修改已有 PBIX 模型时使用配套的活模型指南。
 ---
 
 # Power BI 报表制作与验收
@@ -9,10 +9,11 @@ description: 按 JSON 规格、CSV 或内联数据构建、修改和验收 Power
 
 ## 按手头文件选入口
 
-在技能根目录运行 `python3 -B scripts/pbipgen.py --help`，在命令名后加 `--help` 查看参数。离线步骤用 Python 3.10+ 标准库。下文 Windows 步骤使用已解锁的交互桌面、Power BI Desktop 和 PowerShell 7，先核对[环境与版本](references/export-pipeline.md#environment)。只在信任报表和数据源时打开或刷新。
+在技能根目录运行 `python3 -B scripts/pbipgen.py --help`，在命令名后加 `--help` 查看参数。离线步骤用 Python 3.10+ 标准库，读取 Excel 时另装 `openpyxl==3.1.5`。下文 Windows 步骤使用已解锁的交互桌面、Power BI Desktop 和 PowerShell 7，先核对[环境与版本](references/export-pipeline.md#environment)。只在信任报表和数据源时打开或刷新。
 
 | 任务和输入 | 操作与产物 | 保护和故障定位 |
 | --- | --- | --- |
+| 多工作表 Excel | 按[字段映射](references/data-integrity.md#excel)运行 `excel mapping.json --out 新目录`，将 `tables.json` 的表和关系加入同目录规格 | 核对来源行号和指纹。用 `recalc mapping.json plan.json` 直接从原工作簿复算 |
 | 从零生成，提供 [spec.json](references/spec-reference.md) 和数据 | 离线 `run` 在新目录生成 PBIP 和 `run.json`。Windows 加 `--export` 另存 PBIX | 每轮独立目录。查[运行记录](references/export-pipeline.md#run)的 `failedStep`、`error` 和[刷新日志](references/export-pipeline.md#刷新诊断) |
 | 返修已有 PBIP 工程 | 离线 `inspect --json` 盘点。追加对象用 `extend 工程.pbip 增量.json --preview`，核对后改用 `--out 新目录`，见[增量规格](references/spec-reference.md#原生预测与工程增量)。用 `diff` 对照两版 | 原件保留，新增计算和关系需在 Desktop 刷新、导出并重开验证。遇清单冲突按[安全重建](#rebuild)处理 |
 | 只改 PBIX 的标题、格式、位置、轴或排序 | PBIR 格式可离线预览 `patch` 或 `title`。原生文件有改动时在 Windows 生成新 PBIX 和变更记录 | 先核对页、视觉、新旧值和原件指纹。遇重名、预期不符或额外变化查[局部返修](references/export-pipeline.md#repair) |
@@ -63,7 +64,7 @@ python -B scripts/pbipgen.py run examples/sales/spec.json --out build/sales-desk
 | --- | --- | --- |
 | `run.json`、`check.py 工程.pbip --strict --spec 原规格` | 从磁盘回读本工具支持的模型、页面、视觉、绑定和布局。`--bindings` 展开各投影 | `preflightOnly=true` 仅自检。省略规格只做基础检查。静态检查不执行 M 或 DAX，见 `stages.validate.pending` 和[布局预检](references/spec-reference.md#layout) |
 | `inspect 成品.pbix --json --spec 原规格`、`diff` | PBIR 页面结构和实际投影，可核对下标、聚合、别名与 `active`。两版比较可查改动范围 | 旧 `Report/Layout` 缺少 PBIR 定义。标题须另核对，`DataModel` 字节数或指纹不能证明业务结果 |
-| [离线复算](references/data-integrity.md#recalc)与 Windows `verify --report` | 从 CSV 或内联行独立算预期，重开最终 PBIX，在刷新前对照行数、度量值和分组 | DAX 查询只覆盖列出的口径。财务另核对资产负债平衡、利润链条和抽样期间。检查表格明细和交互时需操作证据 |
+| [离线复算](references/data-integrity.md#recalc)与 Windows `verify --report` | 从 Excel、CSV 或内联行独立算预期，重开最终 PBIX，在刷新前对照行数、度量值和分组 | 金额用 `columnTolerance` 指定绝对误差。DAX 只覆盖列出的口径。表格需有数据行，滚动取证用 `fullTables` |
 | `observations.json`、对应截图及[离线复判](references/export-pipeline.md#recheck) | 按文件指纹对照各步骤读数和绑定，`recheck` 使用原始采集行重新判定 | 人工看文字裁切、对比度、滚动和选中状态。单张截图无法证明筛选和清除均正确。文件变更后重新采集 |
 
 交付时说明本轮 `mode`、实际执行的检查、失败和待验项。有需求表时分别看 `passed`、`allPassed` 和 `pending`。缺少必验交互记录时保留独立的数据结论，补齐证据后再验收。常见故障查[模型与画布排错](references/pbip-quirks.md)。

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .fingerprints import digest_file
 from .model import _m_text, partition_source
+from .native import folders
 from .package_io import relative
 from .project import publish_validated
 from .publish import _kind, _previous, publish
@@ -37,15 +38,16 @@ def data_files(spec):
 
 
 def project_files(entry):
-    """仅选择同名 PBIR/TMDL 工程，不递归收取整个构建目录。"""
+    """仅选择入口实际引用的 PBIR/TMDL 工程。"""
+    entry = entry.parent.resolve() / entry.name
     root, name = entry.parent, _name(entry.stem, '项目', path=True)
     if entry.suffix != '.pbip' or _kind(entry) != 'file':
         raise ValueError(f'需要 .pbip 工程入口 {entry}')
     if _kind(root / f'.pbipgen-{name}.work'):
         raise ValueError('工程正在生成或存在未完成的发布')
     files = {entry.name: entry}
-    for suffix, descriptor in [('Report', 'definition.pbir'), ('SemanticModel', 'definition.pbism')]:
-        base = root / f'{name}.{suffix}'
+    for base, descriptor in zip(folders(entry), ('definition.pbir','definition.pbism')):
+        suffix = base.suffix[1:]
         if _kind(base) != 'dir':
             raise ValueError(f'缺少 {base.name}')
         for path in (base / '.platform', base / descriptor):
@@ -109,10 +111,11 @@ def _csv_edit(path, table, spec_dir):
 def _copy_project(entry, spec, spec_dir, dest):
     files = project_files(entry)
     manifest = files.pop(f'.{entry.stem}.pbipgen.json', None)
+    model_folder = folders(entry)[1].name
     edits = {}
     for t in spec.get('tables', []):
         if t.get('csv'):
-            key = f'{entry.stem}.SemanticModel/definition/tables/{t["name"]}.tmdl'
+            key = f'{model_folder}/definition/tables/{t["name"]}.tmdl'
             if key not in files:
                 raise ValueError(f'缺少表 {key}')
             edits[key] = _csv_edit(files[key], t, spec_dir)
@@ -153,7 +156,7 @@ def relocate(entry, spec, dest):
     if not spec:
         external.append('缺少规格，需自行确认数据来源')
     managed = {t['name'] for t in model.get('tables', []) if t.get('csv')}
-    for path in (dest / f'{local.stem}.SemanticModel' / 'definition').rglob('*.tmdl'):
+    for path in (folders(local)[1] / 'definition').rglob('*.tmdl'):
         if path.parent.name == 'tables' and path.stem in managed:
             continue
         text = path.read_text(encoding='utf-8-sig')

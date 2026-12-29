@@ -7,6 +7,8 @@ from pathlib import Path
 from .fields import unknown_fields
 from .advanced import check_rank_refs
 from .fingerprints import digest_file
+from .native import folders, relationship_defs
+from .relationships import _check_keys
 from .model import FieldIndex, build_index, tmdl_table, qid
 from .project import _endpoint, render_pages, w
 from .readback import report_entry, model_entry, _json
@@ -60,16 +62,55 @@ def _append(p, text):
         f.write(('\n' + text.strip('\n') + '\n').encode())
 
 
+def _check_graph(relations):
+    endpoints, graph = {}, {}
+    for edge in relations:
+        pair = frozenset(tuple(x.casefold() for x in edge[s]) for s in ('from', 'to'))
+        if pair in endpoints:
+            raise ValueError(f"关系端点重复 {endpoints[pair]} 与 {edge['name']}")
+        endpoints[pair] = edge['name']
+        if edge.get('inactive'):
+            continue
+        start, end = (edge[s][0].casefold() for s in ('to', 'from'))
+        graph.setdefault(start, []).append((end,edge['name']))
+        if edge.get('both'):
+            graph.setdefault(end, []).append((start,edge['name']))
+    for start in graph:
+        # 双向关系沿同一条边折返不构成第二条路径。
+        stack, seen = [(start, ())], {start:()}
+        while stack:
+            current, via = stack.pop()
+            for dest, name in graph.get(current, []):
+                if via and via[-1] == name:
+                    continue
+                if dest in seen:
+                    raise ValueError(f'关系 {start} → {dest} 有环或第二条筛选路径 {seen[dest]} / {via+(name,)}')
+                seen[dest] = via+(name,)
+                stack.append((dest,seen[dest]))
+
+
 def _merge(base, delta):
-    root = base.parent / (base.name + '.SemanticModel') / 'definition'
-    report = base.parent / (base.name + '.Report')
+    report, model_dir = folders(base.parent/(base.name+'.pbip'))
+    root = model_dir / 'definition'
     folder = root / 'tables'
     idx, tables, keyed = _inventory(folder)
+    relations = list(relationship_defs(root))
+    sources = {name:{} for name in tables}
     model = root / 'model.tmdl'
     rel_file = root / 'relationships.tmdl'
     paths = [model] + ([rel_file] if rel_file.exists() else [])
     old = '\n'.join(p.read_text('utf-8-sig') for p in paths)
-    rels = {_name(k).casefold() for k in re.findall(rf'(?m)^relationship ({_ID})', old)}
+    rels = set()
+    for edge in relations:
+        label = edge['name'].strip("'").replace("''", "'").casefold()
+        if label in rels:
+            raise ValueError(f'关系重名 {label}')
+        rels.add(label)
+        fields = [idx.get(edge[side]) for side in ('from','to')]
+        if any(not field or field[0] != 'column' for field in fields):
+            raise ValueError(f'已有关系 {label} 关系缺列')
+        if fields[0][1] and fields[1][1] and fields[0][1] != fields[1][1]:
+            raise ValueError(f'已有关系 {label} 关系类型不匹配')
     additions = {k: [] for k in ('tables','calc','measures','relationships','pages')}
     warnings, errors = [], []
     required = delta.pop('requireRelationships', [])
@@ -109,6 +150,7 @@ def _merge(base, delta):
         else:
             if not ('m' in t or 'rows' in t):
                 raise ValueError(f'新增表 {tn} 请使用内联 rows 或 m')
+            sources[tn] = t
             keyed.update((tn,c['name']) for c in t.get('columns',[]) if c.get('isKey'))
             tables[tn] = folder / (tn + '.tmdl')
             w(tables[tn], text)
@@ -132,11 +174,16 @@ def _merge(base, delta):
             raise ValueError(f'{name} 关系类型不匹配或一端没有声明唯一键 {ends[1]}')
         if type(rel.get('inactive', False)) is not bool:
             raise ValueError(f'{name}.inactive 必须是布尔值')
+        missing = _check_keys(sources, *(key+(idx[key][1],) for key in ends))
+        if missing:
+            raise ValueError(f'关系 {name} 有 {missing} 行未匹配')
+        relations.append(dict(name=name, inactive=rel.get('inactive',False), **{'from':ends[0], 'to':ends[1]}))
         _append(rel_file if rel_file.exists() or 'ref table ' in old else model,
                 f"relationship {qid(name)}\n\tfromColumn: {_endpoint(rel['from'])}\n\ttoColumn: {_endpoint(rel['to'])}"
                 + ('\n\tisActive: false' if rel.get('inactive') else ''))
         rels.add(name.casefold())
         additions['relationships'].append(name)
+    _check_graph(relations)
     for name in required:
         if name.casefold() not in rels:
             errors.append(f'缺少必需关系 {name}')
@@ -160,7 +207,8 @@ def _merge(base, delta):
 
 
 def extend(project, delta, out=None):
-    project, delta = Path(project).absolute(), Path(delta).resolve()
+    project, delta = Path(project), Path(delta).resolve()
+    project = project.parent.resolve() / project.name
     if project.resolve() != project:
         raise ValueError('工程入口不能重定向')
     if project.suffix.lower() != '.pbip':
@@ -175,7 +223,7 @@ def extend(project, delta, out=None):
     spec = _json(delta)
     if out is not None:
         out = Path(out).resolve()
-        if out.exists() or out.is_relative_to(base.parent / (base.name+'.Report')) or out.is_relative_to(base.parent / (base.name+'.SemanticModel')):
+        if out.exists() or any(out.is_relative_to(folder) for folder in folders(project)):
             raise ValueError('必须指定工程外不存在的新目录')
         out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent if out else None) as tmp:

@@ -4,7 +4,7 @@ import re
 import shutil
 from pathlib import Path
 
-from .readback import unique_keys
+from .readback import unique_keys, report_entry, model_entry
 from .tmdl_reader import _blocks, _ENDPOINT, _name
 
 
@@ -12,28 +12,10 @@ def _read(path):
     return json.loads(path.read_text('utf-8-sig'), object_pairs_hook=unique_keys)
 
 
-def _child(root, name, suffix):
-    if not isinstance(name, str) or not name.endswith(suffix) or re.search(r'[:/\\]', name):
-        raise ValueError(f'仅支持同目录 {suffix} 工程引用')
-    path = root / name
-    if not path.is_dir() or path.resolve() != path:
-        raise ValueError(f'缺少目录或引用重定向 {path}')
-    return path
-
-
 def folders(entry):
-    try:
-        artifact, = _read(entry)['artifacts']
-        report = _child(entry.parent, artifact['report']['path'], '.Report')
-        ref = report / 'definition.pbir'
-        if ref.resolve() != ref:
-            raise ValueError('报表入口重定向')
-        name = _read(ref)['datasetReference']['byPath']['path'].replace('\\', '/')
-        if not name.startswith('../'):
-            raise ValueError('模型应与报表目录同级')
-        return report, _child(entry.parent, name[3:], '.SemanticModel')
-    except (KeyError, TypeError, AttributeError) as exc:
-        raise ValueError('需要单报表、本地模型 PBIP') from exc
+    base = entry.parent.resolve() / entry.stem
+    _, _, report = report_entry(base)
+    return report, model_entry(base, report)[2]
 
 
 def project_files(entry, out):
@@ -68,9 +50,7 @@ def copy_project(entry, out, paths, workbook):
         expr.write_bytes(text.encode())
 
 
-def declared(entry):
-    root = folders(entry)[1] / 'definition'
-    relations = []
+def relationship_defs(root):
     for path in (root/'model.tmdl', root/'relationships.tmdl'):
         if not path.exists():
             continue
@@ -78,13 +58,27 @@ def declared(entry):
             if not head.startswith('relationship '):
                 continue
             props = {k.strip(): v.strip() for k, _, v in (line.partition(':') for line in lines)}
-            rel = {'active': props.get('isActive','true').lower() == 'true'}
+            active = props.get('isActive','true').lower()
+            direction = props.get('crossFilteringBehavior','oneDirection')
+            if active not in ('true','false') or direction not in ('oneDirection','bothDirections'):
+                raise ValueError(f'{head} 筛选方向或活动状态待确认')
+            rel = {'name':head.split(' ',1)[1], 'inactive':active=='false', 'both':direction=='bothDirections'}
             for side in ('from','to'):
                 m = _ENDPOINT.fullmatch(props.get(side+'Column',''))
                 if not m:
                     raise ValueError(f'{head} 的 {side} 端点待人工确认')
-                rel[side] = f'{_name(m[1])}[{_name(m[2])}]'
-            relations.append(rel)
+                rel[side] = (_name(m[1]), _name(m[2]))
+            yield rel
+
+
+def declared(entry):
+    relations = []
+    for item in relationship_defs(folders(entry)[1] / 'definition'):
+        rel = {'active':not item['inactive']}
+        for side in ('from','to'):
+            table, col = item[side]
+            rel[side] = f'{table}[{col}]'
+        relations.append(rel)
     return {'relationships': relations}
 
 

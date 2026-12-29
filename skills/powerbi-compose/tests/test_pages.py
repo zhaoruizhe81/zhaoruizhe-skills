@@ -9,6 +9,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from scripts.pbip.fingerprints import digest_file
+from scripts.pbip.delivery import pack, unpack, audit
 from scripts.pbip.page_driver import check_png, _guard
 from scripts.pbip.pages import capture_pages, load_plan, _number
 from scripts.pbip.spec import _load_spec
@@ -61,6 +62,7 @@ class PageTests(unittest.TestCase):
 
     def archive(self):
         with ZipFile(self.pbix, 'w') as z:
+            z.writestr('DataModel', b'test')
             for path in self.source.rglob('*.json'):
                 z.write(path, 'Report/' + path.relative_to(self.source).as_posix())
 
@@ -72,7 +74,9 @@ class PageTests(unittest.TestCase):
         reads = [dict(index=self.index['sl_category'], selected=[action] if action else [])]
         for k, value in [('c_qty', qty), ('c_total', amount)]:
             reads.append(dict(index=self.index[k], kind='card', values=[dict(value=value)]))
-        return tab['name'], dict(size=[64, 40], legend=self.legend), reads
+        detail = [dict(index=v['index'], errors=[], scroll=False, cut=[], cells=['区域',amount],
+                       rows=[dict(headers=[], values=[1], total=False)]) for v in self.legend]
+        return tab['name'], dict(size=[64, 40], legend=self.legend, detail=detail), reads
 
     def capture(self):
         return capture_pages(self.pbix, self.out, plan=self.plan, spec=self.spec)
@@ -83,6 +87,61 @@ class PageTests(unittest.TestCase):
             return [{'name': c['name'], 'columns': list(c['expected'][0]), 'rows': c['expected']} for c in checks]
         with patch('scripts.pbip.verify._query', side_effect=query):
             return verify_model(self.pbix, self.config, self.root / 'capture.json', observations=self.log)
+
+    def test_full_grid_pack_and_replay_in_new_directory(self):
+        def frame(*args, full):
+            self.assertEqual(full, ['mx_region'])
+            display, shot, reads = self.frame(*args)
+            grid = shot['detail'][self.index['mx_region']]
+            grid.update(scroll=True, views=[dict(height=3, width=1, cells=[
+                [1, 1, '区域', False], [2, 1, grid['cells'][1], False]]),
+                dict(height=3, width=1, cells=[[3, 1, '南', False]])])
+            return display, shot, reads
+
+        self.driver.frame.side_effect = frame
+        src = self.root / 'config'
+        src.mkdir()
+        plan = json.loads(self.plan.read_bytes())
+        plan['fullTables'] = ['p1/mx_region']
+        self.plan = src / 'plan.json'
+        self.plan.write_text(json.dumps(plan))
+        self.capture()
+        cfg = json.loads(self.config.read_bytes())
+        cfg.pop('spec', None)
+        cfg.pop('requirements', None)
+        cfg.update(pagePlan='plan.json', workbook='../book.xlsx')
+        book = self.root / 'book.xlsx'
+        book.write_bytes(b'workbook')
+        self.config = src / 'checks.json'
+        self.config.write_text(json.dumps(cfg))
+        result = self.verify()
+        self.assertTrue(result['passed'], result.get('pages'))
+        self.assertEqual(result['pages']['fullTables'], ['p1/mx_region'])
+        self.assertNotIn('visibleOnly', result['pages'])
+        options = dict(pbix=self.pbix, checks=self.config, capture=self.root/'capture.json', observations=self.log)
+        archive = self.root/'bundle.zip'
+        with self.assertRaisesRegex(ValueError, 'include-data'):
+            pack(archive, **options)
+        self.assertTrue(pack(archive, include_data=True, **options)['passed'])
+        book.unlink()
+        shutil.rmtree(src)
+        dest = self.root/'other'
+        self.assertTrue(unpack(archive, out=dest)['passed'])
+        self.assertTrue((dest/'inputs/pagePlan.json').exists())
+        (dest/'inputs/workbook.xlsx').write_bytes(b'changed')
+        self.assertFalse(audit(dest)['passed'])
+
+    def test_no_body_or_only_totals_cannot_pass(self):
+        from scripts.pbip.pages import page_issues
+        doc = self.capture()
+        data = doc['pageEvidence']['frames'][0]['detail']['mx_region']
+        data['rows'][0]['total'] = True
+        self.assertIn('数据行', str(page_issues(doc, self.out, self.pbix)))
+        del data['rows']
+        data['cells'] = ['区域', '金额']
+        self.assertIn('数据行', str(page_issues(doc, self.out, self.pbix)))
+        data['index'] = 999
+        self.assertIn('编号', str(page_issues(doc, self.out, self.pbix)))
 
     def test_actual_values_by_id_clear_and_missing_png_does_not_erase_dax(self):
         before = digest_file(self.pbix)

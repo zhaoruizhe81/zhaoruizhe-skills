@@ -4,7 +4,7 @@
 
 先读 [GOAL.md](GOAL.md)，再读 [TODO.md](TODO.md)。对照用户本次要求确定要解决的问题和验收判据。完成后按实际验证结果更新对应待办。保持 `GOAL.md` 只有一句话，项目目标变更由用户决定。
 
-离线命令只需 Python 标准库。Windows 页面采集另需 `pbidriver==0.3.1`。`scripts/pbipgen.py` 保留命令行和旧导入接口，实现在 `scripts/pbip/`。只修改和验证仓库内副本。
+离线命令使用 Python 标准库，读取 Excel 工作簿另需 `openpyxl==3.1.5`。Windows 页面采集另需 `pbidriver==0.3.1`。`scripts/pbipgen.py` 保留命令行和旧导入接口，实现在 `scripts/pbip/`。只修改和验证仓库内副本。
 
 ## 本地验证
 
@@ -24,7 +24,7 @@ python3 scripts/check_reject.py
 - `pack`、`unpack`、`audit` 改动后跑 `tests/test_delivery.py`。移走原目录后复判原 PBIX，在包外 `--local` 新副本中检查 CSV 路径。更换报表要重新采集，旧证据应在指纹检查时失败。见[跨机交付](references/export-pipeline.md#delivery)。
 - `capture` 与 `run --page-plan` 仅在临时 PBIX 副本上操作。改动时跑 `tests/test_pages.py`、`tests/test_pipeline.py`，再用普通权限 Windows 实测[页面取证](references/export-pipeline.md#pages)。多表移去 `002.png` 后 `recheck` 应保留 6 项通过、8 项需人工确认并返回 1。离线复判不依赖驱动。
 - `inspect --json` 和 `diff` 只读 PBIP、PBIR 格式 PBIX。改结构解析时跑 `tests/test_inspection.py`，保留 PBIX 文本检查。区分生成标识、定义差异和二进制指纹，模型不可对照时要提示复核。见[两版差异](references/export-pipeline.md#diff)。
-- `recalc` 从 CSV 或内联行复算，修改时跑 `tests/test_recalc.py` 和 `tests/test_readback.py`。分别比对预期和 Desktop 采集行，保留漏配、重复和原始行号，切勿用模型输出填充复算结果。见[复算规则](references/data-integrity.md#recalc)。
+- `recalc` 从 Excel 映射、CSV 或内联行复算，修改时跑 `tests/test_recalc.py`、`tests/test_integrity.py` 和 `tests/test_readback.py`。验证 Excel 时确认工作簿用例没有跳过。分别比对预期和 Desktop 采集行，保留漏配、重复和原始行号，切勿用模型输出填充复算结果。见[复算规则](references/data-integrity.md#recalc)。
 - `gen` 输出目录优先级为 `--out`、spec 的 `out`、项目名，均以工作目录为基准。`check.py` 接收工程入口路径，可省略 `.pbip`。不带 `--spec` 只做基础检查。逐个工程用原始规格核对页面、视觉和模型，见[静态回读](SKILL.md#readback)。
 - `gen`、`check.py` 和 `inspect` 共用 `scripts/pbip/layout.py`。回读时用 `--spec` 传入成对的 `allowOverlapWith` 例外。`gen` 和 `check.py` 的 `--strict` 会拦截布局警告。静态预检不替代 Desktop 看图。
 - `gen` 使用 `scripts/pbip/quality.py` 检查 CSV 和内联行。改列规则时同时复验关系键、两种 `rows` 和 CSV 行号。`[待验]` 需在 Desktop 刷新后核对。`tests/fixtures/reversed-m.json` 应静态通过、刷新失败并报告 `财务年报表` 缺 `TotalAssets`。

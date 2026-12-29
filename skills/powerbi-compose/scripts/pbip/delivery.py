@@ -24,6 +24,17 @@ def _single(paths, suffix):
     return items[0] if items else None
 
 
+def _attachments(checks):
+    config = _json(checks)
+    for key, suffixes in [('workbook', ('.xlsx', '.xlsm')), ('pagePlan', ('.json',))]:
+        if key not in config:
+            continue
+        value = config[key]
+        if not isinstance(value, str) or not value.lower().endswith(suffixes):
+            raise ValueError(f'checks.{key} 文件类型错误')
+        yield key, 'inputs/' + key + Path(value).suffix.lower(), checks.parent / value
+
+
 def _inputs(paths):
     spec = paths.get('inputs/spec.json')
     checks = paths.get('inputs/checks.json')
@@ -72,7 +83,11 @@ def _verify_payload(paths, data, inputs, result):
         if obs:
             expected.add('evidence/observations.json')
             expected.update(_images(obs))
-        replay = verify_model(pbix, checks, observations=obs, evidence=capture)
+        bundled = {}
+        for key, name, _ in _attachments(checks):
+            expected.add(name)
+            bundled[key] = paths[name]
+        replay = verify_model(pbix, checks, observations=obs, evidence=capture, bundled=bundled)
         result['recheck'] = {'passed': replay['passed'], 'summary': replay.get('summary'),
                              'queries': len(replay['checks'])}
         if not replay['passed']:
@@ -148,15 +163,23 @@ def unpack(archive, *, out, local=None):
 def _from_run(run, spec, checks):
     row = _json(run)
     if (row.get('runVersion') != 1 or not row.get('endedAt') or row.get('mode') != 'verify'
-            or not spec or not checks or not isinstance(row.get('files'), dict)):
-        raise ValueError('--run 需要完整验收的 run.json、--spec 和 --checks')
-    _, model = _load_spec(spec)
-    inputs = spec_files(spec, model)
+            or not checks or not isinstance(row.get('files'), dict)):
+        raise ValueError('--run 需要完整验收的 run.json 和 --checks')
+    inputs = {}
     base = run.parent
-    name = relative(model.get('name'))
-    if '/' in name:
-        raise ValueError('项目名不能含路径')
-    pbix = base / (name + '.pbix')
+    if spec:
+        _, model = _load_spec(spec)
+        inputs = spec_files(spec, model)
+        name = relative(model.get('name'))
+        if '/' in name:
+            raise ValueError('项目名不能含路径')
+        pbix = base / (name + '.pbix')
+    else:
+        pbix = _single({p.name:p for p in base.iterdir()}, '.pbix')
+        if not pbix:
+            raise ValueError('--run 目录缺少已验收的 PBIX，生成工程请传 --spec')
+    for key, _, path in _attachments(checks):
+        inputs['checksWorkbook' if key == 'workbook' else key] = path
     capture = base / 'capture.json'
     inputs.update(pbix=pbix, checks=checks, verify=capture)
     obs = None
@@ -194,6 +217,13 @@ def pack(out, *, pbix=None, project=None, spec=None, include_data=False, checks=
         files.update({'project/' + key: path for key, path in project_files(project).items()})
     if checks:
         files['inputs/checks.json'] = checks
+        for key, name, path in _attachments(checks):
+            if key == 'workbook' and not include_data:
+                raise ValueError('分发工作簿请加 --include-data')
+            if key == 'pagePlan':
+                from .pages import load_plan
+                load_plan(path)
+            files[name] = path
     if capture:
         files['evidence/capture.json'] = capture
     if observations:

@@ -96,14 +96,26 @@ class Driver:
             raise ValueError('报表已最小化，请保持窗口展开，可由其他应用遮挡')
 
     def pages(self):
-        from pbidriver import cli
+        # 仅重连只读的启动阶段。切片器、焦点和滚动操作绝不自动重放。
         deadline = time.monotonic() + 100
+        self.startup_retries = []
+        for attempt in range(3):
+            try:
+                return self._pages(deadline)
+            except (ConnectionError, TimeoutError) as exc:
+                if self.process.poll() is not None or attempt == 2 or time.monotonic() + 1 >= deadline:
+                    raise
+                self.startup_retries.append(type(exc).__name__)
+                time.sleep(.4 * (attempt + 1))
+
+    def _pages(self, deadline):
+        from pbidriver import cli
         while not cli.pbi_window(self.port):
             if self.process.poll() is not None or time.monotonic() >= deadline:
                 raise ValueError('未找到本次 Desktop 的 WebView2，请在普通权限的交互桌面运行')
             time.sleep(.4)
         self._owner()
-        with cli.pbi_session(self.port, wait=60) as session:
+        with cli.pbi_session(self.port, wait=max(1, min(60, int(deadline-time.monotonic())))) as session:
             while time.monotonic() < deadline:
                 if session.report.evaluate(cli.PAGES_JS) and session.report.evaluate(cli.CANVAS_JS):
                     return _guard(session)
@@ -112,7 +124,7 @@ class Driver:
                 time.sleep(.5)
         raise ValueError('等待报表页面超时')
 
-    def frame(self, tab, path, action, slicer_index):
+    def frame(self, tab, path, action, slicer_index, *, full=()):
         from pbidriver import cli
         self._owner()
         index = str(tab['index'])
@@ -140,6 +152,13 @@ class Driver:
                 shot = cli.canvas_capture(session, page, SimpleNamespace(settle=10), tab['name'], path, [], True, 2)
                 from .page_detail import READ_DETAIL
                 shot['detail'] = page.evaluate(READ_DETAIL)
+                if full:
+                    from .grid import scan_grid
+                    indices = {v['id']: v['index'] for v in shot['legend']}
+                    for name in full:
+                        self._owner()
+                        i = indices[name]
+                        shot['detail'][i]['views'] = scan_grid(page, i)
                 visuals = cli.visual_list(page, 100)['visuals']
                 reads = [cli.read_visual(page, v, 50, 10, False) for v in visuals
                          if not v['hidden'] and v['type'] in ('card', 'slicer')]
@@ -189,12 +208,19 @@ def _close(process, port):
         if win and win[2] == process.pid:
             win32gui.PostMessage(win[0], 0x0010, 0, 0)
         process.wait(timeout=4)
-    except subprocess.TimeoutExpired:
-        pass
+    except (subprocess.TimeoutExpired, OSError, win32gui.error):
+        pass  # 窗口可能已销毁，仍以本轮进程句柄确认退出。
     finally:
         if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=10)
+            try:
+                process.terminate()
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+            except OSError:
+                if process.poll() is None:
+                    raise
 
 
 @contextmanager

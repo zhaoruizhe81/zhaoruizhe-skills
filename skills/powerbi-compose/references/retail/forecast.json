@@ -1,0 +1,11 @@
+{
+  "name":"MonthlyForecast",
+  "tables":[{"name":"History","columns":[{"name":"Month","type":"date","isKey":true,"period":"month"},{"name":"Net","type":"int"}],
+    "rows":[["Month","Net"],["2022-01-01",32],["2022-02-01",39],["2022-03-01",37],["2022-04-01",40],["2022-05-01",36],["2022-06-01",35],
+      ["2022-07-01",44],["2022-08-01",40],["2022-09-01",43],["2022-10-01",42],["2022-11-01",51],["2022-12-01",50],
+      ["2023-01-01",47],["2023-02-01",56],["2023-03-01",52],["2023-04-01",57],["2023-05-01",51],["2023-06-01",57],
+      ["2023-07-01",59],["2023-08-01",57],["2023-09-01",64],["2023-10-01",62],["2023-11-01",70],["2023-12-01",69]],
+    "measures":[{"name":"Actual","dax":"SUM('History'[Net])"}]}],
+  "pages":[{"name":"forecast","visuals":[{"name":"native_forecast","type":"line","x":20,"y":30,"w":1240,"h":650,"title":"月度销售与未来六个月的原生预测",
+    "category":"History[Month]","y_field":"History[Actual]","xAxis":{"type":"continuous"},"forecast":{"length":6,"unit":"points","confidence":0.95,"ignoreLast":0,"series":"History.Actual"}}]}]
+}

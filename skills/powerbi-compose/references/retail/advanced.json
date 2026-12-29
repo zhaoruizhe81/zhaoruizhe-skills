@@ -1,0 +1,25 @@
+{
+  "name":"RetailAdvanced",
+  "tables":[
+    {"name":"Rates","columns":[{"name":"id","type":"text"},{"name":"group","type":"text"},{"name":"rate","type":"double"},{"name":"amount","type":"int"}],
+     "rows":[["id","group","rate","amount"],["A","East",0.98,30],["B","East",0.985,20],["C","West",0.99,20],["D","West",0.995,10],["E","West",1.01,5],["F","West",1.02,1],["G","East",null,null]],
+     "measures":[
+       {"name":"Ratio","dax":"AVERAGE('Rates'[rate])","format":"0.0%"},
+       {"name":"Actual","dax":"SUM('Rates'[amount])"},
+        {"name":"RowsShown","dax":"COUNTROWS('Rates')"},
+       {"name":"Lab","dax":"VAR R = [Ratio] RETURN IF(NOT ISBLANK(R),SWITCH(TRUE(),R < 0.985,\"#F8D5D5\",R < 0.995,\"#FFF0BC\",\"#D8F0E1\"))"},
+       {"name":"Course","dax":"VAR R = [Ratio] RETURN IF(NOT ISBLANK(R),SWITCH(TRUE(),R < 0.99,\"#F8D5D5\",R < 1.01,\"#FFF0BC\",\"#D8F0E1\"))"},
+       {"name":"Ink","dax":"IF(NOT ISBLANK([Ratio]), IF([Ratio]<0.99,\"#9A1616\",\"#15334F\"))"},
+       {"name":"Best","rank":{"category":"Rates[id]","measure":"Rates[Actual]","direction":"top","count":2}},
+       {"name":"LastTwo","rank":{"category":"Rates[id]","measure":"Rates[Actual]","direction":"bottom","count":2}}
+     ]}
+  ],
+  "pages":[{"name":"thresholds","display":"两套阈值","visuals":[
+    {"type":"slicer","name":"region","x":10,"y":20,"w":190,"h":230,"field":"Rates[group]"},
+    {"type":"table","name":"lab","title":"98.5% 与 99.5%","x":210,"y":20,"w":500,"h":300,"values":["Rates[id]","Rates[Actual]","Rates[Ratio]","Rates[RowsShown]"],"conditionalFormats":[{"target":"Rates.Ratio","background":"Rates[Lab]"}]},
+    {"type":"table","name":"course","title":"99% 与 101%","x":720,"y":20,"w":540,"h":300,"values":["Rates[id]",{"field":"Rates[Ratio]","alias":"达成比例"},"Rates[Actual]","Rates[RowsShown]"],"conditionalFormats":[{"target":"Rates.Ratio","background":"Rates[Course]","font":"Rates[Ink]","scope":"all"}]},
+    {"type":"matrix","name":"levels","title":"分组及明细","x":10,"y":330,"w":420,"h":370,"rows":["Rates[group]","Rates[id]"],"values":["Rates[Ratio]","Rates[Actual]"],"expandRows":1,"conditionalFormats":[{"target":"Rates.Ratio","background":"Rates[Lab]","scope":"totals"}]},
+    {"type":"table","name":"top","title":"前二与末二（含并列）","x":440,"y":330,"w":370,"h":370,"values":["Rates[id]","Rates[Best]","Rates[LastTwo]"]},
+    {"type":"line","name":"dual","title":"金额与比例","x":820,"y":330,"w":440,"h":370,"category":"Rates[id]","y_field":"Rates[Actual]","y2_field":"Rates[Ratio]"}
+  ]}]
+}

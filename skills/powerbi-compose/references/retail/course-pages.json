@@ -1,0 +1,11 @@
+{
+  "matrix": {
+    "page": "basket", "visual": "basket_dynamic",
+    "slicers": {"product_a": "饼干零食06", "product_b": "饼干零食04"},
+    "expect": ["136", "127", "2", "0.03%", "1.47%"]
+  },
+  "focus": ["basket/basket_dynamic"],
+  "forecasts": ["forecast/native_forecast"],
+  "expanded": ["regions/region_store"],
+  "visibleOnly": ["basket/basket_dynamic", "basket/rules_top10", "campaigns/comparison", "dupont/annual", "members/demographics", "omnichannel/channel_metrics", "products/abc", "products/sku_rank", "regions/region_store", "rfm/segment_detail", "store_age/details", "target/months_rank", "target/stores_rank"]
+}

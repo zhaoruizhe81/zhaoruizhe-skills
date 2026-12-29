@@ -1,0 +1,42 @@
+{
+  "name": "RetailRepro",
+  "tables": [
+    {
+      "name": "商品A",
+      "columns": [{"name":"商品名称","type":"text"}],
+      "rows": [["商品名称"],["甲"],["乙"]]
+    },
+    {
+      "name": "商品B",
+      "columns": [{"name":"商品名称","type":"text"}],
+      "rows": [["商品名称"],["甲"],["乙"]]
+    },
+    {
+      "name": "门店",
+      "columns": [
+        {"name":"年","type":"int64","summarize":"none"},
+        {"name":"店龄年数","type":"int64","summarize":"none"},
+        {"name":"金额","type":"int64","summarize":"sum"}
+      ],
+      "rows": [["年","店龄年数","金额"],[2022,2,10],[2022,2,15],[2023,3,30]],
+      "measures": [
+        {"name":"销售额","dax":"SUM('门店'[金额])"},
+        {"name":"异品标记","dax":"IF(SELECTEDVALUE('商品A'[商品名称]) <> SELECTEDVALUE('商品B'[商品名称]), 1, BLANK())"}
+      ]
+    },
+    {
+      "name": "阶段",
+      "columns": [{"name":"阶段名","type":"text"},{"name":"人数","type":"int64","summarize":"sum"}],
+      "rows": [["阶段名","人数"],["注册",100],["首购",70],["复购",30]]
+    }
+  ],
+  "pages": [{
+    "name": "p1", "display": "投影回归",
+    "visuals": [
+      {"name":"flow","title":"会员转化","type":"funnel","category":"阶段[阶段名]","y_field":"阶段[人数]","x":20,"y":20,"w":580,"h":310},
+      {"name":"pair","title":"跨表同名字段","type":"matrix","rows":["商品A[商品名称]"],"columns":["商品B[商品名称]"],"values":["门店[异品标记]"],"x":620,"y":20,"w":620,"h":310},
+      {"name":"mixed","title":"维度与金额混排","type":"table","values":["门店[年]","门店[店龄年数]","门店[金额]"],"x":20,"y":360,"w":580,"h":310},
+      {"name":"control","title":"原始列与度量值对照","type":"table","agg":"none","values":["门店[年]","门店[店龄年数]","门店[销售额]"],"x":620,"y":360,"w":620,"h":310}
+    ]
+  }]
+}

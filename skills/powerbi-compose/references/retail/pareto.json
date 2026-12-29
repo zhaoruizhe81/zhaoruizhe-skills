@@ -1,0 +1,10 @@
+{
+  "pages":[{"name":"validation","display":"累计销售与固定规则","visuals":[
+    {"name":"pareto","type":"combo","title":"按销售额降序的累计占比","x":20,"y":20,"w":1240,"h":340,
+     "category":"商品维度[商品名称]","col_y":"Controller[Core 销售额]","line_y":["Controller[累计占比]","Controller[80% 参考线]","Controller[100% 参考线]"],
+     "sortBy":{"field":"Controller.Core 销售额","direction":"Descending"},"secondaryAxis":{"start":0,"end":1},
+     "lineStyles":{"Controller.累计占比":"solid","Controller.80% 参考线":"dashed","Controller.100% 参考线":"dotted"}},
+    {"name":"fixed","type":"scatter","title":"固定规则表 · 每点一个商品组合，不随交易切片重算","x":20,"y":375,"w":1240,"h":330,
+     "category":"关联规则[组合]","agg":"max","x_field":"关联规则[支持度]","y_field":"关联规则[置信度]","tooltips":"关联规则[提升度]"}
+  ]}]
+}

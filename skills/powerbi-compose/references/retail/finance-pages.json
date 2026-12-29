@@ -1,0 +1,4 @@
+{
+  "forecasts": ["forecast/native_forecast"],
+  "visibleOnly": ["campaigns/campaign_table", "finance/dupont_year", "funnel/funnel_details", "omnichannel/channel_table", "target_tracking/months_rank", "target_tracking/region_stores", "target_tracking/stores_rank"]
+}

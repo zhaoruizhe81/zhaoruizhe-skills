@@ -18,6 +18,10 @@ with tempfile.TemporaryDirectory() as tmp: t.test_lines_reads_triangles_not_cabl
 
 ## 修改规则与文件
 
+- `.pka` 先用 `pkt-compose pka inspect`。`scripts/pkt_compose/pka.py` 保留容器和完整 XML，索引位置按字节计算。原样另存用 `pka verify --exact`，重封装至少核对原格式和全部载荷。回归见 `scripts/test_pka.py`、`scripts/test_pka_cli.py`，真实附件和索引放在 `out/`，不随技能发布。详见 [PKA 活动](references/pka.md)。
+- `pka requirements` 只从说明页归纳目标，保留事件和来源块。变更时用 `test_pka_pages.py`、`test_pka_ios.py`、`test_pka_requirements.py` 核对撤销、换线、保存边界、冲突与口令隐去。`PASS` 仅表示提取器未标出待确认项，作答状态和评分需另行核验。
+- 修改 `.pka` 必须用 `pka locate` 的原稿、未改回存件和单项变更件复算作答网络。只在其设备区写入，其他字节保持原样。用 `test_pka_binding.py`、`test_pka_edit.py`、`test_pka_persist.py`、`test_pka_audit.py` 核对定位、快照保护、持久化和差异诊断。
+- `pka score` 复核 `pt_activity.ps1` 采集的真实窗口。先评分再 ping，重开须有另一进程的同 SHA-256 记录。`test_pka_score.py` 的合成图像仅检查判据。详见 [PKA 原生评分](references/pka-score.md)。
 - 新建用 `scripts/pkt_compose/`，从 `plan.expand` 到 `build.build`，`verify.verify` 独立解码。`native` 仅按原稿身份另存，`simulation` 不读取用例预期作推演依据。字段和版本记录见 [工程入口](references/compose.md)。
 - 修改生成或导入后用 `scripts/test_compose.py` 的双次构建、反向差异和故障注入核对。无实机租约或关联状态保留 `UNKNOWN`，`--resaved` 仅用于 PT 另存件。
 - `pkt_topology.py` 解析结构与端口，`pkt_lint.py` 判定。`pkt_surgery.py` 复用同一判据，参照 `find_mdix_straight()`。回归要覆盖故障命中、修复后消失和正常样本不误报。

@@ -64,6 +64,8 @@ def load_xml(path: pathlib.Path) -> bytes:
         obj = decode_bytes(path.read_bytes())
     except PacketTracerError as exc:
         raise ValueError(f"cannot decode {path}: {exc}") from exc
+    if path.suffix.lower() == '.pka' or getattr(obj, 'is_activity', False):
+        raise ValueError('PKA 活动请使用 pkt-compose pka inspect，普通工程检查仅适用于 .pkt')
     return obj.xml if hasattr(obj, "xml") else obj
 
 

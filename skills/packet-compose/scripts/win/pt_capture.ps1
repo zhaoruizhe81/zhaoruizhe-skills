@@ -42,6 +42,12 @@ function Get-LiveWindow([string]$Title='') {
     $all=@(Get-PtWindows)
     $root=Get-PtMain $all $script:owner
     if (!(Test-PtTitle $root.Title $script:project)) {throw 'WRONG-PROJECT'}
+    # The activity instructions are a second top-level PT window. Pin it separately.
+    if ([IO.Path]::GetExtension($script:project) -ieq '.pka') {
+        $panel=@($all | Where-Object { $_.Handle -eq $script:activityHandle -and $_.ProcessId -eq $root.ProcessId -and $_.Title -cmatch '^PT Activity(:|$)' })
+        if ($panel.Count -ne 1) {throw 'ACTIVITY-CHANGED'}
+        $all=@($all | Where-Object {$_.Handle -ne $script:activityHandle})
+    }
     $fg=[PtCtl.Native]::GetForegroundWindow()
     if (!$Title) {
         Assert-PtClear $all $root

@@ -8,13 +8,13 @@ import os
 from pathlib import Path
 import platform
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 from importlib.metadata import version
 
 from pkt_core.errors import PacketTracerError
 from . import catalog, plan
 from .build import build, write_json
+from .files import publish_file
 from .verify import verify
 
 
@@ -24,9 +24,57 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser():
-    p = _Parser(prog='pkt-compose', description='规划、构建、返修和推演 Packet Tracer 工程（默认 JSON）')
+    p = _Parser(prog='pkt-compose', description='规划、构建、返修和推演 Packet Tracer 工程，检查 PKA 活动（默认 JSON）')
     commands = p.add_subparsers(dest='command', required=True)
     commands.add_parser('selfcheck', help='检查环境并实际编解码一个模板')
+    activity = commands.add_parser('pka', help='检查题面、定位并编辑作答网络、核对持久化和 PT 评分')
+    actions = activity.add_subparsers(dest='action', required=True)
+    q = actions.add_parser('inspect', help='查看活动摘要或全部元素的字节索引')
+    q.add_argument('source', type=Path)
+    q.add_argument('--tree', action='store_true', help='列出所有元素、属性名和原始 XML 字节范围')
+    q.add_argument('-o', '--out', type=Path, help='将结果另存为新 JSON 文件')
+    q = actions.add_parser('requirements', help='按题面顺序列出最终要求、临时操作、保存点和待检查项')
+    q.add_argument('source', type=Path)
+    q.add_argument('-o', '--out', type=Path, help='另存目标模型 .json 或阅读版 .md')
+    q = actions.add_parser('roundtrip', help='另存新 PKA 并从磁盘独立回读')
+    q.add_argument('source', type=Path)
+    q.add_argument('-o', '--out', type=Path, required=True)
+    q.add_argument('--repack', action='store_true', help='使用原容器格式重新封装，默认原样复制')
+    q = actions.add_parser('verify', help='逐字节核对解码内容及容器格式')
+    q.add_argument('source', type=Path)
+    q.add_argument('other', type=Path)
+    q.add_argument('--exact', action='store_true', help='还要求两个文件的原始字节一致')
+    q = actions.add_parser('locate', help='用 PT 未修改回存件和单项地址变更件定位作答网络')
+    for key in ('source', 'control', 'probe'):
+        q.add_argument(key, type=Path)
+    q.add_argument('--device', required=True)
+    q.add_argument('--address', required=True)
+    q.add_argument('-o', '--out', type=Path, required=True)
+    for action, desc in [('plan', '按可见题面生成原稿绑定的配置规划'), ('patch', '预览或按规划另存新活动'),
+                         ('audit', '逐项核对运行、启动配置与接线'), ('persist', '持久化经 PT 学习并与网卡核对的 Sticky 地址')]:
+        q = actions.add_parser(action, help=desc)
+        q.add_argument('source', type=Path)
+        for key in ('control', 'probe', 'binding'):
+            q.add_argument('--' + key, type=Path, required=True)
+        if action == 'patch':
+            q.add_argument('plan', type=Path)
+            q.add_argument('--running-only', action='store_true', help='保留原启动配置，单独诊断持久化')
+        if action == 'persist':
+            q.add_argument('edited', type=Path)
+            q.add_argument('learned', type=Path)
+        if action == 'audit':
+            q.add_argument('--candidate', type=Path, help='候选活动，省略时检查原件')
+        if action in ('patch', 'persist'):
+            group = q.add_mutually_exclusive_group(required=True)
+            group.add_argument('--dry-run', action='store_true')
+            group.add_argument('-o', '--out', type=Path)
+        else:
+            q.add_argument('-o', '--out', type=Path, required=action == 'plan')
+    q = actions.add_parser('score', help='从原生结果、计数和截图核对评分，传 --reopen 复验同一文件')
+    q.add_argument('source', type=Path)
+    q.add_argument('capture', type=Path)
+    q.add_argument('--reopen', type=Path)
+    q.add_argument('-o', '--out', type=Path)
     q = commands.add_parser('templates', help='列出规划与参数模板')
     q.add_argument('directory', type=Path, nargs='?', default=Path('examples'))
     q = commands.add_parser('batch', help='按模板批量生成独立工程')
@@ -69,7 +117,7 @@ def _parser():
                        ('layout','重排坐标并检查布局'), ('render','渲染 SVG 或 PNG'),
                        ('simulate','推演用例'),('diagnose','定位故障并给出修复建议'),('matrix','定向通信矩阵')]:
         q = commands.add_parser(name, help=desc)
-        q.add_argument('source', type=Path, help='规划 JSON 或原生 .pkt')
+        q.add_argument('source', type=Path, help='原生 .pkt 或 .pka' if name == 'inspect' else '规划 JSON 或原生 .pkt')
         if name == 'verify':
             q.add_argument('packet', type=Path)
             q.add_argument('--resaved', action='store_true', help='容许 PT 回存时增加的已知缺省命令等差异')
@@ -134,15 +182,80 @@ def _load(path):
     return plan.expand(raw)
 
 
-def _publish(path, writer):
-    if path.exists() or path.is_symlink():
-        raise ValueError(f'文件已存在 {path}')
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        temp = Path(tmp) / path.name
-        result = writer(temp)
-        os.link(temp, path)
+def _activity_task(a):
+    from . import pka, pka_binding
+    if a.action == 'score':
+        from .pka_score import review
+        result = review(a.source, a.capture, a.reopen)
+    elif a.action == 'locate':
+        result = pka_binding.locate(a.source, a.control, a.probe, a.device, a.address)
+    else:
+        proof = pka_binding.bind(a.source, a.control, a.probe, a.binding)
+        ix = proof['index']
+        original = pka.read_activity(a.source)
+        if original.identity() != proof['source']:
+            raise ValueError('定位后原稿发生变化')
+        if a.action == 'plan':
+            from .pka_edit import plan as activity_plan
+            result = activity_plan(original, ix)
+        elif a.action == 'patch':
+            from .pka_edit import apply
+            data = plan.read_json(a.plan)
+            if not isinstance(data, dict) or data.get('source') != proof['source']:
+                raise ValueError('修改规划未绑定此原稿')
+            return apply(a.source, ix, data, a.out, persist=not a.running_only)
+        elif a.action == 'persist':
+            from .pka_persist import persist
+            return persist(a.source, ix, a.edited, a.learned, a.out, native_index=proof['native_index'])
+        else:
+            from . import pka_audit, pka_requirements
+            candidate = pka.read_activity(a.candidate) if a.candidate else original
+            check = pka_binding.compare_definition(original, candidate, pka.read_activity(a.control), proof)
+            if not check['ok']:
+                result = dict(ok=False, status='FAIL', kind='activity-audit', delivery_ready=False,
+                              reason='非作答区域与原稿及原生对照不符，已停止核对')
+            else:
+                result = pka_audit.audit(candidate, check['index'], requirements=pka_requirements.analyze(original))
+            result['definition'] = check
+    if a.out:
+        if a.out.suffix.lower() != '.json':
+            raise ValueError('报告输出须为 .json')
+        publish_file(a.out, lambda p: write_json(p, result))
+        result = {k: v for k, v in result.items() if k in ('ok', 'status', 'summary', 'reason', 'index',
+                                                          'definition', 'review', 'kind', 'reopen_verified')}
+        result['output'] = str(a.out)
     return result
+
+
+def _activity(a):
+    from . import pka
+    if a.action in ('locate', 'plan', 'patch', 'audit', 'persist', 'score'):
+        result = _activity_task(a)
+    elif a.action == 'roundtrip':
+        result = pka.roundtrip(a.source, a.out, repack=a.repack)
+    elif a.action == 'verify':
+        result = pka.verify(a.source, a.other, exact=a.exact)
+    elif a.action == 'requirements':
+        from .pka_requirements import analyze, markdown
+        result = analyze(pka.read_activity(a.source))
+        if a.out:
+            if a.out.suffix.lower() == '.json':
+                publish_file(a.out, lambda p: write_json(p, result))
+            elif a.out.suffix.lower() == '.md':
+                publish_file(a.out, lambda p: p.write_text(markdown(result), encoding='utf-8'))
+            else:
+                raise ValueError('题面要求须另存为 .json 或 .md')
+            result = {k: result[k] for k in ('ok', 'status', 'summary', 'source', 'review')}
+            result['output'] = str(a.out)
+    else:
+        activity = pka.read_activity(a.source)
+        result = activity.inspect(tree=a.tree)
+        if a.out:
+            if a.out.suffix.lower() != '.json':
+                raise ValueError('结构报告须另存为 .json')
+            publish_file(a.out, lambda p: write_json(p, dict(result, schema=1)))
+            result = dict(activity.identity(), output=str(a.out))
+    return dict(result, action=a.action)
 
 
 def _export(data, path):
@@ -150,7 +263,7 @@ def _export(data, path):
         return {'plan': data}
     if path.suffix.lower() != '.json':
         raise ValueError('规划输出须为 .json')
-    _publish(path, lambda p: write_json(p, data))
+    publish_file(path, lambda p: write_json(p, data))
     return {'output': str(path), 'devices': len(data['devices']), 'links': len(data['links']),
             'warnings': data.get('warnings', [])}
 
@@ -228,6 +341,13 @@ def _offline(a, data):
 
 def _command(a):
     cmd = a.command
+    if cmd == 'pka':
+        return _activity(a)
+    if getattr(a, 'source', None) and a.source.suffix.lower() == '.pka':
+        if cmd == 'inspect':
+            from .pka import read_activity
+            return read_activity(a.source).inspect()
+        raise ValueError('PKA 活动请使用 pkt-compose pka inspect 检查，再用 pkt-compose pka --help 选择操作')
     if cmd in ('templates', 'batch'):
         from . import batch
         return batch.templates(a.directory) if cmd == 'templates' else batch.build_batch(a.source, a.out)
@@ -275,7 +395,7 @@ def _command(a):
         if cmd == 'render':
             if a.out.suffix.lower() not in ('.png','.svg'):
                 raise ValueError('render 输出须为 .png 或 .svg')
-            result = _publish(a.out, lambda p: layout.render(data, p))
+            result = publish_file(a.out, lambda p: layout.render(data, p))
             return dict(result, path=str(a.out))
         if not a.check:
             data = layout.arrange(data, a.style or data.get('layout', 'layered'))

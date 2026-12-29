@@ -43,12 +43,12 @@ def splice(data: bytes, changes: list[tuple[int, int, bytes]]) -> bytes:
 _OPEN = re.compile(rb'''<(?:[^'"<>]|"[^"]*"|'[^']*')*>''')
 
 
-class Fragment:
-    """Expat 给出 UTF-8 原字节偏移。只解析待改的设备、物理工作区或链路片段。"""
+class Document:
+    """保留原始字节和每个 XML 元素的位置，避免重新序列化时改变原文。"""
 
     def __init__(self, data: bytes):
         self.data = data
-        self.changes: list[tuple[int, int, bytes]] = []
+        self.markup: list[tuple[str, int, int]] = []
         self._starts = {}
         self._ends = {}
         tree = ET.TreeBuilder()
@@ -60,39 +60,69 @@ class Fragment:
         def end(tag):
             self._ends[tree.end(tag)] = parser.CurrentByteIndex
 
+        def mark(kind, delimiter):
+            start = parser.CurrentByteIndex
+            self.markup.append((kind, start, data.index(delimiter, start) + len(delimiter)))
+
+        def doctype(name, system, public, subset):
+            if system is not None or public is not None or subset:
+                raise ValueError('XML DTD subsets and external identifiers are not supported')
+            # Expat fires this event at the closing > for a plain DOCTYPE.
+            end = parser.CurrentByteIndex + 1
+            self.markup.append(('doctype', data.rindex(b'<!DOCTYPE', 0, end), end))
+
         parser.StartElementHandler = start
         parser.EndElementHandler = end
         parser.CharacterDataHandler = tree.data
+        parser.StartDoctypeDeclHandler = doctype
+        parser.XmlDeclHandler = lambda *_: mark('declaration', b'?>')
+        parser.CommentHandler = lambda *_: mark('comment', b'-->')
+        parser.ProcessingInstructionHandler = lambda *_: mark('pi', b'?>')
+        parser.StartCdataSectionHandler = lambda: mark('cdata', b']]>')
         try:
             parser.Parse(data, True)
             self.root = tree.close()
-        except expat.ExpatError as exc:
+        except (expat.ExpatError, LookupError) as exc:
             raise ValueError(f"invalid XML fragment: {exc}") from exc
         finally:
             # 回调闭包引用 parser。逐台处理时及时释放上一台的树。
             parser.StartElementHandler = parser.EndElementHandler = None
+            parser.StartDoctypeDeclHandler = parser.XmlDeclHandler = parser.CommentHandler = None
+            parser.ProcessingInstructionHandler = parser.StartCdataSectionHandler = None
 
-    def _bounds(self, node: ET.Element) -> tuple[int, int, int, int]:
+    def bounds(self, node: ET.Element) -> tuple[int, int, int, int]:
+        """返回起点、内容起点、内容终点、终点。所有区间均为左闭右开。"""
         start, close = self._starts[node], self._ends[node]
-        body = _OPEN.match(self.data, start).end()
+        head = _OPEN.match(self.data, start)
+        if head is None:
+            raise ValueError(f'invalid XML byte offset at {start}')
+        body = head.end()
         # 自闭合元素的结束事件落在 /> 之后，其余元素落在 </TAG> 之前。
         end = close if self.data[body - 2:body] == b"/>" else self.data.index(b">", close) + 1
         return start, body, close, end
 
     def raw(self, node: ET.Element) -> bytes:
-        start, _, _, end = self._bounds(node)
+        start, _, _, end = self.bounds(node)
         return self.data[start:end]
 
     def inner(self, node: ET.Element) -> bytes:
-        _, body, close, _ = self._bounds(node)
+        _, body, close, _ = self.bounds(node)
         return self.data[body:close]
 
+
+class Fragment(Document):
+    """在单个设备、工作区或链路片段内记录局部编辑。"""
+
+    def __init__(self, data: bytes):
+        super().__init__(data)
+        self.changes: list[tuple[int, int, bytes]] = []
+
     def replace(self, node: ET.Element, raw: bytes) -> None:
-        start, _, _, end = self._bounds(node)
+        start, _, _, end = self.bounds(node)
         self.changes.append((start, end, raw))
 
     def set_inner(self, node: ET.Element, raw: bytes) -> None:
-        start, body, close, end = self._bounds(node)
+        start, body, close, end = self.bounds(node)
         if close == end:
             if raw:
                 head = self.data[start:body - 2].rstrip() + b">"
@@ -108,15 +138,15 @@ class Fragment:
         if value:
             self.set_inner(node, escape(value))
         else:
-            start, body, _, _ = self._bounds(node)
+            start, body, _, _ = self.bounds(node)
             self.replace(node, self.data[start:body - 1].rstrip() + b" />")
 
     def after(self, node: ET.Element, raw: bytes) -> None:
-        end = self._bounds(node)[3]
+        end = self.bounds(node)[3]
         self.changes.append((end, end, raw))
 
     def append(self, node: ET.Element, raw: bytes) -> None:
-        _, _, close, end = self._bounds(node)
+        _, _, close, end = self.bounds(node)
         if close == end:
             self.set_inner(node, raw)
         else:

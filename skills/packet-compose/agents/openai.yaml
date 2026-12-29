@@ -1,4 +1,4 @@
 interface:
   display_name: "Packet Tracer Compose"
-  short_description: "生成或返修 Packet Tracer 工程，离线推演、Windows 实测、保存重开并复核交付包"
-  default_prompt: "用 packet-compose 根据实验要求或现有 .pkt 规划网络，生成独立工程，回读核对，在目标版本验收并复查交付包。缺少证据的项目请单列。"
+  short_description: "规划和验收 Packet Tracer 工程，编辑 PKA 作答并复核原生评分"
+  default_prompt: "用 packet-compose 处理 Packet Tracer 文件。对 .pka 提取题面，用 PT 对照定位作答网络，按需另存并检查运行和启动配置，独立重开核对原生结果。对 .pkt 规划或返修网络，回读核对，在目标版本验收并复查交付包。"

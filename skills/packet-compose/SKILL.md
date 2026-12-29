@@ -1,9 +1,11 @@
 ---
 name: packet-compose
-description: 用 pkt-compose 从 JSON 规划或已有 Cisco Packet Tracer 工程生成、返修和核对原生 .pkt。支持批量生成、网络设计、配置 IOS 与服务、拓扑出图、离线推演、Windows 实机自动验收、保存重开、断电复测和 ZIP 交付复核。涉及 PT 作业、设备与模块、DHCP、路由、ACL、NAT、无线、红三角、ping 不通或重启丢配置时使用。检查已有工程和交付前运行 gate。
+description: 用 pkt-compose 生成、返修和验收 Cisco Packet Tracer 的 .pkt 工程，或处理 .pka 活动的题面、作答网络定位、配置另存、持久化与原生评分复验。支持批量生成、网络设计、配置 IOS 与服务、拓扑出图、离线推演、Windows 实机验收、保存重开、断电复测和 ZIP 交付复核。涉及 PT 作业、Check Results、设备与模块、DHCP、路由、ACL、NAT、无线、红三角、ping 不通或重启丢配置时使用。已有 .pkt 先运行 gate，.pka 用 pka inspect。
 ---
 
 # Packet Tracer Compose
+
+遇到 `.pka` 活动，先运行 `pkt-compose pka inspect 题目.pka` 和 `pkt-compose pka requirements 题目.pka -o out/题面.md`。要作答时，用 PT 副本上的一次地址变更[确定作答网络](references/pka.md#定位作答网络)，按可见题面另存新文件。原稿、其他网络和活动定义均保留。核对运行与启动配置，再从 [Check Results 实测记录](references/pka-score.md)分别报告完成度、检查项、原生分值及额外 ping。`0/0` 没有可计算的分数百分比。
 
 新建工程先把需求写成 [JSON 规划](references/compose.md)，把预期写进 `flows`。已有 `.pkt` 从 `gate` 和 `import` 开始，保留原稿。用 `verify` 从磁盘回读，用 `simulate` 推演，再到目标版本的 PT 实测。每次报告分清离线结论、首次实测、保存重开与断电复测。
 
@@ -41,7 +43,8 @@ pkt-compose selfcheck
 | 情况 | 路线 |
 |---|---|
 | 新建局域网、园区或广域网 | `lint` → `expand` → `build` → `verify`。先看 `examples/` 下对应的规划 |
-| 已有原稿 | `inspect` → `import` → 修改导入的 JSON → `patch --dry-run` → 另存 → `diff` |
+| 已有 `.pkt` 原稿 | `inspect` → `import` → 修改导入的 JSON → `patch --dry-run` → 另存 → `diff` |
+| 已有 `.pka` 活动 | `pka inspect` → `pka requirements` → `pka locate` → `pka plan` → `pka patch` → `pka audit`。实测后按需 `pka persist`，用 `pka score --reopen` 复核两轮实机记录 |
 | 调位置或生成拓扑图 | `layout --check` 检查，`layout --style` 重排，`render` 输出 SVG 或 PNG |
 | 推演与故障定位 | `simulate` 对照需求，`matrix` 检查方向，`diagnose` 查看首个失败点。`UNKNOWN` 按提示补测 |
 | 模板和批量生成 | `pkt-compose templates examples` → `pkt-compose batch examples/batch/spec.json -o out/batch`。逐实例实测 |
@@ -224,6 +227,8 @@ scripts/xfer.sh push --versioned out/lab.pkt lab.pkt
 
 ## 7. 交付门
 
+`.pka` 单独交付已复验的原格式文件。确认离线预检通过，并在新进程打开同一文件的逐字节副本。记录原生结果时先检查评分，再执行附加通信，以免后者触发学习并改变初始状态。`.pkt` 的打包命令如下。
+
 ```bash
 pkt-compose package examples/basic-lan/plan.json out/lan-run -o out/lan.zip
 pkt-compose package examples/basic-lan/plan.json out/lan-run --check out/lan.zip
@@ -271,6 +276,9 @@ python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --to
 | 文件 | 什么时候读 |
 |---|---|
 | [工程入口](references/compose.md) | 规划字段、设备能力、七份样例、回读差异及版本证据 |
+| [PKA 活动](references/pka.md) | 题面提取、目标状态、保存时点、待确认项、完整节点索引与原格式往返 |
+| [PKA 作答编辑](references/pka-edit.md)和[离线预检](references/pka-audit.md) | 按题面修改作答设备、保存已学习的 Sticky 地址，分别检查运行和启动状态 |
+| [PKA 原生评分](references/pka-score.md) | 采集检查项、可见连通性测试、完成度与反馈，独立重开并核对同一文件 |
 | [返修](references/native.md) | 提取原生字段、预览补丁、保留未知结构和稳定身份 |
 | [布局](references/layout.md) | 分层、星形、按站点或 VLAN 分区、锁定坐标和图片导出 |
 | [网络设计](references/design.md) | 部门、子网、接口分配和 IOS 协议配置 |
@@ -290,6 +298,10 @@ python3 scripts/pkt_guard.py evidence deliver/ --min-shots 4 --target 9.0.1 --to
 | 文件 | 作用 |
 |---|---|
 | `pkt_compose/` | `pkt-compose` 入口、规划、生成与回读、返修、布局、服务、推演、实测和打包 |
+| `pkt_compose/pka.py` | 解析活动并复核容器和完整 XML 载荷 |
+| `pkt_compose/pka_requirements.py` | 读取说明页，按设备和操作顺序归并目标，输出 JSON 或 Markdown |
+| `pkt_compose/pka_binding.py`、`pka_edit.py`、`pka_persist.py` | 定位作答网络，预演和另存，核对实机学习记录并保存 |
+| `pkt_compose/pka_audit.py`、`pka_score.py`、`win/pt_activity.ps1` | 诊断运行与启动差异，采集并核对 PT 的原生结果 |
 | `pkt_guard.py` | `gate`（文件检查）、`lines`（端口三角）、`evidence`（交付证据）、`ports`（真实接口名） |
 | `pkt_lint.py` | `check` 规则本体、`dump`、`configs`；加规则改这里 |
 | `pkt_topology.py` | 校验 XML 结构、解析设备、线缆、模块与端口 |

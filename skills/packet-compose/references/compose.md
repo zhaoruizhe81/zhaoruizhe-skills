@@ -2,6 +2,8 @@
 
 在仓库根目录用 Python 3.10 或更新版本执行 `python3 -m pip install -e .`。安装后的命令叫 `pkt-compose`。有依赖但未安装本项目时，用 `PYTHONPATH=scripts python3 -m pkt_compose` 代替命令名。下列输出路径供首次运行使用，复跑另选空目录或新文件名。
 
+`.pka` 活动可包含多份网络。用 `pkt-compose pka inspect 题目.pka` 读取摘要，`pkt-compose pka requirements 题目.pka -o out/目标.json` 提取带出处的题面要求。用 [PKA 定位流程](pka.md#定位作答网络)复核当前网络，再用 `pka plan` 生成 `pka patch` 所需的规划。评分与重开见 [PKA 原生复验](pka-score.md)。下文的规划与返修流程用于 `.pkt`。
+
 ## 从一份局域网规划开始
 
 ```bash

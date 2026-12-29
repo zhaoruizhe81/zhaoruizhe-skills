@@ -356,15 +356,19 @@ def move(xml: bytes, positions: dict[str, tuple[float, float]]) -> bytes:
 
 def _validate(xml: bytes) -> None:
     try:
-        ET.fromstring(xml)
+        root = ET.fromstring(xml)
     except (ET.ParseError, LookupError, ValueError) as exc:
         raise ValueError(f"invalid XML: {exc}") from exc
+    if root.tag in ('PACKETTRACER_ACTIVITY', 'PACKETTRACER5_ACTIVITY'):
+        raise ValueError('PKA 活动应使用 pkt-compose pka roundtrip 另存')
 
 
 def save(xml: bytes, dst: str | pathlib.Path, cont) -> pathlib.Path:
     """先校验 XML，再按原容器格式编码，同目录临时文件写完后原子替换。"""
-    _validate(xml)
     path = pathlib.Path(dst)
+    if path.suffix.lower() == '.pka' or getattr(cont, 'is_activity', False):
+        raise ValueError('PKA 活动应使用 pkt-compose pka roundtrip 另存')
+    _validate(xml)
     payload = encode_bytes(xml, cont.format_name)
     tmp = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".pkt-", delete=False)
     try:
@@ -392,6 +396,8 @@ def _run(a: argparse.Namespace) -> None:
             if src.resolve() == dst.resolve() or (dst.exists() and src.samefile(dst)):
                 raise ValueError(f"input {src} and destination {dst} refer to the same file")
     cont = load(a.src)
+    if pathlib.Path(a.src).suffix.lower() == '.pka' or cont.is_activity:
+        raise ValueError('PKA 活动包含分离的网络快照，请使用 pkt-compose pka inspect')
     xml = cont.xml
     if a.cmd == "info":
         print(f"file    : {a.src}")

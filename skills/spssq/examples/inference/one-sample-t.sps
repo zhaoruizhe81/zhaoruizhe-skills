@@ -1,0 +1,1 @@
+T-TEST /TESTVAL=50 /VARIABLES=score.

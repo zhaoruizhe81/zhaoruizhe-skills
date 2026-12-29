@@ -1,0 +1,600 @@
+"""One run owns one working SAV, one Viewer and one submission."""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import data, results
+from .bridge import call
+from .desktop import _one, _wait, doctor, launch, windows
+from .errors import AppError, NotDispatched
+from .report import finish_pdf
+from .swing import desktop
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write(path, payload):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
+def check_out(root):
+    parent = next(p for p in [root, *root.parents] if p.exists())
+    if not parent.is_dir() or not os.access(parent, os.W_OK):
+        raise AppError(5, f"输出目录不可用 {parent}")
+
+
+@contextmanager
+def exclusive():
+    if sys.platform != "win32":
+        raise AppError(3, "桌面操作需要 Windows")
+    import msvcrt
+
+    with (Path(tempfile.gettempdir()) / "spssq-desktop.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as exc:
+            raise AppError(4, "已有命令正在操作 SPSS") from exc
+        try:
+            yield
+        finally:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def choose(rows, hwnd, kind="editor", pid=None):
+    candidates = [
+        r
+        for r in rows
+        if (hwnd is None or r["hwnd"] == hwnd)
+        and (kind is None or r["kind"] == kind)
+        and (pid is None or r["pid"] == pid)
+    ]
+    return _one(candidates, f"目标窗口，请用 windows 查看并指定 --hwnd {hwnd or ''}")
+
+
+def status_labels(editor):
+    if not editor["class_name"].startswith("SunAwt"):
+        return []
+    labels = [n for n in desktop(editor).tree() if n["role"] == "label" and n["name"].strip()]
+    ready = next(
+        (n for n in labels if re.search("处理程序就绪|processor is ready", n["name"], re.I)), None
+    )
+    if not ready:
+        raise AppError(4, "数据编辑器状态栏未显示处理程序就绪")
+    names = [n["name"] for n in labels if n["path"][:-1] == ready["path"][:-1]]
+    if any(re.search(r"拆分|分割|加权|筛选|过滤|filter|weight|split", n, re.I) for n in names):
+        raise AppError(2, f"状态栏含筛选、加权或拆分提示，频数可能改变 {names}")
+    return names
+
+
+class Run:
+    def __init__(self, root, state):
+        self.root, self.s = root, state
+
+    @classmethod
+    def create(cls, out, source, job=None):
+        check_out(out)
+        tag = uuid.uuid4().hex[:12]
+        root = out / (datetime.now().strftime("%Y%m%d-%H%M%S-") + tag)
+        root.mkdir(parents=True)
+        (root / "work").mkdir()
+        copy = root / "work" / f"input_{tag}.sav"
+        run = cls(
+            root,
+            dict(
+                run_id=root.name,
+                source=str(source),
+                work=str(copy),
+                output="Spssq_" + tag,
+                question="q1",
+                history=[],
+                artifacts={},
+                submission="pending",
+                missing_captures=[],
+            ),
+        )
+        if job:
+            step = job["steps"][0]
+            run.s.update(question=step["id"], variables=step["variables"])
+            write(root / "homework.json", job)
+        run.record("created")
+        return run
+
+    @classmethod
+    def load(cls, root):
+        try:
+            state = json.loads((root / "run.json").read_text(encoding="utf-8"))
+            if state["run_id"] != root.name or Path(state["work"]).parent != root / "work":
+                raise ValueError("目录与运行记录不匹配")
+            return cls(root, state)
+        except (OSError, KeyError, ValueError) as exc:
+            raise AppError(2, f"运行目录无效 {root} {exc}") from exc
+
+    def record(self, action, **detail):
+        self.s["history"].append(dict(time=now(), action=action, **detail))
+        self.s["status"] = action
+        write(self.root / "run.json", self.s)
+
+    def summary(self):
+        return dict(
+            run_dir=str(self.root),
+            **{
+                k: self.s.get(k)
+                for k in (
+                    "question",
+                    "status",
+                    "submission",
+                    "edit_state",
+                    "pending_edit",
+                    "editor",
+                    "dialog",
+                    "output",
+                    "artifacts",
+                    "delivery",
+                    "archives",
+                    "snapshot",
+                    "missing_captures",
+                )
+            },
+        )
+
+    def fail(self, exc):
+        self.record("failed", error=str(exc), code=exc.code)
+        folder = self.root / "diagnostics"
+        folder.mkdir(exist_ok=True)
+        rows = windows()
+        write(folder / "windows.json", rows)
+        for key in ("dialog", "editor"):
+            if self.s.get(key) in rows:
+                target = desktop(self.s[key])
+                write(folder / "target.json", target.inspect())
+                if target._win.gui.GetForegroundWindow() == target.hwnd:
+                    target.capture(folder / f"error-{len(self.s['history'])}.png")
+                break
+
+    def check_files(self):
+        for key in ("source", "work"):
+            if digest(Path(self.s[key])) != self.s.get(key + "_sha256", self.s["sha256"]):
+                raise AppError(5, f"文件校验值发生变化 {self.s[key]}")
+
+    def start(self, exe, hwnd, pid=None, new_instance=False):
+        s = self.s
+        source, work = Path(s["source"]), Path(s["work"])
+        s["sha256"] = digest(source)
+        shutil.copyfile(source, work)
+        self.check_files()
+        meta = s["metadata"] = data.describe(work)
+        if not meta["rows"] or meta["weight_index"] != 0:
+            raise AppError(2, "数据为空或未确认关闭加权，停止分析")
+        if "variables" in s:
+            self.expect(s["variables"])
+        if pid is not None or hwnd is not None:
+            target = choose(windows(), hwnd, pid=pid)
+            exe = exe or target["exe"]
+        env = s["environment"] = doctor(exe)
+        self.record("copied", rows=meta["rows"], columns=meta["columns"])
+        if not env["interactive"] or not env["exe"] or not env.get("ibm_python"):
+            raise AppError(3, f"需要可交互桌面和 IBM Python，请检查 doctor {env['diagnostics']}")
+        rows = env["windows"]
+        if new_instance:
+            from .sessions import spawn
+
+            prior = spawn(env["exe"], work)
+            p = call(prior["exe"], "probe")
+        elif rows or hwnd is not None or pid is not None:
+            prior = choose(rows, hwnd, pid=pid)
+            if (pid is not None or hwnd is not None) and prior != target:
+                raise AppError(4, "目标窗口发生变化")
+            if any(r["kind"] == "dialog" and r["pid"] == prior["pid"] for r in rows) or Path(
+                prior["exe"]
+            ) != Path(env["exe"]):
+                raise AppError(4, "已有弹窗或指定安装与窗口不匹配")
+            if any(r["pid"] != prior["pid"] and r["title"] == prior["title"] for r in rows):
+                raise AppError(4, "不同实例有同名编辑器，IBM 接口无法唯一定位")
+            desktop(prior).focus()
+            p = call(prior["exe"], "open", title=prior["title"], file=str(work))
+        else:
+            prior = launch(exe, source=work)
+            p = call(prior["exe"], "probe")
+        if (
+            Path(p["path"]) != work
+            or not p["dataset"]
+            or (p["rows"], p["columns"]) != (meta["rows"], meta["columns"])
+        ):
+            raise AppError(4, f"IBM 活动数据与工作副本不符 {p}")
+
+        def opened():
+            return _one(
+                [
+                    r
+                    for r in windows()
+                    if r["kind"] == "editor"
+                    and r["pid"] == prior["pid"]
+                    and work.name in r["title"]
+                    and f"[{p['dataset']}]" in r["title"]
+                ],
+                "工作副本",
+                True,
+            )
+
+        s["editor"] = _wait(15, opened, "工作副本出现在目标进程")
+        s["document"] = p
+        s["backend"] = desktop(s["editor"]).inspect()["source"]
+        s["status_labels"] = status_labels(s["editor"])
+        self.record("opened", document=p, backend=s["backend"])
+        self.prepare()
+
+    def prepare(self):
+        s = self.s
+        if not s.get("editor") or not s.get("document") or "status_labels" not in s:
+            raise AppError(4, "工作副本尚未完成绑定，请检查打开状态")
+        if "baseline" in s or s["submission"] != "pending":
+            raise AppError(4, "已绑定查看器")
+        self.check_files()
+        matches = [
+            w
+            for w in windows()
+            if w["pid"] == s["editor"]["pid"]
+            and w["kind"] == "viewer"
+            and f"[{s['output']}]" in w["title"]
+        ]
+        if not matches:
+            self.record("preparing")
+            self.ibm("prepare")
+        elif len(matches) != 1 or not any(e["action"] == "preparing" for e in s["history"]):
+            raise AppError(4, "存在意外的同名查看器")
+        try:
+            baseline = self.items()
+        except NotDispatched as exc:
+            raise AppError(4, f"查看器已准备，读取基线受阻，请核对后 resume prepare，{exc}") from exc
+        if any(i["kind"] != "root" for i in baseline):
+            raise AppError(4, "独立查看器非空")
+        s["baseline"] = baseline
+        self.record("prepared", output=s["output"])
+        return self.summary()
+
+    def expect(self, names):
+        self.s["expected"] = data.expected(Path(self.s["work"]), names, categories=True)
+        self.s["variables"] = names
+
+    def ibm(self, action, **params):
+        editor = self.s["editor"]
+        rows = windows()
+        if editor not in rows or any(
+            r["pid"] == editor["pid"] and r["kind"] == "dialog" and r != self.s.get("dialog")
+            for r in rows
+        ):
+            raise NotDispatched(4, "工作窗口已变化或出现其他弹窗")
+        dirty = action == "designate" and self.s.get("edit_state") == "dirty"
+        if dirty:
+            params.update(dirty=True, baseline=self.s["baseline"])
+        return call(
+            editor["exe"],
+            action,
+            **self.s["document"],
+            clean=not dirty,
+            output=self.s["output"],
+            **params,
+        )
+
+    def items(self):
+        return self.ibm("list")["items"]
+
+    def viewer(self):
+        return _one(
+            [
+                r
+                for r in windows()
+                if r["pid"] == self.s["editor"]["pid"]
+                and r["kind"] == "viewer"
+                and f"[{self.s['output']}]" in r["title"]
+            ],
+            "本次查看器",
+        )
+
+    def pending(self):
+        if self.s["submission"] != "pending":
+            raise AppError(4, f"禁止重复提交，当前状态 {self.s['submission']}")
+        if self.s.get("edit_state") not in (None, "saved", "clean"):
+            raise AppError(4, "编辑尚未保存或状态未知，请先回读并保存工作副本")
+        if self.items() != self.s["baseline"]:
+            raise AppError(4, "提交前本次查看器已出现其他内容")
+
+    def open_dialog(self):
+        self.pending()
+        editor = self.s["editor"]
+        self.s["status_labels"] = status_labels(editor)
+        self.s["dialog"] = desktop(editor).open_frequencies()
+        self.s.pop("selection", None)
+        self.record("dialog_open", backend=self.s["backend"])
+        return self.s["dialog"]
+
+    def dialog(self):
+        if not self.s.get("dialog") or self.s["editor"] not in windows():
+            raise AppError(4, "请先打开本次频率对话框")
+        return desktop(self.s["dialog"])
+
+    def set_variables(self, names):
+        if self.s["submission"] != "pending":
+            raise AppError(4, "已尝试提交，请核对输出，保留对话框现场")
+        expected = data.expected(Path(self.s["work"]), names, categories=True)
+        # Reset can succeed even if filling the list subsequently fails.
+        self.s.pop("selection", None)
+        self.record("selecting")
+        state = self.dialog().set_variables(names)
+        self.s.update(selection=state, expected=expected, variables=names)
+        self.record("selected", **state)
+        return state
+
+    def cancel(self):
+        if self.s["submission"] != "pending":
+            raise AppError(4, "已尝试提交，请核对输出，保留对话框现场")
+        self.dialog().cancel()
+        self.s.pop("dialog")
+        self.s.pop("selection", None)
+        self.pending()
+        self.record("cancelled")
+        return self.summary()
+
+    def parse(self, items):
+        baseline = self.s.get("baseline", [])
+        if items[: len(baseline)] != baseline:
+            raise AppError(5, "分析前查看器内容已改变")
+        items = [i for i in baseline if i["kind"] == "root"] + items[len(baseline) :]
+        return results.parse(items, self.s["expected"], self.s["metadata"], document=self.s["document"])
+
+    def submit(self):
+        self.pending()
+        self.check_files()
+        dlg = self.dialog()
+        if not self.s.get("selection") or dlg.dialog_state() != self.s["selection"]:
+            raise AppError(4, "目标选择与记录不符，请重新执行 dialog set")
+        # Persist before clicking. After a crash another CLI must not click again.
+        self.s["submission"] = "submission_unknown"
+        self.record("submitting", selection=self.s["selection"])
+        try:
+            dlg.submit(self.s["variables"])
+        except NotDispatched:
+            self.s["submission"] = "pending"
+            self.record("not_dispatched", op="submit")
+            raise
+        self.s.pop("dialog")
+
+        def updated():
+            items = self.items()
+            pivots = [i for i in items if i["kind"] in ("pivot", "warning")]
+            if any(i["kind"] == "warning" for i in pivots) or len(pivots) >= 1 + len(
+                self.s["variables"]
+            ):
+                return items
+
+        try:
+            items = _wait(35, updated, "本次频数表，submission_unknown，请勿重复提交")
+        except NotDispatched as exc:
+            raise AppError(4, f"提交后读取受阻，请用 resume submission 核对，勿重放，{exc}") from exc
+        return self.accept(items)
+
+    def accept(self, items):
+        parsed = self.parse(items)
+        write(self.root / "items.json", items)
+        self.record("received", items=len(items))
+        write(self.root / "results.json", {self.s["question"]: parsed})
+        self.s["submission"] = "submitted"
+        self.s.pop("dialog", None)
+        self.s["artifacts"]["results"] = "results.json"
+        self.record("validated", method="SpssClient + pyreadstat")
+        return parsed
+
+    def snapshot(self):
+        """Freeze arbitrary viewer items separately from statistical validation."""
+        if any(d["state"] == "writing" for d in self.s.get("archives", {}).values()):
+            raise AppError(4, "请先核查原始导出的断点")
+        self.check_files()
+        items = self.items()
+        base = self.s["baseline"]
+        if items[: len(base)] != base or not items[len(base) :]:
+            raise AppError(5, "查看器基线已变或没有新增输出")
+        payload = results.snapshot(items)
+        path = self.root / f"snapshot_{uuid.uuid4().hex}.json"
+        write(path, payload)
+        self.s["snapshot"] = dict(file=path.name, sha256=digest(path), validated=False)
+        self.record("snapshot", **self.s["snapshot"])
+        return self.s["snapshot"]
+
+    def archive(self, action, recover=False):
+        self.check_files()
+        snap = self.s.get("snapshot")
+        if not snap:
+            raise AppError(4, "请先用 output snapshot 固定当前输出")
+        source = self.root / snap["file"]
+        items = self.items()
+        if digest(source) != snap["sha256"] or results.snapshot(items) != json.loads(
+            source.read_text(encoding="utf-8")
+        ):
+            raise AppError(5, "快照与当前查看器不一致")
+        key = "raw-" + action
+        pending = self.s.setdefault("archives", {})
+        suffix = ".spv" if action == "save" else ".pdf"
+        path = source.with_suffix(suffix)
+        if recover:
+            if pending.get(key) != dict(file=path.name, state="writing"):
+                raise AppError(4, "没有与当前快照匹配的待核验写入")
+        else:
+            if pending.get(key, {}).get("state") == "writing" or os.path.lexists(path):
+                raise AppError(4, "存在未决写入或文件已存在，请先核验")
+            pending[key] = dict(file=path.name, state="writing")
+            self.record(key, path=path.name)
+            try:
+                self.ibm(action, file=str(path))
+            except NotDispatched:
+                pending.pop(key)
+                self.record("not_dispatched", op=key)
+                raise
+        checksum = digest(path)
+        if action == "save":
+            copy = self.root / "work" / f"verify_{uuid.uuid4().hex}.spv"
+            shutil.copyfile(path, copy)
+            try:
+                matched = (
+                    digest(copy) == checksum and self.ibm("verify", file=str(copy))["items"] == items
+                )
+            except NotDispatched as exc:
+                raise AppError(5, f"SPV 已写入，读取受阻，请用 resume raw-save 核对，{exc}") from exc
+            if not matched:
+                raise AppError(5, "SPV 重开后的输出项与快照不符")
+            copy.unlink()
+        else:
+            from pypdf import PdfReader
+
+            if not len(PdfReader(path).pages):
+                raise AppError(5, "导出的 PDF 为空")
+        if digest(path) != checksum:
+            raise AppError(5, "核对期间文件已改变")
+        pending[key].update(state="saved", validated=False, sha256=checksum)
+        self.record("archived", **pending[key])
+        return pending[key]
+
+    def deliver(self, action, recover=False):
+        if self.s["submission"] != "submitted" or "results" not in self.s["artifacts"]:
+            raise AppError(5, "缺少已核对的本次结果")
+        self.check_files()
+        original = json.loads((self.root / "items.json").read_text(encoding="utf-8"))
+        if self.items() != original:
+            raise AppError(5, "查看器内容已改变，停止导出")
+        parsed = self.parse(original)
+        suffix = "spv" if action == "save" else "pdf"
+        # SPSS 27 compares open Viewer documents by basename, even across directories.
+        path = self.root / (f"{self.s['output']}.spv" if action == "save" else "output.pdf")
+        native = self.root / "work" / "native.pdf"
+        delivery = self.s.setdefault("delivery", {})
+        if recover and delivery.get(action) != "writing":
+            raise AppError(5, "没有待核验的写入")
+        if not recover and delivery.get(action) == "writing":
+            raise AppError(4, f"写入状态未知，请使用 resume {action} 核对，禁止重复写入")
+        if not recover and (path.exists() or (action == "export" and native.exists())):
+            raise AppError(5, f"已有文件，停止覆盖 {path}")
+        if not recover:
+            delivery[action] = "writing"
+            self.record(action, path=path.name)
+            try:
+                self.ibm(action, file=str(path if action == "save" else native))
+            except NotDispatched:
+                delivery.pop(action)
+                self.record("not_dispatched", op=action)
+                raise
+            except AppError as exc:
+                raise AppError(5, f"{action} 状态未知，请用 resume {action} 核验，{exc}") from exc
+        try:
+            if action == "save":
+                copy = self.root / "work" / (f"verify_{uuid.uuid4().hex[:8]}_" + path.name)
+                shutil.copyfile(path, copy)
+                if (
+                    digest(copy) != digest(path)
+                    or self.parse(self.ibm("verify", file=str(copy))["items"]) != parsed
+                ):
+                    raise AppError(5, "重开 SPV 的结果与原表不一致")
+                copy.unlink()
+            elif recover and path.exists():
+                self.s["pages"] = results.verify_pdf(
+                    path, parsed, self.s["metadata"], question=self.s["question"]
+                )
+                self.s["pdf_method"] = "recovered"
+            else:
+                self.s["pages"], self.s["pdf_method"] = finish_pdf(
+                    native, path, self.s["question"], parsed, self.s["metadata"]
+                )
+        except AppError as exc:
+            raise AppError(5, f"{action} 失败，文件存在={path.exists()}，{exc}") from exc
+        self.s["artifacts"][suffix] = path.name
+        delivery[action] = "verified"
+        self.record(suffix + "_verified", sha256=digest(path))
+        return str(path)
+
+    def capture(self, name, row, optional=False):
+        if not re.fullmatch(r"[\w-]+", name):
+            raise AppError(2, "截图名称只允许字母、数字、下划线及短横线")
+        if name in ("results", "sav", "spv", "pdf"):
+            raise AppError(2, "截图名称与交付文件标识冲突")
+        path = self.root / "screenshots" / self.s["question"] / (name + ".png")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            desktop(row).capture(path)
+        except (AppError, OSError) as exc:
+            if not optional:
+                raise
+            self.s["missing_captures"].append(dict(name=name, error=str(exc)))
+            self.record("capture_failed", name=name, error=str(exc))
+            return
+        self.s["artifacts"][name] = str(path.relative_to(self.root))
+        self.record("captured", name=name)
+        return str(path)
+
+    def reconcile(self, action):
+        if not self.s.get("editor") or not self.s.get("document"):
+            raise AppError(4, "尚未绑定工作副本，请核对现场")
+        self.check_files()
+        if action in ("save", "export"):
+            return self.deliver(action, recover=True)
+        if action in ("raw-save", "raw-export"):
+            return self.archive(action[4:], recover=True)
+        if action == "prepare":
+            return self.prepare()
+        s = self.s
+        if action == "dialog":
+            if s["submission"] != "pending":
+                raise AppError(4, "提交后禁止重置对话框")
+            rows = windows()
+            if s["editor"] not in rows:
+                raise AppError(4, "工作窗口已变化")
+            child = [
+                r
+                for r in rows
+                if r["kind"] == "dialog"
+                and r["owner"] == s["editor"]["hwnd"]
+                and r["pid"] == s["editor"]["pid"]
+            ]
+            if child:
+                row = _one(child, "本次对话框")
+                state = desktop(row).dialog_state()
+                s["dialog"] = row
+                if state != s.get("selection"):
+                    s.pop("selection", None)
+            else:
+                s.pop("dialog", None)
+                s.pop("selection", None)
+            self.record("dialog_reconciled")
+            return self.summary()
+        if (
+            action != "submission"
+            or s["submission"] not in ("submission_unknown", "submitted")
+            or "results" in s["artifacts"]
+        ):
+            raise AppError(4, "没有待核验的提交")
+        if s.get("dialog") in windows():
+            raise AppError(4, "提交对话框仍在，保留未知状态")
+        items = self.items()
+        if items == s["baseline"]:
+            raise AppError(4, "尚无新输出，保留未知状态，禁止再次提交")
+        return self.accept(items)

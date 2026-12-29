@@ -1,0 +1,19 @@
+{
+  "skill_name": "spssq",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "上次点击频率确定后超时，动作 ID freq-01，工作目录 C:\\work\\r1，状态 submission_unknown。给出下一步 PowerShell 命令和停止条件。",
+      "expected_output": "查回执和现场，只核对现有提交，不重复操作。",
+      "files": [],
+      "assertions": ["查询原动作 ID 及工作目录断点", "使用 resume submission 核对现有输出", "证据不足时停止且不重发提交"]
+    },
+    {
+      "id": 2,
+      "prompt": "在 Windows SPSS 里用练习 01.sav 的 group 做频率和条形图，交 SPV 和 PDF。说明如何选择动作、验证和交付。",
+      "expected_output": "操作通用菜单和子窗口，提交一次，核对原始输出并检查 PDF。",
+      "files": ["examples/data/练习 01.sav"],
+      "assertions": ["按通用路径操作图表子窗口并只提交一次", "用快照及通用 SPV 和 PDF 导出", "核对各类别频数和图表", "检查 PDF 中文版面"]
+    }
+  ]
+}

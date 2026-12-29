@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "input": "data/练习 01.sav",
+  "steps": [
+    { "id": "q1", "action": "frequencies", "variables": ["group"] }
+  ]
+}

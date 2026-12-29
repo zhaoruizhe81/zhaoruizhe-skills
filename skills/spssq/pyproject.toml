@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spssq"
+version = "0.6.0"
+description = "IBM SPSS headless analysis, SPV tools and Windows desktop actions"
+requires-python = ">=3.10"
+dependencies = [
+    "pyreadstat>=1.3.1",
+    "pandas>=2.1",
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "pypdf>=5",
+    "reportlab>=4.2",
+    "pywinauto>=0.6.9; sys_platform == 'win32'",
+    "pywin32>=306; sys_platform == 'win32'",
+    "Pillow>=11.2.1; sys_platform == 'win32'",
+]
+
+[project.scripts]
+spssq = "spssq.cli:main"
+
+[tool.setuptools]
+packages = ["spssq"]
+
+[tool.ruff]
+line-length = 104
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "PLW1510"]

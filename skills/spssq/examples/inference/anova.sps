@@ -1,0 +1,1 @@
+ONEWAY score BY group.

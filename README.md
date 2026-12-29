@@ -61,6 +61,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | [kaggle](skills/kaggle/SKILL.md) | 管理 Kaggle 竞赛、数据集与 Notebook。 |
 | [orange-homework](skills/orange-homework/SKILL.md) | 创建和验证 Orange `.ows` 工作流，导出组件图和模型评估指标。 |
 | [powerbi-pbip](skills/powerbi-pbip/SKILL.md) | 从 JSON 生成 Power BI 报表工程，支持数据模型、DAX 度量值和多页报表。 |
+| [spssq](skills/spssq/SKILL.md) | 离线生成、拆分与合并可编辑 SPV，复算统计结果并核对 SAV、OXML 和 SPV。可在 Windows 调用 IBM SPSS 后台引擎或操作原生界面。[安装与用法](skills/spssq/README.md) · [统计示例](skills/spssq/examples/inference/) · [兼容性](skills/spssq/compatibility.md) |
 
 ### 电路设计与仿真
 

@@ -1,0 +1,12 @@
+{
+  "kind": "stacked_bar",
+  "title": "各组人数构成",
+  "x_label": "组别",
+  "y_label": "人数",
+  "legend_label": "类型",
+  "labels": ["第一组", "第二组", "第三组"],
+  "series": [
+    {"name": "甲", "values": [6, 11, 13]},
+    {"name": "乙", "values": [12, 9, 9]}
+  ]
+}

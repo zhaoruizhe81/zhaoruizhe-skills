@@ -1,0 +1,3 @@
+REGRESSION
+  /DEPENDENT id
+  /METHOD=ENTER group.

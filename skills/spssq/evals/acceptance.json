@@ -1,0 +1,12 @@
+{
+  "one-sample-t": [{"variable":"score","test_value":50},"t",1.4973436257761],
+  "paired-t": [{"x":"x","y":"y"},"t",-3.0229342641682],
+  "independent-t": [{"variable":"score","group":"binary","groups":[1,2]},"welch.p",0.071222410021861],
+  "anova": [{"variable":"score","group":"group"},"between.f",4.1849824256168],
+  "pearson": [{"x":"x","y":"y"},"r",0.62630009067737],
+  "regression": [{"dependent":"score","predictors":["x","z"]},"model.r_squared",0.61872647712544],
+  "chi-square": [{"row":"group","column":"binary"},"chi_square",2.9272727272727],
+  "reliability": [{"variables":["q1","q2","q3","q4","q5","q6"]},"alpha",0.838464510237769],
+  "correlations": [{"variables":["q1","q2","q3","q4","q5","q6"]},"correlations.0.1",0.703450388596497],
+  "factor": [{"variables":["q1","q2","q3","q4","q5","q6"],"factors":2},"kmo",0.773325684947683]
+}

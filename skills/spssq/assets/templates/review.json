@@ -1,0 +1,15 @@
+{
+  "assignment_id": "survey-01",
+  "question": "Q1",
+  "requirement": "review.interpretation",
+  "question_sha256": "替换为本次快照 by_question.Q1.question_sha256",
+  "sha256": {
+    "survey": "输入 SAV 摘要",
+    "t-syntax": "输入 SPS 摘要",
+    "t-spv": "所查 SPV 摘要",
+    "answer": "所查答案文件摘要"
+  },
+  "reviewer": "",
+  "reason": "",
+  "approved": false
+}

@@ -16,6 +16,15 @@ from .workflow import now
 _active = ContextVar("receipt", default=None)
 
 
+def bind_question(requested, actual):
+    if _active.get() is not None:
+        db, key = _active.get()
+        with db:
+            db.execute("UPDATE actions SET question=? WHERE id=?", (actual, key))
+    if requested is not None and requested != actual:
+        raise NotDispatched(4, "题号与已有运行目录不匹配")
+
+
 def bind(run):
     if _active.get() is None:
         return
@@ -23,8 +32,8 @@ def bind(run):
     row = run.s.get("editor", {})
     with db:
         db.execute(
-            "UPDATE actions SET run_dir=?,pid=COALESCE(pid,?),hwnd=COALESCE(hwnd,?) WHERE id=?",
-            (str(run.root), row.get("pid"), row.get("hwnd"), key),
+            "UPDATE actions SET run_dir=?,pid=COALESCE(pid,?),hwnd=COALESCE(hwnd,?),question=? WHERE id=?",
+            (str(run.root), row.get("pid"), row.get("hwnd"), run.s.get("question"), key),
         )
 
 
@@ -36,6 +45,10 @@ def connect():
     db.execute(
         "CREATE TABLE IF NOT EXISTS actions(id TEXT PRIMARY KEY, started TEXT, ended TEXT, command TEXT, verb TEXT, run_dir TEXT, pid INTEGER, hwnd INTEGER, state TEXT, fingerprint TEXT, code INTEGER, result_hash TEXT)"
     )
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if "question" not in {r["name"] for r in db.execute("PRAGMA table_info(actions)")}:
+            db.execute("ALTER TABLE actions ADD COLUMN question TEXT")
     return db
 
 
@@ -51,6 +64,7 @@ def history(args):
         ("id", args.id),
         ("run_dir", str(args.run_dir.resolve()) if args.run_dir else None),
         ("pid", args.pid),
+        ("question", getattr(args, "question", None)),
     ]:
         if val is not None:
             clauses.append(key + "=?")
@@ -83,7 +97,7 @@ def perform(args, fn):
         try:
             with db:
                 db.execute(
-                    "INSERT INTO actions VALUES(?,?,NULL,?,?,?,?,?,?,?,NULL,NULL)",
+                    "INSERT INTO actions VALUES(?,?,NULL,?,?,?,?,?,?,?,NULL,NULL,?)",
                     (
                         key,
                         now(),
@@ -94,6 +108,7 @@ def perform(args, fn):
                         fields.get("hwnd"),
                         "started",
                         checksum(fields),
+                        fields.get("question"),
                     ),
                 )
         except sqlite3.IntegrityError as exc:
@@ -118,7 +133,7 @@ def perform(args, fn):
         code = exit_code(args, result)
         with db:
             db.execute(
-                "UPDATE actions SET ended=?,state=?,code=?,result_hash=?,run_dir=COALESCE(?,run_dir),pid=COALESCE(pid,?),hwnd=COALESCE(hwnd,?) WHERE id=?",
+                "UPDATE actions SET ended=?,state=?,code=?,result_hash=?,run_dir=COALESCE(?,run_dir),pid=COALESCE(pid,?),hwnd=COALESCE(hwnd,?),question=COALESCE(question,?) WHERE id=?",
                 (
                     now(),
                     "returned" if not code else "failed",
@@ -127,6 +142,7 @@ def perform(args, fn):
                     root,
                     row.get("pid"),
                     row.get("hwnd"),
+                    result.get("question") if isinstance(result, dict) else None,
                     key,
                 ),
             )
@@ -134,6 +150,8 @@ def perform(args, fn):
 
 
 def exit_code(args, result):
+    if args.cmd == "assignment" and args.action == "verify" and not result["passed"]:
+        return 5
     if args.cmd == "doctor" and (not result["interactive"] or not result["exe"]):
         return 3
     if args.cmd == "probe" and not result["matched"]:

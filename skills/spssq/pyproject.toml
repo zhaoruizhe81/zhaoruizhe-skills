@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spssq"
-version = "0.6.0"
+version = "0.7.0"
 description = "IBM SPSS headless analysis, SPV tools and Windows desktop actions"
 requires-python = ">=3.10"
 dependencies = [
@@ -13,10 +13,10 @@ dependencies = [
     "numpy>=1.24",
     "scipy>=1.11",
     "pypdf>=5",
+    "Pillow>=11.2.1",
     "reportlab>=4.2",
     "pywinauto>=0.6.9; sys_platform == 'win32'",
     "pywin32>=306; sys_platform == 'win32'",
-    "Pillow>=11.2.1; sys_platform == 'win32'",
 ]
 
 [project.scripts]

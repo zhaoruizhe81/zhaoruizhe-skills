@@ -9,6 +9,7 @@ import time
 from contextlib import contextmanager
 from functools import wraps
 from importlib import metadata
+from io import BytesIO
 from pathlib import Path
 from threading import Event
 
@@ -266,6 +267,21 @@ def _keys(names):
     return keys
 
 
+def _client_png(gui, hwnd, guard):
+    from PIL import ImageGrab
+
+    rect = gui.GetClientRect(hwnd)
+    with ImageGrab.grab(window=hwnd) as image:
+        guard()
+        if gui.GetClientRect(hwnd) != rect or image.size != rect[2:]:
+            raise AppError(4, "截图期间窗口大小改变或客户区不完整")
+        if not any(a != b for a, b in image.convert("RGB").getextrema()):
+            raise AppError(4, "窗口截图为空白")
+        data = BytesIO()
+        image.save(data, "PNG")
+        return data.getvalue()
+
+
 class Desktop:
     @_checked
     def __init__(self, hwnd: int, pid: int, timeout=15):
@@ -424,19 +440,10 @@ class Desktop:
 
     @_checked
     def capture(self, path: Path) -> None:
-        from PIL import ImageGrab
-
         self.focus()
-        gui = self._win.gui
-        rect = gui.GetClientRect(self.hwnd)
-        with ImageGrab.grab(window=self.hwnd) as image:
-            self._guard()
-            if gui.GetClientRect(self.hwnd) != rect or image.size != rect[2:]:
-                raise AppError(4, "截图期间窗口大小改变或客户区不完整")
-            if not any(a != b for a, b in image.convert("RGB").getextrema()):
-                raise AppError(4, "窗口截图为空白")
-            with path.open("xb") as f:
-                image.save(f, "PNG")
+        raw = _client_png(self._win.gui, self.hwnd, self._guard)
+        with path.open("xb") as f:
+            f.write(raw)
 
     def _editor(self):
         if self._bound["kind"] != "editor":

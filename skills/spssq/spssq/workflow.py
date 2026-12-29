@@ -94,7 +94,7 @@ class Run:
         self.root, self.s = root, state
 
     @classmethod
-    def create(cls, out, source, job=None):
+    def create(cls, out, source, job=None, *, question=None):
         check_out(out)
         tag = uuid.uuid4().hex[:12]
         root = out / (datetime.now().strftime("%Y%m%d-%H%M%S-") + tag)
@@ -108,7 +108,7 @@ class Run:
                 source=str(source),
                 work=str(copy),
                 output="Spssq_" + tag,
-                question="q1",
+                question=question or "q1",
                 history=[],
                 artifacts={},
                 submission="pending",

@@ -91,7 +91,7 @@ def failure(root, record, exc):
     return error(record["code"], f"{state} {message} ({root})")
 
 
-def prepare(syntax, sav, out, language, exe, timeout, *, background=False):
+def prepare(syntax, sav, out, language, exe, timeout, *, background=False, question=None):
     if language not in ("zh", "en"):
         raise NotDispatched(2, "语言需为 zh 或 en")
     if not 1 <= timeout <= 86400:
@@ -122,6 +122,7 @@ def prepare(syntax, sav, out, language, exe, timeout, *, background=False):
     status = dict(
         version=1,
         job_id=uuid.uuid4().hex,
+        question=question,
         background=background,
         timeout=timeout,
         run_dir=str(root),
@@ -190,8 +191,8 @@ def capture(root, record, reply):
     return captured
 
 
-def submit(syntax, sav, out, language, exe, timeout):
-    root, record = prepare(syntax, sav, out, language, exe, timeout)
+def submit(syntax, sav, out, language, exe, timeout, *, question=None):
+    root, record = prepare(syntax, sav, out, language, exe, timeout, question=question)
     with lock(root):
         try:
             publish(root / "engine.json", dict(record, state="submitted_or_unknown"))

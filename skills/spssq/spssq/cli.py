@@ -4,6 +4,7 @@ import argparse
 import json
 import sqlite3
 import sys
+import uuid
 from pathlib import Path
 
 from . import data, journal, targets
@@ -20,6 +21,7 @@ def parser():
     )
     p.add_argument("--json", action="store_true", help="输出单行 JSON")
     p.add_argument("--action-id", help="本机唯一动作标识，重复使用会阻止派发")
+    p.add_argument("--question", help="题号，写入本机动作记录并绑定新运行目录")
     commands = p.add_subparsers(dest="cmd", required=True)
 
     def command(name, help_text, *, exe=False, hwnd=False, bound=False):
@@ -33,6 +35,28 @@ def parser():
             sub.add_argument("--run-dir", type=Path, required=True, help="open 返回的运行目录")
         return sub
 
+    assignment = command("assignment", "检查作业清单、验收证据或比较两次快照").add_subparsers(
+        dest="action", required=True
+    )
+    for op in ("check", "verify"):
+        action = assignment.add_parser(op, allow_abbrev=False)
+        action.add_argument("plan", type=Path)
+        if op == "verify":
+            action.add_argument("--out", type=Path, help="另存完整验收快照到新 JSON 文件")
+    diff = assignment.add_parser("diff", allow_abbrev=False)
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
+    evidence = command("evidence", "按题号记录窗口或统计表截图并复核文件").add_subparsers(
+        dest="action", required=True
+    )
+    capture = evidence.add_parser("capture", allow_abbrev=False)
+    capture.add_argument("--pid", type=int, required=True)
+    capture.add_argument("--hwnd", type=lambda n: int(n, 0), required=True)
+    capture.add_argument("--out", type=Path, required=True)
+    capture.add_argument("--title", help="补充窗口的精确标题")
+    capture.add_argument("--run-dir", type=Path)
+    capture.add_argument("--index", type=int)
+    evidence.add_parser("verify", allow_abbrev=False).add_argument("directory", type=Path)
     engine = command("engine", "通过 IBM 后台引擎执行语法或检查回执").add_subparsers(
         dest="action", required=True
     )
@@ -326,7 +350,56 @@ def manual(args, run):
     return run.deliver(args.action)
 
 
+def _existing_run(args):
+    run = Run.load(args.run_dir.resolve())
+    journal.bind_question(args.question, run.s.get("question"))
+    journal.bind(run)
+    return run
+
+
 def execute(args):
+    if args.cmd == "assignment":
+        from . import assignment
+
+        if args.action == "check":
+            return assignment.check(args.plan)
+        if args.action == "diff":
+            from .impact import compare
+
+            return compare(assignment.read(args.before), assignment.read(args.after))
+        from .acceptance import verify
+
+        report = verify(args.plan)
+        if args.out:
+            if args.out.suffix.casefold() != ".json" or args.out.resolve() in {
+                (args.plan.resolve().parent / f["path"]).resolve() for f in report["files"]
+            }:
+                raise AppError(2, "快照需使用独立的新 JSON 文件")
+            with args.out.open("x", encoding="utf-8") as out:
+                json.dump(report, out, ensure_ascii=False, indent=2, allow_nan=False)
+        return report
+    if args.cmd == "evidence":
+        from . import evidence
+
+        if args.action == "verify":
+            receipt = evidence.verify(args.directory)
+            if args.question and receipt["question"] != args.question:
+                raise AppError(5, "证据题号不符")
+            return receipt
+        if not args.question:
+            raise AppError(2, "截图需要 --question 题号")
+        with exclusive():
+            run = _existing_run(args) if args.run_dir else None
+            return evidence.capture_window(
+                pid=args.pid,
+                hwnd=args.hwnd,
+                out=args.out,
+                question=args.question,
+                action_id=args.action_id,
+                run=run,
+                index=args.index,
+                title=args.title,
+            )
     if args.cmd == "stats":
         from .workflow import digest
 
@@ -345,15 +418,31 @@ def execute(args):
     if args.cmd == "engine":
         from . import engine
 
+        if args.action not in ("submit", "start"):
+            journal.bind_question(args.question, engine.load(args.run_dir.resolve()).get("question"))
         if args.action == "check":
             return engine.check(args.run_dir)
         if args.action == "submit":
-            return engine.submit(args.syntax, args.sav, args.out, args.language, args.exe, args.timeout)
+            return engine.submit(
+                args.syntax,
+                args.sav,
+                args.out,
+                args.language,
+                args.exe,
+                args.timeout,
+                question=args.question,
+            )
         from . import engine_jobs
 
         if args.action == "start":
             return engine_jobs.start(
-                args.syntax, args.sav, args.out, args.language, args.exe, args.timeout
+                args.syntax,
+                args.sav,
+                args.out,
+                args.language,
+                args.exe,
+                args.timeout,
+                question=args.question,
             )
         return {
             "status": engine_jobs.status,
@@ -405,7 +494,7 @@ def execute(args):
             from .native_check import verify
 
             with exclusive():
-                return verify(Run.load(args.run_dir.resolve()), args.file, args.out, args.edit_copy)
+                return verify(_existing_run(args), args.file, args.out, args.edit_copy)
         if args.action == "write":
             from .spv_write import write_spv as create
         else:
@@ -430,7 +519,7 @@ def execute(args):
             if all(getattr(args, k) in (None, w[k]) for k in ("pid", "hwnd", "owner"))
         ]
     if args.cmd == "checkpoint":
-        run = Run.load(args.run_dir.resolve())
+        run = _existing_run(args)
         return dict(
             run.summary(),
             last=run.s["history"][-1],
@@ -460,7 +549,7 @@ def execute(args):
     if args.cmd == "status":
         info = doctor()
         if args.run_dir:
-            run = Run.load(args.run_dir.resolve())
+            run = _existing_run(args)
             info.update(
                 run=run.summary(),
                 last=run.s["history"][-1],
@@ -546,11 +635,15 @@ def execute(args):
                 return spawn(args.exe)
             return launch(args.exe)
         new = args.cmd == "open"
-        run = Run.create(args.out.resolve(), source, job) if new else Run.load(args.run_dir.resolve())
+        run = (
+            Run.create(args.out.resolve(), source, job, question=args.question)
+            if new
+            else _existing_run(args)
+        )
         previous_events = len(run.s["history"])
         try:
-            journal.bind(run)
             if new:
+                journal.bind(run)
                 run.start(args.exe, args.hwnd, args.pid, args.new_instance)
                 return run.summary()
             return manual(args, run)
@@ -584,8 +677,10 @@ def main(argv=None):
         argv.remove("--json")
         argv.insert(0, "--json")
     offset = int(argv[:1] == ["--json"])
-    if "--action-id" in argv:
-        idx = argv.index("--action-id")
+    for flag in ("--action-id", "--question"):
+        if flag not in argv:
+            continue
+        idx = argv.index(flag)
         pair = argv[idx : idx + 2]
         del argv[idx : idx + 2]
         argv[offset:offset] = pair
@@ -598,6 +693,12 @@ def main(argv=None):
             argv[offset + 1 : offset + 1] = pair
     args = parser().parse_args(argv)
     try:
+        if args.question is not None:
+            from .assignment import identifier
+
+            identifier(args.question)
+        if args.cmd == "evidence" and args.action == "capture" and not args.action_id:
+            args.action_id = uuid.uuid4().hex
         if getattr(args, "params_file", None):
             try:
                 args.params = json.loads(args.params_file.read_text(encoding="utf-8-sig"))

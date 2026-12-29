@@ -89,8 +89,10 @@ def recover(directory):
             raise AppError(5, f"作业核验失败 {exc}") from exc
 
 
-def start(syntax, sav, out, language, exe, timeout):
-    root, record = engine.prepare(syntax, sav, out, language, exe, timeout, background=True)
+def start(syntax, sav, out, language, exe, timeout, *, question=None):
+    root, record = engine.prepare(
+        syntax, sav, out, language, exe, timeout, background=True, question=question
+    )
     proc = None
     try:
         with (root / "engine.log").open("ab") as log:

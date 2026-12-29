@@ -110,12 +110,15 @@ class Win32:
         words = (data["FileVersionMS"], data["FileVersionLS"])
         return ".".join(str(v) for word in words for v in (word >> 16, word & 65535))
 
-    def _image(self, pid):
+    def _process_path(self, pid):
         handle = self.api.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
         try:
-            path = self.proc.GetModuleFileNameEx(handle, 0)
+            return self.proc.GetModuleFileNameEx(handle, 0)
         finally:
             handle.Close()
+
+    def _image(self, pid):
+        path = self._process_path(pid)
         if _spss_path(path):
             return path
         if Path(path).name.lower() in ("stats.exe", "spsswin.exe", "spss.exe"):
@@ -126,6 +129,49 @@ class Win32:
                 if "spss" in self.api.GetFileVersionInfo(path, key).lower():
                     return path
         return None
+
+    def foreground_target(self, pid, hwnd, title):
+        """Observe only an explicitly named, already foreground document window."""
+        self.check_session()
+        gui = self.gui
+        handles = set()
+        gui.EnumWindows(lambda h, _: handles.add(h), None)
+        if (
+            hwnd not in handles
+            or not gui.IsWindowVisible(hwnd)
+            or not gui.IsWindowEnabled(hwnd)
+            or gui.IsIconic(hwnd)
+            or gui.GetWindow(hwnd, 4)  # GW_OWNER
+            or gui.GetForegroundWindow() != hwnd
+        ):
+            raise AppError(4, "请先将目标文档主窗口还原并置于前台，关闭阻塞弹窗")
+        if self.proc.GetWindowThreadProcessId(hwnd)[1] != pid or gui.GetWindowText(hwnd) != title:
+            raise AppError(4, "前台窗口的 PID、HWND 或完整标题不符")
+        row = dict(
+            pid=pid,
+            hwnd=hwnd,
+            title=title,
+            owner=0,
+            kind="external",
+            class_name=gui.GetClassName(hwnd),
+            exe=self._process_path(pid),
+        )
+        # The taskbar may touch a maximized frame but not its client area.
+        left, top = gui.ClientToScreen(hwnd, (0, 0))
+        right, bottom = gui.ClientToScreen(hwnd, gui.GetClientRect(hwnd)[2:])
+        current = hwnd
+        while current:
+            if current not in handles:
+                raise AppError(4, "窗口层叠顺序发生变化")
+            handles.remove(current)
+            current = gui.GetWindow(current, 3)  # GW_HWNDPREV
+            if current and gui.IsWindowVisible(current) and not gui.IsIconic(current):
+                x1, y1, x2, y2 = gui.GetWindowRect(current)
+                if max(left, x1) < min(right, x2) and max(top, y1) < min(bottom, y2):
+                    raise AppError(4, "目标客户区可能被其他窗口遮挡，请移开后重试")
+        if gui.GetForegroundWindow() != hwnd:
+            raise AppError(4, "检查期间前台窗口发生变化")
+        return row, (left, top, right, bottom)
 
     def windows(self):
         gui = self.gui

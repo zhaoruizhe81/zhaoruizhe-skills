@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "assignment_id": "survey-01",
+  "files": [
+    {"id":"survey", "kind":"sav", "path":"data/survey.sav", "origin":"60 行合成问卷"},
+    {"id":"t-syntax", "kind":"sps", "path":"inference/independent-t.sps", "origin":"第一题双侧独立样本检验语法"},
+    {"id":"r-syntax", "kind":"sps", "path":"inference/pearson.sps", "origin":"第二题 Pearson 语法"},
+    {"id":"t-xml", "kind":"xml", "path":"output/Q1/output.xml", "origin":"IBM OMS", "derived_from":["survey","t-syntax"]},
+    {"id":"t-spv", "kind":"spv", "path":"output/Q1/output.spv", "origin":"IBM OMS", "derived_from":["survey","t-syntax"]},
+    {"id":"r-xml", "kind":"xml", "path":"output/Q2/output.xml", "origin":"IBM OMS", "derived_from":["survey","r-syntax"]},
+    {"id":"r-spv", "kind":"spv", "path":"output/Q2/output.spv", "origin":"IBM OMS", "derived_from":["survey","r-syntax"]}
+  ],
+  "questions": [
+    {"id":"Q1", "title":"比较 binary 两组的 score 均值，差值按第 1 组减第 2 组计算", "inputs":["survey","t-syntax"], "method":"independent-t", "params":{"variable":"score","group":"binary","groups":[1,2]}, "requires":["statistics","tables"]},
+    {"id":"Q2", "title":"检验 x 与 y 的 Pearson 相关", "inputs":["survey","r-syntax"], "method":"pearson", "params":{"x":"x","y":"y"}, "requires":["statistics","tables"]}
+  ],
+  "evidence": [
+    {"question":"Q1", "requirement":"statistics", "files":["t-xml"]},
+    {"question":"Q1", "requirement":"tables", "files":["t-xml","t-spv"]},
+    {"question":"Q2", "requirement":"statistics", "files":["r-xml"]},
+    {"question":"Q2", "requirement":"tables", "files":["r-xml","r-spv"]}
+  ]
+}

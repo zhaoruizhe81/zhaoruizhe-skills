@@ -1,0 +1,4 @@
+interface:
+  display_name: "spssq"
+  short_description: "执行 SPSS 后台分析，核验 SAV 与 OMS 输出，编辑 SPV 并操作 Windows 桌面"
+  default_prompt: "请用 $spssq 核对题目和输入文件，选择合适的分析与执行方式，交付所需结果并说明已核验和待确认的内容。"

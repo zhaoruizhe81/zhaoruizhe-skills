@@ -1,24 +1,41 @@
-# spssq 0.6 · 后台统计、SPV 文件与 Windows SPSS 原子操作
+# spssq 0.7 · 按题处理和验收 SPSS 作业
 
 每条命令执行一个动作并返回 JSON。[Agent 操作指南](SKILL.md)说明如何选择目标、安排动作、读取结果、处理弹窗和恢复断点。`run examples\homework.json --check` 只校验旧格式的描述文件和路径。安装步骤见文末。
 
-已验证中文 SPSS 27.0.1.0，64 位，100% 缩放。下列 PowerShell 命令按需逐条调用，每次检查 `$LASTEXITCODE` 和返回内容。详见[兼容记录](compatibility.md)。
+本机已验证中文 SPSS 27.0.1.0，64 位，100% 缩放。下列 PowerShell 命令按需逐条调用，每次检查 `$LASTEXITCODE` 和返回内容。详见[兼容记录](compatibility.md)。
 
 ## 离线快速开始
 
-把完整的 `skills/spssq` 目录复制到客户端的个人技能目录。进入复制后的 `spssq` 目录，使用 [uv](https://docs.astral.sh/uv/) 安装命令行工具。下面的示例用合成数据做主成分分析，再从示例 JSON 生成一份可编辑的 SPV。两个动作相互独立，均可在未安装 IBM SPSS 的电脑上执行。
+将完整技能目录放入个人技能目录。在该目录运行以下命令。使用示例数据检查计划、离线复算或解析 SPV 时无需安装 IBM Statistics。[MIT 许可](LICENSE)适用于本项目，IBM 软件和许可另行取得。
 
 ```sh
 uv tool install --python 3.12 .
+spssq assignment check examples/assignment.json --json
 spssq stats factor --sav examples/data/survey.sav --params-file examples/verify-factor.json --json
-spssq spv write examples/report.json --out example.spv --json
-spssq spv inspect example.spv --json
 ```
 
-在 Windows 上运行 IBM 引擎或控制桌面，按文末步骤安装。示例中的 `$env:LOCALAPPDATA\spssq` 可替换为实际安装目录。[MIT 许可](LICENSE)适用于本技能。IBM SPSS Statistics 需另行安装和授权。
+用装好项目依赖的 Python 执行 `python scripts/selfcheck.py --require offline`。在 Windows 还可选 `engine` 或 `gui`。自检不启动 IBM 进程，也不验证许可。安装方式见[Windows 安装](#在其他-windows-电脑安装)。
+
+## 逐题规划、验收和返修
+
+参考[两题示例](examples/assignment.json)在作业目录维护清单。示例输入是合成数据，仓库不附运行结果。`check` 可以在做题前使用。若要直接复现验收，进入已解压的 [0.7 示例包](examples/demo07.md)目录，使用以下命令。
+
+```sh
+spssq assignment check assignment.json --json
+spssq assignment verify assignment.json --out before.json --json
+spssq assignment verify revised/assignment.json --out after.json --json
+spssq assignment diff before.json after.json --json
+```
+
+后两条仅在创建返修副本后使用。`verify` 同时给出题目、要求、自动核验和人工复核覆盖率。未通过时仍返回逐项结果并退出 5。`diff` 根据方法、参数、来源、变量值与字典、依赖及证据判断影响范围，不会改动数据。看[字段和例子](references/assignment.md)、[复核模板](assets/templates/review.json)和[返修规则](references/repair.md)。
+
+`open`、`engine start` 和 `engine submit` 可传 `--question Q1` 绑定运行目录。后续操作可用同一参数核实目标，或从原目录继承。`history --question Q1` 查已绑定的动作。只指定 PID 和 HWND 的命令需显式传题号。`evidence capture` 要求题号，支持 SPSS 编辑器、对话框、指定统计表和带完整标题的前台外部窗口。截图操作和离线核对见[截图指南](references/evidence-capture.md)。
+
+## 选用命令
 
 | 需求 | 对应命令 | 依赖 |
 | --- | --- | --- |
+| 检查作业计划、复核证据或比较快照 | `assignment check`、`assignment verify`、`assignment diff` | 离线，读取清单及本地文件 |
 | 从原始数据运行分析并交 SPV | `engine start` 或 `engine submit` | Windows 上已许可的 IBM Statistics 和自带 Python，无需点击 GUI |
 | 独立复算检验、回归、问卷信度与主成分 | `stats` | 离线，安装项目依赖，包括 NumPy 和 SciPy |
 | 制作可编辑表图，合并或拆分原生输出 | `spv write`、`spv chart`、`spv edit` | Python，离线运行 |

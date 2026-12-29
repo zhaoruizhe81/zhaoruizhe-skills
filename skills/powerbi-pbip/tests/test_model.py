@@ -4,6 +4,16 @@ from scripts.pbip.model import m_expression, normalize_rows, tmdl_table
 
 
 class InlineRows(unittest.TestCase):
+    def test_constraints_do_not_coerce_values_or_change_emitted_m(self):
+        columns = [{'name': 'code', 'type': 'text'}, {'name': 'ok', 'type': 'bool'},
+                   {'name': 'total', 'type': 'double'}]
+        table = dict(name='T', columns=columns, rows=[['code', 'ok', 'total'], ['001', False, 0]])
+        before = tmdl_table(table).split('source =', 1)[1]
+        columns[0].update(unique=True, required=True)
+        columns[2].update(min=0, max=2)
+        self.assertEqual(tmdl_table(table).split('source =', 1)[1], before)
+        self.assertIn('{"001", false, 0}', before)
+
     def render(self, rows, names=('code', 'amount', 'active')):
         return tmdl_table({'name': 'T', 'columns': [{'name': n} for n in names], 'rows': rows})
 

@@ -52,6 +52,25 @@
 - 列名含空格、点号、NBSP 等非 `[A-Za-z0-9_]` 字符时，生成器自动加单引号；
   **不要自己加**，否则会变成双重引号。
 
+<a id="quality"></a>
+### 数据质量
+
+`gen` 和 `gen --validate-only` 会逐行读取 CSV、对象数组和首行带表头的数组。以下字段放在 `columns[]`，仅用于校验，不改写源值或添加模型约束。
+
+```json
+[
+  {"name":"年度", "type":"int64", "required":true, "unique":true, "period":"year"},
+  {"name":"月份", "type":"int64", "min":1, "max":12},
+  {"name":"交易日期", "type":"date", "period":"month"}
+]
+```
+
+- `required` 拦截缺字段、`null`、空串和纯空白。`0` 与 `false` 是有效值。`unique` 只比较非空值，文本忽略大小写及尾部空白。`isKey` 同时要求非空和唯一。需要保留 `001` 时用文本列，内联值写成字符串。
+- `min` 和 `max` 用于数值、日期和时间，包含端点。`period` 检查实际最早到最晚期间之间有无缺口，允许乱序和重复。日期或时间支持 `day`、`month`、`quarter`、`year`，整数支持 `integer`、`year`。例如只有 3 月和 5 月时会报告缺 1 个月，未要求出现 1 月和 12 月。
+- 数值须有限，`int64` 必须是范围内的整数，`decimal` 最多四位有效小数。日期建议 `YYYY-MM-DD`，`datetime` 还可附 `HH:MM:SS`。布尔值用 `true` 或 `false`，不区分大小写。空表、全空列及需要确认区域格式的值（如 `01/02/2024`）会警告，`--strict` 拦截这些警告。
+- CSV 行号从 1 起，跨行字段按记录起始行定位。`rows[i]` 沿用原数组下标，带表头时首条数据为 `rows[1]`。每表的值错误和警告分别最多展示 5 条，超过后列出总数。
+- 自定义 M 只检查声明，计算列也不会在生成时执行。`[待验]` 在严格模式下仍允许生成。刷新后用 DAX 核对实际行数、列值和声明的业务约束。
+
 ### calc[]
 
 ```jsonc
@@ -140,7 +159,7 @@
 
 ```jsonc
 {
-  "name": "p1",              // 必填，页面内部名，必须是 [A-Za-z0-9_]
+  "name": "p1",              // 可选，按页序默认 p1、p2、…
   "display": "第 1 页",       // 显示名，可以中文
   "width": 1280, "height": 720,
   "filters": [ ... ],        // 页面级筛选器
@@ -148,11 +167,7 @@
 }
 ```
 
-**`name` 必须 ASCII。** 写成中文（如 `"name": "第 1 页"`）时，生成的文件能落地，
-但 Desktop 导出会报「找不到 ActivePageN / 报表没有页面。报表必须具有一个页面」，
-保存静默失败。中文只放在 `display`。
-
-`nameFromDisplay: true` 是给特殊场合的逃生口（让内部名 = 显示名），日常不要用。
+页面内部名在工程内唯一，限 1–50 个 ASCII 字母、数字或下划线。中文放在 `display`。`nameFromDisplay: true` 会改用显示名作为内部名，仍受相同校验，使用中文时会在生成前报错。需要跨版本对照、返修或取证时显式写稳定的 `name`，避免调整页序后默认编号改变。
 
 ### 页面级筛选器
 
@@ -187,6 +202,24 @@
 }
 ```
 
+<a id="layout"></a>
+### 布局预检
+
+画布默认宽 1280、高 720。视觉默认 `x=0, y=0, w=400, h=200`。宽高必须为正，坐标和尺寸必须是有限数。`gen` 在写入前检查，`check.py` 和 `inspect` 用文件中的页面尺寸和视觉位置重新检查。
+
+| 情况 | 结果 |
+| --- | --- |
+| 1280 宽画布上 `x=3000`，或视觉从画布右边界开始 | 完全越界，报错 |
+| `x=1200, w=200` | 部分越界，警告可见宽度为 80 |
+| `x=1080, w=200`，或两张卡片只接触边缘 | 通过边界和交叠检查 |
+| 两张普通卡片重合或部分叠放 | 警告双方的页名、视觉名和画布内交叠矩形 |
+
+分隔线 `shapeType: "line"` 不参与交叠判断。位于下层且完整包含另一视觉的 `rectangle` 形状按背景处理。背景和线本身仍检查越界。其他刻意叠放可在其中一方设置 `"allowOverlapWith": ["c1", "c2"]`，只允许当前视觉与同页 `c1`、`c2` 分别叠放，`c1` 与 `c2` 之间仍会检查。引用自身或不存在的视觉会报错。例外仅保留在规格中，回读时传 `--spec` 才生效。
+
+`backgroundColor` 接受 `#RRGGBB`，设置视觉容器的不透明底色。容器标题可用 `titleColor`，文本框正文可用 `color`。能确定前景和背景时，相对亮度对比度低于 3:1 会警告。依赖主题、动态颜色或透明叠加时请看实际画面。
+
+经典卡片按标题字数、字号、数字和类别标签所需空间预估，表格按列数、表头和字号估算最小宽度。提示换行、重复标签或列宽不足时，可调整 `w`、`h`、`titleSize`、`fontSize` 或 `showCategoryLabel`。`gen --strict` 和 `check.py --strict` 遇警告会返回非零。没有警告也需要在 Desktop 核对最长内容、字体、实际缩放和滚动条。
+
 ### 横轴和纵轴
 
 `xAxis` 和 `yAxis` 按画面方向设置。以下折线图用 `int64` 年度列作为连续横轴，限定显示区间。数据更新到 2022 年时也要更新上限，或删除固定范围。
@@ -210,40 +243,63 @@
 | spec 键 | PBIR 角色 | 说明 |
 |---|---|---|
 | `category` | Category | 轴/分类 |
-| `y_field` / `value` / `measure` | Y | 主值（列 Y） |
+| `y_field` / `value` / `measure` / `col_y` | Y | 主值（列 Y） |
 | `y2_field` / `line_y` | Y2 | 折线 Y（组合图） |
 | `series` / `legend` | Series | 图例/系列 |
-| `values` | Values | 表/矩阵/卡片/切片器 |
+| `values` / `field` | Values | 表、矩阵、卡片、切片器和树状图 |
 | `rows` | Rows | 矩阵行 |
 | `columns` | Columns | 矩阵列 |
 | `x_field` | X | 散点 X |
 | `size` | Size | 散点气泡大小 |
 | `details` | Details | 散点详细信息 |
 | `play_axis` | PlayAxis | 散点播放轴 |
-| `target` / `min` / `max` | TargetValue / MinValue / MaxValue | 仪表盘 |
-| `indicator` / `trend` / `goal` | Indicator / TrendLine / Goal | KPI |
+| `target` | TargetValue | 仪表盘目标值 |
+| `min` | MinValue | 仪表盘下限 |
+| `max` | MaxValue | 仪表盘上限 |
+| `indicator` | Indicator | KPI 指标 |
+| `trend` | TrendLine | KPI 趋势 |
+| `goal` | Goal | KPI 目标 |
+
+卡片、表、矩阵和切片器至少要有一个 `Values` 字段。柱形图、条形图和折线图至少要有一个 `Y` 字段，只填分类或图例会报错。矩阵的行、列可选。文本框和形状无需绑定字段。
 
 值可以是单个字符串或字符串数组（多投影），如
 `"y_field": ["销售信息表[销售收入]", "销售信息表[销售成本]"]`。
+数组顺序决定同一角色的显示顺序，调换明细列或年、月层级都会产生规格差异。
+同一角色只选一个键。`value` 对应 `Y`，`values` 对应 `Values`，两者不可互换。
 
+`agg` 作用于当前视觉可聚合角色里的列。省略时数值列默认求和，切片器保留原始列，度量值沿用 DAX。可选 `none`、`sum`、`average` / `avg`、`distinctcount` / `distinct-count`、`min`、`max`、`count`、`median`、`standarddeviation` / `stdev`、`variance` / `var`。混用不同聚合时，定义各自的度量值再绑定。
+
+<a id="visual-types"></a>
 ### 类型别名
 
 | spec `type` | PBIR visualType |
 |---|---|
-| `clustered_column` / `column_chart` | clusteredColumnChart |
-| `clustered_bar` / `bar_chart` | clusteredBarChart |
-| `column` / `bar` | columnChart / barChart |
-| `stacked_column` / `stacked_bar` | stackedColumnChart / stackedBarChart |
+| `clustered_column` / `clustered_column_chart` | clusteredColumnChart |
+| `clustered_bar` / `clustered_bar_chart` | clusteredBarChart |
+| `column` / `column_chart` | columnChart |
+| `bar` / `bar_chart` | barChart |
+| `stacked_column` / `stacked_column_chart` | stackedColumnChart |
+| `stacked_bar` / `stacked_bar_chart` | stackedBarChart |
 | `line` / `line_chart` | lineChart |
 | `area` / `area_chart` | areaChart |
 | `combo` / `line_column` | lineClusteredColumnComboChart |
 | `stackedcombo` | lineStackedColumnComboChart |
 | `table` / `table_visual` | tableEx |
 | `matrix` / `matrix_visual` | pivotTable |
-| `card` / `card_new` | card / cardVisual |
-| `donut` / `pie` / `funnel` / `treemap` | donutChart / pieChart / funnelChart / treemap |
-| `kpi` / `gauge` / `slicer` / `waterfall` / `ribbon` / `scatter` | 同名 |
-| `textbox` / `shape` | textbox / shape |
+| `card` | card |
+| `card_new` | cardVisual |
+| `donut` / `donut_chart` | donutChart |
+| `pie` / `pie_chart` | pieChart |
+| `funnel` / `funnel_chart` | funnelChart |
+| `treemap` / `treemap_chart` | treemap |
+| `kpi` | kpi |
+| `gauge` / `gauge_chart` | gauge |
+| `slicer` / `slicer_visual` | slicer |
+| `waterfall` / `waterfall_chart` | waterfallChart |
+| `ribbon` / `ribbon_chart` | ribbonChart |
+| `scatter` / `scatter_chart` | scatterChart |
+| `textbox` | textbox |
+| `shape` | shape |
 
 ### table
 
@@ -265,7 +321,7 @@
 { "name": "t1", "type": "textbox", "text": "销售分析", "fontsize": 24, "bold": true, "align": "center", "color": "#FFFFFF" }
 ```
 
-`color` 设置文本框正文颜色，默认 `#262626`。上例用白字搭配深色背景。`titleColor` 单独控制容器标题。
+文本框正文用小写 `fontsize`，默认 20 磅。表格、矩阵、经典卡片和轴使用 `fontSize`。`color` 设置文本框正文颜色，默认 `#262626`。上例用白字搭配深色背景。`titleColor` 单独控制容器标题。
 文本框是唯一「内容即字符串」的视觉。如果题面/验收方给了确定文案，
 **必须逐字照抄**（多一个字、换一种说法都可能不算）。
 
@@ -326,7 +382,7 @@
 - 视觉类型、角色、字段、筛选器、聚合、引用名覆盖和标题
 - CSV 表头和行宽、内联行结构、数据源冲突、层次列、M 表达式重名
 
-退出码非 0 表示有 error。
+静态检查通过时退出 `0`。校验错误或严格模式下的警告会退出 `1`。单独的 `[待验]` 不阻止生成，仍需实机核对。
 
 ---
 
@@ -337,9 +393,9 @@
   "name": "T1",
   "theme": "CY24SU06",
   "tables": [
-    { "name": "订单", "csv": "data/o.csv",
+    { "name": "订单", "rows": [["客户", "数量"], ["A", 2], ["B", 3], ["A", 4]],
       "columns": [{ "name": "客户", "type": "text" }, { "name": "数量", "type": "int64" }] },
-    { "name": "客户表", "csv": "data/c.csv",
+    { "name": "客户表", "rows": [["客户", "地区"], ["A", "华东"], ["B", "华北"]],
       "columns": [{ "name": "客户", "type": "text" }, { "name": "地区", "type": "text" }],
       "measures": [{ "name": "总量", "dax": "SUM('订单'[数量])", "format": "0" }] }
   ],
@@ -357,4 +413,4 @@
 }
 ```
 
-配套 `data/o.csv`（`客户,数量` 两列）与 `data/c.csv`（`客户,地区` 两列），放在 spec 同级的 `data/` 下。
+将以上 JSON 保存为 `spec.json`，数据已内联。运行 `python3 -B scripts/pbipgen.py run spec.json --out build/t1`，新目录应生成 `T1.pbip`，回读 1 个视觉。在 Desktop 刷新后，按原始行计算的预期为华东 6、华北 3。

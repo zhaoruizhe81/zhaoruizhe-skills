@@ -71,3 +71,35 @@ foreach ($case in 'pass','loading','recover','persistent','other','mixed') {
     }
     "$case OK"
 }
+
+# 两个同进程窗口互相遮挡时，单独检查 PID 会误拍另一个窗口。
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -Path (Join-Path $PSScriptRoot '../scripts/pbip/SaveDialog.cs')
+$target = [Windows.Forms.Form]::new()
+$cover = [Windows.Forms.Form]::new()
+try {
+    # 避开桌面中央可能常驻的置顶弹窗，只使用自己的两个小窗口。
+    $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    foreach ($form in $target,$cover) {
+        $form.StartPosition = 'Manual'
+        $form.Bounds = [Drawing.Rectangle]::new($area.Left+$area.Width/5,$area.Top+$area.Height/5,180,130)
+        $form.TopMost = $true
+        $form.ShowInTaskbar = $false
+        $form.Show()
+        [Windows.Forms.Application]::DoEvents()
+    }
+    $point = $target.PointToScreen([Drawing.Point]::new(20,20))
+    if ([Pbi.RefreshCapture]::CanCapture($target.Handle,$PID,$point.X,$point.Y,30,30)) {
+        throw '遮挡窗口未被识别'
+    }
+    $cover.Close()
+    [Windows.Forms.Application]::DoEvents()
+    if (![Pbi.RefreshCapture]::CanCapture($target.Handle,$PID,$point.X,$point.Y,30,30) -or
+        [Pbi.RefreshCapture]::CanCapture($target.Handle,0,$point.X,$point.Y,30,30)) {
+        throw '可见窗口或所属进程判定错误'
+    }
+    'capture OK'
+} finally {
+    $cover.Dispose()
+    $target.Dispose()
+}

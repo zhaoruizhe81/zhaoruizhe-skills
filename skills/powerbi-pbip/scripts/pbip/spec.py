@@ -10,9 +10,9 @@ def page_name(i, page):
     return page.get('name', f'p{i + 1}')
 
 
-def _load_spec(path: str) -> tuple[Path, dict]:
+def _load_spec(path: str, **json_options) -> tuple[Path, dict]:
     sp = Path(path).resolve()
-    spec = json.loads(sp.read_text(encoding="utf-8-sig"))
+    spec = json.loads(sp.read_text(encoding="utf-8-sig"), **json_options)
     if not isinstance(spec, dict):
         raise ValueError('spec 顶层必须是 JSON 对象')
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from math import ceil
 from sys import float_info
 
@@ -83,6 +84,11 @@ AGG_ROLES = {"Y", "Values", "X", "Indicator", "TargetValue", "Y2", "Size",
 
 NUMERIC_TYPES = ("int64", "double", "decimal")
 BAR_CHARTS = {"barChart", "clusteredBarChart", "stackedBarChart"}
+REQUIRED_ROLE = {
+    **dict.fromkeys(("card", "cardVisual", "tableEx", "pivotTable", "slicer"), "Values"),
+    **dict.fromkeys((*BAR_CHARTS, "columnChart", "clusteredColumnChart", "stackedColumnChart",
+                     "lineChart"), "Y"),
+}
 AXIS_CHARTS = BAR_CHARTS | {
     "lineChart", "areaChart", "columnChart", "clusteredColumnChart", "stackedColumnChart",
     "lineClusteredColumnComboChart", "lineStackedColumnComboChart", "ribbonChart",
@@ -263,6 +269,17 @@ def vco_title_props(v: dict) -> dict:
     return props
 
 
+def missing_role(vtype, state):
+    role = REQUIRED_ROLE.get(vtype)
+    if role and role not in state:
+        if role == 'Y':
+            axis = 'xAxis' if vtype in BAR_CHARTS else 'yAxis'
+            return f'{vtype} 缺少数值角色 Y（{axis}），请绑定 y_field'
+        return f'{vtype} 缺少必需角色 {role}'
+    if vtype not in ('textbox', 'shape', 'image') and not state:
+        return f'{vtype} 没有字段绑定'
+
+
 def _query_state(v, vtype, idx):
     state = {}
     for key in v:
@@ -305,8 +322,8 @@ def _query_state(v, vtype, idx):
                 proj["nativeQueryRef"] = qr.split(".")[-1]
         state[role] = {"projections": projs}
 
-    if ROLES[vtype] and not state:
-        raise ValueError(f"'{v['name']}' 没有字段绑定")
+    if problem := missing_role(vtype, state):
+        raise ValueError(f"'{v['name']}' {problem}")
     return state
 
 
@@ -398,6 +415,13 @@ def _axis_objects(v, vtype, state, idx):
     return objects
 
 
+def background_props(color):
+    if not isinstance(color, str) or not re.fullmatch(r'#[a-fA-F0-9]{6}', color):
+        raise ValueError('backgroundColor 应为 #RRGGBB')
+    return {'show': lit('true'), 'transparency': lit('0D'),
+            'color': {'solid': {'color': lit(f"'{color}'")}}}
+
+
 def visual_json(v: dict, z: int, idx: dict) -> dict:
     if not v.get("name"):
         raise ValueError("视觉缺少 name")
@@ -426,6 +450,9 @@ def visual_json(v: dict, z: int, idx: dict) -> dict:
         node["visual"]["visualContainerObjects"] = {
             "title": [{"properties": title_props}]
         }
+    if 'backgroundColor' in v:
+        container = node['visual'].setdefault('visualContainerObjects', {})
+        container['background'] = [{'properties': background_props(v['backgroundColor'])}]
 
     obj = {}
     # 表/矩阵字号（题目常要求"值、列标题字体15"）

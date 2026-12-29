@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.pbip import pbix
+from scripts.pbip.bindings import read_bindings
 
 
 def visual_path(page, name):
@@ -178,6 +179,30 @@ class PbixTests(unittest.TestCase):
                 else:
                     pbix.inspect_pbix(self.src)
             self.assertIsNone(archive.fp)
+
+    def test_unknown_fields_do_not_shift_positions_or_guess_from_alias(self):
+        expr = {'Expression': {'SourceRef': {'Entity': 'T'}}, 'Hierarchy': 'Calendar'}
+        items = [{'queryRef': 'T.Price', 'field': {'Unknown': {}}},
+                 {'queryRef': 'Alias.Year', 'field': {'Hierarchy': expr}},
+                 {'field': {'Aggregation': {'Function': True}}}, None]
+        visual = {'visualType': 'pivotTable', 'query': {'queryState': {
+            'Values': {'projections': items}}}}
+        rows, issues = read_bindings('p2', 'mx', visual)
+        self.assertEqual(pbix._qrefs_of(visual), ['Values=T.Price', 'Values=Alias.Year'])
+        self.assertEqual([r['index'] for r in rows], [0, 1, 2, 3])
+        self.assertIsNone(rows[0]['field'])
+        self.assertEqual(rows[1], dict(page='p2', visual='mx', role='Values', index=1,
+                                       entity='T', kind='Hierarchy', field='Calendar', function=None,
+                                       active=None, queryRef='Alias.Year', nativeQueryRef=None))
+        self.assertEqual(len(issues), 3)
+        for issue, i in zip(issues, (0, 2, 3)):
+            self.assertIn(f'Values.projections[{i}].field 待解析', issue)
+        with zipfile.ZipFile(self.out, 'w') as z:
+            z.writestr(visual_path('p2', 'mx'), json.dumps({'visual': visual, 'name': 'mx'}))
+        with redirect_stdout(io.StringIO()) as text:
+            pbix.inspect_pbix(self.out)
+        self.assertIn('p2/mx Values.projections[0] 待解析(Unknown)', text.getvalue())
+        self.assertIn('p2/mx Values.projections[1] Hierarchy T[Calendar]', text.getvalue())
 
     def test_inspect_reports_size_without_guessing_row_count(self):
         for size in (None, 0, 15165, 15820, 31174):

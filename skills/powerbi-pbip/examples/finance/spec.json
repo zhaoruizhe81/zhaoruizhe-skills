@@ -8,6 +8,9 @@
     {
       "name": "年份",
       "type": "int64",
+      "required": true,
+      "unique": true,
+      "period": "year",
       "format": "0",
       "summarize": "none"
     },

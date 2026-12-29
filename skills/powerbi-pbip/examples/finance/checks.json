@@ -1,0 +1,31 @@
+{
+  "spec": "spec.json",
+  "checks": [
+    {
+      "name": "年度范围与整体净利率",
+      "dax": "EVALUATE ROW(\"行数\",COUNTROWS(Fin),\"年份数\",DISTINCTCOUNT(Fin[年份]),\"首年\",MIN(Fin[年份]),\"末年\",MAX(Fin[年份]),\"营收\",[营业收入合计],\"净利\",SUM(Fin[净利润]),\"净利率\",[净利率])",
+      "expected": [{"行数":5,"年份数":5,"首年":2020,"末年":2024,"营收":192.92,"净利":9.53,"净利率":0.049398714493054115}]
+    },
+    {
+      "name": "所选最新期",
+      "dax": "EVALUATE ROW(\"最新年\",MAX(Fin[年份]),\"负债率\",[资产负债率])",
+      "expected": [{"最新年":2024,"负债率":0.6533444121312838}]
+    },
+    {
+      "name": "截至2023年",
+      "dax": "EVALUATE CALCULATETABLE(ROW(\"最新年\",MAX(Fin[年份]),\"负债率\",[资产负债率]),Fin[年份]<=2023)",
+      "expected": [{"最新年":2023,"负债率":0.6449328673901048}]
+    }
+  ],
+  "requirements": [
+    {"id":"F1", "text":"核对五年营收、净利和整体净利率", "required":true, "type":"dax", "target":"年度范围与整体净利率", "precondition":"重开后不刷新，不加筛选"},
+    {"id":"F2", "text":"资产负债率只用 2024 年期末余额", "required":true, "type":"dax", "target":"所选最新期", "precondition":"全部年份"},
+    {"id":"F3", "text":"排除 2024 年后只用 2023 年期末余额", "required":true, "type":"dax", "target":"截至2023年", "precondition":"保留 2020 至 2023 年"},
+    {"id":"F4", "text":"营收卡片绑定营业收入合计", "required":true, "type":"binding", "target":"p1/c1", "precondition":"读取最终 PBIX"},
+    {"id":"F5", "text":"净利率卡片绑定净利率", "required":true, "type":"binding", "target":"p1/c2", "precondition":"读取最终 PBIX"},
+    {"id":"F6", "text":"负债率卡片绑定资产负债率", "required":true, "type":"binding", "target":"p1/c3", "precondition":"读取最终 PBIX"},
+    {"id":"F7", "text":"最新期负债率显示两位小数", "required":true, "type":"interaction", "target":"p1/c3", "step":"初始", "precondition":"清除所有筛选", "expected":"65.33%"},
+    {"id":"F8", "text":"切换年份后负债率更新", "required":true, "type":"interaction", "target":"p1/c3", "step":"2023", "precondition":"在 p1/v1 只选 2023 年", "expected":"64.49%"},
+    {"id":"F9", "text":"清除选择后恢复最新期", "required":true, "type":"interaction", "target":"p1/c3", "step":"清除", "precondition":"清除 p1/v1 选择", "expected":"65.33%"}
+  ]
+}

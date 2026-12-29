@@ -1,5 +1,7 @@
 # 只查询本次打开的 Desktop 子进程，避免读到用户已打开的其他模型。
 function Invoke-ModelQueries([int]$desktopId, [string]$directory) {
+    $version = (Get-Item -LiteralPath $exe).VersionInfo.FileVersion
+    Set-Content -LiteralPath (Join-Path $directory 'desktop-version.txt') -Value $version -Encoding utf8
     $port = Wait-DesktopState '本地模型端口' {
         $engines = @(Get-CimInstance Win32_Process -Filter "Name='msmdsrv.exe' AND ParentProcessId=$desktopId")
         if ($engines.Count -gt 1) { throw 'Desktop 子进程中存在多个模型' }
@@ -22,19 +24,25 @@ function Invoke-ModelQueries([int]$desktopId, [string]$directory) {
                 $command.CommandTimeout = 45
                 $reader = $command.ExecuteReader()
                 try {
+                    $columns = @(for ($i=0; $i -lt $reader.FieldCount; $i++) {
+                        $reader.GetName($i) -replace '^\[(.+)\]$', '$1'
+                    })
                     $rows = @(while ($reader.Read()) {
                         $row = [ordered]@{}
                         for ($i=0; $i -lt $reader.FieldCount; $i++) {
-                            $name = $reader.GetName($i) -replace '^\[(.+)\]$', '$1'
+                            $name = $columns[$i]
                             if ($row.Contains($name)) { throw "结果列重名 $name" }
                             $row[$name] = if ($reader.IsDBNull($i)) { $null } else { $reader.GetValue($i) }
                         }
                         $row
                     })
                     if ($reader.NextResult()) { throw '每项仅支持一个结果集' }
-                    @{name=$entry.name; rows=$rows}
+                    @{name=$entry.name; columns=$columns; rows=$rows}
                 } finally { $reader.Dispose() }
-            } catch { throw "查询 $($entry.name) 失败 $($_.Exception.Message)" }
+            } catch {
+                # 不把数据提供程序的原始异常（可能包含连接参数）写进报告。
+                @{name=$entry.name; failed=$true}
+            }
             finally { $command.Dispose() }
         }
         ConvertTo-Json -InputObject @($results) -Depth 8 -Compress |

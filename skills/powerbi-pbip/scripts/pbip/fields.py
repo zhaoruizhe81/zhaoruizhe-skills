@@ -8,7 +8,7 @@ from .visuals import ROLE_KEY
 _COLUMN = dict.fromkeys(('name', 'type', 'format', 'summarize'))
 _TABLE = {
     **dict.fromkeys(('name', 'dataCategory', 'csv', 'm', 'rows')),
-    'columns': {**_COLUMN, 'isKey': None},
+    'columns': {**_COLUMN, 'isKey': None, **dict.fromkeys(('required', 'unique', 'min', 'max', 'period'))},
     'calc': {**_COLUMN, 'dax': None},
     'measures': dict.fromkeys(('name', 'dax', 'format', 'displayFolder')),
     'hierarchies': dict.fromkeys(('name', 'levels')),
@@ -18,6 +18,7 @@ _FILTER = dict.fromkeys(('field', 'values'))
 _VISUAL = {
     **dict.fromkeys(('name', 'type', 'x', 'y', 'w', 'h', 'agg', 'title', 'titleSize',
                      'titleBold', 'titleAlign', 'titleColor', 'fontSize', 'showCategoryLabel',
+                     'allowOverlapWith', 'backgroundColor',
                      'text', 'fontsize', 'bold', 'align', 'color', 'shapeType', 'xAxis', 'yAxis')),
     **dict.fromkeys(ROLE_KEY),
     **dict.fromkeys(f'{key}_qrefs' for key in ROLE_KEY),

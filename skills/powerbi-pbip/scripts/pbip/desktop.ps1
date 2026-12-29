@@ -1,18 +1,34 @@
 #Requires -Version 7.0
 param([Parameter(Mandatory)][string]$Source,
-      [ValidateSet('pbip','pbix','verify','export','query')][string]$Action,
+      [ValidateSet('pbip','pbix','verify','export','query','probe','probeQuery')][string]$Action,
       [string]$QueryDirectory)
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-Add-Type -Namespace Pbi -Name Window -MemberDefinition @'
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
-[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(
-    IntPtr h, uint message, IntPtr capacity, System.Text.StringBuilder text, uint flags, uint timeout, out IntPtr result);
-'@
 $exe = Join-Path $env:ProgramFiles 'Microsoft Power BI Desktop\bin\PBIDesktop.exe'
+if ($Action -in 'probe','probeQuery') {
+    Add-Type -Path (Join-Path $PSScriptRoot 'SaveDialog.cs')
+    $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    if (![Pbi.DesktopSession]::Interactive($session)) { throw '导出需要已连接且解锁的 Windows 交互桌面' }
+    if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "导出缺少 Power BI Desktop $exe" }
+    $info = [ordered]@{powerShell=$PSVersionTable.PSVersion.ToString(); session=$session; desktop=$exe
+        desktopVersion=(Get-Item -LiteralPath $exe).VersionInfo.FileVersion}
+    if ($Action -eq 'probeQuery') {
+        $dll = Join-Path (Split-Path $exe) 'Microsoft.PowerBI.AdomdClient.dll'
+        foreach ($cmd in 'Get-CimInstance','Get-NetTCPConnection') {
+            if (!(Get-Command $cmd -ErrorAction Ignore)) { throw "重开验收缺少查询命令 $cmd" }
+        }
+        if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'query.ps1') -PathType Leaf)) { throw '重开验收缺少 query.ps1' }
+        try {
+            $assembly = [Reflection.Assembly]::LoadFrom($dll)
+            $null = $assembly.GetType('Microsoft.AnalysisServices.AdomdClient.AdomdConnection',$true)
+            $info.adomd = $assembly.GetName().Version.ToString()
+        } catch { throw "重开验收无法加载 ADOMD $dll" }
+    }
+    $info | ConvertTo-Json -Compress
+    return
+}
 $item = Get-Item -LiteralPath $Source
 $refresh = $Action -eq 'export'
 if ($refresh) {
@@ -21,7 +37,7 @@ if ($refresh) {
 }
 $target = [IO.Path]::ChangeExtension($item.FullName, $Action)
 if ($Action -notin 'verify','query' -and (Test-Path -LiteralPath $target)) { throw "目标已存在 $target" }
-$shell = New-Object -ComObject WScript.Shell
+if ($Action -in 'pbip','pbix') { Add-Type -Path (Join-Path $PSScriptRoot 'SaveDialog.cs') }
 $scope = [Windows.Automation.TreeScope]::Descendants
 
 function Wait-DesktopState($label, [scriptblock]$Test, $seconds=15) {
@@ -45,17 +61,48 @@ function Find-DesktopItem($root, $names) {
     }
 }
 
-function Send-DesktopKey($keys) {
-    [uint32]$owner = 0
-    [void][Pbi.Window]::GetWindowThreadProcessId([Pbi.Window]::GetForegroundWindow(), [ref]$owner)
-    if ($owner -ne $app.Id) { throw '窗口焦点已变化，停止输入' }
-    $shell.SendKeys($keys)
-    Start-Sleep -Milliseconds 400
+function Invoke-SaveMenuItem($root, $names, $tab, $id='') {
+    # WebView2 的进程号与宿主不同，搜索范围始终限定在这份报表的主窗口内。
+    $type = if ($tab) { [Windows.Automation.ControlType]::TabItem } else { [Windows.Automation.ControlType]::Button }
+    $pattern = if ($tab) { [Windows.Automation.SelectionItemPattern]::Pattern } else { [Windows.Automation.InvokePattern]::Pattern }
+    $action = Wait-DesktopState $names[0] {
+        foreach ($name in $names) {
+            $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$name)
+            foreach ($el in $root.FindAll($scope,$condition)) {
+                $c = $el.Current
+                if ($c.ControlType -ne $type -or !$c.IsEnabled -or $c.IsOffscreen -or ($id -and $c.AutomationId -ne $id)) { continue }
+                $provider = $null
+                if ($el.TryGetCurrentPattern($pattern,[ref]$provider)) { return $provider }
+            }
+        }
+    }
+    if ($tab) { $action.Select() } else { $action.Invoke() }
 }
 
-function Get-DesktopFocus($automationId) {
-    $el = [Windows.Automation.AutomationElement]::FocusedElement
-    if ($el.Current.ProcessId -eq $app.Id -and $el.Current.AutomationId -eq $automationId) { return $el }
+function Invoke-DesktopSaveAs($root, $target) {
+    if ($root.Current.ProcessId -ne $app.Id) { throw '另存为窗口与 Desktop 实例不匹配' }
+    Invoke-SaveMenuItem $root @('文件','File') $true 'Ribbon-file'
+    Invoke-SaveMenuItem $root @('另存为','Save as') $true
+    Invoke-SaveMenuItem $root @('浏览此设备','Browse this device') $false
+    $dialog = Wait-DesktopState '本实例的另存为对话框' { [Pbi.SaveDialog]::Find($app.Id) } 25
+    $extension = [IO.Path]::GetExtension($target)
+    $dialog.SelectType($extension)
+    Wait-DesktopState "切换保存类型到 $extension" { $dialog.HasExtension($extension) } | Out-Null
+    $dialog.Submit($target)
+    Wait-DesktopState "另存落盘 $target" {
+        if (!$dialog.Closed -or !(Test-Path -LiteralPath $target -PathType Leaf)) { return $false }
+        try {
+            if ($extension -eq '.pbix') {
+                $zip = [IO.Compression.ZipFile]::OpenRead($target)
+                try { return $null -ne $zip.GetEntry('Version') -and $null -ne $zip.GetEntry('[Content_Types].xml') }
+                finally { $zip.Dispose() }
+            }
+            $project = [IO.File]::ReadAllText($target) | ConvertFrom-Json
+            return [bool]$project.artifacts.report.path
+        } catch [IO.IOException] { return $false }
+          catch [IO.InvalidDataException] { return $false }
+          catch [ArgumentException] { return $false }
+    } 55 | Out-Null
 }
 
 function Get-DataRefreshButton($window) {
@@ -83,29 +130,43 @@ function Get-RefreshClose($dialog) {
     }
 }
 
+function Assert-RefreshVisible($dialog, $rect) {
+    if ($dialog.Current.IsOffscreen -or !$dialog.Current.BoundingRectangle.Equals($rect) -or
+        ![Pbi.RefreshCapture]::CanCapture($root.Current.NativeWindowHandle,$app.Id,
+                                         $rect.X,$rect.Y,$rect.Width,$rect.Height)) {
+        throw '刷新窗口被遮挡、位置变化或归属未确认，跳过截图'
+    }
+}
+
 function Save-RefreshFailure($dialog, $attempt, $detail, $retry) {
     $folder = "$($item.FullName).refresh-$([guid]::NewGuid().ToString('N'))"
     try {
         $null = [IO.Directory]::CreateDirectory($folder)
         $image = $null
+        $imageError = $null
         $title = $null
         if ($dialog) {
             try {
                 $title = $dialog.Current.Name
                 Add-Type -AssemblyName System.Drawing
                 $rect = $dialog.Current.BoundingRectangle
+                Assert-RefreshVisible $dialog $rect
                 $bitmap = [Drawing.Bitmap]::new([int]$rect.Width,[int]$rect.Height)
                 try {
                     $graphics = [Drawing.Graphics]::FromImage($bitmap)
                     try { $graphics.CopyFromScreen([int]$rect.X,[int]$rect.Y,0,0,$bitmap.Size) }
                     finally { $graphics.Dispose() }
+                    Assert-RefreshVisible $dialog $rect
                     $bitmap.Save((Join-Path $folder 'dialog.png'),[Drawing.Imaging.ImageFormat]::Png)
                     $image = 'dialog.png'
                 } finally { $bitmap.Dispose() }
-            } catch { Write-Warning "刷新弹窗截图失败 $($_.Exception.Message)" }
+            } catch {
+                $imageError = $_.Exception.Message
+                Write-Warning "刷新弹窗截图失败 $imageError"
+            }
         }
         [ordered]@{source=$item.FullName; timestamp=[datetime]::UtcNow; attempt=$attempt; retry=$retry
-            dialog=$title; details=$detail; screenshot=$image} |
+            dialog=$title; details=$detail; screenshot=$image; screenshotError=$imageError} |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'error.json') -Encoding utf8
         [Console]::Error.WriteLine("刷新诊断目录 $folder")
     } catch { Write-Warning "写入刷新诊断失败 $($_.Exception.Message)" }
@@ -183,57 +244,7 @@ try {
 
     if ($refresh) { Invoke-DataRefresh $root }
 
-    [void]$shell.AppActivate($app.Id)
-    Start-Sleep -Milliseconds 600
-    Send-DesktopKey '{F12}'
-    $more = $false
-    $browse = $false
-    $field = Wait-DesktopState '另存为文件名' {
-        $edit = Get-DesktopFocus '1001'
-        if ($edit) { return $edit }
-        if (!$script:more) {
-            $button = Find-DesktopItem $root @('在文件菜单中查找更多位置以保存文件','Find more locations to save your file in the File menu')
-            if ($button) {
-                $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-                $script:more = $true
-            }
-        }
-        if (!$script:browse) {
-            $button = Find-DesktopItem $root @('浏览此设备','Browse this device')
-            if ($button) {
-                $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-                $script:browse = $true
-            }
-        }
-    } 25
-    # 虚拟化列表在部分 UIA 会话中没有子节点，以文件名框回读的实际扩展名确认选择。
-    $positions = if ($Action -eq 'pbip') { @('{END}','{HOME}{DOWN}','{HOME}') } else { @('{HOME}','{HOME}{DOWN}','{END}') }
-    foreach ($position in $positions) {
-        Send-DesktopKey '{TAB}'
-        Send-DesktopKey '%{DOWN}'
-        Wait-DesktopState '文件类型列表' { Get-DesktopFocus 'FileTypeControlHost' } | Out-Null
-        Send-DesktopKey ($position + '{ENTER}')
-        Send-DesktopKey '+{TAB}'
-        $name = Wait-DesktopState '文件名确认' {
-            $field = Get-DesktopFocus '1001'
-            $pattern = $null
-            if ($field -and $field.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$pattern)) {
-                return $pattern.Current.Value
-            }
-            # 原生文件名框有时不向 UIA 暴露 ValuePattern，用 WM_GETTEXT 读取同一控件。
-            if ($field.Current.NativeWindowHandle) {
-                $text = [Text.StringBuilder]::new(1024)
-                $length = [IntPtr]::Zero
-                [void][Pbi.Window]::SendMessageTimeout($field.Current.NativeWindowHandle,13,$text.Capacity,$text,2,1000,[ref]$length)
-                return $text.ToString()
-            }
-        }
-        if ($name -eq [IO.Path]::GetFileName($target)) { break }
-    }
-    if ($name -ne [IO.Path]::GetFileName($target)) { throw "另存文件名异常 $name" }
-    Send-DesktopKey '%s'
-    Wait-DesktopState '另存落盘' { (Get-Item -LiteralPath $target -ErrorAction Ignore).Length -gt 0 } 55 | Out-Null
-    Start-Sleep -Seconds 2
+    Invoke-DesktopSaveAs $root $target
 } catch {
     [Console]::Error.WriteLine($_.ScriptStackTrace)
     throw

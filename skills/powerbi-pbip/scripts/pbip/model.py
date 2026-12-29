@@ -87,8 +87,8 @@ def m_expression(e: dict) -> str:
     return prefix + ' ' + value
 
 
-def normalize_rows(rows: list, names: list[str]) -> tuple[list[str], list[dict]]:
-    """按声明顺序返回列名与原始标量记录，缺失字段补 None。空列名列表允许从数据推导。"""
+def row_objects(rows: list, names: list[str]) -> tuple[list[str], list[dict]]:
+    """检查表形，保留未转换的字段，以便逐格报告原始输入位置。"""
     if not isinstance(rows, list):
         raise ValueError('rows 必须是数组')
     if not isinstance(names, list):
@@ -120,6 +120,12 @@ def normalize_rows(rows: list, names: list[str]) -> tuple[list[str], list[dict]]
     for field in fields:
         if field not in declared:
             raise ValueError(f'rows 含未声明的列: {field!r}')
+    return names, records
+
+
+def normalize_rows(rows: list, names: list[str]) -> tuple[list[str], list[dict]]:
+    """按声明顺序返回列名与原始标量记录，缺失字段补 None。空列名列表允许从数据推导。"""
+    names, records = row_objects(rows, names)
     normalized = []
     for i, row in enumerate(records):
         for key, value in row.items():
@@ -157,6 +163,18 @@ def _dax(member: dict) -> str:
     if not isinstance(dax, str) or not dax.strip():
         raise ValueError(f"{member.get('name')!r} 缺少有效的 dax 表达式")
     return dax
+
+
+def key_column(table):
+    key = None
+    for col in table.get('columns', []):
+        if not isinstance(col.get('isKey', False), bool):
+            raise ValueError(f"{col.get('name')!r} 的 isKey 必须是布尔值")
+        if col.get('isKey'):
+            if key is not None:
+                raise ValueError(f"{table.get('name')} 每表至多一个 isKey: true 的列")
+            key = col
+    return key
 
 
 def tmdl_table(t: dict) -> str:
@@ -208,22 +226,15 @@ def tmdl_table(t: dict) -> str:
         lines.append(f"\t\tlineageTag: {tag()}")
         lines.append("")
 
-    key_count = 0
+    key = key_column(t)
     for c in cols:
         dt = _column_type(c)
         column = qid(c.get('name'))
-        is_key = c.get('isKey', False)
-        if not isinstance(is_key, bool):
-            raise ValueError(f"{c.get('name')!r} 的 isKey 必须是布尔值")
-        if is_key:
-            key_count += 1
-            if key_count > 1:
-                raise ValueError(f"{t.get('name')} 每表至多一个 isKey: true 的列")
         lines.append(f"\tcolumn {column}")
         lines.append(f"\t\tdataType: {dt}")
         if c.get("format"):
             lines.append(f"\t\tformatString: {c['format']}")
-        if is_key:
+        if c is key:
             lines.append("\t\tisKey: true")
         lines.append(f"\t\tsummarizeBy: {c.get('summarize', 'sum' if dt in ('int64', 'double', 'decimal') else 'none')}")
         lines.append(f"\t\tsourceColumn: {column}")
@@ -239,14 +250,22 @@ def tmdl_table(t: dict) -> str:
             lines.append(f"\t\t\tcolumn: {qid(lv)}")
         lines.append("")
 
+    lines.extend([f"\tpartition {name} = m", "\t\tmode: import", "\t\tsource ="])
+    lines.extend('\t\t\t\t' + line for line in partition_source(t).split('\n'))
+    lines.append("")
+    lines.append("\tannotation PBI_ResultType = Table")
+    return "\n".join(lines) + "\n"
+
+
+def partition_source(t: dict) -> str:
+    """规格对应的 M 源文本，不含 TMDL 分区声明和缩进。"""
+    cols = t.get('columns', [])
     names = [c['name'] for c in cols]
     if len(set(names)) != len(names):
         raise ValueError('columns 含重复列名')
-    lines.extend([f"\tpartition {name} = m", "\t\tmode: import", "\t\tsource ="])
     if t.get("m"):
-        for ln in t['m'].split("\n"):
-            lines.append("\t\t\t\t" + ln)
-    elif t.get("csv"):
+        return t['m']
+    if t.get("csv"):
         pairs = []
         for c in cols:
             # TMDL 将 date 和 datetime 合并为 dateTime，M 仍需区分两者。
@@ -254,23 +273,17 @@ def tmdl_table(t: dict) -> str:
             pairs.append(f'{{{_m_text(c["name"])}, {M_TYPE[kind]}}}')
         transforms = ', '.join(pairs)
         n = max(1, len(cols))
-        body = [
-            "\t\t\t\tlet",
-            f'\t\t\t\t    Source = Csv.Document(File.Contents({_m_text(t["csv"])}),'
+        return '\n'.join([
+            "let",
+            f'    Source = Csv.Document(File.Contents({_m_text(t["csv"])}),'
             f'[Delimiter=",", Columns={n}, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),',
-            "\t\t\t\t    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-            f"\t\t\t\t    Typed = Table.TransformColumnTypes(Promoted, {{{transforms}}})",
-            "\t\t\t\tin",
-            "\t\t\t\t    Typed",
-        ]
-        lines.extend(body)
-    else:
-        tbl = _inline_table(t['rows'], names) if 'rows' in t else '#table({"占位"}, {{1}})'
-        lines.extend(["\t\t\t\tlet", f"\t\t\t\t    Source = {tbl}", "\t\t\t\tin", "\t\t\t\t    Source"])
-
-    lines.append("")
-    lines.append("\tannotation PBI_ResultType = Table")
-    return "\n".join(lines) + "\n"
+            "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+            f"    Typed = Table.TransformColumnTypes(Promoted, {{{transforms}}})",
+            "in",
+            "    Typed",
+        ])
+    tbl = _inline_table(t['rows'], names) if 'rows' in t else '#table({"占位"}, {{1}})'
+    return f'let\n    Source = {tbl}\nin\n    Source'
 
 
 def build_index(spec: dict) -> dict:

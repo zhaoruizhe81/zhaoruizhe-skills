@@ -1,0 +1,13 @@
+{
+  "tables": {"Sales": {"amount": "销售额"}},
+  "queries": {
+    "销售汇总": {
+      "table": "Sales",
+      "values": {"行数": "count", "销售额": {"sum": "销售额"}, "销量": {"sum": "数量"}}
+    },
+    "产品销量": {
+      "table": "Sales", "groupBy": {"Sales[产品]": "产品"},
+      "values": {"销量": {"sum": "数量"}}, "orderBy": {"field": "销量", "desc": true}
+    }
+  }
+}

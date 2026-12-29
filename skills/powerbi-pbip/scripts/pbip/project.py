@@ -3,10 +3,9 @@ from __future__ import annotations
 import json
 import uuid
 from pathlib import Path
-from shutil import rmtree
-from tempfile import mkdtemp
 
 from .model import build_index, m_expression, qid, tmdl_table
+from .publish import publish
 from .spec import page_name
 from .validation import validate
 from .visuals import filters_payload, visual_json
@@ -38,62 +37,8 @@ def build(spec: dict, out: Path) -> Path:
 
 
 def publish_validated(spec: dict, out: Path) -> Path:
-    out.mkdir(parents=True, exist_ok=True)
-    work = Path(mkdtemp(dir=out, prefix='.pbipgen-'))
-    staged = work / 'new'
-    try:
-        _render(spec, staged)
-        _publish(staged, out, spec['name'])
-    except BaseException:
-        # 回滚本身也可能遇到文件锁或磁盘错误。此时保留尚未恢复的原件。
-        backup = work / 'previous'
-        if any(p.is_file() for p in backup.rglob('*')):
-            raise OSError(f'回滚未完成，原文件保留在 {backup}')
-        rmtree(work)
-        raise
-    rmtree(work)
+    publish(out, spec['name'], lambda staged: _render(spec, staged))
     return out
-
-
-def _publish(staged, out, name):
-    # 只管理生成器拥有的文件，保留同目录其他项目、说明文档和 Desktop 缓存。
-    files = {p.relative_to(staged) for p in staged.rglob('*') if p.is_file()}
-    pages = out / f'{name}.Report/definition/pages'
-    tables = out / f'{name}.SemanticModel/definition/tables'
-    old = {p.relative_to(out) for p in (
-        *pages.glob('*/page.json'), *pages.glob('*/visuals/*/visual.json'), *tables.glob('*.tmdl'))}
-    for rel in files | old:
-        if any((out / d).is_symlink() for d in (rel, *rel.parents) if d != Path('.')):
-            raise ValueError(f'输出路径含符号链接 {rel}')
-        if (out / rel).exists() and not (out / rel).is_file():
-            raise ValueError(f'输出路径已被目录占用 {rel}')
-
-    backup = staged.parent / 'previous'
-    saved, written = [], []
-    try:
-        for rel in sorted(files | old):
-            if (out / rel).exists():
-                (backup / rel).parent.mkdir(parents=True, exist_ok=True)
-                (out / rel).replace(backup / rel)
-                saved.append(rel)
-        for rel in sorted(files, key=lambda p: p.suffix == '.pbip'):
-            (out / rel).parent.mkdir(parents=True, exist_ok=True)
-            (staged / rel).replace(out / rel)
-            written.append(rel)
-    except BaseException:
-        for rel in written:
-            (out / rel).unlink()
-        for rel in saved:
-            (backup / rel).replace(out / rel)
-        raise
-    for rel in old - files:
-        parent = (out / rel).parent
-        while parent != pages and parent != tables:
-            try:
-                parent.rmdir()
-            except OSError:
-                break
-            parent = parent.parent
 
 
 def _endpoint(side):

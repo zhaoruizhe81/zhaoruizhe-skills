@@ -1,0 +1,21 @@
+{
+  "tables": {"销售订单表": {"key": "订单ID", "amount": ["数量", "单价"]}},
+  "queries": {
+    "订单与日历": {
+      "table": "销售订单表",
+      "values": {
+        "订单数": "count", "天数": {"tableRows": "日期表"}, "日期漏配": {"unmatched": "rel_date"},
+        "销售额": {"product": ["数量", "单价"]}, "数量": {"sum": "数量"},
+        "一月销售额": {"product": ["数量", "单价"], "where": {"field": ["rel_date", "月份"], "equals": 1}}
+      }
+    },
+    "旗舰": {
+      "table": "销售订单表", "where": {"field": ["rel_product", "类别"], "equals": "旗舰"},
+      "values": {"销售额": {"product": ["数量", "单价"]}, "数量": {"sum": "数量"}}
+    },
+    "标准": {
+      "table": "销售订单表", "where": {"field": ["rel_product", "类别"], "equals": "标准"},
+      "values": {"销售额": {"product": ["数量", "单价"]}, "数量": {"sum": "数量"}}
+    }
+  }
+}

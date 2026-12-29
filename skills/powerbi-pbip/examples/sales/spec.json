@@ -18,12 +18,16 @@
     {
       "name": "月份",
       "type": "int64",
+      "required": true,
+      "min": 1,
+      "max": 12,
       "format": "0",
       "summarize": "none"
     },
     {
       "name": "销售额",
       "type": "double",
+      "required": true,
       "format": "#,##0.0",
       "summarize": "sum"
     },

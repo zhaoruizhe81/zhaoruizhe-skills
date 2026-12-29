@@ -5,8 +5,10 @@ import math
 import re
 
 from .fields import unknown_fields
-from .model import TMDL_TYPE, build_index, m_expression, tmdl_table
-from .relationships import _keys, check_relationships, csv_rows
+from .layout import check_layout
+from .model import build_index, key_column, m_expression, tmdl_table
+from .quality import check_data
+from .relationships import check_relationships, numbered_records
 from .spec import page_name
 from .visuals import filters_payload, visual_json
 
@@ -39,21 +41,7 @@ def _unique(seen, name, label):
     seen.add(name.casefold())
 
 
-def _check_key(t, column):
-    kind = TMDL_TYPE[column.get('type', 'text').lower()]
-    keys = _keys(t, column['name'], kind)
-    if keys is None:
-        return
-    seen = set()
-    for key in keys:
-        if key is None or key == '':
-            raise ValueError(f"主键 {t['name']}[{column['name']}] 存在空值")
-        if key in seen:
-            raise ValueError(f"主键 {t['name']}[{column['name']}] 存在重复键 {key!r}")
-        seen.add(key)
-
-
-def _table(t, warnings):
+def _table(t, errors, warnings, pending):
     tn = t['name']
     names, cols = set(), set()
     for key, label in [('columns', '列'), ('calc', '计算列'), ('measures', '度量值')]:
@@ -92,17 +80,18 @@ def _table(t, warnings):
             raise ValueError(f'{key} 必须是非空字符串')
     if sources & {'csv', 'rows'} and not t.get('columns'):
         raise ValueError('CSV 和内联数据需要声明模型 columns')
-    tmdl_table(t)
-    if 'csv' in sources:
-        for _ in csv_rows(t):
-            pass
-    key_cols = [c for c in t.get('columns', []) if c.get('isKey')]
-    if t.get('dataCategory') == 'Time':
-        for column in key_cols:
-            if str(column.get('type', 'text')).lower() not in ('date', 'datetime'):
-                raise ValueError(f"Time 表 {tn} 的主键 {column['name']} 必须为 date/datetime 类型")
-    for column in key_cols:
-        _check_key(t, column)
+    column = key_column(t)
+    if column is not None and t.get('dataCategory') == 'Time':
+        if str(column.get('type', 'text')).lower() not in ('date', 'datetime'):
+            raise ValueError(f"Time 表 {tn} 的主键 {column['name']} 必须为 date/datetime 类型")
+    before = len(errors)
+    check_data(t, numbered_records(t), errors, warnings)
+    if len(errors) == before:
+        tmdl_table(t)
+    if 'm' in sources:
+        pending.append(f'{tn} 自定义 M 未执行，列映射、类型、空值、唯一性、范围、期间和关系键待刷新核对')
+    for column in t.get('calc', []):
+        pending.append(f"{tn}[{column['name']}] 计算列 DAX 未执行，结果类型、值和关系键待刷新核对")
 
 
 def _dimensions(obj, keys):
@@ -130,7 +119,7 @@ def _pages(pages, idx, errors, warnings):
             continue
         if not visuals:
             warnings.append(f'页面 {name} 没有任何视觉对象')
-        names = set()
+        names, nodes, specs = set(), {}, {}
         for z, v in enumerate(visuals):
             try:
                 vn = _name(v.get('name'), '视觉', path=True, limited=True)
@@ -139,14 +128,20 @@ def _pages(pages, idx, errors, warnings):
                 if not isinstance(v.get('title', ''), str):
                     raise ValueError('title 必须是字符串')
                 _objects(v, 'filters')
-                vt = visual_json(v, z, idx)['visual']['visualType']
+                specs[vn] = v
+                nodes[vn] = visual_json(v, z, idx)
+                vt = nodes[vn]['visual']['visualType']
                 if not v.get('title', '').strip() and vt not in ('textbox', 'shape', 'slicer', 'card'):
                     warnings.append(f'视觉 {vn}: 没有 title')
             except (ValueError, TypeError, OverflowError) as exc:
                 errors.append(f'{name}.visuals[{z}]: {exc}')
+        check_layout(name, page.get('width', 1280), page.get('height', 720),
+                     nodes, specs, errors, warnings)
 
 
-def validate(spec: dict) -> tuple[list[str], list[str]]:
+def validate(spec: dict, *, pending=None) -> tuple[list[str], list[str]]:
+    if pending is None:
+        pending = []
     if not isinstance(spec, dict):
         return ['spec 必须是对象'], []
     errors, warnings = [], list(unknown_fields(spec))
@@ -171,7 +166,7 @@ def validate(spec: dict) -> tuple[list[str], list[str]]:
         try:
             tn = _name(table.get('name'), '表', path=True)
             _unique(names, tn, '表名')
-            _table(table, warnings)
+            _table(table, errors, warnings, pending)
         except (ValueError, OSError, csv.Error) as exc:
             errors.append(f"tables[{i}] {table.get('name', '')}: {exc}")
     for i, expr in enumerate(expressions):

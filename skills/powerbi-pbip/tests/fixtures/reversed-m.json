@@ -1,0 +1,11 @@
+{
+  "name": "ReversedMapping",
+  "tables": [{
+    "name": "财务年报表",
+    "m": "let Source = #table({\"资产总额\"}, {{125.9}}), Renamed = Table.RenameColumns(Source, {{\"TotalAssets\", \"资产总额\"}}) in Renamed",
+    "columns": [{"name": "TotalAssets", "type": "double", "required": true}]
+  }],
+  "pages": [{"name": "p1", "visuals": [
+    {"name": "c1", "type": "card", "values": "财务年报表[TotalAssets]", "title": "资产总额"}
+  ]}]
+}

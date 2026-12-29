@@ -2,14 +2,13 @@
 
 import csv
 from collections import defaultdict
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from .model import normalize_rows
+from .model import normalize_rows, row_objects
+from .quality import RegionalValue, is_blank, parse_value
 
 
-def csv_rows(table):
+def csv_rows(table, *, numbered=False):
     path = Path(table['csv'])
     with path.open(encoding='utf-8-sig', newline='') as f:
         reader = csv.reader(f, strict=True)
@@ -17,33 +16,26 @@ def csv_rows(table):
         expected = [c['name'] for c in table['columns']]
         if sorted(header) != sorted(expected):
             raise ValueError(f'CSV 表头与声明列不一致，期望 {expected}，实际 {header}')
+        line = reader.line_num
         for row in reader:
+            first, line = line + 1, reader.line_num
             if not row:
                 continue
             if len(row) != len(header):
-                raise ValueError(f'CSV 第 {reader.line_num} 行列数错误')
-            yield dict(zip(header, row))
+                raise ValueError(f'CSV 第 {first} 行列数错误')
+            record = dict(zip(header, row))
+            yield (f'CSV 第 {first} 行', record) if numbered else record
 
 
-def _key(value, kind):
-    if value is None or value == '':
-        return None
-    text = str(value).rstrip().casefold()
-    if kind in ('int64', 'double', 'decimal'):
-        try:
-            number = Decimal(text)
-            if number.is_finite() and (kind != 'int64' or number == number.to_integral_value()):
-                return number
-        except InvalidOperation:
-            pass
-        raise ValueError(f'无效的数值关系键 {value!r}')
-    if kind == 'dateTime':
-        try:
-            return datetime.fromisoformat(str(value))
-        except ValueError:
-            # 自定义区域格式由 Power Query 在刷新时解释。
-            pass
-    return text
+def numbered_records(table):
+    if 'csv' in table:
+        return csv_rows(table, numbered=True)
+    if 'rows' in table:
+        rows = table['rows']
+        _, records = row_objects(rows, [c['name'] for c in table['columns']])
+        start = 1 if rows and isinstance(rows[0], list) else 0
+        return ((f'rows[{i}]', row) for i, row in enumerate(records, start))
+    return None
 
 
 def _keys(table, col, kind):
@@ -55,7 +47,7 @@ def _keys(table, col, kind):
         _, rows = normalize_rows(table['rows'], [c['name'] for c in table['columns']])
     else:
         return None
-    return (_key(r.get(col), kind) for r in rows)
+    return (None if is_blank(r[col]) else parse_value(r[col], kind) for r in rows)
 
 
 def _endpoint(rel, side, tables, idx):
@@ -108,9 +100,15 @@ def check_relationships(rels, tables, idx, errors, warnings):
             missing = _check_keys(tables, many, one)
             if missing:
                 warnings.append(f'关系 {name} 有 {missing} 行未匹配 {one[0]}[{one[1]}]')
+        except RegionalValue:
+            warnings.append(f'关系 {name} 的键含区域格式，唯一性和匹配情况待刷新确认')
         except (ValueError, OSError, csv.Error) as exc:
             errors.append(f'关系 {name}: {exc}')
 
+    warnings.extend(ambiguous_paths(graph))
+
+
+def ambiguous_paths(graph):
     # 保留平行边。两个事实表共享维表时，无向环并不代表筛选路径冲突。
     for start in graph:
         seen, stack = {start}, [start]
@@ -118,7 +116,7 @@ def check_relationships(rels, tables, idx, errors, warnings):
             here = stack.pop()
             for dest in graph.get(here, ()):
                 if dest in seen:
-                    warnings.append(f'关系 {start} → {dest} 有环或第二条筛选路径，可设置 inactive')
+                    yield f'关系 {start} → {dest} 有环或第二条筛选路径，可设置 inactive'
                     stack.clear()
                     break
                 seen.add(dest)

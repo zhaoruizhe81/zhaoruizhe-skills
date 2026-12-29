@@ -78,7 +78,7 @@ Desktop 2.155.756.0 的三份示例共 18 个标题都保留了。用 `inspect` 
 ```jsonc
 { "name": "s1", "type": "slicer", "values": "表[数量]" }
 ```
-`gen` 为数值切片器直接输出 `Column`。已有 PBIX 需要在 Desktop 中调整字段绑定，`patch` 只处理格式和排序。
+`gen` 为数值切片器直接输出 `Column`。已有 PBIX 需要在 Desktop 中调整字段绑定，`patch` 只处理格式、位置、轴和排序。
 
 ### C4. 矩阵的多级日期列对不上
 `_qrefs` 只改引用名。先在日期表中建立相应的列，并确保日期键覆盖每个订单日，再依次绑定。
@@ -121,8 +121,7 @@ Desktop 2.155.756.0 的三份示例共 18 个标题都保留了。用 `inspect` 
 `pages.json` 缺 `activePageName`，或 `pageOrder` 为空。生成器已强制写入。
 
 ### D3. 视觉位置重叠
-`position` 的 `x/y/w/h` 是画布坐标（默认 1280×720）。同 `z` 会重叠，
-生成器按数组顺序写 `z` 与 `tabOrder`。
+先用规格中的 `x/y/w/h` 核对画布内矩形是否相交。`z` 控制前后顺序，改变它仍可能遮挡。刻意叠放时按[布局预检](spec-reference.md#layout)逐对声明例外，回读时带上 `--spec`。
 
 ### D4. 表顺序影响评分
 部分验收会按视觉在页面中的顺序（`tabOrder`）逐项比对。
@@ -138,44 +137,33 @@ Desktop 2.155.756.0 的三份示例共 18 个标题都保留了。用 `inspect` 
 ### E2. 冷启动卡在启动画面
 等待目标文件名和保存按钮都出现。超时后只检查本次启动的进程与错误对话框，不要结束其他 Desktop 会话。
 
-### E3. 另存为对话框的类型下拉点不开
-焦点默认在文件名框，`alt+down` 展开的是**文件名历史**，不是类型列表。
-可靠的纯键盘序列：
-```
-tab            # 焦点移到「保存类型」
-alt+down       # 展开类型列表（可能要点两次）
-↑ / ↓          # 选到 Power BI 文件 (*.pbix)
-enter          # 确认，文件名自动同步扩展名
-alt+s          # 保存
-```
-鼠标点保存按钮在部分环境不生效；键盘助记符更稳。
+### E3. 另存为显示新类型，实际格式却没变
+`CB_SETCURSEL` 只更新组合框。让组合框的直接父窗口收到 `WM_COMMAND/CBN_SELENDOK`，再回读文件名后缀和类型。按扩展名匹配，避免依赖列表顺序。保存前核对完整目录，尤其要区分上次打开的同名文件夹。详见 `export-pipeline.md`。
 
 ### E4. 保存后对话框关了但没文件
 三种可能：页面内部名非 ASCII、关系歧义、文件名框为空。
-先看有没有「你的报表存在无法解决的问题」浮窗，`esc` 取消对话框后读完整错误文本。
+先看有没有「你的报表存在无法解决的问题」浮窗，查看具体报错与目标路径。文件对话框消失后仍需检查落盘内容。
 
 ### E5. 计划任务重复运行沿用旧产物
-用 `schtasks` 驱动脚本时，实例没结束就 `/run` 不会起新实例，
-会继续用旧的输入包。换输入包前先 `/end` 再 `/run`。
+先确认上轮任务已退出。每轮用独立目录，检查 `run.json` 的输入路径、指纹和结束时间。仍在运行时不要替换输入包或清理输出。
 
 ---
 
 ## F. 反解与补丁
 
 ### F1. 想知道一个 pbix 里到底有什么
-`pbipgen.py inspect x.pbix` 直接列 DataModel 大小、每页每个视觉的
-类型 / 标题 / 各角色 queryRef。比开 Desktop 快 100 倍。
+`pbipgen.py inspect x.pbix` 查看 PBIR 格式报表的视觉类型、标题和实际绑定。加 `--json` 获取结构化结果。`DataModel` 大小仅表示文件中字节数，验收数据请重开查询。
 
 ### F2. 只想改一处格式
-使用 `pbipgen.py patch in.pbix out.pbix patch.json`。下面的补丁给 d1 添加边框。
+使用 `pbipgen.py patch in.pbix out.pbix patch.json --preview`。下面的补丁给 d1 添加边框。
 ```json
 { "d1": { "vco": { "border": [{ "properties": { "show": true, "radius": "10D" } }] } } }
 ```
 裸值会被自动包成 Literal：`true` → `true`、`"10D"` → 不加引号、`"Minimal"` → 加单引号。
 
-补丁键支持 `objects`、`vco` 和 `sort`。`sort` 整体替换 `query.sortDefinition`。
-跨页同名视觉用 `p1/d1` 指定。`title` 按页面和视觉内部名匹配，页名变化时仅在两边视觉名都全局唯一时回退。
-输入与输出须分开。修改原生文件需要在 Windows 交互桌面运行，依赖 PowerShell 7 和 Power BI Desktop。通过 PBIP 另存、修改、导出并重开，成功后替换输出。ZIP 校验通过的文件仍可能被 Desktop 判为损坏。
+核对新旧值后，用 `--expect-sha256` 和预览中的原件指纹替换 `--preview`。`objects` 和 `vco` 按数组下标更新属性，`sort` 整体替换 `query.sortDefinition`。常用属性和 `expect` 前提见[局部返修](export-pipeline.md#repair)。
+跨页同名视觉用 `p1/d1` 指定。命令行 `title` 严格按页面和视觉内部名匹配。只有兼容 Python 接口 `patch_titles` 在页名变化且两边视觉名全局唯一时允许回退。
+成品和变更记录指定新路径。修改原生文件需要 Windows 交互桌面、PowerShell 7 和 Power BI Desktop。通过 PBIP 另存、修改、导出并重开，检查整份报表定义和资源后才发布。ZIP 校验通过的文件仍可能被 Desktop 判为损坏。
 
 ### F3. 想拿到完整模型定义
 `pbi-tools extract x.pbix -extractFolder out -modelSerialization Raw`
@@ -191,13 +179,13 @@ alt+s          # 保存
 
 ## G. 交付前自检清单
 
-1. `pbipgen.py gen spec.json --validate-only --strict` 零 error。
+1. `pbipgen.py gen spec.json --validate-only --strict` 退出 0，另核对待验项。
 2. 页面 `name` 全 ASCII；`display` 中文。
 3. 关系无菱形；必要的 `inactive` 已加。
 4. 日期表已标 `dataCategory: Time`（用了时间智能函数时）。
 5. 每个视觉的 `title` 与要求逐字一致。
 6. 切片器字段无聚合。
 7. 多级日期绑定真实字段，日期键覆盖所有事实日期。
-8. 导出后立刻 `pbipgen.py inspect` 抽查：title 是否还在（不在就 `title` 子命令补）。
-9. 重开 PBIX，刷新前核对模型行数、度量值和分组结果。
-10. 视觉顺序 / `tabOrder` 与验收清单顺序一致。
+8. 对最终 PBIX 用 `inspect --spec` 核对绑定，另读实际标题。确需改标题时先 `title --preview`。
+9. 用 `verify` 重开最终 PBIX，刷新前核对模型行数、度量值和分组结果。
+10. 核对视觉顺序和 `tabOrder`，逐页检查裁切、滚动、对比度及切片器选中与清除状态。将操作记录交给 `verify --observations`，保留原始报告供 `recheck` [复判](export-pipeline.md#recheck)。

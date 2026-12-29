@@ -23,6 +23,17 @@ def projections(node, role="Values"):
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_minimum_roles_distinguish_missing_values_from_disallowed_roles(self):
+        for kind in ('card', 'card_new', 'table', 'matrix', 'slicer'):
+            options = {'rows': 'T[Region]'} if kind == 'matrix' else {}
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, '必需角色 Values'):
+                render(kind, **options)
+        for kind in ('column_chart', 'bar', 'stacked_column', 'clusteredBarChart', 'line'):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, '缺少数值角色 Y'):
+                render(kind, category='T[Year]')
+        for kind in ('textbox', 'shape'):
+            self.assertNotIn('query', render(kind)['visual'])
+
     def test_table_activates_every_value_including_aggregates_and_measures(self):
         for kind in ("table", "table_visual", "tableEx"):
             with self.subTest(kind=kind):

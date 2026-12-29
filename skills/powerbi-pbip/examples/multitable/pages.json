@@ -1,0 +1,10 @@
+{
+  "sequence": {
+    "page": "p1",
+    "slicer": "sl_category",
+    "cards": ["c_total", "c_qty"],
+    "initial": "初始",
+    "select": ["旗舰", "标准"],
+    "clear": "清除"
+  }
+}

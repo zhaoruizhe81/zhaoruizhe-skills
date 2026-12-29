@@ -1,0 +1,36 @@
+{
+  "spec": "spec.json",
+  "checks": [
+    {
+      "name": "订单与日历",
+      "dax": "EVALUATE ROW(\"订单数\",COUNTROWS('销售订单表'),\"天数\",COUNTROWS('日期表'),\"日期漏配\",COUNTROWS(FILTER('销售订单表',NOT ('销售订单表'[订单日期] IN VALUES('日期表'[日期]))))+0,\"销售额\",[总销售额],\"数量\",[总数量],\"一月销售额\",CALCULATE([总销售额],'日期表'[月份]=1))",
+      "expected": [{"订单数": 36, "天数": 365, "日期漏配": 0, "销售额": 78460, "数量": 351, "一月销售额": 5320}]
+    },
+    {
+      "name": "旗舰",
+      "dax": "EVALUATE CALCULATETABLE(ROW(\"销售额\",[总销售额],\"数量\",[总数量]),'产品表'[类别]=\"旗舰\")",
+      "expected": [{"销售额": 27460, "数量": 120}]
+    },
+    {
+      "name": "标准",
+      "dax": "EVALUATE CALCULATETABLE(ROW(\"销售额\",[总销售额],\"数量\",[总数量]),'产品表'[类别]=\"标准\")",
+      "expected": [{"销售额": 51000, "数量": 231}]
+    }
+  ],
+  "requirements": [
+    {"id":"D1", "text":"核对订单、日历、日期漏配、总额与数量，并验证日历筛选传到订单", "required":true, "type":"dax", "target":"订单与日历", "precondition":"重开后不刷新，仅一月销售额按日期表月份筛选"},
+    {"id":"D2", "text":"按旗舰类别核对模型汇总", "required":true, "type":"dax", "target":"旗舰", "precondition":"查询只筛选旗舰"},
+    {"id":"D3", "text":"按标准类别核对模型汇总", "required":true, "type":"dax", "target":"标准", "precondition":"查询只筛选标准"},
+    {"id":"V1", "text":"类别切片器绑定产品表的类别列", "required":true, "type":"binding", "target":"p1/sl_category", "precondition":"读取最终 PBIX 的第一页"},
+    {"id":"V2", "text":"销售额卡片绑定总销售额度量值", "required":true, "type":"binding", "target":"p1/c_total", "precondition":"读取最终 PBIX 的第一页"},
+    {"id":"V3", "text":"数量卡片绑定总数量度量值", "required":true, "type":"binding", "target":"p1/c_qty", "precondition":"读取最终 PBIX 的第一页"},
+    {"id":"I1", "text":"初始销售额", "required":true, "type":"interaction", "target":"p1/c_total", "step":"初始", "precondition":"清除所有筛选", "expected":78460},
+    {"id":"I2", "text":"初始数量", "required":true, "type":"interaction", "target":"p1/c_qty", "step":"初始", "precondition":"清除所有筛选", "expected":351},
+    {"id":"I3", "text":"切换至旗舰后销售额联动", "required":true, "type":"interaction", "target":"p1/c_total", "step":"旗舰", "precondition":"只在 p1/sl_category 单选旗舰", "expected":27460},
+    {"id":"I4", "text":"切换至旗舰后数量联动", "required":true, "type":"interaction", "target":"p1/c_qty", "step":"旗舰", "precondition":"只在 p1/sl_category 单选旗舰", "expected":120},
+    {"id":"I5", "text":"切换至标准后销售额联动", "required":true, "type":"interaction", "target":"p1/c_total", "step":"标准", "precondition":"只在 p1/sl_category 单选标准", "expected":51000},
+    {"id":"I6", "text":"切换至标准后数量联动", "required":true, "type":"interaction", "target":"p1/c_qty", "step":"标准", "precondition":"只在 p1/sl_category 单选标准", "expected":231},
+    {"id":"I7", "text":"清除后销售额恢复", "required":true, "type":"interaction", "target":"p1/c_total", "step":"清除", "precondition":"从标准状态清除 p1/sl_category 选择", "expected":78460},
+    {"id":"I8", "text":"清除后数量恢复", "required":true, "type":"interaction", "target":"p1/c_qty", "step":"清除", "precondition":"从标准状态清除 p1/sl_category 选择", "expected":351}
+  ]
+}

@@ -2,6 +2,8 @@
 
 > 适用场景：对方给你一个 `.pbix`，要求「在这个基础上加几张表、写几个度量值、改改 DAX」，最后还要交回一个能打开的 `.pbix`。
 
+先保留原件，另建工作副本。以下 `report.pbix` 均指副本。连接前核对文件路径、Desktop 窗口及其模型实例，保存前确认本轮改动全部落在该副本上。仅修改视觉时用[局部返修](export-pipeline.md#repair)。
+
 ## 为什么不能直接改文件
 
 `.pbix` 里的 `DataModel` 是 xVelocity 压缩的 Analysis Services 备份流，不是文本，也不是普通的 zip 内文件。
@@ -19,7 +21,7 @@ powerbi-modeling-mcp 连上 localhost:<端口>
         ↓
 改内存模型（建表、建度量值、改 DAX）
         ↓
-Desktop 保存（Ctrl+S）→ 写回磁盘
+调用 Desktop 保存按钮 → 写回磁盘 → 重开验收
 ```
 
 ## 一、环境准备
@@ -252,57 +254,35 @@ EVALUATE CALCULATETABLE(
 
 **模型改动只在内存里，不保存就白做。**
 
-### 关键约束：Session 0 看不到窗口
+### 通过 UI 自动化保存已有路径的工作副本
 
-SSH 登录的会话是 Session 0，GUI 程序的窗口在 Session 1。
-表现：`Get-Process PBIDesktop` 的 `MainWindowHandle = 0`、`MainWindowTitle = ""`，`EnumWindows` 枚举不到任何窗口——但窗口其实好端端开着。
-
-**必须用计划任务把脚本投到 Session 1：**
+保存脚本需要和目标 Desktop 在同一交互桌面。远程命令看不到窗口时，先对照两个进程的 `SessionId`。使用已有的 Windows MCP 交互会话，或在已登录用户的交互式计划任务中执行。以下示例适用于已有路径的 PBIX。另存为和格式转换见 `export-pipeline.md`。
 
 ```powershell
-schtasks /create /tn pbisave /tr "powershell -ExecutionPolicy Bypass -WindowStyle Hidden -File D:\pbi\save.ps1" /sc once /st 23:59 /ru <user> /it /f
-schtasks /run /tn pbisave
+param([int]$DesktopId, [string]$Path)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$p = Get-Process -Id $DesktopId
+$file = Get-Item -LiteralPath $Path
+if ($p.ProcessName -ne 'PBIDesktop' -or !$p.MainWindowHandle -or
+    !$p.MainWindowTitle.StartsWith($file.BaseName)) { throw '请核对 Desktop 进程和报表名' }
+$root = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+$condition = [Windows.Automation.PropertyCondition]::new(
+    [Windows.Automation.AutomationElement]::AutomationIdProperty, 'save')
+$save = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+if (!$save.Current.IsEnabled) { throw '保存按钮不可用' }
+$before = $file.LastWriteTimeUtc
+$save.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+$until = [datetime]::UtcNow.AddSeconds(60)
+do {
+    Start-Sleep -Milliseconds 500
+    $file.Refresh()
+    if ($file.LastWriteTimeUtc -gt $before) { return }
+} while ([datetime]::UtcNow -lt $until)
+throw '未观察到目标文件更新，请检查保存弹窗'
 ```
 
-### 保存脚本
-
-```powershell
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public class W {
-  public delegate bool EnumProc(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
-  [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int pid);
-  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-  public static IntPtr FindMain(int target) {
-    IntPtr found = IntPtr.Zero;
-    EnumWindows((h,l) => { int pid; GetWindowThreadProcessId(h, out pid);
-      if (pid == target && IsWindowVisible(h)) { found = h; return false; } return true; }, IntPtr.Zero);
-    return found;
-  }
-}
-"@
-
-$target = 23284                       # 硬编码 PID 最稳
-$h = [W]::FindMain($target)
-[W]::ShowWindow($h, 9) | Out-Null     # SW_RESTORE
-Start-Sleep -Milliseconds 600
-[W]::SetForegroundWindow($h) | Out-Null
-Start-Sleep -Milliseconds 900
-
-$f = "D:\pbi\report.pbix"
-"BEFORE=" + (Get-Item $f).LastWriteTime.ToString('o') + " SIZE=" + (Get-Item $f).Length
-
-(New-Object -ComObject WScript.Shell).SendKeys("^s")
-Start-Sleep -Seconds 22
-
-"AFTER=" + (Get-Item $f).LastWriteTime.ToString('o') + " SIZE=" + (Get-Item $f).Length
-```
-
-**判断成功的唯一标准是文件 `LastWriteTime` 变了。** 不要靠 SendKeys 的返回值。
+使用打开该副本时记录的 PID 和完整路径。时间戳变化只说明文件发生写入，保存完成后仍需重开并查询修改过的度量值。
 
 ### 传脚本到 Windows（避开引号和中文地狱）
 
@@ -320,6 +300,8 @@ ssh user@host "powershell -NoProfile -EncodedCommand $B64"
 
 ## 八、取回并校验
 
+关闭已保存的副本，在 Windows 用 `python -B scripts/pbipgen.py verify report.pbix checks.json --report result.json` 重新打开，刷新前核对新度量值和原有指标。检查配置见[逐项验收](export-pipeline.md#requirements)。下方可选的 PBIXRay 检查只核对模型定义，不能代替查询结果。取回时使用新路径并核对两端文件指纹。
+
 ```bash
 scp user@host:D:/pbi/report.pbix ./report_done.pbix
 ```
@@ -333,6 +315,7 @@ print(p.dax_measures[p.dax_measures.TableName == "新建的度量值表"])
 
 期望：度量值总数 = 原数量 + 新建数量；新表逐条在列，DAX 无乱码。
 
+<a id="troubleshooting"></a>
 ## 九、故障速查
 
 | 现象 | 原因 | 处理 |
@@ -342,8 +325,8 @@ print(p.dax_measures[p.dax_measures.TableName == "新建的度量值表"])
 | `ListLocalInstances` 返回 0 | 已知 bug #143 | 直接读端口后 Connect |
 | `Table already exists` | 上次超时其实成功了 | 先 List 再决定 |
 | DAX 报「找不到该度量值」 | NBSP | 用 resolve 替换真名 |
-| `MainWindowHandle = 0` | SSH 在 Session 0 | 用 `schtasks /it` |
-| 保存后大小没变 | 焦点没拿到 | 检查 `SetForegroundWindow` 返回值，加长等待 |
+| `MainWindowHandle = 0` | 会话不同或窗口仍在加载 | 核对会话、目标 PID 和窗口标题 |
+| 保存后大小没变 | 压缩后体积可能相同 | 核对路径、写入时间和重开后的度量值 |
 | 加载 80MB pbix 卡十几分钟 | 数据量大 + 内存紧 | 正常，等；查 `msmdsrv` 内存是否在涨 |
 
 ## 十、工具组速查

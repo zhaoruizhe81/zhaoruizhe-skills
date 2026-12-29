@@ -1,4 +1,5 @@
 {
+  "spec": "spec.json",
   "checks": [
     {
       "name": "销售汇总",
@@ -16,5 +17,14 @@
         {"Sales[产品]": "入门C", "销量": 371}
       ]
     }
+  ],
+  "requirements": [
+    {"id":"S1", "text":"核对行数、销售额和销量", "required":true, "type":"dax", "target":"销售汇总", "precondition":"重开后不刷新，不加筛选"},
+    {"id":"S2", "text":"按销量降序核对三个产品", "required":true, "type":"dax", "target":"产品销量", "precondition":"全部产品"},
+    {"id":"S3", "text":"明细依次启用产品、销售额和数量三列", "required":true, "type":"binding", "target":"p1/v5", "precondition":"读取最终 PBIX"},
+    {"id":"S4", "text":"明细显示旗舰A销量", "required":true, "type":"interaction", "target":"p1/v5", "step":"旗舰A", "precondition":"清除所有筛选，按产品名读取数量列", "expected":849},
+    {"id":"S5", "text":"明细显示标准B销量", "required":true, "type":"interaction", "target":"p1/v5", "step":"标准B", "precondition":"在同一张表中读取标准B数量", "expected":593},
+    {"id":"S6", "text":"明细显示入门C销量", "required":true, "type":"interaction", "target":"p1/v5", "step":"入门C", "precondition":"在同一张表中读取入门C数量", "expected":371},
+    {"id":"S7", "text":"只有三个产品行且合计销量正确", "required":true, "type":"interaction", "target":"p1/v5", "step":"合计", "precondition":"确认只有上述三行，读取总计行的数量", "expected":1813}
   ]
 }

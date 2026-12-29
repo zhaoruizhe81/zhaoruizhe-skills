@@ -23,6 +23,156 @@ def rel(many, one):
     return {'from': {'table': many, 'column': 'id'}, 'to': {'table': one, 'column': 'id'}}
 
 
+class DataQualityTest(unittest.TestCase):
+    def spec(self, kind, values, **options):
+        t = table('T', values)
+        t['columns'][0].update(type=kind, **options)
+        return dict(name='D', tables=[t], pages=[{'visuals': [
+            {'name': 'c', 'type': 'card', 'values': 'T[id]'}]}])
+
+    def test_sales_csv_and_inline_addresses(self):
+        _, spec = _load_spec(EXAMPLES / 'sales/spec.json')
+        t = spec['tables'][0]
+        text = Path(t.pop('csv')).read_text(encoding='utf-8-sig').replace('125.9', 'not-a-number', 1)
+        rows = list(csv.reader(text.splitlines()))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'sales.csv'
+            path.write_text(text, encoding='utf-8-sig')
+            for source, where in [({'csv': str(path)}, 'CSV 第 2 行'), ({'rows': rows}, 'rows[1]'),
+                                  ({'rows': [dict(zip(rows[0], r)) for r in rows[1:]]}, 'rows[0]')]:
+                spec['tables'] = [{**t, **source}]
+                errors, warnings = validate(spec)
+                self.assertEqual((len(errors), warnings), (1, []), errors)
+                for piece in ['Sales[销售额]', where, 'double', 'not-a-number']:
+                    self.assertIn(piece, errors[0])
+
+    def test_csv_physical_line_and_failure_does_not_replace_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            spec = self.spec('double', [])
+            t = spec['tables'][0]
+            t.pop('rows')
+            t['columns'].append({'name': 'memo', 'type': 'text'})
+            t['csv'] = 'local.csv'
+            src = root / 'local.csv'
+            src.write_text('id,memo\n\n1,"a\nb"\ninvalid,wrong\n', encoding='utf-8')
+            (root / 'spec.json').write_text(json.dumps(spec), encoding='utf-8')
+            for flags in ([], ['--validate-only', '--strict']):
+                r = subprocess.run([sys.executable, '-B', '-X', 'utf8', EXAMPLES.parent / 'scripts/pbipgen.py',
+                                    'gen', 'spec.json', *flags], cwd=tmp, capture_output=True, encoding='utf-8')
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn('T[id] CSV 第 5 行', r.stdout)
+                self.assertFalse((root / 'D').exists())
+
+    def test_exact_numeric_limits_and_scalar_types(self):
+        for kind, good, bad in [
+            ('int64', [-(2**63), '9223372036854775807', '42.0', '1e3'],
+             [2**63, '-9223372036854775809', '3.00000000000000001', False, '3_0']),
+            ('number', [0, '-1e-7', 2.5], ['NaN', '-Inf', '1e400', '1e-500', True]),
+            ('decimal', ['922337203685477.5807', '-922337203685477.5808', '1.23000'],
+             ['922337203685477.5808', '-922337203685477.5809', '0.00001']),
+            ('bool', [False, True, 'TRUE', 'false'], ['yes', '2', 1, '0']),
+            ('date', ['2024-02-29', '2024/2/29'], ['2023-02-29', '2023-13-01', '31/02/2024']),
+            ('datetime', ['2024-02-29T19:30:01.2', '2024-01-01 08:20'], ['2024-01-01 24:01', 'bad']),
+        ]:
+            with self.subTest(kind=kind):
+                self.assertEqual(validate(self.spec(kind, good)), ([], []))
+                errors, _ = validate(self.spec(kind, bad))
+                self.assertEqual(len(errors), len(bad), errors)
+                for i, error in enumerate(errors, 1):
+                    self.assertIn(f'T[id] rows[{i}] 期望 {kind}', error)
+
+    def test_bad_scalars_capped_and_total_reported(self):
+        errors, _ = validate(self.spec('double', [float('inf'), float('nan'), {}, [], 'x' * 500] + ['bad'] * 45))
+        self.assertEqual(len(errors), 6)
+        self.assertIn('共 50 项', errors[-1])
+        self.assertIn('前 5 项', errors[-1])
+        self.assertNotIn('x' * 100, str(errors))
+
+    def test_empty_and_regional_warnings_block_strict_generation_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i, values in enumerate([[], [None], ['1,23']]):
+                (root / 'spec.json').write_text(json.dumps(self.spec('double', values)), encoding='utf-8')
+                out = root / str(i)
+                for flags, code in [(['--strict'], 1), ([], 0)]:
+                    result = subprocess.run([sys.executable, '-B', '-X', 'utf8', EXAMPLES.parent / 'scripts/pbipgen.py',
+                                             'gen', 'spec.json', '--out', out, *flags], cwd=tmp,
+                                            capture_output=True, encoding='utf-8')
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    self.assertIn('[WARN ]', result.stdout)
+                    self.assertEqual(out.exists(), code == 0)
+
+    def test_missing_distinguishes_null_empty_zero_false_and_no_records(self):
+        for kind, value in [('int', 0), ('boolean', False)]:
+            self.assertEqual(validate(self.spec(kind, [value, value], required=True)), ([], []))
+        spec = self.spec('text', [], required=True)
+        spec['tables'][0]['rows'] = [{}, {'id': None}, {'id': ''}, {'id': ' '}]
+        errors, warnings = validate(spec)
+        self.assertEqual(len(errors), 4)
+        self.assertIn('null', errors[0])
+        self.assertIn('空字符串', errors[2])
+        self.assertIn('全空列（空值 2，空字符串或空白 2）', str(warnings))
+        for rows in ([], [['id']]):
+            spec['tables'][0]['rows'] = rows
+            self.assertIn('空表', str(validate(spec)[1]))
+
+    def test_unique_and_range_are_opt_in(self):
+        self.assertEqual(validate(self.spec('text', ['001', '1', None, None, ''], unique=True)), ([], []))
+        self.assertEqual(validate(self.spec('int64', [1, '01', 1.0])), ([], []))
+        errors, _ = validate(self.spec('int64', [1, '01', 0, 4, 3], unique=True, min=1, max=3))
+        self.assertEqual(len(errors), 3)
+        self.assertIn('首次在 rows[1]', errors[0])
+        self.assertIn('min=1', errors[1])
+        self.assertIn('max=3', errors[2])
+        self.assertIn('超出范围', str(validate(self.spec('date', ['2021-01-01'], min='2021-01-02'))[0]))
+
+    def test_periods_accept_repeats_and_unordered_dates(self):
+        for kind, unit, good, extra in [
+            ('date', 'day', ['2024-03-01', '2024-02-29'], '2024-02-27'),
+            ('datetime', 'month', ['2023-12-01', '2024-01-31 07:30'], '2024-03-01'),
+            ('date', 'quarter', ['2023-12-31', '2024-03-31'], '2024-07-01'),
+            ('int', 'year', [2021, 2020], 2018), ('int', 'integer', [1, 2], 4)]:
+            with self.subTest(unit=unit):
+                self.assertEqual(validate(self.spec(kind, good * 2, period=unit)), ([], []))
+                self.assertIn('缺少 1 个期间', str(validate(self.spec(kind, good + [extra], period=unit))[0]))
+
+    def test_invalid_constraints_even_without_local_data(self):
+        for option in [dict(min=2, max=1), dict(unique='yes'), dict(required=1), dict(period='day'),
+                       dict(period=None), dict(min='1,234'), dict(max=None)]:
+            spec = self.spec('int', [], **option)
+            t = spec['tables'][0]
+            del t['rows']
+            t['m'] = '#table({"id"}, {{1}})'
+            self.assertIn('T[id]', str(validate(spec)[0]), option)
+
+    def test_regional_values_not_used_to_infer_missing_periods_or_bad_keys(self):
+        spec = self.spec('date', ['2024-01-01', '01/02/2024', '2024-01-03'], period='day')
+        spec['tables'].append(dict(name='D', columns=[{'name': 'id', 'type': 'datetime'}],
+                                   rows=[{'id': '2024-01-01'}]))
+        spec['relationships'] = [rel('T', 'D')]
+        errors, warnings = validate(spec)
+        self.assertFalse(errors)
+        self.assertIn('区域格式', str(warnings))
+        self.assertIn('待刷新', str(warnings))
+        self.assertNotIn('未匹配', str(warnings))
+        self.assertIn('刷新确认', str(validate(self.spec('double', ['1,234.5', '2,50']))[1]))
+
+    def test_unexecuted_m_and_calculated_columns_are_named_separately(self):
+        path = Path(__file__).parent / 'fixtures/reversed-m.json'
+        spec = _load_spec(path)[1]
+        spec['tables'][0]['calc'] = [{'name': '派生', 'type': 'int', 'dax': '1'}]
+        pending = []
+        self.assertEqual(validate(spec, pending=pending), ([], []))
+        self.assertIn('财务年报表 自定义 M 未执行', pending[0])
+        self.assertIn('财务年报表[派生] 计算列 DAX 未执行', pending[1])
+        r = subprocess.run([sys.executable, '-B', '-X', 'utf8', EXAMPLES.parent / 'scripts/pbipgen.py',
+                            'gen', path, '--strict', '--validate-only'], capture_output=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('[待验] 财务年报表', r.stdout)
+        self.assertIn('列映射', r.stdout)
+
+
 class ValidationTest(unittest.TestCase):
     def setUp(self):
         self.spec = {'name': 'Demo', 'tables': [table('T', [1, 2]), table('U', [1, 2])],

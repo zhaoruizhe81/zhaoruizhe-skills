@@ -37,7 +37,7 @@ p.dax_measures    # DataFrame: TableName, Name, Expression
 **不能做**：任何写操作。改不了，也保存不了。
 
 **什么时候用**：拿到陌生 pbix 的第一件事。先看清楚有几个表、多少度量值、DAX 怎么写的，再决定后面怎么动。
-本技能 `pbipgen.py inspect` 内部也用它。
+本技能 `pbipgen.py inspect` 用标准库读取报表定义，不依赖 PBIXRay。对已有 PBIX 的模型查询结果另用 `verify` 核对。
 
 **实战价值**：本次靠它发现了「三个 pbix 是递进继承关系」——t27 里已经内置了 t26 的 12 个度量值，t28 里内置了 t26+27 的全部 28 个。这种结构光看文件是看不出来的。
 
@@ -57,7 +57,7 @@ p.dax_measures    # DataFrame: TableName, Name, Expression
 - **只支持 stdio，不支持 HTTP**。跨机调用必须桥。
 - **官方不支持 macOS**（本地实例部分）。
 
-**什么时候用**：对方给一个 pbix，要往里加表、加度量值、改 DAX，最后交回 pbix。这是唯一可靠的路。
+需要保留原 PBIX 模型并加表、加度量值、改 DAX 时，按[活模型指南](modeling-mcp.md)在工作副本上操作。
 
 细节见 `modeling-mcp.md`。
 
@@ -164,9 +164,9 @@ powerbi-report-author preview-visuals        # 预览视觉
 │
 ├─ 在别人给的 pbix 上加东西
 │   ├─ 模型（表/度量值/DAX）
-│   │   └─ powerbi-modeling-mcp + supergateway  ⭐ 唯一可靠路径
+│   │   └─ powerbi-modeling-mcp 连接 Desktop 副本，按需使用 supergateway
 │   └─ 报表页（视觉/布局）
-│       └─ PBIR JSON 手写 + powerbi-report-author validate
+│       └─ 已支持的视觉属性先用 pbipgen.py patch --preview，其他改动在工程副本中完成
 │
 ├─ 要把 pbix 纳入 git
 │   └─ pbi-tools extract（仅 Windows）

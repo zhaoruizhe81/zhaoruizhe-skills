@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>VMware Workstation Pro</title>
+  <link rel="stylesheet" href="../vendor/xterm/css/xterm.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="console.css">
+  <script defer src="../vendor/xterm/lib/xterm.js"></script>
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/terminal.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="settings.js"></script>
+  <script defer src="console.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <g id="vm-play"><path d="M2 1 19 10 2 19Z" fill="#569524" stroke="none"/></g>
+      <g id="vm-pause"><path d="M5 1v18M14 1v18" stroke="#ed732e" stroke-width="4"/></g>
+      <g id="vm-off"><path d="M4 15H1V1h14v3M5.5 5.5H19V19H5.5Z"/></g>
+      <g id="vm-badge"><path d="M4 15H1V1h14v3M10 19H5.5V5.5H19v4"/></g>
+      <g id="vm-running"><use href="#vm-badge"/><use href="#vm-play" transform="translate(11 10) scale(.49)"/></g>
+      <g id="vm-suspended"><use href="#vm-badge"/><use href="#vm-pause" transform="translate(11 10) scale(.5)"/></g>
+      <g id="vm-edit">
+        <use href="#vm-badge"/>
+        <path d="M18 10a3.5 3.5 0 0 0-4.4 4.3L9 18.4l1.8 1.6 4.3-4.5a3.5 3.5 0 0 0 4.5-4.2l-2.3 2.2-1.5-1.4Z" fill="#12b5d0" stroke="none"/>
+      </g>
+      <g id="vm-home"><path d="M1 10 10 2l9 8M3.5 8v10H8v-7h4v7h4.5V8"/></g>
+      <g id="vm-search"><circle cx="12" cy="7.5" r="6.1"/><path d="m7.6 12-6.1 6.2" stroke-width="1.8"/></g>
+      <g id="vm-send">
+        <path d="M5 8V2h10v6M1 8h18v6H1ZM12 8v6m3 0v4"/>
+        <path d="M11 16h8l-4 4Z" fill="currentColor" stroke="none"/>
+      </g>
+      <g id="vm-clock"><path d="M3 12a7.5 7.5 0 1 1 6 5M10 4v6h5"/></g>
+      <g id="vm-snapshot"><use href="#vm-clock"/><path d="M1 16h8m-4-4v8" stroke="#dd7736" stroke-width="1.6"/></g>
+      <g id="vm-revert">
+        <path d="M2.8 11a7.5 7.5 0 1 1 14.7 0M10 4v6h4"/>
+        <path d="M0 15.5 7 11v3h12v3H7v3Z" fill="#ed8644" stroke="none"/>
+      </g>
+      <g id="vm-snapshots">
+        <path d="M2.8 11a7.5 7.5 0 1 1 14.7 0M10 4v6h4"/>
+        <path d="M.5 14a4.1 4.1 0 0 1 7 0h11a1.5 1.5 0 0 1 0 3h-11a4.1 4.1 0 0 1-7 0H4v-3Z" stroke="none" fill="#47a1d7"/>
+      </g>
+      <g id="vm-sidebar"><path d="M1.5 1.5h17v17h-17Zm5 0v17"/></g>
+      <g id="vm-footer"><path d="M1.5 1.5h17v17h-17Zm0 12h17"/></g>
+      <g id="vm-fit"><path d="M1 7V1h6m6 0h6v6M1 13v6h6m6 0h6v-6M5.5 5.5h9v9h-9Z"/></g>
+      <g id="vm-terminal"><path d="M.8.8h18.4v18.4H.8ZM5 6l3.5 3.5L5 13m4.5 0H15"/></g>
+      <g id="vm-expand">
+        <path d="M.8.8h18.4v18.4H.8ZM11 4h5v5M4 11v5h5"/>
+        <path d="m6 14 8-8" stroke-dasharray="1.1 1.2"/>
+      </g>
+      <g id="vm-note"><path d="M1 1h18v12l-6 6H1Zm12 18v-6h6"/></g>
+
+      <g id="vm-memory">
+        <path d="M.8 4.5h18.4v11H11v-1.2H9v1.2H.8ZM1 12.5h18"/>
+        <path d="M3 7h3v3H3Zm5.5 0h3v3h-3ZM14 7h3v3h-3Z"/>
+      </g>
+      <g id="vm-cpu">
+        <path d="M4 4h12v12H4Z"/>
+        <path d="M.5 5h2m-2 3.3h2m-2 3.4h2m-2 3.3h2m15-10h2m-2 3.3h2m-2 3.4h2m-2 3.3h2M5 .5v2m3.3-2v2m3.4-2v2m3.3-2v2M5 17.5v2m3.3-2v2m3.4-2v2m3.3-2v2" stroke-width="1.8"/>
+      </g>
+      <g id="vm-disk"><path d="m1 12 2.5-9h13l2.5 9v5H1Zm0 0h18m-4 2.5h1.8"/></g>
+      <g id="vm-cdrom"><circle cx="10" cy="10" r="8.3"/><circle cx="10" cy="10" r="1.7"/><path d="M4.6 9A6 6 0 0 1 8 4.9m7.4 6.1a6 6 0 0 1-3.4 4.1"/></g>
+      <g id="vm-cdrom2"><use href="#vm-cdrom"/></g>
+      <g id="vm-floppy"><path d="M1 1h15l3 3v15H1ZM5 1v6h10V1M5 19v-8h10v8M12 2v4"/></g>
+      <g id="vm-network">
+        <path d="M7.5 8.5H2V2h10v5M7 8.5v2M5 11h2.5M8 7.5h10v6.6H8Zm5 6.6V16m-2 .5h4"/>
+        <path d="M2 10v8h12" stroke-dasharray="1 1.8"/>
+      </g>
+      <g id="vm-usb">
+        <rect x="1.5" y="1.5" width="17" height="17" rx="2"/>
+        <path d="M5 10h11m-9 0 2-3h2m-2 3 2 3h2"/>
+        <circle cx="5" cy="10" r="1"/><path d="M11 6v2m2 4v2" stroke-width="2"/>
+      </g>
+      <g id="vm-sound"><path d="M4 7h2.5L10 3v14l-3.5-4H4ZM12 7q3 3 0 6m2-8q5 5 0 10"/></g>
+      <g id="vm-display"><path d="M1 2.5h18v12H1Z"/><path d="M5 17h10" stroke-width="2"/></g>
+      <linearGradient id="vm-shine" x1="0" y1="0" x2=".59" y2=".91">
+        <stop stop-color="#4b4b4b"/><stop offset=".1" stop-color="#4b4b4b"/>
+        <stop offset="1" stop-color="#181818"/>
+      </linearGradient>
+      <g id="vm-glass">
+        <path d="M0 0H1000V306C794 298 611 315 461 382S146 489 0 496Z" fill="url(#vm-shine)" stroke="none"/>
+      </g>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

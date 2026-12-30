@@ -45,18 +45,21 @@ def _keil(text):
         return (0, 0, 160)
 
 
-def style_console(lines: list[list[Span]], preset: str | None) -> list[list[Span]]:
+def iter_console(lines, preset: str | None):
     """Apply after plain log parsing, before adding prompts or wrapping lines."""
     color_for = {'pycharm': _pycharm, 'keil': _keil}.get(preset)
     if color_for is None:
-        return lines
+        yield from lines
+        return
     foreground = PRESETS[preset].foreground
-    result = []
     for row in lines:
         # Only a single unstyled span is eligible. Keep preformatted rows intact.
         if len(row) == 1 and row[0] == Span(row[0].text, foreground):
             color = color_for(row[0].text.strip())
             if color:
                 row = [replace(row[0], fg=color)]
-        result.append(row)
-    return result
+        yield row
+
+
+def style_console(lines: list[list[Span]], preset: str | None) -> list[list[Span]]:
+    return list(iter_console(lines, preset))

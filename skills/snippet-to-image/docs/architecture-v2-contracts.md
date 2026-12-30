@@ -14,7 +14,7 @@
 
 ### 旧入口的 48 个长选项
 
-按 [make_parser](../scripts/cli.py#L10) 及 [Xshell 参数组](../scripts/cli.py#L83) 逐一归属，排除帮助选项。下表只记旧接口的约定。新视图的扩展见下一节。批量使用相应的下划线键名。
+按 [make_parser](../scripts/cli.py#L11) 及 [Xshell 参数组](../scripts/cli.py#L98) 逐一归属，排除帮助选项。下表只记旧接口的约定。新视图的扩展见下一节。批量使用相应的下划线键名。
 
 | 归属 | 现有选项 | 保持的约定 |
 | --- | --- | --- |
@@ -35,7 +35,7 @@
 
 ### 新接口与软件定义
 
-当前共 68 个公开长选项。原有 48 项加上 `--view`、`--ui-os` 和下列 18 项工作区选项。`--frame` 接受 `none`、`session`、`workspace`，由软件和视图决定可选范围。内部登记了 32 个软件与视图组合，覆盖 11 种视图。IDEA 和 Navicat 的 `editor` 另按外框选择带标签的模板。
+当前共 72 个公开长选项。原有 48 项加上 `--view`、`--ui-os` 和下列 22 项工作区选项。`--frame` 接受 `none`、`session`、`workspace`，由软件和视图决定可选范围。内部登记了 62 个软件与视图组合，覆盖 25 种视图。IDEA 和 Navicat 的 `editor` 另按外框选择带标签的模板。
 
 | 区域 | 新增选项 | 使用约定 |
 | --- | --- | --- |
@@ -46,8 +46,10 @@
 | Eclipse 调试变量 | `--variable` | 每次传一个 `名称=值`，按第一个等号拆分。只用于有源码的 `debug` 工作区。变量值由调用者提供，不根据代码推算。 |
 | Jupyter 选取与分页 | `--cells` `--active-cell` `--split-cells` | 按文件位置从 1 开始，含 Markdown 与原始文本。选中范围按文档顺序去重，活动位置必须在范围内。 |
 | Jupyter 标题和单段代码 | `--notebook-name` `--execution-count` `--cell-output` | 后两项仅用于单段代码，提供已知编号和标准输出。读 `.ipynb` 时保留文件里的结果。 |
+| Wireshark 选择 | `--packet-number` `--packet-field` | 按原始包号定位记录，按字段标识找到协议树节点。切换数据源不继承选择，切换包号不继承字段。 |
+| VMware 目标 | `--vm-name` `--vm-device` | 在摘要或控制台选虚拟机，在设置页选设备。显式指定名称和活动标签时，两者必须指向同一台虚拟机。 |
 
-命令行保留原先无歧义的缩写。`--u`、`--pr`、`--co`、`--v` 仍分别指 `--username`、`--preset`、`--command`、`--view`，`--ac` 至 `--active-` 仍指 `--active-tab`。清单使用完整字段名。Xshell、Navicat 查询、IDEA 和 Eclipse 共用 `--tabs`、`--active-tab`，每张图只展示活动标签的内容。
+命令行保留原先无歧义的缩写。`--u`、`--pr`、`--co`、`--v` 仍分别指 `--username`、`--preset`、`--command`、`--view`，`--ac` 至 `--active-` 仍指 `--active-tab`。清单使用完整字段名。Xshell、VMware 摘要和控制台、Navicat 查询、IDEA 和 Eclipse 共用 `--tabs`、`--active-tab`，每张图只展示活动标签的内容。
 
 | 预设或样式入口 | 可选的显式视图 | 对应输入与实现 |
 | --- | --- | --- |
@@ -56,6 +58,18 @@
 | `idea` | `editor`、`terminal`、`run`、`debug`、`project` | 普通编辑区和终端用 Pillow。带标签的编辑区、Run、Debug 和独立项目树用 Windows 深色模板。 |
 | `eclipse` | `editor`、`run`、`debug`、`project` | 始终使用 Windows 浅色模板。默认显示 Java 编辑器，独立 `project` 显示 Package Explorer。 |
 | `jupyter` | `notebook` | 无其他格式或风格指定时按 `.ipynb` 后缀识别。显式 `--preset jupyter` 也可展示单段代码。 |
+| `wireshark` | `packets`、`list`、`details`、`bytes` | 默认三窗格。场景 JSON 提供字段和字节位置，单独列表可用 CSV/TSV，字节区可用十六进制文本。 |
+| `vmware`、`vm` | `console`、`summary`、`settings` | 默认控制台。场景 JSON 描述虚拟机、硬件和画面。控制台也接受原始日志或本地截图。 |
+| `doubao` | `chat` | 新对话、单条提问或 JSON 多轮图文消息。 |
+| `qwen`、`yuanbao` | `chat` | 明暗主题、思考摘要和文件名，元宝支持 `sources` 引用卡片。 |
+| `wenxin` | `chat`、`agent`、`image` | 默认对话，另有智能体和图片记录。 |
+| `xinghuo` | `chat`、`agent`、`knowledge` | 默认对话，另有智能体和知识库。 |
+| `bailian` | `workflow` | 流程图、节点参数和试运行记录。 |
+| `wanxiang`、`kling` | `image`、`video` | 万相默认 `image`，可灵默认 `video`。每条记录单独判断参考图。 |
+| `deepseek`、`kimi` | `chat` | 深色或浅色，支持同一份对话与本地附件。 |
+| `coze` | `chat`、`agent`、`workflow` | 对话、智能体编排和预览、工作流画布和试运行记录。 |
+| `jimeng` | `image`、`video` | 默认 `image`。提示词草稿与作品记录分开，可用静态图片作视频封面。 |
+| `haimian` | `custom`、`agent` | 默认 `custom`。歌词编辑、创作对话、歌曲列表，播放控件仅供展示。 |
 | `pycharm` | `editor`、`terminal`、`run` | Run 对未格式化日志识别异常和退出状态。显式终端不追加 Run 诊断。 |
 | `devcpp`、`keil` | Dev-C++ 为 `run`，Keil 为 `build` | 分别使用现有运行窗口文字和编译诊断。 |
 | `cmd`、`powershell`、`ubuntu`、`mysql` | `terminal` | 普通会话文本。`mysql` 可接字符表格格式化结果。 |
@@ -75,7 +89,7 @@
 1. 先记录显式选项。输入、输出、互斥、类型、数值边界和显然不成立的组合先校验。缺少结果文件、冲突的右侧来源、非法外框等错误无需启动浏览器。
 2. 区分资料来源和展示方式。`--sql-file` 表示按语句展开，`--input query.sql` 仍为一个文件。语句拆分与结果数量核对完毕后，按顺序逐条读取对应的结果。不同语句要搭配不同种类的结果时沿用分项清单。
 3. 识别视图和布局。`--view result`、`structure`、`messages` 分别对应旧 `--grid`、`--structure`、`--messages`。普通 `query-result` 上方固定为 SQL，下方默认 `result`。`--view query` 使用浏览器，`--result` 可独立传入，配合 `--layout query-result` 时至少需要一份结果。未指定预设时 `query` 默认选用 Navicat 浅色。
-4. 省略视图时 Xshell 默认 `terminal`，Eclipse 默认 `editor`，其余沿用原判断。`terminal`、`run`、`debug`、`build` 的主输入按日志读取。IDEA 和 Eclipse 的 `run` 和 `debug` 可另传源文件或源码，此时 `--lexer` 只指定源码语言，`--ansi`、`--plain-text`、`--decode-escapes` 只处理日志。只给源码时保留空控制台。独立 `editor` 的主输入就是源码，关闭自动 ANSI 识别。`project` 接受 `--project-tree`、`--input`、`--text` 三种来源中的一种，后两者可用每行一条路径的文本或嵌套 JSON。
+4. 省略视图时 Xshell 默认 `terminal`，VMware 默认 `console`，Eclipse 默认 `editor`，其余按各自的视图定义选择。`terminal`、`run`、`debug`、`build` 的主输入按日志读取。IDEA 和 Eclipse 的 `run` 和 `debug` 可另传源文件或源码，此时 `--lexer` 只指定源码语言，`--ansi`、`--plain-text`、`--decode-escapes` 只处理日志。只给源码时保留空控制台。独立 `editor` 的主输入就是源码，关闭自动 ANSI 识别。`project` 接受 `--project-tree`、`--input`、`--text` 三种来源中的一种，后两者可用每行一条路径的文本或嵌套 JSON。
 5. 确定系统、字体和配色。校验外框、可选项、布局与资源预算，再生成只读计划。模板缺失、平台未实现或依赖缺失时说明具体组合与可用选项。保留原因和来源供测试及诊断，正常成功输出不增加调试信息。
 
 **显式视图的输入约束。** `editor` 不接 `--ansi`。只有系统终端可用 `--command`。`result`、`structure`、`messages` 只接各自的结构化数据或消息日志。组合时 `--lexer` 仅作用于上方 SQL。`--mysql-table` 只配普通文字终端。`--sql-file` 可逐句生成 SQL 编辑区、普通组合图或 Navicat 查询工作区，带结果时需逐句配对。省略 `--view` 沿用旧限制。
@@ -96,7 +110,7 @@
 | 客户端和终端不同 | Windows 上的 Xshell 可以模拟 Linux Bash，macOS 上的 IDEA 也能显示 Windows PowerShell。 | 固定客户端，切换远端不得改变客户端标签、字体和尺寸策略。已有日志原文保持不变。 |
 | 客户端未实现或信息冲突 | `--os linux --shell cmd` 与 Windows 路径配 Linux 等冲突报错。无法判断模拟提示符时提示补 `--os`。 | `--preset xshell --ui-os macos` 明确说明仅有 Windows 风格。需要显示远端 macOS 时使用 `--os macos`。 |
 
-Pillow 的 `--ui-os` 与 `--os` 都接受 `windows`、`linux`、`macos`，三种客户端只提供字体和默认配色差异。六套 GUI 的客户端外观固定为 Windows，只有 Xshell 支持 `--os`。Navicat 命令列直接展示文本，不接受 `--command` 或 ANSI。显式预设或主题优先于系统默认配色。仅指定客户端时，已识别的代码和纯文字使用普通浅色，`--command`、ANSI 或明确的普通终端使用上表终端配色。数据库视图沿用现有默认软件。
+Pillow 的 `--ui-os` 与 `--os` 都接受 `windows`、`linux`、`macos`，三种客户端只提供字体和默认配色差异。21 套 GUI 的客户端外观固定为 Windows，Xshell 和 VMware 文本控制台支持 `--os`。Navicat 命令列直接展示文本，不接受 `--command` 或 ANSI。显式预设或主题优先于系统默认配色。仅指定客户端时，已识别的代码和纯文字使用普通浅色，`--command`、ANSI 或明确的普通终端使用上表终端配色。数据库视图沿用现有默认软件。
 
 盘符和 UNC 识别为 Windows，`/home`、`/Users` 按目录边界识别，避免误判 `/homework`。Windows 用 CMD 或 PowerShell，Linux 与 macOS 均支持 Bash、Zsh。保留 root 的家目录、`#`、`~` 和 Xshell 活动标签主机名。未写 `--ui-os` 时，Windows 默认 PowerShell，显式 CMD 时使用 CMD 配色。Linux 默认 Ubuntu，macOS 默认浅色。保留 [Dev-C++ 的 Windows 字体回退](../scripts/presets.py#L126)。
 
@@ -171,8 +185,10 @@ scripts/
     project.py               路径列表、嵌套节点、模块、折叠和文件状态校验
     notebook.py              nbformat 4、单元格筛选、合并输出流
     notebook_rich.py         Markdown、表格节点、PNG 和 JPEG 图片校验
+    scene.py                 场景字段类型和字符串数组校验
     display.py               字形簇、显示列、Tab、单元格折行
     messages.py              状态与原文，颜色由视图决定
+    scene.py                 场景对象与字符串数组校验
   apps/
     catalog.py               软件、别名、支持的视图与适配函数
     editor.py                共享标签校验、字体设置、源码样式片段
@@ -183,7 +199,11 @@ scripts/
     eclipse.py               Java 高亮、大纲、当前方法、控制台标题与调试变量
     eclipse_project.py       源目录、默认包和按包名平铺的包浏览器
     jupyter.py               笔记本、代码片段、静态结果和按单元格分页
+    creative.py              中文创作场景、字段校验和本地图片加载
+    workflow.py              扣子和百炼共用，校验节点、连线、试运行字段，按依赖关系分列
     xshell.py                会话与窗格配置，标签和标注校验
+    vmware.py                虚拟机库、活动标签、硬件选项、终端和本地屏幕图
+    wireshark.py             标准导出列、原始包号、协议树与字节范围校验
   engines/
     pillow.py                复用 fonts、parsers、terminal、pages、renderer、grid、sql_output
     browser.py               Playwright 生命周期、离线页面和截图
@@ -194,14 +214,28 @@ scripts/
   sql_split.py               SQL 语句拆分
   sql_tables.py              表结构归一、MySQL 文字表格
 gui/
-  xshell/                    标签、分屏、xterm.js 重放和标注
+  xshell/                    会话标签、分屏、聚焦状态
+  vmware/                    Windows 工作台、虚拟机摘要、客户机画面、硬件设置
+  wireshark/                 数据包列表、协议详情、十六进制和 ASCII 同步高亮
   navicat/                   Windows 命令列、菜单和工具栏
   navicat/query/             主工具栏、数据库树、查询编辑器和结果标签
   idea/                      项目树、文件标签、Run 和 Debug 面板
   eclipse/                   浅色工作区、包浏览器、大纲、控制台和断点调试面板
   jupyter/                   Notebook 7 工作区、单元格、表格、图表和回溯
+  doubao/                    图文消息、新对话和侧栏
+  jimeng/                    图片与视频记录、创作编辑框
+  haimian/                   自定义与 Agent 写歌、歌曲列表
+  deepseek/、kimi/           首页、历史侧栏、图文对话和输入区
+  coze/                      对话、智能体编排与预览、工作流画布及试运行面板
+  qwen/、yuanbao/            千问与元宝，附件、思考摘要及元宝引用来源
+  wenxin/、xinghuo/          文心和星火对话、智能体，文心图片与星火知识库
+  bailian/                   百炼工作流画布、配置和试运行
+  wanxiang/、kling/          图片和视频创作面板与作品记录
+  components/dialogue.js     千问、元宝、文心和星火共用的消息与附件卡片
+  components/rich.js         对话界面和 Jupyter 共用的白名单富文本节点
   vendor/xterm/              固定版本、校验信息及许可证
   components/font.js         共享本机字体加载
+  components/terminal.js     xterm.js 重放、字符格测量、末屏定位和红框标注
   components/editor.js       共享高亮片段到文本节点的转换
 ```
 
@@ -239,7 +273,7 @@ with RenderSession() as session:
 | Python 适配 | 窗口宽度、缩放、客户端、主题、数据类型校验 | 将会话、标签、目录、选中项等真实数据转换成可序列化的配置。只发送当前视图需要的字段。 |
 | 浏览器运行 | 离线页面、资源地址、错误转换、等待就绪、尺寸检查、截图、清理 | 模板入口、异步渲染函数和截图根节点由本地定义表指定。Xshell 继续使用 `renderXshell` 和 `#workspace`。 |
 | HTML、CSS | 平台基础字体、控件尺寸、颜色等有实际共性的样式变量 | 应用内的按钮、标签、菜单、间距和图标布局。按目标版本记录参考依据，避免把 Xshell 标签样式强加给其他软件。 |
-| 视图组件 | [Python 高亮片段](../scripts/apps/editor.py)与[浏览器文本节点](../gui/components/editor.js) | IDEA、Eclipse 与 Navicat 共用源码行的显示方式。Xshell 独立加载 xterm.js。 |
+| 视图组件 | [Python 高亮片段](../scripts/apps/editor.py)、[浏览器文本节点](../gui/components/editor.js)与[终端重放](../gui/components/terminal.js#L84) | IDEA、Eclipse 与 Navicat 共用源码行。Xshell 与 VMware 共享 xterm.js 测量和标注，各自设置字体、光标和配色。 |
 
 整张图由一个引擎负责最终布局。普通 `query-result` 保留 Pillow 的上下组合。Navicat 查询、IDEA 和 Eclipse 工作区由浏览器统一排版源码、树、工具栏和底部面板，再截取 `#workspace`。参考版本、界面语言和选用风格见[架构与用法](architecture-v2.md)。
 
@@ -280,7 +314,9 @@ with RenderSession() as session:
 | 网格、表结构 | 单元格显示列 | 数据记录 | 固定记录号，旧 `line_numbers` 接受但无额外效果。选中只出现在目标页。 |
 | MySQL 字符表 | 单元格显示列 | 数据记录 | 每页重复表头和边框，仅末页给行数或 `Empty set`。可选行号按实际文字行累计。 |
 | SQL 组合 | SQL 整行及下方相应内容 | 只分页下方结果 | 每页重复 SQL，行号只加在 SQL。下方是消息时禁止选中单元格。 |
-| Xshell | 按窗格宽度测实际字符格 | `rows` 指定物理末屏 | 不接受普通折行、分页、行号、纯文本或词法分析器。显式 `ansi` 继续可用。 |
+| Xshell 和 VMware 文本控制台 | 按窗格宽度测实际字符格 | `rows` 指定物理末屏，VMware 自动高度至少 24 行 | 不接受普通折行、分页、行号、纯文本或词法分析器。显式 `ansi` 继续可用。 |
+| VMware 图片控制台 | 本地 PNG/JPEG 按可用宽度等比显示 | 保留完整画面 | 仅嵌入静态截图，禁止叠加日志、提示符、红框或指定末屏。 |
+| Wireshark | 依可用宽度每行显示 16、8、4、2 或 1 字节 | 以选中项为中心截取可见区域 | 三窗格列表和详情各显示最多 18 行，单独渲染各最多 56 行。长字段用省略号。 |
 | Navicat 命令列 | 按视口宽度及实测字符格折行 | 整段会话一张图 | 纯文本保留内部空行、Tab 和已有提示符，去掉一次末尾换行。 |
 | Navicat 查询 | 按编辑区宽度折行，超宽表按列分组 | 一个工作区一张图 | 行列以活动结果表的原始坐标为准。没有结果时省略底部面板。 |
 | IDEA 编辑器、Run、Debug | 源码与控制台各自折行 | 一个工作区一张图 | 断点与当前行跟随源码逻辑行，控制台换行和 ANSI 不影响它们。 |
@@ -290,7 +326,7 @@ with RenderSession() as session:
 ### 浏览器边界
 
 - 按需导入 Playwright。一个批次最多启动一个 Chromium，每张图使用独立离线页面，异常也关闭。使用打包的 HTML、CSS、脚本和本机已装字体，保留 [CSP](../gui/xshell/index.html#L5)、文本节点写入以及 [xterm.js 版本和许可证](../gui/vendor/xterm/README.md)。不连接远端、不执行命令或 SQL。依赖缺失时提示 `requirements-gui.txt` 与 `python3 -m playwright install chromium`。
-- 保留 [Xshell 测量顺序](../gui/xshell/terminal.js#L83)。等待字体、终端写入回调和刷新后的两帧，再按可见逻辑行定位红框。中文软折行算一条，行号从 1 开始，区分大小写。找不到目标报错。时间模式可注入固定时钟做测试。右侧实际会话永远优先按其原文展示。
+- 保留 [Xshell 与 VMware 共用的测量顺序](../gui/components/terminal.js#L84)。等待字体、终端写入回调和刷新后的两帧，再按可见逻辑行定位红框。中文软折行算一条，行号从 1 开始，区分大小写。找不到目标报错。Xshell 时间模式可注入固定时钟做测试。右侧实际会话永远优先按其原文展示。
 - 单屏默认宽 1024、字号 16，双屏默认宽 1440、字号 20、左侧 72%、焦点在右。宽度 240–8192，分屏比例 20–80，字号 6–96，额外行距 0–96。自动高度最多 512 行，固定 `rows` 为 1–512 并提示发生截尾。缩放后任一边不超过 16384 像素，面积不超过 6400 万像素。
 - [Navicat 命令列](../gui/navicat/console.js#L44)默认宽 600、字号 13，按字形簇处理宽字符、换行与制表符。其 `session` 外框显示菜单与工具栏。
 - [Navicat 查询](../gui/navicat/query/query.js)默认宽 1160，最小宽 640，默认 `workspace`。`session` 保留查询标签与查询工具栏，隐藏主菜单、主工具栏和树。`none` 只保留 SQL 与已有结果。
@@ -346,7 +382,17 @@ with RenderSession() as session:
 
 **Jupyter 扩展。** 195 项测试全部通过，无跳过。示例 [scores.ipynb](../examples/scores.ipynb) 单独用 Python 内核运行并通过 nbformat 校验。重建图像只需读取保存的数据。[示例清单](../examples/jupyter.json)覆盖四种输出。独立安装和全局入口各重建 37 张 300 DPI 的 PNG，逐字节一致。
 
-**复现。** 在独立副本中运行以下命令。示例清单会把图写回各自的 `examples/`，不要用同一目录覆盖对照图。最后五份清单使用版本 2。
+**中文创作界面。** 205 项测试全部通过，无跳过。[创作清单](../examples/creative.json)覆盖豆包新对话和图文消息、即梦图片和视频记录、海绵自定义和 Agent 写歌。6 张新增样图仅使用示例数据和本地插画。复验时保留 `examples/creative/` 下的输入图片，只清空副本 `examples/` 顶层的输出图片。独立安装重建的 43 张 PNG 均为 300 DPI，其中 37 张旧图与更新前逐字节一致。
+
+**对话与扣子低代码。** 214 项测试全部通过，无跳过。[新增清单](../examples/assistants.json)共 10 张样图。离线 Chromium 验证了三款对话模板共用附件和 Markdown，扣子编排可切换到独立预览。工作流测试覆盖 480 和 1440 像素下的分支、汇合、节点边界和试运行面板。数据测试另查缺失端点、重复标识、环路和冲突状态。
+
+**七款平台的离线界面。** 222 项测试全部通过，无跳过。[平台清单](../examples/platforms.json)覆盖 18 张图。浏览器检查包含千问的附件与思考摘要、元宝的引用卡片、文心的智能体与图片记录、星火的知识库。百炼使用 480 和 1680 像素的画布检查分支节点边界与重叠，另行核对节点配置和试运行结果。万相与可灵使用同一组参考图，逐条核对文生与图生标识。所有试运行、引用和作品记录均来自示例输入。
+
+**Wireshark 三窗格。** 231 项测试全部通过，无跳过。[示例清单](../examples/wireshark.json)中的第 7 包选取域名，偏移 54 到 66 的 13 个字节在十六进制和 ASCII 两侧跨行高亮。第 8 包选取 `dns.a` 时自动展开 Answers，定位到最后 4 个字节。另测 480 像素宽的独立窗格、CSV 非连续包号和英文过滤栏。纯展示模式不连接网络、不解释过滤表达式、不解析抓包文件。
+
+**VMware Workstation。** 242 项测试全部通过，无跳过。[九张样图](../examples/vmware.json)覆盖两个摘要、Ubuntu 桌面、带红框的终端和五个硬件设置页。[配置测试](../tests/test_vmware.py)检查虚拟机状态、设备数据、文件路径和清单切换。离线浏览器另查 480 像素窄窗、开机箭头、双光驱、软盘、ANSI 和屏幕图片比例。
+
+**复现。** 在独立副本中运行以下命令。示例清单会把图写回各自的 `examples/`，不要用同一目录覆盖对照图。最后十份清单使用版本 2。
 
 ```sh
 python3 -B -m unittest discover -s tests -v
@@ -358,11 +404,16 @@ python3 -B scripts/render_snippet.py --batch examples/workspaces.json
 python3 -B scripts/render_snippet.py --batch examples/idea-projects.json
 python3 -B scripts/render_snippet.py --batch examples/eclipse.json
 python3 -B scripts/render_snippet.py --batch examples/jupyter.json
+python3 -B scripts/render_snippet.py --batch examples/creative.json
+python3 -B scripts/render_snippet.py --batch examples/assistants.json
+python3 -B scripts/render_snippet.py --batch examples/platforms.json
+python3 -B scripts/render_snippet.py --batch examples/wireshark.json
+python3 -B scripts/render_snippet.py --batch examples/vmware.json
 ```
 
 **后续版本的回归标准。** 同一环境逐像素比较 RGB、尺寸及 DPI，动态时间固定。跨环境验证字形、对齐、标注和边界，记录字体差异。PNG 压缩字节不同但像素相同单列说明。基础依赖环境允许 GUI 测试跳过，完整验收环境需要查明每个跳过项。
 
-- 验证 68 个公开选项、原有缩写、13 个 Pillow 预设、Xshell、Eclipse、Jupyter、7 个主题和所有 CLI 入口。覆盖 `--batch=file`、`--u student`、`--u=student`、`--pro Demo`、`--v debug`、无效参数返回 2、成功提示顺序和首错停止。单图与清单同参得到等价计划。
+- 验证 72 个公开选项、原有缩写、13 个 Pillow 预设、Xshell、Eclipse、Jupyter、Wireshark、VMware、7 个主题和所有 CLI 入口。覆盖 `--batch=file`、`--u student`、`--u=student`、`--pro Demo`、`--v debug`、无效参数返回 2、成功提示顺序和首错停止。单图与清单同参得到等价计划。
 - 分别用普通终端和 Xshell 渲染同一份会话。覆盖真实 ESC 与字面转义、Windows 路径、裸回车、多行光标移动、末尾换行、中文、组合字符、emoji、跨颜色 Tab、缺字提示以及 1 倍与 2 倍缩放。
 - 对 `frame=none` 的四种边界做像素检查。Xshell 隐藏标签、Navicat 隐藏工具栏后，主体均应逐像素一致。另测 Xshell 单屏双屏、焦点、显式字体、红框、固定时钟、末屏和超限错误。
 - 用 Windows 风格的 Xshell 显示 Linux 会话，用 Pillow 的 macOS 字体配置显示 Windows 提示符。分别只换一侧，验证字体、提示符和目录互不误改。对 GUI 显式指定非 Windows 客户端时应报错。
@@ -374,6 +425,6 @@ python3 -B scripts/render_snippet.py --batch examples/jupyter.json
 - 缺少 Playwright 时普通任务仍成功。无效 GUI 参数不启动 Chromium。混合批次只启动一次浏览器，无网络请求、HTML 注入、跨图焦点残留或异常后页面泄漏。
 - 同机比较万行文本分页、千行表格和多张分屏批次的耗时、峰值内存和浏览器启动次数。用旧版的多次测量结果判断波动范围，出现可复现的性能退化时定位原因。
 
-[预设测试](../tests/test_presets.py#L12)锁定名称集合，[工作流检查](../tests/test_workflows.py#L141)会把每个 Pillow 预设用于 Python 高亮。[架构测试](../tests/test_architecture.py)、[清单测试](../tests/test_batch.py)和[工作区配置测试](../tests/test_workspaces.py)检查路由及参数。[笔记本测试](../tests/test_jupyter.py)与[富文本测试](../tests/test_notebook_rich.py)校验单元格和输出。[命令列测试](../tests/test_navicat_gui.py)、[Xshell 测试](../tests/test_xshell.py)与[工作区浏览器测试](../tests/test_workspace_gui.py)共同覆盖六套模板的边界和资源释放。
+[预设测试](../tests/test_presets.py#L12)锁定名称集合，[工作流检查](../tests/test_workflows.py#L141)会把每个 Pillow 预设用于 Python 高亮。[架构测试](../tests/test_architecture.py)、[清单测试](../tests/test_batch.py)和[工作区配置测试](../tests/test_workspaces.py)检查路由及参数。[笔记本测试](../tests/test_jupyter.py)与[富文本测试](../tests/test_notebook_rich.py)校验单元格和输出。[创作场景测试](../tests/test_creative.py)检查图片路径、角色、作品、歌曲和工作流字段。[数据包测试](../tests/test_wireshark.py)检查非连续包号、字段选择与字节边界。[命令列测试](../tests/test_navicat_gui.py)、[Xshell 测试](../tests/test_xshell.py)与[工作区浏览器测试](../tests/test_workspace_gui.py)共同覆盖 21 套模板的边界和资源释放。
 
 **发布与回退。** 通过验收后同步更新 `SKILL.md`、`references/renderer-selection.md`、`agents/openai.yaml`、项目 `AGENTS.md`、示例清单及依赖说明。基础包检查 `requirements.txt`，GUI 另含 `requirements-gui.txt`、模板、离线资源及许可证。先在独立安装目录复跑，再根据发布要求同步全局和远端。回退时一并恢复代码、模板和依赖清单，旧清单可原样继续使用。V2 清单交给旧版会报未知字段，迁移期间保留原清单副本。

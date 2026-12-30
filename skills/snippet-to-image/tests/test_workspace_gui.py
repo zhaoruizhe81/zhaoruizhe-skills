@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.apps.creative import VIEWS as CREATIVE_VIEWS
 from scripts.core.plan import make_plans
 from scripts.engines.browser import Browser, GUI_ROOT
 from scripts.render_snippet import make_parser, read_requests
@@ -43,13 +44,279 @@ class WindowsWorkspaces(unittest.TestCase):
             yield page
             self.assertTrue(urls and all(url.startswith('file:') for url in urls))
             self.assertFalse(page.locator('iframe').count())
-            if plan.spec.app != 'jupyter':
+            if plan.spec.app not in ('jupyter', 'vmware') and plan.spec.app not in CREATIVE_VIEWS:
                 self.assertFalse(page.locator('img').count())
             else:
                 self.assertTrue(page.locator('img').evaluate_all(
                     r"imgs => imgs.every(i => /^data:image\/(png|jpeg);base64,/.test(i.src) && i.naturalWidth > 0)"))
         finally:
             page.close()
+
+    def scene(self, preset, name, *args):
+        folder = Path(__file__).resolve().parents[1] / 'examples' / 'creative'
+        return self.page('--preset', preset, '--input', str(folder / (name + '.json')), *args)
+
+    def test_vmware_reference_and_library(self):
+        with self.scene('vm', '../vmware/start', '--view', 'summary', '--width', '848') as page:
+            self.assertFalse(page.locator('.library').count())
+            for selector in ('.menubar', '.toolbar .play', '.summary .start-arrow', '.preview', '.details'):
+                self.assertTrue(page.locator(selector).is_visible(), selector)
+            self.assertEqual(page.locator('.tab.active .tab-name').inner_text(), 'Ubuntu 64 位')
+            self.assertEqual(page.locator('.vm-device').count(), 10)
+            self.assertIn('CD/DVD 2 (SATA)', page.locator('.device-label').all_inner_texts())
+            self.assertIn('已关机', page.locator('.details').inner_text())
+        with self.scene('vmware', '../vmware/lab', '--view', 'summary', '--width', '480') as page:
+            self.assertFalse(page.locator('.start-arrow').count())
+            self.assertEqual(page.locator('.machine.selected .machine-name').inner_text(), 'Ubuntu 22.04')
+            self.assertEqual(page.locator('.tab.active .tab-name').inner_text(), 'Ubuntu 22.04')
+
+    def test_vmware_tty_boxes_and_ubuntu(self):
+        with self.page('--preset', 'vmware', '--text', 'progress\r\033[2K完成\n第二行\n$ ',
+                       '--rows', '3', '--box', '完成..第二行', '--frame', 'session') as page:
+            self.assertFalse(page.locator('.library, .menubar').count())
+            self.assertTrue(page.locator('.tabs').is_visible())
+            self.assertIn('Ctrl+Alt', page.locator('.status-bar').inner_text())
+            lines = page.locator('.vm-tty .xterm-rows')
+            self.assertNotIn('progress', lines.inner_text())
+            self.assertIn('完成', lines.inner_text())
+            mark = page.locator('.vm-tty .mark').bounding_box()
+            self.assertLess(mark['x'], lines.bounding_box()['x'])
+            self.assertAlmostEqual(mark['height'], lines.bounding_box()['height'] * 2 / 3, delta=1)
+        with self.scene('vmware', '../vmware/desktop') as page:
+            self.assertTrue(page.locator('.toolbar .pause').is_visible())
+            self.assertIn('10:35', page.locator('.gnome-time').inner_text())
+            self.assertIn('89.25', page.locator('.vm-ubuntu .xterm-rows').inner_text())
+            self.assertTrue(page.locator('.vm-tty .xterm-fg-2').count())
+
+    def test_vmware_hardware_panels(self):
+        for key, label in [('memory', '6144'), ('cpu', '4'), ('disk', 'Ubuntu 22.04.vmdk'),
+                           ('cdrom', 'ubuntu-22.04.5'), ('network', 'NAT')]:
+            with self.subTest(device=key), self.scene('vm', '../vmware/lab', '--view', 'settings',
+                    '--vm-device', key) as page:
+                self.assertEqual(page.locator('.device-row.selected').get_attribute('data-device'), key)
+                panel = page.locator('.device-panel')
+                self.assertEqual(panel.get_attribute('data-device'), key)
+                self.assertIn(label, panel.inner_text())
+        with self.page('--preset', 'vm', '--view', 'settings', '--vm-device', 'cpu',
+                       '--frame', 'none', '--width', '480') as page:
+            self.assertFalse(page.locator('.device-row, .vm-tabs').count())
+            self.assertEqual(page.locator('.vm-total').inner_text(), '4')
+
+    def test_vmware_screen_image_without_chrome(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'desktop.png'
+            Image.new('RGB', (80, 45), '#112233').save(path)
+            with self.page('--preset', 'vm', '--input', str(path), '--frame', 'none', '--width', '640') as page:
+                self.assertFalse(page.locator('.tabs, .status-bar, .vm-tty, .library').count())
+                self.assertEqual(page.locator('.guest-screen').bounding_box(),
+                                 dict(x=0, y=0, width=640, height=360))
+
+    def test_wireshark_linked_field(self):
+        source = Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json'
+        with self.page('--preset', 'wireshark', '--input', str(source), '--packet-number', '7',
+                       '--packet-field', 'dns.qry.name') as page:
+            for selector in ('.menubar', '.toolbar', '.filter-bar', '.status-bar',
+                             '#packet-list', '#packet-details', '#packet-bytes'):
+                self.assertTrue(page.locator(selector).is_visible(), selector)
+            self.assertEqual(page.locator('.packet-row').count(), 14)
+            self.assertIn('Standard query 0x4a72', page.locator('.packet-row.selected').inner_text())
+            self.assertIn('Name: example.org', page.locator('.detail-row.selected').inner_text())
+            for selector in ('.hex .selected', '.ascii .selected'):
+                selected = page.locator(selector)
+                self.assertEqual(selected.evaluate_all('els => els.map(el=>Number(el.dataset.offset))'),
+                                 list(range(54, 67)))
+                self.assertNotEqual(selected.first.bounding_box()['y'], selected.last.bounding_box()['y'])
+            self.assertIn('dns.qry.name', page.locator('.status-bar').inner_text())
+
+    def test_wireshark_individual_panes(self):
+        source = Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json'
+        for view in ('list', 'details', 'bytes'):
+            args = [] if view == 'list' else ['--packet-field', 'dns.a']
+            with self.subTest(view=view), self.page('--preset', 'wireshark', '--input', str(source),
+                    '--view', view, '--width', '480', *args) as page:
+                for pane in ('list', 'details', 'bytes'):
+                    self.assertEqual(page.locator('#packet-' + pane).is_visible(), pane == view)
+                self.assertFalse(page.locator('.menubar').is_visible())
+                if view == 'details':
+                    self.assertIn('Address: 203.0.113.8', page.locator('.detail-row.selected').inner_text())
+                elif view == 'bytes':
+                    self.assertEqual(''.join(page.locator('.hex .selected').all_inner_texts()).lower(), 'cb007108')
+                    self.assertEqual(page.locator('.ascii .selected').count(), 4)
+
+    def test_wireshark_literal_session(self):
+        raw = json.dumps({'language': 'en', 'filter': 'dns', 'packets': [
+            {'info': '<img src="x">', 'details': ['<b>字段</b>'], 'bytes': '00 3c 3e 41'}]})
+        with self.page('--preset', 'wireshark', '--frame', 'session', '--text', raw) as page:
+            self.assertFalse(page.locator('.toolbar').is_visible())
+            self.assertTrue(page.locator('.filter-bar').is_visible())
+            self.assertIn('<img src="x">', page.locator('.packet-row').inner_text())
+            self.assertIn('<b>字段</b>', page.locator('.detail-row').inner_text())
+            chars = page.locator('.ascii .byte')
+            self.assertEqual(chars.all_text_contents(), ['.', '<', '>', 'A'])
+            self.assertEqual(chars.evaluate_all('els => new Set(els.map(el=>el.getBoundingClientRect().y)).size'), 1)
+
+    def test_creative_doubao(self):
+        with self.scene('doubao', 'chat') as page:
+            self.assertEqual(page.locator('.message.user').count(), 2)
+            self.assertEqual(page.locator('.assistant .markdown strong').count(), 3)
+            self.assertEqual(page.locator('.user img').count(), 2)
+            self.assertEqual(page.locator('.action').count(), 14)
+            self.assertEqual(page.locator('.bubble').first.evaluate('el=>getComputedStyle(el).borderRadius'), '12px')
+        with self.page('--preset', 'doubao', '--frame', 'session') as page:
+            self.assertIn('有什么我能帮你的', page.locator('.greeting').inner_text())
+            self.assertTrue(page.locator('.composer').is_visible())
+
+    def test_platform_thinking_and_references(self):
+        with self.scene('qwen', '../platforms/brief') as page:
+            self.assertEqual(page.locator('.think-tool').get_attribute('aria-checked'), 'true')
+            self.assertIn('策展手记.pdf', page.locator('.attachment').inner_text())
+            self.assertEqual(page.locator('.assistant li').count(), 3)
+            self.assertIn('展签', page.locator('.thought-body').inner_text())
+        with self.scene('yuanbao','../platforms/research','--width','480') as page:
+            self.assertEqual(page.locator('.search-tool').get_attribute('aria-checked'), 'true')
+            self.assertEqual(page.locator('.source-card').count(), 2)
+            self.assertIn('www.w3.org', page.locator('.source-card').first.inner_text())
+            self.assertFalse(page.locator('.sources a').count())
+
+    def test_platform_agents_and_library(self):
+        for app, data, name in [('wenxin','copywriter','展览文案编辑'),('xinghuo','librarian','海岸展览小助手')]:
+            with self.subTest(app=app), self.scene(app, '../platforms/'+data, '--view','agent') as page:
+                self.assertEqual(page.locator('.agent-name').inner_text(), name)
+                self.assertTrue(page.locator('.assistant strong').count())
+                self.assertTrue(page.locator('img').count())
+        with self.scene('xinghuo','../platforms/library','--view','knowledge','--width','480') as page:
+            self.assertEqual(page.locator('.file-row .status.success').count(), 5)
+            self.assertIn('讲解场次.xlsx', page.locator('.library').inner_text())
+        with self.scene('wenxin','posters','--view','image','--frame','none') as page:
+            self.assertEqual(page.locator('.gallery img').count(), 4)
+
+    def test_platform_workflow_configuration_and_trial(self):
+        with self.scene('bailian','../platforms/config') as page:
+            self.assertEqual(page.locator('.node.selected').get_attribute('data-id'), 'guide')
+            self.assertIn('通义千问-Max',page.locator('.panel').inner_text())
+            self.assertIn('${sys.query}',page.locator('.panel').inner_text())
+            self.assertFalse(page.locator('.trial').count())
+        for width, frame in [(480,'none'), (1680,'workspace')]:
+            with self.scene('bailian','../platforms/trial','--width',str(width),'--frame',frame) as page:
+                self.assertEqual(page.locator('.lines circle').count(), 10)
+                self.assertEqual(page.locator('.node').count(), 5)
+                self.assertTrue(page.locator('.node').evaluate_all('''nodes => {
+                    const area = document.querySelector('.canvas').getBoundingClientRect();
+                    const boxes = nodes.map(n => n.getBoundingClientRect());
+                    return boxes.every((a, i) => a.left >= area.left && a.right <= area.right &&
+                        a.top >= area.top && a.bottom <= area.bottom && boxes.every((b, j) => i === j ||
+                        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+                }'''))
+                if frame == 'none':
+                    self.assertFalse(page.locator('.panel').count())
+                else:
+                    self.assertEqual(page.locator('.trial .step').count(), 4)
+                    self.assertIn('14:00',page.locator('.trial .final').inner_text())
+
+    def test_platform_creation_history(self):
+        for app in ('wanxiang','kling'):
+            with self.subTest(app=app), self.scene(app,'posters','--view','image','--width','480') as page:
+                self.assertEqual(page.locator('.image-grid img').count(), 4)
+                self.assertIn('文生图',page.locator('.record').inner_text())
+            with self.scene(app,'../platforms/motion','--view','video','--frame','none') as page:
+                self.assertFalse(page.locator('.composer, video, audio').count())
+                self.assertEqual(page.locator('.video-preview img').count(), 2)
+                self.assertIn('文生视频',page.locator('.record').first.inner_text())
+                self.assertIn('图生视频',page.locator('.record').last.inner_text())
+                self.assertEqual(page.locator('.references img').count(), 1)
+
+    def test_assistant_deepseek(self):
+        with self.scene('deepseek', '../assistants/analysis') as page:
+            self.assertEqual(page.locator('.message.assistant').count(), 2)
+            self.assertEqual(page.locator('td').count(), 12)
+            self.assertIn('预约人数', page.locator('.thinking').inner_text())
+            self.assertTrue(page.locator('.think-tool.active').is_visible())
+            self.assertFalse(page.locator('.globe-tool.active').count())
+        with self.page('--preset','deepseek','--frame','session') as page:
+            self.assertTrue(page.locator('.greeting').is_visible())
+            self.assertFalse(page.locator('.sidebar').count())
+
+    def test_assistant_shared_transcript(self):
+        for app in ('deepseek','kimi','coze'):
+            with self.subTest(app=app), self.scene(app,'chat','--width','480','--frame','none') as page:
+                self.assertEqual(page.locator('.user img').count(), 2)
+                self.assertEqual(page.locator('.assistant strong').count(), 3)
+                self.assertFalse(page.locator('.sidebar, .cz-sidebar, .composer, .cz-composer').count())
+        with self.page('--preset','kimi','--text','<iframe>') as page:
+            self.assertEqual(page.locator('.bubble').inner_text(), '<iframe>')
+            self.assertEqual(page.locator('#workspace').get_attribute('data-appearance'), 'dark')
+
+    def test_assistant_agent_and_preview(self):
+        for frame in ('workspace','session'):
+            with self.scene('coze','../assistants/guide','--view','agent','--frame',frame) as page:
+                self.assertTrue(page.locator('.cz-preview').is_visible())
+                self.assertEqual(page.locator('.cz-message').count(), 2)
+                self.assertEqual(page.locator('.cz-settings').count(), int(frame == 'workspace'))
+                if frame == 'workspace':
+                    self.assertIn('visit_route',page.locator('.cz-persona').inner_text())
+
+    def test_assistant_workflow_branches(self):
+        for width in (480, 1440):
+            with self.scene('coze','../assistants/route','--view','workflow','--width',str(width)) as page:
+                self.assertEqual(page.locator('.wf-node').count(), 6)
+                self.assertEqual(page.locator('.wf-links circle').count(), 12)
+                self.assertEqual(page.locator('.wf-selected').get_attribute('data-id'), 'router')
+                self.assertEqual(page.locator('.wf-edge-label').all_text_contents(), ['路线','作品'])
+                self.assertTrue(page.locator('.wf-node').evaluate_all('''nodes => {
+                    const c = document.querySelector('.wf-canvas').getBoundingClientRect();
+                    return nodes.every(n => {const r = n.getBoundingClientRect();
+                        return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom});
+                }'''))
+                axis = 'y' if width < 650 else 'x'
+                self.assertEqual(page.locator('[data-id=plan]').bounding_box()[axis],
+                                 page.locator('[data-id=search]').bounding_box()[axis])
+
+    def test_assistant_workflow_trial(self):
+        with self.scene('coze','../assistants/trial','--view','workflow') as page:
+            self.assertEqual(page.locator('.wf-node[data-status=success]').count(), 4)
+            self.assertIn('4 号展墙', page.locator('.wf-trial').inner_text())
+        with self.scene('coze','../assistants/trial','--view','workflow','--frame','none') as page:
+            self.assertFalse(page.locator('.wf-trial, .wf-tools, .wf-header').count())
+            self.assertEqual(page.locator('.wf-node').count(), 4)
+
+    def test_creative_narrow_markdown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'chat.json'
+            text = '| 城市 | 描述 |\n|---|---|\n|港口|' + 'x' * 200 + '|\n\n```py\nprint(3)\n```\n<script>1</script>'
+            path.write_text(json.dumps({'messages':[{'role':'assistant','text':text}]}))
+            with self.page('--preset','doubao','--input',str(path),'--width','480','--frame','none') as page:
+                self.assertEqual(page.locator('td').count(), 2)
+                self.assertIn('print(3)',page.locator('pre').inner_text())
+                self.assertFalse(page.locator('.composer, .markdown script').count())
+                self.assertIn('<script>',page.locator('.markdown').inner_text())
+
+    def test_creative_jimeng(self):
+        with self.scene('jimeng', 'posters', '--width', '480') as page:
+            self.assertEqual(page.locator('.image-grid img').count(), 4)
+            self.assertIn('4张', page.locator('.controls').inner_text())
+        with self.scene('jimeng', 'film', '--view', 'video') as page:
+            self.assertEqual(page.locator('.references img').count(), 1)
+            self.assertEqual(page.locator('.video-preview .duration').inner_text(), '5s')
+            self.assertTrue(page.locator('.play-button').is_visible())
+            self.assertFalse(page.locator('video, audio').count())
+            self.assertIn('全能参考', page.locator('.controls').inner_text())
+
+    def test_creative_haimian(self):
+        with self.scene('haimian', 'music') as page:
+            self.assertIn('[副歌]', page.locator('.lyrics').inner_text())
+            self.assertEqual(page.locator('.song').count(), 4)
+            self.assertEqual(page.locator('.cover img').first.bounding_box()['width'], 56)
+            self.assertEqual(page.locator('.song').first.bounding_box()['height'], 72)
+            self.assertEqual(page.locator('.liked').count(), 1)
+        with self.scene('haimian', 'agent', '--view','agent', '--width','480') as page:
+            self.assertEqual(page.locator('.message').count(), 2)
+            self.assertEqual(page.locator('.song').count(), 2)
+            self.assertIn('前奏', page.locator('.composer').inner_text())
+        with self.scene('haimian', 'music', '--frame','none') as page:
+            self.assertFalse(page.locator('.custom-form, audio').count())
+            self.assertEqual(page.locator('.duration').first.inner_text(), '03:26')
 
     def test_jupyter_saved_markdown_table_stream_and_plot(self):
         path = Path(__file__).resolve().parents[1] / 'examples/scores.ipynb'

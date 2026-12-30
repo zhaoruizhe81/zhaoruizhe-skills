@@ -1,0 +1,13 @@
+{
+  "name": "Ubuntu 22.04",
+  "library": ["Windows 11 x64", "Ubuntu 22.04", "Debian 12", {"name": "Rocky Linux 9", "state": "suspended"}],
+  "tabs": ["Debian 12", "Ubuntu 22.04"],
+  "description": "Python 程序设计实验环境",
+  "config_path": "D:\\VMs\\Ubuntu 22.04\\Ubuntu 22.04.vmx",
+  "memory_mb": 6144,
+  "processors": 1,
+  "cores": 4,
+  "disk_gb": 35,
+  "iso": "D:\\ISO\\ubuntu-22.04.5-desktop-amd64.iso",
+  "network": "nat"
+}

@@ -1,5 +1,17 @@
 # snippet-to-image V2 架构与用法
 
+**VMware Workstation 17 中文版** 用[示例清单](../examples/vmware.json)生成九张图。对照[带开机箭头的摘要](../examples/vmware-start.png)、[虚拟机库](../examples/vmware-summary.png)、[Ubuntu 桌面](../examples/vmware-ubuntu.png)和[终端红框](../examples/vmware-console.png)。同一份硬件配置可切换[内存](../examples/vmware-memory.png)、[处理器](../examples/vmware-cpu.png)、[硬盘](../examples/vmware-disk.png)、[光驱](../examples/vmware-cdrom.png)和[网络适配器](../examples/vmware-network.png)。参见[场景字段与输入方式](../references/renderer-selection.md#vmware-workstation)。
+
+**Wireshark 三窗格** 用[示例清单](../examples/wireshark.json)重建[完整工作区](../examples/wireshark.png)、[跨行字段高亮](../examples/wireshark-query.png)、[数据包列表](../examples/wireshark-list.png)、[协议详情](../examples/wireshark-details.png)和[字节区](../examples/wireshark-bytes.png)。画面参考官方的[主窗口](https://www.wireshark.org/docs/wsug_html_chunked/ChUseMainWindowSection.html)、[数据包查看说明](https://www.wireshark.org/docs/wsug_html_chunked/ChapterWork.html#ChWorkViewPacketsSection)及[中文 Windows 实图](https://www.cnblogs.com/bosins/p/11321569.html)。示例使用虚构数据。参见[输入格式与选择规则](../references/renderer-selection.md#wireshark-三窗格)。
+
+**七款平台示例** 运行 `python3 -B scripts/render_snippet.py --batch examples/platforms.json`，按[清单](../examples/platforms.json)生成 18 张图。可直接检查[千问附件与思考摘要](../examples/qwen.png)、[元宝引用来源](../examples/yuanbao.png)、[文心智能体](../examples/wenxin-agent.png)、[星火知识库](../examples/xinghuo-knowledge.png)、[百炼节点配置](../examples/bailian.png)和[试运行面板](../examples/bailian-trial.png)、[万相作品列表](../examples/wanxiang.png)、[可灵视频记录](../examples/kling.png)。
+
+布局参考[千问](https://www.qianwen.com/)、[元宝](https://yuanbao.tencent.com/)、[文心](https://yiyan.baidu.com/)、[讯飞星火](https://xinghuo.xfyun.cn/)桌面首页及[百炼工作流文档](https://help.aliyun.com/zh/model-studio/workflow/introduction)。[通义万相](https://tongyi.aliyun.com/wanxiang/)和[可灵](https://app.klingai.com/cn/)登录后创作区参考公开图片。未见实图的内页沿用各自首页风格。所有对话和作品都由本地示例提供，操作控件、搜索、引用和试运行仅显示指定状态。
+
+**对话与智能体** 参考 [DeepSeek](https://chat.deepseek.com/)、[Kimi](https://www.kimi.com/)、[扣子](https://www.coze.cn/)桌面首页及[扣子工作流文档](https://www.coze.cn/api/open/docs/guides/use_workflow)。[对话清单](../examples/assistants.json)一次生成 10 张图，覆盖 [DeepSeek 表格回答](../examples/deepseek.png)、[Kimi 图文消息](../examples/kimi.png)、[扣子对话](../examples/coze.png)、[智能体编排](../examples/coze-agent.png)、[独立预览](../examples/coze-preview.png)、[工作流分支](../examples/coze-workflow.png)与[试运行面板](../examples/coze-trial.png)。扣子保留原品牌和低代码界面，省略站点升级弹窗。浅色外观和参考页未展示的对话状态按同一风格模拟。字段见[扣子智能体和工作流](../references/renderer-selection.md#扣子智能体和工作流)。
+
+**中文创作界面** 参考[豆包](https://www.doubao.com/chat/)、[即梦](https://jimeng.jianying.com/ai-tool/generate)和[海绵音乐](https://www.haimian.com/create)桌面网页。运行 `python3 -B scripts/render_snippet.py --batch examples/creative.json` 可重建[豆包新对话](../examples/doubao-home.png)、[图文问答](../examples/doubao.png)、[即梦图片组](../examples/jimeng.png)、[视频封面](../examples/jimeng-video.png)、[海绵自定义写歌](../examples/haimian.png)和 [Agent 写歌](../examples/haimian-agent.png)。示例使用原创海岸插画和虚构内容。离线渲染不访问账号，不提交生成请求。字段见[场景格式](../references/renderer-selection.md#中文创作界面)。
+
 **Jupyter Notebook 7** 支持直接读取 [`.ipynb`](../examples/scores.ipynb) 中保存的代码、Markdown 和结果。运行 `python3 -B scripts/render_snippet.py --batch examples/jupyter.json` 可重建[完整工作区](../examples/jupyter.png)、[表格与文字](../examples/jupyter-cells.png)、[图表](../examples/jupyter-chart.png)和[单段代码](../examples/jupyter-snippet.png)。
 
 **GUI 只模拟 Windows 界面。** Eclipse 支持浅色 Java 工作区、包浏览器、运行和断点调试，IntelliJ IDEA 支持深色编辑器、项目树、Run 和 Debug。Navicat 支持查询编辑器、数据库树、多结果标签和命令列，Xshell 可显示 Linux、Windows 或 macOS 会话。普通截图继续使用 Pillow，安装基础依赖即可生成。现有命令和无版本清单沿用原有规则。
@@ -13,7 +25,7 @@
 换用 `examples/windows.json` 可重建 [Navicat 纯会话](../examples/navicat-terminal.png)、[带菜单的会话](../examples/navicat-session.png)、[深色适配](../examples/navicat-session-dark.png)、[Xshell 连接 Linux 的模拟画面](../examples/xshell-linux.png) 和 [Pillow 查询结果](../examples/navicat-result.png)。
 
 1. **先选软件和区域。** `--preset` 选软件，`--view` 选区域，`--frame` 控制外围，`--ui-os` 选客户端，`--os` 选终端系统。
-2. **共用入口和输出。** 代码、普通终端、SQL 和表格用 Pillow。五款软件的六套 GUI 模板用 Playwright 截取本地页面。只有 Xshell 加载 xterm.js。
+2. **共用入口和输出。** 代码、普通终端、SQL 和表格用 Pillow。20 款软件的 21 套 GUI 模板用 Playwright 截取本地页面。Xshell 和 VMware 使用同一套 xterm.js 终端组件。
 3. **命令和数据只供排版。** 程序不连接主机或数据库，不执行命令或 SQL。所有图片保持无标题栏、零外边距。
 
 快速审阅可以先看下方用法和[架构图](architecture-v2.png)。实施细节分为[软件与视图对应表](architecture-v2-contracts.md#options)、[批量继承规则](architecture-v2-contracts.md#batch)、[目录和接口](architecture-v2-contracts.md#modules)及[验收清单](architecture-v2-contracts.md#release)。
@@ -27,6 +39,9 @@
 | 只有普通终端输出 | `--preset cmd --ansi` | 现有用法。按文字裁边，走 Pillow，无浏览器依赖。 |
 | 只有 Xshell 黑色终端区 | `--preset xshell --frame none` | 现有用法。保留终端格、绿色光标、ANSI 重放和标注，隐藏标签。 |
 | Xshell 操作与时间同屏 | `--preset xshell --right-input date.log` | 现有用法。两组标签、分屏槽和两侧日志，可分别框选。 |
+| VMware 关机摘要 | `--preset vm --view summary --input examples/vmware/start.json` | 保留菜单和标签，隐藏左侧虚拟机库，红箭头指向开启按钮。 |
+| VMware 客户机画面 | `--preset vmware --input guest.png --vm-name 'Ubuntu 22.04'` | 等比显示本地截图。改传终端日志可重放字符格、ANSI 和光标。 |
+| VMware 硬件设置 | `--preset vm --view settings --vm-device cpu --input examples/vmware/lab.json` | 设置框显示处理器数量与每颗的核心数。`--frame none` 只截右侧面板。 |
 | Windows 上的 Xshell 连接 Linux | `--preset xshell --ui-os windows --os linux --shell bash --command pwd` | 新用法。Windows 风格的会话区，Linux 提示符。不会发起连接。 |
 | macOS 上的 IDEA 只截终端 | `--preset idea --view terminal --ui-os macos --os macos --shell zsh --command ls` | 新用法。复用现有字体和终端配色，显示 Zsh 提示符，无 IDE 工具栏。 |
 | Navicat 只截 SQL | `--preset navicat --view editor --frame none` | 新写法。复用现有 SQL 高亮。仅指定 `--frame none` 不会自动切到终端。 |
@@ -45,10 +60,26 @@
 | Eclipse 断点现场 | `--preset eclipse --view debug --editor-input examples/eclipse/src/demo/grades/ScoreReport.java --current-line 18 --breakpoints 18 --variable sum=357.0` | 左侧按源码位置组织调用栈，右侧只列给定变量。控制台可另接暂停前的日志。 |
 | Eclipse 独立包浏览器 | `--preset eclipse --view project --project GradeBook --project-tree src/demo/grades/ScoreReport.java` | 在 `src` 下平铺 `demo.grades`，无需打开列出的文件。 |
 | Jupyter 选取单元格 | `--input examples/scores.ipynb --cells 2,4 --frame none` | 按原文位置选择，保留原始执行编号以及每段代码的输出。 |
+| 豆包对话 | `--preset doubao --input examples/creative/chat.json` | 多轮对话、图片、文件名及 Markdown 回答。 |
+| 通义千问 | `--preset qwen --input examples/platforms/brief.json` | 思考摘要和 PDF 附件卡。 |
+| 腾讯元宝 | `--preset yuanbao --input examples/platforms/research.json` | 对比表格、联网搜索状态与来源。 |
+| 文心一言 | `--preset wenxin --view image --input examples/creative/posters.json` | 图片组和创作参数。 |
+| 讯飞星火 | `--preset xinghuo --view knowledge --input examples/platforms/library.json` | 知识库和文件列表。 |
+| 阿里云百炼 | `--preset bailian --input examples/platforms/config.json` | 节点配置，切换到 `trial.json` 可展示分支试运行。 |
+| 通义万相 | `--preset wanxiang --view video --input examples/creative/film.json` | 参考图和视频封面。 |
+| 可灵 AI | `--preset kling --input examples/platforms/motion.json` | 文生视频和图生视频记录。 |
+| DeepSeek | `--preset deepseek --input examples/assistants/analysis.json` | 预约数据表、附件、深度思考和搜索按钮。 |
+| Kimi | `--preset kimi --input examples/creative/chat.json` | 同一组图文消息套用 Kimi 的侧栏和输入区。 |
+| 扣子智能体 | `--preset coze --view agent --input examples/assistants/guide.json` | 人设、技能与调试预览。 |
+| 扣子工作流 | `--preset coze --view workflow --input examples/assistants/trial.json` | 节点状态、输入和已有的试运行输出。 |
+| 即梦创作 | `--preset jimeng --view video --input examples/creative/film.json` | 创作记录、参考图、静态封面和草稿。 |
+| 海绵音乐 | `--preset haimian --view custom --input examples/creative/music.json` | 歌词、曲风、歌名和歌曲列表。 |
 | Jupyter 按单元格分页 | `--preset jupyter --input examples/scores.ipynb --split-cells 2` | 每两个单元格一张图，表格和图表跟随所属代码。 |
 | 带标签的独立编辑器 | `--preset idea --view editor --frame session --tabs App.java,Main.java --active-tab 2` | 当前源码放入第二个文件标签。Navicat 也可显示带标签的独立 SQL 编辑器。 |
 
 ### 工作区外观依据
+
+VMware 参照 [Workstation Pro 17 窗口说明](https://techdocs.broadcom.com/cn/zh-cn/vmware-cis/desktop-hypervisors/workstation-pro/17-0/using-vmware-workstation-pro/installing-and-using-workstation-pro/using-the-workstation-pro-window/use-virtual-machines-in-the-workstation-pro-window.html)、[中文工作台示例](https://fdupcs.top/guides/vmware-usage.html)和 [Ubuntu 安装界面](https://geeksman.com/articles/ubuntu-install/)。模板模拟 Windows 客户端和 Ubuntu 桌面，客户机也可直接嵌入本地截图。开机箭头是可选的教学标注。
 
 Jupyter 浅色模板参考 [Notebook 7 官方界面](https://jupyter-notebook.readthedocs.io/en/stable/ui_components.html)。工作区显示文件名、菜单、工具栏、内核名称和选中位置。渲染器离线读取静态内容，不启动 Jupyter 服务或内核。
 
@@ -64,10 +95,10 @@ Eclipse 参考 Windows 版 Eclipse IDE for Java Developers 2026-03 的英文浅�
 
 | 已核对的现象 | 继续扩展的风险 | 这次怎么处理 |
 | --- | --- | --- |
-| 入口用 `preset == 'xshell'` 切换引擎，又在后面推断预设、字体、语言并修改参数 | 每加一个软件，单图、批量和参数校验都要再改一次 | [计划生成](../scripts/core/plan.py#L145) 统一选择视图和样式。[入口](../scripts/render_snippet.py#L15) 只做请求转换和调度。 |
+| 入口用 `preset == 'xshell'` 切换引擎，又在后面推断预设、字体、语言并修改参数 | 每加一个软件，单图、批量和参数校验都要再改一次 | [计划生成](../scripts/core/plan.py#L159) 统一选择视图和样式。[入口](../scripts/render_snippet.py#L15) 只做请求转换和调度。 |
 | Xshell 把 `frame` 当作专属参数，Navicat 连 `--frame none` 都会失败 | 隐藏标签、切换终端和选择引擎容易混为一谈 | `frame` 成为通用选项，由[每个视图](../scripts/apps/catalog.py#L53)声明支持的外框。 |
 | [预设字体](../scripts/presets.py#L126) 和 [提示符](../scripts/prompts.py#L26) 都读 `--os` | 远程系统会影响本地外观，宿主机也容易被误当作客户系统 | 客户端环境、终端环境、实际渲染环境分别判断。旧命令保留原先的字体选择。 |
-| 批量合并把 JSON 拼回命令行，再靠删除特例处理继承 | 默认 `cmd + split_lines` 切到 Xshell 会报错，反过来却可以。关掉右侧时也可能留下右侧标签。 | [V2 合并](../scripts/batch.py#L194)记录字段来源，按互斥组覆盖，再按最终视图判断是否继承。显式矛盾报错。 |
+| 批量合并把 JSON 拼回命令行，再靠删除特例处理继承 | 默认 `cmd + split_lines` 切到 Xshell 会报错，反过来却可以。关掉右侧时也可能留下右侧标签。 | [V2 合并](../scripts/batch.py#L202)记录字段来源，按互斥组覆盖，再按最终视图判断是否继承。显式矛盾报错。 |
 | MySQL 字符表从 Pillow 网格模块导入折行函数，两条引擎路径又分别处理 PNG 文件 | 纯数据转换依赖绘图库，重名、保存和清理规则容易分叉 | 提取[显示列计算](../scripts/content/display.py)和[统一 PNG 输出](../scripts/core/output.py)，保留各自的测量与裁边逻辑。 |
 
 ## 3. 运行结构
@@ -89,9 +120,10 @@ Eclipse 参考 Windows 版 Eclipse IDE for Java Developers 2026-03 的英文浅�
 ### 视图、外框、布局各管一件事
 
 - `--preset` 继续接受原名。内部将 `navicat-dark` 拆成 Navicat 和深色样式。`--theme` 保留为通用配色入口，与 `--preset` 继续互斥。先不引入第二个软件名参数。
-- `--view` 指定应用中的区域，支持 `editor`、`project`、`terminal`、`run`、`debug`、`build`、`query`、`result`、`messages`、`structure`。省略时继续走旧命令推断。`--plain-text`、`--ansi` 和 `--lexer` 描述内容解析方式。
+- `--view` 指定应用中的区域。可用的 25 种视图按[软件和视图](../references/renderer-selection.md#软件和视图)组合选择。八款对话平台默认 `chat`，即梦与万相默认 `image`，可灵默认 `video`，海绵默认 `custom`，百炼默认 `workflow`，Wireshark 默认 `packets`。`--plain-text`、`--ansi` 和 `--lexer` 描述普通内容的解析方式。
 - `--frame` 控制外围。Pillow 内容图与 Navicat 命令列默认 `none`，Xshell、IDEA Run 和 Debug 默认 `session`，Navicat 查询默认 `workspace`。IDEA 和 Navicat 的独立 `editor` 默认或 `none` 沿用 Pillow，`session` 或 `workspace` 才使用带标签的浏览器模板。
 - Eclipse 始终用浏览器。默认视图为 `editor`。有源码时默认展示 `workspace`，只有控制台日志或独立包浏览器时默认 `session`。`none` 隐藏外围控件。
+- VMware 默认 `console`，与 `summary` 一样默认显示 `workspace`。`settings` 默认 `session`，只显示设置窗口。三个视图共用虚拟机与硬件数据，配置文件和磁盘路径只作文字展示。
 - `--layout query-result` 用于上下组合。普通图的 `--view` 指下半区，支持结果、消息或表结构。显式 `--view query` 时由 Navicat 工作区显示结果表，传入 `--result` 即可省略布局选项。Xshell 通过右侧数据源触发左右分屏。
 - 引擎由已实现的组合决定。`frame=none` 的 Xshell 仍要重放光标，`query-result` 有两块内容也能用 Pillow。缺浏览器时说明安装方式，避免偷偷切换成外观和行为不同的终端。
 
@@ -132,4 +164,4 @@ Eclipse 参考 Windows 版 Eclipse IDE for Java Developers 2026-03 的英文浅�
 | IDEA 多级目录 | 独立项目树和工作区侧栏共用目录合并与包名压缩逻辑。 | 核对模块名、折叠、文件状态、同名类定位和长树滚动。 |
 | Eclipse Java 工作区 | 支持独立编辑器、包浏览器、Console、运行和调试工作区。 | 对照实机复查分栏尺寸、包与大纲、第 18 行断点、变量和运行结果。 |
 
-同机复验中，独立安装和全局入口分别重建 8 份清单的 37 张图，逐字节一致。原有 33 张图与项目中保留的样图一致。跨机器核对时应同时记录字体文件和浏览器版本，具体见[验收方法](architecture-v2-contracts.md#release)。
+同机复验覆盖 13 份清单、85 张图。用独立安装重建全部图片，将 76 张旧图与原样图逐字节比较，另将 9 张新图与项目样图比较。全局安装使用相同输入重新出图，再逐张与独立安装比较。跨机器核对时应同时记录字体文件和浏览器版本，具体见[验收方法](architecture-v2-contracts.md#release)。

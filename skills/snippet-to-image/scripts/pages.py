@@ -42,5 +42,13 @@ def pages(lines, split_lines):
     if not split_lines:
         yield 1, None, lines
         return
-    for i in range(0, max(1, len(lines)), split_lines):
-        yield i + 1, i // split_lines + 1, lines[i:i + split_lines]
+    start, number, page = 1, 1, []
+    for row in lines:
+        page.append(row)
+        if len(page) == split_lines:
+            yield start, number, page
+            start += split_lines
+            number += 1
+            page = []
+    if page or number == 1:
+        yield start, number, page

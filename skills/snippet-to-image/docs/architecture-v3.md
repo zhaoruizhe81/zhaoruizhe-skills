@@ -1,0 +1,154 @@
+# snippet-to-image 3.0.0 工程规划与验收
+
+V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
+
+日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
+
+## 基线与边界
+
+- 迁移前保存工作区和已安装技能的只读对照副本。基线有 72 个命令行选项，62 个软件与视图组合，242 个测试。13 份清单可独立重建 85 张图，另外 6 张没有清单的散图不计入通过数。
+- 同机兼容的判据是原选项及原本唯一的缩写含义不变，无版本清单沿用旧规则，V2 清单仍区别缺省、`false` 和 `null`。默认样图逐张比较 PNG 字节与 DPI。跨机器先核对字体、Chromium 和依赖，再解释像素差异。
+- 保留无标题栏、零外边距、原分页命名、先成功的页可用、遇到首个错误停止等约定。输入参数有错时应指明清单项、语句或页码。不得执行被渲染的命令、SQL、脚本和单元格。
+
+## 实施顺序
+
+| 阶段 | 修改范围 | 验收与回退 |
+| --- | --- | --- |
+| 3.0 文件和资源 | 在写图前登记输入，同目录临时文件写完再替换。给分页输出记账。文字、表格、组合图和 GUI 共享尺寸预算。 | 同名源图、别名、越界 DPI、写盘失败、过大画布均在损坏文件之前停止。缩页只处理能核实来源且内容未变的旧页。缓存不确定时保留文件。 |
+| 3.1 请求和注册 | CLI 与清单共用类型信息。应用声明视图、默认外观、可用字段及特殊约束。V2 分开处理类型转换、合并、适用性和来源。 | `grid:true` 配 `ansi:false` 仍是表格。IDEA 和 Eclipse 之间切换时清掉上一项目的树。验证旧清单、混合批次、缩写、命名和错误定位。 |
+| 3.2 界面表达 | 区分软件外观版本、界面语言、布局缩放、导出倍率及 DPI。支持按语义名称截取局部、给可见控件标注。 | 旧命令不进入新增后处理。没有对应版本、语言或目标时明确报错。检查裁剪、标注位置、缩放和上下文隔离。 |
+| 3.3 可复现与安装 | 保留宽松的日常依赖说明，另记实测版本。把诊断、样图清单、差异图、安装备份与恢复固化在仓库。 | 基础安装可以单用 Pillow。干净副本、本机全局分别重建所有旧样图。先在临时目标演练恢复，发现全局有独立改动则保留它。 |
+| 3.4 维护与性能 | 发布版本、列举可用功能、记录加模板的步骤、提供小规模基准和持续集成检查。 | 区分同机字节验证和通用环境功能测试。性能报告给出输入规模、耗时与测量范围。避免在运行时扫描用户目录或依赖外部服务。 |
+
+## 请求怎样走到 PNG
+
+```text
+CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
+                                   ↓
+                           软件和视图规则 → 渲染计划
+                                   ↓
+                     Pillow 页面 / 浏览器单页 → 输出保护与发布
+```
+
+### 参数与应用的边界
+
+渲染命令保留单一入口 [render_snippet.py](../scripts/render_snippet.py)。[options.py](../scripts/core/options.py) 按输入、样式、窗口、终端、Xshell、数据库、Java、Notebook、数据包、虚拟机拆成十组。每个选项声明一次类型、默认值和互斥组，命令行和清单共享这些信息。最终的只读 `Request` 保留字段来源，报错时能区分命令、`defaults` 和 `items`。
+
+`version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
+
+1. [manifest.py](../scripts/core/manifest.py) 负责读取、检查类型和转换路径。[inheritance.py](../scripts/core/inheritance.py) 决定哪些默认项继续生效。[batch.py](../scripts/batch.py) 根据目标视图检查合并结果。
+2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 62 个软件与视图组合，另有 2 个带编辑器外框的变体。
+3. [plan.py](../scripts/core/plan.py) 校验请求、选择引擎并展开 SQL 语句。[session.py](../scripts/core/session.py) 按页调用引擎，注入时钟，管理每批浏览器和每张图的页面。任一页失败会关闭相关资源，错误信息附上当时可确定的条目、语句和页码。
+
+### 六个回归场景
+
+| 触发条件 | 新行为 | 对应测试 |
+| --- | --- | --- |
+| VMware 把客户机 PNG 同时当输入和输出，或输出占用后续条目的素材 | 先登记批内输入及引用图，检查真实路径、现存文件身份和最终链接，冲突时保留原件 | [输出保护](../tests/test_output.py) |
+| 指定超出 PNG 表示范围的 DPI，或编码中途失败 | 先校验 DPI，再用同目录临时文件写完单页，成功才替换目标 | [入口及保存](../tests/test_presentation.py) |
+| 长文字准备分配 8748 万像素画布 | Pillow 与 GUI 共用尺寸预算，申请过大画布前终止 | [资源限制](../tests/test_limits.py) |
+| 默认 `grid: true`，单项关闭 `ansi` | 保持网格。只有主动开启其他模式才会清除冲突的默认模式 | [批量继承](../tests/test_batch.py) |
+| 默认 IDEA 目录树，切换到 Eclipse | 清掉原软件的目录及标签信息，显式填写的不兼容字段仍会报错 | [跨软件继承](../tests/test_batch.py) |
+| 同一前缀从三页缩至一页 | 整批成功后只归档能核实来源、未修改、多出来的编号页 | [分页与归档](../tests/test_output.py) |
+
+[output.py](../scripts/core/output.py) 管理命名、已写目标和输入保护。[artifacts.py](../scripts/core/artifacts.py) 用 `os.replace` 发布单页。后续失败时前面的成功页仍可使用。批次之间没有输出目录锁，并行任务要使用不同前缀。普通同名输出仍会被新版替换，归档只处理多出的旧分页。
+
+分页索引位于 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1`，按目标路径区分。归档前核对编号、文件属性与 SHA-256，再排除当前输入和输出，旧页移至目标所在目录的 `.snippet-to-image-archive/pages-*/`。用户手改、多重硬链接、旧版无记录、缓存失效等情况保留原文件。需要恢复时先检查是否有同名新页。
+
+### 内存与分页
+
+[limits.py](../scripts/core/limits.py) 将单文件读取上限设为 64 MiB，单张画布上限为 6400 万像素，浏览器单边上限为 16384 像素。PNG 的 DPI 上限为 109092169，Tab 宽度上限为 1024。单张限制不等于整个进程的内存上限。解码、字体缓存和浏览器都有额外开销。
+
+纯文本与 ANSI 日志开启 `--split-lines` 后按页创建文字片段。跨页保留解码状态，预先检查可见宽字，启用行号时先确定折行后的总行数和位数。Notebook 每页只准备所选单元格的富文本与图片。源文本和 Notebook JSON 仍整体读入，语法高亮保留上下文，表格全局测量保证各页列宽一致。
+
+## 用软件区域代替固定坐标
+
+先运行 `python3 -B scripts/doctor.py --preset vm` 查询模板名称、视图、可用语言和区域。界面按 `round(width / ui_scale)` 重排，截图时补偿舍入。`--ui-scale` 控制同宽窗口能放下多少内容，`--scale` 控制输出分辨率，`--dpi` 只改变元数据。
+
+```sh
+python3 -B scripts/render_snippet.py --preset vm --view summary \
+  --input examples/vmware/lab.json --ui-version 17 --ui-scale 1.25 \
+  --region summary --locale zh-CN \
+  --annotations '[{"target":"start-button","type":"arrow","label":"启动虚拟机"},{"target":"devices"}]' \
+  --output summary.png
+```
+
+![VMware 摘要局部，箭头指向启动按钮，设备列表加框](../examples/v3-summary.png)
+
+[surfaces.py](../scripts/apps/surfaces.py) 为 21 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
+
+外观版本用于选择已支持的版本。VMware 为 17、Xshell 为 5、Jupyter 为 7，其他模板为 `default`。Wireshark 支持中英文，IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
+
+同一份 [V3 示例清单](../examples/v3.json) 还演示了双屏 Xshell 只截右窗，以及在 Wireshark 详情区域给选中字段加框。
+
+![Xshell 右窗格](../examples/v3-terminal.png)
+
+![Wireshark 英文详情区与选中字段](../examples/v3-details.png)
+
+## 怎样增加一个模板
+
+1. 参考 [Xshell 的注册函数](../scripts/apps/xshell.py)，声明 `Template` 和 `ViewSpec`。提供默认尺寸和 `configure(plan, clock=...)`，需要分页时提供 `paginate`。用 `registry.application` 登记默认视图及别名，在 `catalog._build()` 中加入该模块。
+2. 将应用限制写入该视图的 `rules` 或 `validate`。新增参数时把字段放入已有的选项组，核对旧参数缩写。新增文件路径或图片类型时同时更新输入保护。加应用时无需改浏览器启动或输出保存代码。
+3. 在 `gui/` 放置离线页面、样式和脚本。页面以 `#workspace` 为边界，文本使用文本节点，媒体只取允许的本地输入。模板函数等待字体、图片与布局完成，返回提示列表。内置选择器放在 `SURFACES` 内，区域名应反映用途。
+4. 用本地示例覆盖正常输入、窄窗、不可见区域、错误参数、切换软件、跨页和离线行为。将清单与预期文件名登记在 [suites.json](../tools/suites.json)。核对默认图没有无关变动，再更新使用说明与测试。
+
+## 复测、安装与恢复
+
+以下命令在项目根目录执行。日常安装依赖见 [SKILL.md](../SKILL.md)。同机复测可在独立的 Python 环境使用 [requirements-repro.txt](../tools/requirements-repro.txt) 固定包版本，另装 Chromium 和本机字体。版本文件不包含系统字体和浏览器二进制。
+
+```sh
+python3 -B scripts/doctor.py --gui --list --json
+python3 -B tools/ci.py
+python3 -B tools/verify.py --baseline examples --strict-bytes
+python3 -B tools/benchmark.py --memory --lines 10000 --rows 1000 --gui-count 4
+```
+
+- `doctor.py` 检查包、Fontconfig、拉丁字母、中文和竖线的字体。`--gui` 检查模板入口并用 Chromium 实际渲染一张 Xshell 局部图。仅列举预设可用 `--list`，查询安装版本用 `--version`。
+- [ci.py](../tools/ci.py) 执行浏览器自检和全套单元测试，默认跳过也算失败。指定 `--baseline examples --strict-bytes` 可在同一条命令内追加样图检查。未配置远程任务或发布动作。
+- [verify.py](../tools/verify.py) 在临时目录复制原料，每份清单独立出图。核对文件集合、像素和 300 DPI，`--strict-bytes` 追加编码字节核验。用 `--suite v3` 单独查新图，`--skill` 指向待验安装目录，`--report` 指定报告目录。`report.json` 记录单图结果，像素差异图用黄、红、青区分变化、移除和新增。跨主机复测先比字体、浏览器版本和像素，再判断差异来源。
+
+### 安装与回退
+
+```sh
+target="$HOME/.config/opencode/skills/snippet-to-image"
+python3 -B tools/install.py --target "$target"
+python3 -B tools/install.py --target "$target" --apply
+python3 -B tools/install.py --target "$target" --check
+python3 -B tools/verify.py --skill "$target" --baseline examples --strict-bytes
+```
+
+[install.py](../tools/install.py) 默认预演。升级前已有独立旧副本时，加 `--expect "$old_copy"` 校验当前安装与预期一致。实际升级会先保存旧版，备份路径由命令打印。工作区保留测试、样图和开发工具，全局只安装脚本、模板、依赖清单和使用说明。
+
+安装器以 `0700` 创建暂存目录，复制完成后从子目录到父目录恢复普通权限位和时间。切换安装目录前，再与原目标的目录权限取交集，避免放宽已有权限。`--check` 和 `--expect` 核对目录结构及文件内容。仅目录权限或时间变化时，安装器会跳过更新，需另行核实元数据。
+
+回退时把 `backup` 设为上一次安装打印的备份目录。先用 `python3 -B tools/install.py --target "$target" --restore "$backup"` 预演，核对路径后加 `--apply`。回退也会备份当前安装。恢复后用 `python3 -B "$target/scripts/doctor.py" --version` 检查支持自检的版本，旧版可直接对比运行文件。
+
+## 本机实测
+
+测试主机为 macOS arm64，Python 3.14.10、Pillow 13.0.0、Playwright 1.65.2、Chromium 159.0.8154.6。字体自检为 Menlo、Sarasa Mono SC。3.0.0 共 77 个公开渲染选项。逐个核对旧版可识别的 392 种参数和唯一缩写，均指向原选项。6 组包含回车、退格、宽字覆盖、行号和跨页颜色的额外日志共 22 张 PNG，逐字节相同。
+
+### 图像回归与发布核对
+
+`python3 -B tools/ci.py` 退出码为 0。自检加载了 21 套模板的入口信息，并用 Chromium 离线输出 600 × 19 的终端图。327 项测试在 68.870 秒内通过，无跳过或警告。
+
+| 对照项 | 方法 | 结果 |
+| --- | --- | --- |
+| 旧图 | 用迁移前保存的 PNG 做基线。逐一核实仓库旧图的文件内容 | 13 份清单、85 张原图无改动 |
+| 新图 | 核对按钮边界、局部裁切、双屏分界和选中字段 | VMware 1044 × 689、Xshell 404 × 122、Wireshark 1280 × 362 |
+| 干净安装 | 在空目录安装，用该目录的入口逐份重建 | 14 份清单、88 张图，全部符合预期 |
+| 全局安装 | 用全局入口再次渲染，核对两份比较报告 | 88 张均为 300 DPI，像素差、字节差、缺失图和多余图均为 0 |
+| 回退 | 用旧安装的临时副本完成升级、检查和恢复 | 恢复后的运行文件与旧版相同，35 个目录的普通权限和纳秒级修改时间均一致。全局正式安装另有备份 |
+
+[逐图核验结果](verification-v3.json) 保存了清单名、预期和实际尺寸、DPI、像素差与字节比较结果。独立和全局报告完全相同，只保存一份。PNG 的物理分辨率按每米整数像素编码，所以标称 300 DPI 的图可能读回 299.9994。原有 6 张未列入清单的参考图没有计入回归数量。
+
+### 性能与取舍
+
+在同一台机器交错运行旧版和 V3，各测三轮。表中分别取耗时和内存的中位数，箭头左侧是旧版，右侧是 V3。[六次运行的原始记录](benchmark-v3.json)包含每组输出数量和字节数。计时从启动命令到进程退出，包含写图，排除准备输入和验图。峰值取 macOS `wait4` 返回的最大驻留集，按 MiB 换算。该值未汇总 Chromium 子进程的内存。
+
+| 输入 | 产物 | 耗时（秒） | 峰值（MiB） |
+| --- | --- | --- | --- |
+| 一万行日志 | 200 页 | 7.041 → 7.361 | 108.5 → 103.9 |
+| 一千条记录 | 20 页 | 1.034 → 1.127 | 53.9 → 55.8 |
+| Xshell 双屏 | 4 张 | 6.691 → 6.104 | 138.5 → 138.4 |
+
+本次采样中，万行日志峰值内存下降约 4.3%，耗时增加约 4.6%。千行表格耗时增加约 8.9%，峰值内存增加约 3.5%。双屏图耗时减少约 8.8%，峰值内存基本持平。三轮样本只用于观察本机变化，尚不足以把差异归因到某个步骤。后续优化应在相同字体、负载和输出内容下重复取样，保留逐页比对。

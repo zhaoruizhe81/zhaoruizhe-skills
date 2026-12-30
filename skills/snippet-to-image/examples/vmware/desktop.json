@@ -1,0 +1,9 @@
+{
+  "name": "Ubuntu 22.04",
+  "library": ["Windows 11 x64", "Ubuntu 22.04", "Debian 12", {"name": "Rocky Linux 9", "state": "suspended"}],
+  "tabs": ["Debian 12", "Ubuntu 22.04"],
+  "desktop": "ubuntu",
+  "terminal_title": "student@ubuntu: ~/lab",
+  "time": "12月16日  星期三  10:35",
+  "text": "\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~\u001b[0m$ cd lab\n\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~/lab\u001b[0m$ ls\ngrades.py  scores.csv\n\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~/lab\u001b[0m$ cat scores.csv\nname,class,score\n张三,1,96.50\n李明,2,87.00\n王一帆,1,100.00\n赵雨,2,73.50\n\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~/lab\u001b[0m$ cat grades.py\nimport csv\nfrom statistics import mean\n\nwith open('scores.csv', encoding='utf-8') as f:\n    records = list(csv.DictReader(f))\n    scores = [float(row['score']) for row in records]\n    print(f'人数：{len(scores)}')\n    print(f'平均分：{mean(scores):.2f}')\n    print(f'最高分：{max(scores):.2f}')\n\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~/lab\u001b[0m$ python3 grades.py\n人数：4\n平均分：89.25\n最高分：100.00\n\u001b[1;32mstudent@ubuntu\u001b[0m:\u001b[1;34m~/lab\u001b[0m$ "
+}

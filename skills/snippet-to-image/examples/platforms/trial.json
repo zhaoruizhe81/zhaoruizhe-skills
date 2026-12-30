@@ -1,0 +1,12 @@
+{
+  "title":"展览咨询分流", "selected":"hours",
+  "nodes":[
+    {"id":"begin", "type":"start", "outputs":["query"], "status":"success"},
+    {"id":"intent", "type":"intent", "title":"问题分类", "inputs":["query"], "outputs":["参观", "作品"], "status":"success"},
+    {"id":"hours", "type":"knowledge", "title":"参观指南", "detail":"海岸插画展 · 参观指南", "outputs":["result"], "status":"success"},
+    {"id":"art", "type":"llm", "title":"作品讲解", "outputs":["result"]},
+    {"id":"end", "type":"end", "inputs":["result"], "status":"success"}
+  ],
+  "edges":[["begin","intent"],["intent","hours","参观"],["intent","art","作品"],["hours","end"],["art","end"]],
+  "trial":{"inputs":{"query":"周六下午有讲解吗？"},"output":"周六下午有两场讲解，分别从 14:00 和 16:00 开始。请提前 10 分钟在前厅的灯塔地图旁集合。"}
+}

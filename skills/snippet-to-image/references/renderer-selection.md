@@ -17,16 +17,221 @@
 | `idea` | `editor`、`terminal`、`run`、`debug`、`project` | `project` 只截项目树。终端为普通文字，Run 和 Debug 为 Windows 工具窗口，可带源码。 |
 | `eclipse` | `editor`、`run`、`debug`、`project` | Windows 浅色 Java 工作区。默认 `editor`，`project` 单独显示 Package Explorer。 |
 | `jupyter` | `notebook` | Notebook 7 浅色工作区、选中单元格及已保存的输出。也可显示一段代码和单独传入的输出。 |
+| `doubao` | `chat` | 豆包新对话、图文消息、Markdown 回复和消息操作栏。 |
+| `qwen`、`yuanbao` | `chat` | 千问深度思考、文件附件，腾讯元宝联网搜索开关和来源卡片。 |
+| `wenxin` | `chat`、`agent`、`image` | 文心一言对话、智能体和图片生成记录。 |
+| `xinghuo` | `chat`、`agent`、`knowledge` | 讯飞星火对话、智能体和知识库文件列表。 |
+| `bailian` | `workflow` | 阿里云百炼画布、节点配置和试运行记录。 |
+| `wanxiang`、`kling` | `image`、`video` | 通义万相默认图片，可灵 AI 默认视频。支持图文提示、创作参数和作品记录。 |
+| `deepseek`、`kimi` | `chat` | 深色或浅色首页、历史侧栏、图文问答和 Markdown 表格。 |
+| `coze` | `chat`、`agent`、`workflow` | 默认显示扣子对话。另有智能体编排、调试预览、工作流与试运行面板。 |
+| `jimeng` | `image`、`video` | 即梦提示词、参数、参考图、图片组和视频封面。默认 `image`。 |
+| `haimian` | `custom`、`agent` | 海绵歌词和曲风编辑区、歌曲列表或 Agent 写歌对话。默认 `custom`。 |
 | `pycharm` | `editor`、`terminal`、`run` | Run 识别回溯和退出码。只看终端用 `terminal`。 |
 | `devcpp`、`keil` | 分别为 `run`、`build` | 运行输出或编译输出。 |
 | `cmd`、`powershell`、`ubuntu`、`mysql` | `terminal` | 普通终端文字。`mysql` 显式终端只接收数据库会话或 `--mysql-table`。 |
 | `python-idle` | `editor`、`terminal` | Python 源码或已有交互记录。 |
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
+| `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `wireshark` | `packets`、`list`、`details`、`bytes` | 默认显示三窗格，也可以单独渲染数据包列表、协议树或字节区。 |
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、IDEA 和 Eclipse 编辑与运行窗口 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+
+### 局部截图和标注
+
+先用 `python3 scripts/doctor.py --preset vm` 查看可用名称。`--view` 选择构图，`--frame` 选择要显示的外围控件，`--region` 从排版完成的图里截取一个可见区域。区域名与标注目标都按软件登记。下例保留摘要，箭头指向启动按钮，红框圈出设备列表。
+
+```sh
+python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
+  --ui-version 17 --locale zh-CN --ui-scale 1.25 --region summary \
+  --annotations '[{"target":"start-button","type":"arrow","label":"启动虚拟机"},{"target":"devices"}]' \
+  --output summary.png
+```
+
+- `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
+- 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
+- `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
+- `--ui-version` 用于核对模板外观。VMware、Xshell、Jupyter 分别接受 `17`、`5`、`7`，其他模板为 `default`。Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### VMware Workstation
+
+`--preset vm` 是 `--preset vmware` 的简写。模拟 Windows 中文版 Workstation Pro 17。控制台与摘要默认宽 1280，`workspace` 显示菜单、工具栏、虚拟机库、标签和状态栏，`session` 只保留标签与状态栏，`none` 只留客户机画面或摘要。硬件设置默认宽 880，`session` 与 `workspace` 显示完整设置面板，`none` 只显示右侧设备选项。
+
+```sh
+python3 scripts/render_snippet.py --preset vm --view summary --input lab.json --output summary.png
+python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --input lab.json --output network.png
+python3 scripts/render_snippet.py --preset vm --vm-name 'Ubuntu Server' --input run.log --rows 24 --box 'Average' --output console.png
+python3 scripts/render_snippet.py --preset vmware --vm-name 'Windows 11' --input desktop.png --output guest.png
+```
+
+将以下内容用作 `lab.json`，可以隐藏左侧虚拟机库，并用红箭头指向“开启此虚拟机”。把 `annotate_start` 设为 `false` 就得到无标注的摘要。
+
+```json
+{
+  "name": "Ubuntu 64 位", "state": "off", "tabs": ["Ubuntu", "Ubuntu 64 位"],
+  "show_library": false, "annotate_start": true,
+  "memory_mb": 6144, "processors": 1, "cores": 4, "disk_gb": 35,
+  "network": "nat", "iso": "autoinst.iso", "iso2": "D:\\ISO\\ubuntu.iso", "floppy": "autoinst.flp"
+}
+```
+
+- `summary` 默认关机。`state` 支持 `off`、`running`、`suspended`，只有关机摘要可标注开启按钮。`library` 可混用名称字符串和 `{"name":"Debian","state":"suspended"}`。`--tabs` 用逗号分隔，`--active-tab` 从 1 开始。若同时传 `--vm-name`，它须与活动标签名称一致。
+- `settings` 的 `--vm-device` 可选 `memory`、`cpu`、`disk`、`cdrom`、`network`，默认内存。硬件默认值为 4096 MB、1 颗处理器、每颗 4 核、60 GB、NAT。内存是 4 MB 的正整数倍。`network` 支持 `nat`、`bridged`、`host-only`、`custom`，自定义网络可填 `vmnet`。`config_path`、`disk_path`、`iso`、`iso2` 和 `floppy` 只显示路径文字。
+- `console` 要求运行状态，默认黑底终端。可传原始日志、`--text` 或 JSON 的 `text`。保留 ANSI、末尾换行和光标移动。默认至少 24 行，`--rows 1` 到 `--rows 512` 指定末屏高度，`--box` 沿用 [Xshell 的红框选择规则](#xshell-会话)。JSON 加 `"desktop":"ubuntu"` 显示 Ubuntu 桌面和紫底终端，可填 `time` 和 `terminal_title`。
+- 已有客户机截图可直接传 PNG/JPEG 或在 JSON 中写 `"screen":"desktop.png"`，路径相对 JSON。控制台按比例显示图片，摘要将它用作预览。图片控制台不叠加终端文字、提示符或红框。渲染器不启动虚拟机，也不打开虚拟磁盘或安装镜像。
+
+### Wireshark 三窗格
+
+`--preset wireshark` 默认用 `packets` 视图和 `workspace` 外框显示菜单、工具栏、过滤栏、三窗格和状态栏。`--frame session` 保留过滤栏和状态栏，`--frame none` 只保留内容。独立窗格默认 `none`。默认宽 1280，独立字节区宽 760，字号 14。
+
+```sh
+python3 scripts/render_snippet.py --preset wireshark --input packets.json --output all.png
+python3 scripts/render_snippet.py --preset wireshark --view list --input summary.csv --packet-number 18 --output list.png
+python3 scripts/render_snippet.py --preset wireshark --view details --input packets.json --packet-field dns.id --output tree.png
+python3 scripts/render_snippet.py --preset wireshark --view bytes --text '4a 72 01 00 00 01' --output hex.png
+```
+
+列表接受 Wireshark 导出的 CSV 或 TSV，表头需包含 `No.`、`Time`、`Source`、`Destination`、`Protocol`、`Length`、`Info`，顺序不限。仅有列表时，三窗格下方留空。独立字节区接受十六进制字节对，可用空格、冒号或换行隔开，不带地址栏或 ASCII 栏。
+
+完整三窗格使用以下场景 JSON。`bytes` 可以只提供捕获片段，`length` 可填写原始长度。示例从 DNS 消息起点开始，只列出前六个字节。每行通常排 16 字节，窄图自动减少列数。长列表、协议树和字节区围绕选中项截取可见窗口，过长的单行文字显示省略号。需要查看更多内容时可单独渲染窗格或增大宽度。
+
+```json
+{
+  "language": "zh", "selected": 8, "filter": "dns", "total": 14, "displayed": 1,
+  "packets": [{
+    "no": 8, "time": "0.064079", "protocol": "DNS", "length": 87,
+    "source": "192.0.2.53", "destination": "192.0.2.14", "info": "Standard query response 0x4a72",
+    "bytes": "4a 72 81 80 00 01", "field": "dns.id",
+    "details": [{"text": "Domain Name System (response)", "children": [
+      {"text": "Transaction ID: 0x4a72", "field": "dns.id", "offset": 0, "length": 2}
+    ]}]
+  }]
+}
+```
+
+- `--packet-number` 按原始 `no` 选包，优先于 `selected`，省略两者则选首包。包号为唯一正整数。`time` 用字符串保留精度。`language` 接受 `zh` 或 `en`。`filter` 只显示文字，请提前筛选列表。若只展示部分行，请提供实际总包数 `total` 和过滤后包数 `displayed`，默认分别取最大包号与显示数的较大值、列表行数。
+- `details` 中的字符串是普通行，对象用 `children` 表示子树、`expanded: false` 折叠、`link: true` 显示关联文字。`--packet-field` 覆盖当前包的 `field`，按唯一字段名选中并展开父级。`offset` 从所给字节的 0 位置起算，`length` 是字节数。两者一起提供时，十六进制与 ASCII 同步高亮，支持跨行。只给字段名时仅选中详情。
+- 批量使用版本 2 的 `packet_number`、`packet_field`。更换输入会清除继承的包号和字段，更换包号会清除继承的字段。仅离线排版，不读取二进制抓包文件，也不自动推导协议字段。
+
+### 中文创作界面
+
+```sh
+python3 scripts/render_snippet.py --preset qwen --input brief.json --output qwen.png
+python3 scripts/render_snippet.py --preset yuanbao --input research.json --output yuanbao.png
+python3 scripts/render_snippet.py --preset wenxin --view agent --input copywriter.json --output writer.png
+python3 scripts/render_snippet.py --preset xinghuo --view knowledge --input library.json --output library.png
+python3 scripts/render_snippet.py --preset bailian --input config.json --output flow.png
+python3 scripts/render_snippet.py --preset wanxiang --input posters.json --output posters.png
+python3 scripts/render_snippet.py --preset kling --input motion.json --output motion.png
+python3 scripts/render_snippet.py --preset deepseek --frame session --output home.png
+python3 scripts/render_snippet.py --preset kimi --input chat.json --output kimi.png
+python3 scripts/render_snippet.py --preset coze --input chat.json --output coze.png
+python3 scripts/render_snippet.py --preset doubao --input chat.json --output chat.png
+python3 scripts/render_snippet.py --preset jimeng --view image --text '雨后的街角，木刻版画' --output image.png
+python3 scripts/render_snippet.py --preset jimeng --view video --input film.json --output film.png
+python3 scripts/render_snippet.py --preset haimian --input music.json --output music.png
+python3 scripts/render_snippet.py --preset haimian --view agent --text '一段安静的木吉他' --output agent.png
+```
+
+这 13 款界面都可以省略输入来画初始页面。单条内容用 `--text` 或普通文本文件，复杂内容用 `--input 场景.json`。批量清单使用版本 2，`input` 相对清单目录，场景内的图片相对场景文件目录。图片仅使用本机 PNG 或 JPEG，不读取外链。网页文字、作品、时长与模型名称都是静态展示数据，渲染不依赖账号或联网。
+
+默认 `--frame workspace` 包含侧栏，`session` 隐藏侧栏。默认宽 1440，`chat` 字号 16，其余 14。`none` 在对话页只保留消息，在即梦保留作品记录，在海绵有歌曲时只保留歌曲列表。需要展示底部草稿请用 `session` 或 `workspace`。
+
+#### 对话与附件 · chat
+
+```json
+{"title":"展签文案","history":["展签文案"],"messages":[
+  {"role":"user","text":"请写一句展签。","images":["coast.jpg"]},
+  {"role":"assistant","text":"**夜航**\n\n灯塔把一小束白天留在海面上。"}
+]}
+```
+
+纯文本显示为一条用户消息。`messages` 按顺序排列，`role` 用 `user` 或 `assistant`。助手 `text` 支持 Markdown 标题、列表、代码和表格。`files` 只列文件名，`images` 列图片路径。`thinking` 可展示已有的公开摘要。顶层 `prompt`、`images` 是输入框草稿，`model` 控制模式文字，`suggestions` 为新对话推荐语数组。
+
+DeepSeek 和 Kimi 可设 `"appearance":"light"` 或默认的 `"dark"`。DeepSeek 用 `deep_think` 和 `search` 两个布尔值控制深度思考、智能搜索按钮，默认分别为 `false` 和 `true`。Kimi 的 `model` 默认选中“快速”，也可写“进阶”。扣子对话可设 `name` 和 `model`，默认显示“扣子”和“Auto”。跨软件复用同一文件时只保留通用字段。
+
+千问默认浅色，元宝默认深色，两者均可用 `appearance` 切换，`deep_think` 控制思考模式。元宝的 `search` 默认开启，只改变按钮外观。助手消息可用 `sources` 添加有标题的引用卡片，网页地址原样排版，不会抓取内容。文件名也只供展示，文档分析结论需填入回复中。
+
+```json
+{"search":true,"messages":[
+  {"role":"user","files":["展签设计.docx"],"text":"正文对比度要达到多少？"},
+  {"role":"assistant","text":"普通正文至少 **4.5:1**。","sources":[
+    {"title":"Contrast (Minimum)","site":"W3C","url":"https://www.w3.org/TR/WCAG22/#contrast-minimum","snippet":"WCAG 2.2 第 1.4.3 条"}
+  ]}
+]}
+```
+
+#### 文心与星火的智能体和知识库
+
+文心一言和讯飞星火用 `--view agent` 展示智能体。`--text` 填开场白，JSON 可写 `name`、`description`、`avatar`（本地图片）、`opening`、`knowledge`（知识库名称数组）、`suggestions` 和 `messages`。星火 `--view knowledge` 展示文件管理，`--text` 填库名。`documents` 每项必须给 `name`，省略 `type` 时按扩展名显示。示例不会打开所列文件。
+
+```json
+{"title":"展览指南","collections":["展览指南","作品资料"],"documents":[
+  {"name":"展厅导览.pdf","size":"2.4 MB","time":"2026-06-18 14:20","status":"已完成"}
+]}
+```
+
+#### 扣子智能体和工作流
+
+```sh
+python3 scripts/render_snippet.py --preset coze --view agent --input guide.json --output agent.png
+python3 scripts/render_snippet.py --preset coze --view workflow --input route.json --output route.png
+```
+
+`agent` 的 `workspace` 展示人设、编排和预览三栏，`session` 只显示预览与调试，`none` 只保留消息内容。`--text` 填人设。JSON 用 `title`、`persona`、`model`、`avatar`、`opening` 和 `prompt` 设置名称、人设、模型、本地头像、开场白和草稿。`plugins`、`workflows`、`knowledge`、`suggestions` 是字符串数组。`messages` 与对话页格式相同，留空时预览显示开场白。
+
+`workflow` 的 `--text` 填工作流名称。JSON 可给出节点、分支和试运行面板，示例如下。
+
+```json
+{"title":"展签检索","selected":"search","nodes":[
+  {"id":"start","type":"start","outputs":["input"]},
+  {"id":"search","type":"knowledge","title":"查找展签","inputs":["query"],"outputs":["result"],"detail":"作品手册","status":"success"},
+  {"id":"end","type":"end","inputs":["result"]}
+],"edges":[["start","search"],["search","end","命中"]],
+"trial":{"inputs":{"input":"《夜航》在哪？"},"output":"4 号展墙"}}
+```
+
+- `id` 为唯一字符串。`type` 可用 `start`、`end`、`llm`、`code`、`plugin`、`condition`、`intent`、`knowledge`、`loop`、`workflow`、`merge`、`output`、`input`、`sql`。`status` 可省略或填 `success`、`running`、`error`。
+- 每条边按起点 ID、终点 ID、可选短标签填写。省略 `edges` 按节点顺序串联，空数组表示不连线。按依赖自动分列，窄画布转为纵向。只接受有向无环图，循环体用单个 `loop` 节点表示。分支较多时建议增大 `--width`。
+- `subtitle` 是标题下的小字，`selected` 是选中节点 ID。`trial.inputs` 的值为字符串，`trial.output` 与 `trial.error` 二选一。省略 `trial` 隐藏试运行面板。`session` 隐藏顶部栏，`none` 只保留画布。这里使用静态展示数据，不导入扣子工程，也不执行、发布或调用模型。
+
+#### 阿里云百炼
+
+`--preset bailian` 默认 `workflow`，沿用上面的 `nodes`、`edges`、`selected` 和 `trial`。节点另支持 `api`、`mcp`、`parameter`、`assign`、`document`、`batch`、`multimodal`、`agent`。在选中节点放 `config` 对象，键与值均写成字符串。展示试运行时传入 `trial`，用 `--frame none` 可单独取画布。这里不连接云端或执行节点。
+
+```json
+{"title":"展签生成","selected":"writer","nodes":[
+  {"id":"start","type":"start","outputs":["query"]},
+  {"id":"writer","type":"llm","config":{"模型":"通义千问-Max","系统提示词":"用一句话介绍画中的灯塔。","temperature":"0.7"}},
+  {"id":"end","type":"end","inputs":["result"]}
+]}
+```
+
+#### 即梦、文心、万相与可灵 · image / video
+
+```json
+{"prompt":"镜头向灯塔推进","images":["coast.jpg"],"records":[
+  {"kind":"image","prompt":"海岸组图","images":["day.jpg","night.jpg"]},
+  {"kind":"video","prompt":"灯塔亮起","references":["day.jpg"],"images":["night.jpg"],"duration":"5s"}
+]}
+```
+
+纯文本或顶层 `prompt` 填入编辑框。`records` 按输入顺序显示，`kind` 默认跟随 `--view`。图片记录可放多张图，视频记录只用一张静态封面。顶层或每条记录可写 `model`、`ratio`（如 `16:9`）、`resolution`、`duration`；单条可加 `time` 和 `status`。顶层 `count` 是编辑框显示的正整数数量，`reference` 指视频参考方式。
+
+文心只支持图片记录。万相和可灵可在 `image` 与 `video` 之间切换。顶层 `images` 是编辑框中的参考图，每条历史记录的 `references` 是当次参考图，`images` 才是结果。各自按是否有参考图判断文生或图生，也可分别用 `mode` 覆盖显示名称。视频仅展示封面与参数。
+
+#### 海绵音乐 · custom / agent
+
+```json
+{"title":"等一盏灯","lyrics":"[主歌]\n风把白帆吹成一封信","style":"轻民谣，木吉他",
+ "active":1,"songs":[{"title":"等一盏灯","duration":"03:26","cover":"night.jpg","liked":true}]}
+```
+
+`custom` 的纯文本写入 `lyrics`，可加 `voice` 和风格标签 `tags`。`agent` 的纯文本写入 `prompt`，也可给 `messages` 数组，每项只含 `role` 和 `text`，初始页可给 `suggestions`。两种模式共用 `model`、`instrumental` 布尔开关及 `songs`。每首歌必填 `title`，可单独填写 `model`、时长、封面和点赞状态。`active` 从 1 起，0 表示不选中。
 
 ### Jupyter Notebook
 
@@ -153,7 +358,7 @@ python3 scripts/render_snippet.py --preset navicat-dark --view terminal --frame 
 
 ## 终端环境
 
-`--ui-os` 指客户端，`--os` 指命令运行的系统。GUI 客户端仅支持 `windows`，可在装有 Chromium 的其他系统上渲染。Xshell 仍可显示远端 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--preset` 的普通输出。
+`--ui-os` 指客户端，`--os` 指命令运行的系统。GUI 客户端仅支持 `windows`，可在装有 Chromium 的其他系统上渲染。Xshell 和 VMware 文本控制台可显示 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--preset` 的普通输出。
 
 | `--os` | 默认外观 | 首选系统字体 | 默认命令行示例 |
 | --- | --- | --- | --- |
@@ -165,7 +370,7 @@ python3 scripts/render_snippet.py --preset navicat-dark --view terminal --frame 
 
 `--command` 可单独成图，也可在 `--input` 或 `--text` 的输出前插入一行。配套参数有 `--shell cmd|powershell|bash|zsh`、`--username`、`--hostname` 和 `--cwd`。目录只用于显示，无需在本机存在。命令按字面显示，`--decode-escapes` 只处理输出。多条命令请直接传完整会话文本。
 
-生成提示符时依次按 `--os`、`--cwd`（盘符或 UNC、`/home`、`/Users`）、Shell、预设（`cmd`、`powershell`、`ubuntu`、`xshell`）判断系统。判断不出时需指定 `--os`。Windows 使用 CMD 或 PowerShell，目录统一用反斜杠，主机名不显示。Linux 和 macOS 可选 Bash 或 Zsh，家目录缩写为 `~`，root 使用 `#`。路径或 Shell 与目标系统明显冲突时会报错。
+生成提示符时依次按 `--os`、`--cwd`（盘符或 UNC、`/home`、`/Users`）、Shell、预设判断系统。`cmd` 和 `powershell` 默认 Windows，`ubuntu`、`xshell`、`vmware` 和 `vm` 默认 Linux。判断不出时需指定 `--os`。Windows 使用 CMD 或 PowerShell，目录统一用反斜杠，主机名不显示。Linux 和 macOS 可选 Bash 或 Zsh，家目录缩写为 `~`，root 使用 `#`。路径或 Shell 与目标系统明显冲突时会报错。
 
 ```sh
 python3 scripts/render_snippet.py --os windows --preset vscode-dark --shell powershell --cwd 'D:\JavaProject\demo' --command 'java Main' --text 'OK' --output win.png
@@ -261,3 +466,10 @@ python3 scripts/render_snippet.py --sql-file two.sql --layout query-result --res
 版本 2 对数字和布尔值检查类型。列表整体替换，`false` 关闭开关，`null` 清除继承字段。更换软件会清除不适用的默认控件。终端的显示行数不会继承为网格的记录数。显式冲突会报错。用 `command: null` 取消默认命令和关联的提示符设置，`clock: false` 关闭模拟时间。切换软件时如另有右侧真实日志，要显式清除 `right_input` 或 `right_text`。更改组合图的 SQL 输入时重新指定 `result`，或用 `layout: null` 取消组合。
 
 `editor_input` 也相对清单目录。替换源码时请重新标注断点和当前行，切走 IDE 时用 `editor_input: null` 或 `editor_text: null` 清除继承的源码。切换结果标签会清除继承的旧单元格选区，替换结果文件也会重置活动结果。`tables` 和 `tabs` 可以写名称数组，`breakpoints` 可以写正整数数组。
+
+## 输出和恢复
+
+- 目标必须是 `.png`。输出名避开源文件、清单和引用的图片，也要避开批次后续条目会读到的输入。渲染器会检查路径和现存文件身份，并阻止直接写入符号链接。对已存在的普通输出文件，先在同目录写完新图，再替换原文件。
+- 单页独立保存。中途出错会停止，已保存的页仍可用。修正后重跑相同命令即可。不要同时让两个任务写向同一组输出名。
+- 以同一路径前缀重跑时，整批成功后将已核实的多余编号页移到 `.snippet-to-image-archive/pages-*/`。需要恢复时从该目录取回对应页，先保留新生成的同名文件。工具通过 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1` 记录页名、文件属性和内容指纹。缓存缺失、文件被改动或来源存疑时，旧页留在原处。交付时以本次 `Rendered` 输出为准。
+- 单个输入文件上限 64 MiB，单张画布上限 6400 万像素，GUI 缩放后单边上限 16384 像素。遇到尺寸错误，优先减小 `--scale`，长日志和表格用 `--split-lines`，Notebook 用 `--split-cells`。分页仍要读取原文，过大的源文件需先分段。

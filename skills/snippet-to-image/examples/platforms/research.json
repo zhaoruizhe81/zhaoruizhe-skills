@@ -1,0 +1,11 @@
+{
+  "title":"海报中的小字要多清楚", "search":true,
+  "messages":[
+    {"role":"user", "files":["在线展览页面规范.docx"], "text":"这份规范只提到字号。帮我查一下，网页上展签文字和背景的对比度应该怎么定？"},
+    {"role":"assistant", "text":"按 WCAG 2.2 的 AA 级要求，建议把**普通展签文字的对比度定在 4.5∶1 以上**，包括作品名下的作者、年代和材料说明。\n\n| 使用位置 | 最低对比度 |\n| --- | --- |\n| 普通正文和注释 | 4.5∶1 |\n| 达到大号文字标准的标题 | 3∶1 |\n\n文字叠在海面照片上时，要检查字后面最亮和最暗的区域。把小字放在纯色底板上更容易保持清楚。",
+     "sources":[
+       {"site":"W3C", "title":"WCAG 2.2 · Contrast (Minimum)", "url":"https://www.w3.org/TR/WCAG22/#contrast-minimum"},
+       {"site":"WAI", "title":"Understanding SC 1.4.3", "url":"https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"}
+     ]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "prompt":"镜头低低掠过礁石，向远处的灯塔缓慢推进，海面上的倒影随波轻晃。",
+  "images":["coast-3.jpg"],
+  "records":[{
+    "kind":"video", "duration":"5s", "references":["coast-1.jpg"],
+    "prompt":"保留插画的丝网印刷质感。橙色落日渐渐沉入海平面，天空变成靛蓝色，灯塔亮起，几只海鸟从镜头前飞过。",
+    "images":["coast-3.jpg"]
+  }]
+}

@@ -6,6 +6,43 @@ from pathlib import Path
 from ..content.source import classify, prepare_text, read_source_text, source_lexer
 from .editor import label, names, settings, styled_lines
 from .idea_project import project_only
+from .registry import TABS, WORKBENCH, Template, ViewSpec
+
+
+def _rules(view, values):
+    yield ('os',), 'requires --ui-os windows for the IDE'
+    yield ('sql_file',), 'requires --input for source code'
+    if view == 'project':
+        yield ('decode_escapes', 'plain_text', 'lexer', 'ansi'), 'conflicts with project paths'
+        return
+    paired = any(values.get(key) is not None for key in ('editor_input', 'editor_text'))
+    if view in ('run', 'debug') and not paired:
+        yield ('current_line', 'breakpoints', 'tabs', 'active_tab', 'project', 'project_tree', 'variable'), \
+            'requires --editor-input or --editor-text'
+    if values.get('frame') != 'workspace':
+        yield ('project_tree', 'variable'), 'requires --frame workspace'
+
+
+def register(registry):
+    from . import eclipse, idea
+    editor = (*TABS, 'project', 'project_tree', 'current_line', 'breakpoints')
+    run = (*editor, 'editor_input', 'editor_text', 'run_name')
+    for app, template, tree in (
+        ('idea', Template('IntelliJ IDEA', 'idea', 'renderIdea', idea.configuration, lambda req: (1080, 14), min_width=480),
+         Template('IntelliJ IDEA Project', 'idea', 'renderIdea', idea.configuration, lambda req: (472, 13))),
+        ('eclipse', Template('Eclipse', 'eclipse', 'renderEclipse', eclipse.configuration, lambda req: (1920, 16), min_width=480),
+         Template('Eclipse Package Explorer', 'eclipse', 'renderEclipse', eclipse.configuration, lambda req: (480, 16))),
+    ):
+        jdt = app == 'eclipse'
+        registry.add(ViewSpec(app, 'project', tree, ('session', 'none') if jdt else ('none',),
+                              ('width', 'project', 'project_tree'), rules=_rules))
+        registry.add(ViewSpec(app, 'editor', template, WORKBENCH if jdt else ('session', 'workspace'),
+                              editor, rules=_rules), framed=not jdt)
+        for view in ('run', 'debug'):
+            options = (*run, 'variable') if jdt and view == 'debug' else run
+            registry.add(ViewSpec(app, view, template, WORKBENCH if jdt else ('session', 'workspace', 'none'),
+                                  options, log_frame='session', rules=_rules))
+        registry.application(app, default='editor' if jdt else None)
 
 
 def _markers(req, count):

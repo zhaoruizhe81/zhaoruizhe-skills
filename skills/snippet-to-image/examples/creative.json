@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "items": [
+    {"preset":"doubao", "input":"creative/chat.json", "output":"doubao.png"},
+    {"preset":"doubao", "frame":"session", "width":1180, "output":"doubao-home.png"},
+    {"preset":"jimeng", "input":"creative/posters.json", "output":"jimeng.png"},
+    {"preset":"jimeng", "view":"video", "input":"creative/film.json", "output":"jimeng-video.png"},
+    {"preset":"haimian", "input":"creative/music.json", "output":"haimian.png"},
+    {"preset":"haimian", "view":"agent", "input":"creative/agent.json", "output":"haimian-agent.png"}
+  ]
+}

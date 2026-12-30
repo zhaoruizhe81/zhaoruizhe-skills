@@ -2,11 +2,30 @@
 import io
 import sys
 from contextlib import ExitStack
+from dataclasses import asdict
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image
 
+from ..core.limits import MAX_GUI_SIDE, check_canvas
+
 GUI_ROOT = Path(__file__).resolve().parents[2] / 'gui'
+
+
+@lru_cache(maxsize=1)
+def _capture_script():
+    return (GUI_ROOT / 'components' / 'capture.js').read_text(encoding='utf-8')
+
+
+def _capture_area(page, template, request):
+    if request and (request.region or request.annotations):
+        from ..apps.surfaces import SURFACES
+        page.evaluate(_capture_script(), dict(targets=SURFACES[template.folder].targets,
+                                               region=request.region or 'workspace',
+                                               marks=[asdict(mark) for mark in request.annotations]))
+        return page.locator('#snippet-capture')
+    return page.locator(template.selector)
 
 
 class Browser(ExitStack):
@@ -26,11 +45,15 @@ class Browser(ExitStack):
         except Error as exc:
             raise ValueError(f'GUI rendering needs Chromium (python3 -m playwright install chromium): {exc}') from None
 
-    def screenshot(self, template, config, scale):
+    def screenshot(self, template, config, scale, *, request=None):
         path = GUI_ROOT / template.folder / 'index.html'
         if not path.is_file():
             raise ValueError(f'{template.name}: missing local template {path}')
-        if config['width'] * scale > 16384:
+        if request and request.ui_scale != 1:
+            # The CSS grid was reflowed to an integer width. Correct rounding here.
+            width = request.width or template.defaults(request)[0]
+            scale *= width / config['width']
+        if config['width'] * scale > MAX_GUI_SIDE + 1e-6:
             raise ValueError(f'{template.name} image too wide. Reduce --width or --scale')
         if not self.browser:
             self._launch()
@@ -42,16 +65,16 @@ class Browser(ExitStack):
                 warnings = page.evaluate(template.function, config)
                 for warning in warnings:
                     print(f'{template.name}: {warning}', file=sys.stderr)
-                area = page.locator(template.selector)
+                area = _capture_area(page, template, request)
                 bounds = area.bounding_box()
-                if (not bounds or max(bounds['height'], bounds['width']) * scale > 16384 or
-                        bounds['width'] * bounds['height'] * scale ** 2 > 64_000_000):
-                    raise ValueError(f'{template.name} image too large. Shorten the input or reduce --width or --scale')
+                if not bounds:
+                    raise ValueError(f'{template.name} has no visible workspace')
+                check_canvas(bounds['width'] * scale, bounds['height'] * scale, gui=True)
                 return area.screenshot(animations='disabled')
             finally:
                 page.close()
         except self.error as exc:
             raise ValueError(f'{template.name}: {str(exc).splitlines()[0]}') from None
 
-    def image(self, template, config, scale):
-        return Image.open(io.BytesIO(self.screenshot(template, config, scale)))
+    def image(self, template, config, scale, *, request=None):
+        return Image.open(io.BytesIO(self.screenshot(template, config, scale, request=request)))

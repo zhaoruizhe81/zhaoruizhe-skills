@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>即梦 AI</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="symbols">
+    <defs>
+      <path id="panel" d="M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM15 8v8"/>
+      <path id="star" d="M12 2c1.8 5.4 4.6 8.2 10 10-5.4 1.8-8.2 4.6-10 10C10.2 16.6 7.4 13.8 2 12 7.4 10.2 10.2 7.4 12 2Z"/>
+      <path id="compass" d="M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM15.5 8.5l-2 5-5 2 2-5Z"/>
+      <path id="canvas" d="M4 7h16M7 4v16M17 4v6M4 17h6m7-3q.5 2.5 3 3-2.5.5-3 3-.5-2.5-3-3 2.5-.5 3-3Z"/>
+      <path id="tools" d="M10 7a3 3 0 1 0-6 0 3 3 0 0 0 6 0Zm10 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0ZM10 17a3 3 0 1 0-6 0 3 3 0 0 0 6 0Zm7-3 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/>
+      <path id="folder" d="M4 10h16M4 7q0-3 3-3h3l2.5 2.5H17q3 0 3 3V17q0 3-3 3H7q-3 0-3-3Z"/>
+      <path id="image" d="M12 20H7q-3 0-3-3V7q0-3 3-3h10q3 0 3 3v5M4 16l5-5 4 4m3-6a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm2 6q.4 2.5 3 3-2.6.5-3 3-.5-2.5-3-3 2.5-.5 3-3Z"/>
+      <g id="video">
+        <path d="M12 21a9 9 0 1 1 9-10m-3 4q.4 2.5 3 3-2.6.5-3 3-.5-2.5-3-3 2.5-.5 3-3Z"/>
+        <path d="M10 9l4.5 3-4.5 3Z" fill="currentColor" stroke-width="1"/>
+      </g>
+      <path id="movie" d="M4 11h16v6q0 3-3 3H7q-3 0-3-3Zm0-1-.5-2.5Q3 6 5 5.7l12-2q2-.3 2.3 1.3l.4 2.2ZM8 5.5l2.5 3.3m3-4.4 2.5 3.3"/>
+      <path id="pen" d="M17 3Q7 5 3.5 11.5q-1 2 2 1l10-1.5q4-.5 1 2.5l-3 3q-4 5 3 3"/>
+      <path id="cart" d="M2 5h2q1 0 1.5 1.5L8 15q.5 1 2 1h7q1.5 0 2-1.5l2-6M10 20h.5m7 0h.5M14 5v6m-3-3h6"/>
+      <path id="group" d="M16 12a4.8 4.8 0 1 0-8 0 4.8 4.8 0 0 0 8 0ZM7 11a4.8 4.8 0 1 0 5 7 4.8 4.8 0 1 0 5-7"/>
+      <path id="more" stroke-width="3.4" d="M5 12h.1m6.9 0h.1m6.9 0h.1"/>
+      <path id="add" d="M5 12h14M12 5v14"/>
+      <path id="help" d="M3 15v-4a9 9 0 0 1 18 0v4q0 5-7 5m-3 0h3M3 10h2a3 3 0 0 1 0 6H3Zm18 0h-2a3 3 0 0 0 0 6h2Z"/>
+      <path id="search" d="M17.5 10.5a7.5 7.5 0 1 0-15 0 7.5 7.5 0 0 0 15 0ZM16 16l5 5"/>
+      <path id="filter" d="M4 3h16q2 0 1 2l-7 8v7q0 1.5-1.5.5L10 19q-1-.5-1-2v-4L3 5q-1-2 1-2Z"/>
+      <path id="edit" d="M11 19H6q-3 0-3-3V7q0-3 3-3h11q3 0 3 3v2m-6 11 .6-3.2 5-5 2.2 2.2-5 5Z"/>
+      <path id="repeat" d="M9 4 6 7l3 3M6 7h10a5 5 0 0 1 5 7M15 20l3-3-3-3m3 3H8a5 5 0 0 1-5-7"/>
+      <path id="expand" d="M14 5h5v5m0-5-5 5m-4 9H5v-5m0 5 5-5"/>
+      <path id="down" d="m5 9 7 7 7-7"/>
+      <path id="cube" d="m12 3 8 4.5v9L12 21l-8-4.5v-9ZM4.5 8l7.5 4 7.5-4M12 12v9"/>
+      <path id="reference" d="M3 21l6-1L20 8q2-2-1-4-2-2-4 0L4 15ZM6 14l4 4M4 5q-2 4 6 11t10 3q1-2-3-7M8 3v5m-2.5-2.5h5"/>
+      <path id="count" d="M3 6q0-3 3-3h5q3 0 3 3v12q0 3-3 3H6q-3 0-3-3Zm13-3q2 1 2 4v10q0 3-2 4m4-18q2 1 2 4v10q0 3-2 4"/>
+      <path id="clock" d="M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0Zm-7-4-3 6"/>
+      <path id="text" d="M4 9V6h15v3m-8-3v13m-3 0h6m2-6c0 2 4 2 4 4 0 1-.5 2-2 2"/>
+      <path id="at" d="M15.5 9v5q0 3 3 1.5C23 12 20 3 12 3a9 9 0 1 0 4 17M15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z"/>
+      <path id="up" stroke-width="2.8" d="M12 20V4m-7 7 7-7 7 7"/>
+      <path id="play" d="M6 4q0-1.5 1.5-.7l13 8q1 .7 0 1.4l-13 8Q6 21.5 6 20Z" fill="currentColor" stroke="none"/>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

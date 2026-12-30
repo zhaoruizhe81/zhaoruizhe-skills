@@ -7,6 +7,7 @@ from pygments.lexer import Lexer
 from pygments.lexers import TextLexer, get_lexer_by_name, get_lexer_for_filename
 from pygments.util import ClassNotFound
 
+from ..core.limits import read_bytes
 from ..sql_split import split_sql
 
 
@@ -14,7 +15,7 @@ LOG_VIEWS = ('terminal', 'run', 'debug', 'build')
 
 
 def read_source_text(path):
-    data = path.expanduser().read_bytes()
+    data = read_bytes(path)
     if data.startswith((b'\xff\xfe', b'\xfe\xff')):
         return data.decode('utf-16')
     for encoding in ('utf-8-sig', locale.getpreferredencoding(False), 'gb18030', 'utf-16'):

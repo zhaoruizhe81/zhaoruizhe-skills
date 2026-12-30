@@ -1,0 +1,11 @@
+{
+  "messages":[
+    {"role":"user","text":"想给海边的插画展写一首歌，像傍晚坐在码头上等人。用木吉他和很轻的女声。"},
+    {"role":"assistant","text":"我把它写成了《等一盏灯》。一版保留海浪声和木吉他，另一版在副歌里加了手鼓与和声。"}
+  ],
+  "songs":[
+    {"title":"等一盏灯", "duration":"03:26", "cover":"coast-3.jpg"},
+    {"title":"等一盏灯", "duration":"02:58", "cover":"coast-1.jpg"}
+  ],
+  "prompt":"把第一版的前奏再缩短一点，保留海浪声。"
+}

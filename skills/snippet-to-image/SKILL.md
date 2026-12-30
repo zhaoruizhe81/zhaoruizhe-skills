@@ -1,11 +1,13 @@
 ---
 name: snippet-to-image
-description: 将 Jupyter Notebook（.ipynb）单元格与输出、代码、项目目录、中文文本、ANSI 日志和数据库导出数据渲染为无标题栏、零外边距 PNG。支持 Jupyter 的 Markdown、pandas 表格和 Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树和运行调试，Navicat 查询编辑器、多结果标签与命令列，Xshell 分屏和红框。也可生成 SQL 组合图、执行消息、表结构、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code 和三系统终端文字图。适用于代码转图片、笔记本截图、软件界面模拟、终端与数据库截图、实验报告和 Word/PDF 插图。
+description: 离线渲染无标题栏、零外边距 PNG。支持 VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和十六进制与 ASCII 字节区联动，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
 ---
 
 # 文本转图片
 
 在技能目录运行 `python3 scripts/render_snippet.py`。首次使用需 Python 3.10+、Fontconfig（`fc-match`、`fc-list`）和 `python3 -m pip install -r requirements.txt`。中文表格建议安装 Sarasa Mono SC。
+
+用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。
 
 ## 按内容选择模式
 
@@ -27,12 +29,31 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 - `--font`、`--font-size`、`--line-gap` 可覆盖预设。默认字号 18、额外行距 4 像素、`--tab-size 4`。报告建议 `--scale 2`，`--dpi` 默认 300，仅写入元数据。
 - 长日志用 `--max-columns 100 --split-lines 35 --line-numbers` 按显示列折行，每 35 个显示行输出一张 `名称-001.png`、`名称-002.png`，行号跨图连续。按需单独使用任一参数。
 - 多图用 `python3 scripts/render_snippet.py --batch manifest.json`。混合不同软件或使用 `view`、`ui_os` 时在清单顶层写 `"version": 2`，见[批量示例](references/renderer-selection.md#批量)。
+- 输出路径与输入和素材分开。同名输出会在单页写完后替换。分页变少时，确认由本工具生成且未被改动的多余页会在整批成功后移入输出旁的 `.snippet-to-image-archive/`。[输出和恢复](references/renderer-selection.md#输出和恢复)说明了旧页仍在原处时如何处理。
 
 ## Windows 软件界面
 
 `--preset` 选软件，`--view` 选区域，`--frame` 控制标签、工具栏和侧边栏。GUI 只模拟 Windows 外观，可省略 `--ui-os windows`。首次使用需 `python3 -m pip install -r requirements-gui.txt` 和 `python3 -m playwright install chromium`。出图时离线运行，源码、日志和导出结果均由调用方提供。省略 `--view` 保留原来的自动识别。普通文字、SQL 和结果图只需基础依赖。
 
+用 `--region` 截取可见控件，`--annotations` 加框、箭头和短标签。例子见[局部截图和标注](references/renderer-selection.md#局部截图和标注)。`--ui-scale 1.25` 在同一窗口宽度内放大界面并重新排版，`--scale 2` 提高导出分辨率。只在已支持的模板上指定 `--ui-version` 和 `--locale`。
+
 ```sh
+python3 scripts/render_snippet.py --preset vm --view summary --vm-name 'Ubuntu 64 位' --output summary.png
+python3 scripts/render_snippet.py --preset vmware --input guest.png --vm-name 'Ubuntu 22.04' --output vm.png
+python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --output adapter.png
+python3 scripts/render_snippet.py --preset wireshark --input packets.json --packet-number 8 --packet-field dns.id --output packet.png
+python3 scripts/render_snippet.py --preset wireshark --view list --input summary.csv --output list.png
+python3 scripts/render_snippet.py --preset qwen --input chat.json --output qwen.png
+python3 scripts/render_snippet.py --preset yuanbao --input sources.json --output yuanbao.png
+python3 scripts/render_snippet.py --preset bailian --input workflow.json --output workflow.png
+python3 scripts/render_snippet.py --preset xinghuo --view knowledge --input library.json --output library.png
+python3 scripts/render_snippet.py --preset deepseek --input chat.json --output deepseek.png
+python3 scripts/render_snippet.py --preset kimi --text '给画展起一个名字' --output kimi.png
+python3 scripts/render_snippet.py --preset coze --view agent --input agent.json --output agent.png
+python3 scripts/render_snippet.py --preset coze --view workflow --input flow.json --output flow.png
+python3 scripts/render_snippet.py --preset doubao --input chat.json --output chat.png
+python3 scripts/render_snippet.py --preset jimeng --view video --input video.json --output preview.png
+python3 scripts/render_snippet.py --preset haimian --view agent --text '给海边的插画展写首歌' --output agent.png
 python3 scripts/render_snippet.py --input analysis.ipynb --output notebook.png
 python3 scripts/render_snippet.py --preset jupyter --input analysis.ipynb --cells 2,4-6 --frame none --output cells.png
 python3 scripts/render_snippet.py --preset navicat --view query --input query.sql --result result.csv \
@@ -46,6 +67,9 @@ python3 scripts/render_snippet.py --preset idea --view debug --frame workspace -
   --project-tree out/ --project-tree README.md --current-line 3 --breakpoints 3 --input debug.log --output debug.png
 ```
 
+- [中文对话和创作](references/renderer-selection.md#中文创作界面)中 `qwen`、`yuanbao`、`wenxin`、`xinghuo`、`deepseek`、`kimi`、`coze`、`doubao` 默认 `chat`。省略输入显示首页，纯文本显示一条提问。附件、思考摘要、元宝引用来源用 JSON。文心和星火支持 `agent`，星火知识库用 `knowledge`，百炼用 `bailian` 展示工作流节点配置与试运行记录。
+- 文心图片记录用 `wenxin --view image`。通义万相 `wanxiang`、即梦 `jimeng` 默认 `image`，可灵 `kling` 默认 `video`。海绵 `haimian` 默认 `custom`。图片路径相对场景 JSON 文件，视频用静态封面。只模拟页面，不登录、不发消息、不生成或播放媒体。
+- [扣子低代码界面](references/renderer-selection.md#扣子智能体和工作流)用 `--preset coze --view agent` 展示人设、技能和预览，单独显示预览加 `--frame session`。`--view workflow` 按节点和连线自动排版，`trial` 只展示给定的试运行记录。渲染器不运行或发布智能体和工作流。
 - [Navicat 查询](references/renderer-selection.md#navicat-查询)默认显示菜单、主工具栏、数据库树和 SQL。多份 `--result` 生成多个结果标签，`--active-result 2` 显示第二份数据。`--frame session` 只保留查询区域及其工具栏。
 - [Jupyter Notebook](references/renderer-selection.md#jupyter-notebook) 自动识别 `.ipynb`，保留原执行编号、Markdown、代码和已保存的输出，不运行单元格。`--cells` 按文档位置选取，`--split-cells 3` 每三个单元格一张图。只有代码片段时用 `--preset jupyter --text 'print(42)' --cell-output '42'`，仅填写已知输出。
 - [Eclipse Java 工作区](references/renderer-selection.md#eclipse-java-工作区)用 `--preset eclipse`。默认显示浅色编辑器、包浏览器和大纲。`--view run` 只给日志时单独显示 Console，加 `--editor-input` 后与源码同屏。`--view debug` 可用 `--current-line`、`--breakpoints` 和可重复的 `--variable sum=357.0` 标明暂停现场。单独画 Package Explorer 用 `--view project`。
@@ -64,6 +88,8 @@ python3 scripts/render_snippet.py --preset xshell --input hive.log --right-input
 ```
 
 - Navicat 命令列接收完整纯文本会话，保留 `mysql>`、表格和空行。默认 `none` 只显示会话，`session` 加中文菜单与工具栏。仅有导出数据时用 `--mysql-table`。见[视图选择](references/renderer-selection.md#软件和视图)。
+- [VMware Workstation](references/renderer-selection.md#vmware-workstation) 用 `--preset vmware` 或 `vm`。默认 `console` 接收终端日志或本地 PNG/JPEG 客户机截图。`summary` 显示虚拟机摘要，`settings` 展示硬件设置。使用 JSON 可配置开机箭头、设备、标签及 Ubuntu 桌面。只模拟画面，不启动虚拟机。
+- [Wireshark 三窗格](references/renderer-selection.md#wireshark-三窗格)默认同时显示列表、协议树和字节区。`--view list` 可直接读导出 CSV 或 TSV，`details` 单独显示协议树，`bytes` 可直接读十六进制文本。完整联动需要含字段位置的场景 JSON。只展示给定数据，不采集流量或读取 pcap 文件。
 - Xshell 5 默认 `session` 显示标签，`none` 隐藏标签。实测报告请传入两份原始日志。`--clock` 仅模拟本机出图时刻。分屏、红框和末屏见 [Xshell 选项](references/renderer-selection.md#xshell-会话)。
 
 ## 数据库实验插图

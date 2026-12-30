@@ -43,14 +43,17 @@ def _coverage(path: str, index: int) -> frozenset[int]:
         return frozenset(font.getBestCmap() or ())
 
 
+def has_wide(text: str) -> bool:
+    return not text.isascii() and any(unicodedata.east_asian_width(c) in 'WF' for c in text)
+
+
 class FontSet:
     def __init__(self, text: str, requested: str | None, size: int):
         self._size = size
         self._loaded = {}
         self._colors = set()
         self._clusters = {}
-        wide = any(unicodedata.east_asian_width(c) in "WF" for c in text)
-        self._preferred = _CJK + _LATIN if wide else _LATIN + _CJK
+        self._preferred = _CJK + _LATIN if has_wide(text) else _LATIN + _CJK
         if requested is not None:
             primary = self._find(_faces(requested.strip(), exact=True))
             if primary is None:

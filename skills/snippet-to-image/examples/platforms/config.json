@@ -1,0 +1,9 @@
+{
+  "title":"插画展导览问答", "selected":"guide",
+  "nodes":[
+    {"id":"start", "type":"start", "outputs":["query"]},
+    {"id":"guide", "type":"llm", "title":"导览讲解", "inputs":["query"], "outputs":["result"],
+     "config":{"模型":"通义千问-Max", "系统提示词":"你是海岸插画展的导览员。用观众熟悉的词介绍作品，先指出画面中的一个细节，再给出一条观察建议。", "用户提示词":"${sys.query}", "最长回复长度":"1024", "temperature":"0.7"}},
+    {"id":"end", "type":"end", "inputs":["result"]}
+  ]
+}

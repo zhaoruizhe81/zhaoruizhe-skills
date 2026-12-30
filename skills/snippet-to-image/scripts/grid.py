@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 from wcwidth import iter_graphemes
 
 from .content.display import cell_lines
+from .core.limits import GLYPH_CACHE_PIXELS, check_canvas
 from .renderer import paste_glyph, raster_glyph
 
 
@@ -44,7 +45,7 @@ class Grid:
         self.gap = round(line_gap * scale)
         self.ascent, self.descent = fonts.primary.getmetrics()
 
-        @lru_cache(maxsize=max(16, min(4096, 4_000_000 // size ** 2)))
+        @lru_cache(maxsize=max(1, min(4096, GLYPH_CACHE_PIXELS // size ** 2)))
         def glyph_info(glyph):
             face = fonts.for_cluster(glyph)
             advance = size if fonts.is_color(face) else face.getlength(glyph)
@@ -95,8 +96,7 @@ class Grid:
         page = [self.header, *rows]
         heights = [max(map(len, row)) * line_height + 2 * self.vpad + rule for row in page]
         width, height = self.edges[-1] + rule, sum(heights) + rule
-        if width * height > 64_000_000:
-            raise ValueError('grid exceeds 64 million pixels; use --split-lines or reduce --scale')
+        check_canvas(width, height)
         image = Image.new('RGB', (width, height), colors.rule)
         self._paint(image, page, heights, line_height, start)
         return image

@@ -1,0 +1,10 @@
+{
+  "title":"label_search", "subtitle":"作品手册检索",
+  "nodes":[
+    {"id":"1", "type":"start", "outputs":["str. input"], "status":"success"},
+    {"id":"2", "type":"knowledge", "inputs":["str. query"], "outputs":["list. result"], "detail":"《等一盏灯》作品手册", "status":"success"},
+    {"id":"3", "type":"llm", "inputs":["list. context", "str. input"], "outputs":["str. output"], "detail":"豆包 · 1.5 Pro · 32k", "status":"success"},
+    {"id":"4", "type":"end", "inputs":["str. output"], "detail":"返回变量", "status":"success"}
+  ],
+  "trial":{"inputs":{"input":"《夜航》在哪面展墙？"},"output":"《夜航》在 4 号展墙。沿右侧通道走到尽头，就能看见海面上的那束光。"}
+}

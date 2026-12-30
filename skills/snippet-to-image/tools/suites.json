@@ -1,0 +1,37 @@
+{
+  "terminals": ["windows.png", "linux.png", "macos.png"],
+  "database": [
+    "devcpp.png", "pycharm.png", "keil.png", "query-result.png", "query-messages.png",
+    "messages.png", "structure.png", "mysql-table.png", "queries-001.png", "queries-002.png"
+  ],
+  "xshell": ["xshell.png", "xshell-single.png"],
+  "windows": [
+    "navicat-terminal.png", "navicat-session.png", "navicat-session-dark.png",
+    "xshell-linux.png", "navicat-result.png"
+  ],
+  "workspaces": [
+    "navicat-query.png", "navicat-query-dark.png", "idea-run.png", "idea-debug.png", "idea-run-console.png"
+  ],
+  "idea-projects": ["idea-project.png", "idea-project-deep.png", "idea-project-finance.png"],
+  "eclipse": [
+    "eclipse-run.png", "eclipse-debug.png", "eclipse-editor.png", "eclipse-project.png", "eclipse-console.png"
+  ],
+  "jupyter": ["jupyter.png", "jupyter-cells.png", "jupyter-chart.png", "jupyter-snippet.png"],
+  "creative": ["doubao.png", "doubao-home.png", "jimeng.png", "jimeng-video.png", "haimian.png", "haimian-agent.png"],
+  "assistants": [
+    "deepseek-home.png", "deepseek.png", "kimi-home.png", "kimi.png", "coze-home.png",
+    "coze.png", "coze-agent.png", "coze-preview.png", "coze-workflow.png", "coze-trial.png"
+  ],
+  "platforms": [
+    "qwen-home.png", "qwen.png", "yuanbao-home.png", "yuanbao.png", "wenxin-home.png",
+    "wenxin.png", "wenxin-agent.png", "wenxin-image.png", "xinghuo-home.png", "xinghuo.png",
+    "xinghuo-agent.png", "xinghuo-knowledge.png", "bailian.png", "bailian-trial.png",
+    "wanxiang.png", "wanxiang-video.png", "kling.png", "kling-frames.png"
+  ],
+  "wireshark": ["wireshark.png", "wireshark-query.png", "wireshark-list.png", "wireshark-details.png", "wireshark-bytes.png"],
+  "vmware": [
+    "vmware-start.png", "vmware-summary.png", "vmware-ubuntu.png", "vmware-console.png",
+    "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
+  ],
+  "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"]
+}

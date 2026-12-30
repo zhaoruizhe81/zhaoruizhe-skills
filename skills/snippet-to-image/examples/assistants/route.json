@@ -1,0 +1,12 @@
+{
+  "title":"visit_route", "subtitle":"海岸插画展 · 参观路线推荐", "selected":"router",
+  "nodes":[
+    {"id":"start","type":"start","outputs":["str. input"]},
+    {"id":"router","type":"intent","inputs":["str. query"],"outputs":["int. intent"],"detail":"参观路线 / 作品解读"},
+    {"id":"plan","type":"llm","title":"生成参观路线","inputs":["str. input"],"outputs":["str. route"],"detail":"豆包 · 1.5 Pro · 32k"},
+    {"id":"search","type":"knowledge","title":"查找展签","inputs":["str. query"],"outputs":["list. result"],"detail":"《等一盏灯》作品手册"},
+    {"id":"merge","type":"merge","inputs":["route", "result"],"outputs":["str. answer"]},
+    {"id":"end","type":"end","inputs":["str. answer"],"detail":"返回变量"}
+  ],
+  "edges":[["start","router"],["router","plan","路线"],["router","search","作品"],["plan","merge"],["search","merge"],["merge","end"]]
+}

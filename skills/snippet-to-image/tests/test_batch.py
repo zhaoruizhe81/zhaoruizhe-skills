@@ -2,9 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.batch import batch_items
 from scripts.cli import make_parser
+from scripts.core import limits
 
 
 class BatchItems(unittest.TestCase):
@@ -48,6 +50,28 @@ class BatchItems(unittest.TestCase):
                                           {'text': 'item', 'output': 'item'}))
             with self.assertRaisesRegex(ValueError, 'item 2: .*option u'):
                 next(jobs)
+
+    def test_preloaded_manifest_is_lazy_relative_and_never_reread(self):
+        path = self.root / 'missing.json'
+        for version in ({}, {'version': 2}):
+            data = dict(version, defaults={'input': 'source.py'}, items=[{'output': 'a.png'}, None])
+            jobs = batch_items(path, self.parser, data=data)
+            self.assertIs(iter(jobs), jobs)
+            self.assertEqual(next(jobs), (1, {'input': self.root / 'source.py', 'output': self.root / 'a.png'},
+                                          {'input': 'defaults', 'output': 'item'}))
+            with self.assertRaisesRegex(ValueError, 'item 2: must be an object'):
+                next(jobs)
+            self.assertEqual(data['defaults'], {'input': 'source.py'})
+        with self.assertRaisesRegex(ValueError, 'nonempty items'):
+            next(batch_items(path, self.parser, data={}))
+
+    def test_manifest_byte_limit_includes_utf8_bom(self):
+        jobs = self.jobs({}, {'text': 'ok'})
+        length = (self.root / 'jobs.json').stat().st_size
+        with patch.object(limits, 'MAX_INPUT_BYTES', length - 1), self.assertRaisesRegex(ValueError, 'too large'):
+            next(jobs)
+        with patch.object(limits, 'MAX_INPUT_BYTES', length):
+            self.assertEqual(self.one({}, {'text': 'ok'}), {'text': 'ok'})
 
     def test_legacy_merge_before_validation_and_coercion(self):
         defaults = {'preset': 'xshell', 'frame': 'session', 'tabs': [], 'rows': 'bad',
@@ -94,7 +118,7 @@ class BatchItems(unittest.TestCase):
                    'right_tabs': ['ok', ''], 'box': [], 'right_box': [' '], 'result': ['x', None],
                    'right_input': '', 'frame': 'full', 'ui_os': 'win', 'select_cell': '0,1',
                    'grid': 1, 'batch': None, 'split-lines': 2, 'unknown': None, 'mode': [],
-                   'preset': 'unknown', 'view': 'console'}
+                   'preset': 'unknown', 'view': 'unknown-view'}
         for key, value in invalid.items():
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, rf'item 1: defaults.*{key}'):
                 self.one({key: value}, {key: None})
@@ -113,6 +137,89 @@ class BatchItems(unittest.TestCase):
                 self.one({}, item)
         with self.assertRaisesRegex(ValueError, 'item.view.*defaults.preset'):
             self.one({'preset': 'cmd'}, {'view': 'result'})
+
+    def test_false_only_disables_the_named_v2_mode(self):
+        defaults = dict(grid=True, text='id\n1', select_cell='1,1', split_lines=3)
+        unchanged, disabled, replaced, restored = self.jobs(
+            defaults, {'ansi': False}, {'grid': False}, {'plain_text': True}, {})
+        self.assertEqual(unchanged[1], {**defaults, 'ansi': False})
+        self.assertEqual((unchanged[2]['grid'], unchanged[2]['ansi']), ('defaults', 'item'))
+        self.assertEqual(disabled[1], {'text': 'id\n1', 'grid': False})
+        self.assertEqual(replaced[1], {'text': 'id\n1', 'plain_text': True})
+        self.assertEqual(restored[1], defaults)
+        self.assertEqual(self.one({'lexer': 'python'}, {'grid': False}), {'lexer': 'python', 'grid': False})
+        self.assertEqual(self.one({'mode': 'ansi'}, {'plain_text': False}, legacy=True), {})
+
+    def test_paired_editor_mode_switch_preserves_source_lexer(self):
+        defaults = dict(preset='idea', view='run', editor_text='class Main {}', lexer='java', ansi=True)
+        self.assertEqual(self.one(defaults, {'plain_text': False}), {**defaults, 'plain_text': False})
+        self.assertEqual(self.one(defaults, {'mode': 'plain'}),
+                         {k: v for k, v in defaults.items() if k != 'ansi'} | {'plain_text': True})
+
+    def test_switch_between_java_ides_resets_only_inherited_project_tree(self):
+        for old, new in (('idea', 'eclipse'), ('eclipse', 'idea')):
+            with self.subTest(old=old, new=new):
+                defaults = dict(preset=old, view='editor', frame='workspace', project_tree=['Old.java'],
+                                text='class Main {}')
+                switched, explicit, original = self.jobs(
+                    defaults, dict(preset=new, view='editor'),
+                    dict(preset=new, view='editor', project_tree=['New.java']), {})
+                self.assertNotIn('project_tree', switched[1])
+                self.assertEqual(explicit[1]['project_tree'], ['New.java'])
+                self.assertEqual(explicit[2]['project_tree'], 'item')
+                self.assertEqual(original[1], defaults)
+        defaults = dict(preset='idea', view='editor', frame='workspace', text='class Main {}',
+                        project_tree=[{'path': 'src/', 'expanded': False}])
+        self.assertNotIn('project_tree', self.one(defaults, {'preset': 'eclipse'}))
+
+    def test_gui_fields_follow_application_and_engine(self):
+        marks = [{'target': 'editor', 'type': 'arrow', 'label': 'SQL'}]
+        defaults = dict(preset='navicat', view='query', locale='zh-CN', ui_version='16', region='editor',
+                        ui_scale=1.25, annotations=marks)
+        same, other, plain, reset, override = self.jobs(
+            defaults, {'preset': 'navicat-dark'}, {'preset': 'eclipse'}, {'view': 'editor'},
+            {'annotations': None, 'region': None}, {'preset': 'eclipse', 'locale': 'en-US', 'annotations': []})
+        self.assertEqual((same[1]['locale'], same[1]['ui_version'], same[1]['region']), ('zh-CN', '16', 'editor'))
+        self.assertIsInstance(same[1]['annotations'], tuple)
+        cli = self.parser.parse_args(['--annotations', json.dumps(marks)])
+        self.assertEqual(same[1]['annotations'], cli.annotations)
+        self.assertEqual(same[2]['annotations'], 'defaults')
+        self.assertEqual(other[1], {'preset': 'eclipse', 'ui_scale': 1.25})
+        self.assertEqual(plain[1], {'preset': 'navicat', 'view': 'editor'})
+        self.assertNotIn('annotations', reset[1])
+        self.assertNotIn('region', reset[1])
+        self.assertEqual(override[1], {'preset': 'eclipse', 'ui_scale': 1.25, 'locale': 'en-US', 'annotations': ()})
+        self.assertEqual(override[2]['annotations'], 'item')
+
+    def test_gui_fields_require_v2_and_gui(self):
+        fields = dict(ui_scale=1.25, locale='en-US', ui_version='16', region='editor',
+                      annotations=[{'target': 'editor'}])
+        for key, value in fields.items():
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValueError, f'invalid option {key}'):
+                    self.one({'preset': 'xshell'}, {key: value}, legacy=True)
+                with self.assertRaisesRegex(ValueError, rf'item\.{key} .*GUI'):
+                    self.one({'preset': 'cmd'}, {key: value})
+        for scale in (0.5, 3):
+            typed = self.one({'preset': 'xshell'}, {'ui_scale': scale})
+            self.assertEqual(typed['ui_scale'], scale)
+            self.assertIsInstance(typed['ui_scale'], float)
+        for scale in (0.499, 3.001, '1', False, float('nan'), float('inf')):
+            with self.subTest(scale=scale), self.assertRaisesRegex(ValueError, r'defaults\.ui_scale'):
+                self.one({'ui_scale': scale}, {'ui_scale': None})
+        for key, invalid in (('annotations', [{'target': '.title'}]), ('locale', 'xx'),
+                             ('region', True), ('ui_version', 16)):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, rf'item\.{key}'):
+                self.one({'preset': 'xshell'}, {key: invalid})
+
+    def test_inferred_apps_and_external_tab_lists(self):
+        notebook = dict(input='demo.ipynb', ui_scale=1.5, locale='en-US', region='notebook')
+        for item in ({'preset': 'eclipse', 'text': 'class Main {}'}, {'view': 'query', 'text': 'SELECT 1'}):
+            self.assertEqual(self.one(notebook, item), {**item, 'ui_scale': 1.5})
+        vm = dict(preset='vm', input='guest.json', active_tab=3)
+        self.assertEqual(self.one(vm, {'view': 'summary'})['active_tab'], 3)
+        with self.assertRaisesRegex(ValueError, r'item\.active_tab'):
+            self.one(vm, {'tabs': ['One'], 'active_tab': 3})
 
     def test_mixed_batch_isolated_by_view_and_units(self):
         common = {'scale': 2, 'dpi': 144, 'font': 'Mono'}

@@ -7,8 +7,26 @@ from ..content.source import prepare_text, read_source_text, source_lexer
 from ..grid_data import parse_grid, selected_cell
 from ..presets import PRESETS
 from .editor import label, names, settings, styled_lines
+from .registry import TABS, WORKBENCH, Template, ViewSpec
 
 DATABASE_VIEWS = {'result': 'grid', 'structure': 'structure', 'messages': 'messages'}
+
+
+def _rules(view, values):
+    if view == 'terminal':
+        yield ('ansi', 'decode_escapes', 'os', 'lexer', 'sql_file'), 'is unsupported for raw session text'
+    else:
+        yield ('os',), 'is unsupported for a query. Use --ui-os windows'
+
+
+def register(registry):
+    raw = Template('Navicat', 'navicat', 'renderNavicat', console, lambda req: (600, 13))
+    sql = Template('Navicat Query', 'navicat/query', 'renderNavicatQuery', query, lambda req: (1160, 14), min_width=640)
+    options = (*TABS, 'connection', 'database', 'tables')
+    registry.add(ViewSpec('navicat', 'terminal', raw, ('none', 'session'), ('width',), rules=_rules))
+    registry.add(ViewSpec('navicat', 'query', sql, WORKBENCH, (*options, 'active_result'), rules=_rules))
+    registry.add(ViewSpec('navicat', 'editor', sql, ('session', 'workspace'), options, rules=_rules), framed=True)
+    registry.application('navicat', aliases=('navicat-dark',))
 
 
 def database_view(request):

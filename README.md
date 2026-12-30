@@ -52,7 +52,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
 | [psd-compose](skills/psd-compose/SKILL.md) | 用 JSON 生成多画板分层 PSD，支持富文本、矢量形状、蒙版、调整层、共享智能对象和智能滤镜。可在 Photopea 中复验编辑结果并生成差异热图。[快速开始](skills/psd-compose/README.md) |
-| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 查询结果和 Jupyter 笔记本渲染为 PNG，支持模拟 Xshell、Navicat、IntelliJ IDEA 和 Eclipse 界面。 [样图](skills/snippet-to-image/examples/) |
+| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 结果和 Jupyter 笔记本离线渲染为 PNG。支持 VMware、Wireshark、IDEA、Navicat、Xshell 及 AI 对话与创作界面，可截取局部并添加箭头和框选标注。[样图](skills/snippet-to-image/examples/) · [V3 架构与验收](skills/snippet-to-image/docs/architecture-v3.md) |
 
 ### 数据分析与报表
 

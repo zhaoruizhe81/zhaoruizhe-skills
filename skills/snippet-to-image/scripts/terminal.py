@@ -63,7 +63,20 @@ def _edited_row(parts, decode, tab_size):
         yield "".join(glyph for glyph, _ in run), style
 
 
-def terminal_lines(text: str, theme: Theme, tab_size: int = 4) -> list[list[Span]]:
+def text_rows(text: str):
+    """Split on LF only, without copying the whole log into a list."""
+    start = 0
+    while True:
+        end = text.find('\n', start)
+        if end < 0:
+            if not start or start < len(text):
+                yield text[start:]
+            return
+        yield text[start:end]
+        start = end + 1
+
+
+def iter_terminal(text: str, theme: Theme, tab_size: int = 4):
     from .parsers import Span
 
     decoder = AnsiDecoder()
@@ -86,12 +99,14 @@ def terminal_lines(text: str, theme: Theme, tab_size: int = 4) -> list[list[Span
         return Span(value, fg, bg, bool(style.bold), bool(style.italic),
                     bool(style.underline), bool(style.strike))
 
-    lines = []
-    for row in text.replace("\r\n", "\n").removesuffix("\n").split("\n"):
+    for row in text_rows(text.replace("\r\n", "\n")):
         parts = _EDIT.split(row)
         if len(parts) == 1:
             # Leave tabs intact for the renderer on rows without cursor edits.
-            lines.append([span(s.text, s.style) for s in decode(row) if s.text])
+            yield [span(s.text, s.style) for s in decode(row) if s.text]
         else:
-            lines.append([span(value, style) for value, style in _edited_row(parts, decode, tab_size)])
-    return lines
+            yield [span(value, style) for value, style in _edited_row(parts, decode, tab_size)]
+
+
+def terminal_lines(text: str, theme: Theme, tab_size: int = 4) -> list[list[Span]]:
+    return list(iter_terminal(text, theme, tab_size))

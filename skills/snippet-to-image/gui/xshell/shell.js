@@ -46,4 +46,5 @@
         }
         return terminals;
     };
+    window.renderXshell = config => renderTerminalPanes(window.buildShell(config), config, {app: 'Xshell'});
 })();

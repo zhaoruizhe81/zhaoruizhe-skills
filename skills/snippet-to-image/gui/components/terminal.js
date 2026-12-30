@@ -1,6 +1,6 @@
 "use strict";
 
-const theme = {
+const terminalPalette = {
   background: "#000000", foreground: "#e8e8e8", cursor: "#00ff00", cursorAccent: "#000000",
   black: "#000000", red: "#cd0000", green: "#00cd00", yellow: "#cdcd00",
   blue: "#0000ee", magenta: "#cd00cd", cyan: "#00cdcd", white: "#e5e5e5",
@@ -9,10 +9,11 @@ const theme = {
 };
 
 // Use xterm's actual cell measurements. CJK fallback and DPI can affect the grid.
-function openPane(host, config, fontFamily) {
+function openPane(host, config, fontFamily, options) {
   const term = new Terminal({
     cols: 100, rows: config.rows || 24, scrollback: config.rows ? 1 : 512,
-    fontFamily, fontSize: config.fontSize, theme, tabStopWidth: config.tabSize,
+    fontFamily, fontSize: config.fontSize, theme: {...terminalPalette, ...options.colors},
+    cursorStyle: options.cursor || 'block', tabStopWidth: config.tabSize,
     cursorBlink: false, cursorInactiveStyle: "none", disableStdin: true, convertEol: true,
     drawBoldTextInBrightColors: false, allowTransparency: false
   });
@@ -21,7 +22,7 @@ function openPane(host, config, fontFamily) {
   const width = screen.clientWidth / term.cols;
   const height = screen.clientHeight / term.rows;
   const cols = Math.floor(term.element.clientWidth / width);
-  if (!Number.isFinite(cols) || cols < 2 || !height) throw new Error("Xshell pane too narrow for this font");
+  if (!Number.isFinite(cols) || cols < 2 || !height) throw new Error(`${options.app} pane too narrow for this font`);
   if (config.lineGap) term.options.lineHeight = 1 + config.lineGap / height;
   term.resize(cols, term.rows);
   return {host, term, screen};
@@ -80,16 +81,15 @@ function highlight(pane, lines, spec, side) {
   pane.host.append(mark);
 }
 
-window.renderXshell = async config => {
-  const hosts = window.buildShell(config);
-  const fonts = 'Consolas, Menlo, "DejaVu Sans Mono", "Sarasa Mono SC", "NSimSun", monospace';
-  const family = await sessionFont(config.font, fonts, "Xshell");
-  const panes = hosts.map(host => openPane(host, config, family));
+window.renderTerminalPanes = async (hosts, config, options) => {
+  const fonts = options.fonts || 'Consolas, Menlo, "DejaVu Sans Mono", "Sarasa Mono SC", "NSimSun", monospace';
+  const family = await sessionFont(config.font, fonts, options.app);
+  const panes = hosts.map(host => openPane(host, config, family, options));
   await Promise.all(panes.map(({term}, i) => new Promise(resolve => {
     term.write(config.panes[i].text, resolve);
   })));
-  const rows = config.rows || Math.max(...panes.map(occupiedRows));
-  if (rows > 512) throw new Error("Xshell log exceeds 512 rows; select the visible tail with --rows");
+  const rows = config.rows || Math.max(options.minRows || 1, ...panes.map(occupiedRows));
+  if (rows > 512) throw new Error(`${options.app} log exceeds 512 rows; select the visible tail with --rows`);
   for (const {term, host, screen} of panes) {
     term.resize(term.cols, rows);
     host.style.height = `${screen.clientHeight}px`;

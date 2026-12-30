@@ -1,4 +1,4 @@
 interface:
   display_name: "Snippet to Image"
-  short_description: "渲染 Jupyter、Eclipse、IDEA、Navicat、Xshell 和代码日志截图"
-  default_prompt: "使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。Jupyter 直接读 .ipynb 已保存的输出，按需用 --cells 和 --split-cells，不执行单元格。Windows 界面还可选 Eclipse Java 浅色工作区、IntelliJ IDEA 深色工作区、Navicat 查询与命令列、Xshell 分屏。Java 项目树用 --view project，运行和调试用 --view run 或 debug，分别提供源码和日志。Eclipse 调试变量按实际值传入 --variable。按要求显示工具栏、活动标签和标注。"
+  short_description: "离线模拟 VMware、Wireshark、IDE、终端、数据库和中文 AI 平台截图"
+  default_prompt: "使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。VMware 用 --preset vm，按需要选择 summary、console 或 settings，已有客户机截图可直接嵌入。Wireshark 用 --preset wireshark，按包号和字段联动三窗格。Jupyter 直接读 .ipynb 已保存的输出，按需用 --cells 和 --split-cells，不执行单元格。Windows 界面还可选 Eclipse Java 浅色工作区、IntelliJ IDEA 深色工作区、Navicat 查询与命令列、Xshell 分屏。Java 项目树用 --view project，运行和调试用 --view run 或 debug，分别提供源码和日志。Eclipse 调试变量按实际值传入 --variable。按要求显示工具栏、活动标签和标注。"

@@ -1,5 +1,4 @@
 """Resolve a request into one immutable plan per SQL statement or ordinary input."""
-import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,7 +8,9 @@ from ..content.source import LOG_VIEWS, TextSource, classify, inputs
 from ..parsers import THEMES, Theme
 from ..presets import PRESETS, Preset
 from ..prompts import make_prompt, resolve_os
+from .limits import validate_numbers, MAX_GUI_SIDE
 from .output import output_path
+from .presentation import validate_presentation
 from .request import Request
 
 
@@ -50,24 +51,13 @@ def _validate_request(req):
             raise ValueError('use either --project-tree or a path list in --input or --text')
         if not (req.project_tree or req.input or req.text):
             raise ValueError('--view project requires --project-tree, --input or --text')
-    elif req.text is None and not (req.input or req.sql_file) and req.command is None and not separate_editor:
-        raise ValueError('supply --text, --input, --sql-file, --command, editor content or --batch')
     if req.command is None and any(v is not None for v in (req.shell, req.username, req.hostname, req.cwd)):
         raise ValueError('--shell, --username, --hostname and --cwd require --command')
     if req.lexer and not separate_editor and (req.ansi or req.plain_text or req.view in LOG_VIEWS):
         raise ValueError('--lexer requires code or a query-result layout')
     if (req.view or DEFAULT_VIEWS.get(req.preset)) == 'editor' and req.ansi:
         raise ValueError('--view editor conflicts with --ansi')
-    if req.line_gap is not None and req.line_gap < 0:
-        raise ValueError('--line-gap must be nonnegative')
-    if req.max_columns is not None and req.max_columns < 2:
-        raise ValueError('--max-columns must be at least 2')
-    if req.split_lines is not None and req.split_lines <= 0:
-        raise ValueError('--split-lines must be positive')
-    for key in ('font_size', 'tab_size', 'scale', 'dpi'):
-        value = getattr(req, key)
-        if value is not None and (value <= 0 or not math.isfinite(value)):
-            raise ValueError(f"--{key.replace('_', '-')} must be positive and finite")
+    validate_numbers(req)
 
 
 def _route(req, panel):
@@ -85,6 +75,9 @@ def _route(req, panel):
     view = panel or req.view or DEFAULT_VIEWS.get(preset)
     # Old text commands can use any Pillow preset purely as a palette.
     spec = lookup(preset, view, req.frame) if view else lookup(None, 'editor')
+    if not spec.allow_empty and not req.project_tree and all(value is None for value in (
+            req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):
+        raise ValueError('supply --text, --input, --sql-file, --command, editor content or --batch')
     if view and req.command is not None and not spec.prompt:
         raise ValueError(f'--command requires a system terminal, not {preset or "generic"} {view}')
     if req.mysql_table and req.view and (view != 'terminal' or spec.template or spec.app == 'python-idle'):
@@ -99,15 +92,16 @@ def _route(req, panel):
         value = getattr(req, name)
         if value is not None and value is not False and value != ():
             raise ValueError(f"--{name.replace('_', '-')} is not supported by this view")
-    if spec.template:
-        if spec.view == 'notebook' and (req.sql_file or req.ansi or req.os or req.plain_text):
-            raise ValueError('Jupyter takes a notebook or code, without --sql-file, --ansi, --os or --plain-text')
-        if req.mysql_table or req.line_numbers or req.split_lines or req.max_columns:
-            raise ValueError(f'{spec.template.name} uses automatic GUI layout. Use --width for the viewport')
-        if spec.view == 'terminal' and (req.lexer or req.sql_file):
-            raise ValueError(f'{spec.template.name} takes terminal logs only')
-        if spec.view == 'editor' and spec.app in ('idea', 'eclipse') and req.sql_file:
-            raise ValueError(f'use --input for {spec.template.name} source code')
+    if spec.template and (req.mysql_table or req.line_numbers or req.split_lines or req.max_columns):
+        raise ValueError(f'{spec.template.name} uses automatic GUI layout. Use --width for the viewport')
+    if spec.validate:
+        spec.validate(req, spec.view)
+    supplied = {k: v for k, v in vars(req).items() if v is not None and v is not False and v != ()}
+    for keys, reason in spec.restrictions(supplied):
+        for key in keys:
+            if key in supplied:
+                raise ValueError(f"--{key.replace('_', '-')} {reason}")
+    validate_presentation(req, spec)
     return preset, spec
 
 
@@ -129,8 +123,11 @@ def _appearance(req, spec, preset, system):
         width = req.width if req.width is not None else default_width
         size, gap = req.font_size or default_size, req.line_gap or 0
         minimum = spec.template.min_width
-        if not minimum <= width <= 8192 or width * req.scale > 16384:
-            raise ValueError(f'--width must be {minimum}–8192 and at most 16384 pixels after scaling')
+        if not minimum <= width <= 8192 or width * req.scale > MAX_GUI_SIDE:
+            raise ValueError(f'--width must be {minimum}–8192 and at most {MAX_GUI_SIDE} pixels after scaling')
+        width = round(width / req.ui_scale)
+        if width < minimum:
+            raise ValueError(f'--width divided by --ui-scale must be at least {minimum}')
         if not 6 <= size <= 96 or gap > 96:
             raise ValueError('GUI requires --font-size 6–96 and --line-gap 0–96')
         return req.ui_os or spec.platforms[0], preset, None, size, gap, width
@@ -157,7 +154,8 @@ def make_plans(request):
         if not spec.template:
             prompt = make_prompt(system, request.shell, request.username, request.hostname,
                                  request.cwd, request.command, preset)
-    for index, raw, results in inputs(request):
+    image = spec.binary and spec.binary(request.input)
+    for index, raw, results in ([(None, '', ())] if image else inputs(request)):
         if results and not raw.strip():
             raise ValueError('query-result requires nonempty SQL')
         source = None

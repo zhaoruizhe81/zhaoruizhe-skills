@@ -1,0 +1,144 @@
+body { margin: 0; }
+#workspace {
+  --rail: #f7f7f9;
+  --page: #fff;
+  --text: #111;
+  --muted: #89898d;
+  --line: #e1e1e3;
+  --accent: #102bff;
+  --selected: #e6ecff;
+  --track: #e9e9eb;
+  --panel: #f6f6f7;
+  --bubble: #f4f4f6;
+  --hint: #aaa;
+  --inactive: #ccc;
+  box-sizing: border-box;
+  display: flex;
+  container-type: inline-size;
+  padding: 6px 6px 6px 0;
+  background: var(--rail);
+  color: var(--text);
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+#workspace[data-appearance="dark"] {
+  --rail: #171719;
+  --page: #202022;
+  --text: #f4f4f5;
+  --muted: #a1a1a7;
+  --line: #424246;
+  --accent: #839aff;
+  --selected: #2a345a;
+  --track: #2d2d30;
+  --panel: #2b2b2e;
+  --bubble: #323235;
+  --hint: #949497;
+  --inactive: #56565a;
+}
+:where(#workspace *) { box-sizing: border-box; min-width: 0; }
+.q-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.q-icon.wordmark { width: 38px; height: 22px; fill: currentColor; fill-rule: evenodd; stroke: none; margin-right: auto; }
+.q-icon.temporary { stroke-dasharray: 3 3; margin-left: auto; }
+.q-icon.mark { width: 26px; height: 26px; fill: var(--accent); stroke: none; }
+.side-head, .tabs, .nav, .topbar, .model, .greeting, .tools, .tool, .controls, .voice, .submit, .previews, .suggestions {
+  display: flex;
+  align-items: center;
+}
+.sidebar { width: clamp(144px, 26cqi, 256px); flex: none; padding: 0 12px 24px; }
+.side-head { height: 48px; padding: 0 10px 0 12px; gap: 20px; }
+.tabs { margin: 10px 0 19px; height: 32px; background: var(--track); border-radius: 8px; padding: 2px; }
+.tabs > div { flex: 1; line-height: 28px; text-align: center; }
+.tabs .selected { background: var(--page); border-radius: 6px; font-weight: 600; box-shadow: 0 3px 14px #00000008; }
+.go { color: color-mix(in srgb, var(--text) 65%, transparent); }
+.go::after { content: ""; display: inline-block; vertical-align: 5px; margin-left: 2px; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+.nav, .history-item { gap: 7px; padding: 7px 10px 7px 12px; min-height: 38px; border-radius: 8px; }
+.history-item, .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.history-item.current { background: var(--track); }
+.category { margin: 20px 12px 2px; color: var(--muted); font-size: 12px; line-height: 18px; }
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  min-height: 640px;
+  background: var(--page);
+  border-radius: 10px;
+}
+.main.home { min-height: 846px; padding-bottom: 40px; }
+.topbar { min-height: 48px; padding: 10px 24px; gap: 20px; font-size: 16px; font-weight: 500; }
+.model { gap: 6px; flex-shrink: 0; max-width: 100%; }
+.model:has(+ .title) { max-width: 48%; }
+.model .down { color: var(--muted); }
+.title { flex: 1; text-align: center; margin-right: min(12%, 110px); }
+.greeting { justify-content: center; margin: 235px 0 44px; gap: 17px; font-size: 28px; font-weight: 500; line-height: 40px; }
+.greeting span { -webkit-text-stroke: .6px; letter-spacing: .35px; }
+.thread, .composer, .suggestions { width: min(760px, 100% - 48px); margin-inline: auto; }
+.composer { border: 1px solid var(--line); border-radius: 28px; padding: 15px 12px 12px 18px; }
+.draft, .message { font: var(--size)/1.5 var(--font); }
+.draft { margin: 0 4px 8px 2px; min-height: 43px; white-space: break-spaces; line-height: calc(1.75em + var(--gap)); }
+.placeholder { color: var(--hint); }
+.previews { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.previews img { border-radius: 10px; max-width: 96px; max-height: 84px; }
+.tools { gap: 6px 28px; flex-wrap: wrap; }
+.tools .plus { width: 19px; height: 19px; margin-right: -6px; stroke-width: 1.8; }
+.tool { gap: 4px; min-height: 32px; }
+.badge { font-size: 11px; padding: 0 4px; border-radius: 4px; line-height: 16px; }
+.badge, .think-tool[aria-checked="true"] { color: var(--accent); background: var(--selected); }
+.think-tool[aria-checked="true"] { padding: 0 9px; margin-inline: -9px; border-radius: 16px; }
+.controls { gap: 8px; margin-left: auto; flex: none; }
+.voice, .submit { justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); }
+.submit { background: var(--inactive); color: #fff; }
+.submit.ready { background: #102bff; }
+.q-icon.send { width: 18px; height: 18px; stroke-width: 2.5; }
+.suggestions { flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.home .suggestions { margin-block: 24px 0; justify-content: center; }
+.suggestion { border-radius: 19px; padding: 8px 15px; background: var(--panel); }
+.notice { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0; }
+
+.thread { flex: 1; padding-block: 32px 42px; }
+.message + .message { margin-top: 32px; }
+.message .rich { line-height: calc(1.78em + var(--gap)); }
+.message.user .rich { border-radius: 20px; }
+.message.assistant:has(> .mark) { position: relative; padding-left: 42px; }
+.assistant > .mark { position: absolute; left: 0; top: 1px; }
+#workspace[data-frame="session"] { padding-left: 6px; }
+#workspace[data-frame="none"] { padding: 0; background: var(--page); }
+[data-frame="none"] .main { padding: 0; min-height: 0; border-radius: 0; }
+[data-frame="none"] .thread { width: 100%; padding: 0; }
+[data-frame="none"] .greeting { margin-top: 0; }
+[data-frame="none"] .message-actions { display: none; }
+
+@container (width < 780px) {
+  .sidebar { padding-inline: 6px; }
+  .tools { column-gap: 20px; }
+  .tools .presentation { display: none; }
+}
+@container (width < 620px) {
+  .side-head { gap: 12px; }
+  .tabs { font-size: 12px; }
+  .topbar { padding-inline: 16px; gap: 12px; }
+  .title { margin-right: 0; }
+  .greeting { font-size: 23px; gap: 12px; margin-block: 170px 32px; }
+  .thread, .composer, .suggestions { width: calc(100% - 28px); }
+  .tools .movie { display: none; }
+  .tools { column-gap: 16px; }
+  .tools .plus { margin-right: 0; }
+}
+@container (width < 450px) {
+  .tools .work { display: none; }
+  .composer { padding-inline: 12px; border-radius: 22px; }
+  .controls { gap: 4px; }
+  .message.assistant:has(> .mark) { padding-left: 32px; }
+  .assistant > .mark { width: 22px; height: 22px; top: 3px; }
+}

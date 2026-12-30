@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "defaults": {"preset": "wireshark", "input": "wireshark/dns.json"},
+  "items": [
+    {"output": "wireshark.png"},
+    {"frame": "none", "width": 1090, "packet_number": 7, "packet_field": "dns.qry.name", "output": "wireshark-query.png"},
+    {"view": "list", "input": "wireshark/summary.csv", "width": 1100, "packet_number": 18, "output": "wireshark-list.png"},
+    {"view": "details", "width": 940, "packet_field": "dns.a", "output": "wireshark-details.png"},
+    {"view": "bytes", "packet_field": "dns.a", "output": "wireshark-bytes.png"}
+  ]
+}

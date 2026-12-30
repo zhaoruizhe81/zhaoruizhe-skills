@@ -1,0 +1,106 @@
+#workspace { --base: #0b0b0e; --muted: #94949e; --limit: 440px; }
+.sidebar {
+  flex: 0 0 84px;
+  min-height: 748px;
+  padding: 18px 0 24px;
+  gap: 9px;
+  background: #08080a;
+  border-right: 1px solid #ffffff0d;
+}
+.brand { gap: 3px; margin-bottom: 20px; color: #7463ff; font-size: 19px; font-weight: 650; white-space: nowrap; }
+.nav-item { width: 60px; padding: 7px 0; border-radius: 10px; color: #b5b5bf; }
+.active {
+  background: linear-gradient(115deg, #25252b, #1a1a1e);
+  box-shadow: inset 0 0 0 1px #ffffff1c;
+  color: #fff;
+}
+.divider { width: 22px; height: 1px; margin: 6px 0; background: #323237; }
+.support { margin-top: auto; display: grid; gap: 20px; }
+.stage { flex: 1; display: flex; flex-direction: column; padding: 26px 5% 32px; }
+[data-frame="workspace"] .stage { padding: 0 36px 34px; }
+.topbar { padding: 21px 0 28px; }
+.title { font-size: 16px; font-weight: 550; white-space: pre-wrap; }
+.toolbar { gap: 21px; padding-right: 4px; color: #c1c1c9; }
+.toolbar .icon { width: 18px; height: 18px; }
+.content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  gap: 40px;
+  flex: 1;
+}
+.content:has(.welcome) { justify-content: center; padding: 60px 0 110px; }
+.welcome { text-align: center; white-space: pre-wrap; margin: 0; font-size: 29px; font-weight: 500; }
+.record { display: flex; flex-direction: column; align-items: start; gap: 12px; }
+.meta { width: 100%; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.kind { font-weight: 550; color: #ededf0; font-size: 14px; }
+.kind .icon { color: #c2baff; width: 18px; height: 18px; }
+.parameter + .parameter, .format span + span { border-left: 1px solid #ffffff24; line-height: 1.05; padding-left: 12px; }
+.status { color: #b9afff; }
+.prompt { color: #d9d9df; }
+.gallery { width: 100%; gap: 8px; margin: 3px 0 2px; }
+.preview:only-child { max-width: min(100%, calc(var(--limit) * var(--ratio))); }
+.actions { color: #bbbbc4; font-size: 12px; gap: 15px; }
+.actions .row { gap: 5px; }
+.actions .icon { width: 15px; height: 15px; }
+.composer {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  max-width: 940px;
+  margin-inline: auto;
+  padding: 9px;
+  border-radius: 24px;
+  border: 1px solid #ffffff29;
+  background: linear-gradient(120deg, #24242b, #1d1d23 60%, #222229);
+  box-shadow: 0 8px 32px #0005, inset 0 0 6px #ffffff07;
+}
+.record + .composer { margin-top: auto; }
+.tools {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: start;
+  border-radius: 22px;
+  padding: 4px;
+  min-height: 130px;
+  background: #ffffff0d;
+  color: #aaaab4;
+}
+.tools > div, .effect { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
+.tools .selected { background: #ffffff2c; color: #fff; }
+.tools .icon { width: 18px; height: 18px; }
+.input { display: flex; flex: 1; flex-direction: column; gap: 12px; }
+.controls, .params { gap: 7px; }
+.controls > div, .params > div { max-width: 100%; }
+.mode, .reference, .model, .format { padding: 7px 11px; border-radius: 20px; min-height: 34px; }
+.mode { background: #ffffff0c; font-weight: 550; }
+.reference { color: #cacacf; }
+.params { color: #bcbcc6; font-size: 12px; }
+.model, .format { border: 1px solid #ffffff13; }
+.format { gap: 10px; }
+.format span + span { padding-left: 10px; }
+.uploads img { width: 60px; height: 60px; border-radius: 8px; }
+.draft { flex: 1; margin: 0 10px; }
+.footer { color: #b6b6c2; }
+.media, .effect { background: #ffffff0e; height: 38px; }
+.media, .submit { gap: 4px; padding: 0 16px; border-radius: 22px; }
+.effect { width: 38px; }
+.footer .push { gap: 16px; }
+.submit { height: 40px; background: #ffffff1a; color: #aaaab1; font-weight: 550; }
+.submit.ready { background: #eeeeff; color: #191926; }
+.submit .icon { fill: currentColor; }
+[data-frame="none"] .stage { padding: 0; }
+[data-frame="none"] .content, [data-frame="none"] .composer { max-width: none; }
+@container (max-width: 810px) {
+  .sidebar { flex-basis: 64px; }
+  .brand { flex-direction: column; margin: 0 0 10px; font-size: 14px; }
+  .nav-item { width: 54px; }
+  .stage, [data-frame="workspace"] .stage { padding-inline: 16px; }
+  .params { margin-left: 0; }
+  .composer { gap: 8px; border-radius: 20px; }
+  .model, .format, .mode, .reference { padding: 6px 9px; }
+  .content { gap: 30px; }
+}

@@ -1,6 +1,22 @@
 """Translate Xshell options to a one- or two-pane xterm.js workspace."""
 from ..content.source import prepare_text, read_source_text
 from ..prompts import make_prompt
+from .registry import TABS, Template, ViewSpec
+
+
+OPTIONS = (*TABS, 'right_input', 'right_text', 'clock', 'right_tabs', 'right_active_tab',
+           'focus', 'split', 'rows', 'box', 'right_box')
+
+
+def _rules(view, values):
+    yield ('plain_text', 'lexer', 'sql_file'), 'is unsupported by Xshell. Supply terminal logs only'
+
+
+def register(registry):
+    template = Template('Xshell', 'xshell', 'renderXshell', configuration,
+                        lambda req: (1440, 20) if dual(req) else (1024, 16))
+    registry.add(ViewSpec('xshell', 'terminal', template, ('session', 'none'), OPTIONS, prompt=True, rules=_rules))
+    registry.application('xshell', default='terminal')
 
 
 def _panel(tabs, active, boxes, default):

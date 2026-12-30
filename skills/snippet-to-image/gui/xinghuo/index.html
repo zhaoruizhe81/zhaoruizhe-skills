@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>讯飞星火</title>
+  <link rel="stylesheet" href="../components/dialogue.css">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/rich.js"></script>
+  <script defer src="../components/dialogue.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+    <defs>
+      <linearGradient id="flame" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#008eff"/><stop offset=".57" stop-color="#00d7ff"/><stop offset="1" stop-color="#2540ff"/>
+      </linearGradient>
+      <g id="xh-logo" stroke="none">
+        <path fill="url(#flame)" d="M10.15 2.9C9 10 17.8 10.2 16.1 16.8c-.16-3.7-5.7-4.8-7-7.1-4.3 4.7-2 10.2 3.4 10.2 4.1 0 7.1-3.8 6.1-7.7 5.9 6.2-1.4 11.1-6.6 11.1C1 23.3-1.6 11.6 10.15 2.9Z"/>
+        <path fill="#004bff" d="M12.7 9.1c2.6 1.3 5.9 2.9 5.7 6.5-.2 3.1-3.3 5.2-7.8 4.1 4.6.2 6-2.2 5.25-5.1-.5-2.25-2.7-3.3-3.15-5.5Z"/>
+        <path fill="#f32b27" d="M12.8 0c.65 5.2 8.8 5.7 8.4 12.3C19 8.1 10.7 9 12.8 0Z"/>
+      </g>
+      <path id="xh-panel" d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Zm4 0v18m7-12-3 3 3 3"/>
+      <path id="xh-job" d="M8 4H6Q4 4 4 6v14q0 2 2 2h12q2 0 2-2V6q0-2-2-2h-2M8 2h8v4H8Zm4 9v7m-3.5-3.5h7"/>
+      <path id="xh-chat" d="M3 21V5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H7ZM12 7v6m-3-3h6"/>
+      <path id="xh-date" d="M8 22H5q-2 0-2-2V6q0-2 2-2h14q2 0 2 2v1M8 2v5m8-5v5M3 10h7M22 16a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-6-3v3l2 1"/>
+      <path id="xh-blocks" d="M3 7h7v7H3Zm0 7h7v7H3Zm7 0h7v7h-7Zm4-11h7v7h-7Z"/>
+      <path id="xh-agent" d="M5.5 8h13q2.5 0 2.5 2.5v7q0 2.5-2.5 2.5h-13Q3 20 3 17.5v-7Q3 8 5.5 8ZM8 3h4v5m-3 5v3m6-3v3M1 13h2m18 0h2"/>
+      <path id="xh-cube" d="m10.6 2.3-7 4Q3 7 3 8v8q0 1 .9 1.6l7 4q1.1.7 2.2 0l7-4Q21 17 21 16V8q0-1-.9-1.7l-7-4q-1.1-.7-2.5 0ZM3.4 7.3 12 12l8.6-4.7M12 12v9.7"/>
+      <path id="xh-history" d="M3 3.5V8h5M3.5 7.5A9.2 9.2 0 1 1 2.9 14M12 7v5l3.3 2"/>
+      <path id="xh-plus" d="M3 12h18M12 3v18"/>
+      <path id="xh-spark" d="M11 2c1.9 8.2 1.8 8.1 10 10-8.2 1.9-8.1 1.8-10 10-2-8.2-1.8-8.1-10-10 8.2-1.9 8-1.8 10-10Zm8 0v5m-2.5-2.5h5"/>
+      <path id="xh-down" d="m6 9 6 6 6-6"/>
+      <path id="xh-mic" d="M8.5 5.5a3.5 3.5 0 0 1 7 0V11a3.5 3.5 0 0 1-7 0ZM5 10.5V12a7 7 0 0 0 14 0v-1.5M12 19v3"/>
+      <path id="xh-book" d="M12 21q-2-4-10-3V3q7-1 10 2v16q2-4 10-3v-5M12 5q2-2 5-2m-1 6 2 2 5-6"/>
+      <path id="xh-translate" d="M2 5h12M7 2l1 3m3 0q-1 7-9 10M4 8q2 4 7 6m0 7 5.8-12 5.7 12m-9-4h7"/>
+      <path id="xh-image" d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM5 21l9-9q1.5-1.5 3 0l4 4M10 8.5a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 1 1 3.5 0Z"/>
+      <path id="xh-more" d="M2 6h20M6 12h12m-8 6h4"/>
+      <path id="xh-send" d="M12 19V5m-7 7 7-7 7 7"/>
+      <path id="xh-folder" d="M2 6q0-2 2-2h6l2.5 3H20q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Zm0 4h20"/>
+      <path id="xh-search" d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.3 5 5"/>
+      <path id="xh-upload" d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/>
+      <path id="xh-dots" stroke-width="3.5" d="M5 12h.1m6.9 0h.1m6.9 0h.1"/>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

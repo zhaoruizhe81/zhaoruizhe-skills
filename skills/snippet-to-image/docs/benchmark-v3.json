@@ -1,0 +1,278 @@
+[
+  {
+    "release": "v2",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.040932082978543,
+        "max_rss_bytes": 113754112,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 0.9554600840201601,
+        "max_rss_bytes": 57180160,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 6.736958125024103,
+        "max_rss_bytes": 145686528,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  },
+  {
+    "release": "v3",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.361311707994901,
+        "max_rss_bytes": 108904448,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 1.1266258750110865,
+        "max_rss_bytes": 55754752,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 6.471371625026222,
+        "max_rss_bytes": 145391616,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  },
+  {
+    "release": "v3",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.3880592079949565,
+        "max_rss_bytes": 109854720,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 1.181142917019315,
+        "max_rss_bytes": 58556416,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 6.103677875013091,
+        "max_rss_bytes": 142245888,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  },
+  {
+    "release": "v2",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.0078257079585455,
+        "max_rss_bytes": 106332160,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 1.034369417000562,
+        "max_rss_bytes": 56180736,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 6.6914341659867205,
+        "max_rss_bytes": 133824512,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  },
+  {
+    "release": "v2",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.259919792006258,
+        "max_rss_bytes": 114622464,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 1.0663308330113068,
+        "max_rss_bytes": 56557568,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 6.095864958013408,
+        "max_rss_bytes": 145260544,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  },
+  {
+    "release": "v3",
+    "ok": true,
+    "platform": "darwin",
+    "machine": "arm64",
+    "python": "3.14.10",
+    "pillow": "13.0.0",
+    "page_size": 50,
+    "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+    "memory": "wait4.ru_maxrss per invocation, not aggregate process-tree RSS",
+    "samples": [
+      {
+        "case": "log",
+        "count": 10000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 7.202624000026844,
+        "max_rss_bytes": 107921408,
+        "pngs": 200,
+        "expected_pngs": 200,
+        "output_bytes": 7565365
+      },
+      {
+        "case": "grid",
+        "count": 1000,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 1.0224788750056177,
+        "max_rss_bytes": 58949632,
+        "pngs": 20,
+        "expected_pngs": 20,
+        "output_bytes": 965176
+      },
+      {
+        "case": "gui",
+        "count": 4,
+        "returncode": 0,
+        "ok": true,
+        "elapsed_s": 5.721093499974813,
+        "max_rss_bytes": 145129472,
+        "pngs": 4,
+        "expected_pngs": 4,
+        "output_bytes": 12312
+      }
+    ]
+  }
+]

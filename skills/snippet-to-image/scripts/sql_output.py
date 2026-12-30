@@ -2,6 +2,7 @@
 from PIL import Image, ImageDraw
 
 from .content.messages import messages
+from .core.limits import check_canvas
 from .parsers import Span
 
 
@@ -19,8 +20,7 @@ def compose(query, result, theme, *, scale, grid, rule):
     y = query.height + gap
     offset = y if grid else y + thickness + gap
     height = offset + result.height
-    if width * height > 64_000_000:
-        raise ValueError('query and result exceed 64 million pixels; reduce --scale or paginate')
+    check_canvas(width, height)
     image = Image.new('RGB', (width, height), theme.background)
     image.paste(query, (0, 0))
     if not grid:

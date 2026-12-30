@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>Wireshark</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <linearGradient id="blue" x2="0" y2="1">
+        <stop stop-color="#80c5fe"/><stop offset="1" stop-color="#19339c"/>
+      </linearGradient>
+      <linearGradient id="paper" x2="0" y2="1">
+        <stop stop-color="#fff"/><stop offset="1" stop-color="#d4d8d8"/>
+      </linearGradient>
+      <g id="fin">
+        <path d="M1 15Q3 2 15 1Q11 8 15 15Z" fill="url(#blue)" stroke="#80858b"/>
+        <path d="M2 14Q4 3 14 2Q10 8 14 14Z" stroke="#fff" stroke-width=".7"/>
+      </g>
+      <g id="stop"><path d="M1.5 1.5h13v13h-13z" fill="#3d3d3d" stroke="#777"/><path d="M2.5 2.5h11v11h-11z" stroke="white"/></g>
+      <g id="restart">
+        <use href="#fin"/><path d="M10 8a2.5 2.5 0 1 1-3-1" stroke="white"/><path d="m8 5-3 2 3 2Z" fill="white"/>
+      </g>
+      <g id="options">
+        <circle cx="8" cy="8" r="7" fill="url(#paper)" stroke="#777"/>
+        <circle cx="8" cy="8" r="4.5" stroke="#393939" stroke-width="2" stroke-dasharray="2.4 1.15"/>
+        <circle cx="8" cy="8" r="2.7" stroke="#393939" stroke-width="2"/>
+      </g>
+      <g id="open">
+        <path d="M2.5.5h10v15h-10z" fill="#ffeaa0" stroke="#e8bd4b"/>
+        <path d="M7 14 9 8h5l1 6" fill="#ffdb70"/><path d="M4 2v12" stroke="#fff5cb"/>
+      </g>
+      <g id="doc">
+        <path d="M1.5.5h9l4 4v11h-13Z" fill="url(#paper)" stroke="#777"/>
+        <path d="M10 1v4h4" fill="#aaa" stroke="#888"/>
+      </g>
+      <g id="save"><use href="#doc"/><path d="M4 6v7m2-7v7m2-7v7m2-7v7m2-7v7" stroke-dasharray="2 1" stroke="#676767"/></g>
+      <g id="close"><use href="#doc"/><path d="m2 2 12 12M14 2 2 14" stroke="#27363b" stroke-width="2.5"/><path d="m3 2 5 5" stroke="#14a3d6"/></g>
+      <g id="reload"><use href="#doc"/><path d="M12 9a4.8 4.8 0 1 1-2-5" stroke="#285698" stroke-width="2.5"/><path d="M8 7h6l-3-6z" fill="#285698"/></g>
+      <g id="find">
+        <path d="m8 9 4 6" stroke="#303638" stroke-width="2.5"/>
+        <circle cx="6.5" cy="5.5" r="3.8" fill="url(#paper)" stroke="#303638"/><path d="m4 5 2-2" stroke="white"/>
+      </g>
+      <g id="back">
+        <path d="M1 8 7 3v2.5h7.5v5H7V13Z" stroke="#737973" fill="white" stroke-linejoin="round"/>
+        <path d="M2.8 8 6 5.3V7h7v2H6v1.7Z" fill="#70b335"/>
+      </g>
+      <g id="next"><use href="#back" transform="translate(16 0) scale(-1 1)"/></g>
+      <g id="jump"><path d="M1 1.5h14m-14 3h6m-6 7h14m-14 3h14" stroke="#383e40"/><use href="#next" transform="translate(-1 -1)"/></g>
+      <g id="first"><path d="M1 .5h14" stroke="#393d40"/><use href="#back" transform="rotate(90 8 8) translate(1 0)"/></g>
+      <g id="last"><use href="#first" transform="rotate(180 8 8)"/></g>
+      <g id="scroll"><path d="M1 2.5h14m-14 3h14m-14 3h14m-14 3h14m-14 3h14" stroke="#555"/><path d="M7 10h9l-4.5 5Z" fill="#3366a9"/></g>
+      <g id="colors">
+        <path d="M1 2h14" stroke="#dc4644" stroke-width="2"/><path d="M1 5h14" stroke="#4e4d51" stroke-width="2"/>
+        <path d="M1 8h14" stroke="#56abda" stroke-width="2"/><path d="M1 11h14" stroke="#985984" stroke-width="2"/><path d="M1 14h14" stroke="#465162" stroke-width="2"/>
+      </g>
+      <g id="lens"><path d="m9 9 6 6" stroke="#333a3c" stroke-width="2.6"/><circle cx="6.2" cy="6.2" r="5.2" fill="url(#paper)" stroke="#343b3d" stroke-width="1.3"/></g>
+      <g id="zoom-in"><use href="#lens"/><path d="M3.5 6h5M6 3.5v5" stroke="#333"/></g>
+      <g id="zoom-out"><use href="#lens"/><path d="M3.5 6h5" stroke="#333"/></g>
+      <g id="reset"><use href="#lens"/><path d="M3.5 5h5m-5 2h5" stroke="#333"/></g>
+      <g id="resize"><path d="M1 1.5h14M1 14.5h14M6 1v13m4-13v13" stroke="#3a3b38"/><path d="M1 3v9l5-4.5zm14 0v9l-5-4.5z" fill="#376da7"/></g>
+      <g id="bookmark"><path d="M3 1h10v14l-5-4-5 4Z" fill="#79a5d6"/></g>
+      <g id="apply"><path d="M1 6h8V3l6 5-6 5v-3H1Z" fill="white"/></g>
+      <g id="note"><use href="#doc"/><path d="M3 4h7" stroke="#57a9c7" stroke-width="4"/><path d="M3 10h8m-8 2h8" stroke="#aaa"/><path d="m6 11 9-9" stroke="#484848" stroke-width="3"/><path d="m5 10-1 3 3-1z" fill="#bc9147"/></g>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

@@ -1,103 +1,56 @@
-"""Command line vocabulary. Unspecified options stay absent until request construction."""
+"""Build argparse and the manifest vocabulary from the same typed groups."""
 import argparse
+from dataclasses import fields
 from pathlib import Path
 
 from .apps.catalog import DEFAULT_VIEWS, VIEW_NAMES
+from .apps.vmware import DEVICES
+from .core import options
 from .parsers import THEMES
 from .presets import PRESETS, SYSTEM_FONTS
+
+
+SECTIONS = {
+    options.InputOptions: None,
+    options.StyleOptions: 'Style and layout',
+    options.WindowOptions: 'Window and capture',
+    options.TerminalOptions: 'Terminal (display only)',
+    options.XshellOptions: 'Xshell terminal',
+    options.DatabaseOptions: 'Navicat and SQL',
+    options.JavaOptions: 'IntelliJ IDEA and Eclipse',
+    options.NotebookOptions: 'Jupyter Notebook',
+    options.PacketOptions: 'Wireshark',
+    options.MachineOptions: 'VMware Workstation',
+}
+CHOICES = {'theme': THEMES, 'preset': (*PRESETS, *DEFAULT_VIEWS), 'view': VIEW_NAMES,
+           'os': SYSTEM_FONTS, 'ui_os': SYSTEM_FONTS, 'vm_device': DEVICES}
+
+# Exact aliases preserve formerly unambiguous CLI abbreviations, never manifest keys.
+ALIASES = {'username': ('u',), 'view': ('v',), 'preset': ('pr',), 'command': ('co',),
+           'project': ('pro', 'proj', 'proje', 'projec'), 'split_lines': ('split-',),
+           'active_tab': ('ac', 'act', 'acti', 'activ', 'active', 'active-'),
+           'ansi': ('an',), 'result': ('re',), 'ui_os': ('ui', 'ui-')}
 
 
 def make_parser():
     parser = argparse.ArgumentParser(description='Render snippets or a JSON batch as borderless PNGs.',
                                      argument_default=argparse.SUPPRESS)
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument('--batch', type=Path, help='JSON manifest with defaults and items')
-    source.add_argument('--input', type=Path)
-    source.add_argument('--text')
-    source.add_argument('--sql-file', type=Path, help='One numbered PNG per SQL statement, without executing it')
-    target = parser.add_mutually_exclusive_group()
-    target.add_argument('--output', type=Path)
-    target.add_argument('--output-dir', type=Path, help='Directory for numbered --sql-file output')
-    mode = parser.add_mutually_exclusive_group()
-    parser.add_argument('--lexer', help='Pygments lexer (default: infer from filename)')
-    mode.add_argument('--ansi', action='store_true')
-    mode.add_argument('--plain-text', action='store_true')
-    mode.add_argument('--grid', action='store_true', help='Render CSV, TSV or JSON as a Navicat result grid')
-    mode.add_argument('--structure', action='store_true', help='Navicat field definitions from CSV, TSV or JSON')
-    mode.add_argument('--messages', action='store_true', help='Navicat execution messages from a log or JSON')
-    mode.add_argument('--mysql-table', action='store_true', help='Format exported records as a MySQL console table')
-    parser.add_argument('--layout', choices=('query-result',), help='Place SQL above exported results')
-    parser.add_argument('--result', type=Path, action='append', help='Exported data, repeat for query tabs or in SQL file order')
-    parser.add_argument('--select-cell', metavar='ROW,COL', help='Highlight one grid cell (1-based)')
-    colors = parser.add_mutually_exclusive_group()
-    colors.add_argument('--theme', choices=THEMES)
-    colors.add_argument('--preset', choices=(*PRESETS, *DEFAULT_VIEWS))
-    parser.add_argument('--view', choices=VIEW_NAMES, help='Application area, or bottom panel in a query layout')
-    parser.add_argument('--frame', choices=('none', 'session', 'workspace'), help='Content, toolbars or a Windows workspace')
-    parser.add_argument('--ui-os', choices=SYSTEM_FONTS, help='Client font style. GUI templates support Windows only')
-    parser.add_argument('--width', type=int, help='GUI viewport width in CSS pixels, before scaling')
-    env = parser.add_argument_group('Terminal appearance (no commands are executed)')
-    env.add_argument('--os', choices=SYSTEM_FONTS, help='Session system for prompts, also fonts if --ui-os is absent')
-    env.add_argument('--command', help='Display a simulated command before the output')
-    env.add_argument('--shell', choices=('cmd', 'powershell', 'bash', 'zsh'))
-    env.add_argument('--username')
-    env.add_argument('--u', dest='username', help=argparse.SUPPRESS)  # Pre-existing abbreviation before --ui-os.
-    env.add_argument('--hostname')
-    env.add_argument('--cwd', help='Displayed working directory on the target system')
-    parser.add_argument('--font', help='Installed font family')
-    parser.add_argument('--font-size', type=int)
-    parser.add_argument('--line-gap', type=int, help='Extra pixels between rows before scaling')
-    parser.add_argument('--max-columns', type=int, help='Wrap at this display width (per cell for tables)')
-    parser.add_argument('--split-lines', type=int, help='Visual rows or table records per numbered PNG')
-    parser.add_argument('--split-', dest='split_lines', type=int, help=argparse.SUPPRESS)
-    parser.add_argument('--line-numbers', action='store_true')
-    parser.add_argument('--tab-size', type=int, help='Tab stops in columns (default: 4)')
-    parser.add_argument('--decode-escapes', action='store_true',
-                        help=r'Expand literal \n, \r, \b, \t, \\ and ESC sequences once')
-    parser.add_argument('--scale', type=float, help='Output scale (default: 1)')
-    parser.add_argument('--dpi', type=int, help='PNG resolution metadata (default: 300)')
-    tabs = parser.add_argument_group('Window tabs (Xshell, Navicat query, IntelliJ IDEA, Eclipse)')
-    tabs.add_argument('--tabs', help='Comma-separated session names, query names or file paths')
-    tabs.add_argument('--active-tab', type=int, help='Selected tab, starting at 1')
-    query = parser.add_argument_group('Navicat query editor (--view query)')
-    query.add_argument('--connection', help='Connection name displayed in the tree and toolbar')
-    query.add_argument('--database', help='Selected database name')
-    query.add_argument('--tables', help='Comma-separated table names in the database tree')
-    query.add_argument('--active-result', type=int, help='Selected --result file, starting at 1')
-    java = parser.add_argument_group('IntelliJ IDEA and Eclipse (project, editor, run or debug)')
-    editor = java.add_mutually_exclusive_group()
-    editor.add_argument('--editor-input', type=Path, help='Source file to show above Run or Debug output')
-    editor.add_argument('--editor-text', help='Inline source code above Run or Debug output')
-    java.add_argument('--run-name', help='Run or debug configuration name')
-    java.add_argument('--project', help='Project name or displayed root path (not opened)')
-    java.add_argument('--project-tree', action='append', metavar='PATH',
-                      help='Project or workspace entry, e.g. src/App.java or out/ (repeatable, display only)')
-    java.add_argument('--current-line', type=int, help='Active source line, starting at 1')
-    java.add_argument('--breakpoints', help='Comma-separated source line numbers')
-    java.add_argument('--variable', action='append', metavar='NAME=VALUE', help='Eclipse Debug variable (repeatable)')
-    notebook = parser.add_argument_group('Jupyter Notebook 7 (--preset jupyter, no kernel execution)')
-    notebook.add_argument('--cells', metavar='1,3-5', help='Select original 1-based notebook cells in document order')
-    notebook.add_argument('--active-cell', type=int, help='Highlight a selected cell by its original 1-based position')
-    notebook.add_argument('--split-cells', type=int, help='Selected cells per numbered PNG')
-    notebook.add_argument('--notebook-name', help='Displayed notebook name (defaults to the input stem)')
-    notebook.add_argument('--execution-count', type=int, help='Execution number for a single source snippet')
-    notebook.add_argument('--cell-output', help='Recorded stdout for a single source snippet')
-    # Preserve previously unambiguous abbreviations when adding project, connection and active-result.
-    parser.add_argument('--v', dest='view', choices=VIEW_NAMES, help=argparse.SUPPRESS)
-    colors.add_argument('--pr', dest='preset', choices=(*PRESETS, *DEFAULT_VIEWS), help=argparse.SUPPRESS)
-    java.add_argument(*('--project'[:n] for n in range(5, 9)), dest='project', help=argparse.SUPPRESS)
-    env.add_argument('--co', dest='command', help=argparse.SUPPRESS)
-    tabs.add_argument(*('--active-'[:n] for n in range(4, 10)), dest='active_tab', type=int, help=argparse.SUPPRESS)
-    group = parser.add_argument_group('Xshell terminal (--preset xshell)')
-    right = group.add_mutually_exclusive_group()
-    right.add_argument('--right-input', type=Path, help='Show a second terminal from a log file')
-    right.add_argument('--right-text', help='Show a second terminal from literal text')
-    right.add_argument('--clock', action='store_true', help='Simulate date using local render time')
-    group.add_argument('--right-tabs', help='Session names for the right pane')
-    group.add_argument('--right-active-tab', type=int, help='Selected right tab, starting at 1')
-    group.add_argument('--focus', choices=('left', 'right'), help='Focused pane (default: last)')
-    group.add_argument('--split', type=int, help='Left pane percentage, 20-80 (default: 72)')
-    group.add_argument('--rows', type=int, help='Terminal height in rows, showing the tail (default: fit)')
-    group.add_argument('--box', action='append', help='Red box around a line range (2-5), text, or START..END')
-    group.add_argument('--right-box', action='append', help='Red box in the right pane, same format as --box')
+    exclusive = {'source': parser.add_mutually_exclusive_group()}
+    exclusive['source'].add_argument('--batch', type=Path, help='JSON manifest with defaults and items')
+    parser.option_specs = {}
+    for group, heading in SECTIONS.items():
+        section = parser.add_argument_group(heading) if heading else parser
+        for entry in fields(group):
+            name = entry.name
+            tag = entry.metadata['exclusive']
+            if tag and tag not in exclusive:
+                exclusive[tag] = section.add_mutually_exclusive_group()
+            target = exclusive[tag] if tag else section
+            kwargs = dict(entry.metadata['arg'])
+            if name in CHOICES:
+                kwargs['choices'] = CHOICES[name]
+            parser.option_specs[name] = target.add_argument('--' + name.replace('_', '-'), **kwargs)
+            if name in ALIASES:
+                kwargs['help'] = argparse.SUPPRESS
+                target.add_argument(*('--' + s for s in ALIASES[name]), dest=name, **kwargs)
     return parser

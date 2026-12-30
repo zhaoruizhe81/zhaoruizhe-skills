@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "items": [
+    {"preset":"deepseek", "frame":"session", "output":"deepseek-home.png"},
+    {"preset":"deepseek", "input":"assistants/analysis.json", "output":"deepseek.png"},
+    {"preset":"kimi", "frame":"session", "output":"kimi-home.png"},
+    {"preset":"kimi", "input":"creative/chat.json", "output":"kimi.png"},
+    {"preset":"coze", "output":"coze-home.png"},
+    {"preset":"coze", "input":"creative/chat.json", "output":"coze.png"},
+    {"preset":"coze", "view":"agent", "input":"assistants/guide.json", "output":"coze-agent.png"},
+    {"preset":"coze", "view":"agent", "input":"assistants/guide.json", "frame":"session", "width":640, "output":"coze-preview.png"},
+    {"preset":"coze", "view":"workflow", "input":"assistants/route.json", "output":"coze-workflow.png"},
+    {"preset":"coze", "view":"workflow", "input":"assistants/trial.json", "output":"coze-trial.png"}
+  ]
+}

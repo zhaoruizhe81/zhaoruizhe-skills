@@ -197,35 +197,35 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-code span.al { color: #ff0000; font-weight: bold; }
-code span.an { color: #60a0b0; font-weight: bold; font-style: italic; }
-code span.at { color: #7d9029; }
-code span.bn { color: #40a070; }
-code span.bu { color: #008000; }
-code span.cf { color: #007020; font-weight: bold; }
-code span.ch { color: #4070a0; }
-code span.cn { color: #880000; }
-code span.co { color: #60a0b0; font-style: italic; }
-code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; }
-code span.do { color: #ba2121; font-style: italic; }
-code span.dt { color: #902000; }
-code span.dv { color: #40a070; }
-code span.er { color: #ff0000; font-weight: bold; }
-code span.ex { }
-code span.fl { color: #40a070; }
-code span.fu { color: #06287e; }
-code span.im { color: #008000; font-weight: bold; }
-code span.in { color: #60a0b0; font-weight: bold; font-style: italic; }
-code span.kw { color: #007020; font-weight: bold; }
-code span.op { color: #666666; }
-code span.ot { color: #007020; }
-code span.pp { color: #bc7a00; }
-code span.sc { color: #4070a0; }
-code span.ss { color: #bb6688; }
-code span.st { color: #4070a0; }
-code span.va { color: #19177c; }
-code span.vs { color: #4070a0; }
-code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
 @media print {
 html {
 color-scheme: light only;
@@ -247,7 +247,7 @@ h2, h3, h4 {
 page-break-after: avoid;
 }
 } </style>
-    <style>
+      <style>
 html {color-scheme:light;background:#fff;color:#19232c;scroll-padding:76px}
 body {max-width:1000px; margin:0 auto;padding:0 5vw 6em;line-height:1.8;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 body::before {content:"SNIPPET-TO-IMAGE / V2 · 架构与验收";display:block;padding:21px 0 15px;white-space:pre;letter-spacing:.07em;font-size:13px;color:#315d79;font-weight:650;border-bottom:2px solid #1b3548}
@@ -294,6 +294,17 @@ img {display:block;max-width:min(100%,770px);margin:2em auto}li{padding:.25em 0}
 </ul>
 </nav>
 <h1 id="overview">snippet-to-image V2 架构与用法</h1>
+<p><strong>VMware Workstation 17 中文版</strong> 用<a href="../examples/vmware.json">示例清单</a>生成九张图。对照<a href="../examples/vmware-start.png">带开机箭头的摘要</a>、<a href="../examples/vmware-summary.png">虚拟机库</a>、<a href="../examples/vmware-ubuntu.png">Ubuntu 桌面</a>和<a href="../examples/vmware-console.png">终端红框</a>。同一份硬件配置可切换<a href="../examples/vmware-memory.png">内存</a>、<a href="../examples/vmware-cpu.png">处理器</a>、<a href="../examples/vmware-disk.png">硬盘</a>、<a href="../examples/vmware-cdrom.png">光驱</a>和<a href="../examples/vmware-network.png">网络适配器</a>。参见<a href="../references/renderer-selection.md#vmware-workstation">场景字段与输入方式</a>。</p>
+<p><strong>Wireshark 三窗格</strong> 用<a href="../examples/wireshark.json">示例清单</a>重建<a href="../examples/wireshark.png">完整工作区</a>、<a href="../examples/wireshark-query.png">跨行字段高亮</a>、<a href="../examples/wireshark-list.png">数据包列表</a>、<a href="../examples/wireshark-details.png">协议详情</a>和<a href="../examples/wireshark-bytes.png">字节区</a>。画面参考官方的<a href="https://www.wireshark.org/docs/wsug_html_chunked/ChUseMainWindowSection.html">主窗口</a>、<a href="https://www.wireshark.org/docs/wsug_html_chunked/ChapterWork.html#ChWorkViewPacketsSection">数据包查看说明</a>及<a href="https://www.cnblogs.com/bosins/p/11321569.html">中文 Windows
+实图</a>。示例使用虚构数据。参见<a href="../references/renderer-selection.md#wireshark-三窗格">输入格式与选择规则</a>。</p>
+<p><strong>七款平台示例</strong> 运行
+<code>python3 -B scripts/render_snippet.py --batch examples/platforms.json</code>，按<a href="../examples/platforms.json">清单</a>生成 18 张图。可直接检查<a href="../examples/qwen.png">千问附件与思考摘要</a>、<a href="../examples/yuanbao.png">元宝引用来源</a>、<a href="../examples/wenxin-agent.png">文心智能体</a>、<a href="../examples/xinghuo-knowledge.png">星火知识库</a>、<a href="../examples/bailian.png">百炼节点配置</a>和<a href="../examples/bailian-trial.png">试运行面板</a>、<a href="../examples/wanxiang.png">万相作品列表</a>、<a href="../examples/kling.png">可灵视频记录</a>。</p>
+<p>布局参考<a href="https://www.qianwen.com/">千问</a>、<a href="https://yuanbao.tencent.com/">元宝</a>、<a href="https://yiyan.baidu.com/">文心</a>、<a href="https://xinghuo.xfyun.cn/">讯飞星火</a>桌面首页及<a href="https://help.aliyun.com/zh/model-studio/workflow/introduction">百炼工作流文档</a>。<a href="https://tongyi.aliyun.com/wanxiang/">通义万相</a>和<a href="https://app.klingai.com/cn/">可灵</a>登录后创作区参考公开图片。未见实图的内页沿用各自首页风格。所有对话和作品都由本地示例提供，操作控件、搜索、引用和试运行仅显示指定状态。</p>
+<p><strong>对话与智能体</strong> 参考 <a href="https://chat.deepseek.com/">DeepSeek</a>、<a href="https://www.kimi.com/">Kimi</a>、<a href="https://www.coze.cn/">扣子</a>桌面首页及<a href="https://www.coze.cn/api/open/docs/guides/use_workflow">扣子工作流文档</a>。<a href="../examples/assistants.json">对话清单</a>一次生成 10 张图，覆盖 <a href="../examples/deepseek.png">DeepSeek 表格回答</a>、<a href="../examples/kimi.png">Kimi 图文消息</a>、<a href="../examples/coze.png">扣子对话</a>、<a href="../examples/coze-agent.png">智能体编排</a>、<a href="../examples/coze-preview.png">独立预览</a>、<a href="../examples/coze-workflow.png">工作流分支</a>与<a href="../examples/coze-trial.png">试运行面板</a>。扣子保留原品牌和低代码界面，省略站点升级弹窗。浅色外观和参考页未展示的对话状态按同一风格模拟。字段见<a href="../references/renderer-selection.md#扣子智能体和工作流">扣子智能体和工作流</a>。</p>
+<p><strong>中文创作界面</strong> 参考<a href="https://www.doubao.com/chat/">豆包</a>、<a href="https://jimeng.jianying.com/ai-tool/generate">即梦</a>和<a href="https://www.haimian.com/create">海绵音乐</a>桌面网页。运行
+<code>python3 -B scripts/render_snippet.py --batch examples/creative.json</code>
+可重建<a href="../examples/doubao-home.png">豆包新对话</a>、<a href="../examples/doubao.png">图文问答</a>、<a href="../examples/jimeng.png">即梦图片组</a>、<a href="../examples/jimeng-video.png">视频封面</a>、<a href="../examples/haimian.png">海绵自定义写歌</a>和 <a href="../examples/haimian-agent.png">Agent
+写歌</a>。示例使用原创海岸插画和虚构内容。离线渲染不访问账号，不提交生成请求。字段见<a href="../references/renderer-selection.md#中文创作界面">场景格式</a>。</p>
 <p><strong>Jupyter Notebook 7</strong> 支持直接读取 <a href="../examples/scores.ipynb"><code>.ipynb</code></a>
 中保存的代码、Markdown 和结果。运行
 <code>python3 -B scripts/render_snippet.py --batch examples/jupyter.json</code>
@@ -324,8 +335,8 @@ Pillow，安装基础依赖即可生成。现有命令和无版本清单沿用�
 控制外围，<code>--ui-os</code> 选客户端，<code>--os</code>
 选终端系统。</li>
 <li><strong>共用入口和输出。</strong> 代码、普通终端、SQL 和表格用
-Pillow。五款软件的六套 GUI 模板用 Playwright 截取本地页面。只有 Xshell
-加载 xterm.js。</li>
+Pillow。20 款软件的 21 套 GUI 模板用 Playwright 截取本地页面。Xshell 和
+VMware 使用同一套 xterm.js 终端组件。</li>
 <li><strong>命令和数据只供排版。</strong>
 程序不连接主机或数据库，不执行命令或
 SQL。所有图片保持无标题栏、零外边距。</li>
@@ -359,6 +370,22 @@ SQL。所有图片保持无标题栏、零外边距。</li>
 <td>Xshell 操作与时间同屏</td>
 <td><code>--preset xshell --right-input date.log</code></td>
 <td>现有用法。两组标签、分屏槽和两侧日志，可分别框选。</td>
+</tr>
+<tr>
+<td>VMware 关机摘要</td>
+<td><code>--preset vm --view summary --input examples/vmware/start.json</code></td>
+<td>保留菜单和标签，隐藏左侧虚拟机库，红箭头指向开启按钮。</td>
+</tr>
+<tr>
+<td>VMware 客户机画面</td>
+<td><code>--preset vmware --input guest.png --vm-name &#39;Ubuntu 22.04&#39;</code></td>
+<td>等比显示本地截图。改传终端日志可重放字符格、ANSI 和光标。</td>
+</tr>
+<tr>
+<td>VMware 硬件设置</td>
+<td><code>--preset vm --view settings --vm-device cpu --input examples/vmware/lab.json</code></td>
+<td>设置框显示处理器数量与每颗的核心数。<code>--frame none</code>
+只截右侧面板。</td>
 </tr>
 <tr>
 <td>Windows 上的 Xshell 连接 Linux</td>
@@ -461,6 +488,76 @@ SQL。所有图片保持无标题栏、零外边距。</li>
 <td>按原文位置选择，保留原始执行编号以及每段代码的输出。</td>
 </tr>
 <tr>
+<td>豆包对话</td>
+<td><code>--preset doubao --input examples/creative/chat.json</code></td>
+<td>多轮对话、图片、文件名及 Markdown 回答。</td>
+</tr>
+<tr>
+<td>通义千问</td>
+<td><code>--preset qwen --input examples/platforms/brief.json</code></td>
+<td>思考摘要和 PDF 附件卡。</td>
+</tr>
+<tr>
+<td>腾讯元宝</td>
+<td><code>--preset yuanbao --input examples/platforms/research.json</code></td>
+<td>对比表格、联网搜索状态与来源。</td>
+</tr>
+<tr>
+<td>文心一言</td>
+<td><code>--preset wenxin --view image --input examples/creative/posters.json</code></td>
+<td>图片组和创作参数。</td>
+</tr>
+<tr>
+<td>讯飞星火</td>
+<td><code>--preset xinghuo --view knowledge --input examples/platforms/library.json</code></td>
+<td>知识库和文件列表。</td>
+</tr>
+<tr>
+<td>阿里云百炼</td>
+<td><code>--preset bailian --input examples/platforms/config.json</code></td>
+<td>节点配置，切换到 <code>trial.json</code> 可展示分支试运行。</td>
+</tr>
+<tr>
+<td>通义万相</td>
+<td><code>--preset wanxiang --view video --input examples/creative/film.json</code></td>
+<td>参考图和视频封面。</td>
+</tr>
+<tr>
+<td>可灵 AI</td>
+<td><code>--preset kling --input examples/platforms/motion.json</code></td>
+<td>文生视频和图生视频记录。</td>
+</tr>
+<tr>
+<td>DeepSeek</td>
+<td><code>--preset deepseek --input examples/assistants/analysis.json</code></td>
+<td>预约数据表、附件、深度思考和搜索按钮。</td>
+</tr>
+<tr>
+<td>Kimi</td>
+<td><code>--preset kimi --input examples/creative/chat.json</code></td>
+<td>同一组图文消息套用 Kimi 的侧栏和输入区。</td>
+</tr>
+<tr>
+<td>扣子智能体</td>
+<td><code>--preset coze --view agent --input examples/assistants/guide.json</code></td>
+<td>人设、技能与调试预览。</td>
+</tr>
+<tr>
+<td>扣子工作流</td>
+<td><code>--preset coze --view workflow --input examples/assistants/trial.json</code></td>
+<td>节点状态、输入和已有的试运行输出。</td>
+</tr>
+<tr>
+<td>即梦创作</td>
+<td><code>--preset jimeng --view video --input examples/creative/film.json</code></td>
+<td>创作记录、参考图、静态封面和草稿。</td>
+</tr>
+<tr>
+<td>海绵音乐</td>
+<td><code>--preset haimian --view custom --input examples/creative/music.json</code></td>
+<td>歌词、曲风、歌名和歌曲列表。</td>
+</tr>
+<tr>
 <td>Jupyter 按单元格分页</td>
 <td><code>--preset jupyter --input examples/scores.ipynb --split-cells 2</code></td>
 <td>每两个单元格一张图，表格和图表跟随所属代码。</td>
@@ -474,6 +571,11 @@ SQL。所有图片保持无标题栏、零外边距。</li>
 </tbody>
 </table>
 <h3 id="工作区外观依据">工作区外观依据</h3>
+<p>VMware 参照 <a href="https://techdocs.broadcom.com/cn/zh-cn/vmware-cis/desktop-hypervisors/workstation-pro/17-0/using-vmware-workstation-pro/installing-and-using-workstation-pro/using-the-workstation-pro-window/use-virtual-machines-in-the-workstation-pro-window.html">Workstation
+Pro 17 窗口说明</a>、<a href="https://fdupcs.top/guides/vmware-usage.html">中文工作台示例</a>和
+<a href="https://geeksman.com/articles/ubuntu-install/">Ubuntu
+安装界面</a>。模板模拟 Windows 客户端和 Ubuntu
+桌面，客户机也可直接嵌入本地截图。开机箭头是可选的教学标注。</p>
 <p>Jupyter 浅色模板参考 <a href="https://jupyter-notebook.readthedocs.io/en/stable/ui_components.html">Notebook
 7
 官方界面</a>。工作区显示文件名、菜单、工具栏、内核名称和选中位置。渲染器离线读取静态内容，不启动
@@ -517,7 +619,7 @@ Windows 会话图</a>，具体版本未确认。深色沿用软件配色做适�
 <td>入口用 <code>preset == &#39;xshell&#39;</code>
 切换引擎，又在后面推断预设、字体、语言并修改参数</td>
 <td>每加一个软件，单图、批量和参数校验都要再改一次</td>
-<td><a href="../scripts/core/plan.py#L145">计划生成</a>
+<td><a href="../scripts/core/plan.py#L159">计划生成</a>
 统一选择视图和样式。<a href="../scripts/render_snippet.py#L15">入口</a>
 只做请求转换和调度。</td>
 </tr>
@@ -536,7 +638,7 @@ Windows 会话图</a>，具体版本未确认。深色沿用软件配色做适�
 <td>批量合并把 JSON 拼回命令行，再靠删除特例处理继承</td>
 <td>默认 <code>cmd + split_lines</code> 切到 Xshell
 会报错，反过来却可以。关掉右侧时也可能留下右侧标签。</td>
-<td><a href="../scripts/batch.py#L194">V2
+<td><a href="../scripts/batch.py#L202">V2
 合并</a>记录字段来源，按互斥组覆盖，再按最终视图判断是否继承。显式矛盾报错。</td>
 </tr>
 <tr>
@@ -597,9 +699,12 @@ PNG 文件</td>
 <li><code>--preset</code> 继续接受原名。内部将 <code>navicat-dark</code>
 拆成 Navicat 和深色样式。<code>--theme</code> 保留为通用配色入口，与
 <code>--preset</code> 继续互斥。先不引入第二个软件名参数。</li>
-<li><code>--view</code> 指定应用中的区域，支持
-<code>editor</code>、<code>project</code>、<code>terminal</code>、<code>run</code>、<code>debug</code>、<code>build</code>、<code>query</code>、<code>result</code>、<code>messages</code>、<code>structure</code>。省略时继续走旧命令推断。<code>--plain-text</code>、<code>--ansi</code>
-和 <code>--lexer</code> 描述内容解析方式。</li>
+<li><code>--view</code> 指定应用中的区域。可用的 25 种视图按<a href="../references/renderer-selection.md#软件和视图">软件和视图</a>组合选择。八款对话平台默认
+<code>chat</code>，即梦与万相默认 <code>image</code>，可灵默认
+<code>video</code>，海绵默认 <code>custom</code>，百炼默认
+<code>workflow</code>，Wireshark 默认
+<code>packets</code>。<code>--plain-text</code>、<code>--ansi</code> 和
+<code>--lexer</code> 描述普通内容的解析方式。</li>
 <li><code>--frame</code> 控制外围。Pillow 内容图与 Navicat 命令列默认
 <code>none</code>，Xshell、IDEA Run 和 Debug 默认
 <code>session</code>，Navicat 查询默认 <code>workspace</code>。IDEA 和
@@ -610,6 +715,9 @@ Pillow，<code>session</code> 或 <code>workspace</code>
 <code>editor</code>。有源码时默认展示
 <code>workspace</code>，只有控制台日志或独立包浏览器时默认
 <code>session</code>。<code>none</code> 隐藏外围控件。</li>
+<li>VMware 默认 <code>console</code>，与 <code>summary</code>
+一样默认显示 <code>workspace</code>。<code>settings</code> 默认
+<code>session</code>，只显示设置窗口。三个视图共用虚拟机与硬件数据，配置文件和磁盘路径只作文字展示。</li>
 <li><code>--layout query-result</code> 用于上下组合。普通图的
 <code>--view</code> 指下半区，支持结果、消息或表结构。显式
 <code>--view query</code> 时由 Navicat 工作区显示结果表，传入
@@ -747,9 +855,9 @@ Pillow 图仍通过验收。</td>
 </tr>
 </tbody>
 </table>
-<p>同机复验中，独立安装和全局入口分别重建 8 份清单的 37
-张图，逐字节一致。原有 33
-张图与项目中保留的样图一致。跨机器核对时应同时记录字体文件和浏览器版本，具体见<a href="#release">验收方法</a>。</p>
+<p>同机复验覆盖 13 份清单、85 张图。用独立安装重建全部图片，将 76
+张旧图与原样图逐字节比较，另将 9
+张新图与项目样图比较。全局安装使用相同输入重新出图，再逐张与独立安装比较。跨机器核对时应同时记录字体文件和浏览器版本，具体见<a href="#release">验收方法</a>。</p>
 <h1 id="details">技术附录 · 参数、模块与迁移验收</h1>
 <p>回到<a href="#overview">架构与用法</a>。本文记录 V2
 实现、旧命令兼容约定与复验方法。GUI 仅模拟 Windows 外观。Linux 和 macOS
@@ -765,7 +873,7 @@ Pillow 图仍通过验收。</td>
 <p><a id="options"></a></p>
 <h2 id="1-选项归属与兼容">1. 选项归属与兼容</h2>
 <h3 id="旧入口的-48-个长选项">旧入口的 48 个长选项</h3>
-<p>按 <a href="../scripts/cli.py#L10">make_parser</a> 及 <a href="../scripts/cli.py#L83">Xshell 参数组</a>
+<p>按 <a href="../scripts/cli.py#L11">make_parser</a> 及 <a href="../scripts/cli.py#L98">Xshell 参数组</a>
 逐一归属，排除帮助选项。下表只记旧接口的约定。新视图的扩展见下一节。批量使用相应的下划线键名。</p>
 <table>
 <thead>
@@ -859,11 +967,11 @@ Pillow 图仍通过验收。</td>
 </tbody>
 </table>
 <h3 id="新接口与软件定义">新接口与软件定义</h3>
-<p>当前共 68 个公开长选项。原有 48 项加上
-<code>--view</code>、<code>--ui-os</code> 和下列 18
+<p>当前共 72 个公开长选项。原有 48 项加上
+<code>--view</code>、<code>--ui-os</code> 和下列 22
 项工作区选项。<code>--frame</code> 接受
 <code>none</code>、<code>session</code>、<code>workspace</code>，由软件和视图决定可选范围。内部登记了
-32 个软件与视图组合，覆盖 11 种视图。IDEA 和 Navicat 的
+62 个软件与视图组合，覆盖 25 种视图。IDEA 和 Navicat 的
 <code>editor</code> 另按外框选择带标签的模板。</p>
 <table>
 <thead>
@@ -921,14 +1029,24 @@ Pillow 图仍通过验收。</td>
 <td>后两项仅用于单段代码，提供已知编号和标准输出。读 <code>.ipynb</code>
 时保留文件里的结果。</td>
 </tr>
+<tr>
+<td>Wireshark 选择</td>
+<td><code>--packet-number</code> <code>--packet-field</code></td>
+<td>按原始包号定位记录，按字段标识找到协议树节点。切换数据源不继承选择，切换包号不继承字段。</td>
+</tr>
+<tr>
+<td>VMware 目标</td>
+<td><code>--vm-name</code> <code>--vm-device</code></td>
+<td>在摘要或控制台选虚拟机，在设置页选设备。显式指定名称和活动标签时，两者必须指向同一台虚拟机。</td>
+</tr>
 </tbody>
 </table>
 <p>命令行保留原先无歧义的缩写。<code>--u</code>、<code>--pr</code>、<code>--co</code>、<code>--v</code>
 仍分别指
 <code>--username</code>、<code>--preset</code>、<code>--command</code>、<code>--view</code>，<code>--ac</code>
 至 <code>--active-</code> 仍指
-<code>--active-tab</code>。清单使用完整字段名。Xshell、Navicat
-查询、IDEA 和 Eclipse 共用
+<code>--active-tab</code>。清单使用完整字段名。Xshell、VMware
+摘要和控制台、Navicat 查询、IDEA 和 Eclipse 共用
 <code>--tabs</code>、<code>--active-tab</code>，每张图只展示活动标签的内容。</p>
 <table>
 <thead>
@@ -967,6 +1085,72 @@ Windows 深色模板。</td>
 <td><code>notebook</code></td>
 <td>无其他格式或风格指定时按 <code>.ipynb</code> 后缀识别。显式
 <code>--preset jupyter</code> 也可展示单段代码。</td>
+</tr>
+<tr>
+<td><code>wireshark</code></td>
+<td><code>packets</code>、<code>list</code>、<code>details</code>、<code>bytes</code></td>
+<td>默认三窗格。场景 JSON 提供字段和字节位置，单独列表可用
+CSV/TSV，字节区可用十六进制文本。</td>
+</tr>
+<tr>
+<td><code>vmware</code>、<code>vm</code></td>
+<td><code>console</code>、<code>summary</code>、<code>settings</code></td>
+<td>默认控制台。场景 JSON
+描述虚拟机、硬件和画面。控制台也接受原始日志或本地截图。</td>
+</tr>
+<tr>
+<td><code>doubao</code></td>
+<td><code>chat</code></td>
+<td>新对话、单条提问或 JSON 多轮图文消息。</td>
+</tr>
+<tr>
+<td><code>qwen</code>、<code>yuanbao</code></td>
+<td><code>chat</code></td>
+<td>明暗主题、思考摘要和文件名，元宝支持 <code>sources</code>
+引用卡片。</td>
+</tr>
+<tr>
+<td><code>wenxin</code></td>
+<td><code>chat</code>、<code>agent</code>、<code>image</code></td>
+<td>默认对话，另有智能体和图片记录。</td>
+</tr>
+<tr>
+<td><code>xinghuo</code></td>
+<td><code>chat</code>、<code>agent</code>、<code>knowledge</code></td>
+<td>默认对话，另有智能体和知识库。</td>
+</tr>
+<tr>
+<td><code>bailian</code></td>
+<td><code>workflow</code></td>
+<td>流程图、节点参数和试运行记录。</td>
+</tr>
+<tr>
+<td><code>wanxiang</code>、<code>kling</code></td>
+<td><code>image</code>、<code>video</code></td>
+<td>万相默认 <code>image</code>，可灵默认
+<code>video</code>。每条记录单独判断参考图。</td>
+</tr>
+<tr>
+<td><code>deepseek</code>、<code>kimi</code></td>
+<td><code>chat</code></td>
+<td>深色或浅色，支持同一份对话与本地附件。</td>
+</tr>
+<tr>
+<td><code>coze</code></td>
+<td><code>chat</code>、<code>agent</code>、<code>workflow</code></td>
+<td>对话、智能体编排和预览、工作流画布和试运行记录。</td>
+</tr>
+<tr>
+<td><code>jimeng</code></td>
+<td><code>image</code>、<code>video</code></td>
+<td>默认
+<code>image</code>。提示词草稿与作品记录分开，可用静态图片作视频封面。</td>
+</tr>
+<tr>
+<td><code>haimian</code></td>
+<td><code>custom</code>、<code>agent</code></td>
+<td>默认
+<code>custom</code>。歌词编辑、创作对话、歌曲列表，播放控件仅供展示。</td>
 </tr>
 <tr>
 <td><code>pycharm</code></td>
@@ -1035,8 +1219,9 @@ Windows 深色模板。</td>
 使用浏览器，<code>--result</code> 可独立传入，配合
 <code>--layout query-result</code> 时至少需要一份结果。未指定预设时
 <code>query</code> 默认选用 Navicat 浅色。</li>
-<li>省略视图时 Xshell 默认 <code>terminal</code>，Eclipse 默认
-<code>editor</code>，其余沿用原判断。<code>terminal</code>、<code>run</code>、<code>debug</code>、<code>build</code>
+<li>省略视图时 Xshell 默认 <code>terminal</code>，VMware 默认
+<code>console</code>，Eclipse 默认
+<code>editor</code>，其余按各自的视图定义选择。<code>terminal</code>、<code>run</code>、<code>debug</code>、<code>build</code>
 的主输入按日志读取。IDEA 和 Eclipse 的 <code>run</code> 和
 <code>debug</code> 可另传源文件或源码，此时 <code>--lexer</code>
 只指定源码语言，<code>--ansi</code>、<code>--plain-text</code>、<code>--decode-escapes</code>
@@ -1117,8 +1302,8 @@ Windows PowerShell。</td>
 </tbody>
 </table>
 <p>Pillow 的 <code>--ui-os</code> 与 <code>--os</code> 都接受
-<code>windows</code>、<code>linux</code>、<code>macos</code>，三种客户端只提供字体和默认配色差异。六套
-GUI 的客户端外观固定为 Windows，只有 Xshell 支持
+<code>windows</code>、<code>linux</code>、<code>macos</code>，三种客户端只提供字体和默认配色差异。21
+套 GUI 的客户端外观固定为 Windows，Xshell 和 VMware 文本控制台支持
 <code>--os</code>。Navicat 命令列直接展示文本，不接受
 <code>--command</code> 或
 ANSI。显式预设或主题优先于系统默认配色。仅指定客户端时，已识别的代码和纯文字使用普通浅色，<code>--command</code>、ANSI
@@ -1276,8 +1461,10 @@ SQL。</td>
     project.py               路径列表、嵌套节点、模块、折叠和文件状态校验
     notebook.py              nbformat 4、单元格筛选、合并输出流
     notebook_rich.py         Markdown、表格节点、PNG 和 JPEG 图片校验
+    scene.py                 场景字段类型和字符串数组校验
     display.py               字形簇、显示列、Tab、单元格折行
     messages.py              状态与原文，颜色由视图决定
+    scene.py                 场景对象与字符串数组校验
   apps/
     catalog.py               软件、别名、支持的视图与适配函数
     editor.py                共享标签校验、字体设置、源码样式片段
@@ -1288,7 +1475,11 @@ SQL。</td>
     eclipse.py               Java 高亮、大纲、当前方法、控制台标题与调试变量
     eclipse_project.py       源目录、默认包和按包名平铺的包浏览器
     jupyter.py               笔记本、代码片段、静态结果和按单元格分页
+    creative.py              中文创作场景、字段校验和本地图片加载
+    workflow.py              扣子和百炼共用，校验节点、连线、试运行字段，按依赖关系分列
     xshell.py                会话与窗格配置，标签和标注校验
+    vmware.py                虚拟机库、活动标签、硬件选项、终端和本地屏幕图
+    wireshark.py             标准导出列、原始包号、协议树与字节范围校验
   engines/
     pillow.py                复用 fonts、parsers、terminal、pages、renderer、grid、sql_output
     browser.py               Playwright 生命周期、离线页面和截图
@@ -1299,14 +1490,28 @@ SQL。</td>
   sql_split.py               SQL 语句拆分
   sql_tables.py              表结构归一、MySQL 文字表格
 gui/
-  xshell/                    标签、分屏、xterm.js 重放和标注
+  xshell/                    会话标签、分屏、聚焦状态
+  vmware/                    Windows 工作台、虚拟机摘要、客户机画面、硬件设置
+  wireshark/                 数据包列表、协议详情、十六进制和 ASCII 同步高亮
   navicat/                   Windows 命令列、菜单和工具栏
   navicat/query/             主工具栏、数据库树、查询编辑器和结果标签
   idea/                      项目树、文件标签、Run 和 Debug 面板
   eclipse/                   浅色工作区、包浏览器、大纲、控制台和断点调试面板
   jupyter/                   Notebook 7 工作区、单元格、表格、图表和回溯
+  doubao/                    图文消息、新对话和侧栏
+  jimeng/                    图片与视频记录、创作编辑框
+  haimian/                   自定义与 Agent 写歌、歌曲列表
+  deepseek/、kimi/           首页、历史侧栏、图文对话和输入区
+  coze/                      对话、智能体编排与预览、工作流画布及试运行面板
+  qwen/、yuanbao/            千问与元宝，附件、思考摘要及元宝引用来源
+  wenxin/、xinghuo/          文心和星火对话、智能体，文心图片与星火知识库
+  bailian/                   百炼工作流画布、配置和试运行
+  wanxiang/、kling/          图片和视频创作面板与作品记录
+  components/dialogue.js     千问、元宝、文心和星火共用的消息与附件卡片
+  components/rich.js         对话界面和 Jupyter 共用的白名单富文本节点
   vendor/xterm/              固定版本、校验信息及许可证
   components/font.js         共享本机字体加载
+  components/terminal.js     xterm.js 重放、字符格测量、末屏定位和红框标注
   components/editor.js       共享高亮片段到文本节点的转换</code></pre>
 <p>简单配色作为一条数据记录。只有依赖窗口结构的软件才有
 <code>gui/&lt;软件&gt;/</code>。模板路径和调用函数来自<a href="../scripts/apps/catalog.py#L59">本地定义表</a>，不接受清单指定的任意路径或脚本。</p>
@@ -1394,9 +1599,9 @@ Xshell 标签样式强加给其他软件。</td>
 </tr>
 <tr>
 <td>视图组件</td>
-<td><a href="../scripts/apps/editor.py">Python 高亮片段</a>与<a href="../gui/components/editor.js">浏览器文本节点</a></td>
-<td>IDEA、Eclipse 与 Navicat 共用源码行的显示方式。Xshell 独立加载
-xterm.js。</td>
+<td><a href="../scripts/apps/editor.py">Python 高亮片段</a>、<a href="../gui/components/editor.js">浏览器文本节点</a>与<a href="../gui/components/terminal.js#L84">终端重放</a></td>
+<td>IDEA、Eclipse 与 Navicat 共用源码行。Xshell 与 VMware 共享 xterm.js
+测量和标注，各自设置字体、光标和配色。</td>
 </tr>
 </tbody>
 </table>
@@ -1540,11 +1745,24 @@ Xshell 日志。PyCharm 和 Keil
 <td>每页重复 SQL，行号只加在 SQL。下方是消息时禁止选中单元格。</td>
 </tr>
 <tr>
-<td>Xshell</td>
+<td>Xshell 和 VMware 文本控制台</td>
 <td>按窗格宽度测实际字符格</td>
-<td><code>rows</code> 指定物理末屏</td>
+<td><code>rows</code> 指定物理末屏，VMware 自动高度至少 24 行</td>
 <td>不接受普通折行、分页、行号、纯文本或词法分析器。显式
 <code>ansi</code> 继续可用。</td>
+</tr>
+<tr>
+<td>VMware 图片控制台</td>
+<td>本地 PNG/JPEG 按可用宽度等比显示</td>
+<td>保留完整画面</td>
+<td>仅嵌入静态截图，禁止叠加日志、提示符、红框或指定末屏。</td>
+</tr>
+<tr>
+<td>Wireshark</td>
+<td>依可用宽度每行显示 16、8、4、2 或 1 字节</td>
+<td>以选中项为中心截取可见区域</td>
+<td>三窗格列表和详情各显示最多 18 行，单独渲染各最多 56
+行。长字段用省略号。</td>
 </tr>
 <tr>
 <td>Navicat 命令列</td>
@@ -1587,10 +1805,10 @@ HTML、CSS、脚本和本机已装字体，保留 <a href="../gui/xshell/index.h
 版本和许可证</a>。不连接远端、不执行命令或 SQL。依赖缺失时提示
 <code>requirements-gui.txt</code> 与
 <code>python3 -m playwright install chromium</code>。</li>
-<li>保留 <a href="../gui/xshell/terminal.js#L83">Xshell
-测量顺序</a>。等待字体、终端写入回调和刷新后的两帧，再按可见逻辑行定位红框。中文软折行算一条，行号从
-1
-开始，区分大小写。找不到目标报错。时间模式可注入固定时钟做测试。右侧实际会话永远优先按其原文展示。</li>
+<li>保留 <a href="../gui/components/terminal.js#L84">Xshell 与 VMware
+共用的测量顺序</a>。等待字体、终端写入回调和刷新后的两帧，再按可见逻辑行定位红框。中文软折行算一条，行号从
+1 开始，区分大小写。找不到目标报错。Xshell
+时间模式可注入固定时钟做测试。右侧实际会话永远优先按其原文展示。</li>
 <li>单屏默认宽 1024、字号 16，双屏默认宽 1440、字号 20、左侧
 72%、焦点在右。宽度 240–8192，分屏比例 20–80，字号 6–96，额外行距
 0–96。自动高度最多 512 行，固定 <code>rows</code> 为 1–512
@@ -1751,9 +1969,30 @@ SHA-256
 <p><strong>Jupyter 扩展。</strong> 195 项测试全部通过，无跳过。示例 <a href="../examples/scores.ipynb">scores.ipynb</a> 单独用 Python
 内核运行并通过 nbformat 校验。重建图像只需读取保存的数据。<a href="../examples/jupyter.json">示例清单</a>覆盖四种输出。独立安装和全局入口各重建
 37 张 300 DPI 的 PNG，逐字节一致。</p>
+<p><strong>中文创作界面。</strong> 205 项测试全部通过，无跳过。<a href="../examples/creative.json">创作清单</a>覆盖豆包新对话和图文消息、即梦图片和视频记录、海绵自定义和
+Agent 写歌。6 张新增样图仅使用示例数据和本地插画。复验时保留
+<code>examples/creative/</code> 下的输入图片，只清空副本
+<code>examples/</code> 顶层的输出图片。独立安装重建的 43 张 PNG 均为 300
+DPI，其中 37 张旧图与更新前逐字节一致。</p>
+<p><strong>对话与扣子低代码。</strong> 214 项测试全部通过，无跳过。<a href="../examples/assistants.json">新增清单</a>共 10 张样图。离线
+Chromium 验证了三款对话模板共用附件和
+Markdown，扣子编排可切换到独立预览。工作流测试覆盖 480 和 1440
+像素下的分支、汇合、节点边界和试运行面板。数据测试另查缺失端点、重复标识、环路和冲突状态。</p>
+<p><strong>七款平台的离线界面。</strong> 222 项测试全部通过，无跳过。<a href="../examples/platforms.json">平台清单</a>覆盖 18
+张图。浏览器检查包含千问的附件与思考摘要、元宝的引用卡片、文心的智能体与图片记录、星火的知识库。百炼使用
+480 和 1680
+像素的画布检查分支节点边界与重叠，另行核对节点配置和试运行结果。万相与可灵使用同一组参考图，逐条核对文生与图生标识。所有试运行、引用和作品记录均来自示例输入。</p>
+<p><strong>Wireshark 三窗格。</strong> 231 项测试全部通过，无跳过。<a href="../examples/wireshark.json">示例清单</a>中的第 7 包选取域名，偏移
+54 到 66 的 13 个字节在十六进制和 ASCII 两侧跨行高亮。第 8 包选取
+<code>dns.a</code> 时自动展开 Answers，定位到最后 4 个字节。另测 480
+像素宽的独立窗格、CSV
+非连续包号和英文过滤栏。纯展示模式不连接网络、不解释过滤表达式、不解析抓包文件。</p>
+<p><strong>VMware Workstation。</strong> 242 项测试全部通过，无跳过。<a href="../examples/vmware.json">九张样图</a>覆盖两个摘要、Ubuntu
+桌面、带红框的终端和五个硬件设置页。<a href="../tests/test_vmware.py">配置测试</a>检查虚拟机状态、设备数据、文件路径和清单切换。离线浏览器另查
+480 像素窄窗、开机箭头、双光驱、软盘、ANSI 和屏幕图片比例。</p>
 <p><strong>复现。</strong>
 在独立副本中运行以下命令。示例清单会把图写回各自的
-<code>examples/</code>，不要用同一目录覆盖对照图。最后五份清单使用版本
+<code>examples/</code>，不要用同一目录覆盖对照图。最后十份清单使用版本
 2。</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests <span class="at">-v</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/terminals.json</span>
@@ -1763,14 +2002,20 @@ SHA-256
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/workspaces.json</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/idea-projects.json</span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/eclipse.json</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/jupyter.json</span></code></pre></div>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/jupyter.json</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/creative.json</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/assistants.json</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/platforms.json</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/wireshark.json</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/render_snippet.py <span class="at">--batch</span> examples/vmware.json</span></code></pre></div>
 <p><strong>后续版本的回归标准。</strong> 同一环境逐像素比较 RGB、尺寸及
 DPI，动态时间固定。跨环境验证字形、对齐、标注和边界，记录字体差异。PNG
 压缩字节不同但像素相同单列说明。基础依赖环境允许 GUI
 测试跳过，完整验收环境需要查明每个跳过项。</p>
 <ul>
-<li>验证 68 个公开选项、原有缩写、13 个 Pillow
-预设、Xshell、Eclipse、Jupyter、7 个主题和所有 CLI 入口。覆盖
+<li>验证 72 个公开选项、原有缩写、13 个 Pillow
+预设、Xshell、Eclipse、Jupyter、Wireshark、VMware、7 个主题和所有 CLI
+入口。覆盖
 <code>--batch=file</code>、<code>--u student</code>、<code>--u=student</code>、<code>--pro Demo</code>、<code>--v debug</code>、无效参数返回
 2、成功提示顺序和首错停止。单图与清单同参得到等价计划。</li>
 <li>分别用普通终端和 Xshell 渲染同一份会话。覆盖真实 ESC
@@ -1804,7 +2049,8 @@ Chromium。混合批次只启动一次浏览器，无网络请求、HTML
 <li>同机比较万行文本分页、千行表格和多张分屏批次的耗时、峰值内存和浏览器启动次数。用旧版的多次测量结果判断波动范围，出现可复现的性能退化时定位原因。</li>
 </ul>
 <p><a href="../tests/test_presets.py#L12">预设测试</a>锁定名称集合，<a href="../tests/test_workflows.py#L141">工作流检查</a>会把每个 Pillow
-预设用于 Python 高亮。<a href="../tests/test_architecture.py">架构测试</a>、<a href="../tests/test_batch.py">清单测试</a>和<a href="../tests/test_workspaces.py">工作区配置测试</a>检查路由及参数。<a href="../tests/test_jupyter.py">笔记本测试</a>与<a href="../tests/test_notebook_rich.py">富文本测试</a>校验单元格和输出。<a href="../tests/test_navicat_gui.py">命令列测试</a>、<a href="../tests/test_xshell.py">Xshell 测试</a>与<a href="../tests/test_workspace_gui.py">工作区浏览器测试</a>共同覆盖六套模板的边界和资源释放。</p>
+预设用于 Python 高亮。<a href="../tests/test_architecture.py">架构测试</a>、<a href="../tests/test_batch.py">清单测试</a>和<a href="../tests/test_workspaces.py">工作区配置测试</a>检查路由及参数。<a href="../tests/test_jupyter.py">笔记本测试</a>与<a href="../tests/test_notebook_rich.py">富文本测试</a>校验单元格和输出。<a href="../tests/test_creative.py">创作场景测试</a>检查图片路径、角色、作品、歌曲和工作流字段。<a href="../tests/test_wireshark.py">数据包测试</a>检查非连续包号、字段选择与字节边界。<a href="../tests/test_navicat_gui.py">命令列测试</a>、<a href="../tests/test_xshell.py">Xshell 测试</a>与<a href="../tests/test_workspace_gui.py">工作区浏览器测试</a>共同覆盖 21
+套模板的边界和资源释放。</p>
 <p><strong>发布与回退。</strong> 通过验收后同步更新
 <code>SKILL.md</code>、<code>references/renderer-selection.md</code>、<code>agents/openai.yaml</code>、项目
 <code>AGENTS.md</code>、示例清单及依赖说明。基础包检查

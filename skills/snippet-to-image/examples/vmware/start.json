@@ -1,0 +1,16 @@
+{
+  "name": "Ubuntu 64 位",
+  "tabs": ["CArch", "Ubuntu", "Ubuntu 64 位"],
+  "library": [{"name": "CArch", "state": "suspended"}, {"name": "Ubuntu", "state": "suspended"}],
+  "show_library": false,
+  "annotate_start": true,
+  "memory_mb": 6144,
+  "processors": 1,
+  "cores": 4,
+  "disk_gb": 35,
+  "iso": "autoinst.iso",
+  "iso2": "D:\\ISO\\ubuntu-22.04.5-desktop-amd64.iso",
+  "floppy": "autoinst.flp",
+  "network": "nat",
+  "config_path": "C:\\Users\\student\\Documents\\Virtual Machines\\Ubuntu 64 位\\Ubuntu 64 位.vmx"
+}

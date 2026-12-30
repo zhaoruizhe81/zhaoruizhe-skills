@@ -20,6 +20,12 @@ class RenderSession(ExitStack):
         self.output = Output()
         self.gui = self.enter_context(Browser())
 
+    def __exit__(self, *exc):
+        result = super().__exit__(*exc)
+        if exc[0] is None:
+            self.output.finish()
+        return result
+
     def _pages(self, plan):
         template = plan.spec.template
         if not template:
@@ -28,17 +34,21 @@ class RenderSession(ExitStack):
         config = template.configure(plan, clock=self.clock)
         pages = template.paginate(plan, config) if template.paginate else ((None, config),)
         for number, content in pages:
-            yield Page(number, partial(self.gui.image, template, content, plan.request.scale))
+            yield Page(number, partial(self.gui.image, template, content, plan.request.scale, request=plan.request))
 
     def render(self, request):
         statement = number = None
         try:
+            self.output.protect(request)
             for plan in make_plans(request):
                 statement, number = plan.statement, None
                 with closing(self._pages(plan)) as pages:
                     for page in pages:
                         number = page.number
                         self.output.save(plan, page)
+                        number = None
+                statement = None
+            self.output.finish_request(request)
         except (OSError, ValueError, MemoryError, OverflowError) as exc:
             where = [f'{key} {value}' for key, value in (('item', request.index), ('statement', statement),
                                                         ('page', number)) if value is not None]

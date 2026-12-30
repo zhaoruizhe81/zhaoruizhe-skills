@@ -1,0 +1,61 @@
+.wf-shell {color:#222735;font-size:14px;line-height:1.5;background:#f4f5f9;overflow-wrap:anywhere}
+.wf-shell svg {flex:none;display:block}
+.wf-header,.wf-right,.wf-tools,.wf-add,.wf-run,.wf-node-title,.wf-trial-title,.wf-param {
+  display:flex;align-items:center;gap:9px
+}
+.wf-header {background:#f7f8fd;border-bottom:1px solid #dfe1ed;min-height:60px;padding:9px 16px;color:#42465b;gap:13px}
+.wf-icon {box-sizing:border-box;color:white;border-radius:5px;width:21px;height:21px;padding:3px}
+.wf-header>.wf-icon {width:36px;height:36px;padding:6px;border-radius:9px}
+.wf-name {font-weight:600;color:#1d2030;font-size:16px;line-height:22px}
+.wf-note {font-size:11px;padding:1px 5px;background:#eaeef6;border-radius:4px;display:inline-block}
+.wf-right,.wf-log {margin-left:auto;gap:24px}
+.wf-publish {background:#5147ff;color:white;padding:6px 21px;border-radius:8px;font-weight:500}
+.wf-body {display:flex;position:relative;min-height:680px;background:#f3f4f6 radial-gradient(circle,#d4d7e0 1px,transparent 1px) 0 0 / 20px 20px}
+.wf-canvas {flex:1;display:grid;place-items:center;position:relative;padding:56px 0 102px;overflow:hidden;min-width:0}
+.wf-fit,.wf-stage {position:relative}
+.wf-stage {transform-origin:0 0}
+.wf-links {position:absolute;inset:0;overflow:visible;stroke:#6464fc;stroke-width:1.7;stroke-linecap:round}
+.wf-links circle {stroke:white;fill:#6261ff;stroke-width:1.4}
+.wf-node {position:absolute;width:260px;border:1px solid #dadeeb;border-radius:9px;box-shadow:0 3px 7px #1627570c;
+  background:linear-gradient(to bottom,var(--tint),transparent 40px),#fdfdff;padding:10px 13px 13px}
+.wf-node.wf-selected {outline:2px solid #5854ff}
+.wf-node[data-status=success] {border-color:#19b65b;--status:#12b854}
+.wf-node[data-status=error] {border-color:#e25958;--status:#dc4745}
+.wf-node[data-status=running] {border-color:#6666fc;--status:#6464fc}
+.wf-status {flex:none;color:white;background:var(--status);font-size:12px;line-height:16px;border-radius:50%;width:16px;text-align:center}
+.wf-node-title {font-weight:600;margin-bottom:6px;gap:8px}
+.wf-text {flex:1}
+.wf-node-title svg:not(.wf-icon) {width:15px}
+.wf-fields {display:flex;gap:7px;align-items:baseline;font-size:.86em;margin-top:5px}
+.wf-key {color:#868da4;flex:none}
+.wf-list {display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.wf-pill {background:#eff1f7;border-radius:4px;padding:0 5px;color:#424967;line-height:1.65}
+.wf-detail {font-size:.86em;margin-top:6px;line-height:inherit;color:#58617a;white-space:pre-wrap}
+.wf-edge-label {position:absolute;transform:translate(-50%,-50%);font-size:12px;line-height:16px;text-align:center;
+  color:#4f50cc;background:#f5f5ff;border:1px solid #cecffb;border-radius:5px;padding:1px 4px;max-width:76px}
+.wf-tools {position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #dce0e9;
+  border-radius:10px;box-shadow:0 2px 7px #18275013;background:#fff;padding:6px 8px 6px 15px;gap:17px;font-size:14px}
+.wf-zoom {margin-right:-12px}
+.wf-add,.wf-run {justify-content:center;font-weight:600;padding:7px 14px;border-radius:8px;gap:5px}
+.wf-add {color:#5750fa;background:#e4e5ff}
+.wf-run {color:white;background:#05b44e}
+.wf-trial {align-self:stretch;margin:10px 10px 10px 0;display:flex;flex-direction:column;width:clamp(285px,24%,390px);
+  background:#fcfcff;border:1px solid #e4e5eb;border-radius:10px;box-shadow:0 1px 6px #131a3412;font-size:14px;overflow:hidden}
+.wf-trial-title {background:#fff;padding:14px 16px;font-size:16px;font-weight:600;border-bottom:1px solid #e5e7ef}
+.wf-log {font-size:13px;font-weight:500;margin-right:8px}
+.wf-section {margin:20px 16px 4px;font-weight:600}
+.wf-param {margin:12px 16px 0;font-weight:500}
+.wf-param .wf-pill {font-size:12px}
+.wf-value,.wf-error {margin:10px 16px;white-space:pre-wrap;border:1px solid #dce0ed;border-radius:8px;padding:10px;line-height:1.7}
+.wf-error {background:#fff4f3;color:#be343b;border-color:#ffd6d5}
+.wf-footer {margin-top:auto;padding:16px}
+.wf-body:has(.wf-bare) {min-height:0}
+.wf-bare {padding:36px 0}
+@media(max-width:940px){
+  .wf-body {display:block;min-height:0;padding:0.1px 0}
+  .wf-trial {margin:12px;width:auto}
+  .wf-footer {padding:12px}
+  .wf-canvas:not(.wf-bare) {min-height:430px}
+  .wf-tools {gap:12px}
+}
+@media(max-width:740px){.wf-right {gap:12px}.wf-tools>svg:nth-child(4),.wf-tools>svg:nth-child(5){display:none}}

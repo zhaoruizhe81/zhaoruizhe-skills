@@ -1,0 +1,10 @@
+# Tested on Python 3.14.10, macOS arm64. Chromium is installed by Playwright.
+Pillow==13.0.0
+Pygments==2.21.0
+rich==15.0.0
+fonttools==4.68.0
+wcwidth==0.9.5
+playwright==1.65.2
+markdown-it-py==4.2.0
+mdurl==0.1.2
+greenlet==3.5.6

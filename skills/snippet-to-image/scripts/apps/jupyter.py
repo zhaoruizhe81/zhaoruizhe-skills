@@ -3,6 +3,23 @@ from ..content.notebook import count, load_notebook, multiline, outputs, selecte
 from ..content.source import prepare_text, source_lexer
 from ..parsers import Theme
 from .editor import label, styled_lines
+from .registry import WORKBENCH, Template, ViewSpec
+
+
+def _rules(view, values):
+    yield ('sql_file', 'ansi', 'os', 'plain_text'), 'is unsupported by Jupyter'
+    path = values.get('input')
+    if path and path.suffix.lower() == '.ipynb':
+        yield ('decode_escapes', 'execution_count', 'cell_output'), 'requires a source snippet, not .ipynb'
+
+
+def register(registry):
+    notebook = Template('Jupyter Notebook', 'jupyter', 'renderJupyter', configuration,
+                        lambda req: (1120, 14), min_width=360, paginate=pages)
+    registry.add(ViewSpec('jupyter', 'notebook', notebook, WORKBENCH,
+                          ('width', 'cells', 'active_cell', 'split_cells', 'notebook_name', 'execution_count', 'cell_output'),
+                          rules=_rules))
+    registry.application('jupyter', default='notebook')
 
 
 _LIGHT = Theme((255, 255, 255), (33, 33, 33), (97, 97, 97))
@@ -89,8 +106,8 @@ def configuration(plan, clock=None):
     title = label(req.notebook_name, 'notebook-name') if req.notebook_name is not None else (
         req.input.stem if req.input else 'Untitled')
     indices = selected_indices(len(items), req.cells, req.active_cell)
-    cells = []
-    for index in indices:
+
+    def prepare(index):
         try:
             cell = _cell(items[index - 1], index, lexer, req.tab_size)
         except ImportError as exc:
@@ -98,7 +115,12 @@ def configuration(plan, clock=None):
         except (ValueError, RecursionError) as exc:
             raise ValueError(f'notebook cell {index}: {exc}') from None
         cell['active'] = index == (req.active_cell or indices[0])
-        cells.append(cell)
+        return cell
+
+    # Keep single-page configurations serializable and defer other cells until their page.
+    cells = map(prepare, indices)
+    if not req.split_cells or req.split_cells >= len(indices):
+        cells = list(cells)
     return dict(width=plan.width, frame=plan.frame, font=req.font, fontSize=plan.font_size,
                 lineGap=plan.line_gap, tabSize=req.tab_size, title=title, kernel=kernel, cells=cells)
 
@@ -108,6 +130,11 @@ def pages(plan, config):
     if not size:
         yield None, config
         return
-    cells = config['cells']
-    for start in range(0, len(cells), size):
-        yield start // size + 1, dict(config, cells=cells[start:start + size])
+    number, page = 1, []
+    for cell in config['cells']:
+        page.append(cell)
+        if len(page) == size:
+            yield number, dict(config, cells=page)
+            number, page = number + 1, []
+    if page:
+        yield number, dict(config, cells=page)

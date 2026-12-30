@@ -7,6 +7,8 @@ from io import BytesIO
 
 from PIL import Image
 
+from ..core import limits
+
 
 _TABLE = {'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'}
 _INLINE = {'em', 'strong', 's', 'del', 'code', 'br', 'a', 'span', 'sub', 'sup', 'b', 'i'}
@@ -125,16 +127,6 @@ def html_table_nodes(text: str) -> list:
 
 _FORMATS = {'image/png': 'PNG', 'image/jpeg': 'JPEG'}
 _TRAILERS = {'PNG': b'\x00\x00\x00\x00IEND\xaeB`\x82', 'JPEG': b'\xff\xd9'}
-_MAX_SIDE = 16_384
-_MAX_PIXELS = 64_000_000
-
-
-def _check_size(width, height):
-    for side in (width, height):
-        if type(side) not in (int, float) or not 0 < side <= _MAX_SIDE:
-            raise ValueError('invalid notebook image dimension')
-    if width * height > _MAX_PIXELS:
-        raise ValueError('notebook image exceeds pixel limit')
 
 
 def _check_png_rows(raw, width, height):
@@ -173,12 +165,19 @@ def image_output(mime: str, value: str, metadata: dict) -> dict:
     if not isinstance(metadata, dict) or not isinstance(metadata.get(mime, {}), dict):
         raise ValueError('invalid notebook image metadata')
     size = {k: v for k, v in metadata.get(mime, {}).items() if k in ('width', 'height')}
-    _check_size(size.get('width', 1), size.get('height', 1))
+    limits.check_canvas(size.get('width', 1), size.get('height', 1), gui=True)
 
-    encoded = b''.join(value.encode('ascii').split())
+    if len(value) > limits.MAX_INPUT_BYTES:
+        raise ValueError(f'base64 notebook image too large (max {limits.MAX_INPUT_BYTES} bytes)')
+    encoded = value.encode('ascii').translate(None, b' \t\r\n\v\f')
     raw = base64.b64decode(encoded, validate=True)
     if not raw or base64.b64encode(raw) != encoded:
         raise ValueError('invalid base64 notebook image')
+    return {'kind': 'image', 'src': image_url(mime, raw, encoded), **size}
+
+
+def image_url(mime, raw, encoded=None):
+    """Check local bytes directly. Reuse the canonical encoding for notebook output."""
     fmt = _FORMATS[mime]
     # Pillow can accept a PNG with the final IEND checksum missing.
     if not raw.endswith(_TRAILERS[fmt]):
@@ -189,7 +188,7 @@ def image_output(mime: str, value: str, metadata: dict) -> dict:
             with Image.open(BytesIO(raw), formats=[fmt]) as image:
                 if image.format != fmt:
                     raise ValueError('notebook image format mismatch')
-                _check_size(*image.size)
+                limits.check_canvas(*image.size, gui=True)
                 image.verify()
                 if fmt == 'PNG':
                     _check_png_rows(raw, *image.size)
@@ -198,4 +197,6 @@ def image_output(mime: str, value: str, metadata: dict) -> dict:
                 image.load()
     except (OSError, SyntaxError, zlib.error, Image.DecompressionBombWarning, Image.DecompressionBombError) as exc:
         raise ValueError(f'invalid {mime} notebook image') from exc
-    return {'kind': 'image', 'src': f'data:{mime};base64,{encoded.decode("ascii")}', **size}
+    if encoded is None:
+        encoded = base64.b64encode(raw)
+    return f'data:{mime};base64,{encoded.decode("ascii")}'

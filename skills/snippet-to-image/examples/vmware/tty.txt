@@ -1,0 +1,15 @@
+Ubuntu 22.04.5 LTS lab tty1
+
+lab login: student
+Password:
+Welcome to Ubuntu 22.04.5 LTS (GNU/Linux 5.15.0-130-generic x86_64)
+
+student@lab:~$ cd lab
+student@lab:~/lab$ ls
+grades.py  scores.csv
+student@lab:~/lab$ python3 grades.py
+Records: 4
+Minimum: 73.50
+Maximum: 100.00
+Average: 89.25
+student@lab:~/lab$

@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "items": [
+    {"preset":"qwen", "output":"qwen-home.png"},
+    {"preset":"qwen", "input":"platforms/brief.json", "output":"qwen.png"},
+    {"preset":"yuanbao", "output":"yuanbao-home.png"},
+    {"preset":"yuanbao", "input":"platforms/research.json", "output":"yuanbao.png"},
+    {"preset":"wenxin", "output":"wenxin-home.png"},
+    {"preset":"wenxin", "input":"creative/chat.json", "output":"wenxin.png"},
+    {"preset":"wenxin", "view":"agent", "input":"platforms/copywriter.json", "output":"wenxin-agent.png"},
+    {"preset":"wenxin", "view":"image", "input":"creative/posters.json", "output":"wenxin-image.png"},
+    {"preset":"xinghuo", "output":"xinghuo-home.png"},
+    {"preset":"xinghuo", "input":"creative/chat.json", "output":"xinghuo.png"},
+    {"preset":"xinghuo", "view":"agent", "input":"platforms/librarian.json", "output":"xinghuo-agent.png"},
+    {"preset":"xinghuo", "view":"knowledge", "input":"platforms/library.json", "output":"xinghuo-knowledge.png"},
+    {"preset":"bailian", "input":"platforms/config.json", "output":"bailian.png"},
+    {"preset":"bailian", "input":"platforms/trial.json", "width":1680, "output":"bailian-trial.png"},
+    {"preset":"wanxiang", "view":"image", "input":"creative/posters.json", "output":"wanxiang.png"},
+    {"preset":"wanxiang", "view":"video", "input":"creative/film.json", "output":"wanxiang-video.png"},
+    {"preset":"kling", "input":"platforms/motion.json", "output":"kling.png"},
+    {"preset":"kling", "input":"creative/film.json", "output":"kling-frames.png"}
+  ]
+}

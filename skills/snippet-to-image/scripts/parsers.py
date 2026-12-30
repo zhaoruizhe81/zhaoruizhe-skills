@@ -5,12 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pygments.lexer import Lexer
+from pygments.lexers import TextLexer
 from pygments.styles.default import DefaultStyle
 from pygments.styles.monokai import MonokaiStyle
 from pygments.token import Token
 from rich.terminal_theme import DEFAULT_TERMINAL_THEME, MONOKAI
 
-from .terminal import terminal_lines
+from .terminal import iter_terminal, text_rows
 
 
 RGB = tuple[int, int, int]
@@ -79,16 +80,22 @@ def _code_lines(text: str, theme: Theme, lexer: Lexer) -> list[list[Span]]:
     return lines
 
 
-def parse_lines(
+def iter_lines(
     text: str, theme: Theme, *, lexer: Lexer | None = None, ansi: bool = False, tab_size=4
-) -> list[list[Span]]:
+):
     """Keep tabs and blank rows, treating a final newline as a terminator."""
     if ansi:
         if lexer is not None:
             raise ValueError("ansi and lexer are mutually exclusive")
-        return terminal_lines(text, theme, tab_size)
+        yield from iter_terminal(text, theme, tab_size)
+        return
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    if lexer is not None:
-        return _code_lines(text, theme, lexer)
-    rows = text.removesuffix("\n").split("\n")
-    return [[Span(row, theme.foreground)] if row else [] for row in rows]
+    if lexer is not None and not isinstance(lexer, TextLexer):
+        yield from _code_lines(text, theme, lexer)
+        return
+    for row in text_rows(text):
+        yield [Span(row, theme.foreground)] if row else []
+
+
+def parse_lines(text: str, theme: Theme, **options) -> list[list[Span]]:
+    return list(iter_lines(text, theme, **options))

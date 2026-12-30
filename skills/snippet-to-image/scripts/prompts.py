@@ -1,7 +1,8 @@
 """Format single-line prompts without consulting the host or running commands."""
 
 _SHELL_OS = {'cmd': 'windows', 'powershell': 'windows', 'bash': 'linux', 'zsh': 'macos'}
-_PRESET_OS = {'cmd': 'windows', 'powershell': 'windows', 'ubuntu': 'linux', 'xshell': 'linux'}
+_PRESET_OS = {'cmd': 'windows', 'powershell': 'windows', 'ubuntu': 'linux', 'xshell': 'linux',
+              'vmware': 'linux', 'vm': 'linux'}
 
 
 def _check_text(field, value):

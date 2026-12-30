@@ -1,0 +1,36 @@
+.console-host { min-width: 0; background: black; }
+.guest-screen { display: block; width: 100%; height: auto; }
+.vm-tty { min-width: 0; position: relative; background: #000; overflow: hidden; }
+.vm-tty .terminal { -webkit-font-smoothing: antialiased; }
+.vm-tty.annotated .terminal { margin-inline: 3px; }
+.vm-tty .scrollbar, .vm-tty .shadow { display: none; }
+.vm-tty .mark { position: absolute; z-index: 20; inset-inline: 0; border: 2px solid #ee3025; pointer-events: none; }
+.vm-ubuntu {
+  display: grid; grid-template-columns: 62px minmax(0,1fr); grid-template-rows: 27px 43px auto;
+  background: #300a24; color: #fafafa; font: 14px/1 Ubuntu, Arial, 'Microsoft YaHei', sans-serif;
+  container-type: inline-size;
+}
+.gnome-bar, .gnome-title, .gnome-actions, .gnome-name, .gnome-indicators { display: flex; align-items: center; }
+.gnome-bar, .gnome-title { position: relative; white-space: nowrap; font-weight: 600; justify-content: space-between; }
+.gnome-bar { grid-column: 1/-1; background: #111; padding: 0 13px; font-size: 13px; }
+.gnome-name { margin: 0 auto 0 34px; gap: 6px; }
+.gnome-name::before { content: '>_'; font: bold 10px/13px monospace; width: 16px; text-align: center; border: 1px solid #aaa; border-radius: 2px; }
+.gnome-time, .gnome-caption { position: absolute; left: 50%; transform: translateX(-50%); overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 325px); }
+.gnome-dock { grid-row: 2/4; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #21151f; padding: 5px 0; height: 0; min-height: 100%; box-sizing: border-box; overflow: hidden; }
+.dock-item { position: relative; border-radius: 6px; width: 54px; flex: none; display: grid; place-items: center; height: 52px; }
+.dock-item svg { width: 43px; height: 43px; }
+.dock-terminal { background: #ffffff29; }
+.dock-terminal::before { content: ''; position: absolute; left: -3px; width: 5px; height: 5px; background: #e95420; border-radius: 50%; }
+.dock-trash { border-top: 1px solid #514048; border-radius: 0; }
+.dock-grid { width: 33px; min-height: 33px; margin: auto 0 10px; background: radial-gradient(circle, #fff 2px, transparent 2.8px) 0 0/11px 11px; }
+.gnome-title { grid-column: 2; background: #303030; padding: 0 10px; border-bottom: 1px solid #191919; }
+.gnome-actions { gap: 11px; font-size: 16px; }
+.gnome-actions i, .gnome-new { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #484848; font: 15px/1 Arial, sans-serif; }
+.gnome-new { font-size: 17px; width: 30px; height: 29px; border: 1px solid #171717; border-radius: 5px; background: #393939; }
+.gnome-find { position: relative; border: 2px solid currentColor; width: 12px; height: 12px; border-radius: 50%; }
+.gnome-find::after { position: absolute; content: ''; width: 7px; height: 2px; top: 9px; left: 7px; background: currentColor; transform: rotate(45deg); }
+.vm-ubuntu .vm-tty { grid-column: 2; background: #300a24; margin: 3px 6px 5px 4px; }
+@container (max-width: 650px) {
+  .gnome-name, .gnome-find, .gnome-actions span { display: none; }
+  .gnome-time, .gnome-caption { max-width: calc(100% - 195px); }
+}

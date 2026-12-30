@@ -1,0 +1,252 @@
+.vm-settings {
+  --face: #efefef;
+  --edge: #d9d9d9;
+  --focus: #0078d7;
+  --muted: #707070;
+  container-type: inline-size;
+  width: 100%;
+  color: #000;
+  background: white;
+  font: 15px/1.25 "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", Arial, "PingFang SC", sans-serif;
+  white-space: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.vm-settings *, .vm-settings *::before, .vm-settings *::after { box-sizing: border-box; min-width: 0; }
+.vm-settings .vm-dialog {
+  padding: .6em .7em .65em .55em;
+  background: var(--face);
+  font-size: clamp(12px, 1.75cqw, 15px);
+}
+.vm-settings .vm-tabs { display: flex; align-items: end; height: 1.65em; }
+.vm-settings .vm-tab {
+  height: 1.55em;
+  padding: .1em 1em 0 .35em;
+  border: 1px solid var(--edge);
+  border-bottom: 0;
+}
+.vm-settings .vm-tab.selected {
+  position: relative;
+  z-index: 1;
+  height: 1.75em;
+  margin: 0 -1px -1px 0;
+  padding-left: .5em;
+  padding-right: 1.2em;
+  background: white;
+}
+.vm-settings .vm-sheet {
+  display: grid;
+  grid-template-columns: min(49.4%, 30em) 1fr;
+  gap: 1.2em;
+  padding: .95em .85em 1.05em 1em;
+  min-height: clamp(47em, 103cqw, 58.8em);
+  background: white;
+  border: 1px solid var(--edge);
+}
+.vm-settings .vm-device-list { display: flex; flex-direction: column; }
+.vm-settings .vm-device-table {
+  --column: max(44.5%, 9.7em);
+  border: 1px solid #828790;
+  flex: 1;
+}
+.vm-settings .vm-device-heading, .vm-settings .device-row {
+  display: grid;
+  grid-template-columns: var(--column) 1fr;
+  align-items: center;
+  height: 1.47em;
+}
+.vm-settings .vm-device-heading { height: 1.67em; }
+.vm-settings .vm-column { line-height: 1.53em; border-right: 1px solid #e6e6e6; padding-left: .48em; }
+.vm-settings .vm-device-name { display: flex; align-items: center; padding-left: .33em; gap: .13em; }
+.vm-settings .vm-device-icon { display: flex; flex: none; color: #818181; }
+.vm-settings .vm-device-icon svg { width: 1.33em; height: 1.33em; color: inherit; fill: none; stroke: currentColor; }
+.vm-settings .device-row > .vm-value { padding: 0 .35em 0 .45em; }
+.vm-settings .device-row.selected { background: var(--face); }
+.vm-settings .device-row.selected .vm-device-icon { color: #5485a9; }
+.vm-settings .device-row.focused { color: white; background: var(--focus); }
+.vm-settings .device-row.focused .vm-device-icon { color: #306f9c; background: white; }
+.vm-settings .vm-value { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
+.vm-settings .disabled { color: var(--muted); }
+.vm-settings .vm-buttons { display: flex; gap: .65em; justify-content: flex-end; margin-top: .65em; }
+.vm-settings .vm-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 6.55em;
+  height: 1.95em;
+  padding: 0 .5em;
+  border: 1px solid #adadad;
+  background: #e1e1e1;
+  white-space: nowrap;
+}
+.vm-settings .vm-button.default, .vm-settings .vm-button.focused { border: 2px solid var(--focus); }
+.vm-settings .vm-button.focused { outline: 1px dotted #333; outline-offset: -3px; }
+.vm-settings .vm-button.disabled { color: #838383; background: #ccc; border-color: #bfbfbf; }
+.vm-settings .vm-dialog-actions { margin-top: .75em; }
+.vm-settings .vm-dialog-actions .vm-button { height: 1.75em; }
+
+/* Fieldsets keep the native gap in the top rule around each caption. */
+.vm-settings .device-panel { container-type: inline-size; }
+.vm-settings .vm-group { margin: 0; padding: .6em 1em 1.15em; border: 1px solid #dcdcdc; }
+.vm-settings .vm-group + .vm-group { margin-top: .65em; }
+.vm-settings .vm-legend { margin-left: -.58em; padding: 0 .13em; }
+.vm-settings .vm-choice {
+  display: flex;
+  gap: .3em;
+  align-items: start;
+  position: relative;
+  line-height: 1.25em;
+}
+.vm-settings .vm-choice::before {
+  content: "";
+  flex: none;
+  margin-top: .1em;
+  width: 1.05em;
+  height: 1.05em;
+  color: #333;
+  border: 1px solid currentColor;
+}
+.vm-settings .vm-choice.disabled::before { color: #ccc; }
+.vm-settings .vm-choice.radio::before { border-radius: 50%; }
+.vm-settings .vm-choice.radio.checked::before { background: #333; box-shadow: inset 0 0 0 2px white; }
+.vm-settings .vm-choice.check.checked::after {
+  content: "";
+  position: absolute;
+  top: .36em;
+  left: .12em;
+  width: .8em;
+  height: .55em;
+  background: #333;
+  clip-path: polygon(0 45%, 10% 32%, 34% 71%, 88% 0, 100% 13%, 34% 100%);
+}
+.vm-settings .vm-choice.check.disabled::after { background: #aaa; }
+.vm-settings .vm-indent { margin-left: 1.6em; }
+.vm-settings .vm-group > :is(.vm-choice, .vm-indent) + * { margin-top: .48em; }
+.vm-settings [data-device="cdrom"] .vm-group > .vm-indent { margin-top: .67em; }
+.vm-settings [data-device="cdrom"] .vm-group > .vm-indent + .vm-choice { margin-top: .63em; }
+.vm-settings .vm-file { display: flex; align-items: start; gap: .6em; }
+.vm-settings .vm-combo, .vm-settings .vm-spin, .vm-settings .vm-disk-path {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  height: 1.73em;
+  padding-left: .25em;
+  border: 1px solid #7a7a7a;
+}
+.vm-settings .vm-combo::after {
+  content: "";
+  width: .45em;
+  height: .45em;
+  margin: 0 .47em .25em .42em;
+  flex: none;
+  border: solid #444;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.vm-settings .vm-combo.disabled { background: #ccc; border-color: #bbb; }
+.vm-settings .vm-combo.disabled::after { border-color: #aaa; }
+.vm-settings .vm-processors {
+  display: grid;
+  grid-template-columns: max-content minmax(3em, 7.5em);
+  align-items: center;
+  gap: .65em 1.35em;
+}
+.vm-settings .vm-total { padding-left: .25em; }
+.vm-settings .vm-space + .vm-space { margin-top: .48em; }
+.vm-settings .vm-disk-path { display: block; line-height: 1.65em; background: var(--face); }
+.vm-settings .vm-utility { display: flex; gap: .5em; align-items: center; justify-content: space-between; }
+.vm-settings .vm-utility .vm-button { min-width: 6.7em; }
+.vm-settings .vm-utility + .vm-utility { margin-top: .9em; }
+.vm-settings .vm-utility-text { text-wrap: pretty; }
+
+.vm-settings .vm-amount { display: flex; gap: .55em; align-items: center; margin: 1.25em 0; }
+.vm-settings .vm-spin { flex: none; width: 6em; justify-content: end; height: 2em; }
+.vm-settings .vm-arrows {
+  flex: none;
+  width: 1.4em;
+  display: grid;
+  justify-items: center;
+  gap: .55em;
+  padding: .27em 0;
+  margin: 0 1px 0 .15em;
+  border: 1px solid #aaa;
+  background: linear-gradient(#aaa, #aaa) center / 100% 1px no-repeat #eaeaea;
+}
+.vm-settings .vm-arrows::before, .vm-settings .vm-arrows::after {
+  content: "";
+  border-inline: .3em solid transparent;
+  border-top: .26em solid currentColor;
+}
+.vm-settings .vm-arrows::before { transform: rotate(180deg); }
+.vm-settings .vm-memory-chart { display: flex; gap: 2em; align-items: center; padding: 0 0 1.1em .3em; }
+.vm-settings .vm-memory-scale {
+  position: relative;
+  flex: none;
+  padding: .25em 3.2em .25em 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.vm-settings .vm-tick { position: relative; line-height: 1.65em; }
+.vm-settings .vm-tick::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + .45em);
+  top: 50%;
+  height: 1px;
+  width: .27em;
+  background: #bbb;
+}
+.vm-settings .vm-track {
+  position: absolute;
+  inset: 1.075em 1.52em;
+  left: auto;
+  width: .35em;
+  border: 1px solid #d6d6d6;
+  background: #e7eaea;
+}
+.vm-settings .vm-thumb {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1.6em;
+  height: .83em;
+  background: var(--focus);
+  clip-path: polygon(0 50%, 25% 0, 100% 0, 100% 100%, 25% 100%);
+}
+.vm-settings .vm-memory-scale::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3em;
+  border: 1px dotted #333;
+}
+.vm-settings .disabled .vm-memory-scale::after { display: none; }
+.vm-settings .disabled .vm-thumb { background: #bbb; }
+.vm-settings .vm-memory-key { padding-left: 1.3em; }
+.vm-settings .vm-memory-key > div { position: relative; }
+.vm-settings .vm-memory-key > div + div { margin-top: 2.7em; }
+.vm-settings .vm-memory-key > div::before {
+  content: "";
+  position: absolute;
+  top: .2em;
+  left: -1.3em;
+  background: #0067b9;
+  width: .8em;
+  height: .8em;
+}
+.vm-settings .vm-memory-key .vm-recommended::before { background: #499804; }
+.vm-settings .vm-memory-key .vm-min::before { background: #ffdb00; }
+.vm-settings .vm-warning { max-width: 9em; margin-top: .6em; }
+
+@container (max-width: 660px) {
+  .vm-settings .vm-dialog { padding: 7px; }
+  .vm-settings .vm-sheet { grid-template-columns: 43% 1fr; gap: 9px; padding: 9px; }
+}
+@container (max-width: 330px) {
+  .vm-settings .vm-group { padding: .55em .7em .85em; }
+  .vm-settings .vm-legend { margin-left: -.32em; }
+  .vm-settings .vm-processors { column-gap: .5em; }
+  .vm-settings .vm-memory-chart { padding-left: 0; gap: .7em; }
+  .vm-settings .vm-amount { gap: .35em; }
+  .vm-settings .vm-utility { gap: .25em; }
+}

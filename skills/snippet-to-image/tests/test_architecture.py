@@ -52,10 +52,12 @@ class Plans(unittest.TestCase):
             cli.frame = 'none'
         options = {a.dest for a in self.parser._actions} - {'help', 'batch'}
         self.assertEqual(options, {f.name for f in fields(Request)} - {'origins', 'index', 'base'})
-        self.assertEqual(len(options), 67)
+        self.assertEqual(len(options), 76)
 
     def test_supported_and_rejected_views(self):
-        for preset in (*PRESETS, 'xshell', 'eclipse', 'jupyter'):
+        browser_apps = ('vmware', 'vm', 'wireshark', 'eclipse', 'jupyter', 'doubao', 'jimeng', 'haimian', 'deepseek', 'kimi', 'coze',
+                        'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling')
+        for preset in (*PRESETS, 'xshell', *browser_apps):
             for view in {v for _, v in VIEWS}:
                 with self.subTest(preset=preset, view=view):
                     args = ('--preset', preset, '--view', view, '--text', 'OK')
@@ -66,13 +68,15 @@ class Plans(unittest.TestCase):
                     plan = self.plan(*args)
                     gui = ((preset in ('xshell', 'navicat', 'navicat-dark') and view == 'terminal')
                            or (preset == 'idea' and view in ('run', 'debug', 'project')) or view == 'query'
-                           or preset in ('eclipse', 'jupyter'))
+                           or preset in browser_apps)
                     frame = 'none'
-                    if preset == 'eclipse':
+                    if preset in ('vmware', 'vm'):
+                        frame = 'session' if view == 'settings' else 'workspace'
+                    elif preset == 'eclipse':
                         frame = 'workspace' if view == 'editor' else 'session'
                     elif preset == 'xshell' or (preset == 'idea' and view in ('run', 'debug')):
                         frame = 'session'
-                    elif view in ('query', 'notebook'):
+                    elif view in ('packets', 'query', 'notebook', 'chat', 'image', 'video', 'custom', 'agent', 'workflow', 'knowledge'):
                         frame = 'workspace'
                     self.assertEqual(plan.spec.view, view)
                     self.assertEqual(plan.spec.engine, 'browser' if gui else 'pillow')

@@ -1,0 +1,8 @@
+{
+  "prompt":"暮色渐浓，镜头沿海岸平稳移动，掠过前景的花丛，缓慢推向灯塔。",
+  "duration":"5s", "resolution":"1080P", "ratio":"16:9",
+  "records":[
+    {"prompt":"黄昏，灯塔在橘色的天空下亮起。远景，镜头缓慢前推，海鸟越过画面。复古丝网印刷风格。", "images":["../creative/coast-2.jpg"]},
+    {"prompt":"从海边的野花向上摇镜，白塔和帆船进入画面。保持纸张纹理和松石绿的海面。", "images":["../creative/coast-1.jpg"], "references":["../creative/coast-4.jpg"]}
+  ]
+}

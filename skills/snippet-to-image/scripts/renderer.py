@@ -5,6 +5,8 @@ from math import ceil
 from PIL import Image, ImageChops, ImageDraw
 from wcwidth import iter_graphemes, wcswidth
 
+from .core.limits import GLYPH_CACHE_PIXELS, check_canvas
+
 
 def crop_to_content(image, background):
     # Keep scratch space bounded even when a log is thousands of rows tall.
@@ -53,25 +55,31 @@ def raster_glyph(fonts, glyph, width, bold=False, italic=False):
     size = fonts.primary.size
     stroke = max(1, round(size / 32)) if bold and not color else 0
     x0, y0, x1, y1 = face.getbbox(glyph, anchor='ls', stroke_width=stroke)
-    bitmap = Image.new('RGBA' if color else 'L', (max(1, x1 - x0), max(1, y1 - y0)))
+    bounds = max(1, x1 - x0), max(1, y1 - y0)
+    check_canvas(*bounds)
+    bitmap = Image.new('RGBA' if color else 'L', bounds)
     ImageDraw.Draw(bitmap).text((-x0, -y0), glyph, font=face, anchor='ls',
                                 fill='white', stroke_width=stroke, embedded_color=color)
     if color:
         # Fit a fixed bitmap strike (or an unshaped sequence) to its cells.
         ratio = min(width / bitmap.width, size / bitmap.height)
         target = max(1, round(bitmap.width * ratio)), max(1, round(bitmap.height * ratio))
+        check_canvas(*target)
         bitmap = bitmap.resize(target, Image.Resampling.LANCZOS)
         return bitmap, round((width - bitmap.width) / 2), -round(bitmap.height * .85)
     advance = face.getlength(glyph)
     # Without shaping support, a joined sequence can become several separate
     # glyphs. Keep those inside the cluster rather than covering the next cell.
     if len(glyph) > 1 and advance > width * 1.5:
-        bitmap = bitmap.resize((max(1, round(width)), bitmap.height), Image.Resampling.LANCZOS)
+        target = max(1, round(width)), bitmap.height
+        check_canvas(*target)
+        bitmap = bitmap.resize(target, Image.Resampling.LANCZOS)
         offset = 0
     else:
         offset = x0 + round((width - advance) / 2)
     if italic:
         shift = ceil(bitmap.height * .22)
+        check_canvas(bitmap.width + shift, bitmap.height)
         bitmap = bitmap.transform((bitmap.width + shift, bitmap.height), Image.Transform.AFFINE,
                                   (1, .22, -shift, 0, 1, 0), Image.Resampling.BICUBIC)
         offset -= round(y1 * .22)
@@ -94,10 +102,13 @@ def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
     ascent, descent = primary.getmetrics()
     digits = max(number_digits or 0, len(str(start_line + len(lines) - 1)))
     gutter = round(digits * cell + 16 * scale) if line_numbers else 0
+    pad, gap = primary.size, round(line_gap * scale)
+    # Reject impossible page heights before rasterizing any fallback glyphs.
+    check_canvas(2 * pad + gutter, 2 * pad + len(lines) * (ascent + descent + gap))
 
     thickness = max(1, round(primary.size / 16))
 
-    @lru_cache(maxsize=max(16, min(4096, 4_000_000 // primary.size ** 2)))
+    @lru_cache(maxsize=max(1, min(4096, GLYPH_CACHE_PIXELS // primary.size ** 2)))
     def raster(glyph, width, bold, italic):
         return raster_glyph(fonts, glyph, width * cell, bold, italic)
 
@@ -125,11 +136,11 @@ def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
                 ascent = max(ascent, -dy)
                 descent = max(descent, dy + bitmap.height)
 
-    height = ascent + descent + round(line_gap * scale)
-    pad = primary.size
+    height = ascent + descent + gap
     offset = pad - left
-    image = Image.new('RGB', (offset + max(gutter, right) + pad,
-                              2 * pad + len(lines) * height), theme.background)
+    size = offset + max(gutter, right) + pad, 2 * pad + len(lines) * height
+    check_canvas(*size)
+    image = Image.new('RGB', size, theme.background)
     draw = ImageDraw.Draw(image)
     for i, line in enumerate(lines):
         top = pad + i * height

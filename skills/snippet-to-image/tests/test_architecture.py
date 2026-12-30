@@ -57,7 +57,8 @@ class Plans(unittest.TestCase):
     def test_supported_and_rejected_views(self):
         browser_apps = ('vmware', 'vm', 'wireshark', 'eclipse', 'jupyter', 'doubao', 'jimeng', 'haimian', 'deepseek', 'kimi', 'coze',
                         'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling', 'hadoop', 'spark', 'ensp',
-                        'packet-tracer', 'pt', 'cisco', 'windows-server', 'winserver', 'server')
+                        'packet-tracer', 'pt', 'cisco', 'windows-server', 'winserver', 'server',
+                        'windows-client', 'windows', 'win10', 'win11')
         for preset in (*PRESETS, 'xshell', *browser_apps):
             for view in {v for _, v in VIEWS}:
                 with self.subTest(preset=preset, view=view):
@@ -72,7 +73,7 @@ class Plans(unittest.TestCase):
                            or preset in browser_apps)
                     frame = 'none'
                     if preset in ('hadoop', 'spark', 'ensp', 'packet-tracer', 'pt', 'cisco',
-                                  'windows-server', 'winserver', 'server'):
+                                  'windows-server', 'winserver', 'server', 'windows-client', 'windows', 'win10', 'win11'):
                         frame = 'workspace'
                     elif preset in ('vmware', 'vm'):
                         frame = 'session' if view == 'settings' else 'workspace'

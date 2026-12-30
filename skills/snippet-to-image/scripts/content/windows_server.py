@@ -19,10 +19,11 @@ _EVENT_FIELDS = {
     'level': ('LevelDisplayName', 'Level', '级别'),
     'machine': ('MachineName', 'Computer', 'Server', '计算机', '服务器'),
     'message': ('Message', 'Description', '消息', '描述', '常规'),
+    'category': ('TaskDisplayName', 'Task Category', '任务类别'),
 }
 
 
-def _events(raw):
+def event_rows(raw):
     # Windows PowerShell 5.1 may place type metadata before the CSV header.
     raw = raw.removeprefix('\ufeff')
     if raw.startswith('#TYPE '):
@@ -55,7 +56,7 @@ def _choices(values, label, allowed):
         raise ValueError(f'{label} requires distinct values from {", ".join(allowed)}')
 
 
-def _selected(rows, node, key='name', *, first=False):
+def select_row(rows, node, key='name', *, first=False):
     if node is None and (not first or not rows):
         return ''
     if node is None:
@@ -93,7 +94,7 @@ def _dns(data, panel, node):
     if not zone['zone'].strip():
         raise ValueError(f'{key}.zone is required')
     records = _rows(zone['records'], key + '.records', name='@', type='A', data='', timestamp='')
-    return dict(zone=zone['zone'], records=records, selected=_selected(records, node))
+    return dict(zone=zone['zone'], records=records, selected=select_row(records, node))
 
 
 def _dhcp(data, panel, node):
@@ -109,7 +110,7 @@ def _dhcp(data, panel, node):
     rows, key = {'leases': (leases, 'ip'), 'options': (options, 'code'),
                  'pool': ([scope, *exclusions], 'start')}[panel]
     return dict(scope=scope, leases=leases, exclusions=exclusions, options=options,
-                selected=_selected(rows, node, key))
+                selected=select_row(rows, node, key))
 
 
 def _directory(data, view, node):
@@ -131,7 +132,7 @@ def _directory(data, view, node):
     unique(policies, 'order', 'policies')
     policies.sort(key=lambda r: r['order'])
     return dict(ou=ou, ous=ous, objects=objects, policies=policies,
-                selected=_selected(objects if view == 'ad' else policies, node))
+                selected=select_row(objects if view == 'ad' else policies, node))
 
 
 def _iis(data, panel, node):
@@ -150,12 +151,12 @@ def _iis(data, panel, node):
     unique(sites, 'id', 'sites')
     if panel != 'sites' and not sites:
         raise ValueError(f'{panel} requires at least one site')
-    return dict(sites=sites, selected=_selected(sites, node, first=panel != 'sites'))
+    return dict(sites=sites, selected=select_row(sites, node, first=panel != 'sites'))
 
 
-def _ipv4(data, node):
+def network_adapters(data, node, **details):
     adapters = _rows(data['adapters'], 'adapters', name='', network='', description='', ip='', mask='',
-                     gateway='', dns='', alternate='', automatic=False, dnsAuto=False, validate=False)
+                     gateway='', dns='', alternate='', automatic=False, dnsAuto=False, validate=False, **details)
     if not adapters:
         raise ValueError('ipv4 requires adapters')
     by_name = unique(adapters, 'name', 'adapters')
@@ -163,11 +164,11 @@ def _ipv4(data, node):
         for key in ('ip', 'mask', 'gateway', 'dns', 'alternate'):
             if adapter[key]:
                 IPv4Address(adapter[key])
-    selected = _selected(adapters, node, first=True)
+    selected = select_row(adapters, node, first=True)
     return dict(adapter=by_name[selected], adapters=adapters, selected=selected)
 
 
-def _folder(data, node):
+def folder_properties(data, node):
     folder = record(data['folder'], 'folder', path='', share='', unc='', shared=False, principals=[])
     if folder['shared'] and not folder['unc'] and folder['share'] and data['server']:
         folder['unc'] = '\\\\' + data['server'] + '\\' + folder['share']
@@ -179,12 +180,12 @@ def _folder(data, node):
         for key in ('allow', 'deny'):
             _choices(person[key], 'principals.' + key, _RIGHTS)
     folder['principals'] = people
-    return dict(folder=folder, selected=_selected(people, node, first=True))
+    return dict(folder=folder, selected=select_row(people, node, first=True))
 
 
 def snapshot(raw, view, panel=None, node=None):
     if view == 'dashboard' and panel == 'events':
-        return dict(panel=panel, events=_events(raw))
+        return dict(panel=panel, events=event_rows(raw))
     try:
         source = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -200,9 +201,9 @@ def snapshot(raw, view, panel=None, node=None):
     elif view in ('dns', 'dhcp', 'iis'):
         content = {'dns': _dns, 'dhcp': _dhcp, 'iis': _iis}[view](data, panel, node)
     elif view == 'ipv4':
-        content = _ipv4(data, node)
+        content = network_adapters(data, node)
     else:
-        content = _folder(data, node)
+        content = folder_properties(data, node)
     host, domain = data['server'], data['domain']
     return dict(server=host, domain=domain, ip=data['ip'], fqdn='.'.join(filter(None, (host, domain))),
                 panel=panel, **content)

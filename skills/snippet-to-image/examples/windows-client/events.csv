@@ -1,0 +1,6 @@
+"TimeCreated","Id","ProviderName","LogName","LevelDisplayName","MachineName","Message"
+"2026/9/1 8:03:12","1501","Microsoft-Windows-GroupPolicy","System","信息","PC-101.school.example","用户的组策略设置处理成功。检测到并应用了来自 2 个组策略对象的更改。"
+"2026/9/1 8:02:53","7036","Service Control Manager","System","信息","PC-101.school.example","Print Spooler 服务处于 正在运行 状态。"
+"2026/9/1 8:02:30","1500","Microsoft-Windows-GroupPolicy","System","信息","PC-101.school.example","计算机的组策略设置处理成功。"
+"2026/9/1 8:01:16","35","Microsoft-Windows-Time-Service","System","信息","PC-101.school.example","时间服务正在使用时间源 LAB-DC01.school.example 同步系统时间。"
+"2026/9/1 8:01:01","6005","EventLog","System","信息","PC-101.school.example","事件日志服务已启动。"

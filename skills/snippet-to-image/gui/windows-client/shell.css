@@ -1,0 +1,261 @@
+/* All dimensions are logical pixels, before the capture engine applies its scale. */
+.client-shell { width:100%; container-type:inline-size; position:relative; overflow:hidden; color:#1a1a1a; background:white }
+.client-shell .sh-icon { flex:none; display:block }
+.client-shell .sh-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.client-shell :is(.sh-avatar,.sh-expander,.sh-enter,.sh-tick,.sh-button,.sh-windows,.sh-pin,.sh-switch) { display:grid; place-items:center; flex:none }
+.client-shell .sh-avatar { background:#c9cdd3; color:#626a75; width:32px; height:32px; border-radius:50% }
+.client-shell .sh-avatar path { stroke-width:1.15 }
+.client-shell :is(.sh-symbol,.sh-link) { position:relative; flex:none }
+
+.client-shell:is(.win-desktop,.sign-in) { aspect-ratio:16/9; min-height:520px; isolation:isolate; --bar:40px; color:white }
+.client-shell.sh-modern { --bar:48px }
+.client-shell[data-frame=none] { --bar:0px }
+.client-shell .sh-scenery { position:absolute; inset:0; overflow:hidden; z-index:-2;
+  background:radial-gradient(ellipse 69% 78% at 62% 38%,#02bcff 0%,#009cf6 45%,transparent 82%),linear-gradient(135deg,#02beff,#008cf0 48%,#0055ce 82%,#0144be) }
+.client-shell .sh-wallpaper { position:absolute; inset:0; display:block }
+.client-shell.sh-modern .sh-scenery { background:radial-gradient(ellipse at 49% 58%,#edf8ff 8%,#c5daef 44%,transparent 77%),linear-gradient(169deg,#80acc6,#b5cce1 85%) }
+.client-shell.sh-modern .sh-wallpaper { inset:auto auto 0 -20%; width:140%; height:105% }
+.client-shell .sh-shortcuts { position:absolute; inset:5px 0 var(--bar) 2px; display:flex; flex-flow:column wrap; align-content:flex-start; gap:5px 1px; overflow:hidden }
+.client-shell .desktop-icon { display:flex; align-items:center; flex-direction:column; padding:2px 1px 0; gap:2px; width:75px; height:76px; flex:none; border:1px solid transparent; font-size:.93em; line-height:1.25; text-align:center; text-shadow:0 1px 2px #000,0 0 4px #000,0 0 1px #000 }
+.client-shell .desktop-icon.selected { background:#91ccff66; border-color:#d7efffb3 }
+.client-shell .sh-shortcut-name,.client-shell .sh-app-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere }
+.client-shell .desktop-icon .sh-icon { filter:drop-shadow(0 1px 1px #0003) }
+.client-shell .sh-link::after { content:'↗'; position:absolute; bottom:0; left:0; color:#174ba6; background:white; font:bold 11px/10px Arial; border:1px solid #a7afc4; width:10px; text-shadow:none }
+
+/* The launcher group is centred independently of the clock on Windows 11. */
+.client-shell :is(.taskbar,.sh-launchers,.sh-tray,.sh-search,.sh-start-search,.sh-menu-heading,.sh-menu-foot,.sh-all,.sh-program,.sh-login-tools,.sh-user-row,.sh-entry) { display:flex; align-items:center }
+.client-shell .taskbar { position:absolute; inset:auto 0 0; height:var(--bar); background:#102338f5; white-space:nowrap; overflow:hidden }
+.client-shell .sh-launchers { height:40px; flex-wrap:wrap; align-content:flex-start; overflow:hidden }
+.client-shell .sh-launchers > div { width:48px; height:100%; flex:none }
+.client-shell .sh-launchers .sh-open { background:#ffffff26; color:#49baff }
+.client-shell .sh-search { justify-content:center; gap:11px }
+.client-shell .sh-search:has(.sh-label) { width:clamp(194px,24cqw,344px); justify-content:flex-start; background:#f7f7f7; color:#515151; padding:0 12px; border:1px solid #aaa }
+.client-shell .sh-search > svg { transform:scaleX(-1) }
+.client-shell .sh-clock { font-size:12px; text-align:center; line-height:1.34; min-width:63px; max-width:106px }
+.client-shell .sh-tray { margin-left:auto; height:100%; gap:10px; padding:0 16px 0 10px; font-size:13px; flex:none }
+.client-shell .sh-tray::after { content:''; position:absolute; inset:0 0 0 auto; width:5px; border-left:1px solid #ffffff60 }
+.client-shell.sh-modern .taskbar { background:#ebf5ffe0; color:#181b21; border-top:1px solid #ffffff99; backdrop-filter:blur(34px) saturate(142%) }
+.client-shell.sh-modern .sh-launchers { position:absolute; left:50%; transform:translateX(-50%); max-width:calc(100% - 420px); gap:4px }
+.client-shell.sh-modern .sh-launchers > div { width:40px; height:40px; border-radius:4px }
+.client-shell.sh-modern .sh-launchers .sh-open { background:#ffffffa1; box-shadow:0 1px 3px #0001 }
+.client-shell.sh-modern .sh-search:has(.sh-label) { width:186px; height:32px; gap:8px; border-radius:18px; border:1px solid #ccd6e377; background:#ffffffbe; color:#555 }
+.client-shell.sh-modern .sh-search > svg { transform:none; color:#283343 }
+.client-shell.sh-modern .sh-clock { text-align:right }
+.client-shell.sh-modern .sh-tray::after { display:none }
+
+.client-shell .start-menu { position:absolute; display:flex; width:640px; max-width:100%; height:min(620px,100% - var(--bar) - 16px); bottom:var(--bar); color:#fff; background:#202225ed; box-shadow:2px -2px 16px #0003; backdrop-filter:blur(38px) saturate(140%); overflow:hidden }
+.client-shell .sh-rail { width:48px; flex:none; padding:18px 0; display:flex; flex-direction:column; align-items:center; gap:29px }
+.client-shell .sh-rail > :first-child { margin-bottom:auto }
+.client-shell .sh-rail .sh-avatar { width:24px; height:24px }
+.client-shell .sh-programs { width:245px; padding:10px 10px 0; overflow:hidden; font-size:.96em }
+.client-shell .sh-programs .sh-overflow,.client-shell .sh-programs .sh-overflow ~ * { display:none }
+.client-shell .sh-alpha { line-height:32px; padding-left:5px }
+.client-shell .sh-program { height:36px; gap:9px }
+.client-shell .sh-groups { flex:1; padding:5px 13px 12px 5px; min-width:0; overflow:hidden }
+.client-shell .sh-group-title { height:38px; display:flex; align-items:center }
+.client-shell .sh-pinned { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px }
+.client-shell .sh-tile { position:relative; height:103px; padding:0 4px 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#ffffff26; font-size:.92em; line-height:1.25 }
+.client-shell.sh-classic .sh-app-name { position:absolute; left:6px; right:5px; bottom:5px; -webkit-line-clamp:1 }
+.client-shell.sh-modern .start-menu { flex-direction:column; color:#15191d; left:50%; transform:translateX(-50%); width:636px; max-width:calc(100% - 24px); bottom:calc(var(--bar) + 12px); height:min(586px,100% - var(--bar) - 32px); border:1px solid #f1f6ffb0; border-radius:9px; background:#edf5ffe8; box-shadow:0 8px 27px #091c483d,0 0 5px #21374c44; padding:30px 32px 0 }
+.client-shell .sh-start-search { gap:12px; background:#fffe; border:1px solid #bbc7d7; border-radius:22px; padding:0 13px; height:33px; flex:none; color:#575d64; margin-bottom:27px }
+.client-shell .sh-start-search svg { color:#196da5 }
+.client-shell .sh-menu-heading { justify-content:space-between; font-size:1.06em; font-weight:600; margin:0 28px; min-height:25px }
+.client-shell .sh-all { gap:6px; font-size:12px; font-weight:400; border:1px solid #ccd5df; background:#fffc; box-shadow:0 1px 1px #0001; padding:3px 8px; border-radius:4px }
+.client-shell.sh-modern .sh-pinned { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:83px; height:249px; overflow:hidden; gap:0; margin:12px 0 21px }
+.client-shell.sh-modern .sh-tile { background:none; height:auto; gap:6px; padding:10px 2px 0; text-align:center; justify-content:flex-start }
+.client-shell .sh-tile.selected { box-shadow:inset 0 0 0 1px #ffffff80; background:#ffffff40 }
+.client-shell .sh-menu-empty { color:#575e66; padding:17px 28px; font-size:.98em }
+.client-shell .sh-menu-foot { gap:12px; margin:auto -32px 0; background:#bfcfe33d; border-top:1px solid #7e9dc531; padding:0 62px; height:63px; flex:none }
+.client-shell .sh-menu-foot > svg { margin-left:auto }
+
+/* The sign-in surface uses inert text and shapes, including the empty prompt. */
+.client-shell.sign-in { display:flex; align-items:center; justify-content:center; background:#00559d }
+.client-shell.sign-in .sh-scenery { inset:-40px; filter:blur(30px) brightness(.71) }
+.client-shell.sign-in::after { content:''; position:absolute; inset:0; background:linear-gradient(#10273b20,#081a3740); z-index:-1 }
+.client-shell .account { display:flex; flex-direction:column; align-items:center; gap:10px; width:max-content; max-width:86%; margin-bottom:54px; text-align:center; text-shadow:0 1px 2px #0002 }
+.client-shell .account .sh-avatar { width:188px; height:188px; background:#dbe9ff45; color:white }
+.client-shell .sh-username { font-size:3.35em; font-weight:300; line-height:1.3; margin:0 0 12px; max-width:100%; overflow-wrap:anywhere }
+.client-shell .sh-entry { width:294px; height:35px; padding-left:9px; color:#d8e5f3; background:#07152f70; border:2px solid #ffffff9c; text-align:left; font-size:15px; text-shadow:none }
+.client-shell .sh-password { color:#757575; background:white; border-color:#d1d1d1 }
+.client-shell .sh-enter { margin-left:auto; background:#808080; color:#fff; height:100%; width:34px }
+.client-shell .sh-domain { margin-top:7px; font-size:1.08em; overflow-wrap:anywhere; max-width:100% }
+.client-shell .sh-switcher { position:absolute; left:2%; bottom:4%; max-width:32%; width:210px }
+.client-shell .sh-user-row { gap:10px; padding:7px 12px; font-size:1.12em }
+.client-shell .sh-user-row:first-child { background:#1683d39c }
+.client-shell .sh-login-tools { position:absolute; bottom:4.5%; right:3%; gap:25px; font-size:14px }
+.client-shell.sh-modern .account .sh-avatar { width:150px; height:150px; background:#ffffff67; color:#454c57 }
+.client-shell.sh-modern .account .sh-avatar path { stroke-width:1.7 }
+.client-shell.sh-modern .sh-username { font-size:2em; font-weight:600; margin:4px 0 12px }
+.client-shell.sh-modern .sh-entry { border:0; border-bottom:1px solid #ffffff96; border-radius:5px; background:#202534b8; color:#ebedf2; overflow:hidden; height:33px; width:288px; font-size:14px }
+.client-shell.sh-modern .sh-password { background:#191c25e0; border-bottom:2px solid #58c1fc }
+.client-shell.sh-modern .sh-enter { background:transparent }
+.client-shell.sh-modern .sh-user-row { border-radius:5px }
+.client-shell.sh-modern .sh-user-row:first-child { background:#ffffff29 }
+
+@container (max-width:1000px) {
+  .client-shell .sh-launchers .sh-search:has(.sh-label) { width:44px; justify-content:center; border:none; background:none; color:inherit }
+  .client-shell .sh-search .sh-label { display:none }
+  .client-shell .sh-launchers { max-width:calc(100% - 240px) }
+  .client-shell.sh-modern .sh-launchers { max-width:calc(100% - 368px) }
+  .client-shell.sh-modern .start-menu { padding-top:18px }
+  .client-shell .sh-start-search { margin-bottom:15px }
+  .client-shell.sh-modern .sh-pinned { grid-auto-rows:72px; height:216px; margin:6px 0 10px }
+  .client-shell.sh-modern .sh-tile { padding-top:4px; gap:4px; font-size:11.5px }
+  .client-shell .sh-menu-empty { padding-top:9px }
+  .client-shell .sh-menu-foot { height:49px }
+  .client-shell .sh-switcher { width:25%; left:1%; bottom:2% }
+  .client-shell .sh-user-row { padding:4px 6px }
+  .client-shell .account .sh-avatar { height:140px; width:140px }
+  .client-shell .sh-username { font-size:2.65em }
+}
+@container (max-width:1060px) {
+  .client-shell.sh-classic .sh-tile { height:86px }
+}
+@container (max-width:700px) {
+  .client-shell.sh-modern .sh-launchers > div { width:34px }
+  .client-shell.sh-modern .sh-launchers .sh-search:has(.sh-label) { width:34px }
+  .client-shell .sh-tray { gap:7px; padding-inline:6px 10px }
+  .client-shell .sh-rail { width:42px }
+  .client-shell .sh-programs { width:228px }
+  .client-shell .sh-alpha { line-height:29px }
+  .client-shell .sh-program { height:34px }
+}
+
+/* File Explorer */
+.client-shell :is(.sh-address,.sh-address-box,.sh-crumbs,.sh-crumb,.sh-find,.sh-commands,.sh-command,.sh-ops,.sh-details,.sh-tabs,.sh-ribbon,.sh-tool-small,.sh-tree-row,.sh-file-name,.sh-section,.drive,.sh-known,.sh-status,.sh-combo,.sh-choice,.sh-map-footer) { display:flex; align-items:center; white-space:nowrap }
+.client-shell .explorer-bar { background:white }
+.client-shell .sh-address { gap:13px; height:39px; padding:4px 10px; color:#4b4b4b }
+.client-shell .sh-address > svg:nth-child(2) { color:#aaa }
+.client-shell .sh-address-box,.client-shell .sh-find { gap:7px; border:1px solid #bcbcbc; height:25px; padding:0 5px; overflow:hidden }
+.client-shell .sh-address-box { flex:1; color:#222; gap:4px }
+.client-shell .sh-address-box > svg:not(:first-child) { color:#555 }
+.client-shell .sh-crumbs { flex:1; min-width:0; gap:4px; overflow:hidden }
+.client-shell .sh-crumb { gap:inherit; flex:none; max-width:calc(100% - 50px) }
+.client-shell .sh-find { width:24%; justify-content:space-between; color:#666 }
+.client-shell.sh-modern .sh-address { height:49px; gap:18px; padding-inline:16px }
+.client-shell.sh-modern :is(.sh-address-box,.sh-find) { border:1px solid #dedede; border-bottom-color:#bdbdbd; background:white; border-radius:5px; height:33px; padding:0 10px; gap:10px }
+.client-shell.sh-modern .sh-crumbs { gap:8px }
+.client-shell.sh-modern .sh-find { width:26%; justify-content:start }
+.client-shell .sh-commands { height:46px; gap:24px; padding:0 20px; background:linear-gradient(120deg,#eef4fc,#f6f6f6); border-bottom:1px solid #dadde1 }
+.client-shell .sh-command,.client-shell .sh-details { gap:8px }
+.client-shell .sh-details { margin-left:auto }
+.client-shell :is(.sh-command,.sh-details) > svg:first-child { color:#0868c6 }
+.client-shell .sh-ops { border-inline:1px solid #d7dade; height:23px; padding:0 21px; gap:26px; color:#424957 }
+.client-shell .sh-ops > svg:nth-child(-n+2) { color:#006cc2 }
+.client-shell .sh-disabled { opacity:.43 }
+.client-shell .sh-tabs { height:24px; border-bottom:1px solid #dadbdc; gap:1px; padding-right:6px }
+.client-shell .sh-tabs > div { min-width:62px; line-height:23px; text-align:center; padding:0 14px }
+.client-shell .sh-tabs > :first-child { color:white; background:#0275cc }
+.client-shell .sh-tabs > :nth-child(2) { border:1px solid #dadbdc; border-bottom:0; background:#f5f6f7; position:relative; top:1px }
+.client-shell .sh-tabs > .sh-icon { margin-left:auto; margin-right:8px; color:#555 }
+.client-shell .sh-ribbon { height:94px; background:#f5f6f7; border-bottom:1px solid #d6d6d6; font-size:.935em; color:#181818; padding:3px 0 }
+.client-shell .sh-ribbon-group { display:flex; position:relative; padding:0 6px 17px; height:100%; border-right:1px solid #e0e1e2; align-items:start; gap:5px; flex:none }
+.client-shell .sh-ribbon-caption { position:absolute; inset:auto 0 0; text-align:center; color:#696969; line-height:17px }
+.client-shell .sh-tool { text-align:center; min-width:43px; padding:1px 3px; white-space:pre; line-height:1.28 }
+.client-shell .sh-tool > svg { margin:0 auto 3px; color:#3693d9 }
+.client-shell .sh-ribbon-group:first-child .sh-tool:nth-child(2) > svg { color:#628bb4 }
+.client-shell .sh-tool-small { gap:6px; height:22px; padding:0 3px }
+.client-shell .sh-tool-small svg { color:#357ca9 }
+
+.client-shell .sh-main { display:flex; align-items:stretch }
+.client-shell[data-frame=workspace] .sh-main { min-height:clamp(322px,34cqw,470px) }
+.client-shell .explorer-tree { width:clamp(152px,19%,244px); padding:7px 0; border-right:1px solid #eee; flex:none; overflow:hidden }
+.client-shell .sh-tree-row { height:25px; padding:0 9px 0 6px; gap:6px }
+.client-shell .sh-tree-row.sh-child { padding-left:22px }
+.client-shell .sh-tree-row > .sh-label { flex:1 }
+.client-shell .sh-expander { width:13px; color:#878787 }
+.client-shell .sh-tree-row > svg:last-child { color:#909ba4 }
+.client-shell .sh-current { background:#e5e5e5 }
+.client-shell.sh-modern .explorer-tree { padding:4px 6px }
+.client-shell.sh-modern .sh-tree-row { height:31px; border-radius:4px; gap:8px }
+.client-shell.sh-modern .sh-current { background:#e9e9e9 }
+.client-shell .sh-tree-rule { border-bottom:1px solid #e7e7e7; margin:7px 8px }
+.client-shell .file-list { flex:1; min-width:0; container:files / inline-size; padding:0 9px 7px 12px }
+.client-shell[data-frame=none] .file-list { padding:0 }
+.client-shell :is(.sh-file-head,.file-row) { display:grid; grid-template-columns:minmax(0,1fr) min(24%,176px) min(26%,222px) min(16%,106px); align-items:center; white-space:nowrap }
+.client-shell .sh-file-head { color:#4b6279; margin:0 0 4px }
+.client-shell .sh-file-head > div { position:relative; height:25px; padding:4px 8px; border-right:1px solid #e2e5e9; overflow:hidden; text-overflow:ellipsis }
+.client-shell .sh-file-head > div:first-child::after { content:''; position:absolute; top:3px; left:49%; width:5px; height:5px; transform:rotate(45deg); border:1px solid #638eb7; border-width:1px 0 0 1px }
+.client-shell .file-row { min-height:23px; color:#666; padding-block:2px }
+.client-shell .sh-file-name { min-width:0; color:#131313; gap:5px; padding-inline:6px }
+.client-shell .file-row > .sh-label { padding-inline:8px }
+.client-shell .file-row > :last-child { text-align:right }
+.client-shell :is(.file-row,.drive).selected { background:#cce8ff; box-shadow:inset 0 0 0 1px #99d1ff }
+.client-shell.sh-modern :is(.file-row,.drive).selected { background:#cce8ff; border-radius:4px; box-shadow:none }
+.client-shell.sh-modern .file-row { min-height:30px }
+.client-shell.sh-modern .sh-file-head > div { height:31px; padding-top:7px; color:#555 }
+.client-shell .sh-empty { color:#666; text-align:center; margin:19px 0 }
+.client-shell .sh-section { gap:6px; color:#1354a2; font-size:1.18em; margin:10px 0 5px }
+.client-shell .sh-section::after { content:''; flex:1; border-top:1px solid #dedede }
+.client-shell .sh-section > svg { color:#686868 }
+.client-shell .sh-drive-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,256px),1fr)); gap:3px 7px; padding:0 0 7px 12px }
+.client-shell .sh-known,.client-shell .drive { padding:4px 7px; gap:8px; min-width:0; min-height:58px }
+.client-shell .sh-known svg + svg { position:absolute; right:-3px; bottom:0; filter:drop-shadow(0 0 1px white) }
+.client-shell .sh-drive-info { flex:1; min-width:0; max-width:240px; overflow:hidden }
+.client-shell .sh-meter { height:15px; margin-block:2px; border:1px solid #b5b7b7; background:linear-gradient(#e0e0e0,#eee) }
+.client-shell .sh-meter > div { height:100%; background:linear-gradient(#3fc5fa,#0e95db 55%,#11b1fb) }
+.client-shell .sh-meter .sh-low { background:linear-gradient(#f95250,#d81c1a 55%,#f84332) }
+.client-shell.sh-modern .sh-meter { height:11px; border:0; background:#ddd }
+.client-shell.sh-modern .sh-meter > div { background:#0b8fdb }
+.client-shell.sh-modern .sh-meter .sh-low { background:#dc3325 }
+.client-shell .sh-capacity { color:#656565; white-space:normal; overflow-wrap:anywhere }
+.client-shell .sh-status { font-size:.94em; height:25px; padding:0 10px; gap:8px; color:#454545; border-top:1px solid #eee }
+.client-shell .sh-status > div { border-right:1px solid #dadada; padding-inline:5px 16px }
+.client-shell .sh-status > svg:first-of-type { color:#136ba8; margin-left:auto }
+
+/* Map Network Drive is an independent wizard, without an Explorer title bar. */
+.client-shell .sh-map-body { padding:25px 30px 34px; min-height:313px }
+.client-shell[data-frame=none] .sh-map-body { padding:0; min-height:0 }
+.client-shell .sh-map-title { color:#003399; font-size:1.34em; margin-bottom:9px }
+.client-shell .sh-map-intro { margin-bottom:26px }
+.client-shell .sh-map-fields { display:grid; grid-template-columns:6.1em minmax(0,1fr) 83px; align-items:center; gap:7px 8px }
+.client-shell .sh-combo { border:1px solid #acacac; justify-content:space-between; padding:0 4px; height:25px; gap:7px }
+.client-shell .sh-letter { grid-column:2/-1; width:90px; background:#ebebeb }
+.client-shell .sh-path { border-color:#0078d7; min-width:0 }
+.client-shell .sh-example,.client-shell .sh-choice { grid-column:2/-1 }
+.client-shell .sh-example { font-size:.95em; margin-bottom:6px }
+.client-shell .sh-choice { gap:6px }
+.client-shell .sh-tick { width:13px; height:13px; border:1px solid #565656 }
+.client-shell .sh-tick path { stroke-width:3.5 }
+.client-shell .sh-map-link { font-size:.96em; color:#0066c0; margin:32px 0 0 }
+.client-shell .sh-map-footer { height:52px; justify-content:flex-end; gap:8px; border-top:1px solid #dfdfdf; background:#f0f0f0; padding:0 13px }
+.client-shell .sh-button { height:25px; background:#e1e1e1; border:1px solid #adadad; min-width:80px; text-align:center }
+.client-shell .sh-default { border:2px solid #0078d7 }
+.client-shell.sh-modern .sh-button { background:#fdfdfd; border-radius:4px }
+.client-shell.sh-modern .sh-map-title { color:#003d80 }
+
+@container (max-width:1050px) {
+  .client-shell .sh-ribbon-group:nth-child(n+5) { display:none }
+}
+@container (max-width:900px) {
+  .client-shell .sh-ribbon-group:nth-child(n+4) { display:none }
+  .client-shell .sh-commands { gap:15px; padding:0 12px }
+  .client-shell .sh-ops { gap:18px; padding:0 14px }
+}
+@container (max-width:760px) {
+  .client-shell .sh-ribbon-group:nth-child(n+3) { display:none }
+  .client-shell .sh-details { display:none }
+  .client-shell .sh-address,.client-shell.sh-modern .sh-address { gap:8px; padding-inline:8px }
+  .client-shell .explorer-tree { width:139px }
+  .client-shell .sh-tree-row,.client-shell.sh-modern .sh-tree-row { gap:4px; padding-right:3px; padding-left:2px }
+  .client-shell .sh-tree-row.sh-child { padding-left:13px }
+  .client-shell .file-list { padding-inline:6px }
+}
+@container (max-width:610px) {
+  .client-shell .sh-find,.client-shell.sh-modern .sh-find { width:35px; justify-content:center }
+  .client-shell .sh-find .sh-label { display:none }
+  .client-shell .sh-ribbon-group { gap:1px; padding-inline:4px }
+  .client-shell .sh-tool { min-width:40px; padding-inline:1px }
+  .client-shell .sh-commands { gap:12px; padding:0 8px }
+  .client-shell .sh-ops { gap:13px; padding:0 10px }
+  .client-shell .sh-command { gap:4px }
+  .client-shell .sh-map-body { padding:20px 18px 25px }
+  .client-shell .sh-map-fields { grid-template-columns:73px minmax(0,1fr) 80px }
+}
+@container files (max-width:610px) {
+  .client-shell :is(.sh-file-head,.file-row) { grid-template-columns:minmax(0,1fr) min(29%,147px) 21% 18%; font-size:.93em }
+  .client-shell :is(.sh-file-head,.file-row) > div { padding-inline:4px }
+  .client-shell .sh-file-name { gap:3px }
+  .client-shell .file-row > :is(:nth-child(2),:last-child) { white-space:normal; line-height:1.16 }
+  .client-shell .sh-file-head > div { white-space:normal; height:auto; min-height:25px; line-height:1.13 }
+}

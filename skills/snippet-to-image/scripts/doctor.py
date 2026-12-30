@@ -42,6 +42,12 @@ def capabilities(preset=None):
     templates = {row['template'] for row in views if 'template' in row}
     surfaces = {key: dict(ui_version=s.version, locales=s.locales, targets=list(s.targets))
                 for key, s in SURFACES.items() if key in templates}
+    for key, values in surfaces.items():
+        if SURFACES[key].alternatives:
+            values['ui_versions'] = SURFACES[key].versions
+            if preset in ('win10', 'win11'):
+                values['ui_version'] = preset[3:]
+                values['ui_versions'] = (values['ui_version'],)
     return dict(presets={name: dict(app=app_name(name), default_view=DEFAULT_VIEWS.get(name, 'auto'))
                          for name in names}, views=views, templates=surfaces)
 
@@ -131,7 +137,8 @@ def main(argv=None):
             print(f"{name}  默认 {info['default_view']}  {' '.join(views)}")
         if args.preset:
             for key, surface in result.get('templates', {}).items():
-                print(f"{key}  {surface['ui_version']}  {', '.join(surface['locales'])}")
+                versions = surface.get('ui_versions', [surface['ui_version']])
+                print(f"{key}  {' / '.join(versions)}  {', '.join(surface['locales'])}")
                 print('可选区域  ' + ', '.join(surface['targets']))
         for error in result['errors']:
             print(error, file=sys.stderr)

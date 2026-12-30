@@ -1,0 +1,20 @@
+Microsoft Windows [版本 10.0.26100.4946]
+(c) Microsoft Corporation。保留所有权利。
+
+C:\Users\zhou>nslookup www.school.example
+服务器:  LAB-DC01.school.example
+Address:  10.20.30.10
+
+名称:    www.school.example
+Address:  10.20.30.10
+
+C:\Users\zhou>net use
+会记录新的网络连接。
+
+状态       本地        远程                      网络
+
+-------------------------------------------------------------------------------
+OK           Z:        \\LAB-DC01\课程资料       Microsoft Windows Network
+命令成功完成。
+
+C:\Users\zhou>

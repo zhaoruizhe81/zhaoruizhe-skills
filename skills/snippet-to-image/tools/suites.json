@@ -34,6 +34,14 @@
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
   "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "windows-client": [
+    "win-desktop.png", "win-start.png", "win10-start.png", "win-login.png", "win-domain.png", "win-join.png",
+    "win-welcome.png", "win-files.png", "win10-files.png", "win-drives.png", "win-map.png", "win-connections.png",
+    "win-status.png", "win-details.png", "win-dhcp.png", "win-static.png", "win-share.png", "win-security.png",
+    "win-cmd.png", "win-powershell.png", "win-edge.png", "win-control.png", "win10-control.png", "win-about.png",
+    "win-network.png", "win-devices.png", "win-device.png", "win-disks.png", "win-services.png", "win10-services.png",
+    "win-registry.png", "win-events.png", "win-policy.png", "win-tasks.png", "win-cpu.png", "win-startup.png", "win10-tasks.png"
+  ],
   "windows-server": [
     "ws-dashboard.png", "ws-events.png", "ws-roles.png", "ws-dns.png", "ws-reverse.png", "ws-leases.png", "ws-pool.png",
     "ws-options.png", "ws-ad.png", "ws-gpo.png", "ws-sites.png", "ws-iis.png", "ws-bindings.png",

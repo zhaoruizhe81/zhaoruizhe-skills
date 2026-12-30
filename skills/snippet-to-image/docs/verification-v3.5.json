@@ -1,0 +1,5262 @@
+{
+  "summary": {
+    "ok": true,
+    "suites": 19,
+    "expected": 174,
+    "generated": 174,
+    "passed": 174,
+    "render_failures": 0,
+    "missing": 0,
+    "missing_baselines": 0,
+    "unexpected": 0,
+    "dpi_failures": 0,
+    "byte_diffs": 0,
+    "pixel_diffs": 0
+  },
+  "strict_bytes": true,
+  "dpi": 300,
+  "suites": [
+    {
+      "name": "terminals",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "windows.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              551,
+              111
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              551,
+              111
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "linux.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              735,
+              112
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              735,
+              112
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "macos.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              702,
+              111
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              702,
+              111
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 3,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "database",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "devcpp.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              846,
+              235
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              846,
+              235
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pycharm.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              916,
+              276
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              916,
+              276
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "keil.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1168,
+              246
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1168,
+              246
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "query-result.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              909,
+              407
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              909,
+              407
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "query-messages.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              517,
+              200
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              517,
+              200
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "messages.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              687,
+              101
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              687,
+              101
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "structure.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              948,
+              352
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              948,
+              352
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "mysql-table.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              957,
+              345
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              957,
+              345
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "queries-001.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              654,
+              139
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              654,
+              139
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "queries-002.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              839,
+              139
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              839,
+              139
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 10,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "xshell",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "xshell.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              410
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              410
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xshell-single.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              820,
+              159
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              820,
+              159
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 2,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "windows",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "navicat-terminal.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              600,
+              214
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              600,
+              214
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "navicat-session.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              600,
+              272
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              600,
+              272
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "navicat-session-dark.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1200,
+              544
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1200,
+              544
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xshell-linux.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              650,
+              102
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              650,
+              102
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "navicat-result.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              461,
+              126
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              461,
+              126
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 5,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "workspaces",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "navicat-query.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1160,
+              493
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1160,
+              493
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "navicat-query-dark.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              920,
+              360
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              920,
+              360
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "idea-run.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1080,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1080,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "idea-debug.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1190,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1190,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "idea-run-console.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              800,
+              229
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              800,
+              229
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 5,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "idea-projects",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "idea-project.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1160,
+              494
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1160,
+              494
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "idea-project-deep.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              626
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              626
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "idea-project-finance.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              944,
+              1254
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              944,
+              1254
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 3,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "eclipse",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "eclipse-run.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1920,
+              990
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1920,
+              990
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "eclipse-debug.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1920,
+              990
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1920,
+              990
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "eclipse-editor.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              960,
+              474
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              960,
+              474
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "eclipse-project.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              440,
+              284
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              440,
+              284
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "eclipse-console.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              910,
+              177
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              910,
+              177
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 5,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "jupyter",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "jupyter.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1040,
+              1203
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1040,
+              1203
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "jupyter-cells.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              760,
+              436
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              760,
+              436
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "jupyter-chart.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              860,
+              609
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              860,
+              609
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "jupyter-snippet.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1260,
+              156
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1260,
+              156
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 4,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "creative",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "doubao.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              849
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              849
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "doubao-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1180,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1180,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "jimeng.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "jimeng-video.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "haimian.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "haimian-agent.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 6,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "assistants",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "deepseek-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "deepseek.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1016
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1016
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "kimi-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "kimi.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              915
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              915
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1345
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1345
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze-agent.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1045
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1045
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze-preview.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              640,
+              580
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              640,
+              580
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze-workflow.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              742
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              742
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "coze-trial.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              742
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              742
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 10,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "platforms",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "qwen-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "qwen.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              831
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              831
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "yuanbao-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "yuanbao.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              868
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              868
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wenxin-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wenxin.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1042
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1042
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wenxin-agent.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              900
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              900
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wenxin-image.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              700
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              700
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xinghuo-home.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xinghuo.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1040
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1040
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xinghuo-agent.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              756
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              756
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "xinghuo-knowledge.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              702
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              702
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "bailian.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              912
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              912
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "bailian-trial.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1680,
+              912
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1680,
+              912
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wanxiang.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              748
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              748
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wanxiang-video.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              954
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              954
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "kling.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1264
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1264
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "kling-frames.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              740
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              740
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 18,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "wireshark",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "wireshark.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              840
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              840
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wireshark-query.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1090,
+              767
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1090,
+              767
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wireshark-list.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              183
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              183
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wireshark-details.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              940,
+              462
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              940,
+              462
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "wireshark-bytes.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              760,
+              110
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              760,
+              110
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 5,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "vmware",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "vmware-start.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              836
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              836
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-summary.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              737
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              737
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-ubuntu.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              653
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              653
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-console.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1120,
+              424
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1120,
+              424
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-memory.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-cpu.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-disk.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-cdrom.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "vmware-network.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              880,
+              963
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 9,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "v3",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "v3-summary.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1044,
+              689
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1044,
+              689
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "v3-terminal.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              404,
+              122
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              404,
+              122
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "v3-details.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              362
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              362
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 3,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "windows-client",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "win-desktop.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-start.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win10-start.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-login.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              720
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-domain.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              448,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              448,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-join.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              420,
+              400
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              420,
+              400
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-welcome.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              400,
+              128
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              400,
+              128
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-files.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              499
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              499
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win10-files.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              556
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              556
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-drives.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              561
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              561
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-map.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              660,
+              368
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              660,
+              368
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-connections.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              910,
+              336
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              910,
+              336
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-status.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              430,
+              513
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              430,
+              513
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-details.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              516,
+              462
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              516,
+              462
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-dhcp.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              430,
+              531
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              430,
+              531
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-static.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              796,
+              316
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              796,
+              316
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-share.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              480,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              480,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-security.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              480,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              480,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-cmd.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              980,
+              416
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              980,
+              416
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-powershell.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              980,
+              362
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              980,
+              362
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-edge.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1120,
+              384
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1120,
+              384
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-control.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1080,
+              465
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1080,
+              465
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win10-control.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1080,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1080,
+              590
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-about.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1120,
+              748
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1120,
+              748
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-network.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1120,
+              635
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1120,
+              635
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-devices.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              760,
+              487
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              760,
+              487
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-device.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              860,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              860,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-disks.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              575
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              575
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-services.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1140,
+              586
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1140,
+              586
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win10-services.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1140,
+              586
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1140,
+              586
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-registry.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1060,
+              533
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1060,
+              533
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-events.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1200,
+              601
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1200,
+              601
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-policy.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1120,
+              581
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1120,
+              581
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-tasks.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1020,
+              493
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1020,
+              493
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-cpu.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1020,
+              602
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1020,
+              602
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win-startup.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1020,
+              382
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1020,
+              382
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "win10-tasks.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1020,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1020,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 37,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "windows-server",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "ws-dashboard.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1260,
+              1014
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1260,
+              1014
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-events.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1260,
+              310
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1260,
+              310
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-roles.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              810,
+              544
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              810,
+              544
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-dns.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              606
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              606
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-reverse.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1100,
+              606
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1100,
+              606
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-leases.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-pool.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-options.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1190,
+              630
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-ad.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1050,
+              593
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1050,
+              593
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-gpo.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1180,
+              627
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1180,
+              627
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-sites.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-iis.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-bindings.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              677,
+              267
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              677,
+              267
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-documents.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1230,
+              604
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-connections.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              910,
+              336
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              910,
+              336
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-ipv4.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              410,
+              531
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              410,
+              531
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-sharing.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              480,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              480,
+              554
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-security.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              480,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              480,
+              542
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ws-permissions.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              896,
+              372
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              896,
+              372
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 19,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "packet-tracer",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "pt-workspace.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1330,
+              763
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1330,
+              763
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-ports.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1040,
+              426
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1040,
+              426
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-logical.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              960,
+              505
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              960,
+              505
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-desktop.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              980,
+              775
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              980,
+              775
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-config.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              800,
+              584
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              800,
+              584
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-ipv4.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              758,
+              163
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              758,
+              163
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-pc.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              800,
+              537
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              800,
+              537
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-ping.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              800,
+              313
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              800,
+              313
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-ios.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              800,
+              496
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              800,
+              496
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-browser.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              860,
+              517
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              860,
+              517
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "pt-setup.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1150,
+              1036
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1150,
+              1036
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 11,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "ensp",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "ensp-workspace.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1230,
+              617
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1230,
+              617
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-ports.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              940,
+              476
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              940,
+              476
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-native.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              960,
+              526
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              960,
+              526
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-config.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              755,
+              472
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              755,
+              472
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-ipv4.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              712,
+              155
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              712,
+              155
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-pc.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              755,
+              452
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              755,
+              452
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-ping.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              755,
+              248
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              755,
+              248
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-vrp.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              658,
+              422
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              658,
+              422
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "ensp-client.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              708,
+              460
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              708,
+              460
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 9,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    },
+    {
+      "name": "bigdata",
+      "returncode": 0,
+      "files": [
+        {
+          "name": "hadoop-namenode.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              1130
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              1130
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "hadoop-datanodes.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1540,
+              1356
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1540,
+              1356
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "hadoop-datanode.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1280,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1280,
+              858
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "hadoop-yarn.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1560,
+              672
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1560,
+              672
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-jobs.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1041
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1041
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-job.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              995
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              995
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-stages.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              628
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              628
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-stage.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1204
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1204
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-executors.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1540,
+              639
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1540,
+              639
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        },
+        {
+          "name": "spark-sql.png",
+          "ok": true,
+          "issues": [],
+          "baseline": {
+            "size": [
+              1440,
+              1242
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "actual": {
+            "size": [
+              1440,
+              1242
+            ],
+            "dpi": [
+              299.9994,
+              299.9994
+            ]
+          },
+          "byte_diff": false,
+          "pixel_diff": false,
+          "changed_pixels": 0,
+          "bbox": null
+        }
+      ],
+      "generated": 10,
+      "missing": [],
+      "unexpected": [],
+      "ok": true
+    }
+  ],
+  "mask_block_px": 12,
+  "mask_colors": {
+    "yellow": "changed",
+    "red": "removed",
+    "cyan": "added"
+  }
+}

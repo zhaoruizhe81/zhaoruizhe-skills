@@ -1,8 +1,9 @@
 interface:
   display_name: "Snippet to Image"
-  short_description: "离线模拟 Windows Server、思科 PT、eNSP、VMware、IDE、终端和数据库等界面"
+  short_description: "离线模拟 Windows 10、11、Server、思科 PT、eNSP、VMware、IDE、终端和数据库界面"
   default_prompt: >-
-    使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。Windows Server 2019 用 --preset server，按本地配置选 dashboard、roles、dns、dhcp、iis、ad、gpo、ipv4 或 sharing。--panel 切换子页，--node 选具体条目，导出的事件日志用 --panel events。
+    使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。Windows 客户端用 --preset win10 或 win11。按 --view 选择 desktop、login、domain、explorer、ipv4、sharing、terminal、browser、control、settings、devices、disks、services、registry、events、policy 或 tasks。--panel 切换子页，--node 选具体条目。只展示给定数据、日志和本地图片。
+    Windows Server 2019 用 --preset server，按本地配置选 dashboard、roles、dns、dhcp、iis、ad、gpo、ipv4 或 sharing，导出的事件日志用 --panel events。
     Cisco Packet Tracer 用 --preset pt，读取带坐标的 JSON 或配合 packet-compose 读取 .pkt。拓扑用 topology，PC 桌面、IP 设置和命令提示符用 desktop、config 和 terminal，IOS 用 console，网页用 browser，WRT300N 用 setup。华为 eNSP 用 --preset ensp，读取 .topo 或规划 JSON 画拓扑，--view config 选终端配置，terminal 显示 PC 日志，console 显示 VRP 日志，client 展示 HTTP 响应。
     HDFS 或 YARN 用 --preset hadoop，Spark 作业、阶段、执行器和查询计划用 --preset spark，按本地 JSON 的节点或 ID 选择详情。VMware 用 --preset vm，按需要选择 summary、console 或 settings，已有客户机截图可直接嵌入。Wireshark 用 --preset wireshark，按包号和字段联动三窗格。Jupyter 直接读 .ipynb 已保存的输出，按需用 --cells 和 --split-cells，不执行单元格。
     Windows 界面还可选 Eclipse Java 浅色工作区、IntelliJ IDEA 深色工作区、Navicat 查询与命令列、Xshell 分屏。Java 项目树用 --view project，运行和调试用 --view run 或 debug，分别提供源码和日志。Eclipse 调试变量按实际值传入 --variable。按要求显示工具栏、活动标签和标注。

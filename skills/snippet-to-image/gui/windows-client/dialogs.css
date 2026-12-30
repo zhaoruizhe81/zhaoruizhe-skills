@@ -1,0 +1,230 @@
+.client-dialog {
+  --cd-face: #f0f0f0;
+  --cd-page: #fff;
+  --cd-rule: #d9d9d9;
+  --cd-focus: #0078d7;
+  --cd-gap: 10px;
+  --cd-width: 7.16em;
+  --cd-height: 2.33em;
+  background: var(--cd-face);
+  color: #000;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.client-dialog:lang(en) {
+  --cd-gap: 8px;
+  --cd-width: 6.1em;
+  --cd-height: 1.75em;
+  line-height: calc(1lh - .14em);
+}
+.client-dialog.cd-win11 {
+  --cd-page: #f9f9f9;
+  --cd-rule: #e4e4e4;
+  --cd-focus: #0067c0;
+}
+.client-dialog :is(.cd-tabs, .cd-button, .cd-footer, .cd-tools, .cd-heading, .cd-intro, .domain-welcome) {
+  display: flex;
+  align-items: center;
+}
+.client-dialog .cd-tabs { align-items: flex-end; flex-wrap: wrap-reverse; padding-left: 1px; }
+.client-dialog .cd-tab {
+  min-width: 4em;
+  margin: 2px 0 0 -1px;
+  padding: 1px 6px 2px;
+  text-align: center;
+  border: 1px solid var(--cd-rule);
+  border-bottom: 0;
+}
+.client-dialog .cd-tab:first-child {
+  background: var(--cd-page);
+  padding: 3px 8px 3px;
+  margin: 0 -1px -1px;
+  z-index: 1;
+}
+.client-dialog:lang(en) .cd-tab { font-size: .93em; padding-inline: 5px; }
+.client-dialog .cd-page { background: var(--cd-page); border: 1px solid var(--cd-rule); padding: 1.25em; }
+.client-dialog .cd-footer, .client-dialog .cd-tools { flex-wrap: wrap; gap: var(--cd-gap); }
+.client-dialog .cd-footer { justify-content: flex-end; padding-block: var(--cd-gap); }
+.client-dialog .cd-button {
+  width: fit-content;
+  min-width: min(100%, var(--cd-width));
+  max-width: 100%;
+  min-height: var(--cd-height);
+  padding: 1px 6px;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  background: #e1e1e1;
+  border: 1px solid #adadad;
+}
+.client-dialog .cd-button.cd-disabled { color: #838383; background: #ccc; border-color: #bfbfbf; }
+.client-dialog .cd-default { border-color: var(--cd-focus); box-shadow: inset 0 0 0 1px var(--cd-focus); }
+.client-dialog .cd-edit {
+  min-height: calc(var(--cd-height) + 1px);
+  padding: 1px 3px;
+  align-content: center;
+  background: #fff;
+  border: 1px solid #7a7a7a;
+}
+.client-dialog .cd-edit.cd-disabled { color: #888; background: var(--cd-face); }
+.client-dialog .cd-description { border-color: var(--cd-focus); }
+.client-dialog.cd-win11 .cd-button {
+  background: #fdfdfd;
+  border-color: #d2d2d2;
+  border-bottom-color: #c5c5c5;
+  border-radius: 4px;
+}
+.client-dialog.cd-win11 .cd-disabled { background: #f8f8f8; border-color: #e8e8e8; }
+.client-dialog.cd-win11 .cd-default { border-color: var(--cd-focus); box-shadow: none; }
+.client-dialog.cd-win11 .cd-edit { border-color: #e4e4e4; border-bottom-color: #858585; border-radius: 2px; }
+
+/* The description, full name and current membership share one label column. */
+.client-dialog .computer-name { min-height: 40.25em; padding-right: 2.25em; }
+.client-dialog:lang(en) .computer-name { min-height: 31em; }
+.client-dialog .cd-intro { gap: 1.4em; margin-bottom: var(--cd-gap); min-height: 2.67em; }
+.client-dialog .cd-intro svg { flex: none; }
+.client-dialog .cd-monitor {
+  flex: none;
+  position: relative;
+  width: 28px;
+  height: 20px;
+  margin: 0 2px 5px;
+  border: 1px solid #48525a;
+  background: linear-gradient(145deg, #56e2ed, #006da6);
+}
+.client-dialog .cd-monitor::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  bottom: -6px;
+  width: 14px;
+  height: 5px;
+  background: #44494d;
+  clip-path: polygon(28% 0, 72% 0, 72% 60%, 100% 60%, 100% 100%, 0 100%, 0 60%, 28% 60%);
+}
+.client-dialog .cd-pair { display: grid; grid-template-columns: 34% 1fr; gap: 4px; margin-top: .8em; }
+.client-dialog:lang(en) .cd-pair { grid-template-columns: clamp(11em, 34%, 45%) 1fr; }
+.client-dialog .cd-intro + .cd-pair > :first-child { padding-top: calc((var(--cd-height) - 1lh) / 2); }
+.client-dialog .cd-example { margin-top: .5em; }
+.client-dialog .cd-action {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  margin-top: 1.8em;
+  gap: 1.35em;
+}
+.client-dialog .cd-action .cd-button { min-width: 7.65em; }
+.client-dialog:lang(zh) .cd-intro { gap: 2.15em; margin-bottom: 1.85em; align-items: start; padding-top: 4px; }
+.client-dialog:lang(zh) .cd-description { min-height: 2.16em; }
+.client-dialog:lang(zh) .cd-example { margin-top: .8em; }
+.client-dialog:lang(zh) .cd-intro + .cd-pair { margin-bottom: 2.3em; }
+.client-dialog:lang(zh) .cd-pair.domain-member { margin-top: 1.25em; }
+.client-dialog:lang(zh) .cd-action { margin-top: 2.5em; }
+.client-dialog:lang(zh) .cd-action .cd-button { min-width: 8.6em; }
+.client-dialog .domain-join { padding: 1em 1em 0; }
+.client-dialog .domain-join:only-child { padding-bottom: 1em; }
+.client-dialog .cd-note { min-height: 5.65em; padding-bottom: 1em; }
+.client-dialog .domain-join > .cd-edit { margin-block: 2px .6em; }
+.client-dialog .cd-full-name { margin-top: 2px; min-height: 1lh; }
+.client-dialog .domain-join > .cd-button { margin: var(--cd-gap) 0 .55em auto; }
+.client-dialog fieldset.domain-member { margin: 0; padding: 4px 1.2em 1em; min-width: 0; border: 1px solid #dcdcdc; }
+.client-dialog .domain-member legend { margin-left: -7px; padding-inline: 2px; }
+.client-dialog .cd-option { display: grid; align-items: center; grid-template-columns: 16px 1fr; row-gap: 2px; }
+.client-dialog .cd-option + .cd-option { margin-top: .6em; }
+.client-dialog .cd-option .cd-edit { grid-column: 2; }
+.client-dialog .cd-radio { width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 1px solid #333; }
+.client-dialog .cd-checked { background: #333; box-shadow: inset 0 0 0 2px #fff; }
+.client-dialog.cd-win11 .cd-checked { background: #fff; border: 4px solid var(--cd-focus); box-shadow: none; }
+.client-dialog .domain-join + .cd-footer { padding: 1em; }
+.client-dialog .domain-welcome { gap: 9px; padding: 23px 21px; background: #fff; }
+.client-dialog .cd-info {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #0078d7;
+  border: 1px solid #005499;
+}
+.client-dialog.cd-win11 .cd-info { border: none; background: linear-gradient(150deg, #1aa4e4, #006fd1); }
+.client-dialog .cd-info::before, .client-dialog .cd-info::after {
+  content: "";
+  background: white;
+  border-radius: 2px;
+  width: 2px;
+  height: 2px;
+}
+.client-dialog .cd-info::after { height: 13px; }
+.client-dialog .domain-welcome + .cd-footer { padding: 11px 16px; }
+.client-dialog .domain-welcome + .cd-footer .cd-button { outline: 1px dotted #222; outline-offset: -3px; }
+
+/* The Ethernet activity pictogram is centred between the two byte counters. */
+.client-dialog .network-status { padding: 1.6em 1.3em; }
+.client-dialog .cd-heading { gap: .8em; }
+.client-dialog .cd-heading::after { content: ""; flex: 1; height: 1px; background: #a0a0a0; }
+.client-dialog .cd-connection, .client-dialog .cd-activity { margin: .65em 1em 4.25em 1.55em; }
+.client-dialog .network-row { display: grid; }
+.client-dialog .cd-connection .network-row { grid-template-columns: 45% 1fr; gap: .5em; margin-bottom: .76em; }
+.client-dialog .cd-connection .network-row > :last-child { text-align: right; }
+.client-dialog .cd-connection .cd-button { min-width: 10.15em; }
+.client-dialog .cd-activity {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 20% 1fr 5.6em 1fr;
+  row-gap: 1.5em;
+  margin-bottom: 3em;
+}
+.client-dialog .cd-sent, .client-dialog .cd-received { display: flex; align-items: center; gap: .5em; }
+.client-dialog .cd-sent { grid-column: 2; justify-content: end; }
+.client-dialog .cd-sent::after, .client-dialog .cd-received::before {
+  content: "";
+  width: 1.8em;
+  height: 2px;
+  background: #a0a0a0;
+}
+.client-dialog .cd-devices { position: relative; justify-self: center; width: 48px; height: 46px; }
+.client-dialog .cd-devices svg { position: absolute; left: 9px; top: 0; transform: skewY(6deg) rotate(5deg); }
+.client-dialog .cd-devices svg + svg { left: 0; top: 3px; }
+.client-dialog .cd-devices::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  bottom: 5px;
+  width: 22px;
+  height: 8px;
+  transform: skewY(-23deg);
+  border: 1px solid #8495a0;
+  background: repeating-linear-gradient(90deg, #698aa1 0 2px, #c9d9e2 2px 4px);
+  box-shadow: inset 0 3px #dbe6ee, inset 0 -2px #a7b6c0;
+}
+.client-dialog .cd-count { text-align: right; }
+.client-dialog .cd-separator { justify-self: center; height: 1.7em; border-left: 2px solid #a0a0a0; }
+.client-dialog .cd-tools .cd-button { min-width: 7.8em; }
+.client-dialog:lang(en) .network-status { padding-block: 1.25em; }
+.client-dialog:lang(en) .cd-connection { margin-block: .45em 3.25em; }
+.client-dialog:lang(en) .cd-connection .network-row { margin-bottom: .45em; }
+.client-dialog:lang(en) .cd-connection .cd-button { min-width: 6.3em; }
+.client-dialog:lang(en) .cd-activity { row-gap: .45em; margin-bottom: 2.15em; }
+.client-dialog:lang(en) .cd-tools .cd-button { min-width: 6.9em; }
+
+.client-dialog .cd-caption { padding: 1em 0 .3em; }
+.client-dialog .cd-list { border: 1px solid #828790; background: #fff; min-height: 30em; padding-bottom: .6em; }
+.client-dialog .cd-list :is(.cd-columns, .network-row) { display: grid; grid-template-columns: 40% 1fr; }
+.client-dialog .cd-list .network-row > div { padding: .2em .55em; white-space: pre-wrap; }
+.client-dialog .cd-columns > div { padding: .42em .55em; border-right: 1px solid #e4e4e4; }
+.client-dialog .network-details + .cd-footer { margin-top: .8em; border-top: 1px solid #a0a0a0; }
+.client-dialog:lang(en) .cd-list { min-height: 26.8em; }
+.client-dialog:lang(en) .cd-list .network-row > div { padding-block: .11em; }
+
+@container (width < 36em) {
+  .client-dialog:lang(zh) .cd-list :is(.cd-columns, .network-row) { grid-template-columns: 42% 1fr; }
+}
+@container (width < 26em) {
+  .client-dialog .cd-action { grid-template-columns: 1fr; gap: .4em; }
+  .client-dialog .cd-action .cd-button { justify-self: end; }
+  .client-dialog .cd-activity { grid-template-columns: 16% 1fr 52px 1fr; margin-inline: 0; }
+  .client-dialog .cd-sent::after, .client-dialog .cd-received::before { display: none; }
+}

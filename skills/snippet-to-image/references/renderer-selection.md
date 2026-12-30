@@ -34,6 +34,7 @@
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `windows-client`、`windows`、`win10`、`win11` | `desktop`、`login`、`domain`、`explorer`、`ipv4`、`sharing`、`terminal`、`browser`、`control`、`settings`、`devices`、`disks`、`services`、`registry`、`events`、`policy`、`tasks` | [Windows 10 和 11](#windows-10-和-11) 客户端。默认中文 Windows 11 桌面。 |
 | `windows-server`、`server`、`winserver` | `dashboard`、`roles`、`dns`、`dhcp`、`iis`、`ad`、`gpo`、`ipv4`、`sharing` | Windows Server 2019 管理工具。配置快照用 JSON，事件列表可直接读 CSV 或 TSV。 |
 | `packet-tracer`、`pt`、`cisco` | `topology`、`desktop`、`config`、`terminal`、`console`、`browser`、`setup` | 从规划 JSON 或 `.pkt` 绘制逻辑拓扑、IP 配置和 WRT300N 设置。也可显示 PC 桌面、命令提示符、网页和 IOS CLI。 |
 | `ensp` | `topology`、`config`、`terminal`、`console`、`client` | 从华为 eNSP 工程或规划绘制拓扑和终端配置。另可显示 PC 命令行、设备 VRP 日志和 HTTP 客户端。 |
@@ -43,7 +44,7 @@
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。Windows Server 的 `ipv4` 和 `sharing` 最小宽度为 400，其余视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 最小宽度为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
 
@@ -59,8 +60,59 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。Windows Server、Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `2019`、`8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。Windows 客户端接受 `10` 和 `11`。Windows Server、Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `2019`、`8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### Windows 10 和 11
+
+`--preset win10` 和 `--preset win11` 固定系统外观。`windows` 和 `windows-client` 默认选 11，也可加 `--ui-version 10`。`--locale en-US` 切换控件文字。桌面和登录页可以省略输入。其他视图读取本地 JSON、导出的事件或终端日志。页面中的文件名、域名、路径、命令和 URL 只作显示。登录框留空，无需提供密码。
+
+下面几张图可共用一份 `client.json`。例如，先用 `domain` 显示计算机加入的域，再用 `ipv4` 核对地址，用 `explorer` 展示映射盘。
+
+```json
+{
+  "computer": "PC-101", "member": true, "domain": "school.example", "user": "周老师",
+  "adapters": [{"name": "以太网", "automatic": true, "dnsAuto": true,
+    "ip": "10.20.30.100", "mask": "255.255.255.0", "gateway": "10.20.30.1",
+    "dns": "10.20.30.10", "dhcp": "10.20.30.10", "mac": "02-00-00-30-10-01"}],
+  "mapping": {"letter": "Z:", "path": "\\\\LAB-DC01\\课程资料", "reconnect": true},
+  "browser": {"url": "https://www.school.example/", "title": "校园信息门户",
+    "heading": "301 机房开放安排", "body": "周一至周五 08:00 至 21:00 开放。"}
+}
+```
+
+```sh
+python3 scripts/render_snippet.py --preset win11 --view domain --panel join --input client.json --output join.png
+python3 scripts/render_snippet.py --preset win11 --view ipv4 --input client.json --node 以太网 --region details --output details.png
+python3 scripts/render_snippet.py --preset win10 --view explorer --panel map --input client.json --output map.png
+python3 scripts/render_snippet.py --preset win11 --view browser --input client.json --output portal.png
+python3 scripts/render_snippet.py --preset windows --ui-version 10 --view terminal --command hostname --text PC-101 --output host.png
+python3 scripts/render_snippet.py --preset win11 --view tasks --panel performance --region cpu --text '{"stats":{"history":[4,7,32,15,9,6,8,12]}}' --output cpu.png
+```
+
+`--view` 选工具，`--panel` 选子页，每行首项为默认页。`--node` 按原文精确选中一条记录，同名多条时先在输入中筛选。要看全部可截取的区域，用 `python3 scripts/doctor.py --preset win11`。常用区域包括 `start`、`files`、`selected`、`ip`、`permissions`、`service`、`message`、`cpu` 和 `page`。
+
+| 视图 | 子页 | 输入内容与选择方法 |
+|---|---|---|
+| `desktop` | `desktop`、`start` | `shortcuts` 和 `pinned` 各为一组 `{name, kind}`，图标如 `pc`、`bin`、`edge`、`folder`、`network`。`time` 和 `date` 按原文显示。 |
+| `login` | 登录屏幕 | `user` 显示账户，`domain` 显示登录域。桌面和登录屏幕按第一块网卡名区分有线和 Wi-Fi。 |
+| `domain` | `name`、`join`、`welcome` | `computer`、`description`、`workgroup`、`domain`、`member`。已加域或显示欢迎消息时需给出域名。 |
+| `explorer` | `files`、`pc`、`map` | `path` 和 `files` 列出名称、类型、大小与修改时间，按 `name` 选择。`drives` 使用 `name`、`letter`、`size`、`free` 和可选网络 `path`，按 `Z:` 等盘符选择。映射框用 `mapping`。 |
+| `ipv4` | `details`、`connections`、`status`、`properties` | `adapters` 按 `name` 选择。详情可加 `suffix`、`obtained`、`expires`、`ipv6`、`ipv6Gateway`。状态页可加 `speed`、`duration`、`sent`、`received`。自动获取时属性页禁用地址框，租约地址在详情页显示。 |
+| `sharing` | `sharing`、`security` | `folder` 沿用下节服务器示例的共享名、路径和权限。安全页按 `principals` 中的 `name` 选账户，`unc` 可直接指定共享路径。 |
+| `terminal` | `cmd`、`powershell` | 输入原始会话文本，`--rows` 保留末屏 1–512 行，`--box` 标注。只有缺少命令行时才加 `--command`。若同时使用 `--shell`，须与子页匹配。 |
+| `browser` | Edge | `browser` 可写 `url`、`title`、`brand`、`links`（文字数组）、`heading`、`body`。也可保留 `url`、`title`，用顶层 `screen` 嵌入本地 PNG/JPEG，图片路径相对 `.json` 输入文件。网页内容按纯文字处理。 |
+| `control` | `category`、`icons` | 控制面板不需要快照，按中英文项目名选中。 |
+| `settings` | `about`、`network` | 关于页用 `system` 中的 `processor`、`ram`、`architecture`、`edition`、`release`、`build`、`installed`、`deviceId`、`productId`。网络页按网卡名选择。 |
+| `devices` | `tree`、`properties` | `devices` 中每项含 `category`、`name`，可给 `manufacturer`、`location`、`description` 和 `status`（`ok`、`warning`、`disabled`）。按设备名选择。 |
+| `disks` | 磁盘管理 | `disks` 每项含 `number`、`size`、`style`（`GPT` 或 `MBR`）、`online`、`partitions`。分区使用 `letter`、`name`、`fs`、`status`、`size`、`free` 和 `kind`（`primary`、`efi`、`recovery`、`unallocated`）。按盘符联动列表和分区图。容量均用 GB 数值。 |
+| `services` | `extended`、`standard` | `services` 按 `name` 选择，支持 `description`、`account`、`state`（`running`、`stopped`、`paused`）和 `startup`（`auto`、`manual`、`disabled`、`delayed`）。 |
+| `registry` | 注册表编辑器 | `key` 为完整路径，`values` 为 `{name, type, data}` 数组。数值的十六进制和十进制表示均写在 `data` 字符串里，按值名选择。 |
+| `events` | 事件查看器 | 直接读取导出的 CSV、TSV、JSON 数组，必需 `TimeCreated`、`Id`、`ProviderName` 或对应中文列。也可在快照中写 `events`，每项为字符串字段 `time`、`id`、`source`、`log`、`level`、`machine`、`message`、`category`。默认显示首条详情，也可按唯一事件 ID 选择。 |
+| `policy` | 本地组策略编辑器 | `policyPath` 为树路径，`policies` 按 `name` 选择，`state` 可为 `enabled`、`disabled` 或 `unset`，可附 `description` 和 `comment`。 |
+| `tasks` | `processes`、`performance`、`startup` | `processes` 按名称选择，含 `kind`（`app`、`background`、`system`）、`cpu`（%）、`memory`（MB）、`disk`（MB/s）和 `network`（Mbps）。`stats` 接收整机百分比和最多 60 个按时间排列的 CPU 每秒采样 `history`。`startup` 每项含 `name`、`publisher`、`enabled`、`impact`。 |
+
+每组列表最多 500 项。CPU 历史从左向右按时间显示，最新值靠右。缺少的读数留空。切换外观不会更改快照里的系统版本、文件或账户。制作实测记录时请使用同一台机器的实际配置和导出结果。
 
 ### Windows Server 2019
 

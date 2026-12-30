@@ -52,7 +52,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | [axure-homework](skills/axure-homework/SKILL.md) | 生成、修改和验证 Axure RP9、RP11 原型，支持 RP/1 和现有 `.rp` 工程。 |
 | [html-to-sketch](skills/html-to-sketch/SKILL.md) | 将 HTML 页面转成分层 `.sketch` 文件，保留可编辑的文字层。 |
 | [psd-compose](skills/psd-compose/SKILL.md) | 用 JSON 生成多画板分层 PSD，支持富文本、矢量形状、蒙版、调整层、共享智能对象和智能滤镜。可在 Photopea 中复验编辑结果并生成差异热图。[快速开始](skills/psd-compose/README.md) |
-| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 结果和 Jupyter 笔记本离线渲染为 PNG。可用配置和事件日志绘制 [Windows Server 2019](skills/snippet-to-image/examples/ws-dashboard.png) 管理器、DNS、DHCP、IIS、AD、组策略和共享权限等界面。支持[思科 Packet Tracer](skills/snippet-to-image/examples/pt-workspace.png)（配合 `packet-compose` 读取 `.pkt`）和[华为 eNSP](skills/snippet-to-image/examples/ensp-workspace.png)（`.topo`），也可从规划 JSON 画拓扑。另有 Hadoop、Spark、VMware、Wireshark、IDEA、Navicat、Xshell 及 AI 对话与创作界面。支持局部截图、箭头和框选标注。[样图](skills/snippet-to-image/examples/) · [V3 架构与验收](skills/snippet-to-image/docs/architecture-v3.md) |
+| [snippet-to-image](skills/snippet-to-image/SKILL.md) | 将代码、终端日志、SQL 结果和 Jupyter 笔记本离线渲染为 PNG。支持 [Windows 10 和 11](skills/snippet-to-image/docs/windows-client.md) 桌面、加域、网络、资源管理器及系统管理工具，可搭配 [Windows Server 2019](skills/snippet-to-image/examples/ws-dashboard.png) 的 DNS、DHCP、IIS、AD、组策略和共享权限示例。支持[思科 Packet Tracer](skills/snippet-to-image/examples/pt-workspace.png)（配合 `packet-compose` 读取 `.pkt`）和[华为 eNSP](skills/snippet-to-image/examples/ensp-workspace.png)（`.topo`），也可从规划 JSON 画拓扑。另有 Hadoop、Spark、VMware、Wireshark、IDEA、Navicat、Xshell 及 AI 对话与创作界面。支持局部截图、箭头和框选标注。[样图](skills/snippet-to-image/examples/) · [V3 架构与验收](skills/snippet-to-image/docs/architecture-v3.md) |
 
 ### 数据分析与报表
 

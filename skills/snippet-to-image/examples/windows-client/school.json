@@ -1,0 +1,139 @@
+{
+  "computer": "PC-101", "description": "301 室 · 01 号机", "member": true, "domain": "school.example",
+  "workgroup": "WORKGROUP", "user": "周老师", "date": "2026/9/1", "time": "08:36",
+  "shortcuts": [
+    {"kind":"pc", "name":"此电脑"}, {"kind":"bin", "name":"回收站"},
+    {"kind":"edge", "name":"Microsoft Edge"}, {"kind":"folder", "name":"课程资料"},
+    {"kind":"network", "name":"网络"}
+  ],
+  "pinned": [
+    {"kind":"edge", "name":"Edge"}, {"kind":"word", "name":"Word"}, {"kind":"excel", "name":"Excel"},
+    {"kind":"mail", "name":"邮件"}, {"kind":"calendar", "name":"日历"}, {"kind":"store", "name":"Microsoft Store"},
+    {"kind":"photos", "name":"照片"}, {"kind":"settings", "name":"设置"}, {"kind":"calculator", "name":"计算器"},
+    {"kind":"notepad", "name":"记事本"}, {"kind":"terminal", "name":"终端"}, {"kind":"explorer", "name":"文件资源管理器"}
+  ],
+  "path": "\\\\LAB-DC01\\课程资料",
+  "files": [
+    {"name":"01 网络基础", "kind":"folder", "type":"文件夹", "modified":"2026/8/27 14:02"},
+    {"name":"02 地址与域名解析", "kind":"folder", "type":"文件夹", "modified":"2026/8/28 9:12"},
+    {"name":"03 文件共享", "kind":"folder", "type":"文件夹", "modified":"2026/8/28 10:40"},
+    {"name":"04 组策略", "kind":"folder", "type":"文件夹", "modified":"2026/8/28 11:17"},
+    {"name":"实验报告模板.docx", "kind":"word", "type":"Microsoft Word 文档", "modified":"2026/8/28 14:25", "size":"34 KB"},
+    {"name":"机房座位表.xlsx", "kind":"excel", "type":"Microsoft Excel 工作表", "modified":"2026/8/31 9:08", "size":"18 KB"},
+    {"name":"课程安排.pdf", "kind":"pdf", "type":"PDF 文档", "modified":"2026/8/31 16:34", "size":"126 KB"}
+  ],
+  "drives": [
+    {"name":"Windows", "letter":"C:", "size":160, "free":93.7},
+    {"name":"实验数据", "letter":"D:", "size":315, "free":263},
+    {"name":"课程资料", "letter":"Z:", "size":500, "free":342, "path":"\\\\LAB-DC01"}
+  ],
+  "mapping": {"letter":"Z:", "path":"\\\\LAB-DC01\\课程资料", "reconnect":true},
+  "folder": {
+    "path":"\\\\LAB-DC01\\课程资料", "shared":true, "share":"课程资料", "unc":"\\\\LAB-DC01\\课程资料",
+    "principals": [
+      {"name":"SYSTEM", "allow":["full","modify","readExecute","list","read","write"], "inherited":true},
+      {"name":"机房管理员 (SCHOOL\\机房管理员)", "allow":["modify","readExecute","list","read","write"]},
+      {"name":"实验课学生 (SCHOOL\\实验课学生)", "allow":["readExecute","list","read"]},
+      {"name":"周老师 (SCHOOL\\zhou)", "kind":"user", "allow":["read","write"]}
+    ]
+  },
+  "adapters": [
+    {"name":"以太网", "network":"school.example", "description":"Intel(R) Ethernet Connection I219-LM",
+     "automatic":true, "dnsAuto":true, "ip":"10.20.30.100", "mask":"255.255.255.0", "gateway":"10.20.30.1",
+     "dns":"10.20.30.10", "mac":"02-00-00-30-10-01", "dhcp":"10.20.30.10", "suffix":"school.example",
+     "obtained":"2026年9月1日 8:01:10", "expires":"2026年9月9日 8:01:10", "ipv6":"fe80::12a4:521a:cb57:741f%6",
+     "speed":"1.0 Gbps", "media":"已启用", "duration":"00:34:53", "sent":"1,307,126", "received":"26,724,922",
+     "connectivity":"Internet", "connectivity6":"无 Internet 访问权限"},
+    {"name":"以太网 2", "network":"未识别的网络", "description":"USB Gigabit Ethernet Adapter",
+     "ip":"192.168.56.101", "mask":"255.255.255.0", "automatic":false, "dnsAuto":false, "mac":"02-00-00-56-10-01"}
+  ],
+  "system": {
+    "processor":"12th Gen Intel(R) Core(TM) i5-12500  3.00 GHz", "ram":"16.0 GB (15.7 GB 可用)",
+    "architecture":"64 位操作系统，基于 x64 的处理器", "edition":"Windows 11 教育版", "release":"24H2",
+    "installed":"2025/8/25", "build":"26100.4946", "deviceId":"3B0C3E15-7C9C-4818-89DB-31DC00000101", "productId":"00328-00000-00000-AA101"
+  },
+  "browser": {
+    "url":"https://www.school.example/", "title":"教学通知 - 校园信息门户", "brand":"校园信息门户",
+    "links":["首页","教学通知","课程资源","机房预约"], "heading":"301 机房本学期开放安排",
+    "body":"2026 年 9 月 1 日　信息中心\n\n周一至周五 08:00 至 21:00 开放。上课期间请按座位表入座，其他时段可通过“机房预约”选择空闲机位。\n\n本周网络基础课的实验指导书已放在“此电脑”中的课程资料盘 (Z:)。请将实验报告保存在本机 D 盘，离开前带走自己的文件。"
+  },
+  "devices": [
+    {"category":"处理器", "name":"12th Gen Intel(R) Core(TM) i5-12500"},
+    {"category":"磁盘驱动器", "name":"NVMe 512GB"},
+    {"category":"键盘", "name":"HID Keyboard Device"},
+    {"category":"监视器", "name":"通用即插即用监视器"},
+    {"category":"蓝牙", "name":"Intel(R) Wireless Bluetooth(R)"},
+    {"category":"声音、视频和游戏控制器", "name":"Realtek(R) Audio"},
+    {"category":"鼠标和其他指针设备", "name":"HID-compliant mouse"},
+    {"category":"通用串行总线控制器", "name":"USB 根集线器 (USB 3.0)"},
+    {"category":"网络适配器", "name":"Intel(R) Ethernet Connection I219-LM", "description":"这个设备运转正常。",
+     "manufacturer":"Intel", "location":"PCI 总线 0、设备 31、功能 6"},
+    {"category":"网络适配器", "name":"USB Gigabit Ethernet Adapter"},
+    {"category":"网络适配器", "name":"WAN Miniport (IP)"},
+    {"category":"网络适配器", "name":"WAN Miniport (IPv6)"},
+    {"category":"系统设备", "name":"PCI Express Root Complex"},
+    {"category":"显示适配器", "name":"Intel(R) UHD Graphics 770"},
+    {"category":"音频输入和输出", "name":"扬声器 (Realtek(R) Audio)"}
+  ],
+  "disks": [
+    {"number":0,"size":476.94,"style":"GPT","partitions":[
+      {"kind":"efi","size":0.1,"free":0.1},
+      {"name":"Windows","letter":"C:","size":160,"free":93.7,"fs":"NTFS","status":"状态良好 (启动、页面文件、故障转储、基本数据分区)"},
+      {"name":"实验数据","letter":"D:","size":315,"free":263,"fs":"NTFS","status":"状态良好 (基本数据分区)"},
+      {"kind":"recovery","size":0.84,"free":0.84}, {"kind":"unallocated","size":1}
+    ]}
+  ],
+  "services": [
+    {"name":"Application Identity","startup":"manual","account":"本地服务","description":"确定并验证应用程序的标识。"},
+    {"name":"Application Information","state":"running","startup":"manual","account":"本地系统","description":"使用辅助管理权限运行交互式应用程序。"},
+    {"name":"Background Intelligent Transfer Service","state":"running","startup":"delayed","account":"本地系统","description":"在后台使用空闲的网络带宽传送文件。"},
+    {"name":"Base Filtering Engine","state":"running","startup":"auto","account":"本地服务","description":"管理防火墙和 Internet 协议安全策略。"},
+    {"name":"Bluetooth Audio Gateway Service","startup":"manual","account":"本地服务","description":"支持蓝牙免提配置文件的音频网关角色。"},
+    {"name":"DHCP Client","state":"running","startup":"auto","account":"本地服务","description":"为此计算机注册并更新 IP 地址和 DNS 记录。如果此服务停止，此计算机将无法接收动态 IP 地址和 DNS 更新。"},
+    {"name":"Diagnostic Policy Service","state":"running","startup":"auto","account":"本地服务","description":"启用 Windows 组件的问题检测和疑难解答。"},
+    {"name":"DNS Client","state":"running","startup":"auto","account":"网络服务","description":"缓存域名系统名称并注册该计算机的完整计算机名称。"},
+    {"name":"Group Policy Client","state":"running","startup":"auto","account":"本地系统","description":"应用由管理员为计算机和用户配置的组策略设置。"},
+    {"name":"Network Connections","state":"running","startup":"manual","account":"本地系统","description":"管理网络和拨号连接文件夹中的对象。"},
+    {"name":"Print Spooler","state":"running","startup":"auto","account":"本地系统","description":"后台处理打印作业。"},
+    {"name":"Windows Audio","state":"running","startup":"auto","account":"本地服务","description":"管理基于 Windows 的程序的音频。"}
+  ],
+  "key":"HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+  "values":[
+    {"name":"(默认)","data":"(数值未设置)"},
+    {"name":"Hidden","type":"REG_DWORD","data":"0x00000001 (1)"},
+    {"name":"HideFileExt","type":"REG_DWORD","data":"0x00000000 (0)"},
+    {"name":"LaunchTo","type":"REG_DWORD","data":"0x00000001 (1)"},
+    {"name":"ShowStatusBar","type":"REG_DWORD","data":"0x00000001 (1)"},
+    {"name":"TaskbarAl","type":"REG_DWORD","data":"0x00000001 (1)"}
+  ],
+  "policyPath":"用户配置\\管理模板\\桌面",
+  "policies":[
+    {"name":"隐藏和禁用桌面上的所有项目"},
+    {"name":"删除桌面上的“回收站”图标"},
+    {"name":"删除桌面上的“计算机”图标"},
+    {"name":"退出时不保存设置"},
+    {"name":"禁止用户更改“我的文档”的路径","state":"enabled","description":"此设置可防止用户更改“文档”文件夹的位置。启用此设置后，用户不能在文件夹属性中指定其他位置。"},
+    {"name":"禁用桌面上的所有工具栏"},
+    {"name":"退出时清除最近打开的文档的历史记录"}
+  ],
+  "stats": {"cpu":12,"memory":41,"disk":2,"network":0,"speed":"3.67 GHz","uptime":"0:00:35:03","processes":158,"threads":2116,"handles":74561,
+    "history":[7,8,9,6,7,5,6,8,7,9,15,18,32,28,24,17,11,8,9,7,8,11,17,10,6,7,8,8,6,8,12,17,41,68,54,36,31,32,19,15,12,9,9,12,8,5,6,10,9,14,12,11,10,9,7,8,13,17,14,12]},
+  "processes":[
+    {"name":"Microsoft Edge (12)","cpu":3.6,"memory":821.4,"disk":0.3,"network":0.1},
+    {"name":"Microsoft Word","cpu":0.1,"memory":184.6,"disk":0,"network":0},
+    {"name":"任务管理器","cpu":1.7,"memory":83.2,"disk":0.1,"network":0},
+    {"name":"文件资源管理器","cpu":0.3,"memory":94.7,"disk":0,"network":0},
+    {"name":"终端 (2)","cpu":0,"memory":57.6,"disk":0,"network":0},
+    {"name":"Antimalware Service Executable","kind":"background","cpu":1.1,"memory":152.5,"disk":0.1,"network":0},
+    {"name":"CTF 加载程序","kind":"background","cpu":0,"memory":12.2,"disk":0,"network":0},
+    {"name":"Microsoft OneDrive","kind":"background","cpu":0.1,"memory":109.7,"disk":0,"network":0},
+    {"name":"Runtime Broker","kind":"background","cpu":0,"memory":14.5,"disk":0,"network":0},
+    {"name":"桌面窗口管理器","kind":"system","cpu":1.3,"memory":88.7,"disk":0,"network":0}
+  ],
+  "startup":[
+    {"name":"Microsoft Edge","publisher":"Microsoft Corporation","enabled":true,"impact":"中"},
+    {"name":"Microsoft OneDrive","publisher":"Microsoft Corporation","enabled":false,"impact":"无"},
+    {"name":"Realtek HD Audio Universal Service","publisher":"Realtek Semiconductor Corp.","enabled":true,"impact":"低"},
+    {"name":"Windows Security notification icon","publisher":"Microsoft Corporation","enabled":true,"impact":"低"}
+  ]
+}

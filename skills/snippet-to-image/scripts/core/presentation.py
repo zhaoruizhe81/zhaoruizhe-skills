@@ -52,8 +52,8 @@ def validate_presentation(req, spec):
     surface = SURFACES[spec.template.folder]
     if req.locale is not None and req.locale not in surface.locales:
         raise ValueError(f'{spec.template.name} supports --locale {", ".join(surface.locales)}')
-    if req.ui_version is not None and req.ui_version != surface.version:
-        raise ValueError(f'{spec.template.name} supports --ui-version {surface.version}')
+    if req.ui_version is not None and req.ui_version not in surface.versions:
+        raise ValueError(f'{spec.template.name} supports --ui-version {", ".join(surface.versions)}')
     for key in ([req.region] if req.region is not None else []) + [mark.target for mark in req.annotations]:
         if key not in surface.targets:
             raise ValueError(f'unknown {spec.template.name} target {key!r}. Choose from {", ".join(surface.targets)}')

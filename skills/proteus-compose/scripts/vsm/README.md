@@ -12,6 +12,8 @@
 
 ## 开发构建
 
+[关节实验输入模型](prq_joint.cpp)使用同一套 SDK，构建命令中换用 `prq_joint.cpp`、`prq_joint.obj`、`PRQ_JOINT.DLL`。随附 [DLL](PRQ_JOINT.DLL) 的 SHA-256 为 `812c62f3ac7bc16048023924efb17140acca2c718a1c75f5abbe063d4df9cea5`。仅[关节实验脚本](../joint_bench.py)及其会话、取屏入口在独立副本中启用。`PRQ_JOINT_INPUT` 指向三列整数表，依次为绝对皮秒、通道号和电平。每组由虚拟终端的 TXD、RTS 驱动，通道 0–4 分别对应 RX、HOME、MIN、MAX 和预警，电平 0、1、2 对应低、高、释放。普通 `wave` 仍为被动采集。
+
 构建需要 Win32 MSVC 和兼容 `VSM_API_VERSION=110`、`DSIMTICK=1e-12` 的 VSM SDK `vsm.hpp`。仓库仅附记录器源码和已验证的 DLL。实测使用 VS2019 的 `vcvars32.bat` 和[公开示例中的头文件](https://github.com/MockbaTheBorg/VSMModel/blob/HEAD/sdk/vsm.hpp)。从仓库根目录，在已配置 x86 工具链的命令提示符中运行。将 `/I` 指向本机头文件目录。
 
 ```bat

@@ -1,0 +1,106 @@
+{
+  "artifacts": {
+    "Joint.hex": "7a121fbec4cd556b5ef41fd8017441c893495eddf2bdd475d65e7ec9354ac52c",
+    "Servo.pdsprj": "7c86ee6398eccfb058fde4da3bdadcad5392b9e66e0c83e50b34d667f05eb834",
+    "Servo.preview.png": "a9df51a2ff3c860a75fbd57ccb0caf58e77119c710aadfdb4e6e9e412b9ba049",
+    "Servo.resolved.json": "5970da22232204bddbcb6c7abdb11059f7e3008657df6c88eb421902e310d86f"
+  },
+  "checks": {
+    "erc": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "execution": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "expand": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "firmware": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "function": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "generate": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "library": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "open": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "publish": {
+      "reason": "整组检查通过，报告最后发布",
+      "status": "pass"
+    },
+    "readback": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "route": {
+      "reason": "检查通过",
+      "status": "pass"
+    },
+    "sdf": {
+      "reason": "未执行",
+      "status": "untested"
+    },
+    "syntax": {
+      "reason": "检查通过",
+      "status": "pass"
+    }
+  },
+  "command": "compose",
+  "diagnostics": [],
+  "environment": {
+    "core": "vendor/proteus-auto/core",
+    "guiFound": true,
+    "home": "<local>/8.17",
+    "keil": {
+      "ARMCC.EXE": "<local>/ARMCC.EXE",
+      "ARMLINK.EXE": "<local>/ARMLINK.EXE",
+      "FROMELF.EXE": "<local>/FROMELF.EXE"
+    },
+    "library": "<local>/LIBRARY",
+    "libraryFound": true,
+    "python": "3.14.6",
+    "template": "<local>/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "exitCode": 0,
+  "inputs": {
+    "firmware": "7a121fbec4cd556b5ef41fd8017441c893495eddf2bdd475d65e7ec9354ac52c",
+    "manifest": "93ddb98cccff08263e0333222fd2bdf584760398ae854e0d187eaeb0039b955e"
+  },
+  "protocolVersion": 1,
+  "published": [
+    "build/joint/frames/base/Joint.hex",
+    "build/joint/frames/base/Servo.pdsprj",
+    "build/joint/frames/base/Servo.preview.png",
+    "build/joint/frames/base/Servo.resolved.json",
+    "build/joint/frames/base/Servo.report.json"
+  ],
+  "readback": {
+    "component_count": 35,
+    "ground_pin_count": 25,
+    "junction_count": 12,
+    "power_pin_count": 23,
+    "property_count": 34,
+    "signal_net_count": 24,
+    "terminal_count": 47,
+    "wire_count": 95
+  },
+  "runId": "962ad9db94db47e88f08eb9ebb6cab65",
+  "stage": "complete",
+  "status": "pass",
+  "version": "0.2.0"
+}

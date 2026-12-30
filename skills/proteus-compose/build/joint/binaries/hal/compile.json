@@ -1,0 +1,15 @@
+{
+  "name": "hal",
+  "exit": 0,
+  "compiler": "V5.05 update 1 (build 106)",
+  "target": "Joint",
+  "optim": 4,
+  "c99": true,
+  "project": "0bd69c1a0798911bbf32d9c0e2fa1e429b6f318fdd99a35ac95f46249f71d82c",
+  "hex": "eec0fe05ff738487eef1330a36c508796a472c04ec8f5edd823832156d1d257b",
+  "files": {
+    "Inc/joint.h": "902011b0d0b8594423e2ed91f7082256c48caa27532b919eec96121303d5368f",
+    "Inc/control.h": "c167c2cf9444a5924a3f368821190953dfab181906370d6d262f353e4c7f0fe2",
+    "Src/main.c": "9f561c841bb4a167891a8222f052afcaa193cbae77d29c6753effc165eafe420"
+  }
+}

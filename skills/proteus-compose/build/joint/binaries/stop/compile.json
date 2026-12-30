@@ -1,0 +1,15 @@
+{
+  "name": "stop",
+  "exit": 0,
+  "compiler": "V5.05 update 1 (build 106)",
+  "target": "Joint",
+  "optim": 4,
+  "c99": true,
+  "project": "0bd69c1a0798911bbf32d9c0e2fa1e429b6f318fdd99a35ac95f46249f71d82c",
+  "hex": "5000b1ecbd64208a5b737ad428cf731d6474a931502aa6d493a913122a8db9d1",
+  "files": {
+    "Inc/joint.h": "0d4b29c940293f48d0b6d9247bb800ec736c4ba05d0b516b9c3f5a95ae267661",
+    "Inc/control.h": "c167c2cf9444a5924a3f368821190953dfab181906370d6d262f353e4c7f0fe2",
+    "Src/main.c": "31e0ef77097a052f5c26939c932998f8b1fa4886081e527adc9f8b2287ab6b9f"
+  }
+}

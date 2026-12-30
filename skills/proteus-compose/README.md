@@ -2,6 +2,8 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**STM32F401 关节伺服**　[打开带终端的工程](examples/stm32f401/joint/README.md)，用 `450` 和 `-365` 验证跨零多圈运动。`python -BS scripts/review_joint.py` 复核 AB、串口、限位、24C02B 和 OLED。安装 Pillow 后运行 `python -B scripts/review_joint.py --pixels` 对照[五帧首行和尾列](build/joint/README.md)。
+
 **STM32F401 与 FreeRTOS**　[双任务示例](examples/stm32f401/rtos/README.md)在 Proteus 8.17 上验证了首次 SVC、PendSV、1 ms 节拍、抢占和队列。运行 `python -S scripts/review_rtos.py build/rtos/queue/capture/wave.vcd --mode queue` 复核实测波形。适用范围为 ARMCC5 整数端口，硬浮点仍待验证。
 
 **STM32F401 点亮 OLED**　打开[工程](build/oled/f401-oled.pdsprj)时把同目录的 `native.hex` 放在旁边。Proteus 8.17 已显示[三行文字](build/oled/oledClose.png)。运行 `python -S scripts/review_oled.py build/oled/capture/wave.vcd` 可复核全部 1,515 个字节的应答、清屏和字模。详见[清单与对照实验](examples/stm32f401/oled/README.md)。下方旧版 `native` 示例保留地址 NACK，供负例测试使用。

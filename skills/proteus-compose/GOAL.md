@@ -35,7 +35,7 @@ AI 负责理解需求、读手册、编写清单与固件、选择实验和解�
 
 **FreeRTOS 整数端口已验收**　[15 组构建和实测对照](examples/stm32f401/rtos/README.md)覆盖 ARMCC5、F401CCU6 和 Proteus 8.17。11 组完整波形可复判，含 6 组成功及 5 组故障。另 4 组硬浮点配置缺少完整采集。
 
-**下一项验收**　用连续变更的内容验证 OLED 动态刷新，继续定位[硬浮点启动与上下文问题](references/f401-compatibility.md)。[版面复核](references/layout-review.md)目前只输出问题位置与建议。
+**关节伺服**　[闭环示例](examples/stm32f401/joint/README.md)已核对多圈反馈、双向限位、双槽保存、同窗口恢复和 [OLED 动态刷新](build/joint/README.md)。[硬浮点启动与上下文问题](references/f401-compatibility.md)仍待定位。[版面复核](references/layout-review.md)目前只输出问题位置与建议。
 
 > 让 AI 把设计意图写成一份电路清单，让程序生成可编辑的 Proteus 工程，让每项验收结论都能追溯到实际测量或文件证据。
 

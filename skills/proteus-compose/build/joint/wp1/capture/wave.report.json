@@ -1,0 +1,479 @@
+{
+  "runId": "f06bc822df444cf39e84053f10ace743",
+  "version": "0.2.0",
+  "command": "wave",
+  "inputs": {
+    "project": "af7f24fb1ad6d9282bdd9f4d6a73f87808e6e40352304238f3bc92876d67a1ba",
+    "plan": "7500a98ed3858de9e66b1532c0474dcfe2000aa199294eac1ea2494d7c129ae5"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "nativeSdf": "pass",
+    "sdfComparison": "pass",
+    "execution": "pass",
+    "capture": "pass",
+    "waveform": "pass",
+    "function": "untested",
+    "firmwareCopy": "pass"
+  },
+  "stage": "complete",
+  "source": "vsm",
+  "reportPath": "build/joint/wp1/capture/wave.report.json",
+  "result": {
+    "mode": "wave",
+    "project": "build/joint/wp1/capture/Servo.pdsprj",
+    "projectSha256": "a500143e23bc89e83e2e2d1bff1e596fcc09f53311c28279b23a9ae648ac9da8",
+    "source": "build/joint/wp1/bench/Servo.pdsprj",
+    "sourceSha256": "af7f24fb1ad6d9282bdd9f4d6a73f87808e6e40352304238f3bc92876d67a1ba",
+    "planSha256": "7500a98ed3858de9e66b1532c0474dcfe2000aa199294eac1ea2494d7c129ae5",
+    "originalsUnchanged": true,
+    "firmware": [
+      {
+        "ref": "U1",
+        "program": "Joint.hex",
+        "status": "present",
+        "sha256": "7a121fbec4cd556b5ef41fd8017441c893495eddf2bdd475d65e7ec9354ac52c"
+      }
+    ],
+    "warnings": [],
+    "instruments": [
+      {
+        "ref": "PRQWAVE0",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#0026",
+        "uid": 38,
+        "targets": {
+          "A": {
+            "requested": "U1.PA3",
+            "endpoint": "U1.PA3",
+            "sourceNet": "NET_0031",
+            "rail": null,
+            "net": "NET_0031"
+          },
+          "B": {
+            "requested": "U1.PB3",
+            "endpoint": "U1.PB3",
+            "sourceNet": "NET_0019",
+            "rail": null,
+            "net": "NET_0019"
+          },
+          "C": {
+            "requested": "U1.PA2",
+            "endpoint": "U1.PA2",
+            "sourceNet": "NET_0029",
+            "rail": null,
+            "net": "NET_0029"
+          },
+          "D": {
+            "requested": "U1.PB10",
+            "endpoint": "U1.PB10",
+            "sourceNet": "NET_0026",
+            "rail": null,
+            "net": "NET_0026"
+          }
+        },
+        "channels": [
+          "RX",
+          "HOME",
+          "TX",
+          "ALARM"
+        ],
+        "position": [
+          -7.0,
+          -33.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "0",
+          "PRQSTOP": "710000000000"
+        }
+      },
+      {
+        "ref": "PRQWAVE1",
+        "kind": "digitalRecorder",
+        "sdfRef": "$IOSCILLOSCOPE#0027",
+        "uid": 39,
+        "targets": {
+          "A": {
+            "requested": "U1.PB8",
+            "endpoint": "U1.PB8",
+            "sourceNet": "NET_0017",
+            "rail": null,
+            "net": "NET_0017"
+          },
+          "B": {
+            "requested": "U1.PB9",
+            "endpoint": "U1.PB9",
+            "sourceNet": "NET_0018",
+            "rail": null,
+            "net": "NET_0018"
+          },
+          "C": {
+            "requested": "U1.PB6",
+            "endpoint": "U1.PB6",
+            "sourceNet": "NET_0015",
+            "rail": null,
+            "net": "NET_0015"
+          },
+          "D": {
+            "requested": "U1.PB7",
+            "endpoint": "U1.PB7",
+            "sourceNet": "NET_0016",
+            "rail": null,
+            "net": "NET_0016"
+          }
+        },
+        "channels": [
+          "SCL",
+          "SDA",
+          "OSCL",
+          "OSDA"
+        ],
+        "position": [
+          -7.0,
+          -47.0
+        ],
+        "properties": {
+          "PRIMITIVE": "DIGITAL",
+          "MODDLL": "PRQ_WAVE.DLL",
+          "PRQGROUP": "1",
+          "PRQSTOP": "710000000000"
+        }
+      }
+    ],
+    "comparison": {
+      "matched": true,
+      "expectedParts": 39,
+      "actualParts": 39,
+      "expectedNets": 100,
+      "actualNets": 100,
+      "instruments": {
+        "PRQWAVE0": "$IOSCILLOSCOPE#0026",
+        "PRQWAVE1": "$IOSCILLOSCOPE#0027"
+      },
+      "addedTerminals": {}
+    },
+    "before": {
+      "components": 37,
+      "instruments": 2,
+      "terminals": 47,
+      "generators": 0,
+      "pins": 190,
+      "wires": 102,
+      "junctions": 15,
+      "nets": 100
+    },
+    "after": {
+      "components": 39,
+      "instruments": 4,
+      "terminals": 47,
+      "generators": 0,
+      "pins": 198,
+      "wires": 117,
+      "junctions": 22,
+      "nets": 100
+    },
+    "sdfStatus": "pass",
+    "sdfBound": true,
+    "members": {
+      "SCRIPTS/PWRRAILS.DAT": {
+        "changed": false,
+        "sourceSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60",
+        "projectSha256": "9cd0ec56551f3ce8d3dd90e0a32d362ca70660d138b7d8fafb2bdd2197726a60"
+      },
+      "ROOT.CDB": {
+        "changed": true,
+        "sourceSha256": "212eef4c7e99ce1df7b1147f6249f526a04c5807dbbac4f3368cf0fcb3ba9f91",
+        "projectSha256": "81f6e126c507870503313fdf0a4f1393d97bd415c46b8e5d0d6b92cbe9eb5a28"
+      },
+      "ROOT.DSN": {
+        "changed": true,
+        "sourceSha256": "ce5293d75a8d3ce4da005facbb32de01e335fc7cc2a822c32dba5e8ae668bab9",
+        "projectSha256": "eb70f510b083939159fa92798c9048c4c3e92818d0cfa37488104119c92b3f3d"
+      },
+      "GRAPHS.DAT": {
+        "changed": false,
+        "sourceSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2",
+        "projectSha256": "59b58551b20f6a0554bd4099d72082dc0a105a8cecf3476766486700caa653b2"
+      },
+      "PROJECT.XML": {
+        "changed": false,
+        "sourceSha256": "a34e9e5a0cf6e4bdc0295e5c1e0321e0ea9ab602b7b1f94b7860901d805a549f",
+        "projectSha256": "a34e9e5a0cf6e4bdc0295e5c1e0321e0ea9ab602b7b1f94b7860901d805a549f"
+      }
+    },
+    "continuous": true,
+    "channels": {
+      "RX": "U1.PA3",
+      "HOME": "U1.PB3",
+      "TX": "U1.PA2",
+      "ALARM": "U1.PB10",
+      "SCL": "U1.PB8",
+      "SDA": "U1.PB9",
+      "OSCL": "U1.PB6",
+      "OSDA": "U1.PB7"
+    },
+    "verificationPid": 29556,
+    "groups": [
+      {
+        "rawCount": 878,
+        "sameTimeCount": 1,
+        "file": "group-00.raw",
+        "channels": [
+          "RX",
+          "HOME",
+          "TX",
+          "ALARM"
+        ]
+      },
+      {
+        "rawCount": 31006,
+        "sameTimeCount": 1,
+        "file": "group-01.raw",
+        "channels": [
+          "SCL",
+          "SDA",
+          "OSCL",
+          "OSDA"
+        ]
+      }
+    ],
+    "summary": {
+      "timeUnit": "ps",
+      "startPs": 0,
+      "endPs": 710000000000,
+      "durationPs": 710000000000,
+      "channels": {
+        "RX": {
+          "initial": "z",
+          "final": "1",
+          "sampleCount": 16,
+          "changeCount": 15,
+          "lowPs": 1249999998,
+          "highPs": 708749999992,
+          "unknownPs": 0,
+          "highImpedancePs": 10,
+          "edgeCount": 14,
+          "risingEdges": 7,
+          "fallingEdges": 7,
+          "highPulseCount": 6,
+          "highPulseTimePs": 159687500002,
+          "highWidthPs": 26614583333.666668,
+          "highWidthMinPs": 104166667,
+          "highWidthMaxPs": 159062500000,
+          "cycleCount": 6,
+          "cycleTimePs": 160833333334,
+          "cycleHighPs": 159687500002,
+          "periodPs": 26805555555.666668,
+          "periodMinPs": 208333333,
+          "periodMaxPs": 159166666666,
+          "frequencyHz": 37.30569948171065,
+          "dutyPercent": 99.28756476767134
+        },
+        "HOME": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 3,
+          "changeCount": 2,
+          "lowPs": 40000000000,
+          "highPs": 670000000000,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 2,
+          "risingEdges": 1,
+          "fallingEdges": 1,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "TX": {
+          "initial": "z",
+          "final": "1",
+          "sampleCount": 859,
+          "changeCount": 858,
+          "lowPs": 88782874000,
+          "highPs": 620879737500,
+          "unknownPs": 0,
+          "highImpedancePs": 337388500,
+          "edgeCount": 857,
+          "risingEdges": 429,
+          "fallingEdges": 428,
+          "highPulseCount": 428,
+          "highPulseTimePs": 391174768750,
+          "highWidthPs": 913959740.0700935,
+          "highWidthMinPs": 104187500,
+          "highWidthMaxPs": 155649456250,
+          "cycleCount": 428,
+          "cycleTimePs": 479942518750,
+          "cycleHighPs": 391174768750,
+          "periodPs": 1121361025.1168225,
+          "periodMinPs": 208375000,
+          "periodMaxPs": 155857831250,
+          "frequencyHz": 891.7734588606919,
+          "dutyPercent": 81.50450386617263
+        },
+        "ALARM": {
+          "initial": "0",
+          "final": "1",
+          "sampleCount": 2,
+          "changeCount": 1,
+          "lowPs": 143344200705,
+          "highPs": 566655799295,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 1,
+          "risingEdges": 1,
+          "fallingEdges": 0,
+          "highPulseCount": 0,
+          "highPulseTimePs": 0,
+          "highWidthPs": null,
+          "highWidthMinPs": null,
+          "highWidthMaxPs": null,
+          "cycleCount": 0,
+          "cycleTimePs": 0,
+          "cycleHighPs": 0,
+          "periodPs": null,
+          "periodMinPs": null,
+          "periodMaxPs": null,
+          "frequencyHz": null,
+          "dutyPercent": null
+        },
+        "SCL": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 1215,
+          "changeCount": 1214,
+          "lowPs": 8166809072,
+          "highPs": 701833190928,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 1214,
+          "risingEdges": 607,
+          "fallingEdges": 607,
+          "highPulseCount": 606,
+          "highPulseTimePs": 457160521174,
+          "highWidthPs": 754390298.9669967,
+          "highWidthMinPs": 7562504,
+          "highWidthMaxPs": 336501206254,
+          "cycleCount": 606,
+          "cycleTimePs": 465127081250,
+          "cycleHighPs": 457160521174,
+          "periodPs": 767536437.7062706,
+          "periodMinPs": 15687500,
+          "periodMaxPs": 336517018750,
+          "frequencyHz": 1302.869741257406,
+          "dutyPercent": 98.28722936222282
+        },
+        "SDA": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 231,
+          "changeCount": 230,
+          "lowPs": 6705353615,
+          "highPs": 703294646385,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 230,
+          "risingEdges": 115,
+          "fallingEdges": 115,
+          "highPulseCount": 114,
+          "highPulseTimePs": 458625226631,
+          "highWidthPs": 4023028303.7807016,
+          "highWidthMinPs": 8075301,
+          "highWidthMaxPs": 336478706254,
+          "cycleCount": 114,
+          "cycleTimePs": 465134831250,
+          "cycleHighPs": 458625226631,
+          "periodPs": 4080130098.6842103,
+          "periodMinPs": 23387797,
+          "periodMaxPs": 336501706250,
+          "frequencyHz": 245.09022404027928,
+          "dutyPercent": 98.60049082939969
+        },
+        "OSCL": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 24849,
+          "changeCount": 24848,
+          "lowPs": 33260617372,
+          "highPs": 676739382628,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 24848,
+          "risingEdges": 12424,
+          "fallingEdges": 12424,
+          "highPulseCount": 12423,
+          "highPulseTimePs": 613497756290,
+          "highWidthPs": 49384026.10400064,
+          "highWidthMinPs": 1188230,
+          "highWidthMaxPs": 162193813230,
+          "cycleCount": 12423,
+          "cycleTimePs": 646549125000,
+          "cycleHighPs": 613497756290,
+          "periodPs": 52044524.26950012,
+          "periodMinPs": 3687500,
+          "periodMaxPs": 162196875000,
+          "frequencyHz": 19214.317241555313,
+          "dutyPercent": 94.88803442275172
+        },
+        "OSDA": {
+          "initial": "1",
+          "final": "1",
+          "sampleCount": 4715,
+          "changeCount": 4714,
+          "lowPs": 39689525382,
+          "highPs": 670310474618,
+          "unknownPs": 0,
+          "highImpedancePs": 0,
+          "edgeCount": 4714,
+          "risingEdges": 2357,
+          "fallingEdges": 2357,
+          "highPulseCount": 2356,
+          "highPulseTimePs": 607065723280,
+          "highWidthPs": 257667964.04074702,
+          "highWidthMinPs": 1936736,
+          "highWidthMaxPs": 162191063230,
+          "cycleCount": 2356,
+          "cycleTimePs": 646550500000,
+          "cycleHighPs": 607065723280,
+          "periodPs": 274427207.13073003,
+          "periodMinPs": 4498506,
+          "periodMaxPs": 162198000000,
+          "frequencyHz": 3643.953565885418,
+          "dutyPercent": 93.89300963807158
+        }
+      }
+    },
+    "vcd": "build/joint/wp1/capture/wave.vcd",
+    "status": "pass"
+  },
+  "binding": {
+    "modelSha256": "4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed",
+    "projectSha256": "a500143e23bc89e83e2e2d1bff1e596fcc09f53311c28279b23a9ae648ac9da8",
+    "firmware": {
+      "Joint.hex": "7a121fbec4cd556b5ef41fd8017441c893495eddf2bdd475d65e7ec9354ac52c"
+    },
+    "sdfSha256": "423bdc536e460f1651007451dd7eb85ce2148acc7976e481b50807aaa3ac7d17",
+    "raw": {
+      "group-00.raw": "8c3f5603ccb0431aab7038b75225981d8ebce0d3adb6d873af0772c8dfdc6003",
+      "group-01.raw": "3db46a1d73420390e5e045ad4e5a2ef3187617eac0649d1b2b880988359dbbef"
+    }
+  },
+  "traceSha256": "da86fb1aa02e8922e1e522cce233252cc55b5103b2833a6a347257632a993265",
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

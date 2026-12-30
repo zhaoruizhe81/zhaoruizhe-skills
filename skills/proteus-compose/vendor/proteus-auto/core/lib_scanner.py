@@ -27,12 +27,14 @@ F401_PACKAGES = {
     for density in "BCDE"
 }
 # C8 的库默认属性为 QFN，工程使用的 STM32F103C8T6 则为 LQFP48。
-DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48", **F401_PACKAGES}
+# L293D 的原始符号混用了两个封装的编号，OUT2 和 VS 都写作 8。
+DEFAULT_PACKAGES = {"STM32F103C8": "QFP50P900X900X160-48", "L293D": "DIL16", **F401_PACKAGES}
 EXPLICIT_POWER_PINS = {
-    "BLUEPILL": (14, {"VBAT"}),
-    "OLED12864I2C": (14, {"VCC", "GND"}),
-    "MOTOR-PWMSERVO": (10, {"VCC", "GND"}),
-    **{device: (14, {"VBAT", "VDDA"}) for device in F401_PACKAGES},
+    "BLUEPILL": {"VBAT": 14},
+    "OLED12864I2C": {"VCC": 14, "GND": 14},
+    "MOTOR-PWMSERVO": {"VCC": 10, "GND": 10},
+    "L293D": {"VS": 110, "VSS": 110, "GND": 6},
+    **{device: {"VBAT": 14, "VDDA": 14} for device in F401_PACKAGES},
 }
 
 
@@ -525,7 +527,7 @@ class ProteusLibScanner:
         # 解析所有引脚记录：定位每个 $PIN*\0 字符串及其前 16 字节二进制头
         pins: List[PinInfo] = []
         hidden_power: Dict[str, str] = {}
-        visible_flag, explicit_power = EXPLICIT_POWER_PINS.get(real_name.upper(), (None, ()))
+        explicit_power = EXPLICIT_POWER_PINS.get(real_name.upper(), {})
         for m in re.finditer(rb"\$PIN[A-Z0-9_]*\x00", blob):
             p = m.start()
             if p < 16:
@@ -543,10 +545,8 @@ class ProteusLibScanner:
             direction, (dx, dy) = transform_pin_direction(ang, mir)
             plen = self.get_pin_length(sym)
             tip_xy = (_round_grid(gx + dx * plen), _round_grid(gy + dy * plen))
-            is_hidden = (ptype == 7) or (pflag == 0)
             # 8.17 的可接线 POWER 脚按已核对的型号、标志和脚名识别。
-            if ptype == 7 and pflag == visible_flag and pname in explicit_power:
-                is_hidden = False
+            is_hidden = pflag == 0 or (ptype == 7 and explicit_power.get(pname) != pflag)
 
             pin_info = PinInfo(
                 name=pname,

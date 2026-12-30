@@ -1,0 +1,15 @@
+{
+  "name": "strcmp",
+  "exit": 0,
+  "compiler": "V5.05 update 1 (build 106)",
+  "target": "Joint",
+  "optim": 4,
+  "c99": true,
+  "project": "0bd69c1a0798911bbf32d9c0e2fa1e429b6f318fdd99a35ac95f46249f71d82c",
+  "hex": "35ccbd56b9f63d2846aab0c162907d92e2e90e30d5ba6f1bab4b9713c719e0f6",
+  "files": {
+    "Inc/joint.h": "eecb07581633334225e980464be7fce23302d6965075f7ba65bba18d3a290b19",
+    "Inc/control.h": "c167c2cf9444a5924a3f368821190953dfab181906370d6d262f353e4c7f0fe2",
+    "Src/main.c": "31e0ef77097a052f5c26939c932998f8b1fa4886081e527adc9f8b2287ab6b9f"
+  }
+}

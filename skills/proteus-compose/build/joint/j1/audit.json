@@ -1,0 +1,197 @@
+{
+  "default": {
+    "library": "ANALOG.LIB",
+    "package": "DIL16",
+    "pads": {
+      "EN1": [
+        "1"
+      ],
+      "EN2": [
+        "9"
+      ],
+      "GND": [
+        "4",
+        "5",
+        "12",
+        "13"
+      ],
+      "IN1": [
+        "2"
+      ],
+      "IN2": [
+        "7"
+      ],
+      "IN3": [
+        "10"
+      ],
+      "IN4": [
+        "15"
+      ],
+      "OUT1": [
+        "3"
+      ],
+      "OUT2": [
+        "6"
+      ],
+      "OUT3": [
+        "11"
+      ],
+      "OUT4": [
+        "14"
+      ],
+      "VS": [
+        "8"
+      ],
+      "VSS": [
+        "16"
+      ]
+    },
+    "hidden": {}
+  },
+  "SO20W": {
+    "library": "ANALOG.LIB",
+    "package": "SO20W",
+    "pads": {
+      "EN1": [
+        "1"
+      ],
+      "EN2": [
+        "11"
+      ],
+      "GND": [
+        "4",
+        "5",
+        "6",
+        "7",
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "IN1": [
+        "2"
+      ],
+      "IN2": [
+        "9"
+      ],
+      "IN3": [
+        "12"
+      ],
+      "IN4": [
+        "19"
+      ],
+      "OUT1": [
+        "3"
+      ],
+      "OUT2": [
+        "8"
+      ],
+      "OUT3": [
+        "13"
+      ],
+      "OUT4": [
+        "18"
+      ],
+      "VS": [
+        "10"
+      ],
+      "VSS": [
+        "20"
+      ]
+    },
+    "hidden": {}
+  },
+  "DIL16": {
+    "library": "ANALOG.LIB",
+    "package": "DIL16",
+    "pads": {
+      "EN1": [
+        "1"
+      ],
+      "EN2": [
+        "9"
+      ],
+      "GND": [
+        "4",
+        "5",
+        "12",
+        "13"
+      ],
+      "IN1": [
+        "2"
+      ],
+      "IN2": [
+        "7"
+      ],
+      "IN3": [
+        "10"
+      ],
+      "IN4": [
+        "15"
+      ],
+      "OUT1": [
+        "3"
+      ],
+      "OUT2": [
+        "6"
+      ],
+      "OUT3": [
+        "11"
+      ],
+      "OUT4": [
+        "14"
+      ],
+      "VS": [
+        "8"
+      ],
+      "VSS": [
+        "16"
+      ]
+    },
+    "hidden": {}
+  },
+  "j1/out/Servo.pdsprj": {
+    "code": 0,
+    "checks": {}
+  },
+  "j1/sample": {
+    "code": 2,
+    "checks": {
+      "readback": "pass",
+      "nativeSdf": "pass",
+      "sdfComparison": "pass",
+      "execution": "untested",
+      "capture": "untested",
+      "waveform": "untested",
+      "function": "untested",
+      "firmwareCopy": "pass"
+    }
+  },
+  "j1/review": {
+    "code": 0,
+    "checks": {
+      "readback": "pass",
+      "nativeSdf": "untested",
+      "sdfComparison": "pass",
+      "execution": "untested",
+      "capture": "untested",
+      "waveform": "pass",
+      "function": "untested"
+    },
+    "vcd": "0611d9eb0ba805ab1a4617d5414cecf06318e43b64a00bce7c408816108778a9"
+  },
+  "j1/fresh": {
+    "code": 0,
+    "checks": {
+      "readback": "pass",
+      "nativeSdf": "pass",
+      "sdfComparison": "pass",
+      "execution": "pass",
+      "capture": "pass",
+      "waveform": "pass",
+      "function": "untested",
+      "firmwareCopy": "pass"
+    },
+    "vcd": "9ce3a8af3c443d7649cc3f85289fae8dadb47463d4432ad7e0ec6eade70a836f"
+  }
+}

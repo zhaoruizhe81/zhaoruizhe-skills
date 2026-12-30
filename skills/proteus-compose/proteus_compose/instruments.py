@@ -44,6 +44,12 @@ class DigitalTap(Instrument):
     dll = 'PRQ_WAVE.DLL'
 
 
+class JointStimulus(Instrument):
+    """Test fixture only. The public instrument plan cannot select a driver."""
+
+    dll = 'PRQ_JOINT.DLL'
+
+
 @dataclass(frozen=True)
 class InstrumentPlan:
     instruments: tuple[Instrument, ...]
@@ -289,7 +295,7 @@ def _bindings(plan, parts, errors):
     bindings = {}
     for inst in sorted(plan.instruments, key=lambda i: i.sdf_ref is None):
         device, dll, _ = DEVICES[inst.kind]
-        if isinstance(inst, DigitalTap):
+        if isinstance(inst, (DigitalTap, JointStimulus)):
             dll = inst.dll
         candidates = [ref for ref in parts if ref not in bindings and
                       re.fullmatch(re.escape(device) + r'#[0-9A-F]+', ref)]

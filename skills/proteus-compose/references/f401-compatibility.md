@@ -2,6 +2,8 @@
 
 [OLED 专项复测](../examples/stm32f401/oled/README.md)已通过。修正电源端子与绑定后，旧版固件显示棋盘格，新固件显示三行文字。下表保留旧版联调工程的实测结果。
 
+[关节伺服对照](../build/joint/README.md)使用 HSI 16 MHz 和 ARMCC 5.05 O3。基线在 MSP 初始化后直接配置 USART2，并逐字节比较命令和缓存。单独切换 HAL 初始化后未见 TX 字节。只在命令路径使用 `strcmp` 时给定未从 −1000 切至 0，只在缓存路径使用时 OLED 只见初始化。结论限于这组构建和模型。基线有五帧动态首行与原生回调对照。
+
 样例使用 STM32F401CCU6、HSI 16 MHz、ADC1、TIM3_CH1、USART2 TX 和 GPIO 开漏 I²C。数字外设结果按实际运行证据判定，原生动画、周期和串口分别保留观测。工具链和历史离线结果有独立记录。[样例与复验步骤](../examples/stm32f401/native/README.md)
 
 ## 编译器与运行时

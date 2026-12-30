@@ -28,5 +28,9 @@ examples/stm32f401/oled/build.txt -text whitespace=cr-at-eol
 build/oled/erc.txt -text whitespace=-trailing-space
 build/oled/capture/*.raw -text
 examples/stm32f401/rtos/*.json -text
+examples/stm32f401/joint/*.json -text
+# Keil pads the Program Size line in the original build logs.
+build/joint/binaries/*/compile.txt -text whitespace=cr-at-eol,-blank-at-eol
+build/stm32f401/joint-servo/src/log.txt -text whitespace=cr-at-eol,-blank-at-eol
 build/rtos/**/capture/*.raw -text
 *.mp4 binary

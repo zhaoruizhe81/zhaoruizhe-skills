@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 2,
+  "name": "Joint",
+  "vccRail": "3V3",
+  "layout": {
+    "stubLengthGrids": 2
+  },
+  "mcu": {
+    "ref": "U1",
+    "device": "STM32F401CC",
+    "profile": "stm32f401ccu6",
+    "clockSource": "HSI",
+    "clockHz": 16000000,
+    "minimalSystem": true,
+    "firmware": "Joint.hex"
+  },
+  "components": [
+    {
+      "ref": "RV1",
+      "device": "POT-HG",
+      "at": [
+        -42,
+        0
+      ],
+      "value": "10k",
+      "properties": {
+        "POS": "80",
+        "STATE": "8"
+      }
+    },
+    {
+      "ref": "U2",
+      "device": "L293D",
+      "at": [
+        -70,
+        33
+      ]
+    },
+    {
+      "ref": "M1",
+      "device": "MOTOR-ENCODER",
+      "at": [
+        -40,
+        33
+      ],
+      "properties": {
+        "VNOM": "5V",
+        "RPM": "180",
+        "PPR": "90",
+        "LOAD": "10",
+        "MASS": "0.001"
+      }
+    },
+    {
+      "ref": "OLED1",
+      "device": "OLED12864I2C",
+      "at": [
+        -80,
+        -44
+      ]
+    },
+    {
+      "ref": "U3",
+      "device": "24C02B",
+      "at": [
+        -42,
+        -32
+      ]
+    },
+    {
+      "ref": "R1",
+      "device": "RES",
+      "at": [
+        -80,
+        -19
+      ],
+      "value": "4.7k",
+      "rotation": 90
+    },
+    {
+      "ref": "R2",
+      "device": "RES",
+      "at": [
+        -68,
+        -19
+      ],
+      "value": "4.7k",
+      "rotation": 90
+    },
+    {
+      "ref": "R3",
+      "device": "RES",
+      "at": [
+        -56,
+        -19
+      ],
+      "value": "4.7k",
+      "rotation": 90
+    },
+    {
+      "ref": "R4",
+      "device": "RES",
+      "at": [
+        -44,
+        -19
+      ],
+      "value": "4.7k",
+      "rotation": 90
+    },
+    {
+      "ref": "K1",
+      "device": "BUTTON",
+      "at": [
+        40,
+        33
+      ]
+    },
+    {
+      "ref": "R5",
+      "device": "RES",
+      "at": [
+        45,
+        42
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "K2",
+      "device": "BUTTON",
+      "at": [
+        56,
+        33
+      ]
+    },
+    {
+      "ref": "R6",
+      "device": "RES",
+      "at": [
+        61,
+        42
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "K3",
+      "device": "BUTTON",
+      "at": [
+        72,
+        33
+      ]
+    },
+    {
+      "ref": "R7",
+      "device": "RES",
+      "at": [
+        77,
+        42
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "K4",
+      "device": "BUTTON",
+      "at": [
+        40,
+        6
+      ]
+    },
+    {
+      "ref": "R8",
+      "device": "RES",
+      "at": [
+        45,
+        15
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "K5",
+      "device": "BUTTON",
+      "at": [
+        56,
+        6
+      ]
+    },
+    {
+      "ref": "R9",
+      "device": "RES",
+      "at": [
+        61,
+        15
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "K6",
+      "device": "BUTTON",
+      "at": [
+        72,
+        6
+      ]
+    },
+    {
+      "ref": "R10",
+      "device": "RES",
+      "at": [
+        77,
+        15
+      ],
+      "value": "10k",
+      "rotation": 90
+    },
+    {
+      "ref": "D1",
+      "device": "LED-RED",
+      "at": [
+        45,
+        -26
+      ],
+      "rotation": 90
+    },
+    {
+      "ref": "R11",
+      "device": "RES",
+      "at": [
+        45,
+        -16
+      ],
+      "value": "1k",
+      "rotation": 90
+    }
+  ],
+  "nets": [
+    [
+      "3V3",
+      "RV1.2"
+    ],
+    [
+      "GND",
+      "RV1.1"
+    ],
+    {
+      "name": "V_SENSE",
+      "pins": [
+        "U1.PA0",
+        "RV1.3"
+      ]
+    },
+    [
+      "5V",
+      "U2.VS",
+      "U2.VSS"
+    ],
+    [
+      "GND",
+      "U2.GND"
+    ],
+    [
+      "GND",
+      "U2.IN3"
+    ],
+    [
+      "GND",
+      "U2.IN4"
+    ],
+    [
+      "GND",
+      "U2.EN2"
+    ],
+    {
+      "name": "FWD",
+      "pins": [
+        "U1.PB0",
+        "U2.IN1"
+      ]
+    },
+    {
+      "name": "REV",
+      "pins": [
+        "U1.PB1",
+        "U2.IN2"
+      ]
+    },
+    {
+      "name": "PWM",
+      "pins": [
+        "U1.PA6",
+        "U2.EN1"
+      ]
+    },
+    {
+      "name": "MA",
+      "pins": [
+        "U2.OUT1",
+        "M1.+"
+      ]
+    },
+    {
+      "name": "MB",
+      "pins": [
+        "U2.OUT2",
+        "M1.-"
+      ]
+    },
+    {
+      "name": "ENC_A",
+      "pins": [
+        "U1.PA8",
+        "M1.Q1"
+      ]
+    },
+    {
+      "name": "ENC_B",
+      "pins": [
+        "U1.PA9",
+        "M1.Q2"
+      ]
+    },
+    [
+      "VCC",
+      "OLED1.VCC"
+    ],
+    [
+      "GND",
+      "OLED1.GND"
+    ],
+    [
+      "VCC",
+      "U3.WP"
+    ],
+    [
+      "5V",
+      "R1.1"
+    ],
+    {
+      "name": "OLED1_SCL",
+      "pins": [
+        "U1.PB6",
+        "OLED1.SCL",
+        "R1.2"
+      ]
+    },
+    [
+      "5V",
+      "R2.1"
+    ],
+    {
+      "name": "OLED1_SDA",
+      "pins": [
+        "U1.PB7",
+        "OLED1.SDA",
+        "R2.2"
+      ]
+    },
+    [
+      "3V3",
+      "R3.1"
+    ],
+    {
+      "name": "U3_SCK",
+      "pins": [
+        "U1.PB8",
+        "U3.SCK",
+        "R3.2"
+      ]
+    },
+    [
+      "3V3",
+      "R4.1"
+    ],
+    {
+      "name": "U3_SDA",
+      "pins": [
+        "U1.PB9",
+        "U3.SDA",
+        "R4.2"
+      ]
+    },
+    [
+      "3V3",
+      "R5.1"
+    ],
+    [
+      "GND",
+      "K1.1"
+    ],
+    {
+      "name": "HOME",
+      "pins": [
+        "U1.PB3",
+        "K1.2",
+        "R5.2"
+      ]
+    },
+    [
+      "3V3",
+      "R6.1"
+    ],
+    [
+      "GND",
+      "K2.1"
+    ],
+    {
+      "name": "MIN",
+      "pins": [
+        "U1.PB4",
+        "K2.2",
+        "R6.2"
+      ]
+    },
+    [
+      "3V3",
+      "R7.1"
+    ],
+    [
+      "GND",
+      "K3.1"
+    ],
+    {
+      "name": "MAX",
+      "pins": [
+        "U1.PB5",
+        "K3.2",
+        "R7.2"
+      ]
+    },
+    [
+      "3V3",
+      "R8.1"
+    ],
+    [
+      "GND",
+      "K4.1"
+    ],
+    {
+      "name": "PLUS",
+      "pins": [
+        "U1.PB12",
+        "K4.2",
+        "R8.2"
+      ]
+    },
+    [
+      "3V3",
+      "R9.1"
+    ],
+    [
+      "GND",
+      "K5.1"
+    ],
+    {
+      "name": "BACK",
+      "pins": [
+        "U1.PB13",
+        "K5.2",
+        "R9.2"
+      ]
+    },
+    [
+      "3V3",
+      "R10.1"
+    ],
+    [
+      "GND",
+      "K6.1"
+    ],
+    {
+      "name": "CLEAR",
+      "pins": [
+        "U1.PB14",
+        "K6.2",
+        "R10.2"
+      ]
+    },
+    {
+      "name": "ALARM",
+      "pins": [
+        "U1.PB10",
+        "R11.1"
+      ]
+    },
+    {
+      "name": "LED",
+      "pins": [
+        "R11.2",
+        "D1.A"
+      ]
+    },
+    [
+      "GND",
+      "D1.K"
+    ]
+  ]
+}

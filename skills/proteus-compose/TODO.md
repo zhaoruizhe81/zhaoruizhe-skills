@@ -1,5 +1,15 @@
 # Proteus Compose 实施清单
 
+## STM32F401 关节伺服 · 2026-12-30（5/5）
+
+[原交接](build/stm32f401/joint-servo/README.md)保留基线和早期故障。[原生验收](build/joint/README.md)可用 `python -B scripts/review_joint.py --pixels` 复判。Windows 684 项全过，Mac 677 项通过，7 项真实库测试由 Windows 覆盖。
+
+- [x] **J1 · P0 · L293D 显式供电。** 按脚名与标志核对 DIL16、SO20W，保留[隐藏脚及错槽反例](tests/test_joint_power.py)。交接回调还原相同 VCD，Windows 重建后启动 SDF 一致。
+- [x] **J2 · P0 · 正交反馈与闭环。** [7.5 秒实采](build/joint/motion1/capture/wave.vcd)覆盖四倍频、正反转、跨零、多圈、PID 和双向限位。独立核对 2,181 个 AB 边沿与串口，补缺相和同向再给定反例，比较积分与固定补偿。
+- [x] **J3 · P0 · 24C02B 保存与软恢复。** 检查双槽、回读、WP、坏槽、STOP、预警锁定及恢复运动。[同窗口重启](build/joint/cycle1/session.json)恢复 −83°，关闭重开后空槽寻零。未验证物理掉电。
+- [x] **J4 · P1 · F401 兼容性。** 固定编译选项，单独替换 USART2 初始化、命令比较及行缓存比较。保留双向串口和[动态刷新原图](build/joint/frames/view/)。
+- [x] **J5 · P1 · 可复用示例与验收。** [示例工程及构建说明](examples/stm32f401/joint/README.md)、[联合复判](scripts/review_joint.py)、[反例](tests/test_review_joint.py)及技能入口已就绪。
+
 <a id="execution-tools"></a>
 ## 当前 P0 · 指定网络接仪表与连续采集（2/2）
 
@@ -35,7 +45,7 @@
 
 ### 原生联调待办
 
-- [ ] **P0 · OLED 动态刷新。** 改变输入，对照多帧原图与各帧写入，覆盖长文本变短、连续刷新和局部覆盖。
+- [x] **P0 · OLED 动态刷新。** 关节示例变更给定，核对[五帧首行](build/joint/README.md)与同次总线写入，覆盖连续刷新、局部改写和长行变短后的尾列清除。改写中的第 15 帧单独保留。
 - [ ] **P0 · 电气与保护。** 复核[离线 ERC 的五项待判](examples/stm32f401/native/evidence/offline.erc.json)，补测按住 K1 时的 PB0 电平与 PA6 脉宽。
 - [ ] **P1 · 硬浮点与其他编译器。** 定位 RVDS/ARM_CM4F 启动时的异常取指，取得跨任务 S16 哨兵的完整记录。扩展 ARM Compiler 6 与 GCC 实测。
 - [ ] **P1 · 仪表。** 被动 I²C 调试器已支持单笔观测。继续验证重复 START，为逻辑分析仪和电压表增加接线清单、完整网表核对与读数复判。

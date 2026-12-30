@@ -25,6 +25,7 @@ import zipfile
 import zlib
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
@@ -35,6 +36,10 @@ from core.dsn_builder import (
 from core.lib_scanner import DEFAULT_PACKAGES, GRID_UNIT, DeviceFootprint, ProteusLibScanner, static_device_records
 from core.models import ComponentInstance, Point2D
 from core.schematic import Schematic
+
+
+# 8.17 旧工程未按 DIL16 重排的完整 L293D DEVICE，含原始槽位及两张 *PINOUT。
+_LEGACY_L293D_DEVICE = "1198bf3184e145122382bf0c2cba6396200ca638df200b282d53097a5a271baf"
 
 
 class IncompleteInspection(RuntimeError):
@@ -155,6 +160,7 @@ class ExtractedComponent:
     uid: Optional[int] = None
     file_offset: Optional[int] = None
     has_active_value: bool = False
+    legacy_cdb_pins: Optional[List[Tuple[str, str]]] = None
 
 
 @dataclass
@@ -321,7 +327,7 @@ class ProteusProjectInspector:
                 raise IncompleteInspection(f"未识别的属性行: {s!r}")
         return out
 
-    def _check_package_symbol(self, dsn: bytes, sheet: int, fp: DeviceFootprint) -> None:
+    def _check_package_symbol(self, dsn: bytes, sheet: int, fp: DeviceFootprint) -> Optional[List[Tuple[str, str]]]:
         # 原生画布显示的是嵌入 DEVICE 的 PIN 字符串，CDB 与库扫描结果一致仍可能画错。
         marker = dsn.find(b"\xfe\xff", 0, sheet)
         if marker < 0:
@@ -336,9 +342,11 @@ class ProteusProjectInspector:
         _, slots, _ = static_device_records(blob)
         if len(slots) != len(fp.pins):
             raise ValueError("嵌入 DEVICE 引脚数不符")
+        legacy = (isinstance(self.scanner, EmbeddedScanner) and fp.name == "L293D" and fp.package == "DIL16"
+                  and sha256(blob).hexdigest() == _LEGACY_L293D_DEVICE)
         expected_pins = []
         for index, ((prefix, name, number), pin) in enumerate(zip(slots, fp.pins)):
-            if (name, number) != (pin.name, pin.number):
+            if name != pin.name or (not legacy and number != pin.number):
                 raise ValueError(f"嵌入 DEVICE 槽位 {index} 预期 {pin.name}={pin.number!r}，实际 {name}={number!r}")
             if fp.is_f401_placeholder(name):
                 pin = replace(pin, pin_type=0, pin_type_name="PASSIVE")
@@ -353,6 +361,8 @@ class ProteusProjectInspector:
             raise ValueError(f"嵌入 DEVICE 的 *PINOUT {fp.package} 与器件库不符")
         if embedded.pins != expected_pins:
             raise ValueError(f"嵌入 DEVICE {fp.name} 引脚类型、可见性或几何与器件库不符")
+        # 仅旧件的 CDB 应与原始符号逐槽相同。连线、查询仍使用封装表。
+        return [(name, number) for _, name, number in slots] if legacy else None
 
     @staticmethod
     def _read_archive(path: Path, strict: bool) -> Tuple[bytes, bytes]:
@@ -570,6 +580,7 @@ class ProteusProjectInspector:
                 rot = int(round(ang_tenth / 10.0)) % 360
 
                 pin_states: List[ExtractedPinState] = []
+                legacy_cdb_pins = None
                 try:
                     if dev_name.upper() in DEFAULT_PACKAGES:
                         package = self._parse_props_dict(props_str, strict=strict).get('PACKAGE')
@@ -579,7 +590,7 @@ class ProteusProjectInspector:
                         if strict:
                             if fp.package != package:
                                 raise ValueError(f'{dev_name} PACKAGE={package} 与库选定的封装 {fp.package} 不符')
-                            self._check_package_symbol(dsn, c1, fp)
+                            legacy_cdb_pins = self._check_package_symbol(dsn, c1, fp)
                     else:
                         fp = self.scanner.scan_device(dev_name)
                     temp_inst = ComponentInstance(
@@ -651,6 +662,7 @@ class ProteusProjectInspector:
                         uid=_uid,
                         file_offset=pos,
                         has_active_value=tag == 8 and bool(val_lbl),
+                        legacy_cdb_pins=legacy_cdb_pins,
                     )
                 )
                 pos = p
@@ -906,7 +918,9 @@ class ProteusProjectInspector:
             ref = f"{comp.ref}:{comp.part}" if packaged and comp.multi_unit else comp.ref
             if item['ref'] != ref:
                 raise ValueError(f"ROOT.CDB 与 ROOT.DSN 位号或 ID 不符: {comp.ref}")
-            if embedded is not None and item['pins'] != pins:
+            if embedded is not None and comp.legacy_cdb_pins is not None:
+                pins = comp.legacy_cdb_pins
+            elif embedded is not None and item['pins'] != pins:
                 # 8.17 另存后的 CDB 包含隐藏及未引出槽位，手改电阻还可能补入焊盘号。
                 fp = embedded.scan_device(comp.device, package if comp.device in DEFAULT_PACKAGES else None)
                 numbers = fp.subpart_pins.get(comp.part, {})

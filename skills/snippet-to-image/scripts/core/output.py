@@ -122,7 +122,7 @@ class Output:
             self._failed = True
         self._active = request
         self.protect_paths((request.input, request.sql_file, request.editor_input,
-                            request.right_input, *request.result))
+                            request.right_input, request.catalog_file, *request.result))
 
     def _is_input(self, path):
         return path in self._inputs or (bool(self._input_ids) and _identity(path) in self._input_ids)

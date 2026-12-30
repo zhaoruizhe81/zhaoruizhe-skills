@@ -1,0 +1,52 @@
+{
+  "connection": "LAB-DB01\\SQLEXPRESS", "serverVersion": "16.0.1000.6",
+  "login": "SCHOOL\\zhou", "database": "GradeBook", "databases": ["GradeBook"],
+  "owner": "SCHOOL\\zhou", "collation": "Chinese_PRC_CI_AS", "recovery": "full",
+  "files": [
+    {"name": "GradeBook", "kind": "data", "size": 64, "growth": "按 16 MB 增长，不限制增长", "path": "D:\\SQLData", "filename": "GradeBook.mdf"},
+    {"name": "GradeBook_log", "kind": "log", "size": 16, "growth": "按 8 MB 增长，限制为 2048 MB", "path": "E:\\SQLLog", "filename": "GradeBook_log.ldf"}
+  ],
+  "tables": [
+    {"name": "dbo.Student", "x": 22, "y": 18, "columns": [
+      {"name": "StudentID", "type": "int", "primary": true, "identity": true, "seed": 1001, "description": "学生编号"},
+      {"name": "StudentName", "type": "nvarchar(20)"},
+      {"name": "ClassName", "type": "nvarchar(20)"},
+      {"name": "Email", "type": "varchar(80)", "nullable": true}
+    ]},
+    {"name": "dbo.Course", "x": 22, "y": 271, "columns": [
+      {"name": "CourseID", "type": "char(4)", "primary": true},
+      {"name": "CourseName", "type": "nvarchar(40)"},
+      {"name": "Credits", "type": "tinyint"}
+    ]},
+    {"name": "dbo.Grade", "x": 390, "y": 138, "triggers": ["dbo.tr_Grade_Update"], "columns": [
+      {"name": "StudentID", "type": "int", "primary": true},
+      {"name": "CourseID", "type": "char(4)", "primary": true},
+      {"name": "Score", "type": "decimal(5, 2)", "nullable": true, "description": "百分制成绩，未录入时为空"},
+      {"name": "Term", "type": "char(6)", "primary": true}
+    ]},
+    {"name": "dbo.GradeAudit", "x": 753, "y": 122, "columns": [
+      {"name": "AuditID", "type": "bigint", "primary": true, "identity": true},
+      {"name": "StudentID", "type": "int"}, {"name": "CourseID", "type": "char(4)"},
+      {"name": "Term", "type": "char(6)"},
+      {"name": "OldScore", "type": "decimal(5, 2)", "nullable": true},
+      {"name": "NewScore", "type": "decimal(5, 2)", "nullable": true},
+      {"name": "ChangedAt", "type": "datetime2(0)", "default": "(sysdatetime())"}
+    ]}
+  ],
+  "relations": [
+    {"from": "dbo.Grade", "column": "StudentID", "to": "dbo.Student", "reference": "StudentID", "name": "FK_Grade_Student"},
+    {"from": "dbo.Grade", "column": "CourseID", "to": "dbo.Course", "reference": "CourseID", "name": "FK_Grade_Course"}
+  ],
+  "views": ["dbo.v_Transcript"], "procedures": ["dbo.usp_StudentGrades"],
+  "users": ["SCHOOL\\zhou", "report_reader"], "logins": ["SCHOOL\\zhou", "report_reader"],
+  "security": {
+    "auth": "sql", "name": "report_reader", "login": "report_reader", "user": "report_reader", "schema": "dbo",
+    "roles": ["public"], "membership": ["public", "课程查询员"], "object": "dbo.v_Transcript",
+    "permissions": [{"name": "SELECT", "grant": true}, {"name": "INSERT", "deny": true}, {"name": "UPDATE", "deny": true}, {"name": "DELETE", "deny": true}, {"name": "REFERENCES"}, {"name": "VIEW DEFINITION"}]
+  },
+  "backup": {
+    "path": "E:\\SQLBackup\\GradeBook_20261218.bak", "name": "GradeBook-Full-20261218",
+    "source": "GradeBook", "destination": "GradeBook_Review", "kind": "full",
+    "sets": [{"name": "GradeBook-Full-20261218", "kind": "full", "selected": true, "database": "GradeBook", "server": "LAB-DB01\\SQLEXPRESS", "size": "4.82 MB", "start": "2026/12/18 16:30:00", "finish": "2026/12/18 16:30:02"}]
+  }
+}

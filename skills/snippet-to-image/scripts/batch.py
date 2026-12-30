@@ -95,7 +95,10 @@ class _Validation:
                              f'set {key}:null to remove the source')
         self.exclude(catalog.VIEW_OPTIONS - options, 'is unsupported by this view')
         if spec and spec.template:
-            self.exclude({'max_columns', 'split_lines', 'line_numbers', 'mysql_table'}, 'is unsupported by this GUI')
+            blocked = {'max_columns', 'split_lines', 'mysql_table'}
+            if not catalog.ssms.is_query(spec):
+                blocked.add('line_numbers')
+            self.exclude(blocked, 'is unsupported by this GUI')
         else:
             self.exclude(GUI_PRESENTATION, 'requires a GUI view')
         if spec:

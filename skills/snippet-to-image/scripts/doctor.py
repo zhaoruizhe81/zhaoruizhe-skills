@@ -45,8 +45,8 @@ def capabilities(preset=None):
     for key, values in surfaces.items():
         if SURFACES[key].alternatives:
             values['ui_versions'] = SURFACES[key].versions
-            if preset in ('win10', 'win11'):
-                values['ui_version'] = preset[3:]
+            if preset in ('win10', 'win11', 'ssms18', 'ssms19'):
+                values['ui_version'] = preset[-2:]
                 values['ui_versions'] = (values['ui_version'],)
     return dict(presets={name: dict(app=app_name(name), default_view=DEFAULT_VIEWS.get(name, 'auto'))
                          for name in names}, views=views, templates=surfaces)

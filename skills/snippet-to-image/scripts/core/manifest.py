@@ -5,7 +5,7 @@ import re
 from dataclasses import fields as option_fields
 from pathlib import Path
 
-from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, XSHELL_OPTIONS
+from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, XSHELL_OPTIONS, app_name
 from ..content.project import project_entries
 from . import limits, presentation
 from .request import Request
@@ -48,6 +48,8 @@ def unpack(data):
 
 def is_grid(fields):
     view = fields.get('view')
+    if app_name(fields.get('preset')) == 'ssms':
+        return view in (None, 'query', 'result', 'data')
     return bool(view in ('result', 'structure') or fields.get('grid') or fields.get('structure') or
                 (view == 'query' and fields.get('result')) or
                 (fields.get('layout') and view != 'messages' and not fields.get('messages')))

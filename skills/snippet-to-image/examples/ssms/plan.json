@@ -1,0 +1,12 @@
+{
+  "sql": "SELECT s.StudentName, g.Score FROM dbo.Student AS s JOIN dbo.Grade AS g ON s.StudentID = g.StudentID WHERE g.CourseID = 'DB01'",
+  "cost": 100,
+  "root": {
+    "id": "statement", "operator": "SELECT", "cost": 0,
+    "children": [{"id": "0", "operator": "Hash Match", "logical": "Inner Join", "cost": 64, "rows": 5,
+      "children": [
+        {"id": "1", "operator": "Clustered Index Scan", "object": "[Student].[PK_Student]", "cost": 19, "rows": 5},
+        {"id": "2", "operator": "Index Seek", "object": "[Grade].[IX_Grade_Course]", "cost": 17, "rows": 5}
+      ]}]
+  }
+}

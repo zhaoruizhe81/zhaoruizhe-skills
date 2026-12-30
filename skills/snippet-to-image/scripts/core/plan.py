@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..apps import navicat
+from ..apps import navicat, ssms
 from ..apps.catalog import DEFAULT_VIEWS, VIEW_OPTIONS, ViewSpec, app_name, has_view, infer_notebook, lookup
 from ..content.source import LOG_VIEWS, TextSource, classify, inputs
 from ..parsers import THEMES, Theme
@@ -92,7 +92,8 @@ def _route(req, panel):
         value = getattr(req, name)
         if value is not None and value is not False and value != ():
             raise ValueError(f"--{name.replace('_', '-')} is not supported by this view")
-    if spec.template and (req.mysql_table or req.line_numbers or req.split_lines or req.max_columns):
+    if spec.template and (req.mysql_table or (req.line_numbers and not ssms.is_query(spec))
+                          or req.split_lines or req.max_columns):
         raise ValueError(f'{spec.template.name} uses automatic GUI layout. Use --width for the viewport')
     if spec.validate:
         spec.validate(req, spec.view)
@@ -146,7 +147,7 @@ def _appearance(req, spec, preset, system):
 def make_plans(request):
     _validate_request(request)
     output = output_path(request)
-    panel = navicat.database_view(request)
+    panel = None if app_name(request.preset) == 'ssms' else navicat.database_view(request)
     preset, spec = _route(request, panel)
     prompt, system = None, request.os
     if request.command is not None:
@@ -155,7 +156,7 @@ def make_plans(request):
             prompt = make_prompt(system, request.shell, request.username, request.hostname,
                                  request.cwd, request.command, preset)
     image = spec.binary and spec.binary(request.input)
-    for index, raw, results in ([(None, '', ())] if image else inputs(request)):
+    for index, raw, results in ([(None, '', ())] if image else inputs(request, ssms_query=ssms.is_query(spec))):
         if results and not raw.strip():
             raise ValueError('query-result requires nonempty SQL')
         source = None

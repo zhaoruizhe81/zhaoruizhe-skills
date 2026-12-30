@@ -6,6 +6,7 @@ _DIRECTIVE = re.compile(r'[ \t]*delimiter(?=\s|$)([^\r\n]*)(?:\r\n?|\n|$)', re.I
 _LINE = re.compile(r'[^\r\n]*')
 _BLOCK_MARK = re.compile(r'/\*|\*/')
 _DOLLAR = re.compile(r'(?<![\w$])\$(?:[^\W\d]\w*)?\$')
+_GO = re.compile(r'[ \t]*go(?:[ \t]+[1-9][0-9]*)?[ \t]*(?:--[^\r\n]*)?(?:\r\n?|\n|$)', re.I)
 
 
 def _quoted_end(text, start):
@@ -28,6 +29,45 @@ def _comment_end(text, start):
         if depth == 0:
             return mark.end()
     raise ValueError(f'Unterminated SQL block comment at offset {start}')
+
+
+def split_tsql(text: str) -> list[str]:
+    """One image per GO batch. GO n never replays the same batch n times."""
+    text = text.removeprefix('\ufeff')
+    batches = []
+    start = i = 0
+    sql = False
+    while i < len(text):
+        if (i == 0 or text[i - 1] in '\r\n') and (match := _GO.match(text, i)):
+            if sql:
+                batches.append(text[start:i].strip())
+            sql = False
+            start = i = match.end()
+        elif text.startswith('--', i):
+            i = _LINE.match(text, i).end()
+        elif text.startswith('/*', i):
+            i = _comment_end(text, i)
+        elif text[i] in "['\"":
+            # SQL Server escapes a closing delimiter by doubling it. Backslashes are literal.
+            end = ']' if text[i] == '[' else text[i]
+            sql = True
+            i += 1
+            while True:
+                i = text.find(end, i)
+                if i < 0:
+                    raise ValueError('Unterminated T-SQL string or identifier')
+                i += 1
+                if not text.startswith(end, i):
+                    break
+                i += 1
+        else:
+            sql |= not text[i].isspace()
+            i += 1
+    if sql:
+        batches.append(text[start:].strip())
+    if not batches:
+        raise ValueError('No T-SQL batches found')
+    return batches
 
 
 def split_sql(text: str) -> list[str]:

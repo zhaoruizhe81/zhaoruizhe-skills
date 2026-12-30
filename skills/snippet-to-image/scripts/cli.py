@@ -16,7 +16,7 @@ SECTIONS = {
     options.WindowOptions: 'Window and capture',
     options.TerminalOptions: 'Terminal (display only)',
     options.XshellOptions: 'Xshell terminal',
-    options.DatabaseOptions: 'Navicat and SQL',
+    options.DatabaseOptions: 'Navicat, SSMS and SQL',
     options.JavaOptions: 'IntelliJ IDEA and Eclipse',
     options.NotebookOptions: 'Jupyter Notebook',
     options.PacketOptions: 'Wireshark',

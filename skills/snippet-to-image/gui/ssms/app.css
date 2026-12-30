@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1e1e1e; font: 12px/1.35 "Segoe UI", "Microsoft YaHei", sans-serif; }
+#workspace { position: relative; overflow: hidden; }
+svg { flex-shrink: 0; vertical-align: middle; }

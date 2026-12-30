@@ -8,7 +8,7 @@ from pygments.lexers import TextLexer, get_lexer_by_name, get_lexer_for_filename
 from pygments.util import ClassNotFound
 
 from ..core.limits import read_bytes
-from ..sql_split import split_sql
+from ..sql_split import split_sql, split_tsql
 
 
 LOG_VIEWS = ('terminal', 'run', 'debug', 'build')
@@ -26,16 +26,17 @@ def read_source_text(path):
     raise ValueError(f'could not decode text file: {path}')
 
 
-def inputs(request):
+def inputs(request, *, ssms_query=False):
     """Validate statement/result pairing now, but let the renderer open one result at a time."""
     if request.sql_file:
-        statements = split_sql(read_source_text(request.sql_file))
+        splitter = split_tsql if ssms_query else split_sql
+        statements = splitter(read_source_text(request.sql_file))
         if request.result and len(request.result) != len(statements):
             raise ValueError(f'expected one --result for each of {len(statements)} statements')
         for index, statement in enumerate(statements, 1):
             yield index, statement, request.result[index - 1:index]
     else:
-        if len(request.result) > 1 and request.view != 'query':
+        if len(request.result) > 1 and request.view != 'query' and not ssms_query:
             raise ValueError('multiple --result files require --sql-file')
         raw = read_source_text(request.input) if request.input else request.text or ''
         yield None, raw, request.result

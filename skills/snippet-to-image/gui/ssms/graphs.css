@@ -1,0 +1,143 @@
+.database-diagram, .execution-plan {
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  color: black;
+  white-space: normal;
+}
+
+.ssms-graph-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ssms-graph-stage, .ssms-graph-lines {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: top left;
+  overflow: visible;
+}
+
+.database-diagram .diagram-table {
+  position: absolute;
+  width: max-content;
+  padding: 0 2px 2px;
+  background: #f0f0f0;
+  border: 1px solid #666;
+  line-height: 1.25;
+}
+
+.diagram-table .diagram-title {
+  font-size: 1.17em;
+  font-weight: bold;
+  padding: 4px 3px 1px;
+  max-width: 24em;
+  overflow-wrap: anywhere;
+}
+
+.database-diagram .diagram-table.selected {
+  background: #0078d7;
+  z-index: 1;
+}
+
+.diagram-table.selected .diagram-title { color: white; }
+
+.diagram-table .diagram-grid {
+  background: white;
+  border: 1px solid #a0a0a0;
+  padding-bottom: 1.6em;
+}
+
+.diagram-table .diagram-fields { display: table; width: 100%; }
+.diagram-table .diagram-column, .diagram-table .diagram-header { display: table-row; }
+
+.diagram-table :is(.diagram-header, .diagram-column) > div {
+  display: table-cell;
+  height: 1.9em;
+  padding: 2px 7px;
+  border-right: 1px solid #eee;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 16em;
+}
+
+.diagram-table .diagram-header > div {
+  border-color: #e4e4e4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.diagram-table .diagram-fields .diagram-selector {
+  min-width: 21px;
+  width: 21px;
+  padding: 0;
+  text-align: center;
+  position: relative;
+}
+
+.diagram-table .diagram-selector svg { background: #f0f0f0; }
+.diagram-table .diagram-name { min-width: 7.5em; }
+.diagram-table .diagram-type { min-width: 7em; }
+.diagram-table .diagram-fields .diagram-null { text-align: center; min-width: 6em; border-right: 0; }
+.diagram-table .diagram-null span {
+  display: inline-block;
+  vertical-align: middle;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #333;
+}
+
+.diagram-table .diagram-null .checked::before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  border: solid #333;
+  border-width: 0 1.5px 1.5px 0;
+  margin-left: 3px;
+  transform: rotate(43deg);
+}
+
+.diagram-table.selected .diagram-header + .diagram-column .diagram-name {
+  outline: 1px solid #0078d7;
+  outline-offset: -1px;
+}
+
+.diagram-table.selected .diagram-header + .diagram-column .diagram-selector::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 1px;
+  border-block: 4px solid transparent;
+  border-left: 4px solid #222;
+}
+
+.execution-plan { font-family: 'Courier New', 'Microsoft YaHei', monospace; line-height: 1.22; }
+.execution-plan .plan-statement {
+  font-size: 1.1em;
+  border-block: 1px solid black;
+  padding: 2px 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.plan-statement .plan-text { overflow: hidden; }
+.plan-statement .plan-sql { transform-origin: top left; }
+
+.execution-plan .plan-node {
+  position: absolute;
+  width: max-content;
+  max-width: 21em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.plan-node .plan-symbol { display: block; margin: 0 auto 3px; background: #f6f6f6; }
+.plan-node .plan-caption { padding: 1px 4px; }
+.plan-node.selected .plan-caption { background: #0078d7; color: #fff; }

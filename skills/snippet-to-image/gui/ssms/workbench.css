@@ -1,0 +1,211 @@
+/* SSMS 18/19 use the Visual Studio blue shell around white document surfaces. */
+.ssms-menu, .ssms-tools, .ssms-dock, .object-explorer, .ssms-status {
+  --ssms-chrome: #d6dbe9;
+  --ssms-shell: #293955;
+  --ssms-pane: #506484;
+  --ssms-tab: #fff29d;
+  --ssms-bar: #cfd6e6;
+  --ssms-edge: #8693ad;
+}
+
+.ssms-menu, .ssms-tool-row, .ssms-extra-tools, .object-header, .object-tools,
+.ssms-tool, .ssms-combo, .object-node, .document-tabs, .document-list, .document-tab,
+.ssms-status, .ssms-caret {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.ssms-icon { flex: none; vertical-align: middle; }
+.ssms-menu, .ssms-tools { background: var(--ssms-chrome); color: #17263f; }
+.ssms-menu { height: 22px; padding-left: 2px; gap: 4px; overflow: hidden; }
+.ssms-menu-item { padding: 0 7px; }
+.ssms-tools { padding: 0 5px 2px; container-type: inline-size; }
+.ssms-tool-row {
+  height: 25px;
+  width: max-content;
+  max-width: 100%;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  overflow: hidden;
+  background: var(--ssms-bar);
+  border-bottom: 1px solid var(--ssms-chrome);
+}
+.ssms-tool-row > *, .ssms-extra-tools > * { height: 24px; flex: none; }
+.ssms-extra-tools { margin-left: 5px; background: var(--ssms-bar); }
+.ssms-grip, .ssms-size-grip {
+  background-image: radial-gradient(#697d9f .8px, transparent 1px), radial-gradient(white .8px, transparent 1px);
+  background-position: 0 0, 1px 1px;
+  background-size: 3px 3px;
+}
+.ssms-grip { width: 6px; height: 17px; margin: 0 5px 0 4px; }
+.ssms-tool { justify-content: center; min-width: 22px; padding: 0 3px; color: #121f35; }
+.ssms-tool.pressed { height: 22px; background: #fafbfe; box-shadow: inset 0 0 0 1px #4c6081; }
+.ssms-tool.disabled, .tools-unavailable > .ssms-tool, .ssms-combo.disabled { filter: grayscale(1); opacity: .25; }
+.ssms-tool .tool-caption { margin: 0 3px 0 4px; }
+.ssms-separator { height: 18px; width: 1px; margin: 0 4px; background: #8796ac; }
+.ssms-drop, .ssms-overflow { display: grid; place-items: center; width: 11px; flex: none; }
+.ssms-drop::after, .ssms-overflow::after {
+  content: '';
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+  border-bottom: 0;
+}
+.ssms-overflow { width: 13px; align-content: end; padding-bottom: 3px; background: var(--ssms-bar); }
+.ssms-overflow::before { content: ''; width: 8px; border-top: 1px solid; margin-bottom: 2px; }
+.ssms-combo {
+  width: 160px;
+  height: 21px;
+  padding-left: 4px;
+  background: #fbfbfd;
+  border: 1px solid #b7c3d9;
+  color: #111d31;
+}
+.ssms-combo .ssms-drop { margin-left: auto; width: 16px; }
+.ssms-combo-text, .document-name, .document-origin { overflow: hidden; text-overflow: ellipsis; }
+.ssms-search { width: 180px; }
+@container (max-width: 940px) {
+  .ssms-search { width: 115px; }
+  .ssms-extra-tools { display: none; }
+}
+@container (max-width: 785px) {
+  .ssms-combo.database-selector { width: 132px; }
+}
+
+.ssms-dock {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--ssms-shell);
+}
+.ssms-dock.session { padding: 0; }
+.ssms-document, .ssms-main { min-width: 0; display: flex; flex-direction: column; }
+.ssms-document { flex: 1 1 0; }
+.ssms-main { flex: 1 1 auto; background: #fff; }
+.ssms-document > .ssms-main { border: 1px solid var(--ssms-edge); border-top: 0; }
+.document-tabs { height: 22px; color: #d7dfeb; border-bottom: 2px solid var(--ssms-tab); }
+.document-list { flex: 1; overflow: hidden; position: relative; }
+.document-tab {
+  height: 20px;
+  flex: none;
+  max-width: min(264px, 100%);
+  padding: 0 6px 0 5px;
+  color: white;
+}
+.document-tab.active { color: #151515; background: var(--ssms-tab); }
+.document-tab .ssms-icon { margin-left: 5px; color: #766641; }
+.document-tab .ssms-icon:first-of-type { margin-left: 9px; }
+.document-name { flex-shrink: 0; max-width: calc(100% - 42px); }
+.document-origin { white-space: pre; }
+.document-tabs > .ssms-drop { width: 17px; }
+
+.object-explorer {
+  --header: 49px;
+  --vbar: 0px;
+  --hbar: 0px;
+  --indent: 19px;
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: clamp(196px, 25.6%, 326px);
+  min-height: 530px;
+  border: 1px solid #90a0bd;
+  background: white;
+  color: #101010;
+}
+.object-explorer.standalone { width: 100%; min-height: 450px; max-height: 870px; }
+.object-explorer:not(:has(.object-header)) { --header: 0px; }
+.object-header {
+  height: 22px;
+  flex: none;
+  gap: 4px;
+  padding: 0 5px 0 4px;
+  color: #ccd5e5;
+  background: var(--ssms-pane);
+}
+.object-title { margin-right: auto; color: white; }
+.standalone .object-header { background: var(--ssms-tab); color: #756442; }
+.standalone .object-title { color: black; }
+.object-tools {
+  height: 27px;
+  flex: none;
+  padding-left: 7px;
+  color: #16233b;
+  background: var(--ssms-bar);
+  border-bottom: 1px solid #8590a4;
+  overflow: hidden;
+}
+.object-tools .ssms-drop { margin-right: 5px; }
+.object-tools .ssms-tool { min-width: 23px; }
+.object-explorer.scroll-y { --vbar: 16px; }
+.object-explorer.scroll-x { --hbar: 16px; }
+.object-tree {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0 var(--vbar) var(--hbar) 0;
+  overflow: hidden;
+}
+.ssms-branches { position: absolute; width: max-content; padding: 1px 2px; }
+.standalone .ssms-branches { position: relative; }
+.object-node {
+  position: relative;
+  width: max-content;
+  height: 18px;
+  margin-left: calc(19px + var(--indent) * var(--depth));
+}
+.object-name { padding: 0 2px; margin-left: 1px; line-height: 18px; }
+.object-node.selected .object-name { background: #efefef; color: black; }
+.standalone .object-node.selected .object-name {
+  color: white;
+  background: #0078d7;
+  outline: 1px dotted #202020;
+  outline-offset: -1px;
+}
+.ssms-toggle {
+  position: absolute;
+  left: -13px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #969696;
+  background: linear-gradient(#fff, #dedfe7);
+}
+.ssms-toggle::before, .ssms-toggle:not(.expanded)::after { content: ''; position: absolute; background: #4d6593; }
+.ssms-toggle::before { top: 3px; left: 1px; width: 5px; height: 1px; }
+.ssms-toggle::after { top: 1px; left: 3px; height: 5px; width: 1px; }
+@container (max-width: 270px) {
+  .ssms-branches { --indent: 13px; }
+  .object-tools .ssms-tool { min-width: 21px; padding: 0 2px; }
+}
+.ssms-scroll { position: absolute; display: none; background: #f0f0f0; color: #616161; }
+.ssms-scroll.vertical { width: 16px; top: var(--header); bottom: var(--hbar); right: 0; }
+.ssms-scroll.horizontal { height: 16px; left: 0; right: var(--vbar); bottom: 0; }
+.scroll-y .ssms-scroll.vertical, .scroll-x .ssms-scroll.horizontal { display: block; }
+.ssms-scroll::before, .ssms-scroll::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+}
+.ssms-scroll.vertical::before { left: 5px; top: 6px; transform: rotate(-45deg); }
+.ssms-scroll.vertical::after { left: 5px; bottom: 6px; transform: rotate(135deg); }
+.ssms-scroll.horizontal::before { top: 5px; left: 6px; transform: rotate(-135deg); }
+.ssms-scroll.horizontal::after { top: 5px; right: 6px; transform: rotate(45deg); }
+.ssms-thumb { position: absolute; background: #cdcdcd; }
+.ssms-scroll.vertical .ssms-thumb { width: 100%; }
+.ssms-scroll.horizontal .ssms-thumb { height: 100%; }
+
+.ssms-status { height: 23px; padding: 0 4px; background: #007acc; color: white; }
+.ssms-ready { flex: 1; margin-left: 8px; }
+.ssms-caret { flex: none; width: min(760px, 70%); gap: 8%; }
+.ssms-caret > div { min-width: 32px; }
+.ssms-mode { margin-left: 6%; }
+.ssms-size-grip {
+  align-self: flex-end;
+  width: 10px;
+  height: 10px;
+  margin-bottom: 3px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}

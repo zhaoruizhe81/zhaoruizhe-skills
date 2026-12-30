@@ -1,0 +1,266 @@
+.ssms-dialog {
+  --face:#f0f0f0;
+  --edge:#acacac;
+  --focus:#0078d7;
+  --disabled:#979797;
+  --rule:#acb1b9;
+  background:var(--face);
+  color:#000;
+  container-type:inline-size;
+}
+.ssms-dialog :is(.dialog-body,.sd-content,.sd-text,.sd-grid,.sd-source,.sd-line,.sd-row > *) { min-width:0 }
+.ssms-dialog .sd-text,.sd-grid .sd-row > * { white-space:pre; overflow:hidden; text-overflow:ellipsis }
+.ssms-dialog .dialog-body { container-type:inline-size; padding:12px 15px 14px }
+.sd-main { display:flex; min-height:551px }
+.sd-main:has(.sd-login,.sd-backup) { min-height:594px }
+.sd-main:has(.sd-restore) { min-height:405px }
+.sd-bare .sd-main { min-height:0 }
+.sd-content { display:flex; flex:1; flex-direction:column }
+.sd-content .dialog-body { display:flex; flex-direction:column; flex:1; --indent:clamp(148px,28%,199px) }
+.sd-bare .dialog-body { padding:0 }
+.sd-button {
+  flex:none;
+  height:22px;
+  min-width:75px;
+  padding:0 9px;
+  display:grid;
+  place-items:center;
+  white-space:nowrap;
+  background:#e1e1e1;
+  border:1px solid var(--edge);
+}
+.sd-button.sd-default { border:2px solid var(--focus) }
+.sd-button.sd-browse { min-width:28px; width:28px; padding:0 0 4px }
+.sd-caption { padding-left:3px; white-space:nowrap }
+.sd-caption,.sd-choice { line-height:19px }
+.sd-line,.sd-actions,.sd-split { display:flex; align-items:center; gap:5px }
+.sd-line { min-height:25px }
+.sd-line > :is(.sd-caption,.sd-choice) { flex:0 0 calc(var(--indent) - 5px) }
+.sd-actions { justify-content:flex-end; gap:8px; margin-top:6px }
+.sd-split { justify-content:space-between; margin:8px 0 4px; padding-left:3px }
+.sd-field {
+  display:flex;
+  align-items:center;
+  height:21px;
+  min-width:0;
+  flex:1 1 auto;
+  padding:0 3px;
+  background:white;
+  border:1px solid #878787;
+}
+.sd-field.sd-combo { border-color:var(--edge); background:#e1e1e1 }
+.sd-combo::after,.sd-drop::after {
+  content:'';
+  margin:0 3px 3px auto;
+  width:5px;
+  height:5px;
+  flex:none;
+  border:solid currentColor;
+  border-width:0 1px 1px 0;
+  transform:rotate(45deg);
+  opacity:.75;
+}
+.sd-field:is(.sd-combo,.sd-drop) .sd-text { margin-right:7px }
+.sd-field.sd-readonly { background:var(--face) }
+.sd-field.sd-focus { border-color:var(--focus) }
+.sd-selection .sd-text,.sd-current { color:white; background:var(--focus); line-height:15px }
+.sd-choice { display:flex; align-items:center; gap:6px; min-width:0 }
+.sd-mark { display:grid; place-items:center; flex:none; width:13px; height:13px; background:white; border:1px solid #303030 }
+.sd-radio .sd-mark { border-radius:50% }
+.sd-checked::before { content:''; width:3px; height:8px; margin-top:-2px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+.sd-radio .sd-checked::before { width:7px; height:7px; margin:0; border:none; background:currentColor; border-radius:50% }
+.sd-disabled { color:var(--disabled) }
+.sd-disabled .sd-mark,.sd-disabled .sd-field,.sd-field.sd-disabled { border-color:#ccc; background:var(--face) }
+.sd-disabled .sd-mark,.sd-disabled .sd-drop { background:#fdfdfd }
+.sd-disabled .sd-combo,.sd-combo.sd-disabled,.sd-button.sd-disabled { background:#ccc; color:#858585; border-color:#bfbfbf }
+.sd-rule { display:flex; align-items:center; gap:7px; margin:9px 0 3px 2px; line-height:18px }
+.sd-rule:first-child { margin-top:0 }
+.sd-rule::after { content:''; height:1px; flex:1; background:var(--edge); border-bottom:1px solid #fafafa }
+.ssms-dialog .dialog-buttons { display:flex; gap:9px; align-items:center; justify-content:flex-end; height:41px; padding:0 9px; border-top:1px solid var(--rule); position:relative }
+.ssms-dialog:not(.connect-dialog) .dialog-buttons::after {
+  content:'';
+  position:absolute;
+  width:10px;
+  height:10px;
+  bottom:1px;
+  right:1px;
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  background:radial-gradient(#aaa 1px,transparent 1.2px) right bottom / 3px 3px;
+}
+
+/* Collapsed Connect to Server, without the Windows caption. */
+.sd-banner { height:70px; font-size:29px; line-height:68px; text-align:center; position:relative }
+.sd-banner::after { content:''; position:absolute; inset:auto 0 0; height:3px; background:linear-gradient(90deg,#fff9 6%,#fff9 12%,#ff8616 32%,#ff8616 56%,#fff9 74%) }
+.connect-dialog .dialog-body { padding:6px 11px 17px; --indent:clamp(130px,35%,163px) }
+.connect-dialog.sd-bare .dialog-body { padding:0 }
+.sd-signin .sd-line > .sd-caption { padding-left:19px }
+.sd-signin .sd-field { margin-left:16px }
+.sd-signin .sd-choice { margin:1px 0 0 calc(var(--indent) + 14px); min-height:20px }
+.sd-connection-properties { display:flex; align-items:center; flex-wrap:wrap; padding-top:4px; column-gap:22px }
+.sd-connection-properties .sd-rule { width:100% }
+.sd-connection-properties .sd-choice { margin-left:12px }
+.connect-dialog .dialog-buttons { margin:0 10px; gap:7px; height:45px; padding:0; border-color:#a0a0a0 }
+.connect-dialog .sd-button:last-child { min-width:89px }
+
+/* The native page selector, connection info and progress pane share one divider. */
+.ssms-dialog .dialog-pages { display:flex; flex-direction:column; flex:none; width:175px; border-right:1px solid var(--rule); background:white }
+.sd-strip { font-weight:700; padding:0 4px; line-height:19px; background:linear-gradient(90deg,#bfd0e1,#d8e4f1) }
+.sd-tree { flex:1; padding:0 5px 12px }
+.sd-page,.sd-link,.sd-profile,.sd-progress,.sd-tools { display:flex; align-items:center; gap:5px }
+.sd-page { line-height:17px; white-space:nowrap }
+.sd-page .sd-current { color:black; background:#e6e6e6; padding:0 1px }
+.sd-main:has(.sd-options,.sd-roles,.sd-membership) .sd-current { color:white; background:var(--focus) }
+.sd-connection { min-height:149px; padding:8px 9px; line-height:14px }
+.sd-connection > .sd-text { margin-bottom:10px }
+.sd-link { color:#0000ff; text-decoration:underline; font-size:11px; gap:6px }
+.sd-progress { height:64px; align-items:start; padding:9px 10px; gap:9px }
+.sd-wheel {
+  width:30px;
+  height:30px;
+  background:repeating-conic-gradient(from 4deg,#dcdcdc 0 23deg,transparent 23deg 30deg);
+  border-radius:50%;
+  mask:radial-gradient(circle,transparent 9px,#000 10px);
+}
+.sd-tools { padding-left:7px; gap:4px; height:36px; border-bottom:1px solid var(--rule) }
+.sd-script { display:flex; align-items:center; gap:10px; margin-right:3px }
+.sd-script::after { content:''; border:4px solid transparent; border-top-color:#333; border-bottom:0 }
+@container (max-width:750px) {
+  .ssms-dialog .dialog-pages { width:156px }
+  .sd-connection { padding-inline:6px }
+  .sd-link { gap:3px }
+  .sd-content .dialog-body { padding-inline:11px }
+  .sd-bare .dialog-body { padding-inline:0 }
+}
+
+/* Result-style grids grow with their records so the renderer can capture every row. */
+.sd-grid { display:flex; flex-direction:column; border:1px solid var(--rule); background:white }
+.sd-row { display:grid; grid-template-columns:var(--columns); min-height:20px; line-height:19px; border-bottom:1px solid #efefef }
+.sd-row > * { padding:0 5px }
+.sd-row > * + * { border-left:1px solid #efefef }
+.sd-cell-edit,.sd-center { display:flex; align-items:center }
+.sd-cell-edit { gap:2px; justify-content:space-between; padding-right:2px }
+.sd-center { justify-content:center }
+.sd-cell-edit .sd-browse { height:16px; min-width:21px; width:21px; padding:0; line-height:10px; align-content:start }
+.sd-highlight { background:#e7edf2 }
+.sd-rail { display:flex; align-items:center; background:#f1f1f1; gap:5px; flex:none }
+.sd-rail::before,.sd-rail::after { content:''; width:4px; height:4px; border:solid #666; border-width:2px 2px 0 0 }
+.sd-horizontal { margin-top:auto; height:16px; padding:0 6px }
+.sd-horizontal::before { transform:rotate(-135deg) }
+.sd-horizontal::after { transform:rotate(45deg) }
+.sd-horizontal .sd-track { height:14px; width:66%; margin-right:auto; background:#cdcdcd }
+.sd-vertical { position:absolute; inset:0 0 0 auto; width:16px; padding:6px 0; flex-direction:column }
+.sd-vertical::before { transform:rotate(-45deg) }
+.sd-vertical::after { transform:rotate(135deg) }
+.sd-vertical .sd-track { height:24%; width:14px; margin-bottom:auto; background:#cdcdcd }
+
+.sd-index { margin:11px 0 15px }
+.database-files { flex:1; min-height:285px; --columns:1.25fr 85px 93px 97px 1.8fr 1.25fr 1.1fr }
+.database-files .sd-row:nth-child(2) > :nth-child(4) { background:#aed5f2; outline:1px dotted #555; outline-offset:-1px }
+.sd-database .sd-actions { margin-top:10px }
+@container (max-width:660px) {
+  .database-files { --columns:1.2fr 82px 93px 95px 1.6fr 1fr }
+  .database-files .sd-row > :nth-child(7) { display:none }
+}
+@container (max-width:575px) {
+  .database-files { --columns:1fr 78px 89px 92px 1.3fr }
+  .database-files .sd-row > :nth-child(6) { display:none }
+  .database-files .sd-row > * { padding-inline:3px }
+}
+.sd-other { margin:5px 0 2px 3px }
+.sd-sort { display:flex; gap:4px; align-items:center; height:25px }
+.sd-categories { display:grid; place-items:center; width:23px; height:22px; border:1px solid #74b5ed; background:#cde8ff }
+.sd-alpha { color:#0072bd; white-space:pre; font:bold 9px/9px Arial,sans-serif; position:relative; padding-right:13px; border-right:1px solid #bbb }
+.sd-alpha::after { position:absolute; top:2px; right:1px; content:'↓'; color:black; font:15px/14px Arial,sans-serif }
+.sd-sort > svg { opacity:.4 }
+.sd-properties { position:relative; background:#cacaca; border:1px solid #aaa; padding-right:16px; line-height:17px }
+.sd-group,.sd-description,.sd-setting > :last-child { font-weight:bold }
+.sd-group { display:flex; align-items:center; gap:10px; padding-left:6px }
+.sd-group::before { content:''; width:4px; height:4px; border:solid #333; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-bottom:3px }
+.sd-setting { display:grid; grid-template-columns:65% 35%; margin-left:19px; background:white; border-bottom:1px solid #d4d4d4 }
+.sd-setting > * { padding-left:4px; line-height:16px }
+.sd-setting > :last-child { border-left:1px solid #d4d4d4 }
+.sd-description { min-height:54px; flex:1; padding:3px 5px; border:1px solid #aaa; margin-top:3px }
+
+/* New login and database user property sheets. */
+.sd-content .sd-login { --indent:clamp(173px,32%,197px); --search:80px }
+.sd-login .sd-button { width:var(--search); padding-inline:2px }
+.sd-login .sd-line:not(:has(.sd-button)) { padding-right:calc(var(--search) + 5px) }
+.sd-types { padding-left:13px; --indent:clamp(160px,31%,184px); display:flex; flex-direction:column; flex:1 }
+.sd-types > .sd-choice { min-height:22px }
+.sd-policy { margin:2px 0; padding-left:18px; --indent:clamp(142px,29%,166px) }
+.sd-policy > .sd-choice { min-height:21px }
+.sd-old > .sd-caption { padding-left:19px }
+.sd-mapped { align-items:flex-start; margin:4px 0; flex:1 }
+.sd-mapped .sd-caption { padding-left:20px }
+.sd-mapped .sd-button { align-self:flex-end }
+.sd-credentials { flex:1; min-height:112px; align-self:stretch; --columns:67% 33% }
+.sd-credentials .sd-row { border-bottom:0 }
+.sd-user .sd-combo { flex:none }
+.sd-user-fields { margin-top:11px; padding:5px 4px 0 15px; border-top:1px solid var(--edge); box-shadow:inset 0 1px white }
+.sd-user-fields .sd-actions { margin:0 0 3px }
+.sd-user-fields .sd-browse { width:32px }
+.sd-roles > .sd-line { margin-bottom:10px }
+:is(.server-roles,.database-roles) { flex:1; min-height:300px; padding-block:1px }
+:is(.server-roles,.database-roles) .sd-choice { gap:9px; padding:0 5px; height:19px }
+:is(.server-roles,.database-roles) .sd-mark { border-color:#555 }
+.server-roles .sd-choice:first-child,.sd-role-heading + .sd-choice { background:#e7edf2 }
+.sd-role-heading { padding-left:5px; line-height:18px; border-bottom:1px solid #eee }
+.sd-role-heading + .sd-choice .sd-mark { outline:1px dotted #555; outline-offset:2px }
+.sd-content .sd-permissions { --indent:91px }
+.sd-permissions .sd-button { min-width:136px }
+.sd-objects { flex:1; min-height:190px; --columns:21px 28% 1fr 27%; margin-bottom:4px }
+.sd-objects .sd-row:not(.sd-head) > :first-child { outline:1px dotted #333; outline-offset:-1px }
+.sd-tabs { display:flex; align-items:end; margin:1px 0 0 3px }
+.sd-tab { position:relative; padding:1px 6px; background:#ececec; line-height:17px; border:1px solid var(--edge); border-bottom:0 }
+.sd-tab.sd-active { background:white; padding-top:3px; margin-bottom:-1px; padding-bottom:2px }
+.sd-tab-body { background:white; border:1px solid var(--edge); padding:3px }
+.permissions { min-height:172px; --columns:1fr 26% 14% 17% 13% }
+.permissions .sd-row:nth-child(2) { background:#a5d3f6 }
+.permissions .sd-row:nth-child(2) .sd-grant { outline:1px dotted #333; outline-offset:-1px }
+@container (max-width:530px) {
+  .permissions { --columns:1fr 21% 15% 22% 14% }
+  .permissions .sd-row > * { padding-inline:3px }
+}
+
+/* Backup and restore use the same source and destination section rules. */
+.sd-source { padding-left:14px }
+.sd-source .sd-line { min-height:26px }
+.sd-source > .sd-choice { margin:7px 0 15px 16px }
+.sd-component { margin-bottom:9px }
+.sd-component > .sd-choice,.sd-component > .sd-line > .sd-choice { padding-left:16px }
+.sd-component > .sd-choice { margin:5px 0 6px }
+.sd-targets { display:flex; align-items:start; margin:19px 2px 10px 0; gap:5px }
+.backup-destination { flex:1; min-width:0; min-height:96px; background:white; border:1px solid #828790 }
+.sd-path { overflow-wrap:anywhere; padding:1px 3px }
+.sd-stack { display:grid; gap:6px }
+.sd-stack .sd-button { min-width:81px; height:30px }
+.sd-main:has(.sd-restore) .dialog-pages { width:clamp(157px,23.5%,200px); background:#f6f6f6 }
+.sd-main:has(.sd-restore) .sd-tools { height:26px; background:linear-gradient(white,#f5f5f5); border-color:#e8e8e8 }
+.sd-main:has(.sd-restore) .sd-connection { min-height:101px; display:flex; flex-direction:column; justify-content:space-between }
+.ssms-dialog:has(.sd-restore) .dialog-buttons { height:53px; padding-right:15px }
+.ssms-dialog:has(.sd-restore) .dialog-buttons .sd-button { height:26px }
+.sd-content .sd-restore { --indent:clamp(106px,22%,139px); padding:17px 20px 20px }
+.sd-bare .sd-restore { padding:0 }
+.sd-restore .sd-rule { margin-top:8px }
+.sd-restore .sd-rule:first-child { margin-top:0 }
+.sd-device-db > .sd-caption { padding-left:clamp(16px,5.8%,38px) }
+.sd-restore .sd-source .sd-button { margin-left:16px }
+.sd-restore > .sd-caption { padding-left:8px }
+.restore-sets { flex:1; min-height:78px; margin-top:2px; --columns:57px 1.6fr 80px 1fr .85fr .85fr 1fr 1fr .8fr }
+.restore-sets .sd-head { background:#f7f7f7 }
+.restore-sets .sd-row > * + * { border-left-color:#e1e1e1 }
+.restore-sets .sd-row:nth-child(2) { background:#e8eef3 }
+.restore-sets .sd-row:nth-child(2) > :first-child { outline:1px dotted #555; outline-offset:-1px }
+.restore-sets .sd-track { width:39% }
+@container (max-width:775px) {
+  .restore-sets { --columns:56px 1.6fr 1.1fr .9fr .9fr 1fr 1fr .85fr }
+  .restore-sets .sd-row > :nth-child(3) { display:none }
+}
+@container (max-width:625px) {
+  .restore-sets { --columns:55px 1.7fr 1.1fr 1fr 1.4fr .8fr }
+  .restore-sets .sd-row > :is(:nth-child(5),:nth-child(7)) { display:none }
+  .sd-restore .sd-source .sd-button { margin-left:1px }
+  .sd-restore .sd-source { padding-left:6px }
+  .sd-restore .sd-device-db > .sd-caption { padding-left:18px }
+  .restore-sets .sd-row > * { padding-inline:3px }
+}

@@ -18,7 +18,7 @@ def option(help='', *, default=None, exclusive=None, **kwargs):
 class InputOptions:
     input: Path | None = option('Text, data, scene or notebook file', type=Path, exclusive='source')
     text: str | None = option('Inline source', exclusive='source')
-    sql_file: Path | None = option('One numbered image per SQL statement', type=Path, exclusive='source')
+    sql_file: Path | None = option('One numbered image per SQL statement (SSMS: per GO batch)', type=Path, exclusive='source')
     output: Path | None = option('PNG destination', type=Path, exclusive='output')
     output_dir: Path | None = option('Directory for numbered SQL output', type=Path, exclusive='output')
     lexer: str | None = option('Pygments lexer, normally inferred from filename')
@@ -96,6 +96,8 @@ class DatabaseOptions:
     connection: str | None = option('Connection in the tree and toolbar')
     database: str | None = option('Selected database name')
     tables: str | None = option('Comma-separated table names')
+    highlight_lines: str | None = option('SSMS query selection, e.g. 3-6', metavar='FIRST-LAST')
+    catalog_file: Path | None = option('Local SSMS connection and database catalog JSON', type=Path)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -134,8 +136,8 @@ class MachineOptions:
 
 @dataclass(frozen=True, kw_only=True)
 class NetworkOptions:
-    node: str | None = option('Windows selection, Packet Tracer ID/name, eNSP name or Hadoop DataNode host/IP')
-    panel: str | None = option('Windows client or server subpage, such as details or security')
+    node: str | None = option('SSMS object / operator, Windows selection, network node or Hadoop host/IP')
+    panel: str | None = option('SSMS or Windows subpage, such as permissions or security')
     icon_color: str | None = option('eNSP topology icon set', choices=('blue', 'orange'))
     show_ports: bool = option('Show port labels on eNSP or Packet Tracer links', default=False)
 
@@ -144,4 +146,4 @@ class NetworkOptions:
 class ClusterOptions:
     job_id: int | None = option('Spark job ID for the job detail page', type=int)
     stage_id: int | None = option('Spark stage ID for the stage detail page', type=int)
-    query_id: int | None = option('Spark SQL execution ID whose plan to show', type=int)
+    query_id: int | None = option('Spark SQL execution ID or SSMS ShowPlan statement number (1-based)', type=int)

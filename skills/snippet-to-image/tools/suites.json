@@ -34,6 +34,16 @@
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
   "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "ssms": [
+    "ssms-connect.png", "ssms-sql-login.png", "ssms-database.png", "ssms-files.png", "ssms-options.png",
+    "ssms-explorer.png", "ssms-tree-column.png", "ssms-tree-trigger.png", "ssms-tree-procedure.png", "ssms-designer.png", "ssms-identity.png",
+    "ssms-grade.png", "ssms-create.png", "ssms-insert.png", "ssms-edit.png", "ssms-top.png", "ssms-view.png",
+    "ssms-procedure.png", "ssms-trigger.png", "ssms-query.png", "ssms-highlight.png", "ssms-editor.png",
+    "ssms-results.png", "ssms-grid.png", "ssms-constraint.png", "ssms-error.png", "ssms-affected.png",
+    "ssms-diagram.png", "ssms-relations.png", "ssms-plan.png", "ssms-seek.png", "ssms-login.png", "ssms-user.png",
+    "ssms-roles.png", "ssms-membership.png", "ssms-permissions.png", "ssms-backup.png", "ssms-differential.png", "ssms-restore.png",
+    "ssms-sets.png", "ssms18-query.png", "ssms-multiple.png"
+  ],
   "windows-client": [
     "win-desktop.png", "win-start.png", "win10-start.png", "win-login.png", "win-domain.png", "win-join.png",
     "win-welcome.png", "win-files.png", "win10-files.png", "win-drives.png", "win-map.png", "win-connections.png",

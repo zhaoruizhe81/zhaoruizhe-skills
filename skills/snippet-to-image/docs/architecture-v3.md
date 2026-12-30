@@ -1,8 +1,16 @@
-# snippet-to-image 3.5.0 工程规划与验收
+# snippet-to-image 3.6.0 工程规划与验收
 
 V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
 
 日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
+
+## 3.6 新增 SQL Server Management Studio
+
+[成绩库图册](ssms.md)展示 SSMS 18 和 19 的 13 个视图、21 种页面组合。运行 `python3 -B scripts/render_snippet.py --batch examples/ssms.json` 可重建 42 张图。[清单](../examples/ssms.json)共用一个[本地目录](../examples/ssms/gradebook.json)，让对象树、设计器、关系图、查询和权限页使用相同的库表名称。替换数据见[SSMS 使用说明](../references/renderer-selection.md#sql-server-management-studio)。
+
+![SSMS 查询窗口同时显示成绩明细和课程汇总](../examples/ssms-query.png)
+
+[SSMS 适配器](../scripts/apps/ssms.py)复用编辑器高亮和表格解码。`--input` 展示查询全文，`--sql-file` 通过 [split_tsql](../scripts/sql_split.py) 按 `GO` 分批。过程、触发器和多语句查询中的分号保留。目录、查询、结果文件都受输出保护。[ShowPlan 解析器](../scripts/content/showplan.py)只解析给定的 XML 或 JSON 算子树。窗口、对象树、表格和关系图均在[本地模板](../gui/ssms/)内排版，渲染器不连接数据库。
 
 ## 3.5 新增 Windows 10 和 11 客户端
 
@@ -133,7 +141,7 @@ CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
 `version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
 
 1. [manifest.py](../scripts/core/manifest.py) 负责读取、检查类型和转换路径。[inheritance.py](../scripts/core/inheritance.py) 决定哪些默认项继续生效。[batch.py](../scripts/batch.py) 根据目标视图检查合并结果。
-2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 110 个软件与视图组合，共 61 种视图，另有 2 个带编辑器外框的变体。
+2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 123 个软件与视图组合，共 70 种视图，另有 2 个带编辑器外框的变体。
 3. [plan.py](../scripts/core/plan.py) 校验请求、选择引擎并展开 SQL 语句。[session.py](../scripts/core/session.py) 按页调用引擎，注入时钟，管理每批浏览器和每张图的页面。任一页失败会关闭相关资源，错误信息附上当时可确定的条目、语句和页码。
 
 ### 六个回归场景
@@ -171,9 +179,9 @@ python3 -B scripts/render_snippet.py --preset vm --view summary \
 
 ![VMware 摘要局部，箭头指向启动按钮，设备列表加框](../examples/v3-summary.png)
 
-[surfaces.py](../scripts/apps/surfaces.py) 为 26 款软件的 27 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
+[surfaces.py](../scripts/apps/surfaces.py) 为 27 款软件的 28 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
 
-`--ui-version` 用于核对模板外观。Windows 客户端可选 10 和 11，Windows Server 为 2019，Packet Tracer 为 8.2.0，eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
+`--ui-version` 用于核对模板外观。SSMS 可选 18 和 19，Windows 客户端可选 10 和 11，Windows Server 为 2019，Packet Tracer 为 8.2.0，eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
 
 同一份 [V3 示例清单](../examples/v3.json) 还演示了双屏 Xshell 只截右窗，以及在 Wireshark 详情区域给选中字段加框。
 
@@ -218,6 +226,16 @@ python3 -B tools/verify.py --skill "$target" --baseline examples --strict-bytes
 安装器以 `0700` 创建暂存目录，复制完成后从子目录到父目录恢复普通权限位和时间。切换安装目录前，再与原目标的目录权限取交集，避免放宽已有权限。`--check` 和 `--expect` 核对目录结构及文件内容。仅目录权限或时间变化时，安装器会跳过更新，需另行核实元数据。
 
 回退时把 `backup` 设为上一次安装打印的备份目录。先用 `python3 -B tools/install.py --target "$target" --restore "$backup"` 预演，核对路径后加 `--apply`。回退也会备份当前安装。恢复后用 `python3 -B "$target/scripts/doctor.py" --version` 检查支持自检的版本，旧版可直接对比运行文件。
+
+## 3.6.0 本机实测
+
+`python3 -B tools/ci.py` 退出码为 0。Chromium 159.0.8154.6 自检识别 28 套模板，430 项测试全部通过，无跳过。新增的 [12 项 SSMS 输入测试](../tests/test_ssms.py)、[12 项执行计划测试](../tests/test_showplan.py)和 [7 项离线浏览器测试](../tests/test_workspace_gui.py)覆盖 13 个视图。3.5.0 可识别的 465 种命令行拼写及缩写仍指向原参数。
+
+独立安装版逐条运行了[使用说明](../references/renderer-selection.md#sql-server-management-studio)中的六条命令，生成的 PNG 均可解码。按[成绩库图册](ssms.md)重建 42 张示例，再用 SSMS 18 和 19 的英文最小窗口分别检查 21 种页面组合。84 次渲染均未发现工作区横向溢出或外部请求，36 个登记区域均可截取。演示数据来自本地样例，未连接 SQL Server 或执行脚本。
+
+用全局版分别渲染[查询全文](../examples/ssms/query.sql)和[存储过程脚本](../examples/ssms/procedure.sql)。前者的两个结果集与图册中的查询图逐字节相同，后者按第 13 行的 `GO` 生成两张不同的图。另从[录入脚本](../examples/ssms/insert.sql)提取 8 行演示数据，与学生名单、明细和汇总表交叉核对。数据库原理和计算机网络分别有 4 个和 3 个非空成绩，平均分都为 `90.00`，最高分分别为 `96.00` 和 `94.00`。
+
+独立安装版和本机全局版各运行 20 份清单，生成的[逐图核验报告](verification-v3.6.json)完全相同。216 张 PNG 的尺寸、300 DPI 元数据、像素和文件字节均与参照图一致，其中 174 张沿用 3.5.0 的原图，42 张为本次核对过的 SSMS 样图。两个安装目录均通过 `tools/install.py --check`。忽略 Python 字节码缓存后，全局升级备份与升级前的副本一致。
 
 ## 3.5.0 本机实测
 

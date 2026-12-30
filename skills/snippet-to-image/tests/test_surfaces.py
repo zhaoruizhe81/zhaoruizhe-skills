@@ -20,7 +20,7 @@ class SurfaceTests(unittest.TestCase):
 
     def test_all_gui_templates_have_one_surface(self):
         folders = {path.parent.relative_to(GUI).as_posix() for path in GUI.rglob('index.html')}
-        self.assertEqual(len(folders), 21)
+        self.assertEqual(len(folders), 24)
         self.assertEqual(set(SURFACES), folders)
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
@@ -32,12 +32,13 @@ class SurfaceTests(unittest.TestCase):
 
     def test_only_documented_versions_and_interface_languages(self):
         versions = {key: item.version for key, item in SURFACES.items() if item.version != 'default'}
-        self.assertEqual(versions, {'vmware': '17', 'xshell': '5', 'jupyter': '7'})
+        self.assertEqual(versions, {'vmware': '17', 'xshell': '5', 'jupyter': '7',
+                                    'hadoop': '3.4.2', 'spark': '3.5.7', 'ensp': '1.3.00.200T'})
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
-                if folder == 'wireshark':
+                if folder in ('wireshark', 'ensp'):
                     self.assertEqual(surface.locales, ('zh-CN', 'en-US'))
-                elif folder in ('idea', 'eclipse', 'jupyter'):
+                elif folder in ('idea', 'eclipse', 'jupyter', 'hadoop', 'spark'):
                     self.assertEqual(surface.locales, ('en-US',))
                 else:
                     self.assertEqual(surface.locales, ('zh-CN',))
@@ -69,6 +70,8 @@ class SurfaceTests(unittest.TestCase):
 
     def test_distinct_controls_and_panes(self):
         expected = {
+            'ensp': {'canvas': '.topology', 'selected-device': '.device.selected', 'port': '.port-label',
+                     'console': '.ensp-tty', 'ipv4': '.ipv4', 'download': '.download-dialog'},
             'vmware': {'start-button': '.vm-actions > .vm-action:first-child', 'library': '.library',
                        'devices': '.devices', 'summary': '.summary', 'console': '.console-host',
                        'device-panel': '.device-panel'},

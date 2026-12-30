@@ -1,0 +1,8 @@
+{
+  "url": "http://192.168.20.80/index.html",
+  "response": "HTTP/1.1 200 OK\nServer: ENSP HttpServer\nAuth: HUAWEI\nContent-Type: text/html\nContent-Length: 24\n\n<h1>Campus Intranet</h1>",
+  "download": true,
+  "filename": "index.html",
+  "type": "text/html",
+  "from": "192.168.20.80"
+}

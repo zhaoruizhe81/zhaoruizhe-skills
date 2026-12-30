@@ -1,0 +1,40 @@
+{
+  "app": {"name": "DailySales", "id": "application_1761005590000_0003", "user": "student", "uptime": "46 s", "started": "2025-10-21 09:18:24"},
+  "timeline": true, "dag": true,
+  "jobs": [
+    {"id": 2, "name": "parquet at DailySales.scala:42", "submitted": "2025-10-21 09:19:04", "duration": 6000, "stage_ids": [3]},
+    {"id": 1, "name": "collect at DailySales.scala:37", "submitted": "2025-10-21 09:18:41", "duration": 14600, "stage_ids": [1, 2]},
+    {"id": 0, "name": "count at DailySales.scala:29", "submitted": "2025-10-21 09:18:30", "duration": 8500, "stage_ids": [0]}
+  ],
+  "stages": [
+    {"id": 3, "name": "parquet at DailySales.scala:42", "status": "ACTIVE", "submitted": "2025-10-21 09:19:04", "duration": 6000,
+     "tasks": 8, "active": 2, "completed": 6, "input": 100663296, "output": 27262976},
+    {"id": 2, "name": "collect at DailySales.scala:37", "parents": [1], "submitted": "2025-10-21 09:18:50", "duration": 5470,
+     "task_rows": [
+       {"id": 12, "executor": "1", "locality": "NODE_LOCAL", "launch_time": "2025-10-21 09:18:50", "duration": 4762, "gc_time": 54, "shuffle_read": 8912896},
+       {"id": 13, "executor": "2", "locality": "NODE_LOCAL", "launch_time": "2025-10-21 09:18:50", "duration": 5219, "gc_time": 72, "shuffle_read": 9437184},
+       {"id": 14, "executor": "1", "locality": "NODE_LOCAL", "launch_time": "2025-10-21 09:18:50", "duration": 4120, "gc_time": 32, "shuffle_read": 7340032},
+       {"id": 15, "executor": "2", "locality": "NODE_LOCAL", "launch_time": "2025-10-21 09:18:50", "duration": 4986, "gc_time": 42, "shuffle_read": 7864320}
+     ]},
+    {"id": 1, "name": "mapPartitions at DailySales.scala:35", "submitted": "2025-10-21 09:18:41", "duration": 8890,
+     "tasks": 8, "completed": 8, "input": 201326592, "shuffle_write": 33554432},
+    {"id": 0, "name": "count at DailySales.scala:29", "submitted": "2025-10-21 09:18:30", "duration": 8300,
+     "tasks": 4, "completed": 4, "input": 67108864}
+  ],
+  "executors": [
+    {"id": "driver", "host": "master:41829", "cores": 0, "storage_total": 1073741824, "storage_used": 2097152, "added": "2025-10-21 09:18:24"},
+    {"id": "1", "host": "worker01:39427", "cores": 4, "storage_total": 2147483648, "storage_used": 147849216, "rdd_blocks": 4, "added": "2025-10-21 09:18:27", "active": 1, "completed": 11, "duration": 57010, "gc_time": 760, "input": 184549376, "output": 13631488, "shuffle_write": 16777216},
+    {"id": "2", "host": "worker02:42115", "cores": 4, "storage_total": 2147483648, "storage_used": 163577856, "rdd_blocks": 4, "added": "2025-10-21 09:18:27", "active": 1, "completed": 11, "duration": 59802, "gc_time": 810, "input": 184549376, "output": 13631488, "shuffle_write": 16777216}
+  ],
+  "queries": [
+    {"id": 1, "description": "parquet at DailySales.scala:42", "submitted": "2025-10-21 09:19:04", "duration": 6000, "job_ids": [2]},
+    {"id": 0, "description": "collect at DailySales.scala:37", "submitted": "2025-10-21 09:18:41", "duration": 14600, "job_ids": [1],
+     "plan": [
+       {"id": 1, "name": "Scan parquet orders", "detail": "number of output rows: 1,048,576"},
+       {"id": 2, "name": "Filter", "detail": "isnotnull(amount)", "parents": [1]},
+       {"id": 3, "name": "HashAggregate", "detail": "keys: [region], functions: [partial_sum(amount)]", "parents": [2]},
+       {"id": 4, "name": "Exchange", "detail": "hashpartitioning(region, 4)", "parents": [3]},
+       {"id": 5, "name": "HashAggregate", "detail": "number of output rows: 32", "parents": [4]}
+     ]}
+  ]
+}

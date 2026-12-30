@@ -33,5 +33,13 @@
     "vmware-start.png", "vmware-summary.png", "vmware-ubuntu.png", "vmware-console.png",
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
-  "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"]
+  "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "ensp": [
+    "ensp-workspace.png", "ensp-ports.png", "ensp-native.png", "ensp-config.png", "ensp-ipv4.png",
+    "ensp-pc.png", "ensp-ping.png", "ensp-vrp.png", "ensp-client.png"
+  ],
+  "bigdata": [
+    "hadoop-namenode.png", "hadoop-datanodes.png", "hadoop-datanode.png", "hadoop-yarn.png",
+    "spark-jobs.png", "spark-job.png", "spark-stages.png", "spark-stage.png", "spark-executors.png", "spark-sql.png"
+  ]
 }

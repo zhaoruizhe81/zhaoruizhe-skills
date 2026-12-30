@@ -1,8 +1,51 @@
-# snippet-to-image 3.0.0 工程规划与验收
+# snippet-to-image 3.2.0 工程规划与验收
 
 V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
 
 日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
+
+## 3.2 新增华为 eNSP
+
+一个校园网示例演示五种界面。运行 `python3 -B scripts/render_snippet.py --batch examples/ensp.json` 可按[清单](../examples/ensp.json)生成九张图。样例中的网络、日志和 HTTP 响应均为演示数据。
+
+![从校园网规划绘制的 eNSP 工作区](../examples/ensp-workspace.png)
+
+| 输入 | 样图 | 关键区别 |
+| --- | --- | --- |
+| [规划 JSON](../examples/ensp/campus.json) 和 [原生拓扑](../examples/ensp/campus.topo) | [橙色图标及接口](../examples/ensp-ports.png) · [选中路由器](../examples/ensp-native.png) | 两份文件对应同一批设备及接口。规划里的状态决定红绿指示点，缺失状态时用灰点。 |
+| 同一工程中的 PC1 | [基础配置](../examples/ensp-config.png) · [IPv4 局部标注](../examples/ensp-ipv4.png) | `--node PC1` 读取终端地址。双栈规划中的前缀拆成 IPv4 掩码和 IPv6 前缀长度。 |
+| [PC 命令行](../examples/ensp/pc.txt) 和 [路由器日志](../examples/ensp/vrp.txt) | [PC](../examples/ensp-pc.png) · [末屏及丢包统计](../examples/ensp-ping.png) · [VRP](../examples/ensp-vrp.png) | `terminal` 黑底白字，`console` 黑底黄字，两者均按终端实际列宽重放，框选可见记录。 |
+| [HTTP 记录](../examples/ensp/http.json) | [Client 与下载弹窗](../examples/ensp-client.png) | 地址和响应按纯文本显示，不发起请求。 |
+
+界面参照 `ensp-compose` 留存的 eNSP 1.3.00.200T 实机截图和[公开操作图](https://bbs.huaweicloud.com/blogs/410474)。[工程解析](../scripts/content/ensp.py)将 UUID 连线转换成设备名及接口名，只传递当前视图需要的字段。AR2220 的两组 GE 接口连续编号，S3700 切换到 GE 后重新从 1 编号。渲染器只读取指定文件，未读取设备目录中的启动包或运行设备。
+
+[工作区](../gui/ensp/workbench.js)和[拓扑画布](../gui/ensp/topology.js)使用本地 SVG 与浏览器文字测量。画布把同一对设备间的多条链路分开，给设备名和端口名留出空间。内置 PC 与 VRP 共用[终端组件](../gui/components/terminal.js)。常用命令和限制见[华为 eNSP](../references/renderer-selection.md#华为-ensp)。
+
+## 3.1 新增 Hadoop 与 Spark Web UI
+
+在项目根目录运行下面的命令，即可从两份本地 JSON 快照生成十张无标题栏的 PNG。示例使用合成的集群和作业数据。渲染过程离线进行，不访问集群，也不执行作业或 SQL。
+
+```sh
+python3 -B scripts/render_snippet.py --batch examples/bigdata.json
+```
+
+| 快照 | 页面与样图 | 数据如何关联 |
+| --- | --- | --- |
+| [Hadoop](../examples/bigdata/hadoop.json) | [NameNode](../examples/hadoop-namenode.png) · [DataNodes](../examples/hadoop-datanodes.png) · [单节点](../examples/hadoop-datanode.png) · [YARN](../examples/hadoop-yarn.png) | 节点容量来自磁盘卷，集群汇总在役节点。`--node worker02` 和 `--node 192.0.2.12` 选中同一台双卷节点。YARN 的计算资源单独提供。 |
+| [Spark](../examples/bigdata/spark.json) | [Jobs](../examples/spark-jobs.png) · [Job](../examples/spark-job.png) · [Stages](../examples/spark-stages.png) · [Stage](../examples/spark-stage.png) · [Executors](../examples/spark-executors.png) · [SQL](../examples/spark-sql.png) | `DailySales` 的查询 0 关联作业 1，作业 1 关联阶段 1、2。阶段 2 的四个任务累计 GC 200 毫秒。按数字 ID 选取，无需按行号换算。 |
+
+[批量清单](../examples/bigdata.json)对每个页面指定 `view`。单独取图时，先用 `--preset` 和 `--view` 选择页面，再用 `--region` 截取可见区域。例如只截取单台节点的卷信息，或只保留作业依赖图。
+
+```sh
+python3 -B scripts/render_snippet.py --preset hadoop --view datanode \
+  --input examples/bigdata/hadoop.json --node worker02 --region volumes --output volumes.png
+python3 -B scripts/render_snippet.py --preset spark --view job \
+  --input examples/bigdata/spark.json --job-id 1 --region dag --output dag.png
+```
+
+两个模板通过 [bigdata.py](../scripts/apps/bigdata.py) 注册。[HDFS 与 YARN 快照解析](../scripts/content/hadoop.py)区分逻辑块和副本，保留 RPC、数据传输和 Web 端口的不同用途。[Spark 快照解析](../scripts/content/spark.py)检查作业、阶段、任务、执行器和 SQL 算子的引用及依赖关系。输入字段、单位和最小示例见[快照格式](../references/renderer-selection.md#hadoop-和-spark)。
+
+页面结构参考 [Hadoop 3.4.2 的 HDFS 前端](https://github.com/apache/hadoop/tree/rel/release-3.4.2/hadoop-hdfs-project/hadoop-hdfs/src/main/webapps)、[Spark 3.5.7 作业页面源码](https://github.com/apache/spark/tree/v3.5.7/core/src/main/scala/org/apache/spark/ui/jobs)和 [Spark Web UI 指南](https://spark.apache.org/docs/3.5.7/web-ui.html)。[调研图册](../research/hadoop-spark.html)另列出公开截图中的版本差异。
 
 ## 基线与边界
 
@@ -10,7 +53,9 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 - 同机兼容的判据是原选项及原本唯一的缩写含义不变，无版本清单沿用旧规则，V2 清单仍区别缺省、`false` 和 `null`。默认样图逐张比较 PNG 字节与 DPI。跨机器先核对字体、Chromium 和依赖，再解释像素差异。
 - 保留无标题栏、零外边距、原分页命名、先成功的页可用、遇到首个错误停止等约定。输入参数有错时应指明清单项、语句或页码。不得执行被渲染的命令、SQL、脚本和单元格。
 
-## 实施顺序
+## 3.0 重构的实施顺序
+
+下表沿用最初的五个工程阶段编号。它们均已在 3.0.0 中完成。
 
 | 阶段 | 修改范围 | 验收与回退 |
 | --- | --- | --- |
@@ -32,12 +77,12 @@ CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
 
 ### 参数与应用的边界
 
-渲染命令保留单一入口 [render_snippet.py](../scripts/render_snippet.py)。[options.py](../scripts/core/options.py) 按输入、样式、窗口、终端、Xshell、数据库、Java、Notebook、数据包、虚拟机拆成十组。每个选项声明一次类型、默认值和互斥组，命令行和清单共享这些信息。最终的只读 `Request` 保留字段来源，报错时能区分命令、`defaults` 和 `items`。
+渲染命令保留单一入口 [render_snippet.py](../scripts/render_snippet.py)。[options.py](../scripts/core/options.py) 将输入、样式、窗口、终端、Xshell、数据库、Java、Notebook、数据包、虚拟机、网络和集群参数分成十二组。每个选项声明一次类型、默认值和互斥组，命令行和清单共享这些信息。最终的只读 `Request` 保留字段来源，报错时能区分命令、`defaults` 和 `items`。
 
 `version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
 
 1. [manifest.py](../scripts/core/manifest.py) 负责读取、检查类型和转换路径。[inheritance.py](../scripts/core/inheritance.py) 决定哪些默认项继续生效。[batch.py](../scripts/batch.py) 根据目标视图检查合并结果。
-2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 62 个软件与视图组合，另有 2 个带编辑器外框的变体。
+2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 77 个软件与视图组合，共 38 种视图，另有 2 个带编辑器外框的变体。
 3. [plan.py](../scripts/core/plan.py) 校验请求、选择引擎并展开 SQL 语句。[session.py](../scripts/core/session.py) 按页调用引擎，注入时钟，管理每批浏览器和每张图的页面。任一页失败会关闭相关资源，错误信息附上当时可确定的条目、语句和页码。
 
 ### 六个回归场景
@@ -75,9 +120,9 @@ python3 -B scripts/render_snippet.py --preset vm --view summary \
 
 ![VMware 摘要局部，箭头指向启动按钮，设备列表加框](../examples/v3-summary.png)
 
-[surfaces.py](../scripts/apps/surfaces.py) 为 21 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
+[surfaces.py](../scripts/apps/surfaces.py) 为 23 款软件的 24 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
 
-外观版本用于选择已支持的版本。VMware 为 17、Xshell 为 5、Jupyter 为 7，其他模板为 `default`。Wireshark 支持中英文，IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
+`--ui-version` 用于核对模板外观。eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
 
 同一份 [V3 示例清单](../examples/v3.json) 还演示了双屏 Xshell 只截右窗，以及在 Wireshark 详情区域给选中字段加框。
 
@@ -123,7 +168,25 @@ python3 -B tools/verify.py --skill "$target" --baseline examples --strict-bytes
 
 回退时把 `backup` 设为上一次安装打印的备份目录。先用 `python3 -B tools/install.py --target "$target" --restore "$backup"` 预演，核对路径后加 `--apply`。回退也会备份当前安装。恢复后用 `python3 -B "$target/scripts/doctor.py" --version` 检查支持自检的版本，旧版可直接对比运行文件。
 
-## 本机实测
+## 3.2.0 本机实测
+
+`python3 -B tools/ci.py` 退出码为 0。浏览器自检覆盖 24 套模板入口，353 项测试全部通过，无跳过。本版共有 83 个公开渲染选项，新增 `--icon-color` 和 `--show-ports`，选中设备复用 `--node`。3.1.0 的 444 种长选项和唯一缩写仍指向原参数，包括 `--i` 和 `--sh`。
+
+[工程解析测试](../tests/test_ensp.py)对照了同一校园网的 `.topo` 和 JSON，检查设备坐标、链路端点、地址与接口编号。[浏览器测试](../tests/test_workspace_gui.py)检查五种界面的布局、窄窗口、双语标签、并行链路、末屏和离线显示。
+
+另用 `ensp-compose` 的机型表逐项比对 38 种机型的 260 个接口编号，结果一致。八份规划样例均能读取，最大的一份包含 30 台设备。另一个已保存的 Windows 工程包含 9 台设备和 11 条链路，逐一核对了 22 个端点。以上检查针对本地文件与渲染结果，未启动 Windows 设备或测试网络连通性。
+
+独立安装版和本机全局版各运行 16 份清单，两份[逐图核验报告](verification-v3.2.json)完全相同。参照图由 3.1.0 留存的 98 张 PNG 和逐张检查过的 9 张 eNSP 样图组成。107 张图的尺寸、300 DPI 元数据、像素和文件字节均与参照图相符。全局安装文件与工作区一致，升级前的备份已与原安装副本核对。
+
+## 3.1.0 本机实测
+
+`python3 -B tools/ci.py` 退出码为 0，341 项测试全部通过，无跳过。新版公开 81 个渲染选项，新增 `--node`、`--job-id`、`--stage-id` 和 `--query-id`。与 3.0.0 逐项对照，原有 422 种选项及唯一缩写仍指向原参数。
+
+[快照测试](../tests/test_bigdata.py)覆盖容量汇总、ID 0、重复 ID、缺失引用和环路等条件。[离线浏览器测试](../tests/test_workspace_gui.py)覆盖十个页面、480 像素窄窗、隐藏导航、节点选择与图表。额外实测了卷表和作业依赖图的局部截图及标注。
+
+独立安装版和本机全局版分别运行 15 份清单。参照图包括升级前留存的 88 张 PNG，以及逐张检查过的 10 张 Hadoop 和 Spark 样图。两份[逐图核验报告](verification-v3.1.json)完全一致，98 张图的尺寸、300 DPI 元数据、像素和文件字节都与参照图相符。全局安装文件与工作区一致，升级前的备份已与原安装副本核对。
+
+## 3.0.0 本机实测
 
 测试主机为 macOS arm64，Python 3.14.10、Pillow 13.0.0、Playwright 1.65.2、Chromium 159.0.8154.6。字体自检为 Menlo、Sarasa Mono SC。3.0.0 共 77 个公开渲染选项。逐个核对旧版可识别的 392 种参数和唯一缩写，均指向原选项。6 组包含回车、退格、宽字覆盖、行号和跨页颜色的额外日志共 22 张 PNG，逐字节相同。
 

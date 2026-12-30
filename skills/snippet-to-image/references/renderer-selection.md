@@ -34,11 +34,14 @@
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `ensp` | `topology`、`config`、`terminal`、`console`、`client` | 从华为 eNSP 工程或规划绘制拓扑和终端配置。另可显示 PC 命令行、设备 VRP 日志和 HTTP 客户端。 |
 | `wireshark` | `packets`、`list`、`details`、`bytes` | 默认显示三窗格，也可以单独渲染数据包列表、协议树或字节区。 |
+| `hadoop` | `namenode`、`datanodes`、`datanode`、`yarn` | 默认 NameNode 概览。节点列表含用量直方图，单节点显示块池和磁盘卷，YARN 显示集群资源及应用。 |
+| `spark` | `jobs`、`job`、`stages`、`stage`、`executors`、`sql` | 默认 Jobs。按 ID 选择作业、阶段或 SQL 查询，复用同一份应用快照。 |
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
 
@@ -54,8 +57,104 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。VMware、Xshell、Jupyter 分别接受 `17`、`5`、`7`，其他模板为 `default`。Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### 华为 eNSP
+
+用 `--preset ensp` 选择 Windows 版 eNSP 1.3.00.200T。默认中文，`--locale en-US` 切换界面文字。只需本地文件和 GUI 渲染依赖。设备、命令行和 HTTP 页均为静态模拟，渲染时不会启动 eNSP、下发命令或访问 URL。
+
+```sh
+python3 scripts/render_snippet.py --preset ensp --input Lab.topo --show-ports --output lab.png
+python3 scripts/render_snippet.py --preset ensp --input plan.json --frame none --icon-color orange --output map.png
+python3 scripts/render_snippet.py --preset ensp --view config --input Lab.topo --node PC1 --output config.png
+python3 scripts/render_snippet.py --preset ensp --view terminal --input PC1.txt --rows 25 --box 'packet loss' --output pc.png
+python3 scripts/render_snippet.py --preset ensp --view console --input AR1.log --output ar.png
+python3 scripts/render_snippet.py --preset ensp --view client --input http.json --locale en-US --output http.png
+```
+
+**拓扑**。默认 `topology` 宽 1230。`workspace` 包含工具栏、左侧设备栏和状态栏，`session` 保留画布、滚动条及状态栏，`none` 只留白底拓扑。`--node AR1` 选中指定设备。需要局部图可用 `--region canvas`、`--region selected-device` 或 `--region palette`。
+
+直接传 `.topo` 可读取保存的设备名、型号、坐标、接口组、链路和终端地址。接口按设备内的扁平索引还原，缺少板卡信息的端点省略端口名。工程中的自绘图形、背景、手动拖动的标签位置和外部设备启动文件不参与渲染。`.topo` 未记录实时通断，端点显示灰色。需要标明实际通断时可用 JSON 的 `status` 指定 `up`（绿）、`down`（红）或 `unknown`（灰，默认）。
+
+也可直接读取 `ensp-compose` 的 `plan.json`，或写精简场景。下面的文件可同时用于 `topology` 和 `config`。
+
+```json
+{
+  "devices": [
+    {"name":"LSW1", "model":"S5700", "pos":[80,90]},
+    {"name":"PC1", "model":"PC", "pos":[400,90],
+     "terminal":{"dhcp":false, "ip":"192.0.2.10/24", "gateway":"192.0.2.1", "dns":"192.0.2.53"}}
+  ],
+  "links": [{"a":"LSW1", "a_port":"GigabitEthernet0/0/1", "b":"PC1", "b_port":"Ethernet0/0/1"}],
+  "labels": [{"pos":[210,40], "text":"VLAN 10"}],
+  "show_ports": true, "palette": "blue"
+}
+```
+
+- `devices` 最多 256 台，设备名唯一。`pos` 是图标左上角的 `[x,y]`，省略时按网格排列。可用 `kind` 指定图标，取值为 `router`、`switch`、`pc`、`client`、`server`、`cloud`、`sta`、`ap`、`ac`、`firewall` 或 `hub`。图标默认蓝色，橙色用 `--icon-color orange`。V2 批量项中对应 `icon_color`。
+- `links` 最多 512 条，`a`、`b` 指向设备名。`--show-ports` 显示两端给出的接口名。`labels` 最多 256 个，坐标与设备共用。场景过宽时会等比缩小，可增大 `--width` 并配合 `--scale 2` 导出清晰插图。
+
+**终端配置**。`config` 宽 755。工程只有一台终端时可省略 `--node`。从规划读取 `terminal.ip` 和 `terminal.ipv6` 时会拆出掩码或前缀，IPv6 网关用 `ipv6_gateway`。要单独构图也可提供 `{"device":"PC1","network":{"ip":"192.0.2.10","mask":"255.255.255.0","dhcp":false}}`。`network` 中 `dhcp`、`dhcpv6`、`dns_auto` 用布尔值，`mac`、`ip`、`mask`、`gateway`、`dns1`、`dns2`、`ipv6`、`prefix`、`gatewayv6` 用字符串。局部图可选择 `ipv4`、`ipv6`、`dns`。DHCP 页面展示保存的配置，实际租约请使用 PC 的 `ipconfig` 记录。
+
+**命令行**。`terminal` 为带标签的 PC 黑底白字命令行，宽 755。`console` 为路由器或交换机黑底黄字 VRP 控制台，宽 658。将提示符、命令和回显一起传入，使用 `--rows 1` 至 `--rows 512` 保留末屏，可重复用 `--box` 框选可见行或文本。`--frame none` 隐藏外围边框与标签。日志结尾的换行会让光标移到下一行。
+
+**HTTP 客户端**。`client` 宽 708。`http.json` 可写成 `{"url":"http://192.0.2.80/","response":"HTTP/1.1 200 OK\r\nContent-Type: text/html"}`。加 `"download":true` 并提供 `filename`、`type`、`from` 字符串，可显示文件下载提示框。只截取响应或弹窗用 `--region response` 或 `--region download`。
+
+### Hadoop 和 Spark
+
+这两款英文 Web UI 使用本地 JSON 快照。将实际数据按下面的字段整理成 UTF-8 文件，或用 `--text` 传入整个 JSON 对象。出图不连接集群，不读取原始事件日志。默认 `workspace` 显示导航和内容，`session` 隐藏导航，`none` 仅保留主体。HDFS 默认宽 1280，YARN 和 Spark 默认宽 1440。表格较宽时可用 `--width 1560`。
+
+```sh
+python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --output overview.png
+python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view datanodes --output nodes.png
+python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view datanode --node worker02 --region volumes --output disks.png
+python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view yarn --output resources.png
+```
+
+最小的 HDFS 和 YARN 联合示例包含一台节点和一个应用。
+
+```json
+{
+  "cluster": {"host": "master", "port": 8020, "blocks": 350},
+  "nodes": [{"host": "worker02", "ip": "192.0.2.12", "volumes": [
+    {"path": "/data/hdfs/dn", "capacity": 10737418240, "used": 4294967296, "non_dfs": 1073741824, "blocks": 350}
+  ]}],
+  "yarn": {"active_nodes": 1, "apps": [{"id": "application_1761005590000_0003", "name": "DailySales", "type": "SPARK", "progress": 75}]}
+}
+```
+
+- `cluster.port` 为 NameNode RPC 端口，默认 8020。NameNode 页面通常经 9870 打开。`datanodes` 列表展示每个节点的 `http_port`（默认 9864），`datanode` 标题使用 `transfer_port`（默认 9866）。`--node` 精确匹配主机名或 IP，省略时选首个节点。
+- 容量以字节填写。每个卷的剩余量为 `capacity - used - non_dfs`。`reserved` 和 `reserved_replicas` 分列显示，不重复扣减。给出 `volumes` 后自动汇总节点，显式合计必须相符。集群容量汇总 `In service` 节点，用量直方图统计在线节点的 DFS 占比，每 5% 一档。
+- `cluster.blocks` 是文件系统逻辑块数，节点和卷的 `blocks` 统计本地副本。省略逻辑块数时不拿副本总数代替。`cluster.block_pool_used`、`cluster.revision` 和 `cluster.compiled` 可省略。节点的 `last_heartbeat`、`heartbeat_response` 以秒为单位，`report_size`、`max_report_size` 以字节为单位。`last_block_report` 接收显示文本。
+- `yarn.apps` 按应用 `state` 汇总，`progress` 是 0 到 100 的整数。`memory_used`、`memory_total` 用字节，`vcores_used`、`vcores_total` 用核数。YARN 的计算节点数 `active_nodes` 与 HDFS 节点分别提供。
+
+Spark 的 `jobs` 与 `stages` 分别展示全部作业和阶段，单数 `job` 和 `stage` 显示详情。`executors` 展示执行器资源。`sql` 在查询列表下显示所选查询的执行计划。
+
+```sh
+python3 scripts/render_snippet.py --preset spark --input spark.json --view job --job-id 0 --output job.png
+python3 scripts/render_snippet.py --preset spark --input spark.json --view stage --stage-id 2 --region tasks --output tasks.png
+python3 scripts/render_snippet.py --preset spark --input spark.json --view sql --query-id 0 --output plan.png
+```
+
+```json
+{
+  "app": {"name": "DailySales", "user": "student"}, "dag": true,
+  "jobs": [{"id": 0, "name": "collect", "stage_ids": [2]}],
+  "stages": [{"id": 2, "name": "collect", "task_rows": [
+    {"id": 12, "executor": "1", "duration": 4762, "gc_time": 54, "input": 8388608}
+  ]}],
+  "executors": [{"id": "1", "host": "worker01:39427", "cores": 4}],
+  "queries": [{"id": 0, "description": "collect", "job_ids": [0], "plan": [
+    {"id": 1, "name": "Scan parquet"}, {"id": 2, "name": "HashAggregate", "parents": [1]}
+  ]}]
+}
+```
+
+- `--job-id`、`--stage-id` 和 `--query-id` 取快照中的数字 ID，支持 0。省略时按输入顺序选首项。执行器 `id` 和任务引用 `executor` 是字符串，可用 `"driver"`。任务耗时 `duration`、`gc_time` 以毫秒填写，`input`、`output`、`shuffle_read`、`shuffle_write` 以字节填写。
+- `stage_ids` 关联作业与阶段，`job_ids` 关联查询与作业。`parents` 表示阶段或算子的前置依赖。输入会检查引用、环路和重复 ID。给出 `task_rows` 时从任务汇总阶段进度及指标，同一任务重试需明确 `index` 和 `attempt`。只提供阶段合计时不补造明细。
+- `"dag": true` 展开依赖图，`"timeline": true` 展开时间线。时间用 `YYYY-MM-DD HH:mm:ss`，应用、执行器、作业或阶段、任务分别用 `started`、`added`、`submitted`、`launch_time`。时间线按提供的起点和耗时绘制。SQL 的 `plan` 直接列出算子和连接关系，不执行 SQL。
+- V2 批量清单用 `node`、`job_id`、`stage_id`、`query_id`。换输入会清除继承的选择器。可用 `--region histogram`、`--region block-pools`、`--region dag`、`--region metrics` 或 `--region plan` 单独出图，目标需在当前页展开且可见。
 
 ### VMware Workstation
 

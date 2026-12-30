@@ -1,0 +1,31 @@
+{
+  "name": "Campus",
+  "devices": [
+    {"name": "AR1", "model": "AR2220", "pos": [500, 50]},
+    {"name": "LSW1", "model": "S5700", "pos": [260, 230]},
+    {"name": "LSW2", "model": "S3700", "pos": [740, 230]},
+    {"name": "PC1", "model": "PC", "pos": [100, 440], "terminal": {
+      "dhcp": false, "ip": "192.168.10.11/24", "gateway": "192.168.10.1", "dns": "192.168.20.53",
+      "ipv6": "2001:db8:10::11/64", "ipv6_gateway": "2001:db8:10::1"
+    }},
+    {"name": "PC2", "model": "PC", "pos": [260, 440], "terminal": {"dhcp": true}},
+    {"name": "Client1", "model": "Client", "pos": [420, 440]},
+    {"name": "PC3", "model": "PC", "pos": [580, 440]},
+    {"name": "Server1", "model": "Server", "pos": [740, 440]},
+    {"name": "Server2", "model": "Server", "pos": [900, 440]}
+  ],
+  "links": [
+    {"a": "AR1", "a_port": "GigabitEthernet0/0/0", "b": "LSW1", "b_port": "GigabitEthernet0/0/24", "status": "up"},
+    {"a": "AR1", "a_port": "GigabitEthernet0/0/1", "b": "LSW2", "b_port": "GigabitEthernet0/0/1", "status": "up"},
+    {"a": "LSW1", "a_port": "GigabitEthernet0/0/1", "b": "PC1", "b_port": "Ethernet0/0/1", "status": "up"},
+    {"a": "LSW1", "a_port": "GigabitEthernet0/0/2", "b": "PC2", "b_port": "Ethernet0/0/1", "status": "down"},
+    {"a": "LSW1", "a_port": "GigabitEthernet0/0/3", "b": "Client1", "b_port": "Ethernet0/0/0", "status": "up"},
+    {"a": "LSW2", "a_port": "Ethernet0/0/1", "b": "PC3", "b_port": "Ethernet0/0/1", "status": "up"},
+    {"a": "LSW2", "a_port": "Ethernet0/0/2", "b": "Server1", "b_port": "Ethernet0/0/1", "status": "up"},
+    {"a": "LSW2", "a_port": "Ethernet0/0/3", "b": "Server2", "b_port": "Ethernet0/0/1", "status": "up"}
+  ],
+  "labels": [
+    {"pos": [125, 180], "text": "VLAN 10    192.168.10.0/24"},
+    {"pos": [800, 180], "text": "VLAN 20    192.168.20.0/24"}
+  ]
+}

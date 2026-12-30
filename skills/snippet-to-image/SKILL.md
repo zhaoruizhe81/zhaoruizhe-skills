@@ -1,6 +1,6 @@
 ---
 name: snippet-to-image
-description: 离线渲染无标题栏、零外边距 PNG。支持 VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和十六进制与 ASCII 字节区联动，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
+description: 离线渲染无标题栏、零外边距 PNG。支持华为 eNSP 拓扑（.topo 或规划 JSON）、PC 基础配置、PC 命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN 集群状态，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
 ---
 
 # 文本转图片
@@ -41,6 +41,11 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 python3 scripts/render_snippet.py --preset vm --view summary --vm-name 'Ubuntu 64 位' --output summary.png
 python3 scripts/render_snippet.py --preset vmware --input guest.png --vm-name 'Ubuntu 22.04' --output vm.png
 python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --output adapter.png
+python3 scripts/render_snippet.py --preset ensp --input Lab.topo --show-ports --output topology.png
+python3 scripts/render_snippet.py --preset ensp --view config --input plan.json --node PC1 --output pc.png
+python3 scripts/render_snippet.py --preset ensp --view console --input AR1.log --output vrp.png
+python3 scripts/render_snippet.py --preset hadoop --view datanode --input hadoop.json --node worker02 --output node.png
+python3 scripts/render_snippet.py --preset spark --view stage --input spark.json --stage-id 2 --output tasks.png
 python3 scripts/render_snippet.py --preset wireshark --input packets.json --packet-number 8 --packet-field dns.id --output packet.png
 python3 scripts/render_snippet.py --preset wireshark --view list --input summary.csv --output list.png
 python3 scripts/render_snippet.py --preset qwen --input chat.json --output qwen.png
@@ -89,7 +94,9 @@ python3 scripts/render_snippet.py --preset xshell --input hive.log --right-input
 
 - Navicat 命令列接收完整纯文本会话，保留 `mysql>`、表格和空行。默认 `none` 只显示会话，`session` 加中文菜单与工具栏。仅有导出数据时用 `--mysql-table`。见[视图选择](references/renderer-selection.md#软件和视图)。
 - [VMware Workstation](references/renderer-selection.md#vmware-workstation) 用 `--preset vmware` 或 `vm`。默认 `console` 接收终端日志或本地 PNG/JPEG 客户机截图。`summary` 显示虚拟机摘要，`settings` 展示硬件设置。使用 JSON 可配置开机箭头、设备、标签及 Ubuntu 桌面。只模拟画面，不启动虚拟机。
+- [华为 eNSP](references/renderer-selection.md#华为-ensp) 默认从 `.topo` 或 `ensp-compose` 的 `plan.json` 画拓扑。`--frame none` 只留画布，`--icon-color orange` 换橙色图标，`--show-ports` 显示接口名。`config` 用 `--node` 选终端。PC 命令行用 `terminal`，路由器或交换机的 VRP 日志用 `console`，HTTP 响应用 `client`。只重绘给定内容，设备运行和连通性实测另用 `ensp-compose`。
 - [Wireshark 三窗格](references/renderer-selection.md#wireshark-三窗格)默认同时显示列表、协议树和字节区。`--view list` 可直接读导出 CSV 或 TSV，`details` 单独显示协议树，`bytes` 可直接读十六进制文本。完整联动需要含字段位置的场景 JSON。只展示给定数据，不采集流量或读取 pcap 文件。
+- [Hadoop 和 Spark](references/renderer-selection.md#hadoop-和-spark) 按本地 JSON 出图。Hadoop 的 `namenode`、`datanodes`、`datanode` 和 `yarn` 共用集群数据。Spark 的 `jobs`、`job`、`stages`、`stage`、`executors` 和 `sql` 共用应用数据。详情按 `--node`、`--job-id`、`--stage-id` 或 `--query-id` 选取，数字 ID 可为 0。实测报告使用实际采集值，渲染器不连接集群。
 - Xshell 5 默认 `session` 显示标签，`none` 隐藏标签。实测报告请传入两份原始日志。`--clock` 仅模拟本机出图时刻。分屏、红框和末屏见 [Xshell 选项](references/renderer-selection.md#xshell-会话)。
 
 ## 数据库实验插图

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>Hadoop</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <g id="check"><path d="M.3 8.2 3 5.5 6.2 8.8 13.1 1.8 15.8 4.5 6.2 14.2Z"/></g>
+      <g id="down">
+        <circle cx="8" cy="8" r="7.7"/>
+        <path fill="#fff" d="M6.3 3h3.4l-.5 6H6.8zM6.7 10.6h2.6v2.6H6.7z"/>
+      </g>
+      <g id="ban" stroke="currentColor" stroke-width="2.2" fill="none">
+        <circle cx="8" cy="8" r="6.7"/><path d="M3.4 12.6 12.6 3.4"/>
+      </g>
+      <g id="tool">
+        <path d="M15.7 3.6a4.6 4.6 0 0 1-6.1 5.2l-6.3 6.3a1.8 1.8 0 0 1-2.6-2.6L7 6.2A4.6 4.6 0 0 1 12.1.3L9.6 2.9l.7 2.6 2.6.7z"/>
+      </g>
+      <g id="standby" stroke="currentColor" stroke-width="2.2" fill="none">
+        <path d="M8 0v8m-3-5.1a6.3 6.3 0 1 0 6 0"/>
+      </g>
+      <linearGradient id="ear" x2="0.85" y2="0.8">
+        <stop stop-color="#fffdeb"/><stop offset=".67" stop-color="#fff984"/><stop offset="1" stop-color="#edde39"/>
+      </linearGradient>
+      <g id="yarn-brand" stroke="#101010" stroke-linejoin="round" stroke-linecap="round">
+        <g fill="#a8dffa" stroke-width="2.3" transform="translate(78 15) skewX(-13)">
+          <path d="M0 0h11v9h16q6 0 6 6v22H22V18H11v19H0Z"/>
+          <path fill-rule="evenodd" d="M36 9h25q7 0 7 6v22H41q-6 0-6-6v-6q0-6 6-6h16v-2H36Zm10 17v4h11v-4Z"/>
+          <path fill-rule="evenodd" d="M92 0h11v37H77q-7 0-7-6V16q0-7 7-7h15Zm-11 18v11h11V18Z"/>
+          <path id="letter-o" fill-rule="evenodd" d="M112 9h19q7 0 7 7v14q0 7-7 7h-19q-7 0-7-7V16q0-7 7-7Zm4 9v11h11V18Z"/>
+          <use href="#letter-o" x="35"/>
+          <path fill-rule="evenodd" d="M175 9h26q7 0 7 7v14q0 7-7 7h-15v9h-11Zm11 9v11h11V18Z"/>
+        </g>
+        <g fill="url(#ear)" stroke-width="1.7">
+          <path d="M14 26Q-2 32 9 17Q3 20 2 26Q3 30 12 30M17 36 7 44Q6 49 18 51l8-7m18 1 2 8 10-1 2-16"/>
+          <path d="M42 15C19 8 3 27 15 43L13 54Q17 58 25 56l4-10 7 1-3 7 6 5Q50 56 55 35L53 23Z"/>
+          <path d="M32 20C38-3 58-4 68 14l5-1 4-4q4 3 2 16-4 14-21 8l-4 9-7 1-6-11"/>
+          <path d="M43 12C29 2 27 20 21 29l8 10q3 2 5-2l9-4q-5-15 0-19"/>
+          <path fill="#151515" stroke="none" d="M51 18q5-7 9-1-6-2-9 1m2 3 7-3-2 5-3-1-3 3zm10-4 6-4-1 5-2-1-2 6zM8 19l2-3-1 6z"/>
+          <path fill="none" stroke-width="1" d="M31 15q-8 13-7 14m13 16-5 6m14-37q-4 6-2 10m14 3q3 4 9 5m-4 5q-6 2-6-3m14-18 1 5m2-7 1 4M36 9l-5-1m7-2-4-3"/>
+        </g>
+      </g>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

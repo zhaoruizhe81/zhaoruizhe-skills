@@ -21,6 +21,8 @@ SECTIONS = {
     options.NotebookOptions: 'Jupyter Notebook',
     options.PacketOptions: 'Wireshark',
     options.MachineOptions: 'VMware Workstation',
+    options.NetworkOptions: 'eNSP and network nodes',
+    options.ClusterOptions: 'Spark',
 }
 CHOICES = {'theme': THEMES, 'preset': (*PRESETS, *DEFAULT_VIEWS), 'view': VIEW_NAMES,
            'os': SYSTEM_FONTS, 'ui_os': SYSTEM_FONTS, 'vm_device': DEVICES}
@@ -29,7 +31,8 @@ CHOICES = {'theme': THEMES, 'preset': (*PRESETS, *DEFAULT_VIEWS), 'view': VIEW_N
 ALIASES = {'username': ('u',), 'view': ('v',), 'preset': ('pr',), 'command': ('co',),
            'project': ('pro', 'proj', 'proje', 'projec'), 'split_lines': ('split-',),
            'active_tab': ('ac', 'act', 'acti', 'activ', 'active', 'active-'),
-           'ansi': ('an',), 'result': ('re',), 'ui_os': ('ui', 'ui-')}
+           'ansi': ('an',), 'result': ('re',), 'ui_os': ('ui', 'ui-'), 'notebook_name': ('n', 'no'),
+           'structure': ('st',), 'input': ('i',), 'shell': ('sh',)}
 
 
 def make_parser():

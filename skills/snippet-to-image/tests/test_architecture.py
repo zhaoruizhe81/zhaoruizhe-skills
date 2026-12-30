@@ -52,11 +52,11 @@ class Plans(unittest.TestCase):
             cli.frame = 'none'
         options = {a.dest for a in self.parser._actions} - {'help', 'batch'}
         self.assertEqual(options, {f.name for f in fields(Request)} - {'origins', 'index', 'base'})
-        self.assertEqual(len(options), 76)
+        self.assertEqual(len(options), 82)
 
     def test_supported_and_rejected_views(self):
         browser_apps = ('vmware', 'vm', 'wireshark', 'eclipse', 'jupyter', 'doubao', 'jimeng', 'haimian', 'deepseek', 'kimi', 'coze',
-                        'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling')
+                        'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling', 'hadoop', 'spark', 'ensp')
         for preset in (*PRESETS, 'xshell', *browser_apps):
             for view in {v for _, v in VIEWS}:
                 with self.subTest(preset=preset, view=view):
@@ -70,7 +70,9 @@ class Plans(unittest.TestCase):
                            or (preset == 'idea' and view in ('run', 'debug', 'project')) or view == 'query'
                            or preset in browser_apps)
                     frame = 'none'
-                    if preset in ('vmware', 'vm'):
+                    if preset in ('hadoop', 'spark', 'ensp'):
+                        frame = 'workspace'
+                    elif preset in ('vmware', 'vm'):
                         frame = 'session' if view == 'settings' else 'workspace'
                     elif preset == 'eclipse':
                         frame = 'workspace' if view == 'editor' else 'session'

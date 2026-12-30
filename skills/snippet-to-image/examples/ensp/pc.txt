@@ -1,0 +1,25 @@
+Welcome to use PC Simulator!
+
+PC>ipconfig
+
+Link local IPv6 address...........: fe80::5689:98ff:fe10:11
+IPv6 address......................: 2001:db8:10::11 / 64
+IPv6 gateway......................: 2001:db8:10::1
+IPv4 address......................: 192.168.10.11
+Subnet mask.......................: 255.255.255.0
+Gateway...........................: 192.168.10.1
+Physical address..................: 54-89-98-10-00-11
+DNS server........................: 192.168.20.53
+
+PC>ping 192.168.10.1 -c 2
+
+Ping 192.168.10.1: 32 data bytes, Press Ctrl_C to break
+From 192.168.10.1: bytes=32 seq=1 ttl=255 time=16 ms
+From 192.168.10.1: bytes=32 seq=2 ttl=255 time=15 ms
+
+--- 192.168.10.1 ping statistics ---
+  2 packet(s) transmitted
+  2 packet(s) received
+  0.00% packet loss
+
+PC>

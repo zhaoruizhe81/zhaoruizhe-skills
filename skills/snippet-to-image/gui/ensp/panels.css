@@ -1,0 +1,179 @@
+.basic-config, .http-client {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  font: clamp(11px, var(--panel-font) - 1px, 14px)/1.2 Tahoma, "Microsoft YaHei", "PingFang SC", sans-serif;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+.basic-config:lang(en), .http-client:lang(en) { font-size: clamp(11px, var(--panel-font) - 2px, 13px); }
+.basic-config *, .http-client * { box-sizing: border-box; min-width: 0; }
+.ensp-edit, .download-value { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.ensp-edit {
+  height: 23px;
+  line-height: 21px;
+  padding: 0 3px;
+  border: 1px solid #838383;
+  background: white;
+  font-size: clamp(11px, var(--panel-font) - 2px, 13px);
+}
+.ensp-button {
+  display: grid;
+  place-items: center;
+  width: 75px;
+  height: 23px;
+  border: 1px solid #afbdcc;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #edf4fa 48%, #d3e4f2);
+  box-shadow: inset 0 0 0 1px #ffffff8c;
+  color: #1364b4;
+}
+
+/* PC basic configuration */
+.basic-config {
+  grid-template-rows: 57px minmax(155px, 1.04fr) minmax(149px, 1fr) 23px;
+  gap: 11px;
+  min-height: 444px;
+  padding: 27px 2.55% 0 3%;
+}
+.config-identity, .config-group {
+  --inset: clamp(8px, 2.4cqw, 17px);
+  --label: clamp(92px, 13.5cqw, 96px);
+  --tail: clamp(16px, 8.6cqw, 61px);
+  display: grid;
+  padding-inline: var(--inset) var(--tail);
+}
+.config-identity { align-content: space-between; }
+/* Keep the sloped heading inside the ipv4/ipv6 capture rectangle. */
+.config-group { position: relative; padding-block: 20px 11px; }
+.config-group::before { content: ""; position: absolute; inset: 17px 0 0; border: 1px solid #e0e0e0; }
+.config-heading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 20px;
+  padding: 3px 18px 0 6px;
+  border-left: 1px solid #e0e0e0;
+  background:
+    linear-gradient(to top right, white 47%, #e0e0e0 49% 51%, transparent 53%) top right / 12px 18px no-repeat,
+    linear-gradient(#e0e0e0 1px, white 1px) top left / calc(100% - 12px) 100% no-repeat;
+  color: #444;
+  font-weight: bold;
+}
+.basic-config .ipv4 { grid-template-columns: 47.2% 1fr; padding-right: var(--inset); }
+.config-fields { display: grid; grid-template-rows: 19px repeat(3, 23px); align-content: space-between; }
+.config-mode, .config-check { height: 23px; }
+.config-row, .config-mode {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: center;
+}
+.ipv4 .config-row { grid-template-columns: var(--label) minmax(0, 151px); }
+.basic-config .dns { --label: clamp(48px, 9cqw, 64px); max-width: max(215px, 22em); }
+.basic-config [data-field="prefix"] { width: 102px; }
+.octets { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; text-align: center; }
+.automatic .ensp-edit { background: #f2f2f2; border-color: #b5b5b5; color: #555; }
+.config-radio, .config-check { display: flex; align-items: center; gap: 3px; }
+.config-radio::before, .config-check::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #646464;
+  background: #fff;
+}
+.config-radio::before { border-radius: 50%; box-shadow: inset 0 0 1px #888; }
+.config-radio.checked::before { background: radial-gradient(circle, #323232 3px, #fff 4px); }
+.config-check { line-height: 11.5px; white-space: normal; }
+.config-check.checked::before { content: "✓"; text-align: center; font-weight: bold; }
+.config-check.disabled { color: #696969; }
+.config-check.disabled::before { border-color: #ccc; }
+.basic-config > .ensp-button { justify-self: end; }
+@container (max-width: 575px) {
+  .config-identity, .config-group { --inset: 8px; --label: 80px; --tail: 12px; font-size: 11px; }
+  .basic-config .ipv4 { grid-template-columns: 53% 1fr; }
+  .ipv4 .config-fields:not(.dns) { padding-right: 12px; }
+  .basic-config .ensp-edit { font-size: 11px; }
+}
+
+/* Client Info */
+.http-client {
+  position: relative;
+  min-height: 433px;
+  grid-template-columns: clamp(104px, 20%, 140px) minmax(0, 1fr);
+  padding: 1px;
+  overflow: hidden;
+}
+.client-list { border: 1px solid #818790; padding: 0 1px; }
+.client-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 2px;
+  height: 32px;
+  background: #fafafa;
+}
+.client-item::before { content: ""; width: 19px; height: 19px; border-radius: 50%; background: #dce7f1; }
+.client-item.selected { color: #876100; background: #ffe27e; }
+.client-item.selected::before { background: white; }
+.http-pane {
+  display: grid;
+  grid-template-rows: 23px minmax(0, 1fr) 23px;
+  padding: 12px clamp(10px, 5.25cqw, 37px) 35px 3cqw;
+}
+.http-bar { display: grid; align-items: center; grid-template-columns: 8.25cqw 1fr 57px; gap: 12px; }
+.http-bar .ensp-edit, .http-response { border: 1px solid #ededed; border-bottom-color: #848484; }
+.http-bar .ensp-button { width: 100%; }
+.http-response, .http-progress { margin-inline: 4px 2px; }
+.http-response { position: relative; margin-block: 8px 3px; }
+.http-text {
+  position: absolute;
+  inset: 2px 18px 2px 4px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.http-scroll { position: absolute; inset: 1px 0 1px auto; width: 17px; background: #f0f0f0; }
+.http-scroll::before, .http-scroll::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  border-inline: 5px solid transparent;
+  border-bottom: 6px solid #a6a6a6;
+}
+.http-scroll::after { top: auto; bottom: 6px; transform: rotate(180deg); }
+.http-progress { background: #e6e6e6; border: 1px solid #bcbcbc; }
+
+.download-dialog {
+  position: absolute;
+  inset: calc(50% - 134px) 0 auto;
+  margin-inline: auto;
+  width: min(416px, 96%);
+  height: 217px;
+  background: white;
+  border: 1px solid #b6b6b6;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 23px 40px #0004, 0 0 24px #0002;
+}
+.download-title { background: #f0f2f4; line-height: 25px; padding-left: 3px; font-size: 12px; }
+.download-title::before, .download-title::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  width: 13px;
+  height: 1px;
+  background: black;
+  transform: rotate(45deg);
+}
+.download-title::after { transform: rotate(-45deg); }
+.download-question { margin: 24px 10px 14px; }
+.download-info { display: grid; grid-template-columns: 85px 1fr; margin: 0 18px 0 53px; row-gap: 14px; }
+.download-buttons { position: absolute; bottom: 22px; right: 19px; display: flex; gap: 8px; }

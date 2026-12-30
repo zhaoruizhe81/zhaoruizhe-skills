@@ -56,6 +56,131 @@ class WindowsWorkspaces(unittest.TestCase):
         folder = Path(__file__).resolve().parents[1] / 'examples' / 'creative'
         return self.page('--preset', preset, '--input', str(folder / (name + '.json')), *args)
 
+    def test_ensp_workspace_and_device_layout(self):
+        for width in (480, 678, 1230):
+            with self.subTest(width=width), self.scene('ensp', '../ensp/campus', '--width', str(width),
+                                                       '--node', 'AR1', '--show-ports') as page:
+                self.assertEqual(page.locator('.tools .tool-start').count(), 1)
+                self.assertEqual(page.locator('.model').count(), 8)
+                self.assertEqual(page.locator('.device').count(), 9)
+                self.assertEqual(page.locator('.device.selected .device-name').text_content(), 'AR1')
+                self.assertEqual(page.locator('.link[data-status="down"] .link-dot').count(), 2)
+                self.assertEqual(page.locator('.port-label').count(), 16)
+                self.assertTrue(page.locator('.topology').evaluate('node => node.scrollWidth <= node.clientWidth'))
+                labels = page.locator('.port-label, .device-name, .topology-label')
+                self.assertTrue(labels.evaluate_all('''nodes => {
+                    const boxes = nodes.map(n => n.getBoundingClientRect());
+                    return boxes.every((a, i) => boxes.slice(i + 1).every(b =>
+                        a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom));
+                }'''))
+
+    def test_ensp_parallel_links_and_plain_labels(self):
+        label = '<b>PC</b>'
+        data = {'devices': [{'name': label, 'model': 'PC'}, {'name': 'SW', 'model': 'S5700'}],
+                'links': [{'a': label, 'b': 'SW'}, {'a': 'SW', 'b': label}]}
+        with self.page('--preset', 'ensp', '--frame', 'none', '--text', json.dumps(data)) as page:
+            self.assertFalse(page.locator('.toolbar, .palette, .rail, .status, b').count())
+            self.assertEqual(page.locator('.device-name').first.text_content(), label)
+            self.assertEqual(page.locator('.link[data-status="unknown"]').count(), 2)
+            offsets = page.locator('.link line').evaluate_all('lines => lines.map(l => l.y1.baseVal.value)')
+            self.assertNotEqual(*offsets)
+        with self.scene('ensp', '../ensp/campus', '--frame', 'session', '--locale', 'en-US') as page:
+            self.assertFalse(page.locator('.palette, .toolbar, .port-label').count())
+            self.assertIn('Total: 9', page.locator('.status').text_content())
+
+    def test_ensp_device_panels_use_offline_text(self):
+        with self.scene('ensp', '../ensp/campus', '--view', 'config', '--node', 'PC1', '--width', '480') as page:
+            self.assertEqual(page.locator('.tab.active').inner_text(), '基础配置')
+            self.assertEqual(page.locator('.ipv4 [data-field=ip]').text_content(), '192.168.10.11')
+            self.assertEqual(page.locator('.ipv6 [data-field=prefix]').text_content(), '64')
+            self.assertEqual(page.locator('.dns [data-field=dns1]').text_content(), '192.168.20.53')
+        data = {'url': 'https://example.invalid/', 'response': '<img src="https://example.invalid/">',
+                'download': True, 'filename': 'lab.html'}
+        with self.page('--preset', 'ensp', '--view', 'client', '--text', json.dumps(data),
+                       '--locale', 'en-US', '--width', '480') as page:
+            self.assertEqual(page.locator('.tab.active').inner_text(), 'Client Info')
+            self.assertEqual(page.locator('.http-text').text_content(), data['response'])
+            self.assertIn('lab.html', page.locator('.download-dialog').inner_text())
+
+    def test_ensp_terminal_tail_and_vrp(self):
+        with self.page('--preset', 'ensp', '--view', 'terminal', '--text', 'hidden\nPC>status\ndone\nPC>',
+                       '--rows', '3', '--box', 'done') as page:
+            self.assertEqual(page.locator('.tab.active').inner_text(), '命令行')
+            lines = page.locator('.xterm-rows')
+            self.assertNotIn('hidden', lines.inner_text())
+            self.assertIn('PC>status', lines.inner_text())
+            self.assertEqual(lines.evaluate('n => getComputedStyle(n).color'), 'rgb(255, 255, 255)')
+            box = page.locator('.mark').bounding_box()
+            self.assertLessEqual(box['x'] + box['width'], page.locator('.tty-scroll').bounding_box()['x'])
+        with self.page('--preset', 'ensp', '--view', 'console', '--text', '<AR1>') as page:
+            self.assertFalse(page.locator('.tabs, .tty-scroll').count())
+            lines = page.locator('.xterm-rows')
+            self.assertIn('<AR1>', lines.inner_text())
+            self.assertEqual(lines.evaluate('n => getComputedStyle(n).color'), 'rgb(255, 255, 0)')
+
+    def test_bigdata_hdfs_overview_and_distribution(self):
+        with self.scene('hadoop', '../bigdata/hadoop') as page:
+            self.assertTrue(page.locator('.navbar').is_visible())
+            self.assertIn('master:8020', page.locator('.overview').inner_text())
+            summary = page.locator('.summary').inner_text()
+            self.assertIn('Block Pool Used', summary)
+            self.assertIn('14,224 blocks', summary)
+            self.assertNotIn('42,671 blocks', summary)
+        with self.scene('hadoop', '../bigdata/hadoop', '--view', 'datanodes', '--width', '480') as page:
+            bars = page.locator('.histogram .bar').evaluate_all('bars => bars.map(b => +b.dataset.count)')
+            self.assertEqual(bars, [0] * 6 + [2, 0, 0, 2] + [0] * 10)
+            self.assertEqual(page.locator('.nodes-table .node-row').count(), 4)
+            self.assertIn('9864', page.locator('.node-row[data-host="worker02"]').inner_text())
+
+    def test_bigdata_node_and_yarn(self):
+        with self.scene('hadoop', '../bigdata/hadoop', '--view', 'datanode', '--node', '192.0.2.12',
+                        '--frame', 'session') as page:
+            self.assertFalse(page.locator('.navbar').count())
+            self.assertIn('9866', page.locator('.content').inner_text())
+            pools = page.locator('.block-pools')
+            self.assertIn('master:8020', pools.inner_text())
+            self.assertIn('RUNNING', pools.inner_text())
+            self.assertEqual(pools.locator('thead th').count(), 8)
+            self.assertEqual(page.locator('.volumes tbody tr').count(), 2)
+            self.assertIn('/data/02/hdfs/dn', page.locator('.volumes').inner_text())
+        with self.scene('hadoop', '../bigdata/hadoop', '--view', 'yarn', '--width', '480') as page:
+            self.assertIn('master:8088', page.locator('.overview').inner_text())
+            self.assertIn('Cluster Metrics', page.locator('.metrics').inner_text())
+            self.assertEqual(page.locator('.applications tbody tr').count(), 3)
+            self.assertIn('DailySales', page.locator('.applications').inner_text())
+
+    def test_bigdata_job_and_stage_links(self):
+        with self.scene('spark', '../bigdata/spark') as page:
+            self.assertIn('DailySales', page.locator('.navbar').inner_text())
+            self.assertEqual(page.locator('.jobs-table tbody tr[data-id]').count(), 3)
+            self.assertTrue(page.locator('.timeline .event').first.is_visible())
+        with self.scene('spark', '../bigdata/spark', '--view', 'job', '--job-id', '1') as page:
+            self.assertIn('Job 1', page.locator('.page-title').inner_text())
+            self.assertEqual(page.locator('.dag .stage-node').count(), 2)
+            self.assertEqual(page.locator('.dag .edge[data-from="1"][data-to="2"]').count(), 1)
+            self.assertEqual(page.locator('.stages-table tbody tr[data-id]').count(), 2)
+        with self.scene('spark', '../bigdata/spark', '--view', 'stages', '--frame', 'none') as page:
+            self.assertFalse(page.locator('.navbar, .page-title').count())
+            self.assertEqual(page.locator('.stages-table tbody tr[data-id]').count(), 4)
+            self.assertIn('parquet', page.locator('.stages-table tr[data-id="3"]').inner_text())
+        with self.scene('spark', '../bigdata/spark', '--view', 'stage', '--stage-id', '2') as page:
+            self.assertIn('4 Completed Tasks', page.locator('.metrics').inner_text())
+            self.assertIn('GC Time', page.locator('.metrics').inner_text())
+            self.assertEqual(page.locator('.tasks-table tbody tr[data-id]').count(), 4)
+            self.assertIn('worker01', page.locator('.tasks-table tr[data-id="12"]').inner_text())
+
+    def test_bigdata_executors_and_query_zero(self):
+        with self.scene('spark', '../bigdata/spark', '--view', 'executors', '--width', '480') as page:
+            self.assertIn('Total(3)', page.locator('.summary').inner_text())
+            self.assertEqual(page.locator('.executors-table tbody tr[data-id]').count(), 3)
+            self.assertIn('worker02:42115', page.locator('.executors-table tr[data-id="2"]').inner_text())
+        with self.scene('spark', '../bigdata/spark', '--view', 'sql', '--query-id', '0', '--width', '480') as page:
+            self.assertEqual(page.locator('.sql-table tbody tr[data-id]').count(), 2)
+            self.assertIn('Query 0', page.locator('.sql-plan').inner_text())
+            self.assertEqual(page.locator('.sql-plan .operator').count(), 5)
+            self.assertEqual(page.locator('.sql-plan .edge').count(), 4)
+            self.assertIn('HashAggregate', page.locator('.operator[data-id="5"]').inner_text())
+
     def test_vmware_reference_and_library(self):
         with self.scene('vm', '../vmware/start', '--view', 'summary', '--width', '848') as page:
             self.assertFalse(page.locator('.library').count())

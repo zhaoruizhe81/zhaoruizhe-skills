@@ -1,0 +1,44 @@
+.topology {
+  min-width: 0;
+  background: white;
+}
+
+:is(.categories, .model) .ensp-icon .router-body {
+  filter: brightness(.68) saturate(1.4);
+}
+
+.topology > .topology-canvas {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  min-width: 1px;
+  height: auto;
+  min-height: 1px;
+  max-height: 2048px;
+  font: 12px Arial, "Microsoft YaHei", SimSun, sans-serif;
+}
+
+.topology .link line {
+  stroke: black;
+  stroke-width: 2;
+}
+
+.topology .link-dot { fill: #aaa; }
+.topology .link[data-status="up"] .link-dot { fill: #89dd3f; }
+.topology .link[data-status="down"] .link-dot { fill: #f13b30; }
+
+.topology text {
+  fill: black;
+  text-anchor: middle;
+  white-space: pre;
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.topology .selection {
+  fill: none;
+  stroke: #336ca1;
+  stroke-dasharray: 3 2;
+}

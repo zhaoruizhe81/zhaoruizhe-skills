@@ -40,6 +40,23 @@ _STUDIO = {
 
 
 SURFACES: dict[str, Surface] = {
+    'ensp': _surface({
+        'toolbar': '.toolbar', 'palette': '.palette', 'models': '.models', 'canvas': '.topology',
+        'selected-device': '.device.selected', 'port': '.port-label', 'status': '.status',
+        'tabs': '.tabs', 'active-tab': '.tab.active', 'console': '.ensp-tty', 'config': '.basic-config',
+        'ipv4': '.ipv4', 'ipv6': '.ipv6', 'dns': '.dns', 'client': '.http-client',
+        'response': '.http-response', 'download': '.download-dialog',
+    }, version='1.3.00.200T', locales=('zh-CN', 'en-US')),
+    'hadoop': _surface({
+        'navbar': '.navbar', 'content': '.content', 'overview': '.overview', 'summary': '.summary',
+        'histogram': '.histogram', 'nodes': '.nodes-table', 'block-pools': '.block-pools',
+        'volumes': '.volumes', 'metrics': '.metrics', 'applications': '.applications',
+    }, version='3.4.2', locales=('en-US',)),
+    'spark': _surface({
+        'navbar': '.navbar', 'content': '.content', 'summary': '.summary', 'jobs': '.jobs-table',
+        'stages': '.stages-table', 'timeline': '.timeline', 'dag': '.dag', 'metrics': '.metrics',
+        'tasks': '.tasks-table', 'executors': '.executors-table', 'sql': '.sql-table', 'plan': '.sql-plan',
+    }, version='3.5.7', locales=('en-US',)),
     'vmware': _surface({
         'toolbar': '.toolbar', 'library': '.library', 'tabs': '.tabs', 'status': '.status-bar',
         'summary': '.summary', 'devices': '.devices', 'preview': '.preview', 'details': '.details',

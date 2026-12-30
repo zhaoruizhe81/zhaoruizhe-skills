@@ -70,7 +70,7 @@ class TerminalOptions:
     username: str | None = option()
     hostname: str | None = option()
     cwd: str | None = option('Displayed working directory')
-    rows: int | None = option('Xshell or VMware visible rows showing the tail', type=int)
+    rows: int | None = option('Xshell, VMware or eNSP visible rows showing the tail', type=int)
     box: tuple[str, ...] = option('Mark a range (2-5), text, or START..END', default=())
 
 
@@ -130,3 +130,17 @@ class PacketOptions:
 class MachineOptions:
     vm_name: str | None = option('Machine name in the console or summary')
     vm_device: str | None = option('Hardware panel for --view settings')
+
+
+@dataclass(frozen=True, kw_only=True)
+class NetworkOptions:
+    node: str | None = option('eNSP device name or Hadoop DataNode host/IP')
+    icon_color: str | None = option('eNSP topology icon set', choices=('blue', 'orange'))
+    show_ports: bool = option('Show port labels on eNSP links', default=False)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ClusterOptions:
+    job_id: int | None = option('Spark job ID for the job detail page', type=int)
+    stage_id: int | None = option('Spark stage ID for the stage detail page', type=int)
+    query_id: int | None = option('Spark SQL execution ID whose plan to show', type=int)

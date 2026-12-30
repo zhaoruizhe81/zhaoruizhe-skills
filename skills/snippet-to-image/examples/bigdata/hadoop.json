@@ -1,0 +1,50 @@
+{
+  "cluster": {
+    "host": "master", "port": 8020, "version": "3.4.2", "state": "active",
+    "revision": "84e8b89ee2ebe6923691205b9e171badde7a495c",
+    "compiled": "Wed Aug 20 18:30:00 +0800 2025 by ahmarsu from branch-3.4.2",
+    "started": "Tue Oct 21 08:12:05 CST 2025", "cluster_id": "CID-47b5ae10-b801-480f-a4ac-4bcc5b847104",
+    "block_pool_id": "BP-1756481319-192.0.2.10-1761005525000", "files": 18342, "directories": 947,
+    "blocks": 14224, "block_pool_used": 435939180544, "safemode": "off",
+    "missing_blocks": 0, "under_replicated": 1, "corrupt_blocks": 0
+  },
+  "nodes": [
+    {
+      "host": "worker01", "ip": "192.0.2.11", "last_contact": 1, "last_block_report": "14m 18s",
+      "started": "Tue Oct 21 08:12:21 CST 2025", "capacity": 274877906944,
+      "used": 85899345920, "non_dfs": 8589934592, "blocks": 9621
+    },
+    {
+      "host": "worker02", "ip": "192.0.2.12", "last_contact": 2, "last_block_report": "28m 6s",
+      "actor_state": "RUNNING", "last_heartbeat": 2, "heartbeat_response": 2,
+      "report_size": 92658, "max_report_size": 134217728,
+      "started": "Tue Oct 21 08:12:23 CST 2025",
+      "volumes": [
+        {"path": "/data/01/hdfs/dn", "storage_id": "DS-8b88caec-4217-46ff-b016-aeeec5179fc5",
+         "capacity": 137438953472, "used": 59055800320, "non_dfs": 4294967296, "reserved": 2147483648, "blocks": 5470},
+        {"path": "/data/02/hdfs/dn", "storage_id": "DS-0b34f862-a565-4b79-b778-70cfa89708c7",
+         "capacity": 137438953472, "used": 67645734912, "non_dfs": 6442450944, "reserved": 2147483648, "blocks": 5773}
+      ]
+    },
+    {
+      "host": "worker03", "ip": "192.0.2.13", "last_contact": 0, "last_block_report": "1h 35m",
+      "started": "Tue Oct 21 08:12:24 CST 2025", "capacity": 274877906944,
+      "used": 91268055040, "non_dfs": 10737418240, "blocks": 9968
+    },
+    {
+      "host": "worker04", "ip": "192.0.2.14", "last_contact": 2, "last_block_report": "52m 51s",
+      "started": "Tue Oct 21 08:12:25 CST 2025", "capacity": 274877906944,
+      "used": 132070244352, "non_dfs": 8589934592, "blocks": 11839
+    }
+  ],
+  "yarn": {
+    "host": "master", "started": "Tue Oct 21 08:13:10 CST 2025", "user": "student", "queue": "default",
+    "active_nodes": 4, "containers": 3, "memory_total": 68719476736, "memory_used": 10737418240,
+    "vcores_total": 32, "vcores_used": 9,
+    "apps": [
+      {"id": "application_1761005590000_0003", "name": "DailySales", "type": "SPARK", "started": "2025-10-21 09:18:24", "state": "RUNNING", "progress": 75, "final_status": "UNDEFINED"},
+      {"id": "application_1761005590000_0002", "name": "LoadOrders", "type": "SPARK", "started": "2025-10-21 09:16:02", "finished": "2025-10-21 09:17:46", "state": "FINISHED", "final_status": "SUCCEEDED"},
+      {"id": "application_1761005590000_0001", "name": "word count", "type": "MAPREDUCE", "started": "2025-10-21 08:45:00", "finished": "2025-10-21 08:45:17", "state": "FINISHED", "final_status": "SUCCEEDED"}
+    ]
+  }
+}

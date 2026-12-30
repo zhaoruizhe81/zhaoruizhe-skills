@@ -26,7 +26,8 @@ APP_PRESENTATION = {'locale', 'ui_version', 'region', 'annotations'}
 GUI_PRESENTATION = APP_PRESENTATION | {'ui_scale'}
 _V2_ONLY = (VIEW_OPTIONS - set(XSHELL_OPTIONS)) | {'view', 'ui_os'} | GUI_PRESENTATION
 _LEGACY_SCALARS = {'text', 'font', 'lexer', 'preset', 'theme'}
-_BOUNDS = {'line_gap': (0, None), 'max_columns': (2, None), 'width': (240, 8192),
+_BOUNDS = {'job_id': (0, None), 'stage_id': (0, None), 'query_id': (0, None),
+           'line_gap': (0, None), 'max_columns': (2, None), 'width': (240, 8192),
            'rows': (1, 512), 'split': (20, 80), 'execution_count': (0, None)}
 
 

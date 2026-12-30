@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "defaults": {"preset": "ensp", "input": "ensp/campus.json"},
+  "items": [
+    {"output": "ensp-workspace.png"},
+    {"frame": "none", "width": 940, "icon_color": "orange", "show_ports": true, "output": "ensp-ports.png"},
+    {"input": "ensp/campus.topo", "frame": "session", "width": 960, "node": "AR1", "output": "ensp-native.png"},
+    {"input": "ensp/campus.topo", "view": "config", "node": "PC1", "output": "ensp-config.png"},
+    {"view": "config", "node": "PC1", "region": "ipv4", "annotations": [{"target": "dns"}], "output": "ensp-ipv4.png"},
+    {"view": "terminal", "input": "ensp/pc.txt", "output": "ensp-pc.png"},
+    {"view": "terminal", "locale": "en-US", "input": "ensp/pc.txt", "rows": 13, "box": ["--- 192..packet loss"], "output": "ensp-ping.png"},
+    {"view": "console", "input": "ensp/vrp.txt", "output": "ensp-vrp.png"},
+    {"view": "client", "locale": "en-US", "input": "ensp/http.json", "output": "ensp-client.png"}
+  ]
+}

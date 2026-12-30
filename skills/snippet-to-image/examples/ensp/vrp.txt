@@ -1,0 +1,19 @@
+The device is running!
+
+<AR1>display ip interface brief
+*down: administratively down
+^down: standby
+(l): loopback
+(s): spoofing
+The number of interface that is UP in Physical is 3
+The number of interface that is DOWN in Physical is 1
+The number of interface that is UP in Protocol is 3
+The number of interface that is DOWN in Protocol is 1
+
+Interface                         IP Address/Mask      Physical   Protocol
+GigabitEthernet0/0/0              192.168.10.1/24      up         up
+GigabitEthernet0/0/1              192.168.20.1/24      up         up
+GigabitEthernet0/0/2              unassigned           down       down
+NULL0                             unassigned           up         up(s)
+
+<AR1>

@@ -2,13 +2,13 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .options import (DatabaseOptions, InputOptions, JavaOptions, MachineOptions, NotebookOptions,
-                      PacketOptions, StyleOptions, TerminalOptions, WindowOptions, XshellOptions)
+from .options import (ClusterOptions, DatabaseOptions, InputOptions, JavaOptions, MachineOptions, NotebookOptions,
+                      NetworkOptions, PacketOptions, StyleOptions, TerminalOptions, WindowOptions, XshellOptions)
 
 
 @dataclass(frozen=True, kw_only=True)
 class Request(InputOptions, StyleOptions, WindowOptions, TerminalOptions, XshellOptions,
-              DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions):
+              DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions, NetworkOptions, ClusterOptions):
     index: int | None = None
     base: Path = Path('.')
     origins: tuple[tuple[str, str], ...] = ()

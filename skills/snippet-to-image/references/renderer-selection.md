@@ -34,6 +34,7 @@
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `packet-tracer`、`pt`、`cisco` | `topology`、`desktop`、`config`、`terminal`、`console`、`browser`、`setup` | 从规划 JSON 或 `.pkt` 绘制逻辑拓扑、IP 配置和 WRT300N 设置。也可显示 PC 桌面、命令提示符、网页和 IOS CLI。 |
 | `ensp` | `topology`、`config`、`terminal`、`console`、`client` | 从华为 eNSP 工程或规划绘制拓扑和终端配置。另可显示 PC 命令行、设备 VRP 日志和 HTTP 客户端。 |
 | `wireshark` | `packets`、`list`、`details`、`bytes` | 默认显示三窗格，也可以单独渲染数据包列表、协议树或字节区。 |
 | `hadoop` | `namenode`、`datanodes`、`datanode`、`yarn` | 默认 NameNode 概览。节点列表含用量直方图，单节点显示块池和磁盘卷，YARN 显示集群资源及应用。 |
@@ -41,7 +42,7 @@
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
 
@@ -57,8 +58,46 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### Cisco Packet Tracer
+
+`--preset pt`、`--preset packet-tracer` 和 `--preset cisco` 指向同一个 Windows 模板。默认英文，中文用 `--locale zh-CN`。模板按 8.2.0 外观绘制，输入文件的版本不会切换外观。渲染器只生成 PNG，不启动 PT、运行命令、打开网址或执行连通性测试。
+
+```sh
+python3 scripts/render_snippet.py --preset pt --input lab.pkt --show-ports --output logical.png
+python3 scripts/render_snippet.py --preset pt --input plan.json --frame none --node SW0 --output canvas.png
+python3 scripts/render_snippet.py --preset pt --view desktop --output desktop.png
+python3 scripts/render_snippet.py --preset pt --view config --input lab.pkt --node PC0 --region ipv4 --output ipv4.png
+python3 scripts/render_snippet.py --preset pt --view terminal --input pc.txt --rows 20 --box 'Ping statistics..loss' --output pc.png
+python3 scripts/render_snippet.py --preset pt --view console --input ios.txt --output cli.png
+python3 scripts/render_snippet.py --preset pt --view browser --input page.json --output web.png
+python3 scripts/render_snippet.py --preset pt --view setup --input plan.json --node WRT0 --output router.png
+```
+
+`topology`、`config` 和 `setup` 共用工程数据。带坐标的 JSON 只需 GUI 依赖。读取本地 `.pkt`（最多 64 MiB）、展开 `design` 或为 `schema: 1` 规划补坐标时，当前 Python 需能导入 `pkt_compose` 及其依赖。也可在 `~/.config/opencode/skills/packet-compose/scripts` 安装配套技能并为当前 Python 安装它的依赖。可先用 `pkt-compose import` 导出 JSON。活动文件 `.pka` 请先在配套工具中确认作答网络，再提供相应的工程或显示数据。
+
+下面的 JSON 可直接绘制拓扑，也可用 `--view config --node PC0` 查看同一台 PC 的地址。
+
+```json
+{
+  "devices": [
+    {"id": "SW0", "model": "2960-24TT", "x": 120, "y": 80},
+    {"id": "PC0", "model": "PC-PT", "x": 410, "y": 160, "ip": "192.168.10.10/24", "gateway": "192.168.10.1"}
+  ],
+  "links": [{"a": "SW0:FastEthernet0/1", "b": "PC0:FastEthernet0", "type": "straight", "a_status": "pending", "b_status": "up"}],
+  "notes": [{"x": 270, "y": 30, "text": "VLAN 10"}]
+}
+```
+
+- `topology` 默认保留菜单、工具栏、设备栏和 PDU 列表。`--frame session` 留下逻辑工作区及模式栏，`--frame none` 只留画布。`--node` 按唯一 ID 或显示名选中设备，`--show-ports` 打开端口名。可截取 `canvas`、`selected-device`、`port`、`palette`、`pdus` 等可见区域。
+- `devices` 最多 256 台。`id` 唯一且不含冒号，`name` 可省略，`x` 和 `y` 为图标中心。无法识别型号时用 `kind` 指定 `router`、`switch`、`multilayer`、`hub`、`wrt`、`ap`、`pc`、`laptop`、`server`、`phone`、`firewall` 或 `cloud`。`notes` 最多 256 条。
+- `links` 最多 512 条，端点格式为 `ID:接口名`。`type` 支持 `straight`、`cross`、`serial`、`fiber`、`console`、`wireless`。省略时按端口和设备类型推断串口、直通或交叉线。串口固定画红折线。两端三角默认取 `status`，可用 `a_status`、`b_status` 单独指定。`up` 为绿、`pending` 为橙、`down` 为红、`unknown` 为灰。缺少状态时仅在 `down` 为真时标红，其余保留灰色。
+- `pdus` 最多 128 条，可传 `source`、`destination`、`type`、`status`、`time`、`color`（`#RRGGBB`）和 `periodic`（布尔值）。列表只重绘给定记录。顶层 `time` 和 `elapsed` 控制工作区时钟和运行时长。
+- `desktop` 无需输入。`config` 用 `--node` 选择 PC、笔记本或服务器。也可直接传 `{"ip":"192.168.10.10/24","ipv6":"2001:db8:10::10/64","gateway":"192.168.10.1"}`。支持 `interface`、`mask`、`dns`、`prefix`、`linkLocal`、`gateway6`、`dns6` 等字符串和 `dhcp`、`automatic` 两个开关。`ip` 为 `dhcp` 且没有租约记录时留空。可截取 `ipv4` 或 `ipv6`。
+- `terminal` 重放 PC Command Prompt 黑底日志，`console` 重放白底 IOS CLI。提供原始文本，`--rows 1` 到 `--rows 512` 选择末屏行数，`--box` 框选可见行。`browser` 接受 `{"url":"http://lab.example/","title":"Lab","text":"Welcome"}`，正文按纯文本显示。
+- `setup` 用 `--node` 选 WRT300N，读取设备的 `wireless`，也可直接传 `{"lan":"192.168.30.1/24","wan":"dhcp","dhcp":{"enabled":true,"start":"192.168.30.100","end":"192.168.30.149"}}`。静态 WAN 使用带前缀的地址，可补 `gateway` 和 `dns`。地址池需在同一 LAN 内，用户数包含首尾地址。可截取 `wan`、`lan` 或 `dhcp`。
 
 ### 华为 eNSP
 

@@ -1,0 +1,19 @@
+R1>enable
+R1#show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+FastEthernet0/0        192.168.10.1    YES manual up                    up
+FastEthernet0/1        unassigned      YES unset  administratively down down
+Serial0/0/0            10.0.0.1        YES manual up                    up
+Serial0/0/1            unassigned      YES unset  administratively down down
+Vlan1                  unassigned      YES unset  administratively down down
+R1#show ip route static
+S    192.168.20.0/24 [1/0] via 10.0.0.2
+
+R1#ping 10.0.0.2
+
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 10.0.0.2, timeout is 2 seconds:
+!!!!!
+Success rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms
+
+R1#

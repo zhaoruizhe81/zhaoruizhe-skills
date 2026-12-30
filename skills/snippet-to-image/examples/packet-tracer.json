@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "defaults": {"preset": "packet-tracer"},
+  "items": [
+    {"input": "packet-tracer/branch.json", "output": "pt-workspace.png"},
+    {"input": "packet-tracer/branch.json", "frame": "none", "width": 1040, "show_ports": true, "output": "pt-ports.png"},
+    {"input": "packet-tracer/branch.json", "frame": "session", "node": "R1", "locale": "zh-CN", "width": 960, "output": "pt-logical.png"},
+    {"view": "desktop", "output": "pt-desktop.png"},
+    {"view": "config", "input": "packet-tracer/branch.json", "node": "PC0", "output": "pt-config.png"},
+    {"view": "config", "input": "packet-tracer/branch.json", "node": "PC0", "locale": "zh-CN", "region": "ipv4", "output": "pt-ipv4.png"},
+    {"view": "terminal", "input": "packet-tracer/pc.txt", "output": "pt-pc.png"},
+    {"view": "terminal", "input": "packet-tracer/pc.txt", "rows": 12, "box": ["Ping statistics..0% loss"], "output": "pt-ping.png"},
+    {"view": "console", "input": "packet-tracer/ios.txt", "output": "pt-ios.png"},
+    {"view": "browser", "input": "packet-tracer/page.json", "output": "pt-browser.png"},
+    {"view": "setup", "input": "packet-tracer/branch.json", "node": "WRT0", "output": "pt-setup.png"}
+  ]
+}

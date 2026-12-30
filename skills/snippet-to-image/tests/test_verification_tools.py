@@ -44,7 +44,7 @@ class ToolTests(unittest.TestCase):
                 batches[path.stem] = names
         self.assertEqual(verify.SUITES, batches)
         outputs = [p for files in batches.values() for p in files]
-        self.assertEqual((len(batches), len(outputs), len(set(outputs))), (16, 107, 107))
+        self.assertEqual((len(batches), len(outputs), len(set(outputs))), (17, 118, 118))
         self.assertEqual(batches['v3'], ['v3-summary.png', 'v3-terminal.png', 'v3-details.png'])
 
     def test_inventory_validation_is_independent_of_totals(self):
@@ -59,7 +59,7 @@ class ToolTests(unittest.TestCase):
                 verify.load_suites(inventory)
 
     def test_default_and_explicit_legacy_suite_selection_without_rendering(self):
-        legacy = [name for name in verify.SUITES if name not in ('v3', 'bigdata', 'ensp')]
+        legacy = [name for name in verify.SUITES if name not in ('v3', 'bigdata', 'ensp', 'packet-tracer')]
         self.assertEqual((len(legacy), sum(len(verify.SUITES[name]) for name in legacy)), (13, 85))
         row = dict(ok=True, files=[], returncode=0, generated=0, missing=[], unexpected=[])
         for names, args in [(list(verify.SUITES), []), (legacy, [arg for name in legacy for arg in ('--suite', name)])]:

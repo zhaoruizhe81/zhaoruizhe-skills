@@ -1,0 +1,31 @@
+html, body { margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+#workspace { background: #f0f0f0; color: black; font: 11px 'Segoe UI', Arial, 'Microsoft YaHei', sans-serif; }
+#workspace.frame-workspace:not(.view-topology) { padding: 11px 11px 0; }
+.pt-tabs { display: flex; align-items: end; }
+.pt-tab { padding: 4px 12px 5px; line-height: 13px; background: white; }
+.pt-tab.active { box-shadow: inset 0 -5px #0d274d; }
+.pt-body { border: 1px solid #838b96; padding: 9px; }
+.pt-top { display: flex; align-items: center; height: 37px; gap: 5px; padding-bottom: 3px; }
+.pt-top::before { content: ''; width: 13px; height: 13px; border: 1px solid #626262; border-radius: 3px; }
+.pt-banner { height: 24px; line-height: 24px; color: white; background: #0000ff; padding: 0 2px; }
+.pt-banner::after { content: 'X'; float: right; text-align: center; color: black; background: white;
+  line-height: 20px; width: 27px; border-radius: 3px; margin-top: 2px; }
+.view-desktop .pt-body { padding: 2px; background: black; }
+.view-setup .pt-body, .view-console .pt-body { padding: 11px; border: 0; background: white; }
+.view-console .pt-body { padding-bottom: 21px; }
+.view-terminal .pt-body { padding: 11px; }
+.view-terminal .pt-banner { margin-bottom: 7px; }
+.view-terminal .pt-content, .view-console .pt-content { position: relative; border: 2px solid #000; padding: 4px; }
+.view-terminal .pt-content { border-color: white; background: black; padding-top: 12px; }
+.pt-ios-title { text-align: center; margin-bottom: 6px; }
+.pt-ios-buttons { display: flex; justify-content: end; gap: 7px; padding-top: 7px; }
+.pt-button { width: 73px; line-height: 19px; border: 1px solid #ccc; background: #fdfdfd;
+  border-radius: 4px; text-align: center; }
+.pt-tty { position: relative; overflow: hidden; }
+.pt-tty .xterm-viewport { overflow: hidden; }
+.pt-tty .mark { position: absolute; left: 0; right: 0; z-index: 5; border: 2px solid red; }
+#workspace .pt-tail { padding-right: 19px; }
+.pt-tty-scroll { position: absolute; inset: 0 0 0 auto; width: 15px; background: #f0f0f0; }
+.pt-tty-scroll::after { content: ''; position: absolute; inset: 26% 6px 14px; border-radius: 2px; background: #858585; }
+.frame-none .pt-body, .frame-none .pt-content, .frame-session .pt-body { border: 0; padding: 0; }

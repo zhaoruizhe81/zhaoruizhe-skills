@@ -1,0 +1,28 @@
+Cisco Packet Tracer PC Command Line 1.0
+C:\>ipconfig
+
+FastEthernet0 Connection:(default port)
+
+   Connection-specific DNS Suffix..:
+   Link-local IPv6 Address.........: FE80::201:63FF:FE28:55C2
+   IPv6 Address....................: 2001:DB8:10::10
+   IPv4 Address....................: 192.168.10.10
+   Subnet Mask.....................: 255.255.255.0
+   Default Gateway.................: 2001:DB8:10::1
+                                     192.168.10.1
+
+C:\>ping 192.168.20.53
+
+Pinging 192.168.20.53 with 32 bytes of data:
+
+Reply from 192.168.20.53: bytes=32 time=2ms TTL=126
+Reply from 192.168.20.53: bytes=32 time=1ms TTL=126
+Reply from 192.168.20.53: bytes=32 time=2ms TTL=126
+Reply from 192.168.20.53: bytes=32 time=1ms TTL=126
+
+Ping statistics for 192.168.20.53:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 1ms, Maximum = 2ms, Average = 1ms
+
+C:\>

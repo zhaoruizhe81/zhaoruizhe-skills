@@ -1,0 +1,54 @@
+.topology {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+.topology > .topology-canvas {
+  display: block;
+  width: 100%;
+  max-height: 2400px;
+  font: 11px Arial, "Microsoft YaHei", SimSun, sans-serif;
+}
+
+.topology .wire {
+  fill: none;
+  stroke: #000;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.topology .link[data-medium="cross"] .wire { stroke-dasharray: 15 3; }
+.topology .link[data-medium="serial"] .wire { stroke: #f00; }
+.topology .link[data-medium="fiber"] .wire { stroke: #ee7c19; }
+.topology .link[data-medium="console"] .wire { stroke: #59cae2; }
+.topology .link[data-medium="wireless"] .wire {
+  stroke: #777;
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+
+.topology .link-marker { fill: #999; }
+.topology .link-marker[data-status="up"] { fill: #6cbf4a; }
+.topology .link-marker[data-status="down"] { fill: #e32222; }
+.topology .link-marker[data-status="pending"] { fill: #f39a16; }
+
+.topology .selection {
+  fill: none;
+  stroke: #1f659c;
+  stroke-dasharray: 3 2;
+}
+
+.topology text {
+  fill: black;
+  text-anchor: middle;
+  white-space: pre;
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.topology .note { text-anchor: start; }

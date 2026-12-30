@@ -1,0 +1,70 @@
+.wrt-viewport { border: 1px solid #838b96; background: #efefef; position: relative; container-type: inline-size; }
+.wrt-viewport::after { content: ''; position: absolute; right: 6px; top: 2%; height: 60%; width: 3px; background: #8b8b8b; border-radius: 3px; }
+.wrt-setup { width: min(100% - 16px, 1495px); font-family: Arial, 'Microsoft YaHei', sans-serif; background: #6666cc; }
+.wrt-banner { height: 68px; padding: 13px 6px; position: relative; border-bottom: 2px groove #9292f2; }
+.wrt-version { position: absolute; right: 3px; bottom: 3px; }
+.wrt-header { display: grid; grid-template-columns: 18.3% 1fr; color: white; font-family: Verdana, Arial, sans-serif; font-weight: bold; border-bottom: 10px solid #e8e8e8; }
+.wrt-heading, .wrt-product, .wrt-sections, .wrt-sub { display: flex; align-items: center; text-align: center; }
+.wrt-heading { background: black; justify-content: center; font-size: 2.2em; }
+.wrt-product { justify-content: end; min-height: 39px; font-size: 1.55em; }
+.wrt-product > :last-child { width: 14%; min-width: max-content; padding-inline: 5px; background: black; line-height: 39px; }
+.wrt-sections { background: black; white-space: pre-line; font-size: 1.55em; min-height: 46px; }
+.wrt-sections > div { flex: auto; padding: 2px; }
+.wrt-sections > :first-child { background: #6666cc; line-height: 42px; }
+.wrt-sub { font: 1.5em/1.2 Arial, sans-serif; justify-content: space-around; color: #ccc; }
+.wrt-sub > :first-child { color: white; }
+.wrt-main { position: relative; padding-right: 20%; }
+.wrt-help { position: absolute; left: 82%; top: 42px; color: white; font-weight: bold; }
+.wrt-main > div:not(.wrt-help) { display: grid; grid-template-columns: 25% 1fr; background: white; }
+.wrt-side { background: #e8e8e8; text-align: right; white-space: pre-line; }
+.wrt-title { background: black; color: white; font-weight: bold; line-height: 32px; padding-right: 10px; }
+.wrt-subtitle { max-width: 112px; margin-left: auto; padding: 2px 10px 2px 2px; }
+.wrt-fields { padding: 6px 0 4px 10px; min-width: 0; }
+.wrt-type { padding: 32px 0 36px; margin-bottom: 6px; border-bottom: 1px solid #aaa; }
+.wrt-type .wrt-field { width: min(100%, 295px); }
+.wrt-row { display: flex; align-items: center; gap: 5px; min-height: 26px; }
+.wrt-label { flex: 0 0 96px; }
+.wrt-octets { display: flex; gap: 15px; width: min(64%, 470px); }
+.wrt-field { min-width: 0; min-height: 20px; border: 1px solid #d0d0d0; border-bottom-color: #888; padding: 2px 3px; width: 106px; }
+.wrt-octets .wrt-field { position: relative; flex: 1 1 0; }
+.wrt-octets .wrt-field + .wrt-field::before { content: '.'; position: absolute; left: -10px; color: black; }
+.wrt-select::after { content: ''; float: right; border: solid #777; border-width: 0 1px 1px 0; width: 6px; height: 6px; transform: rotate(45deg); margin: 1px 3px; }
+.wrt-row.disabled .wrt-field { color: #888; border-color: #fafafa; background: #efefef; }
+.wrt-optional .wrt-fields, .wrt-pool .wrt-fields { border-top: 1px solid #aaa; }
+.wrt-optional .wrt-label { flex-basis: auto; }
+.wrt-optional .wrt-field { width: 46%; }
+.wrt-optional .wrt-row:last-child .wrt-field { width: 15%; }
+.wrt-lan .wrt-fields { border-top: 1px solid #aaa; padding-top: 48px; margin-top: 30px; }
+.wrt-lan .wrt-subtitle { margin-top: 13px; }
+.wrt-lan .wrt-label { flex-basis: 20%; }
+.wrt-lan .wrt-octets { margin-left: 9%; width: 34%; }
+.wrt-lan .wrt-field.wrt-select { width: 60%; }
+.wrt-pool .wrt-row { min-height: 28px; }
+.wrt-pool .wrt-label { flex-basis: 111px; }
+.wrt-pool .wrt-octets { width: min(75%, 100% - 120px); }
+.wrt-radios { display: flex; flex: 2; padding: 12px 4px; border: 1px solid #ddd; }
+.wrt-radios > div { flex: 1; display: flex; gap: 5px; align-items: center; }
+.wrt-radios > div::before { content: ''; border: 1px solid #888; width: 13px; height: 13px; border-radius: 50%; }
+.wrt-radios > .on::before { border: 4px solid #0965c5; }
+.wrt-reserve { flex: 1; border: 1px solid #aaa; border-radius: 3px; text-align: center; white-space: pre-line; padding: 2px; }
+.wrt-lease .wrt-field { flex: 1; }
+@container (width < 940px) {
+  .wrt-main { padding-right: 0; }
+  .wrt-help { display: none; }
+  .wrt-main > div:not(.wrt-help) { grid-template-columns: 21% 1fr; }
+  .wrt-header { grid-template-columns: 15% 1fr; }
+  .wrt-sections, .wrt-product, .wrt-sub { font-size: 1.05em; }
+  .wrt-heading { font-size: 1.25em; }
+  .wrt-lan .wrt-octets { margin: 0; width: 60%; }
+}
+@container (width < 650px) {
+  .wrt-header { grid-template-columns: 1fr; }
+  .wrt-heading { display: none; }
+  .wrt-sections { font-size: .9em; }
+  .wrt-row .wrt-label { flex-basis: 82px; }
+  .wrt-pool .wrt-octets { width: calc(100% - 90px); }
+  .wrt-octets { gap: 9px; }
+  .wrt-octets .wrt-field + .wrt-field::before { left: -7px; }
+  .wrt-lease .wrt-field { flex: 1 0 24px; }
+  .wrt-radios { gap: 4px; }
+}

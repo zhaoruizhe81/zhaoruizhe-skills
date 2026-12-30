@@ -1,8 +1,23 @@
-# snippet-to-image 3.2.0 工程规划与验收
+# snippet-to-image 3.3.0 工程规划与验收
 
 V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
 
 日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
+
+## 3.3 新增 Cisco Packet Tracer
+
+运行 `python3 -B scripts/render_snippet.py --batch examples/packet-tracer.json`，可用[分支网络示例](../examples/packet-tracer/branch.json)和本地日志重建[清单](../examples/packet-tracer.json)中的十一张图。样例中的链路状态、PDU 和终端记录是演示数据。
+
+![思科 Packet Tracer 逻辑工作区，含串口、无线和两个有线网段](../examples/pt-workspace.png)
+
+| 视图 | 样图 | 读图要点 |
+| --- | --- | --- |
+| `topology` | [只显示拓扑和端口](../examples/pt-ports.png) · [中文工作区选中 R1](../examples/pt-logical.png) | R1 与 R2 之间的红折线表示串口。两端绿三角表示示例中两端均为 `up`。SW0 与 PC1 的两端状态不同。 |
+| `desktop`、`config` | [PC 桌面](../examples/pt-desktop.png) · [IP 配置](../examples/pt-config.png) · [IPv4 局部](../examples/pt-ipv4.png) | 选中 PC0，按 IPv4、IPv6 前缀显示掩码及前缀长度。没有 DHCP 租约记录时保留空地址。 |
+| `terminal`、`console` | [命令提示符](../examples/pt-pc.png) · [末屏标注](../examples/pt-ping.png) · [IOS CLI](../examples/pt-ios.png) | [PC 日志](../examples/packet-tracer/pc.txt)用黑底白字，[IOS 日志](../examples/packet-tracer/ios.txt)用白底黑字，两者都由[终端组件](../gui/components/terminal.js)排版。 |
+| `browser`、`setup` | [Web Browser](../examples/pt-browser.png) · [WRT300N 设置](../examples/pt-setup.png) | 网页只呈现[给定的地址与文字](../examples/packet-tracer/page.json)。WRT0 的 DHCP 地址池从 100 至 149，共 50 个地址。 |
+
+界面参考 `packet-compose` 采集的 Windows 实机画面。[工作区](../gui/packet-tracer/workbench.js)和[逻辑画布](../gui/packet-tracer/topology.js)使用本地 SVG 绘制工具栏、设备与连线，不嵌入参考截图。[工程读取模块](../scripts/content/packet_tracer.py)仅在输入 `.pkt` 或需要展开规划时调用 `packet-compose`，将当前视图的显示字段交给离线页面。带坐标的 JSON 及所有内置样例可单独渲染。参见[输入格式与命令](../references/renderer-selection.md#cisco-packet-tracer)。
 
 ## 3.2 新增华为 eNSP
 
@@ -82,7 +97,7 @@ CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
 `version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
 
 1. [manifest.py](../scripts/core/manifest.py) 负责读取、检查类型和转换路径。[inheritance.py](../scripts/core/inheritance.py) 决定哪些默认项继续生效。[batch.py](../scripts/batch.py) 根据目标视图检查合并结果。
-2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 77 个软件与视图组合，共 38 种视图，另有 2 个带编辑器外框的变体。
+2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 84 个软件与视图组合，共 41 种视图，另有 2 个带编辑器外框的变体。
 3. [plan.py](../scripts/core/plan.py) 校验请求、选择引擎并展开 SQL 语句。[session.py](../scripts/core/session.py) 按页调用引擎，注入时钟，管理每批浏览器和每张图的页面。任一页失败会关闭相关资源，错误信息附上当时可确定的条目、语句和页码。
 
 ### 六个回归场景
@@ -120,9 +135,9 @@ python3 -B scripts/render_snippet.py --preset vm --view summary \
 
 ![VMware 摘要局部，箭头指向启动按钮，设备列表加框](../examples/v3-summary.png)
 
-[surfaces.py](../scripts/apps/surfaces.py) 为 23 款软件的 24 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
+[surfaces.py](../scripts/apps/surfaces.py) 为 24 款软件的 25 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
 
-`--ui-version` 用于核对模板外观。eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
+`--ui-version` 用于核对模板外观。Packet Tracer 为 8.2.0，eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。Packet Tracer、eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
 
 同一份 [V3 示例清单](../examples/v3.json) 还演示了双屏 Xshell 只截右窗，以及在 Wireshark 详情区域给选中字段加框。
 
@@ -167,6 +182,14 @@ python3 -B tools/verify.py --skill "$target" --baseline examples --strict-bytes
 安装器以 `0700` 创建暂存目录，复制完成后从子目录到父目录恢复普通权限位和时间。切换安装目录前，再与原目标的目录权限取交集，避免放宽已有权限。`--check` 和 `--expect` 核对目录结构及文件内容。仅目录权限或时间变化时，安装器会跳过更新，需另行核实元数据。
 
 回退时把 `backup` 设为上一次安装打印的备份目录。先用 `python3 -B tools/install.py --target "$target" --restore "$backup"` 预演，核对路径后加 `--apply`。回退也会备份当前安装。恢复后用 `python3 -B "$target/scripts/doctor.py" --version` 检查支持自检的版本，旧版可直接对比运行文件。
+
+## 3.3.0 本机实测
+
+`python3 -B tools/ci.py` 退出码为 0。Chromium 159.0.8154.6 自检覆盖 25 套模板，366 项测试全部通过，无跳过。新增的 [8 项输入测试](../tests/test_packet_tracer.py)和 [5 项离线浏览器测试](../tests/test_workspace_gui.py)覆盖 7 种 Packet Tracer 视图，检查了原生工程读取、按需加载依赖、两端独立状态、双栈地址、末屏框选、中英文界面和 480 像素窄窗。
+
+七份 `packet-compose` 规划都能解析。另用该工具生成两份 `.pkt`，用独立安装版回读并截取局部。`basic-lan` 的 Peer 地址为 `192.168.47.12/24`，网关为 `192.168.47.1`。`wireless` 的 AP 地址池从 `192.168.71.100` 到 `192.168.71.119`，共 20 个地址。界面参照 Windows 实拍图绘制，本次未启动 Packet Tracer 或测试连通性。
+
+独立安装版和本机全局版各运行 17 份清单，两份[逐图核验报告](verification-v3.3.json)完全相同。全部 118 张 PNG 的尺寸、300 DPI 元数据、像素和文件字节均与参照图一致。其中 107 张沿用 3.2.0 的原图，另有 11 张逐张核对过的 Packet Tracer 样图。全局安装文件与工作区一致，升级备份与原安装副本仅相差 Python 字节码缓存目录。
 
 ## 3.2.0 本机实测
 

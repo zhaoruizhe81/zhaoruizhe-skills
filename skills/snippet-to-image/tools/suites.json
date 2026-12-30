@@ -34,6 +34,10 @@
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
   "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "packet-tracer": [
+    "pt-workspace.png", "pt-ports.png", "pt-logical.png", "pt-desktop.png", "pt-config.png", "pt-ipv4.png",
+    "pt-pc.png", "pt-ping.png", "pt-ios.png", "pt-browser.png", "pt-setup.png"
+  ],
   "ensp": [
     "ensp-workspace.png", "ensp-ports.png", "ensp-native.png", "ensp-config.png", "ensp-ipv4.png",
     "ensp-pc.png", "ensp-ping.png", "ensp-vrp.png", "ensp-client.png"

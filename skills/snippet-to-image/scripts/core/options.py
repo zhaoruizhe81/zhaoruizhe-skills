@@ -70,7 +70,7 @@ class TerminalOptions:
     username: str | None = option()
     hostname: str | None = option()
     cwd: str | None = option('Displayed working directory')
-    rows: int | None = option('Xshell, VMware or eNSP visible rows showing the tail', type=int)
+    rows: int | None = option('Xshell, VMware, eNSP or Packet Tracer visible rows showing the tail', type=int)
     box: tuple[str, ...] = option('Mark a range (2-5), text, or START..END', default=())
 
 
@@ -134,9 +134,9 @@ class MachineOptions:
 
 @dataclass(frozen=True, kw_only=True)
 class NetworkOptions:
-    node: str | None = option('eNSP device name or Hadoop DataNode host/IP')
+    node: str | None = option('Packet Tracer device ID/name, eNSP device name or Hadoop DataNode host/IP')
     icon_color: str | None = option('eNSP topology icon set', choices=('blue', 'orange'))
-    show_ports: bool = option('Show port labels on eNSP links', default=False)
+    show_ports: bool = option('Show port labels on eNSP or Packet Tracer links', default=False)
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -1,6 +1,7 @@
 import json
 import struct
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree.ElementTree import fromstring
@@ -189,6 +190,84 @@ class ChartTests(unittest.TestCase):
             expected = example("charts/" + kind)
             for key in ("kind", "labels", "series", "values"):
                 self.assertEqual(result.get(key), expected.get(key))
+
+    @unittest.skipUnless(find_spec("pyreadstat"), "需要 pyreadstat 读取示例 SAV")
+    def test_ibm_group_and_legend_match_independent_sav_cells(self):
+        from spssq.data import _read_sav
+
+        folder = EXAMPLES.parent / "runs/stat06/chart-types"
+        source = folder / "output.spv"
+        if not source.is_file():
+            self.skipTest("本机没有 IBM GRAPH 参考文件")
+        # The value labels are defined by the submitted SPS, not stored in input.sav.
+        self.assertEqual(
+            (folder / "analysis.sps").read_text(encoding="utf-8-sig").splitlines()[0],
+            "VALUE LABELS group 1 '第一组' 2 '第二组' 3 '第三组' /binary 1 '甲' 2 '乙'.",
+        )
+        data, _ = _read_sav(folder / "input.sav", usecols=["group", "binary", "score"])
+        cells = {(group, binary): [] for group in (1, 2, 3) for binary in (1, 2)}
+        for group, binary, score in zip(data["group"], data["binary"], data["score"], strict=True):
+            cells[group, binary].append(score)
+        for item in inspect_spv(source)["items"]:
+            if item["kind"] != "chart":
+                continue
+            chart = read_series(source, item["index"])
+            if "series" not in chart:
+                continue
+            self.assertEqual((chart["x_label"], chart["legend_label"]), ("group", "binary"))
+            self.assertEqual(chart["labels"], ["第一组", "第二组", "第三组"])
+            self.assertEqual([s["name"] for s in chart["series"]], ["甲", "乙"])
+            for binary, series in enumerate(chart["series"], 1):
+                for group, actual in enumerate(series["values"], 1):
+                    values = cells[group, binary]
+                    if chart["kind"] == "multi_line":
+                        self.assertAlmostEqual(actual, sum(values) / len(values), places=12)
+                    else:
+                        self.assertEqual(actual, len(values))
+
+    def test_group_axis_legend_and_style_binding(self):
+        for i, (old, new) in enumerate(
+            (
+                (">组别</text>", ">类型</text>"),
+                (">类型</text>", ">组别</text>"),
+                (">人数</text>", ">百分比</text>"),
+                ('legend1="frame_legend_1"', 'legend1="other"'),
+                ('styleCycle="styleCycleDefault"', 'styleCycle="missing"'),
+                ('styleCycle="styleCycleDefault"', 'styleCycle="styleCycleRepository"'),
+                ('statistic="numberOfCases"', 'statistic="meanOfValues"'),
+                ('domain="domain7"', 'domain="unused"'),
+                ('id="legendContainer"', 'id="styleBy1"'),
+                ("<legend ", '<legend visible="false" '),
+                ("<legendTarget ", '<legendTarget target="other"/><legendTarget '),
+                ("<styleBy ", '<styleBy visible="false" '),
+                ('variable="variable8"', 'variable="variable4"'),
+                ('to="甲"', 'to="丙"'),
+                ('to="乙"', 'to="甲"'),
+                ('shortLabel="类型"', 'shortLabel="组别"'),
+            )
+        ):
+            with self.subTest(old=old):
+                self.path = self.path.with_name(f"group-{i}.spv")
+                write_chart(example("charts/grouped_bar"), self.path)
+                self.replace_member(
+                    "chart.xml", lambda b, a=old, z=new: b.replace(a.encode(), z.encode(), 1)
+                )
+                with self.assertRaises(AppError):
+                    read_series(self.path, 2)
+
+    def test_bar_captions_come_from_axes_even_when_source_names_are_unchanged(self):
+        write_chart(dict(SIMPLE, title="group", x_label="group", y_label="Frequency"), self.path)
+        original = read_bars(self.path, 2, frequency=True)
+        self.assertEqual((original["x_source"], original["y_source"]), ("group", "Frequency"))
+        self.replace_member(
+            "chart.xml",
+            lambda b: b.replace(b">group</text>", b">id</text>", 1).replace(
+                b">Frequency</text>", b">Percent</text>"
+            ),
+        )
+        series = read_series(self.path, 2)
+        self.assertEqual((series["x_label"], series["y_label"]), ("id", "Percent"))
+        self.assertEqual(read_bars(self.path, 2)["x_label"], "id")
 
     def test_invalid_graph_inputs(self):
         one = dict(name="甲", values=[1])

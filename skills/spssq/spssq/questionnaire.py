@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 from xml.etree.ElementTree import Element
@@ -13,35 +14,65 @@ from scipy.stats import chi2, t
 from . import data, oxml, results
 from .errors import AppError
 from .oxml import _label, _number, _only, _require
+from .oxml_cells import check_numeric_cells, check_visible
 from .pivot_check import compare_tables
 from .results import _text
-from .stat_checks import _check_columns, _check_value, _sample
+from .stat_checks import _check_columns, _check_value, _refine_r, _sample
 from .workflow import digest
 
 _PROCEDURE = {"reliability": "reliability", "correlations": "correlations", "factor": "factor analysis"}
 METHODS = tuple(_PROCEDURE)
 
 
-def _reliability(x, r, names):
+def _scale_scores(x, delta, keep):
+    terms = delta[:, keep]
+    sums = terms.sum(axis=1)
+    if abs(sums).max() > 8 * terms.shape[1] * math.ulp(1.0) * abs(terms).max():
+        return sums
+
+    # Revisit the original entries before any per-item subtraction rounds.
+    rows = x[:, keep]
+    baseline = tuple(-rows[0])
+    sums = np.fromiter((math.fsum((*row, *baseline)) for row in rows), float, count=len(rows))
+    if sums.any():
+        # Decimal scores can have identical totals but different binary rounding.
+        # Require exact equality of the round-trip decimals, even for a tiny item.
+        def decimal_total(row):
+            return sum(Fraction(str(float(v))) for v in row)
+
+        first = decimal_total(rows[0])
+        if all(decimal_total(row) == first for row in rows[1:]):
+            sums[:] = 0
+    return sums
+
+
+def _reliability(x, origin, r, names):
     k = len(names)
-    total = x.sum(axis=1)
+    delta = x - origin
+    total = _scale_scores(x, delta, slice(None))
     variance = total.var(ddof=1)
-    variances = x.var(axis=0, ddof=1)
+    variances = delta.var(axis=0, ddof=1)
     if variance <= 0 or r.sum() <= k * np.finfo(float).eps:
         raise AppError(2, "总分或标准化总分方差为零，无法计算信度")
     # The inverse correlation diagonal gives the SMC of each item on all other items.
     smc = 1 - 1 / np.linalg.inv(r).diagonal() if np.linalg.cond(r) < 1e12 else None
     items = {}
     for i, name in enumerate(names):
-        rest = total - x[:, i]
+        # Subtracting a dominant item from the total can erase all remaining
+        # scores. The same cancellation occurs for the sum of item variances.
+        keep = np.arange(k) != i
+        rest = _scale_scores(x, delta, keep)
         var = rest.var(ddof=1)
+        corrected = None
+        if var > 0:
+            corrected = _refine_r(x[:, i], rest, np.corrcoef(delta[:, i], rest)[0, 1])
         items[name] = dict(
-            mean_if_deleted=float(rest.mean()),
+            mean_if_deleted=math.fsum((*origin, -origin[i], rest.mean())),
             variance_if_deleted=float(var),
-            corrected_item_total=float(np.corrcoef(x[:, i], rest)[0, 1]) if var > 0 else None,
+            corrected_item_total=corrected,
             squared_multiple_correlation=float(smc[i]) if smc is not None else None,
             alpha_if_deleted=(
-                float((k - 1) / (k - 2) * (1 - (variances.sum() - variances[i]) / var))
+                float((k - 1) / (k - 2) * (1 - variances[keep].sum() / var))
                 if k > 2 and var > 0
                 else None
             ),
@@ -57,9 +88,13 @@ def _reliability(x, r, names):
 def _probabilities(r, n):
     # Pearson's two-sided test. The diagonal has no significance test.
     p = np.zeros_like(r)
-    mask = np.abs(r) < 1
-    p[mask] = 2 * t.sf(np.abs(r[mask]) * np.sqrt((n - 2) / (1 - r[mask] ** 2)), n - 2)
-    if np.any(p[mask] == 0):
+    mask = ~np.eye(len(r), dtype=bool)
+    magnitude = np.abs(r[mask])
+    if np.any(1 - magnitude <= 4 * np.finfo(float).eps):
+        raise AppError(2, "完全或近乎完全相关，无法可靠核验 Pearson 显著性")
+    statistic = magnitude * np.sqrt((n - 2) / ((1 - magnitude) * (1 + magnitude)))
+    p[mask] = 2 * t.sf(statistic, n - 2)
+    if np.any(p[mask] <= 0):
         raise AppError(5, "Pearson 双侧显著性下溢")
     rows = p.tolist()
     for i, row in enumerate(rows):
@@ -70,7 +105,9 @@ def _probabilities(r, n):
 def _varimax(loadings):
     """Kaiser normalization and exact maximization for each pair of axes in turn."""
     norms = np.linalg.norm(loadings, axis=1, keepdims=True)
-    normalized = loadings / np.where(norms > 0, norms, 1)
+    # Normalizing a row of eigensolver noise gives it the weight of a full item.
+    noise = 8 * len(loadings) * math.ulp(1.0) * norms.max()
+    normalized = loadings / np.where(norms > noise, norms, 1)
     k = loadings.shape[1]
     rotation = np.eye(k)
     for iteration in range(1, 101):
@@ -114,24 +151,33 @@ def _factor(r, n, params):
     np.fill_diagonal(partial, 0)
     numerator = squared.sum(axis=0)
     denominator = numerator + (partial**2).sum(axis=0)
-    if denominator.sum() <= 0:
+    # With orthogonal items both KMO sums consist only of dot-product roundoff.
+    noise = (p - 1) * (8 * np.finfo(float).eps) ** 2
+    if np.all(numerator <= noise):
         raise AppError(2, "题项互不相关，KMO 无定义")
     statistic = -(n - 1 - (2 * p + 5) / 6) * np.linalg.slogdet(r)[1]
     df = p * (p - 1) // 2
     probability = float(chi2.sf(statistic, df))
     if probability == 0:
         raise AppError(5, "Bartlett 检验显著性下溢")
-    k = params.get("factors", int(np.count_nonzero(values > 1)))
+    # Eigensolver roundoff at the Kaiser boundary depends on the column order.
+    tolerance = 8 * p * np.finfo(float).eps * values[0]
+    k = params.get("factors", int(np.count_nonzero(values > 1 + tolerance)))
     if type(k) is not int or not 1 <= k <= p:
         raise AppError(2, f"factors 应为 1 到 {p} 的整数")
     rotation = params.get("rotation", "varimax")
     if rotation not in ("varimax", "none"):
         raise AppError(2, "rotation 应为 varimax 或 none")
     loadings = vectors[:, :k] * np.sqrt(values[:k])
+    # An isolated item belongs only to the eigenspace of eigenvalue one.
+    isolated = (r == 0).sum(axis=1) == p - 1
+    loadings[isolated[:, None] & (abs(values[:k] - 1) > tolerance)] = 0
     loadings *= _signs(loadings)
     result = dict(
         kmo=float(numerator.sum() / denominator.sum()),
-        kmo_per_item=[float(a / b) if b else None for a, b in zip(numerator, denominator, strict=True)],
+        kmo_per_item=[
+            float(a / b) if a > noise else None for a, b in zip(numerator, denominator, strict=True)
+        ],
         bartlett=dict(chi_square=float(statistic), df=df, p=probability),
         extraction="pca",
         factors=k,
@@ -436,10 +482,12 @@ def _verify_factor(tables, report, aliases):
 
 
 def _verify(xml, spv, metadata, report):
-    command = _only(oxml._read(xml), "command")
+    root = oxml._read(xml)
+    command = _only(root, "command")
     method = report["method"]
     _require(command.get("command").casefold() == report["procedure"] and len(command), "问卷过程不符")
-    for node in command.iter():
+    for node in root.iter():
+        check_visible(node)
         _require(
             not oxml._alert(node) and not (node.text or "").strip() and not (node.tail or "").strip(),
             "发现警告、错误或额外文本",
@@ -468,6 +516,7 @@ def _verify(xml, spv, metadata, report):
             and _label(node) in {_TITLES.get(subtype, subtype), zh},
             f"{subtype} 标题或顺序不符",
         )
+        check_numeric_cells(node)
     verifier = {
         "factor": _verify_factor,
         "reliability": _verify_reliability,
@@ -524,11 +573,19 @@ def analyze(
     )
     try:
         with np.errstate(invalid="raise", divide="raise", over="raise"):
-            r = np.corrcoef(x.T)
+            # Keep the original observations for contrasts lost during centering.
+            origin = x[0]
+            delta = x - origin
+            scaled = delta / abs(delta).max(axis=0)
+            r = np.corrcoef(scaled.T)
+            r = (r + r.T) / 2
             np.fill_diagonal(r, 1)
+            for i, j in combinations(range(len(names)), 2):
+                r[i, j] = r[j, i] = _refine_r(x[:, i], x[:, j], r[i, j])
             stats = {"correlations": r.tolist()}
             if method == "reliability":
-                stats.update(_reliability(x, r, names))
+                with np.errstate(under="raise"):
+                    stats.update(_reliability(x, origin, r, names))
             elif method == "correlations":
                 stats["p_values"] = _probabilities(r, n)
             else:

@@ -16,7 +16,7 @@
 | 同一对象两次测量或一一匹配 | [stats paired-t](../examples/inference/paired-t.sps) `{"x":"x","y":"y"}` | 同行确为一对，检查差值 `x−y` 的分布。若要后减前，传后测为 `x` |
 | 两个独立组的均值比较 | [stats independent-t](../examples/inference/independent-t.sps) `{"variable":"score","group":"binary","groups":[1,2]}` | 第 1 组减第 2 组，其他组排除。明确等方差或 Welch 的依据 |
 | 一个分组因素，比较多个独立组均值 | [stats anova](../examples/inference/anova.sps) `{"variable":"score","group":"group"}` | 经典单因素总体 F，检查组内残差与方差齐性。事后比较、校正和 Welch 方差分析另核 |
-| 两个定量变量的线性关联 | [stats pearson](../examples/inference/pearson.sps) `{"x":"x","y":"y"}` | 双侧，至少 3 对完整观测。先看散点、离群和独立性，常量或完全相关时推断受限 |
+| 两个定量变量的线性关联 | [stats pearson](../examples/inference/pearson.sps) `{"x":"x","y":"y"}` | 双侧，成对删除，至少 3 对完整观测。对角线 N 按各列非缺失数核对，相关系数用两列均有效的个案数。显式整行删除不按该模式核验。先查散点、离群、独立性和常量列。 |
 | 连续结局随预测变量如何变化 | [oxml regression](../examples/regression.sps) `--dependent id --predictor group` 为一元核表例，[stats regression](../examples/inference/regression.sps) `{"dependent":"score","predictors":["x","z"]}` 可含多个预测量 | 均为带截距 ENTER。完整样本数大于预测量数加 1，设计矩阵满秩。核对参照组、线性、残差和影响点 |
 | 量表内部一致性、整组题项相关、降维 | [问卷处理](questionnaire.md) 中的 `stats reliability`、`stats correlations`、`stats factor` | 按计分手册定题组、方向和成分方案，先排查缺失、常量和重复题 |
 
@@ -35,6 +35,9 @@
 若核验已有 IBM 输出，改用该次分析实际使用的 SAV，并附 `--xml` 和可选的 `--spv`。先核对变量顺序、题设选项、有效样本与排除原因，再按[核验字段](statistics-interpretation.md)确定能报告的范围。
 
 ## 何时另行核验
+
+- 多元回归先消除量纲影响，再用奇异值判断设计矩阵。极度近共线时，换列顺序就可能改变显著性判断，此时停止自动核验，核对自变量单位、重复列及派生关系。
+- 两组内部的绝对离差都恒定时，Levene 检验无定义，离线结果为 `null`。不得据此判断方差相等。配对差值恒定或变化仅在输入舍入误差内时，先检查原始测量精度，不报告 t 值。常量列的相关无定义。两个有变异的变量相关恰为零时，双侧 p 为 1。相关过近 ±1 或显著性数值下溢时，另核数据及精度，勿报告 `p=0`。
 
 - 2×2 表离线可复算未作连续性校正的 Pearson χ²。输出核验只识别标准四行卡方表。额外的连续性校正、Fisher 精确检验需对照相应原表和独立计算。配对二分类数据需按配对设计另核。
 - 方差分析组内自由度或组内平方和为零，回归出现常量、完全共线或近乎完全拟合时，检查有效样本、重复列与派生公式。保留异常原因，勿通过随意删列或改值使模型可算。

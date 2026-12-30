@@ -8,6 +8,7 @@ from pathlib import Path
 from . import data, oxml, results
 from .errors import AppError
 from .oxml import _label, _number, _only, _require
+from .oxml_cells import check_cell, check_numeric_cells, check_visible
 from .results import _text
 
 _UNVERIFIED = ("sav_filter", "sav_split", "source_identity", "spv", "rendering")
@@ -45,6 +46,8 @@ def _tables(path, procedure, rows, subtypes):
     for node in root.iter():
         _require(not oxml._alert(node), "发现警告或错误")
         _require(not (node.tail or "").strip() and not (node.text or "").strip(), "有意外的文本内容")
+        if node.tag != "cell":
+            check_visible(node)
     _require(
         all(node.tag == "pivotTable" for node in command)
         and [node.get("subType") for node in command] == ["Notes", *subtypes],
@@ -52,6 +55,11 @@ def _tables(path, procedure, rows, subtypes):
     )
     notes = command[0]
     oxml._notes(notes, rows)
+    for cell in notes.iter("cell"):
+        check_visible(cell)
+    for table in command[1:]:
+        if table.get("subType") != "Variables Entered Removed":
+            check_numeric_cells(table)
     entries = list(notes.iter("category"))
 
     def entry(*labels):
@@ -128,6 +136,33 @@ def _check_columns(parent, labels, values, notes=None):
         _check_value(_only(column, "cell"), expected, key, (notes or {}).get(key))
 
 
+def _integer_units(values):
+    # Binary floats have power-of-two denominators, so the largest is a common unit.
+    ratios = [float(value).as_integer_ratio() for value in values]
+    unit = max(den for _, den in ratios)
+    return [num * (unit // den) for num, den in ratios], unit
+
+
+def _refine_r(x, y, estimate):
+    """Resolve cancellation in a near-zero correlation without rounding a real r to zero."""
+    if abs(estimate) > 32 * math.ulp(1.0):
+        return float(estimate)
+    a, _ = _integer_units(x)
+    b, _ = _integer_units(y)
+    n = len(a)
+    sx, sy = sum(a), sum(b)
+    xy = n * sum(u * v for u, v in zip(a, b, strict=True)) - sx * sy
+    if not xy:
+        return 0.0
+    xx = n * sum(u * u for u in a) - sx * sx
+    yy = n * sum(v * v for v in b) - sy * sy
+    # Convert only after dividing. The integer product can exceed the float range.
+    r = float(Decimal(xy) / Decimal(xx * yy).sqrt())
+    if not r:
+        raise AppError(5, "Pearson 相关系数下溢")
+    return r
+
+
 _DESCRIPTIVES = (
     {"n", "个案数"},
     {"minimum", "最小值"},
@@ -139,12 +174,25 @@ _DESCRIPTIVES = (
 
 def _center(values):
     # Recover the part lost when the mean rounds to a large nearby float.
-    # Since sum(d) = 0, sum((v - mean) * d) is the corrected sum of squares.
     mean = math.fsum(values) / len(values)
     correction = math.fsum(v - mean for v in values) / len(values)
     deviations = [(v - mean) - correction for v in values]
-    ss = math.fsum((v - mean) * d for v, d in zip(values, deviations, strict=True))
-    return mean, deviations, ss
+    # Keep the scale separate: even when SD is representable, its square may not be.
+    peak = max(map(abs, deviations))
+    unit = math.ldexp(1.0, math.frexp(peak)[1] - 1) if peak else 1.0
+    # Since sum(d) = 0, the first factor need not repeat the rounding correction.
+    ss = math.fsum(((v - mean) / unit) * (d / unit) for v, d in zip(values, deviations, strict=True))
+    return mean, deviations, unit, ss
+
+
+def _mean_sd(values):
+    from sys import float_info
+
+    mean, _, unit, ss = _center(values)
+    sd = unit * math.sqrt(ss / (len(values) - 1))
+    if not math.isfinite(sd) or (ss > 0 and sd < float_info.min):
+        raise AppError(5, "样本标准差超出可核验范围")
+    return mean, sd
 
 
 def verify_descriptives(path: Path, sav: Path, names: list[str]) -> dict:
@@ -182,8 +230,7 @@ def verify_descriptives(path: Path, sav: Path, names: list[str]) -> dict:
         if n < 2:
             raise AppError(2, f"{name} 有效个案不足 2，无法核对样本标准差")
         try:
-            mean, _, ss = _center(values)
-            sd = math.sqrt(ss / (n - 1))
+            mean, sd = _mean_sd(values)
         except ArithmeticError as exc:
             raise AppError(5, f"{name} 描述统计数值溢出") from exc
         stats = dict(n=n, minimum=min(values), maximum=max(values), mean=mean, stddev=sd)
@@ -234,22 +281,31 @@ def _two_sided_t(t, df):
 
 
 def _fit(y, x):
+    from sys import float_info
+
     n = len(x)
     df = n - 2
     if df < 1:
         raise AppError(2, "回归需要至少 3 个完整个案")
-    mx, dx, xx = _center(x)
-    _, dy, total = _center(y)
-    if min(x) == max(x) or min(y) == max(y) or xx == 0 or total == 0:
+    if min(x) == max(x) or min(y) == max(y):
         raise AppError(2, "回归变量在完整个案中须有非零方差")
+    mx, dx, unit, xx = _center(x)
+    _, dy, y_unit, yy = _center(y)
+    dx = [v / unit for v in dx]
+    total = yy * y_unit * y_unit
+    if not math.isfinite(total) or total < float_info.min:
+        raise AppError(5, "回归总平方和超出可核验范围")
     xy = math.fsum(a * b for a, b in zip(dx, dy, strict=True))
-    slope = xy / xx
+    scaled_slope = xy / xx
+    slope = scaled_slope / unit
     intercept = math.fsum(yi - slope * xi for yi, xi in zip(y, x, strict=True)) / n
-    residual = math.fsum((b - slope * a) ** 2 for a, b in zip(dx, dy, strict=True))
+    residual = math.fsum((b - scaled_slope * a) ** 2 for a, b in zip(dx, dy, strict=True))
     if residual <= total * 1e-14:
         raise AppError(2, "完全拟合或残差过小，无法可靠核验回归推断")
-    explained = slope * xy
+    explained = scaled_slope * xy
     mse = residual / df
+    if mse < float_info.min:
+        raise AppError(5, "回归残差均方下溢")
     beta = xy / math.sqrt(xx) / math.sqrt(total)
     r2 = explained / total
     model = dict(
@@ -258,8 +314,10 @@ def _fit(y, x):
         adjusted_r_squared=1 - mse / (total / (n - 1)),
         std_error=math.sqrt(mse),
     )
-    slope_se = math.sqrt(mse / xx)
-    intercept_se = math.sqrt(mse * (1 / n + mx * mx / xx))
+    slope_se = math.sqrt(mse) / math.sqrt(xx) / unit
+    intercept_se = math.sqrt(mse) * math.hypot(1 / math.sqrt(n), mx / unit / math.sqrt(xx))
+    if slope_se < float_info.min or (scaled_slope and abs(slope) < float_info.min):
+        raise AppError(5, "回归系数或标准误下溢")
     slope_t = slope / slope_se
     intercept_t = intercept / intercept_se
     p = _two_sided_t(slope_t, df)
@@ -319,15 +377,11 @@ def _check_method(model, predictor):
     for col, names in zip(details, labels, strict=True):
         _require(col.tag == "category" and _text(_label(col)) in names, "输入变量表列名不符")
     entered, removed, method = (_only(col, "cell") for col in details)
+    check_cell(entered, "text")
+    check_cell(removed, "null")
+    check_cell(method, "text")
     _require(_text(_label(entered)) in predictor and len(entered) == 1, "输入变量不符")
     _footnote(entered[0], {"all requested variables entered.", "已输入所请求的所有变量。"})
-    _require(
-        not len(removed)
-        and removed.get("null") == "true"
-        and _label(removed) == "."
-        and "number" not in removed.attrib,
-        "存在除去的变量",
-    )
     _require(not len(method) and _text(_label(method)) in {"enter", "输入"}, "仅支持 ENTER 方法")
 
 

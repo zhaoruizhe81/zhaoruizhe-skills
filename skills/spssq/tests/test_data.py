@@ -280,6 +280,10 @@ class SavTests(unittest.TestCase):
         self.assertEqual(
             result["SCORE"]["missing_categories"], [{"label": "未回答", "count": 1, "literal": True}]
         )
+        coded = expected(self.path, ["SCORE"], raw_codes=True)["SCORE"]
+        self.assertEqual([c["code"] for c in coded["categories"]], [1, 2.5])
+        self.assertEqual([c["code"] for c in coded["missing_categories"]], [99])
+        json.dumps(coded, allow_nan=False)
         self.assertEqual(
             {c["label"]: c["count"] for c in result["area"]["categories"] if c["literal"]},
             {"1": 2, "1.0": 1, "总计": 1, " a": 1},

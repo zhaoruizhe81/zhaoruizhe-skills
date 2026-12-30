@@ -1,4 +1,4 @@
-"""Read IBM OMS output and verify standard FREQUENCIES tables independently of VizML."""
+"""Read IBM OMS output and verify standard FREQUENCIES tables and optional count charts."""
 
 import re
 from decimal import Decimal, InvalidOperation
@@ -7,10 +7,12 @@ from xml.etree import ElementTree as ET
 
 from . import data, results
 from .errors import AppError
+from .oxml_cells import check_cell, check_visible
 from .workflow import digest
 
 _OMS = "{http://www.ibm.com/software/analytics/spss/xml/oms}"
-_VIZ = "{http://www.ibm.com/software/analytics/spss/xml/visualization}visualization"
+_VIZ_NS = "{http://www.ibm.com/software/analytics/spss/xml/visualization}"
+_VIZ = _VIZ_NS + "visualization"
 _MAX_BYTES = 32 * 1024 * 1024
 _MAX_DEPTH = 64
 _MAX_NODES = 150_000
@@ -22,10 +24,11 @@ def _require(ok, message):
 
 
 class _Builder:
-    """Keep only OMS nodes. Still enforce well-formedness and depth within charts."""
+    """Keep VizML separate from the OMS tree, and only retain it for --bar-data."""
 
-    def __init__(self):
+    def __init__(self, charts=None):
         self.tree = ET.TreeBuilder()
+        self.charts = charts
         self.stack = []
         self.nodes = 0
         self.skipped = 0
@@ -41,22 +44,38 @@ class _Builder:
         _require(len(attrs) <= 64 and len(tag) <= 1024, "属性或标签超限")
         if self.skipped or (tag == _VIZ and self.stack[-1:] == ["chart"]):
             _require(not tag.startswith(_OMS), "VizML 中出现 OMS 输出项")
+            if self.charts is not None:
+                _require(tag.startswith(_VIZ_NS), "图表命名空间异常")
+                self.nodes += 1
+                _require(self.nodes <= _MAX_NODES, "节点数量超限")
+                if not self.skipped:
+                    _require(self.charts[-1] is None, "一张图含多份 VizML")
+                    self.viz = ET.TreeBuilder()
+                self.viz.start(tag[len(_VIZ_NS) :], attrs)
             self.skipped += 1
             return
         self.nodes += 1
         _require(self.nodes <= _MAX_NODES, "节点数量超限")
         _require(tag.startswith(_OMS), "命名空间不是 IBM OMS")
         local = tag[len(_OMS) :]
+        if local == "chart" and self.charts is not None:
+            self.charts.append(None)
         self.stack.append(local)
         self.tree.start(local, attrs)
 
     def data(self, text):
         if not self.skipped:
             self.tree.data(text)
+        elif self.charts is not None:
+            self.viz.data(text)
 
     def end(self, tag):
         if self.skipped:
             self.skipped -= 1
+            if self.charts is not None:
+                self.viz.end(tag[len(_VIZ_NS) :])
+                if not self.skipped:
+                    self.charts[-1] = self.viz.close()
         else:
             self.tree.end(self.stack.pop())
 
@@ -64,8 +83,8 @@ class _Builder:
         return self.tree.close()
 
 
-def _read(path):
-    parser = ET.XMLParser(target=_Builder())
+def _read(path, *, charts=None):
+    parser = ET.XMLParser(target=_Builder(charts))
     try:
         size = 0
         with path.open("rb") as stream:
@@ -189,9 +208,10 @@ def _number(node):
     return Decimal(raw)
 
 
-def _cell(category, fraction=None):
+def _cell(category, fraction=None, *, percent=False):
     _require(category.tag == "category", "应为单元格类别")
     cell = _only(category, "cell")
+    check_cell(cell, "pct" if percent else "number")
     text, number = _label(cell), _number(cell)
     _require(not len(cell) and len(text) <= 64, "单元格结构异常")
     if fraction is None:
@@ -211,10 +231,13 @@ def _cell(category, fraction=None):
     return text
 
 
-def _summary(table, aliases):
+def _summary(table, aliases, names):
     variables = _only(table, "dimension")
     _require(variables.get("axis") in {"layer", "column"} and len(variables), "统计摘要缺少变量维度")
     headers, labels, columns = [], [], []
+    _require(
+        [v.get("varName", "").casefold() for v in variables] == names, "统计摘要变量顺序与语法不符"
+    )
     for variable in variables:
         _require(variable.tag == "category", "统计摘要变量结构异常")
         _variable(variable, aliases)
@@ -248,18 +271,34 @@ def _categories(parent, status=""):
             yield from _categories(node, _label(node))
 
 
+def _check_code(name, category, count, expected):
+    code = _number(category)
+    _require(
+        expected is not None and code == Decimal(str(expected["code"])) and count == expected["count"],
+        f"{name} 类别编码 {code}、顺序或频数与 SAV 不符",
+    )
+    label = _label(category)
+    try:
+        matches = (
+            label == expected["label"]
+            if expected.get("literal")
+            else len(label) <= 64 and results._numeric_label(label) == code
+        )
+    except InvalidOperation as exc:
+        raise AppError(5, "OXML 类别编码异常") from exc
+    _require(matches, f"{name} 类别编码 {code} 与显示值不符")
+
+
 def _frequency(table, aliases, references, variables):
     name = _variable(table, aliases)
     dimension = _only(table, "dimension", "row")
     _require(name in references and _variable(dimension, aliases) == name, "频数表变量不符")
     ref = references[name]
     valid, total = ref["valid"], ref["valid"] + ref["missing"]
-    variable = variables[name]
-    values = (
-        {Decimal(str(v["value"])): v["label"] for v in variable["values"]}
-        if variable["type"] == "numeric"
-        else {}
-    )
+    numeric = variables[name]["type"] == "numeric"
+    # AVALUE orders observed codes, including user missing codes within their own group.
+    valid_codes = iter(ref["categories"])
+    missing_codes = iter(ref.get("missing_categories", ()))
     headers, labels, cells = [], [], []
     cumulative = 0
     for status, category in _categories(dimension):
@@ -267,21 +306,18 @@ def _frequency(table, aliases, references, variables):
         if "varName" in category.attrib:
             _require(category.get("varName").casefold() == name, "类别变量不符")
         columns = _only(category, "dimension", "column")
-        if "number" in category.attrib or (variable["type"] == "numeric" and len(columns) == 4):
-            code = _number(category)
-            try:
-                matches = (
-                    values[code] == label if code in values else results._numeric_label(label) == code
-                )
-            except InvalidOperation as exc:
-                raise AppError(5, "OXML 类别编码异常") from exc
-            _require(variable["type"] == "numeric" and matches, "类别编码与显示值不符")
         keys = [_label(col) for col in columns]
         if not headers:
             headers = keys
         _require(2 <= len(keys) <= 4 and keys == headers[: len(keys)], "频数表列名或顺序不一致")
         count = _cell(columns[0])
         n = results._number(count)
+        if numeric and len(keys) == 4 and results._text(status) in results._VALID:
+            _check_code(name, category, n, next(valid_codes, None))
+        elif numeric and "number" in category.attrib and results._text(status) in results._MISSING:
+            _check_code(name, category, n, next(missing_codes, None))
+        else:
+            _require("number" not in category.attrib, f"{name} 出现意外类别编码")
         if len(keys) == 4:
             cumulative += n
         bases = [(n, total), (n, valid), (cumulative, valid)]
@@ -289,6 +325,11 @@ def _frequency(table, aliases, references, variables):
         # OMS omits trailing cells on subtotal and missing rows.
         cells.append(row + [""] * (len(headers) - len(row)))
         labels.append([status, label])
+    if numeric:
+        _require(
+            next(valid_codes, None) is None and next(missing_codes, None) is None,
+            f"{name} 缺少 SAV 有效或用户缺失类别编码",
+        )
     if valid and ref["missing"]:
         subtotals = [
             i
@@ -308,9 +349,28 @@ def _notes(table, rows):
         _require(
             node is table or node.tag in {"dimension", "group", "category", "cell"}, "备注中有其他输出"
         )
+        if node.tag != "cell":
+            check_visible(node)
         if node.tag != "category":
             continue
         key = results._text(_label(node))
+        if key in {
+            "filter",
+            "weight",
+            "split file",
+            "过滤器",
+            "权重",
+            "拆分文件",
+            "syntax",
+            "语法",
+            "definition of missing",
+            "对缺失的定义",
+            "cases used",
+            "使用的个案数",
+        }:
+            cell = _only(node, "cell")
+            check_cell(cell, "text")
+            _require(not len(cell), "备注单元格包含额外内容")
         if key in {"filter", "weight", "split file", "过滤器", "权重", "拆分文件"}:
             _require(
                 results._text(_label(_only(node, "cell"))) in {"<none>", "<无>"}, f"存在 {key} 设置"
@@ -319,11 +379,73 @@ def _notes(table, rows):
             _require(results._number(_cell(node)) == rows, "备注行数与 SAV 不符")
 
 
-def _compare_spv(path, tables):
+def check_source_syntax(xml, syntax):
+    """Check one standard command against the exact submitted statement, not arbitrary SPS."""
+    command = _only(_read(xml), "command")
+    notes = [node for node in command if node.tag == "pivotTable" and node.get("subType") == "Notes"]
+    _require(len(notes) == 1, "单过程来源缺少唯一备注")
+    categories = [
+        c for c in notes[0].iter("category") if results._text(_label(c)) in {"syntax", "语法"}
+    ]
+    _require(len(categories) == 1, "来源备注缺少唯一语法行")
+    cell = _only(categories[0], "cell")
+    check_cell(cell, "text")
+
+    # Preserve quoted text. Ignore line wrapping only outside literals.
+    def tokens(value):
+        return re.findall(r""""(?:[^"]|"")*"|'(?:[^']|'')*'|[^\s'\"]+|['\"]""", value)
+
+    try:
+        actual = syntax.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        raise AppError(5, f"读取 SPS 失败 {exc}") from exc
+    _require(tokens(actual) and tokens(actual) == tokens(_label(cell)), "SPS 与过程备注语法不一致")
+
+
+def _frequency_notes(notes, names, charts):
+    def entry(en, zh):
+        matches = [n for n in notes.iter("category") if results._text(_label(n)) in (en, zh)]
+        _require(len(matches) == 1, f"备注缺少或重复 {en}")
+        return results._text(_label(_only(matches[0], "cell")))
+
+    entry("filter", "过滤器")
+    entry("weight", "权重")
+    entry("split file", "拆分文件")
+    entry("n of rows in working data file", "工作数据文件中的行数")
+    _require(
+        entry("definition of missing", "对缺失的定义").replace("user-defined", "user defined")
+        in {"user defined missing values are treated as missing.", "将用户定义的缺失值视为缺失。"},
+        "不支持的频数缺失值处理",
+    )
+    _require(
+        entry("cases used", "使用的个案数")
+        in {"statistics are based on all cases with valid data.", "统计基于所有具有有效数据的个案。"},
+        "不支持的频数个案排除规则",
+    )
+    syntax = re.sub(r"\s*([/=])\s*", r"\1", entry("syntax", "语法"))
+    _require(syntax.startswith("frequencies ") and syntax.endswith("."), "频数语法缺失或命令不符")
+    variables, *options = syntax[len("frequencies ") : -1].split("/")
+    _require(variables.removeprefix("variables=").split() == names, "频数语法变量或顺序不符")
+    allowed = {"order=analysis", "format=avalue", "missing=exclude", "barchart freq", "barchart"}
+    _require(
+        set(options) <= allowed and len({v.split()[0] for v in options}) == len(options),
+        "频数语法含重复或不支持的选项",
+    )
+    bar = any(v.startswith("barchart") for v in options)
+    _require(charts == (len(names) if bar else 0), "图表数量与频数语法不符")
+
+
+def _compare_spv(path, tables, chart_count):
     from .light_table import read_table
     from .spv import inspect_spv
 
     inv = inspect_spv(path)
+    charts = [i for i in inv["items"] if i["kind"] == "chart"]
+    _require(
+        len(charts) == chart_count
+        and all(i["visible"] and i["procedure"].casefold() == "frequencies" for i in charts),
+        "SPV 图表数量、可见性或过程与频数语法不符",
+    )
     pivots = [item for item in inv["items"] if item["kind"] == "pivot"]
     _require(not inv["counts"]["warnings"] and len(pivots) == len(tables), "SPV 存在警告或表格数量不符")
     for pivot, (node, item) in zip(pivots, tables, strict=True):
@@ -379,29 +501,42 @@ def _compare_spv(path, tables):
                         re.fullmatch(r"F[1-9]\d*\." + str(digits), code),
                         f"SPV 与 OXML 数值格式不一致 {title} 第 {r} 行第 {c} 列",
                     )
+    return charts
 
 
-def _compare_bars(path, parsed, aliases, count):
-    from .spv import inspect_spv
-    from .spv_chart import read_bars
+def _compare_bars(path, parsed, aliases, charts, embedded):
+    from .spv_chart import read_bars, read_embedded_bars
 
-    charts = [item for item in inspect_spv(path)["items"] if item["kind"] == "chart"]
-    _require(len(charts) == count == len(parsed), "频数条形图数量与变量数不符")
-    remaining = {key.casefold(): value for key, value in parsed.items()}
-    for item in charts:
-        bars = read_bars(path, item["index"])
-        names = aliases.get(results._text(bars["x_label"] or ""), set())
+    _require(len(charts) == len(embedded) == len(parsed), "频数条形图数量与变量数不符")
+    for (name, match), item, viz in zip(parsed.items(), charts, embedded, strict=True):
+        _require(viz is not None, f"{name} 频数图缺少内嵌 VizML")
+        viewer = read_bars(path, item["index"], frequency=True)
+        oms = read_embedded_bars(viz)
         _require(
-            item["visible"] and item["procedure"].casefold() == "frequencies" and len(names) == 1,
-            "条形图来源或变量不明",
+            all(viewer[k] == oms[k] for k in ("x_label", "y_label", "title", "x_source", "y_source")),
+            f"SPV 与 OMS 的 {name} 条形图标题或坐标轴不一致",
         )
-        match = remaining.pop(next(iter(names)), None)
-        _require(match is not None, "条形图变量错误或重复")
+        variable = {name.casefold()}
+        _require(
+            all(
+                aliases.get(results._text(viewer[k])) == variable
+                for k in ("x_label", "x_source", "title")
+            ),
+            f"条形图横轴、标题或变量顺序与 {name} 不符",
+        )
+        unit = results._text(viewer["y_label"])
+        measure, _, suffix = results._text(viewer["y_source"]).partition(" ")
+        _require(
+            measure == unit
+            and unit in results._HEADERS[0]
+            and (not suffix or aliases.get(suffix) == variable),
+            f"条形图纵轴与 {name} 的频数不符",
+        )
         categories = match["categories"]
         _require(
-            bars["labels"] == [c["label"] for c in categories]
-            and bars["values"] == [c["count"] for c in categories],
-            "条形图类别或柱高与频数表不符",
+            viewer["labels"] == oms["labels"] == [c["label"] for c in categories]
+            and viewer["values"] == oms["values"] == [c["count"] for c in categories],
+            f"SPV、OMS 条形图类别或柱高与 {name} 频数表不符",
         )
 
 
@@ -411,10 +546,19 @@ def verify_frequencies(
     """Return results.parse output. Indices are OMS item ordinals, not Viewer IDs."""
     sources = [path, sav] + ([spv] if spv is not None else [])
     before = [digest(source) for source in sources]
-    root = _read(path)
+    embedded = [] if bar_data else None
+    root = _read(path, charts=embedded)
     command = _only(root, "command")
     _require(command.get("command").casefold() == "frequencies", "仅支持 FREQUENCIES")
     for node in root.iter():
+        if node.tag != "cell":
+            check_visible(node, allow_hidden=True)
+        if node.tag in {"outputTree", "command", "heading", "chartTitle", "chart", "pivotTable"}:
+            _require(
+                node.get("visibility", "visible") == "visible"
+                and node.get("visible", "true") == "true",
+                f"{node.tag} 已隐藏或可见性异常",
+            )
         _require(
             not (node.tail or "").strip() and (node.tag == "line" or not (node.text or "").strip()),
             "有意外的文本内容",
@@ -424,7 +568,7 @@ def verify_frequencies(
             _require(len(node) and results._text(_label(node)) in results._TABLE, "不支持的标题")
         elif node.tag == "chartTitle":
             _require(len(node) and all(c.tag == "chart" for c in node), "图表标题结构异常")
-    expected = data.expected(sav, names, categories=True)
+    expected = data.expected(sav, names, raw_codes=True)
     metadata = data.describe(sav)
     variables = {v["name"].casefold(): v for v in metadata["variables"]}
     references = {name.casefold(): ref for name, ref in expected.items()}
@@ -432,6 +576,7 @@ def verify_frequencies(
     items = [{"kind": "root", "index": 0}]
     tables = []
     seen = set()
+    charts = sum(1 for _ in command.iter("chart"))
     for index, (node, _) in enumerate(_parts(command), 1):
         if node.tag == "chart":
             _require(not len(node), "图表中有其他输出")
@@ -453,9 +598,10 @@ def verify_frequencies(
         if subtype == "notes":
             _require(len(items) == 1 and subtype not in seen, "备注重复或顺序异常")
             _notes(node, metadata["rows"])
+            _frequency_notes(node, list(references), charts)
         elif subtype in {"statistics", "frequencies"}:
             matrix = (
-                _summary(node, aliases)
+                _summary(node, aliases, list(references))
                 if subtype == "statistics"
                 else _frequency(node, aliases, references, variables)
             )
@@ -473,12 +619,16 @@ def verify_frequencies(
         else:
             raise AppError(5, f"OXML 不支持的透视表 {subtype!r}")
         seen.add(subtype)
-    _require("statistics" in seen, "缺少统计摘要")
+    _require("notes" in seen and "statistics" in seen, "缺少过程备注或统计摘要")
+    _require(
+        [t.get("varName", "").casefold() for t, _ in tables[1:]] == list(references),
+        "频数表顺序与变量列表不符",
+    )
     parsed = results.parse(items, expected, metadata)
+    _require(not bar_data or spv is not None, "核对图表需要 SPV")
     if spv is not None:
-        _compare_spv(spv, tables)
-    if bar_data:
-        _require(spv is not None, "核对图表需要 SPV")
-        _compare_bars(spv, parsed, aliases, sum(1 for _ in command.iter("chart")))
+        viewer_charts = _compare_spv(spv, tables, charts)
+        if bar_data:
+            _compare_bars(spv, parsed, aliases, viewer_charts, embedded)
     _require(before == [digest(source) for source in sources], "核对期间输入文件已改变")
     return parsed

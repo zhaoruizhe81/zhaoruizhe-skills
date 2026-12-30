@@ -1,10 +1,11 @@
 import json
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-from spssq import engine, engine_worker
+from spssq import bridge, engine, engine_worker
 from spssq.errors import AppError, NotDispatched
 
 
@@ -28,14 +29,26 @@ class EngineTests(unittest.TestCase):
     def submit(self):
         return engine.submit(self.syntax, self.sav, self.root, "zh", None, 30)
 
-    def dispatch(self, exe, action, **kw):
+    def dispatch(self, exe, action, *, timeout, **kw):
         self.assertEqual(action, "engine")
         self.assertEqual(kw["root"], str(self.root.resolve()))
         self.assertTrue(kw["has_data"])
         self.assertEqual(self.status(), "submitted_or_unknown")
-        for file in ("output.spv", "output.xml"):
-            (self.root / file).write_bytes(b"demo")
-        return dict(warnings=[])
+
+        def execute(command):
+            if command == "FREQUENCIES VARIABLES=group.":
+                for file in ("output.spv", "output.xml"):
+                    (self.root / file).write_bytes(b"demo")
+
+        api = Mock()
+        api.Submit.side_effect = execute
+        api.GetLastErrorLevel.return_value = 0
+        api.GetDefaultPlugInVersion.return_value = "spss270"
+        request = self.root / "request.json"
+        engine_worker.publish(request, dict(kw, action=action))
+        with patch.dict(sys.modules, spss=api):
+            engine_worker.main(request, self.root / "response.json")
+        return bridge.engine_reply(self.root, kw, 0)
 
     def status(self):
         return json.loads((self.root / "engine.json").read_text(encoding="utf-8"))["state"]

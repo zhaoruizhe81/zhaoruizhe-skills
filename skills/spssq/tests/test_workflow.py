@@ -8,9 +8,15 @@ from unittest.mock import Mock, patch
 
 from spssq.cli import main
 from spssq.errors import AppError, NotDispatched
+from spssq.spv_write import write_spv
 from spssq.workflow import Run, choose, digest, write
 
 JOB = Path(__file__).resolve().parents[1] / "examples" / "homework.json"
+
+
+def make_spv(path):
+    write_spv(json.loads(JOB.with_name("table.json").read_bytes()), path)
+    return path.read_bytes()
 
 
 class WorkflowTests(unittest.TestCase):
@@ -65,6 +71,29 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(AppError):
             choose(rows, None)
         self.assertEqual(choose(rows, 2), rows[1])
+
+    def test_same_name_different_viewer_is_not_dispatched(self):
+        editor = dict(kind="editor", pid=17, exe="stats.exe")
+        output = self.run.s["output"]
+        viewer = dict(kind="viewer", pid=17, hwnd=55, title=f"输出 [{output}] - Viewer")
+        self.run.s.update(editor=editor, document={"path": "work.sav"}, viewer_protocol=1)
+        marker = self.run.root / "work" / "viewer.json"
+        write(marker, dict(stage="named", identity=dict(editor_pid=17, output=output), hwnd=55))
+        with (
+            patch("spssq.workflow.windows", return_value=[editor, viewer]),
+            patch("spssq.workflow.call") as call,
+        ):
+            self.run.ibm("list")
+            call.assert_called_once()
+            call.reset_mock()
+            viewer["hwnd"] = 56
+            with self.assertRaisesRegex(NotDispatched, "创建回执"):
+                self.run.ibm("list")
+            viewer["hwnd"] = 55
+            marker.unlink()
+            with self.assertRaisesRegex(NotDispatched, "创建回执"):
+                self.run.ibm("list")
+            call.assert_not_called()
 
     def test_timeout_persists_before_click_and_blocks_retry(self):
         def click(_):
@@ -131,7 +160,7 @@ class WorkflowTests(unittest.TestCase):
             self.run.archive("save")
         self.run.ibm.assert_called_once()
         path = (self.run.root / snap["file"]).with_suffix(".spv")
-        path.write_bytes(b"test")
+        make_spv(path)
         self.run.ibm = Mock(return_value={"items": self.run.items.return_value})
         self.assertFalse(self.run.archive("save", recover=True)["validated"])
         self.assertEqual(self.run.ibm.call_args.args, ("verify",))
@@ -142,6 +171,198 @@ class WorkflowTests(unittest.TestCase):
         self.run.items.return_value[0]["index"] = 3
         with self.assertRaises(AppError):
             self.run.archive("save")
+
+    def test_run_rejects_other_output_even_if_name_is_valid(self):
+        other = Run.create(self.base, self.source)
+        self.run.s["output"] = other.s["output"]
+        self.run.record("changed")
+        with self.assertRaisesRegex(AppError, "查看器名称"):
+            Run.load(self.run.root)
+
+    @patch("spssq.workflow.windows", return_value=[])
+    def test_lost_create_marker_never_recreates(self, _windows):
+        s = self.run.s
+        del s["baseline"]
+        s.update(editor={"pid": 17}, document={"dataset": "A"}, status_labels=[])
+        self.run.ibm = Mock(side_effect=[NotDispatched(4, "popup"), AppError(4, "timeout")])
+        with self.assertRaises(NotDispatched):
+            self.run.prepare()
+        with self.assertRaisesRegex(AppError, "timeout"):
+            self.run.reconcile("prepare")
+        with self.assertRaisesRegex(AppError, "缺少查看器创建回执"):
+            self.run.reconcile("prepare")
+        self.assertEqual(self.run.ibm.call_count, 2)
+
+    def pending_save(self, generic=False):
+        self.run.s.update(editor={"pid": 17}, document={"dataset": "A"})
+        self.run.items.return_value = [{"kind": "title", "title_text": "频率"}]
+        if generic:
+            snap = self.run.snapshot()
+            return (self.run.root / snap["file"]).with_suffix(".spv")
+        self.run.s.update(submission="submitted", artifacts={"results": "results.json"})
+        write(self.run.root / "items.json", self.run.items.return_value)
+        self.run.parse = Mock(return_value={})
+        return self.run.root / (self.run.s["output"] + ".spv")
+
+    def test_replacement_before_local_read_persists_worker_checksum(self):
+        path = self.pending_save()
+        original = digest(self.source)
+
+        def save(action, file, expected_items):
+            self.assertEqual(action, "save")
+            self.assertEqual(expected_items, self.run.items.return_value)
+            Path(file).write_bytes(b"replaced")
+            return {"sha256": original}
+
+        self.run.ibm = Mock(side_effect=save)
+        with self.assertRaisesRegex(AppError, "校验值不符"):
+            self.run.deliver("save")
+        self.assertEqual(Run.load(self.run.root).s["spv_checksums"][path.name], original)
+        with self.assertRaisesRegex(AppError, "校验值不符"):
+            self.run.reconcile("save")
+        self.run.ibm.assert_called_once()
+        self.assertEqual(self.run.s["delivery"]["save"], "writing")
+
+    def test_replaced_original_during_reopen_blocks_save_and_resume(self):
+        path = self.pending_save()
+
+        def dispatch(action, file, **params):
+            if action == "save":
+                make_spv(path)
+                return {"sha256": digest(path)}
+            self.assertEqual(Path(file).read_bytes(), path.read_bytes())
+            path.write_bytes(b"correlation")
+            return {"items": self.run.items.return_value}
+
+        self.run.ibm = Mock(side_effect=dispatch)
+        with self.assertRaisesRegex(AppError, "核对期间"):
+            self.run.deliver("save")
+        with self.assertRaisesRegex(AppError, "校验值不符"):
+            self.run.reconcile("save")
+        self.assertNotIn("spv", self.run.s["artifacts"])
+        self.assertEqual([c.args[0] for c in self.run.ibm.call_args_list], ["save", "verify"])
+
+    def test_raw_resume_rechecks_copy_and_viewer_without_resaving(self):
+        path = self.pending_save(generic=True)
+        items = self.run.items.return_value
+
+        def dispatch(action, file, **params):
+            if action == "save":
+                make_spv(path)
+                return {"sha256": digest(path)}
+            Path(file).write_bytes(b"altered copy")
+            return {"items": items}
+
+        self.run.ibm = Mock(side_effect=dispatch)
+        with self.assertRaisesRegex(AppError, "核对期间"):
+            self.run.archive("save")
+        self.assertEqual(self.run.s["archives"]["raw-save"]["state"], "writing")
+        self.run.ibm.side_effect = None
+        self.run.ibm.return_value = {"items": items}
+        self.run.items.side_effect = [items, [{"kind": "title", "title_text": "其他分析"}]]
+        with self.assertRaisesRegex(AppError, "当前查看器"):
+            self.run.reconcile("raw-save")
+        self.run.items.side_effect = None
+        self.assertEqual(self.run.reconcile("raw-save")["sha256"], digest(path))
+        self.assertEqual(
+            [c.args[0] for c in self.run.ibm.call_args_list], ["save", "verify", "verify", "verify"]
+        )
+
+    def test_standard_timeout_prevents_raw_write_and_snapshot_after_reload(self):
+        self.pending_save()
+        self.run.snapshot()
+        self.run.ibm = Mock(side_effect=AppError(4, "timeout"))
+        with self.assertRaisesRegex(AppError, "timeout"):
+            self.run.deliver("save")
+        restored = Run.load(self.run.root)
+        restored.ibm = Mock()
+        self.assertEqual(restored.summary()["pending_writes"], ["save"])
+        with self.assertRaisesRegex(AppError, "resume save"):
+            restored.snapshot()
+        for op in ("save", "export"):
+            with self.assertRaisesRegex(AppError, "resume save"):
+                restored.archive(op)
+            with self.assertRaisesRegex(AppError, "resume save"):
+                restored.deliver(op)
+            with self.assertRaisesRegex(AppError, "没有待核验"):
+                restored.reconcile("raw-" + op)
+        restored.ibm.assert_not_called()
+        self.run.ibm.assert_called_once()
+
+    def test_raw_timeout_prevents_standard_write_until_matching_resume(self):
+        self.pending_save()
+        path = self.pending_save(generic=True)
+        self.run.ibm = Mock(side_effect=AppError(4, "timeout"))
+        with self.assertRaisesRegex(AppError, "timeout"):
+            self.run.archive("save")
+        with self.assertRaisesRegex(AppError, "resume raw-save"):
+            self.run.deliver("save")
+        self.run.ibm.assert_called_once()
+        self.run.ibm.side_effect = None
+        self.run.ibm.return_value = {"items": self.run.items.return_value}
+        make_spv(path)
+        self.run.reconcile("raw-save")
+        self.assertEqual(self.run.summary()["pending_writes"], [])
+        self.assertEqual([c.args[0] for c in self.run.ibm.call_args_list], ["save", "verify"])
+
+    def test_resume_defers_checksum_until_spv_is_complete(self):
+        path = self.pending_save()
+        full = make_spv(self.base / "full.spv")
+        self.run.ibm = Mock(side_effect=AppError(4, "timeout"))
+        with self.assertRaisesRegex(AppError, "timeout"):
+            self.run.deliver("save")
+        corrupt = bytearray(full)
+        corrupt[full.index(b"PK\x01\x02") + 16] ^= 1  # member CRC in the central directory
+        for partial in (b"", full[:-1], full[: len(full) // 2], corrupt):
+            path.write_bytes(partial)
+            with self.assertRaisesRegex(AppError, "尚未写完"):
+                self.run.reconcile("save")
+            self.assertNotIn(path.name, self.run.s.get("spv_checksums", {}))
+        self.run.ibm.assert_called_once()
+        path.write_bytes(full)
+        self.run.ibm.side_effect = None
+        self.run.ibm.return_value = {"items": self.run.items.return_value}
+        self.assertEqual(self.run.reconcile("save"), str(path))
+        self.assertEqual(self.run.s["spv_checksums"][path.name], digest(path))
+        self.assertEqual([c.args[0] for c in self.run.ibm.call_args_list], ["save", "verify"])
+
+    def test_truncated_raw_pdf_does_not_block_late_file(self):
+        from pypdf import PdfWriter
+
+        self.pending_save()
+        path = self.pending_save(generic=True).with_suffix(".pdf")
+        self.run.ibm = Mock(side_effect=AppError(4, "timeout"))
+        with self.assertRaisesRegex(AppError, "timeout"):
+            self.run.archive("export")
+        with self.assertRaisesRegex(AppError, "resume raw-export"):
+            self.run.deliver("export")
+        writer = PdfWriter()
+        writer.add_blank_page(width=200, height=200)
+        full = io.BytesIO()
+        writer.write(full)
+        wrong_xref = full.getvalue().rsplit(b"startxref", 1)[0] + b"startxref\n1\n%%EOF\n"
+        for damaged in (full.getvalue()[:-5], wrong_xref):
+            path.write_bytes(damaged)
+            with self.assertRaisesRegex(AppError, "尚未写完"):
+                self.run.reconcile("raw-export")
+            self.assertNotIn(path.name, self.run.s.get("pdf_checksums", {}))
+        path.write_bytes(full.getvalue())
+        self.assertEqual(self.run.reconcile("raw-export")["sha256"], digest(path))
+        self.run.ibm.assert_called_once()
+
+    def test_empty_legacy_checksum_can_recover_only_after_complete_write(self):
+        path = self.pending_save()
+        path.touch()
+        self.run.s.update(delivery={"save": "writing"}, spv_checksums={path.name: digest(path)})
+        self.run.ibm = Mock(return_value={"items": self.run.items.return_value})
+        with self.assertRaisesRegex(AppError, "尚未写完"):
+            self.run.reconcile("save")
+        self.run.ibm.assert_not_called()
+        path.unlink()
+        make_spv(path)
+        self.assertEqual(self.run.reconcile("save"), str(path))
+        self.assertEqual(self.run.s["spv_checksums"][path.name], digest(path))
+        self.assertEqual([c.args[0] for c in self.run.ibm.call_args_list], ["verify"])
 
     def test_selection_changed(self):
         self.dialog.dialog_state.return_value = {"variables": ["id"], "ready": True}

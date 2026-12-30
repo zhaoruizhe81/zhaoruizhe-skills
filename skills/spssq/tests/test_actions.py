@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from spssq import cli, targets
 from spssq.errors import AppError
+from spssq.spv_write import write_spv
 from spssq.workflow import Run, choose, digest, write
 
 
@@ -199,13 +200,17 @@ class RecoveryTests(unittest.TestCase):
         )
         write(r.root / "items.json", self.items)
         target = r.root / (r.s["output"] + ".spv")
-        target.write_bytes(b"original")
+        write_spv(
+            json.loads((Path(__file__).resolve().parents[1] / "examples/table.json").read_bytes()),
+            target,
+        )
+        original = target.read_bytes()
         r.ibm.return_value = {"items": self.items}
         self.assertEqual(r.reconcile("save"), str(target))
         self.assertEqual([c.args[0] for c in r.ibm.call_args_list], ["verify"])
         with self.assertRaises(AppError):
             r.reconcile("save")
-        self.assertEqual(target.read_bytes(), b"original")
+        self.assertEqual(target.read_bytes(), original)
 
     def test_checkpoint_without_desktop(self):
         self.r.record("prepared")

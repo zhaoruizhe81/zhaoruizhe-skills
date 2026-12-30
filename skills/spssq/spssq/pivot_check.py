@@ -6,6 +6,7 @@ from decimal import Decimal
 from . import oxml
 from .light_table import read_table
 from .oxml import _label, _number, _only, _require
+from .oxml_cells import check_cell, check_visible
 from .spv import inspect_spv
 from .workflow import digest
 
@@ -74,10 +75,15 @@ def _paths(table, axis, first):
 
 
 def _matches(cell, value):
-    if cell is None or cell.get("null") == "true":
+    if cell is None:
+        return value is None
+    if cell.get("null") == "true":
+        check_cell(cell, "null")
         return value is None
     if "number" not in cell.attrib:
+        check_cell(cell, "text")
         return value == _label(cell)
+    check_visible(cell)
     if type(value) not in (float, int):
         return False
     expected = _number(cell)

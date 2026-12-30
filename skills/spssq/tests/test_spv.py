@@ -128,6 +128,36 @@ class SPVTests(unittest.TestCase):
             self.assertEqual(result["items"][-1]["format"], "legacyTable")
             self.assertEqual(bool(result["warnings"]), preview is None)
 
+    def test_heading_visibility_is_inherited_without_hiding_siblings_or_other_documents(self):
+        graph = container("<graph><path>c.xml</path><dataPath>c.bin</dataPath></graph>")
+        body = (
+            '<heading visibility="hidden"><label>父项</label>'
+            '<heading visibility="visible"><label>子项</label>'
+            + graph
+            + container(table("p.bin"))
+            + "</heading></heading>"
+            + graph
+        )
+        extra = {
+            "c.xml": VIZ,
+            "c.bin": LEGACY,
+            "p.bin": LIGHT,
+            "outputViewer0000000001.xml": viewer(graph).replace(
+                "<heading ", '<heading visibility="hidden" '
+            ),
+            "outputViewer0000000002.xml": viewer(graph),
+        }
+        self.write(body, extra)
+        items = spv.inspect_spv(self.path)["items"]
+        self.assertEqual(
+            [i["visible"] for i in items], [True, False, False, False, False, True, False, True]
+        )
+        self.write(body.replace('visibility="hidden"', 'visibility="other"'), extra)
+        self.invalid("可见性")
+        for attr in ('visible="false"', 'hide="true"'):
+            self.write(body.replace('visibility="hidden"', attr), extra)
+            self.assertFalse(spv.inspect_spv(self.path)["items"][3]["visible"])
+
     def test_bad_archive_and_structure(self):
         self.invalid()
         self.path.write_bytes(b"not a zip")

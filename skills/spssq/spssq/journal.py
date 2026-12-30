@@ -16,13 +16,27 @@ from .workflow import now
 _active = ContextVar("receipt", default=None)
 
 
-def bind_question(requested, actual):
+def _set_assignment(db, key, assignment_id):
+    db.execute(
+        "INSERT OR REPLACE INTO action_assignments(action_id,assignment_id) VALUES(?,?)",
+        (key, assignment_id),
+    )
+
+
+def bind_context(args, record, *, evidence=False):
+    actual = record.get("question")
+    assignment_id = record.get("assignment_id")
     if _active.get() is not None:
         db, key = _active.get()
         with db:
             db.execute("UPDATE actions SET question=? WHERE id=?", (actual, key))
-    if requested is not None and requested != actual:
-        raise NotDispatched(4, "题号与已有运行目录不匹配")
+            _set_assignment(db, key, assignment_id)
+    error = AppError if evidence else NotDispatched
+    code = 5 if evidence else 4
+    if args.assignment_id is not None and args.assignment_id != assignment_id:
+        raise error(code, "作业编号不符或未绑定")
+    if args.question is not None and args.question != actual:
+        raise error(code, "题号不符或未绑定")
 
 
 def bind(run):
@@ -35,6 +49,7 @@ def bind(run):
             "UPDATE actions SET run_dir=?,pid=COALESCE(pid,?),hwnd=COALESCE(hwnd,?),question=? WHERE id=?",
             (str(run.root), row.get("pid"), row.get("hwnd"), run.s.get("question"), key),
         )
+        _set_assignment(db, key, run.s.get("assignment_id"))
 
 
 def connect():
@@ -47,8 +62,17 @@ def connect():
     )
     with db:
         db.execute("BEGIN IMMEDIATE")
-        if "question" not in {r["name"] for r in db.execute("PRAGMA table_info(actions)")}:
+        columns = {r["name"] for r in db.execute("PRAGMA table_info(actions)")}
+        if "question" not in columns:
             db.execute("ALTER TABLE actions ADD COLUMN question TEXT")
+        # 0.7 inserts all 13 columns positionally. Keep its table layout intact.
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS action_assignments(action_id TEXT PRIMARY KEY, assignment_id TEXT)"
+        )
+        if "assignment_id" in columns:
+            db.execute(
+                "INSERT OR IGNORE INTO action_assignments SELECT id, assignment_id FROM actions WHERE assignment_id IS NOT NULL"
+            )
     return db
 
 
@@ -65,6 +89,7 @@ def history(args):
         ("run_dir", str(args.run_dir.resolve()) if args.run_dir else None),
         ("pid", args.pid),
         ("question", getattr(args, "question", None)),
+        ("binding.assignment_id", getattr(args, "assignment_id", None)),
     ]:
         if val is not None:
             clauses.append(key + "=?")
@@ -76,7 +101,10 @@ def history(args):
         return [
             dict(row)
             for row in db.execute(
-                "SELECT * FROM actions" + where + " ORDER BY rowid DESC LIMIT ?", (*values, args.limit)
+                "SELECT binding.assignment_id,actions.* FROM actions LEFT JOIN action_assignments AS binding ON actions.id=binding.action_id"
+                + where
+                + " ORDER BY actions.rowid DESC LIMIT ?",
+                (*values, args.limit),
             )
         ]
 
@@ -97,7 +125,7 @@ def perform(args, fn):
         try:
             with db:
                 db.execute(
-                    "INSERT INTO actions VALUES(?,?,NULL,?,?,?,?,?,?,?,NULL,NULL,?)",
+                    "INSERT INTO actions(id,started,command,verb,run_dir,pid,hwnd,state,fingerprint,question) VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (
                         key,
                         now(),
@@ -111,6 +139,8 @@ def perform(args, fn):
                         fields.get("question"),
                     ),
                 )
+                if fields.get("assignment_id"):
+                    _set_assignment(db, key, fields["assignment_id"])
         except sqlite3.IntegrityError as exc:
             raise AppError(4, f"已有同名动作，勿重放，请查 history --id {key}") from exc
         token = _active.set((db, key))

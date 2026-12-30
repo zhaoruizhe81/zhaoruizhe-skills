@@ -1,13 +1,14 @@
 """External Statistics engine. One syntax submission and two OMS destinations."""
 
-import json
 import shutil
 import sys
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import data
+from . import bridge, data
+from .assignment import identifier
 from .bridge import call
 from .engine_worker import publish
 from .errors import AppError, NotDispatched
@@ -15,6 +16,8 @@ from .oxml import inspect_oxml
 from .spv import inspect_spv
 from .win32desktop import resolve_exe
 from .workflow import digest, now
+
+OUTPUTS = ("output.spv", "output.xml")
 
 
 def installation(exe):
@@ -45,35 +48,41 @@ def inventory(root):
 
 
 @contextmanager
-def lock(root):
+def lock(root, *, wait=False):
     # A crash releases the OS lock, so a later recovery never needs to break a stale lock.
     with (root / "engine.lock").open("r+b") as stream:
-        try:
-            if sys.platform == "win32":
-                import msvcrt
+        # A startup probe can briefly hold the lock before the supervisor gets it.
+        for attempt in range(21):
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
 
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
 
-                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise AppError(4, "作业仍由其他进程管理，稍后再核验") from exc
+                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as exc:
+                if not wait or attempt == 20:
+                    raise AppError(4, "作业仍由其他进程管理，稍后再核验") from exc
+                time.sleep(0.05)
         yield
 
 
 def load(root):
     try:
-        record = json.loads((root / "engine.json").read_text(encoding="utf-8"))
+        record = bridge.engine_json((root / "engine.json").read_bytes())
         if (
-            record["version"] != 1
+            type(record["version"]) is not int
+            or record["version"] not in (1, 2)
             or not isinstance(record["state"], str)
             or not isinstance(record["sha256"], dict)
             or not isinstance(record["inputs"], dict)
         ):
             raise ValueError
         return record
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         raise AppError(5, f"engine.json 缺失或格式异常 ({root})") from exc
 
 
@@ -91,12 +100,24 @@ def failure(root, record, exc):
     return error(record["code"], f"{state} {message} ({root})")
 
 
-def prepare(syntax, sav, out, language, exe, timeout, *, background=False, question=None):
+def _validate_binding(question, assignment_id):
+    if question is not None:
+        identifier(question)
+    if assignment_id is not None:
+        identifier(assignment_id)
+        if question is None:
+            raise AppError(2, "提供 assignment_id 时必须同时指定题号 --question")
+
+
+def prepare(
+    syntax, sav, out, language, exe, timeout, *, background=False, question=None, assignment_id=None
+):
     if language not in ("zh", "en"):
         raise NotDispatched(2, "语言需为 zh 或 en")
     if not 1 <= timeout <= 86400:
         raise NotDispatched(2, "--timeout 需为 1 到 86400 秒")
     try:
+        _validate_binding(question, assignment_id)
         exe = installation(exe)
     except AppError as exc:
         raise NotDispatched(exc.code, str(exc)) from exc
@@ -120,8 +141,9 @@ def prepare(syntax, sav, out, language, exe, timeout, *, background=False, quest
     if source:
         files["input.sav"] = source
     status = dict(
-        version=1,
+        version=2,
         job_id=uuid.uuid4().hex,
+        assignment_id=assignment_id,
         question=question,
         background=background,
         timeout=timeout,
@@ -146,6 +168,7 @@ def prepare(syntax, sav, out, language, exe, timeout, *, background=False, quest
         if (root / "analysis.sps").read_text(encoding="utf-8-sig") != code:
             raise NotDispatched(5, "语法在派发之前发生变化")
         if background:
+            status["starting_at"] = now()
             publish(root / "engine.json", dict(status, state="starting"))
             status["state"] = "starting"
         return root, status
@@ -153,17 +176,43 @@ def prepare(syntax, sav, out, language, exe, timeout, *, background=False, quest
         raise failure(root, status, exc) from exc
 
 
-def parameters(root, record):
+def _check_manifest(record, *, captured):
     names = set(record["inputs"])
-    if names not in ({"analysis.sps"}, {"analysis.sps", "input.sav"}) or set(record["sha256"]) != names:
+    if names not in ({"analysis.sps"}, {"analysis.sps", "input.sav"}) or any(
+        not isinstance(src, str) or not src.strip() for src in record["inputs"].values()
+    ):
         raise AppError(5, "引擎输入清单异常")
-    return dict(
+    if set(record["sha256"]) != (names.union(OUTPUTS) if captured else names):
+        raise AppError(5, "引擎文件清单异常")
+
+
+def parameters(root, record, *, captured=False):
+    _check_manifest(record, captured=captured)
+    job_id = record.get("job_id")
+    if (
+        not isinstance(job_id, str)
+        or len(job_id) != 32
+        or any(c not in "0123456789abcdef" for c in job_id)
+    ):
+        raise AppError(5, "引擎 job_id 缺失或异常")
+    if type(record.get("background")) is not bool or record.get("language") not in ("zh", "en"):
+        raise AppError(5, "引擎任务参数异常")
+    params = dict(
         root=str(root),
-        job_id=record["job_id"],
+        job_id=job_id,
         language=record["language"],
-        has_data="input.sav" in names,
-        sha256=dict(record["sha256"]),
+        has_data="input.sav" in record["inputs"],
+        sha256={name: record["sha256"][name] for name in record["inputs"]},
     )
+    if record["version"] == 2:
+        try:
+            _validate_binding(record["question"], record["assignment_id"])
+        except (AppError, KeyError) as exc:
+            raise AppError(5, f"引擎作业或题号绑定异常 {exc}") from exc
+        params.update(version=2, question=record["question"], assignment_id=record["assignment_id"])
+    elif "assignment_id" in record:
+        raise AppError(5, "旧版引擎回执无法绑定 assignment_id")
+    return params
 
 
 def capture(root, record, reply):
@@ -171,18 +220,17 @@ def capture(root, record, reply):
     if not isinstance(reply, dict) or not isinstance(reply.get("warnings"), list):
         raise AppError(5, "IBM 回执格式异常")
     record["warnings"] = reply["warnings"]
-    if "plugin" in reply:
-        record["plugin"] = reply["plugin"]
     if reply["warnings"]:
         raise AppError(5, f"IBM 执行产生警告 {reply['warnings']}")
     for key, src in record["inputs"].items():
         if not digest(root / key) == record["sha256"][key] == digest(Path(src)):
             raise AppError(5, f"数据源、语法或副本发生变化 {key}")
-    outputs = {key: digest(root / key) for key in ("output.spv", "output.xml")}
-    if "outputs" in reply and outputs != reply["outputs"]:
+    outputs = {key: digest(root / key) for key in OUTPUTS}
+    if reply.get("receipt_verified") is not True or not reply.get("receipt_sha256"):
+        raise AppError(5, "缺少已核对派发标记的 receipt.json")
+    if outputs != reply.get("outputs"):
         raise AppError(5, "output.spv 或 output.xml 与引擎回执不符")
-    if "receipt_sha256" in reply:
-        record["receipt_sha256"] = reply["receipt_sha256"]
+    record.update(plugin=reply["plugin"], receipt_sha256=reply["receipt_sha256"])
     record["inventory"] = inventory(root)
     captured = dict(
         record, sha256={**record["sha256"], **outputs}, state="captured", ended=now(), validated=False
@@ -191,8 +239,10 @@ def capture(root, record, reply):
     return captured
 
 
-def submit(syntax, sav, out, language, exe, timeout, *, question=None):
-    root, record = prepare(syntax, sav, out, language, exe, timeout, question=question)
+def submit(syntax, sav, out, language, exe, timeout, *, question=None, assignment_id=None):
+    root, record = prepare(
+        syntax, sav, out, language, exe, timeout, question=question, assignment_id=assignment_id
+    )
     with lock(root):
         try:
             publish(root / "engine.json", dict(record, state="submitted_or_unknown"))
@@ -203,21 +253,66 @@ def submit(syntax, sav, out, language, exe, timeout, *, question=None):
             raise failure(root, record, exc) from exc
 
 
+def _pre_receipt(root, record):
+    # Pre-0.6 captures only carried the input/output inventory, never a job identity.
+    return (
+        record["version"] == 1
+        and record.keys()
+        <= {
+            "version",
+            "run_dir",
+            "exe",
+            "language",
+            "started",
+            "state",
+            "validated",
+            "inputs",
+            "sha256",
+            "plugin",
+            "warnings",
+            "inventory",
+            "ended",
+        }
+        and not any(
+            (root / name).exists()
+            for name in (
+                "engine.lock",
+                "request.json",
+                "dispatch.json",
+                "receipt.json",
+                "response.json",
+            )
+        )
+    )
+
+
 def check(directory):
     root = Path(directory).resolve()
     record = load(root)
     try:
         if record["state"] != "captured":
             raise AppError(5, f"引擎没有完整成功回执，状态 {record['state']}，请分别检查已有产物")
-        expected = {"analysis.sps", "output.spv", "output.xml"}
-        if "input.sav" in record["inputs"]:
-            expected.add("input.sav")
-        if set(record["sha256"]) != expected:
-            raise AppError(5, "引擎文件清单异常")
-        if "receipt_sha256" in record and digest(root / "receipt.json") != record["receipt_sha256"]:
-            raise AppError(5, "文件内容已改变 receipt.json")
-        for key in expected:
-            if digest(root / key) != record["sha256"][key]:
+        receipt_verified = assignment_verified = False
+        if _pre_receipt(root, record):
+            _check_manifest(record, captured=True)
+        else:
+            # Portable archives retain the original request path, even on a different OS.
+            params = parameters(record["run_dir"], record, captured=True)
+            reply = bridge.receipt(root, params, archived=True)
+            if record.get("receipt_sha256") != reply["receipt_sha256"]:
+                raise AppError(5, "摘要缺失或文件内容已改变 receipt.json")
+            if reply["outputs"] != {name: record["sha256"][name] for name in OUTPUTS}:
+                raise AppError(5, "output.spv 或 output.xml 与 receipt.json 不符")
+            if (
+                reply["warnings"]
+                or record.get("warnings") != []
+                or record.get("plugin") != reply["plugin"]
+            ):
+                raise AppError(5, "IBM 警告或插件与 receipt.json 不符")
+            receipt_verified = reply["receipt_verified"]
+            assignment_verified = reply["assignment_verified"]
+        for key, expected in record["sha256"].items():
+            if digest(root / key) != expected:
                 raise AppError(5, f"文件内容已改变 {key}")
         observed = inventory(root)
         if observed != record["inventory"]:
@@ -226,4 +321,15 @@ def check(directory):
         raise AppError(5, f"读取引擎产物失败 {exc}") from exc
     except (KeyError, TypeError, ValueError) as exc:
         raise AppError(5, "engine.json 格式异常") from exc
-    return dict(run_dir=str(root), intact=True, validated=False, inventory=observed)
+    return dict(
+        run_dir=str(root),
+        intact=True,
+        validated=False,
+        inventory=observed,
+        receipt_verified=receipt_verified,
+        assignment_verified=assignment_verified,
+        job_id=record.get("job_id"),
+        question=record.get("question"),
+        assignment_id=record.get("assignment_id"),
+        sha256=record["sha256"],
+    )

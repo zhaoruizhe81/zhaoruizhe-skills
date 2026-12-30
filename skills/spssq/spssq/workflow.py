@@ -16,8 +16,10 @@ from . import data, results
 from .bridge import call
 from .desktop import _one, _wait, doctor, launch, windows
 from .errors import AppError, NotDispatched
+from .output_files import completed_digest
 from .report import finish_pdf
 from .swing import desktop
+from .viewer_identity import matches_viewer, validate_output
 
 
 def now():
@@ -94,7 +96,7 @@ class Run:
         self.root, self.s = root, state
 
     @classmethod
-    def create(cls, out, source, job=None, *, question=None):
+    def create(cls, out, source, job=None, *, question=None, assignment_id=None):
         check_out(out)
         tag = uuid.uuid4().hex[:12]
         root = out / (datetime.now().strftime("%Y%m%d-%H%M%S-") + tag)
@@ -108,6 +110,7 @@ class Run:
                 source=str(source),
                 work=str(copy),
                 output="Spssq_" + tag,
+                assignment_id=assignment_id,
                 question=question or "q1",
                 history=[],
                 artifacts={},
@@ -128,6 +131,7 @@ class Run:
             state = json.loads((root / "run.json").read_text(encoding="utf-8"))
             if state["run_id"] != root.name or Path(state["work"]).parent != root / "work":
                 raise ValueError("目录与运行记录不匹配")
+            validate_output(state["run_id"], state["output"])
             return cls(root, state)
         except (OSError, KeyError, ValueError) as exc:
             raise AppError(2, f"运行目录无效 {root} {exc}") from exc
@@ -140,9 +144,11 @@ class Run:
     def summary(self):
         return dict(
             run_dir=str(self.root),
+            pending_writes=self.pending_writes(),
             **{
                 k: self.s.get(k)
                 for k in (
+                    "assignment_id",
                     "question",
                     "status",
                     "submission",
@@ -153,6 +159,8 @@ class Run:
                     "output",
                     "artifacts",
                     "delivery",
+                    "spv_checksums",
+                    "pdf_checksums",
                     "archives",
                     "snapshot",
                     "missing_captures",
@@ -254,17 +262,29 @@ class Run:
             raise AppError(4, "已绑定查看器")
         self.check_files()
         matches = [
-            w
-            for w in windows()
-            if w["pid"] == s["editor"]["pid"]
-            and w["kind"] == "viewer"
-            and f"[{s['output']}]" in w["title"]
+            w for w in windows() if w["kind"] == "viewer" and matches_viewer(w["title"], s["output"])
         ]
-        if not matches:
-            self.record("preparing")
-            self.ibm("prepare")
-        elif len(matches) != 1 or not any(e["action"] == "preparing" for e in s["history"]):
+        previous = next(
+            (e for e in reversed(s["history"]) if e["action"] in {"preparing", "prepare_not_sent"}),
+            None,
+        )
+        prior = previous is not None and previous["action"] == "preparing"
+        marker = self.root / "work" / "viewer.json"
+        if matches and (len(matches) != 1 or matches[0]["pid"] != s["editor"]["pid"] or not prior):
             raise AppError(4, "存在意外的同名查看器")
+        if prior and not marker.exists() and (s.get("viewer_protocol") or not matches):
+            raise AppError(4, "缺少查看器创建回执，无法确认归属，停止重复创建")
+        if not matches or marker.exists():
+            s["viewer_protocol"] = 1
+            self.record("preparing", recovery=prior)
+            try:
+                self.ibm(
+                    "prepare", marker=str(marker), editor_pid=s["editor"]["pid"], resume_only=prior
+                )
+            except NotDispatched:
+                if not prior and not marker.exists():
+                    self.record("prepare_not_sent")
+                raise
         try:
             baseline = self.items()
         except NotDispatched as exc:
@@ -287,6 +307,13 @@ class Run:
             for r in rows
         ):
             raise NotDispatched(4, "工作窗口已变化或出现其他弹窗")
+        if self.s.get("viewer_protocol") and action not in ("prepare", "identify", "probe"):
+            try:
+                viewer = self.bound_viewer(rows)
+            except AppError as exc:
+                raise NotDispatched(4, str(exc)) from exc
+            if action in ("save", "export"):
+                params.update(editor_pid=editor["pid"], viewer_hwnd=viewer["hwnd"])
         dirty = action == "designate" and self.s.get("edit_state") == "dirty"
         if dirty:
             params.update(dirty=True, baseline=self.s["baseline"])
@@ -303,16 +330,28 @@ class Run:
         return self.ibm("list")["items"]
 
     def viewer(self):
-        return _one(
-            [
-                r
-                for r in windows()
-                if r["pid"] == self.s["editor"]["pid"]
-                and r["kind"] == "viewer"
-                and f"[{self.s['output']}]" in r["title"]
-            ],
-            "本次查看器",
-        )
+        return self.bound_viewer(windows())
+
+    def bound_viewer(self, rows):
+        viewers = [
+            w for w in rows if w["kind"] == "viewer" and matches_viewer(w["title"], self.s["output"])
+        ]
+        row = _one(viewers, "本次查看器")
+        if row["pid"] != self.s["editor"]["pid"]:
+            raise AppError(4, "查看器与编辑器不在同一进程")
+        if self.s.get("viewer_protocol"):
+            try:
+                saved = json.loads((self.root / "work" / "viewer.json").read_text(encoding="utf-8"))
+                if (
+                    saved["stage"] != "named"
+                    or saved["identity"]["output"] != self.s["output"]
+                    or saved["identity"]["editor_pid"] != row["pid"]
+                    or saved["hwnd"] != row["hwnd"]
+                ):
+                    raise ValueError("专用名称、进程或句柄不符")
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise AppError(4, f"查看器与创建回执不符 {exc}") from exc
+        return row
 
     def pending(self):
         if self.s["submission"] != "pending":
@@ -407,10 +446,24 @@ class Run:
         self.record("validated", method="SpssClient + pyreadstat")
         return parsed
 
+    def pending_writes(self):
+        # Older runs can have more than one pending operation. Each can still be verified.
+        standard = [k for k, v in self.s.get("delivery", {}).items() if v == "writing"]
+        raw = [k for k, v in self.s.get("archives", {}).items() if v["state"] == "writing"]
+        return standard + raw
+
+    def _guard_write(self, op, recover=False):
+        pending = self.pending_writes()
+        if recover:
+            if op not in pending:
+                raise AppError(4, f"没有待核验的 {op} 写入")
+        elif pending:
+            actions = "、".join(f"resume {key}" for key in pending)
+            raise AppError(4, f"查看器仍有未决写入，请先用 {actions} 核验，禁止重复写入")
+
     def snapshot(self):
         """Freeze arbitrary viewer items separately from statistical validation."""
-        if any(d["state"] == "writing" for d in self.s.get("archives", {}).values()):
-            raise AppError(4, "请先核查原始导出的断点")
+        self._guard_write("snapshot")
         self.check_files()
         items = self.items()
         base = self.s["baseline"]
@@ -423,7 +476,57 @@ class Run:
         self.record("snapshot", **self.s["snapshot"])
         return self.s["snapshot"]
 
+    def _completed(self, path, written=None):
+        # A lost response does not authorize pinning a partially written file.
+        kind = path.suffix[1:].upper()
+        checksums = self.s.setdefault(f"{kind.lower()}_checksums", {})
+        if written is not None and path.name not in checksums:
+            checksums[path.name] = written
+            self.record(f"{kind.lower()}_written", path=path.name, sha256=written)
+        expected = checksums.get(path.name)
+        # A 0.9 recovery could pin the digest of an empty, still-growing SPV.
+        # No successfully saved document (or IBM write receipt) can have this digest.
+        if written is None and kind == "SPV" and expected == hashlib.sha256(b"").hexdigest():
+            expected = None
+        try:
+            if path.is_symlink() or (
+                expected is not None and (written not in (None, expected) or digest(path) != expected)
+            ):
+                raise AppError(5, f"{kind} 文件与保存时的校验值不符")
+            checksum = completed_digest(path)
+        except (ValueError, OSError) as exc:
+            raise AppError(5, f"{exc}，保留断点，待写入完成后再核验") from exc
+        if expected is None:
+            checksums[path.name] = checksum
+            self.record(f"{kind.lower()}_written", path=path.name, sha256=checksum)
+        elif expected != checksum:
+            raise AppError(5, f"{kind} 文件与保存时的校验值不符")
+        return checksum
+
+    def _verify_spv(self, path, items, *, written=None):
+        """Pin the original across an IBM round trip, including retries after interruption."""
+        try:
+            checksum = self._completed(path, written)
+            copy = self.root / "work" / f"verify_{uuid.uuid4().hex}.spv"
+            shutil.copyfile(path, copy)
+            if digest(copy) != checksum or digest(path) != checksum:
+                raise AppError(5, "SPV 复制期间原件或副本已改变")
+            reopened = self.ibm("verify", file=str(copy))["items"]
+            if reopened != items or self.items() != items:
+                raise AppError(5, "重开 SPV 的输出项或当前查看器与保存前不一致")
+            self.check_files()
+            if digest(copy) != checksum or path.is_symlink() or digest(path) != checksum:
+                raise AppError(5, "SPV 核对期间原件或副本已改变")
+            copy.unlink()
+            return checksum
+        except NotDispatched as exc:
+            raise AppError(5, f"SPV 已写入，重开核对受阻，勿重复保存，{exc}") from exc
+        except OSError as exc:
+            raise AppError(5, f"核对 SPV 文件失败 {exc}") from exc
+
     def archive(self, action, recover=False):
+        key = "raw-" + action
+        self._guard_write(key, recover)
         self.check_files()
         snap = self.s.get("snapshot")
         if not snap:
@@ -434,40 +537,30 @@ class Run:
             source.read_text(encoding="utf-8")
         ):
             raise AppError(5, "快照与当前查看器不一致")
-        key = "raw-" + action
         pending = self.s.setdefault("archives", {})
         suffix = ".spv" if action == "save" else ".pdf"
         path = source.with_suffix(suffix)
+        saved = None
         if recover:
             if pending.get(key) != dict(file=path.name, state="writing"):
                 raise AppError(4, "没有与当前快照匹配的待核验写入")
         else:
-            if pending.get(key, {}).get("state") == "writing" or os.path.lexists(path):
-                raise AppError(4, "存在未决写入或文件已存在，请先核验")
+            if os.path.lexists(path):
+                raise AppError(4, "已有文件，停止覆盖")
             pending[key] = dict(file=path.name, state="writing")
             self.record(key, path=path.name)
             try:
-                self.ibm(action, file=str(path))
+                saved = self.ibm(action, file=str(path), expected_items=items)
             except NotDispatched:
                 pending.pop(key)
                 self.record("not_dispatched", op=key)
                 raise
-        checksum = digest(path)
         if action == "save":
-            copy = self.root / "work" / f"verify_{uuid.uuid4().hex}.spv"
-            shutil.copyfile(path, copy)
-            try:
-                matched = (
-                    digest(copy) == checksum and self.ibm("verify", file=str(copy))["items"] == items
-                )
-            except NotDispatched as exc:
-                raise AppError(5, f"SPV 已写入，读取受阻，请用 resume raw-save 核对，{exc}") from exc
-            if not matched:
-                raise AppError(5, "SPV 重开后的输出项与快照不符")
-            copy.unlink()
+            checksum = self._verify_spv(path, items, written=saved.get("sha256") if saved else None)
         else:
             from pypdf import PdfReader
 
+            checksum = self._completed(path, saved.get("sha256") if saved else None)
             if not len(PdfReader(path).pages):
                 raise AppError(5, "导出的 PDF 为空")
         if digest(path) != checksum:
@@ -477,6 +570,7 @@ class Run:
         return pending[key]
 
     def deliver(self, action, recover=False):
+        self._guard_write(action, recover)
         if self.s["submission"] != "submitted" or "results" not in self.s["artifacts"]:
             raise AppError(5, "缺少已核对的本次结果")
         self.check_files()
@@ -489,17 +583,16 @@ class Run:
         path = self.root / (f"{self.s['output']}.spv" if action == "save" else "output.pdf")
         native = self.root / "work" / "native.pdf"
         delivery = self.s.setdefault("delivery", {})
-        if recover and delivery.get(action) != "writing":
-            raise AppError(5, "没有待核验的写入")
-        if not recover and delivery.get(action) == "writing":
-            raise AppError(4, f"写入状态未知，请使用 resume {action} 核对，禁止重复写入")
-        if not recover and (path.exists() or (action == "export" and native.exists())):
+        if not recover and (os.path.lexists(path) or (action == "export" and os.path.lexists(native))):
             raise AppError(5, f"已有文件，停止覆盖 {path}")
+        saved = None
         if not recover:
             delivery[action] = "writing"
             self.record(action, path=path.name)
             try:
-                self.ibm(action, file=str(path if action == "save" else native))
+                saved = self.ibm(
+                    action, file=str(path if action == "save" else native), expected_items=original
+                )
             except NotDispatched:
                 delivery.pop(action)
                 self.record("not_dispatched", op=action)
@@ -508,28 +601,30 @@ class Run:
                 raise AppError(5, f"{action} 状态未知，请用 resume {action} 核验，{exc}") from exc
         try:
             if action == "save":
-                copy = self.root / "work" / (f"verify_{uuid.uuid4().hex[:8]}_" + path.name)
-                shutil.copyfile(path, copy)
-                if (
-                    digest(copy) != digest(path)
-                    or self.parse(self.ibm("verify", file=str(copy))["items"]) != parsed
-                ):
-                    raise AppError(5, "重开 SPV 的结果与原表不一致")
-                copy.unlink()
+                checksum = self._verify_spv(
+                    path, original, written=saved.get("sha256") if saved else None
+                )
             elif recover and path.exists():
+                checksum = self._completed(path)
                 self.s["pages"] = results.verify_pdf(
                     path, parsed, self.s["metadata"], question=self.s["question"]
                 )
                 self.s["pdf_method"] = "recovered"
             else:
+                original_checksum = self._completed(native, saved.get("sha256") if saved else None)
                 self.s["pages"], self.s["pdf_method"] = finish_pdf(
                     native, path, self.s["question"], parsed, self.s["metadata"]
                 )
+                if digest(path if self.s["pdf_method"] == "SPSS" else native) != original_checksum:
+                    raise AppError(5, "核对期间原生 PDF 已改变")
+                checksum = self._completed(path)
         except AppError as exc:
             raise AppError(5, f"{action} 失败，文件存在={path.exists()}，{exc}") from exc
+        if path.is_symlink() or digest(path) != checksum:
+            raise AppError(5, f"{suffix.upper()} 在核验结束前已改变")
         self.s["artifacts"][suffix] = path.name
         delivery[action] = "verified"
-        self.record(suffix + "_verified", sha256=digest(path))
+        self.record(suffix + "_verified", sha256=checksum)
         return str(path)
 
     def capture(self, name, row, optional=False):

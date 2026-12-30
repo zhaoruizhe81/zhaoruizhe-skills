@@ -12,6 +12,12 @@
 
 `inspect` 核查 ZIP、结构 XML 和引用，常规归档上限为 64 MiB。静态图片、复杂切片和最终渲染需另验。编辑后重新取索引，避免沿用原件中的位置。
 
+## 核对图表
+
+用 `oxml frequencies output.xml --sav input.sav --spv output.spv --variables group --bar-data` 核对标准频数条形图。数值变量的原码取自 SAV 和 OXML，图内类别序号指向相应的显示标签。例如 `11=一组` 和 `12=二组` 的柱序号可为 1、2。不要把序号当成编码。核对实际横纵轴文字、变量映射、频数与可见性。上层标题隐藏时，其下的图也视为隐藏。
+
+`spv series` 读取受支持的分组柱、堆积柱和多系列折线时，会检查图例和系列变量引用、分类顺序及数据矩阵。对照 [GRAPH 示例](../examples/chart-types.sps) 从 SAV 按题目规则另算各组人数或均值。任意 GRAPH 语法尚需逐题核算。字体缺字、标签遮挡和导出裁切需查看渲染图。
+
 ## 创建新文件
 
 - `spv write 报告.json --out 新文件.spv` 接收 `title`、可选 `text`、非空 `tables` 和可选 `charts`。表的 `values` 按行排列，`"001"` 保留前导零，`null` 留空。`formats=percent` 时 87.5 显示为 87.5%（一位小数）。先核算合计、比例和统计量并标明来源。参考 [混合表](../examples/mixed-table.json) 和 [图文报告](../examples/report.json)。

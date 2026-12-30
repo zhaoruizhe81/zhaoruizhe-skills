@@ -32,6 +32,7 @@ class InferenceTests(unittest.TestCase):
                 self.assertTrue((ROOT / "examples/inference" / f"{method}.sps").is_file())
                 result = analyze(SAV, method, params)
                 self.assertEqual((result["total"], result["n"], result["excluded"]), (60, 60, 0))
+                self.assertEqual(result["missing"], "pairwise" if method == "pearson" else "listwise")
                 self.assertFalse(result["validated"])
                 self.assertFalse(result["spv_tables_verified"])
                 self.assertIsNone(result["oxml_checked"])
@@ -163,26 +164,33 @@ class InferenceTests(unittest.TestCase):
             analyze(SAV, "anova", PARAMS["anova"])
 
 
-def anova_xml():
-    # Standalone fixture uses the IBM values so CI can check OMS without a local engine run.
+def oms_command(procedure, n, cases, syntax):
     root = ET.Element("outputTree", xmlns="http://www.ibm.com/software/analytics/spss/xml/oms")
-    command = ET.SubElement(root, "command", command="Oneway")
+    command = ET.SubElement(root, "command", command=procedure)
     notes = ET.SubElement(command, "pivotTable", subType="Notes", text="Notes")
     entries = ET.SubElement(notes, "dimension", axis="row", text="Contents")
     for name, value in [
         ("Weight", "<none>"),
         ("Filter", "<none>"),
         ("Split File", "<none>"),
-        ("N of Rows in Working Data File", "60"),
+        ("N of Rows in Working Data File", str(n)),
         ("Definition of Missing", "User-defined missing values are treated as missing."),
-        (
-            "Cases Used",
-            "Statistics for each analysis are based on cases with no missing data for any variable in the analysis.",
-        ),
-        ("Syntax", "ONEWAY score BY group."),
+        ("Cases Used", cases),
+        ("Syntax", syntax),
     ]:
         row = ET.SubElement(entries, "category", text=name)
-        ET.SubElement(row, "cell", text=value, **({"number": value} if value == "60" else {}))
+        ET.SubElement(row, "cell", text=value, **({"number": value} if value == str(n) else {}))
+    return root, command
+
+
+def anova_xml():
+    # Standalone fixture uses the IBM values so CI can check OMS without a local engine run.
+    root, command = oms_command(
+        "Oneway",
+        60,
+        "Statistics for each analysis are based on cases with no missing data for any variable in the analysis.",
+        "ONEWAY score BY group.",
+    )
     table = ET.SubElement(command, "pivotTable", subType="ANOVA", text="ANOVA")
     layer = ET.SubElement(table, "dimension", axis="layer", text="Dependent Variable")
     variable = ET.SubElement(layer, "category", text="score", varName="score", variable="true")
@@ -204,7 +212,71 @@ def anova_xml():
     return ET.tostring(root, encoding="unicode")
 
 
+def pearson_xml(total, counts):
+    root, command = oms_command(
+        "Correlations",
+        total,
+        "Statistics for each pair of variables are based on all the cases with valid data for that pair.",
+        "CORRELATIONS /VARIABLES=x y /PRINT=TWOTAIL NOSIG.",
+    )
+    table = ET.SubElement(command, "pivotTable", subType="Correlations", text="Correlations")
+    rows = ET.SubElement(table, "dimension", axis="row", text="Variables")
+    # Four complete pairs have r = 3/5 and two-sided p = 2/5 (df = 2).
+    for i, name in enumerate(("x", "y")):
+        variable = ET.SubElement(rows, "category", text=name, varName=name, variable="true")
+        stats = ET.SubElement(variable, "dimension", axis="row", text="Statistics")
+        for label, values in [
+            ("Pearson Correlation", (1, 0.6) if i == 0 else (0.6, 1)),
+            ("Sig. (2-tailed)", (None, 0.4) if i == 0 else (0.4, None)),
+            ("N", counts[i]),
+        ]:
+            stat = ET.SubElement(stats, "category", text=label)
+            cols = ET.SubElement(stat, "dimension", axis="column", text="Variables")
+            for key, value in zip(("x", "y"), values, strict=True):
+                if value is None:
+                    continue
+                col = ET.SubElement(cols, "category", text=key, varName=key, variable="true")
+                digits = 3 if isinstance(value, float) else 0
+                ET.SubElement(
+                    col, "cell", number=str(value), text=f"{value:.{digits}f}", decimals=str(digits)
+                )
+    return ET.tostring(root, encoding="unicode")
+
+
 class OmsTests(unittest.TestCase):
+    def test_pearson_pairwise_counts_and_notes(self):
+        with TemporaryDirectory() as tmp:
+            sav, xml = Path(tmp) / "missing.sav", Path(tmp) / "analysis.xml"
+            frame = pd.DataFrame(dict(x=[1, 2, 3, 4, 5, 6, 99, None], y=[2, 1, 4, 3, None, 99, 42, 99]))
+            for total, nx, ny in [(6, 6, 4), (8, 6, 5)]:
+                with self.subTest(total=total):
+                    pyreadstat.write_sav(frame[:total], str(sav), missing_ranges={"x": [99], "y": [99]})
+                    original = pearson_xml(total, ((nx, 4), (4, ny)))
+                    xml.write_text(original, encoding="utf-8")
+                    report = analyze(sav, "pearson", PARAMS["pearson"], xml)
+                    self.assertTrue(report["validated"])
+                    self.assertEqual(report["oxml_checked"]["cells"], 10)
+                    self.assertEqual(report["missing"], "pairwise")
+                    self.assertEqual((report["n"], report["excluded"]), (4, total - 4))
+                    self.assertEqual(report["statistics"]["n_by_variable"], {"x": nx, "y": ny})
+                    self.assertEqual(report["statistics"]["df"], 2)
+
+            for altered in [
+                pearson_xml(8, ((4, 4), (4, 5))),
+                pearson_xml(8, ((6, 4), (4, 4))),
+                pearson_xml(8, ((6, 6), (4, 5))),
+                pearson_xml(8, ((6, 4), (5, 5))),
+                original.replace("TWOTAIL NOSIG.", "TWOTAIL NOSIG /MISSING=LISTWISE."),
+                original.replace(
+                    "Statistics for each pair of variables are based on all the cases with valid data for that pair.",
+                    "Statistics are based on cases with no missing data for any variable used.",
+                ),
+            ]:
+                xml.write_text(altered, encoding="utf-8")
+                with self.assertRaises(AppError) as err:
+                    analyze(sav, "pearson", PARAMS["pearson"], xml)
+                self.assertEqual(err.exception.code, 5)
+
     def test_reference_and_tampering(self):
         with TemporaryDirectory() as tmp:
             xml = Path(tmp) / "analysis.xml"
@@ -246,7 +318,8 @@ class OmsTests(unittest.TestCase):
                     report = analyze(sav, method, params, xml, spv)
                     self.assertTrue(report["validated"] and report["spv_tables_verified"])
                     self.assertEqual(report["n"], 60)
-                    self.assertEqual("effect_sizes" in report["unverified"], method.endswith("-t"))
+                    self.assertEqual("effect_sizes" in report["statistics"], method.endswith("-t"))
+                    self.assertFalse(any(k.startswith("effect_sizes") for k in report["unverified"]))
                     if method == "anova":
                         with self.assertRaises(AppError) as err:
                             analyze(sav, method, params, xml, root / "pearson/output.spv")

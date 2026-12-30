@@ -58,6 +58,19 @@ class Receipts(unittest.TestCase):
         self.assertEqual(receipt["state"], "not_dispatched")
         self.assertEqual(receipt["run_dir"], str(self.home))
 
+    def test_old_cli_can_still_record_an_action_after_upgrade(self):
+        self.args.assignment_id = "survey-01"
+        journal.perform(self.args, lambda _: {})
+        db = journal.connect()
+        self.addCleanup(db.close)
+        with db:
+            db.execute(
+                "INSERT INTO actions VALUES('old','start',NULL,'open',NULL,NULL,NULL,NULL,'started','abc',NULL,NULL,'Q1')"
+            )
+        self.assertEqual(journal.history(self.query)[0]["assignment_id"], "survey-01")
+        self.query.id = "old"
+        self.assertIsNone(journal.history(self.query)[0]["assignment_id"])
+
     def test_failed_readback_is_not_permission_to_resend(self):
         def fail(_):
             raise AppError(5, "already sent") from NotDispatched(4, "read blocked")

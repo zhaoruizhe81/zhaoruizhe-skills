@@ -12,6 +12,7 @@ from .workflow import digest, now
 
 KINDS = {"sav", "sps", "xml", "spv", "png", "pdf", "engine", "capture", "review", "other"}
 AUTO = {"statistics", "tables", "bars", "source"}
+EXCLUSIVE_EVIDENCE = {"xml", "spv", "engine", "capture", "png", "review"}
 QUESTIONNAIRE = {"factor", "reliability", "correlations"}
 OXML = {"frequencies", "descriptives", "crosstabs", "simple-regression"}
 
@@ -136,6 +137,100 @@ def _inventory(path, f, hashes):
     return target
 
 
+def _upstream(files, roots, *, stop=()):
+    seen = set(stop)
+    pending = list(roots)
+    while pending:
+        fid = pending.pop()
+        if fid not in seen:
+            seen.add(fid)
+            yield fid
+            pending.extend(files[fid]["derived_from"])
+
+
+def _link_questions(files, questions, evidence):
+    """Merge file producers into the dependency graph, including on old snapshots."""
+    owners = {}
+    for qid, records in evidence.items():
+        inputs = set(_upstream(files, questions[qid]["inputs"]))
+        for req, row in records.items():
+            for fid in row["files"]:
+                # A review may cite its own inputs again as subjects of the review.
+                if req.startswith("review.") and files[fid]["kind"] != "review" and fid in inputs:
+                    continue
+                owners.setdefault(fid, set()).add(qid)
+    for q in questions.values():
+        deps = set(q["depends_on"])
+        for fid in _upstream(files, q["inputs"]):
+            deps.update(owners.get(fid, ()))
+        q["depends_on"] = sorted(deps)
+    return owners
+
+
+def _evidence_conflicts(files, questions, evidence, owners):
+    for fid, producers in owners.items():
+        if len(producers) > 1 and files[fid]["kind"] in EXCLUSIVE_EVIDENCE:
+            yield fid, f"{fid} 不可重复绑定到不同题号 {sorted(producers)}"
+    for qid, records in evidence.items():
+        # Only primary analysis inputs may have their own cleaning history. A foreign
+        # output listed as another input still cannot establish this proof's origin.
+        inputs = questions[qid]["inputs"]
+        primary = {i for i in inputs if files[i]["kind"] in ("sav", "sps")}
+        proofs = {
+            fid
+            for req, row in records.items()
+            if req in AUTO or req.startswith("capture.")
+            for fid in row["files"]
+        }
+        reviewed = {
+            fid
+            for req, row in records.items()
+            if req.startswith("review.")
+            for fid in row["files"]
+            if qid in owners.get(fid, ())
+        }
+        for fid in sorted(proofs | reviewed):
+            stop = primary if fid in proofs else inputs
+            for parent in _upstream(files, files[fid]["derived_from"], stop=stop):
+                if owners.get(parent, set()) - {qid} or (
+                    fid in proofs and files[parent]["kind"] in ("sav", "sps")
+                ):
+                    yield fid, f"{qid} 的 {fid} 来源 {parent} 与本题输入或输出归属不符"
+
+
+def _question_hashes(files, questions, evidence):
+    """Both mappings are in topological order. Never include a review in its own key."""
+    lineage = {}
+    for fid, f in files.items():
+        parents = {p: lineage[p] for p in f["derived_from"]}
+        lineage[fid] = checksum([f["kind"], f.get("origin"), f["sha256"], parents])
+    keys, results = {}, {}
+    for qid, q in questions.items():
+        upstream = {p: results[p] for p in q["depends_on"]}
+        fields = ("id", "title", "method", "params", "inputs", "requires", "depends_on", "variables")
+        definition = {k: q[k] for k in fields if k in q}
+        keys[qid] = checksum([definition, upstream]) if upstream else checksum(definition)
+        inputs = {i: lineage[i] for i in q["inputs"]}
+        outputs = {
+            req: [row.get("expect"), {i: lineage[i] for i in row["files"]}]
+            for req, row in evidence[qid].items()
+            if row["files"]
+        }
+        results[qid] = checksum([keys[qid], inputs, outputs])
+    return keys
+
+
+def _check_paths(path, paths):
+    require(len({str(p).casefold() for p in paths.values()}) == len(paths), "文件路径重复")
+    identities = {}
+    for fid, target in [(None, path), *paths.items()]:
+        if target.is_file():
+            stat = target.stat()
+            if stat.st_ino:
+                other = identities.setdefault((stat.st_dev, stat.st_ino), fid)
+                require(other == fid, f"{fid} 与 {other or '清单'} 是同一文件或硬链接，请只登记一次")
+
+
 def load(path, *, hashes):
     path = path.resolve()
     original = digest(path)
@@ -152,7 +247,7 @@ def load(path, *, hashes):
         parents = _ids(f.setdefault("derived_from", []), "derived_from", True)
         require(set(parents) <= files.keys(), f"{fid} 引用了未知来源")
         paths[fid] = _inventory(path, f, hashes)
-    require(len({str(p).casefold() for p in paths.values()}) == len(paths), "文件路径重复")
+    _check_paths(path, paths)
     for qid, q in questions.items():
         _fields(q, ("id", "title", "method", "params", "inputs", "requires"), ("depends_on",))
         require(isinstance(q["title"], str) and q["title"].strip(), f"{qid} 缺少题意")
@@ -169,6 +264,14 @@ def load(path, *, hashes):
                 req in AUTO or re.fullmatch(r"(capture|review)\.[\w-]+", req), f"{qid} 未知验收项 {req}"
             )
         require("bars" not in reqs or q["method"] == "frequencies", f"{qid} bars 仅核验频数柱高")
+        if any(req.startswith("capture.") for req in reqs):
+            require(
+                sum(files[i]["kind"] == "sav" for i in inputs) == 1,
+                f"{qid} 自动截图验收需唯一 SAV 输入",
+            )
+        if "source" in reqs:
+            kinds = [files[i]["kind"] for i in inputs]
+            require(kinds.count("sav") == kinds.count("sps") == 1, f"{qid} source 需唯一 SAV、SPS 输入")
         if q["method"] == "manual":
             require(not (set(reqs) & (AUTO - {"source"})), f"{qid} 人工分析需使用 review.项目名")
         else:
@@ -181,29 +284,19 @@ def load(path, *, hashes):
                         require(hashes, f"{qid} 缺少变量 {name}")
                         q.setdefault("missing_variables", []).append(name)
                 q["variables"] = [lookup.get(n.casefold(), n) for n in q["variables"]]
-    try:
-        order = list(
-            TopologicalSorter({k: q["depends_on"] for k, q in questions.items()}).static_order()
-        )
-        lineage = list(
-            TopologicalSorter({k: f["derived_from"] for k, f in files.items()}).static_order()
-        )
-    except CycleError as exc:
-        raise AppError(2, f"题目依赖或文件来源成环 {exc.args[-1]}") from exc
     evidence = plan.setdefault("evidence", [])
     require(isinstance(evidence, list), "evidence 应为数组")
-    keys = set()
-    owners = {}
+    bound = {qid: {} for qid in questions}
     objects = {}
     for e in evidence:
         _fields(e, ("question", "requirement", "files"), ("expect",))
         key = (identifier(e["question"]), identifier(e["requirement"]))
         qid, req = key
         require(
-            qid in questions and req in questions[qid]["requires"] and key not in keys,
+            qid in questions and req in questions[qid]["requires"] and req not in bound[qid],
             f"重复或未声明的证据 {key}",
         )
-        keys.add(key)
+        bound[qid][req] = e
         ids = _ids(e["files"], "证据文件")
         require(set(ids) <= files.keys(), f"{key} 引用了未知文件")
         kinds = sorted(files[i]["kind"] for i in ids)
@@ -212,11 +305,6 @@ def load(path, *, hashes):
                 req, ["spv", "xml"]
             )
             require(kinds == expected, f"{key} 需要 {expected}")
-            if req == "source":
-                sources = [files[i]["kind"] for i in questions[qid]["inputs"]]
-                require(
-                    sources.count("sav") == sources.count("sps") == 1, f"{key} 需唯一 SAV、SPS 输入"
-                )
             for fid in ids:
                 kind = files[fid]["kind"]
                 require(objects.setdefault((qid, kind), fid) == fid, f"{qid} 的 {kind} 输出不一致")
@@ -250,21 +338,31 @@ def load(path, *, hashes):
             for name in ("title", "label"):
                 if name in expect:
                     require(isinstance(expect[name], str) and expect[name].strip(), f"{name} 不能为空")
-        for fid in ids:
-            if files[fid]["kind"] in ("xml", "spv", "engine", "capture", "review"):
-                require(owners.setdefault(fid, qid) == qid, f"{fid} 不可重复绑定到不同题号")
+    owners = _link_questions(files, questions, bound)
+    for _, error in _evidence_conflicts(files, questions, bound, owners):
+        raise AppError(2, error)
+    try:
+        lineage = list(
+            TopologicalSorter({k: f["derived_from"] for k, f in files.items()}).static_order()
+        )
+        order = list(
+            TopologicalSorter({k: q["depends_on"] for k, q in questions.items()}).static_order()
+        )
+    except CycleError as exc:
+        raise AppError(2, f"题目依赖或文件来源成环 {exc.args[-1]}") from exc
     plan.update(plan_sha256=original, checked_at=now(), question_order=order, lineage_order=lineage)
     return plan, paths
 
 
 def check(path):
     plan, paths = load(path, hashes=False)
-    inputs = {fid for q in plan["questions"] for fid in q["inputs"]}
-    missing = [
-        fid for fid in sorted(inputs) if not paths[fid].is_file() or not paths[fid].stat().st_size
-    ]
+    files = {f["id"]: f for f in plan["files"]}
+    direct = {fid for q in plan["questions"] for fid in q["inputs"]}
+    inputs = sorted(_upstream(files, direct))
+    missing = [fid for fid in inputs if not files[fid]["present"]]
     require(not missing, f"缺少输入文件 {missing}")
-    for f in plan["files"]:
-        if f["id"] in inputs and f["expected_sha256"]:
-            require(digest(paths[f["id"]]) == f["expected_sha256"], f"{f['id']} 输入与固定摘要不符")
+    for fid in inputs:
+        expected = files[fid]["expected_sha256"]
+        if expected:
+            require(digest(paths[fid]) == expected, f"{fid} 输入与固定摘要不符")
     return dict(plan, checked=True, validated=False)

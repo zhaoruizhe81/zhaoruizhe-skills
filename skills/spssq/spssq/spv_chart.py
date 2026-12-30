@@ -87,11 +87,40 @@ def _columns(raw, source_id):
     return data
 
 
+def _embedded_counts(source):
+    """FREQUENCIES embeds two integer columns in OMS instead of a binary VDP member."""
+    _check(
+        2 < len(source) <= _MAX_ROWS + 2
+        and source[0].tag == "names"
+        and source[1].tag == "types"
+        and source[1].text == "string;string"
+        and all(not len(child) for child in source),
+        "OXML 频数图内嵌数据结构异常",
+    )
+    names = (source[0].text or "").split(";")
+    _check(len(names) == 2 and set(names) == {"V4", "$COUNT"}, "OXML 频数图内嵌列异常")
+    data = {name.encode(): [] for name in names}
+    for row in source[2:]:
+        values = (row.text or "").split(";")
+        _check(
+            row.tag == "row"
+            and len(values) == 2
+            and all(re.fullmatch(r"[0-9]{1,16}", v) for v in values),
+            "OXML 频数图内嵌数据行异常",
+        )
+        for column, value in zip(data.values(), values, strict=True):
+            column.append(int(value))
+    return data
+
+
 def _chart_fields(root, raw):
-    sources = root.findall("userSource")
-    _check(len(sources) == 1 and sources[0].get("id"), "图表数据源异常")
+    source_tag = "embeddedSource" if raw is None else "userSource"
+    sources = [node for node in root if node.tag in ("userSource", "embeddedSource")]
+    _check(
+        len(sources) == 1 and sources[0].tag == source_tag and sources[0].get("id"), "图表数据源异常"
+    )
     source_id = sources[0].get("id")
-    data = _columns(raw, source_id)
+    data = _embedded_counts(sources[0]) if raw is None else _columns(raw, source_id)
     variables = root.findall("sourceVariable")
     fields = {v.get("id"): v for v in variables}
     _check(
@@ -105,6 +134,73 @@ def _chart_fields(root, raw):
     marks = [e for e in graphs[0] if e.tag not in ("location", "coordinates", "facetLayout")]
     _check(len(marks) == 1 and len(graphs[0].findall("coordinates")) == 1, "仅支持单个图形元素和坐标系")
     return fields, marks[0], graphs[0].findall("coordinates/dimension"), data
+
+
+def _caption(parent):
+    labels = parent.findall("label")
+    _check(
+        len(labels) == 1
+        and len(labels[0]) == 1
+        and labels[0][0].tag == "text"
+        and not len(labels[0][0])
+        and (labels[0][0].text or "").strip(),
+        "图表缺少唯一的轴、标题或图例文字",
+    )
+    return labels[0][0].text
+
+
+def _axis_caption(dimension, field, *, required=False):
+    axes = dimension.findall("axis")
+    if not required and (not axes or (len(axes) == 1 and axes[0].find("label") is None)):
+        return field.get("shortLabel")
+    _check(len(axes) == 1, "图表坐标轴缺失或重复")
+    return _caption(axes[0])
+
+
+def _check_display(root):
+    # IBM hides tick marks and text frames even on visible axes. Check the content styles only.
+    ids = {}
+    for node in root.iter():
+        if key := node.get("id"):
+            _check(key not in ids, "图表标识重复，无法确定引用")
+            ids[key] = node
+
+    def visible(node):
+        return (
+            node.get("visible", "true") == "true"
+            and node.get("visibility", "visible") == "visible"
+            and node.get("hide", "false") == "false"
+        )
+
+    for node in root.iter():
+        if node.tag in ("style", "styleCycle", "cycle"):
+            continue
+        _check(visible(node), f"图表 {node.tag} 已隐藏或可见性异常")
+        for key in ("style", "tickTextStyle"):
+            if key in node.attrib:
+                style = ids.get(node.get(key))
+                _check(
+                    style is not None and style.tag == "style" and visible(style),
+                    f"图表 {node.tag} 样式缺失或已隐藏",
+                )
+
+
+def _bar_domain(root, dims, *, frequency=False):
+    domains = root.findall("intervalDomain")
+    _check(
+        len(root.find("graph/coordinates")) == 2
+        and "clusterVariable" not in dims[1].attrib
+        and "domain" not in dims[0].attrib
+        and len(domains) == 1
+        and domains[0].get("id")
+        and dims[1].get("domain") == domains[0].get("id")
+        and len(domains[0]) == 1
+        and domains[0][0].tag == "range"
+        and domains[0][0].get("exact") == "false"
+        and domains[0][0].get("min") == "0"
+        and domains[0][0].get("max") in (("0",) if frequency else ("0", "1")),
+        "条形图的坐标轴范围或映射异常",
+    )
 
 
 def _series_fields(mark, fields, dimensions, data):
@@ -127,7 +223,9 @@ def _labels(field):
     labels = {}
     for node in field.findall("format/relabel"):
         code, label = node.get("from"), node.get("to")
-        _check(label and labels.setdefault(code, label) == label, "类别标签为空或冲突")
+        _check(
+            label and label.strip() and labels.setdefault(code, label) == label, "类别标签为空或冲突"
+        )
     _check(labels and all(str(i) in labels for i in range(1, len(labels) + 1)), "类别标签编码异常")
     return [labels[str(i)] for i in range(1, len(labels) + 1)]
 
@@ -153,13 +251,14 @@ def _histogram_series(index, fields, mark, dims, data):
         index=index,
         kind="histogram",
         values=list(data[b"V4"]),
-        x_label=dims[0].findtext("axis/label/text") or x.get("shortLabel"),
-        y_label=dims[1].findtext("axis/label/text") or weight.get("shortLabel"),
+        x_label=_axis_caption(dims[0], x),
+        y_label=_axis_caption(dims[1], weight),
     )
 
 
 def _legend_series(root, index, fields, mark, dims, data):
     """Decode the GRAPH layouts in examples/chart-types.sps, including their legend bindings."""
+    _check_display(root)
     by_name = {
         f.get("sourceName"): f for f in fields.values() if f.get("creator") != "internal_variable"
     }
@@ -169,18 +268,32 @@ def _legend_series(root, index, fields, mark, dims, data):
 
     measure = by_name.get("$COUNT")
     style = mark.find("styleBy")
-    legend = root.find("container/legend")
+    legends = root.findall("container/legend")
+    _check(len(legends) == len(root.findall(".//legend")) == 1, "图例缺失或重复")
+    legend = legends[0]
+    targets = legend.findall("legendTarget")
+    cycles = [c for c in root.findall("styleCycle") if c.get("id") == style.get("styleCycle")]
+    extensions = root.findall("extension")
+    statistic = "meanOfValues" if mark.tag == "line" else "numberOfCases"
     _check(
         measure is not None
         and measure.get("categorical") == "false"
+        and len(measure.findall("extension")) == 1
+        and measure.find("extension").get("statistic") == statistic
         and category.get("categorical") == "true"
-        and style is not None
         and style.get("id")
-        and legend is not None
-        and legend.find("legendTarget") is not None
-        and legend.find("legendTarget").get("target") == style.get("id"),
+        and style.get("styleCycle")
+        and len(cycles) == 1
+        and cycles[0].find("cycle/style") is not None
+        and legend.get("id")
+        and len(extensions) == 1
+        and extensions[0].get("styleCycleRepository") != style.get("styleCycle")
+        and extensions[0].get("legend1") == legend.get("id")
+        and len(targets) == 1
+        and targets[0].get("target") == style.get("id"),
         "图例或分类变量引用异常",
     )
+    caption = _caption(legend)
     labels = _labels(category)
     values, codes = data[b"$COUNT"], data[b"V4"]
     _check(all(math.isfinite(v) and (mark.tag == "line" or v >= 0) for v in values), "分类数值异常")
@@ -193,6 +306,7 @@ def _legend_series(root, index, fields, mark, dims, data):
             and mark.get("positionModifier") == "stack"
             and mark.find("x").get("variable") == measure.get("id")
             and style.get("variable") == category.get("id")
+            and caption == category.get("shortLabel")
             and any(values)
             and len(codes) == len(labels)
             and all(c == i for i, c in enumerate(codes, 1)),
@@ -203,7 +317,7 @@ def _legend_series(root, index, fields, mark, dims, data):
             kind="pie",
             labels=labels,
             values=list(values),
-            x_label=category.get("shortLabel"),
+            x_label=caption,
             y_label=measure.get("shortLabel"),
         )
 
@@ -211,8 +325,13 @@ def _legend_series(root, index, fields, mark, dims, data):
     cluster = dims[0].get("clusterVariable")
     if cluster:
         kind = "grouped_bar"
+        _bar_domain(root, dims)
     else:
         kind = "multi_line" if mark.tag == "line" else "stacked_bar"
+        _check(
+            all("clusterVariable" not in d.attrib and "domain" not in d.attrib for d in dims),
+            "系列坐标轴映射异常",
+        )
     group_key = "V8" if cluster else "V7"
     group = by_name.get(group_key)
     _check(
@@ -229,6 +348,19 @@ def _legend_series(root, index, fields, mark, dims, data):
         "系列图表的坐标轴或分组引用异常",
     )
     names = _labels(group)
+    x_label = _axis_caption(dims[0], category, required=True)
+    y_label = _axis_caption(dims[1], measure, required=True)
+    expected_y = {measure.get("shortLabel")}
+    if kind == "multi_line" and not measure.get("shortLabel") and measure.get("label"):
+        # IBM GRAPH can store the dependent variable alone, with the statistic on the axis.
+        expected_y = {f"{prefix} {measure.get('label')}" for prefix in ("平均值", "Mean")}
+    _check(
+        caption == group.get("shortLabel")
+        and len(set(names)) == len(names)
+        and x_label == category.get("shortLabel")
+        and y_label in expected_y,
+        "图例、系列名或坐标轴与分组变量不符",
+    )
     # Clustered charts can also carry a duplicate V8 for internal style attributes.
     aliases = [f for f in fields.values() if f is not group and f is not category and f is not measure]
     _check(
@@ -238,27 +370,26 @@ def _legend_series(root, index, fields, mark, dims, data):
             and len(aliases) == 1
             and aliases[0].get("sourceName") == group_key
             and aliases[0].get("creator") == "internal_variable"
+            and aliases[0].get("categorical") == "true"
+            and aliases[0].get("shortLabel") == caption
             and _labels(aliases[0]) == names
         ),
         "分组别名异常",
     )
     size = len(names)
-    _check(
-        len(labels) * size == len(values)
-        and all(
-            x == i // size + 1 and g == i % size + 1
-            for i, (x, g) in enumerate(zip(codes, data[group_key.encode()], strict=True))
-        ),
-        "仅支持按类别和系列顺序排列的完整矩阵",
-    )
+    _check(len(labels) * size == len(values), "图表类别与系列的组合不完整")
+    series = [dict(name=name, values=[]) for name in names]
+    for i, (x, g, value) in enumerate(zip(codes, data[group_key.encode()], values, strict=True)):
+        _check(x == i // size + 1 and g == i % size + 1, "仅支持按类别和系列顺序排列的完整矩阵")
+        series[int(g) - 1]["values"].append(value)
     return dict(
         index=index,
         kind=kind,
         labels=labels,
-        x_label=category.get("shortLabel"),
-        y_label=dims[1].findtext("axis/label/text") or measure.get("shortLabel"),
-        legend_label=legend.findtext("label/text") or group.get("shortLabel"),
-        series=[dict(name=name, values=list(values[i::size])) for i, name in enumerate(names)],
+        x_label=x_label,
+        y_label=y_label,
+        legend_label=caption,
+        series=series,
     )
 
 
@@ -284,10 +415,40 @@ def _numeric_values(root, axes, dimensions, data):
     return result
 
 
-def read_series(path, index) -> dict:
-    """Decode source observations, category values, or complete multi-series matrices."""
-    root, raw = _read_chart(Path(path), index)
+def _frequency_layout(root, mark, dims, x, y):
+    """Read the standard FREQUENCIES count layout, including the displayed axis captions."""
+    _check_display(root)
+    extension = root.findall("extension")
+    titles = root.findall("labelFrame")
+    _check(
+        len(extension) == len(titles) == 1
+        and titles[0].get("id")
+        and extension[0].get("title1") == titles[0].get("id")
+        and "legend1" not in extension[0].attrib
+        and root.find(".//legend") is None,
+        "频数条形图标题或图例异常",
+    )
+    _check(
+        mark.tag == "interval"
+        and "positionModifier" not in mark.attrib
+        and all(f.get("weight", "false") == "false" for f in (x, y))
+        and len(y) == 1
+        and y[0].tag == "extension"
+        and y[0].get("statistic") == "numberOfCases"
+        and len(x) == 1
+        and x[0].tag == "format"
+        and all(node.tag == "relabel" for node in x[0]),
+        "仅支持未加权的单系列频数条形图",
+    )
+    _check("clusterVariable" not in dims[0].attrib, "频数条形图出现分组轴")
+    _bar_domain(root, dims, frequency=True)
+    return dict(title=_caption(titles[0]), x_source=x.get("shortLabel"), y_source=y.get("shortLabel"))
+
+
+def _decode_series(root, raw, index, *, frequency=False):
     fields, mark, dimensions, data = _chart_fields(root, raw)
+    if frequency:
+        _check(mark.find("styleBy") is None and b"$WEIGHT" not in data, "频数图出现分组或权重")
     if mark.find("styleBy") is not None:
         return _legend_series(root, index, fields, mark, dimensions, data)
     _check(root.find("graph/coordinates/polarTransform") is None, "缺少极坐标图的分类映射")
@@ -296,8 +457,10 @@ def read_series(path, index) -> dict:
     kind, axes = _series_fields(mark, fields, dimensions, data)
     result = dict(index=index, kind=kind)
     for (axis, field), dimension in zip(axes.items(), dimensions, strict=True):
-        result[axis + "_label"] = dimension.findtext("axis/label/text") or field.get("shortLabel")
+        result[axis + "_label"] = _axis_caption(dimension, field, required=frequency)
     x, y = axes["x"], axes["y"]
+    if frequency:
+        result.update(_frequency_layout(root, mark, dimensions, x, y))
     if x.get("categorical") == "false":
         _check(kind in ("line", "scatter"), "不支持的数值图表")
         return dict(result, **_numeric_values(root, axes, dimensions, data))
@@ -311,12 +474,14 @@ def read_series(path, index) -> dict:
         and y.get("sourceName") == "$COUNT",
         "不支持的分类图表数据列",
     )
-    result["x_label"] = x.get("shortLabel")
     mapping = x.findall("format/relabel")
     labels = {r.get("from"): r.get("to") for r in mapping}
     codes = data[b"V4"]
     n = len(codes)
-    _check(all(c.is_integer() and 1 <= c <= n for c in codes) and len(set(codes)) == n, "类别编码异常")
+    # V4 is an ordinal into the relabel map, not the original numeric SAV value.
+    _check(set(codes) == set(range(1, n + 1)), "类别编码异常")
+    if frequency:
+        _check(all(c == i for i, c in enumerate(codes, 1)), "频数图类别编码顺序异常")
     _check(
         len(mapping) == len(labels) == n and all(labels.get(str(int(c))) for c in codes), "类别标签异常"
     )
@@ -325,10 +490,22 @@ def read_series(path, index) -> dict:
     return dict(result, labels=[labels[str(int(c))] for c in codes], values=list(values))
 
 
-def read_bars(path, index):
-    """Keep the original frequency chart result for OXML and CLI callers."""
-    series = read_series(path, index)
+def read_series(path, index) -> dict:
+    """Decode chart data and bindings. A series alone cannot establish its source SAV or rendering."""
+    return _decode_series(*_read_chart(Path(path), index), index)
+
+
+def read_embedded_bars(root):
+    """Read the count data and captions from an OMS FREQUENCIES visualization."""
+    return _decode_series(root, None, None, frequency=True)
+
+
+def read_bars(path, index, *, frequency=False):
+    """Keep the compact bars CLI output. Verification also requires both axes and their sources."""
+    series = _decode_series(*_read_chart(Path(path), index), index, frequency=frequency)
     _check(series["kind"] == "bar", "仅支持单系列条形图")
+    if frequency:
+        return series
     return {key: series[key] for key in ("index", "x_label", "labels", "values")}
 
 

@@ -272,8 +272,8 @@ def _check_summary(item, aliases, requested, expected):
             names = aliases.get(_text(header), set())
             _require(len(names) == 1 and names <= requested.keys(), f"统计摘要变量不明确 {header!r}")
             columns.append(requested[next(iter(names))])
-    _require(len(columns) == len(set(columns)) == len(requested), "统计摘要变量重复或缺失")
-    fields = set()
+    _require(columns == list(requested.values()), "统计摘要变量重复、缺失或顺序不符")
+    fields = []
     for keys, row in zip(item["row_labels"], item["cells"], strict=True):
         _require(
             len(keys) <= 3
@@ -285,10 +285,10 @@ def _check_summary(item, aliases, requested, expected):
         _require(label in _VALID | _MISSING, f"未知统计摘要行 {keys!r}")
         field = "valid" if label in _VALID else "missing"
         _require(field not in fields, f"统计摘要 {field} 行重复")
-        fields.add(field)
+        fields.append(field)
         for name, raw in zip(columns, row, strict=True):
             _require(_number(raw) == expected[name][field], f"{name} 统计摘要 {field} 与 SAV 不符")
-    _require(fields == {"valid", "missing"}, "统计摘要缺少有效或缺失个案数")
+    _require(fields == ["valid", "missing"], "统计摘要有效或缺失个案数缺失或顺序异常")
 
 
 def _check_auxiliary(item, kind, subtype):
@@ -298,6 +298,8 @@ def _check_auxiliary(item, kind, subtype):
     allowed = {"head": _FREQ, "title": {"标题", "title"}, "note": _NOTES, "log": {"log", "日志"}}
     if kind in allowed:
         _require(not label or label in allowed[kind], f"意外的输出项标签 {label!r}")
+    if kind == "title" and "title_text" in item:
+        _require(_text(item["title_text"]) in _FREQ, "频率过程标题正文不符")
     _require(not _text(item.get("text")), "发现额外文本或日志，无法确认仅含本题输出")
 
 
@@ -332,6 +334,8 @@ def parse(items: list, expected: dict, metadata: dict, *, document=None) -> dict
             procedure = _text(item.get("procedure"))
             _require(kind not in _ALERT and subtype not in _ALERT, "发现警告或错误")
             _require(procedure in _FREQ or (kind != "pivot" and not procedure), "过程并非 FREQUENCIES")
+            if kind in {"root", "head", "pivot"}:
+                _require(item.get("visible", True) is True, "本次统计表或上级标题已隐藏")
             if kind != "pivot":
                 _require(
                     not has_summary and not results and kind not in auxiliary, "重复或多余的输出项"
@@ -365,8 +369,8 @@ def parse(items: list, expected: dict, metadata: dict, *, document=None) -> dict
         context = "频数表"
         _require(has_summary or (document is None and auxiliary == {"root"}), "缺少本次过程的统计摘要")
         _require(
-            results and results.keys() == expected.keys(),
-            f"缺少变量 {sorted(expected.keys() - results.keys())}",
+            results and list(results) == list(expected),
+            f"频数表变量缺失或顺序不符，预期 {list(expected)}，实际 {list(results)}",
         )
         return results
     except (AppError, LookupError, ValueError, TypeError, AttributeError, ArithmeticError) as exc:

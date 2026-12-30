@@ -6,7 +6,7 @@
 
 1. 在执行机的技能目录运行 `python scripts/selfcheck.py --require engine --json`。需要 Windows、IBM Statistics 及同目录的 `statisticspython3.bat`。特殊安装位置给自检和提交命令分别传 `--exe`。自检不启动 IBM，许可仍需核实。见 [Windows 安装](../README.md#在其他-windows-电脑安装)。
 2. 对照题目和落盘 SAV 核实变量名、值标签、用户缺失、过滤、拆分和权重。后台只载入 `--sav` 的副本。若以桌面更改为准，先核实另存文件。语法自行读取或创建数据时可省略 `--sav`。
-3. 检查 UTF-8 `.sps` 的输入、分析选项、文件写入和扩展调用。它按当前用户权限执行，相对路径从新运行目录解析。保留外层 OMS 和引擎文件名。逐题指定尚不存在的输出目录，记录题号、本机唯一 `--action-id`、`--out` 和返回的 `job_id`。按作业清单验收来源时，`--question` 与清单题号须完全一致。
+3. 检查 UTF-8 `.sps` 的输入、分析选项、文件写入和扩展调用。它按当前用户权限执行，相对路径从新运行目录解析。保留外层 OMS 和引擎文件名。逐题指定尚不存在的输出目录，记录本机唯一 `--action-id`、`--out` 和返回的 `job_id`。按清单验收来源时，`--assignment-id`、`--question` 必须与清单一致。
 
 ## 一次提交
 
@@ -15,7 +15,7 @@ Windows PowerShell 中由 `spssq.cmd` 调用。以下示例在技能目录运行
 ```powershell
 $id = [guid]::NewGuid().ToString('N')
 $d = Join-Path $work $id
-.\spssq.cmd engine start $sps --sav $sav --out $d --question q1 --action-id $id --json
+.\spssq.cmd engine start $sps --sav $sav --out $d --assignment-id survey-01 --question Q1 --action-id $id --json
 .\spssq.cmd engine status --run-dir $d --json
 ```
 
@@ -23,6 +23,8 @@ $d = Join-Path $work $id
 
 ## 核验
 
-1. `state=captured` 后执行 `engine check --run-dir $d --json`。确认 `intact=true`、`inventory.procedures` 和表图数量符合题目。该检查复核 `analysis.sps`、可选 `input.sav`、`output.xml`、`output.spv` 等文件的摘要与结构，返回 `validated=false`。保留 `engine.json` 和回执。
+1. `state=captured` 后执行 `engine check --run-dir $d --json`。确认 `intact=true`、`inventory.procedures` 和表图数量符合题目。按清单验 `source` 时，另确认 `receipt_verified=true` 和 `assignment_verified=true`。`validated=false` 表示统计内容仍要独立复核。
 2. 对同一次运行的输入和两种输出核对数据。标准频率用 `oxml frequencies`，每变量一张频数条形图才加 `--bar-data`。描述统计、交叉表、一元回归见 [三方核验](../README.md#对照-savoxml-和-spv)。检验、问卷等见 [十项复算](../README.md#十项离线复算)，同时传 `--xml` 与 `--spv`。多过程或特殊模型先 `oxml inspect`，按原题另行复算。
 3. 分开报告有效样本、关键统计量、跨文件一致性和 `unverified`。核对最终 SPV 的图例、标签和版面，参见 [SPV 读写与验收](spv-format.md)。
+
+可移动归档至少保留同一目录的 `engine.json`、`dispatch.json`、`receipt.json`、`analysis.sps`、`input.sav`、`output.xml` 和 `output.spv`。独立调用未传 SAV 时没有 `input.sav`，不适用 `source`。若保留 `request.json`、`response.json`，也会对照原请求和回执核验。恢复未完成的任务需要原运行目录和锁文件。旧版完整性检查可读取部分历史归档，缺少作业绑定时不能用来证明本题来源。文件间一致性检查没有外部签名，无法鉴定整套文件的真实性。

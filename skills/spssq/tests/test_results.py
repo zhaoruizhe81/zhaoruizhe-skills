@@ -228,11 +228,26 @@ class ParseTests(unittest.TestCase):
         tables = [SPSS27[5], dict(TABLE, title="id", index=6)]
         summary = dict(summary, cells=[["5", "5"], ["1", "1"]], column_labels=[["group", "id"]])
         self.assertEqual(set(parse([ROOT, summary, *tables], wanted, META)), set(wanted))
-        for headers in (["group", "分组"], ["group", "group"], ["group", "unknown"]):
+        for headers in (["group", "分组"], ["group", "group"], ["group", "unknown"], ["id", "group"]):
             self.invalid(dict(summary, column_labels=[headers]), *tables, expected=wanted)
+        self.invalid(summary, dict(tables[1], index=5), dict(tables[0], index=6), expected=wanted)
+        self.invalid(
+            dict(summary, row_labels=summary["row_labels"][::-1], cells=summary["cells"][::-1]),
+            *tables,
+            expected=wanted,
+        )
         meta = deepcopy(META)
         meta["variables"][1]["label"] = "分组"
         self.invalid(dict(SPSS27[4], column_labels=[["分组"]]), SPSS27[5], metadata=meta)
+
+    def test_hidden_parent_invalidates_visible_pivots_but_notes_can_be_hidden(self):
+        items = deepcopy(SPSS27)
+        items[3]["visible"] = False
+        items[4]["visible"] = items[5]["visible"] = True
+        self.assertTrue(parse(items, EXPECTED, META))
+        for index in (0, 1):
+            with patch.dict(items[index], visible=False), self.assertRaisesRegex(AppError, "隐藏"):
+                parse(items, EXPECTED, META)
 
     def test_exact_unambiguous_variable(self):
         self.invalid(dict(TABLE, title="group2"))

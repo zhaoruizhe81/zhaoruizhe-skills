@@ -14,7 +14,10 @@ from spssq import cli
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "evals/acceptance.json").read_bytes())
-DEMO = Path(os.environ.get("SPSSQ_DEMO", ROOT / "dist/spssq-0.6-demo.zip"))
+CURRENT = ROOT / "dist/spssq-0.10-demo.zip"
+DEMO = Path(
+    os.environ.get("SPSSQ_DEMO", CURRENT if CURRENT.is_file() else ROOT / "dist/spssq-0.6-demo.zip")
+)
 
 
 class AcceptanceTests(unittest.TestCase):
@@ -59,6 +62,68 @@ class AcceptanceTests(unittest.TestCase):
             with self.subTest(method=method):
                 self.run_case(method, [])
 
+    def _sample(self, name, *command):
+        directory = self.folder / name
+        with ZipFile(DEMO) as archive:
+            if f"{name}/input.sav" not in archive.namelist():
+                self.skipTest("Requires the 0.10 IBM 27 sample pack")
+            for member in ("input.sav", "output.xml", "output.spv"):
+                archive.extract(f"{name}/{member}", self.folder)
+            if name == "unequal":
+                archive.extract("unequal/params.json", self.folder)
+        args = [
+            *command,
+            "--sav",
+            str(directory / "input.sav"),
+            "--spv",
+            str(directory / "output.spv"),
+            "--json",
+        ]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            code = cli.main(args)
+        self.assertEqual(code, 0, stderr.getvalue())
+        return json.loads(stdout.getvalue())
+
+    @unittest.skipUnless(DEMO.is_file(), "Set SPSSQ_DEMO to the IBM 27 sample zip")
+    def test_effects_for_unequal_groups(self):
+        directory = self.folder / "unequal"
+        report = self._sample(
+            "unequal",
+            "stats",
+            "independent-t",
+            "--params-file",
+            str(directory / "params.json"),
+            "--xml",
+            str(directory / "output.xml"),
+        )
+        self.assertTrue(report["validated"] and report["spv_tables_verified"])
+        self.assertEqual(report["oxml_checked"]["cells"], 36)
+        self.assertEqual(report["spv_checked"], {"tables": 3, "cells": 36})
+        stats = report["statistics"]
+        self.assertEqual([g["n"] for g in stats["groups"]], [18, 30])
+        effects = stats["effect_sizes"]
+        self.assertAlmostEqual(effects["cohens_d"]["estimate"], -0.35701006535)
+        self.assertAlmostEqual(effects["hedges_correction"]["estimate"], -0.35115208622)
+        self.assertAlmostEqual(effects["glass_delta"]["estimate"], -0.31948712872)
+
+    @unittest.skipUnless(DEMO.is_file(), "Set SPSSQ_DEMO to the IBM 27 sample zip")
+    def test_value_labelled_frequency_bars(self):
+        report = self._sample(
+            "labelled",
+            "oxml",
+            "frequencies",
+            str(self.folder / "labelled/output.xml"),
+            "--variables",
+            "group",
+            "--bar-data",
+        )
+        self.assertTrue(
+            report["tables_verified"] and report["spv_tables_verified"] and report["bar_data_verified"]
+        )
+        rows = report["results"]["group"]["categories"]
+        self.assertEqual([(row["label"], row["count"]) for row in rows], [("一组", 2), ("二组", 3)])
+
     @unittest.skipUnless(DEMO.is_file(), "Set SPSSQ_DEMO to the IBM 27 sample zip")
     def test_bilingual(self):
         tables = cells = recomputed = 0
@@ -79,5 +144,11 @@ class AcceptanceTests(unittest.TestCase):
                         cells += report["spv_checked"]["cells"]
                         recomputed += report["oxml_checked"]["cells"]
                         if method.endswith("-t"):
-                            self.assertIn("effect_sizes", report["unverified"])
-        self.assertEqual((tables, cells, recomputed), (60, 750, 694))
+                            self.assertIn("cohens_d", report["statistics"]["effect_sizes"])
+                            self.assertFalse(
+                                any(k.startswith("effect_sizes") for k in report["unverified"])
+                            )
+                            self.assertEqual(
+                                report["oxml_checked"]["cells"], report["spv_checked"]["cells"]
+                            )
+        self.assertEqual((tables, cells, recomputed), (60, 750, 750))

@@ -41,11 +41,23 @@ def literal(path):
     return "'" + path.as_posix().replace("'", "''") + "'"
 
 
+def binding(payload):
+    # A v1 request has none of these fields. A v2 null is an explicit lack of binding.
+    return {k: payload[k] for k in ("version", "assignment_id", "question") if k in payload}
+
+
 def submit(spss, request):
     root = Path(request["root"])
     syntax = (root / "analysis.sps").read_bytes()
     code = syntax.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     if "job_id" in request:
+        identity = binding(request)
+        if identity and (
+            identity.get("version") != 2
+            or len(identity) != 3
+            or (identity["assignment_id"] is not None and not identity["question"])
+        ):
+            raise ValueError("invalid engine binding")
         inputs = {"analysis.sps": hashlib.sha256(syntax).hexdigest()}
         if request["has_data"]:
             inputs["input.sav"] = digest(root / "input.sav")
@@ -79,7 +91,7 @@ def submit(spss, request):
                 % (fmt, fmt, literal(path))
             )
         if "job_id" in request:
-            publish(root / "dispatch.json", dict(job_id=request["job_id"], pid=os.getpid()))
+            publish(root / "dispatch.json", dict(identity, job_id=request["job_id"], pid=os.getpid()))
         request["_dispatched"] = True
         try:
             run(code)
@@ -111,7 +123,9 @@ def main(req, res):
         )
     reply["dispatched"] = bool(request.get("_dispatched"))
     if {"job_id", "root", "sha256"} <= request.keys():
-        reply.update(job_id=request["job_id"], inputs=request["sha256"], pid=os.getpid())
+        reply.update(
+            binding(request), job_id=request["job_id"], inputs=request["sha256"], pid=os.getpid()
+        )
         # This survives loss of the bridge response or of the waiting CLI.
         publish(Path(request["root"]) / "receipt.json", reply)
     publish(Path(res), reply)

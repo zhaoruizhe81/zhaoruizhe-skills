@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | `engine check` 的 `intact=true` 或 `oxml inspect` 的 `commands` | 前者复核文件完整性，后者呈现过程、表格、备注与警告 | 两者都没有独立核验统计量。先查 `counts.warnings` 及每个过程的 `warnings` |
 | `stats` 只传 SAV 和参数 | `statistics` 为独立复算，`validated=false`，`oxml_checked=null` | `total = n + excluded`。独立样本 t 的排除还含未入选组。没有 IBM 输出对照 |
-| `stats` 加 `--xml` 后 `validated=true` | `oxml_checked.cells` 给出复算对照格数 | 读 `unverified`。三种 t 的 `effect_sizes` 没有独立复算，ANOVA 组描述不在示例原表中 |
+| `stats` 加 `--xml` 后 `validated=true` | `oxml_checked.cells` 给出复算对照格数，含标准 t 检验效应量表 | 读 `unverified`。ANOVA 组描述不在示例原表中 |
 | `oxml descriptives`、`oxml crosstabs` 或 `oxml regression` 的 `validated=true` | 已复算所选标准过程，结果字段在返回对象顶层 | 逐列有效数、整行有效数或模型 N 分别核对。检查 `unverified` |
-| 上述统计核验另附 `--spv` | `spv_tables_verified=true` 及 `spv_checked` 说明 SPV 表与 XML 的比对范围 | `stats` 需同时传 `--xml`。跨输出一致的格数可多于从 SAV 复算的格数，例如 t 检验效应量 |
+| 上述统计核验另附 `--spv` | `spv_tables_verified=true` 及 `spv_checked` 说明 SPV 表与 XML 的比对范围 | `stats` 需同时传 `--xml`。另查 `oxml_checked` 确认实际复算范围 |
 | `oxml frequencies` | 读 `tables_verified` 和 `results`。附 SPV 查 `spv_tables_verified`，加 `--bar-data` 查 `bar_data_verified` | 此入口不返回通用 `validated`。条形图数据核验要求每变量一张单系列频数条形图。图面另验 |
 
 以部署根目录为例，`$d` 是使用[频数语法](../examples/frequencies.sps)和[六行样本](../examples/data/练习%2001.sav)得到的同一次后台运行目录。要核验原表和柱高，可调用以下单个动作。
@@ -20,6 +20,12 @@
 ```
 
 `results.group` 应为有效 5、缺失 1，组码 1 和 2 的频数为 2 和 3。组码 1 占全部记录 `2/6 = 33.3%`，占有效记录 `2/5 = 40.0%`。累计百分比按原始计数计算，名义组别不作顺序解读。
+
+## t 检验效应量
+
+从 `statistics.effect_sizes` 读取标准化分母 `standardizer`、点估计 `estimate` 和双侧 95% 区间 `ci95`。Cohen’s d 的分母在单样本、配对和独立样本下分别为样本标准差、配对差的标准差、合并标准差。Hedges 修正系数按 IBM 27 的对应口径计算。独立样本另核 Glass’s Δ，控制组为 `groups` 中的第二组。交换组序会改变控制组，Glass’s Δ 的大小也可能改变。
+
+先根据 SAV 计算标准化差和非中心 t 区间，再逐格核对 OXML 原值、显示精度、舍入值和分母脚注。分母无定义或区间无法稳定求解时，查看 `unverified` 中的具体字段，勿将空结果填为 0。报告效应量时注明组序、分母和区间，勿把均值差的区间当作标准化效应量区间。
 
 ## 如何从表中写结论
 

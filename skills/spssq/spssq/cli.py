@@ -22,6 +22,7 @@ def parser():
     p.add_argument("--json", action="store_true", help="输出单行 JSON")
     p.add_argument("--action-id", help="本机唯一动作标识，重复使用会阻止派发")
     p.add_argument("--question", help="题号，写入本机动作记录并绑定新运行目录")
+    p.add_argument("--assignment-id", help="作业清单的 assignment_id，与题号一起绑定新运行目录")
     commands = p.add_subparsers(dest="cmd", required=True)
 
     def command(name, help_text, *, exe=False, hwnd=False, bound=False):
@@ -289,10 +290,7 @@ def manual(args, run):
             raise AppError(4, "请先核验并保存工作副本")
         read = args.action in ("list", "inspect", "get", "xml")
         if not read and (
-            run.s["submission"] == "submission_unknown"
-            or run.s.get("dialog")
-            or "writing" in run.s.get("delivery", {}).values()
-            or any(d["state"] == "writing" for d in run.s.get("archives", {}).values())
+            run.s["submission"] == "submission_unknown" or run.s.get("dialog") or run.pending_writes()
         ):
             raise AppError(4, "请先核对待处理的对话框、提交或导出")
         result = run.ibm("document", family=args.cmd, op=args.action, params=args.params)
@@ -352,7 +350,7 @@ def manual(args, run):
 
 def _existing_run(args):
     run = Run.load(args.run_dir.resolve())
-    journal.bind_question(args.question, run.s.get("question"))
+    journal.bind_context(args, run.s)
     journal.bind(run)
     return run
 
@@ -362,15 +360,17 @@ def execute(args):
         from . import assignment
 
         if args.action == "check":
-            return assignment.check(args.plan)
-        if args.action == "diff":
+            report = assignment.check(args.plan)
+        elif args.action == "diff":
             from .impact import compare
 
-            return compare(assignment.read(args.before), assignment.read(args.after))
-        from .acceptance import verify
+            report = compare(assignment.read(args.before), assignment.read(args.after))
+        else:
+            from .acceptance import verify
 
-        report = verify(args.plan)
-        if args.out:
+            report = verify(args.plan)
+        journal.bind_context(args, report, evidence=True)
+        if args.action == "verify" and args.out:
             if args.out.suffix.casefold() != ".json" or args.out.resolve() in {
                 (args.plan.resolve().parent / f["path"]).resolve() for f in report["files"]
             }:
@@ -383,8 +383,7 @@ def execute(args):
 
         if args.action == "verify":
             receipt = evidence.verify(args.directory)
-            if args.question and receipt["question"] != args.question:
-                raise AppError(5, "证据题号不符")
+            journal.bind_context(args, receipt["binding"], evidence=True)
             return receipt
         if not args.question:
             raise AppError(2, "截图需要 --question 题号")
@@ -395,6 +394,7 @@ def execute(args):
                 hwnd=args.hwnd,
                 out=args.out,
                 question=args.question,
+                assignment_id=run.s.get("assignment_id") if run else args.assignment_id,
                 action_id=args.action_id,
                 run=run,
                 index=args.index,
@@ -419,7 +419,7 @@ def execute(args):
         from . import engine
 
         if args.action not in ("submit", "start"):
-            journal.bind_question(args.question, engine.load(args.run_dir.resolve()).get("question"))
+            journal.bind_context(args, engine.load(args.run_dir.resolve()))
         if args.action == "check":
             return engine.check(args.run_dir)
         if args.action == "submit":
@@ -431,6 +431,7 @@ def execute(args):
                 args.exe,
                 args.timeout,
                 question=args.question,
+                assignment_id=args.assignment_id,
             )
         from . import engine_jobs
 
@@ -443,6 +444,7 @@ def execute(args):
                 args.exe,
                 args.timeout,
                 question=args.question,
+                assignment_id=args.assignment_id,
             )
         return {
             "status": engine_jobs.status,
@@ -636,7 +638,13 @@ def execute(args):
             return launch(args.exe)
         new = args.cmd == "open"
         run = (
-            Run.create(args.out.resolve(), source, job, question=args.question)
+            Run.create(
+                args.out.resolve(),
+                source,
+                job,
+                question=args.question,
+                assignment_id=args.assignment_id,
+            )
             if new
             else _existing_run(args)
         )
@@ -677,7 +685,7 @@ def main(argv=None):
         argv.remove("--json")
         argv.insert(0, "--json")
     offset = int(argv[:1] == ["--json"])
-    for flag in ("--action-id", "--question"):
+    for flag in ("--action-id", "--question", "--assignment-id"):
         if flag not in argv:
             continue
         idx = argv.index(flag)
@@ -693,10 +701,17 @@ def main(argv=None):
             argv[offset + 1 : offset + 1] = pair
     args = parser().parse_args(argv)
     try:
-        if args.question is not None:
+        if args.question is not None or args.assignment_id is not None:
             from .assignment import identifier
 
-            identifier(args.question)
+            if args.question is not None:
+                identifier(args.question)
+            if args.assignment_id is not None:
+                identifier(args.assignment_id)
+                if not args.question and (
+                    args.cmd == "open" or (args.cmd == "engine" and args.action in ("submit", "start"))
+                ):
+                    raise AppError(2, "按作业创建运行目录时必须指定 --question")
         if args.cmd == "evidence" and args.action == "capture" and not args.action_id:
             args.action_id = uuid.uuid4().hex
         if getattr(args, "params_file", None):

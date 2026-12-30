@@ -4,7 +4,6 @@ from types import SimpleNamespace
 
 from . import assignment, engine
 from .errors import AppError
-from .journal import checksum
 from .workflow import digest
 
 
@@ -39,11 +38,14 @@ def _analysis(q, sav, xml, spv, bars):
     return analyze(sav, method, p, xml, spv)
 
 
-def _source(q, record_path, sav, syntax, xml, spv):
+def _source(plan, q, record_path, sav, syntax, xml, spv, jobs):
     _expect(record_path.name == "engine.json", "请选择原始 engine.json")
-    root = record_path.parent
-    engine.check(root)
-    record = engine.load(root)
+    record = engine.check(record_path.parent)
+    _expect(
+        record.get("receipt_verified") and record.get("assignment_verified"),
+        "缺少绑定作业和题号的完整派发记录及回执",
+    )
+    _expect(record.get("assignment_id") == plan["assignment_id"], "引擎回执作业编号不符")
     _expect(record.get("question") == q["id"], "后台回执题号不符或未绑定")
     for name, path in [
         ("input.sav", sav),
@@ -52,10 +54,25 @@ def _source(q, record_path, sav, syntax, xml, spv):
         ("output.spv", spv),
     ]:
         _expect(record["sha256"].get(name) == digest(path), f"引擎来源摘要不一致 {name}")
-    return {"job_id": record["job_id"], "unverified": ["syntax_semantics"]}
+    job = record["job_id"]
+    _expect(job and job not in jobs, "后台任务标识为空或已用于其他题目")
+    compare_syntax = q["method"] != "manual"
+    if compare_syntax:
+        from .oxml import check_source_syntax
+
+        check_source_syntax(xml, syntax)
+    jobs.add(job)
+    return dict(
+        job_id=job,
+        assignment_id=record["assignment_id"],
+        receipt_verified=True,
+        assignment_verified=True,
+        syntax_text_verified=compare_syntax,
+        unverified=["syntax_semantics"],
+    )
 
 
-def _check(plan, q, e, files, paths, captures):
+def _check(plan, q, e, files, paths, captures, jobs, question_sha256):
     req = e["requirement"]
     ids = e["files"]
 
@@ -72,12 +89,12 @@ def _check(plan, q, e, files, paths, captures):
             assignment_id=plan["assignment_id"],
             question=q["id"],
             requirement=req,
-            question_sha256=checksum(q),
+            question_sha256=question_sha256,
             sha256=subject,
         )
         _expect(
             subject and all(record.get(k) == v for k, v in binding.items()),
-            "复核记录的题号、题意或文件摘要不匹配",
+            "复核记录的题号、题意、上游题目或文件摘要不匹配",
         )
         _expect(
             record.get("approved") is True
@@ -101,6 +118,20 @@ def _check(plan, q, e, files, paths, captures):
         )
         info = verify_capture(record.parent)
         _expect(info["question"] == q["id"], "截图题号不符")
+        binding = info["binding"]
+        _expect(
+            binding["level"] == "assignment_sav",
+            "截图缺少作业与已保存 SAV 的绑定，请使用新采集或独立人工复核",
+        )
+        _expect(
+            binding["assignment_id"] == plan["assignment_id"] and binding["question"] == q["id"],
+            "截图的作业编号或题号不符",
+        )
+        _expect(binding["sav_sha256"] == digest(one("sav", inputs=True)), "截图数据与本题 SAV 不一致")
+        if info["view"] in ("viewer", "pivot"):
+            _expect(binding["output_sha256"], "缺少截图时的查看器内容摘要")
+        if info["view"] == "pivot":
+            _expect(binding["item_sha256"], "缺少截图时的统计表内容摘要")
         actual = dict(
             view=info["view"],
             index=info["index"],
@@ -111,13 +142,15 @@ def _check(plan, q, e, files, paths, captures):
             _expect(actual[name] == value, f"截图 {name} 不符，实际为 {actual[name]!r}")
         _expect(info["action_id"] not in captures, "截图动作已被其他验收项使用")
         captures.add(info["action_id"])
-        return dict(actual, **{k: info[k] for k in ("action_id", "captured_at", "unverified")})
+        return dict(
+            actual, **{k: info[k] for k in ("action_id", "captured_at", "binding", "unverified")}
+        )
     sav = one("sav", inputs=True)
     xml = one("xml")
     spv = one("spv") if req != "statistics" else None
     if req == "source":
         _expect(len(ids) == 3, "source 需要 engine、xml 和 spv")
-        return _source(q, one("engine"), sav, one("sps", inputs=True), xml, spv)
+        return _source(plan, q, one("engine"), sav, one("sps", inputs=True), xml, spv, jobs)
     _expect(len(ids) == (1 if spv is None else 2), "statistics 只需 xml，tables 和 bars 需要 xml、spv")
     report = _analysis(q, sav, xml, spv, req == "bars")
     _expect(
@@ -148,10 +181,14 @@ def verify(path):
     plan, paths = assignment.load(path, hashes=True)
     files = {f["id"]: f for f in plan["files"]}
     questions = {q["id"]: q for q in plan["questions"]}
-    bound = {(e["question"], e["requirement"]): e for e in plan["evidence"]}
+    files = {i: files[i] for i in plan["lineage_order"]}
+    questions = {i: questions[i] for i in plan["question_order"]}
+    bound = {qid: {} for qid in questions}
+    for e in plan["evidence"]:
+        bound[e["question"]][e["requirement"]] = e
+    keys = assignment._question_hashes(files, questions, bound)
     issues = {}
-    for fid in plan["lineage_order"]:
-        f = files[fid]
+    for fid, f in files.items():
         if not f["present"]:
             issues[fid] = "缺失或空文件"
         elif f.get("read_error"):
@@ -162,13 +199,13 @@ def verify(path):
             issues[fid] = "上游文件不完整"
     checks = []
     captures = set()
+    jobs = set()
     by_question = {}
-    for qid in plan["question_order"]:
-        q = questions[qid]
+    for qid, q in questions.items():
         blocked = [dep for dep in q["depends_on"] if not by_question[dep]["passed"]]
         accepted = 0
         for req in q["requires"]:
-            e = bound.get((qid, req), dict(question=qid, requirement=req, files=[]))
+            e = bound[qid].get(req, dict(question=qid, requirement=req, files=[]))
             row = dict(e, verified=False, mode="review" if req.startswith("review.") else "automatic")
             checks.append(row)
             if q.get("missing_variables"):
@@ -184,7 +221,7 @@ def verify(path):
                 )
                 continue
             try:
-                detail = _check(plan, q, e, files, paths, captures)
+                detail = _check(plan, q, e, files, paths, captures, jobs, keys[qid])
             except (AppError, OSError, KeyError, TypeError, ValueError) as exc:
                 row.update(status="failed", error=str(exc))
             else:
@@ -195,7 +232,7 @@ def verify(path):
                     accepted += 1
         by_question[qid] = dict(
             passed=accepted == len(q["requires"]),
-            question_sha256=checksum(q),
+            question_sha256=keys[qid],
             coverage=_ratio(accepted, len(q["requires"])),
             blocked_by=blocked,
         )

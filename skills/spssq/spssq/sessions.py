@@ -8,6 +8,7 @@ from .bridge import call
 from .desktop import _checked, _one, _wait, native, resolve_exe, windows
 from .errors import AppError
 from .swing import desktop, java_env
+from .viewer_identity import matches_viewer
 
 
 @_checked
@@ -99,7 +100,9 @@ def rebind(run, row):
     ):
         raise AppError(4, "IBM 所连的工作文件、编辑器或修改状态不符")
     bound = {k: doc[k] for k in ("path", "dataset", "rows", "columns")}
-    viewers = [w for w in rows if w["kind"] == "viewer" and f"[{s['output']}]" in w["title"]]
+    viewers = [w for w in rows if w["kind"] == "viewer" and matches_viewer(w["title"], s["output"])]
+    if s.get("viewer_protocol") and "baseline" in s:
+        run.bound_viewer(rows)
     if viewers:
         if len(viewers) != 1 or viewers[0]["pid"] != row["pid"]:
             raise AppError(4, "原查看器身份不明确")

@@ -159,6 +159,95 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(len(self.current.items), 1)
         self.old.Delete.assert_not_called()
 
+    def prepare_with_marker(self):
+        return self.run_action("prepare", marker=str(self.folder / "viewer.json"), editor_pid=17)
+
+    def test_uncertain_creation_never_opens_another_document(self):
+        def interrupted():
+            self.document("Output2")
+            raise InterruptedError
+
+        self.client.NewOutputDoc.side_effect = interrupted
+        with self.assertRaises(InterruptedError):
+            self.prepare_with_marker()
+        with self.assertRaisesRegex(RuntimeError, "创建结果未知"):
+            self.prepare_with_marker()
+        self.client.NewOutputDoc.assert_called_once()
+        self.client.RunSyntax.assert_not_called()
+
+    @patch("spssq.viewer_prepare._hwnd", return_value=55)
+    def test_resume_before_name_requires_same_empty_window(self, hwnd):
+        with (
+            patch("spssq.viewer_prepare.Progress.naming", side_effect=InterruptedError),
+            self.assertRaises(InterruptedError),
+        ):
+            self.prepare_with_marker()
+        hwnd.return_value = 56
+        with self.assertRaisesRegex(RuntimeError, "句柄"):
+            self.prepare_with_marker()
+        hwnd.return_value = 55
+        self.current.items.append(pivot())
+        with self.assertRaisesRegex(RuntimeError, "内容"):
+            self.prepare_with_marker()
+        self.client.RunSyntax.assert_not_called()
+        self.current.items.pop()
+        self.assertEqual(self.prepare_with_marker()["output"], NAME)
+        self.client.NewOutputDoc.assert_called_once()
+        self.client.RunSyntax.assert_called_once()
+        self.assertEqual(
+            json.loads((self.folder / "viewer.json").read_text(encoding="utf-8"))["stage"], "named"
+        )
+
+    @patch("spssq.viewer_prepare._hwnd", return_value=55)
+    def test_lost_naming_response_does_not_dispatch_twice(self, _hwnd):
+        def interrupted(command):
+            self.rename(command)
+            raise InterruptedError
+
+        self.client.RunSyntax.side_effect = interrupted
+        with self.assertRaises(InterruptedError):
+            self.prepare_with_marker()
+        self.assertEqual(self.prepare_with_marker()["output"], NAME)
+        self.client.NewOutputDoc.assert_called_once()
+        self.client.RunSyntax.assert_called_once()
+
+    @patch("spssq.viewer_prepare._hwnd", return_value=55)
+    def test_ambiguous_naming_keeps_checkpoint(self, _hwnd):
+        self.client.RunSyntax.side_effect = InterruptedError
+        with self.assertRaises(InterruptedError):
+            self.prepare_with_marker()
+        with self.assertRaisesRegex(RuntimeError, "确认命名"):
+            self.prepare_with_marker()
+        self.client.NewOutputDoc.assert_called_once()
+        self.client.RunSyntax.assert_called_once()
+
+    def test_worker_requires_marker_for_resume(self):
+        with self.assertRaisesRegex(RuntimeError, "回执已丢失"):
+            self.run_action(
+                "prepare", marker=str(self.folder / "missing.json"), editor_pid=17, resume_only=True
+            )
+        self.client.NewOutputDoc.assert_not_called()
+
+    def test_write_requires_unchanged_viewer_at_last_preflight(self):
+        doc = self.document(NAME, [pivot()])
+        expected = self.run_action("list")["items"]
+        doc.items.append(pivot())
+        with self.assertRaisesRegex(RuntimeError, "写入前查看器"):
+            self.run_action("save", file=str(self.folder / "lost.spv"), expected_items=expected)
+        doc.SaveAs.assert_not_called()
+
+    @patch("spssq.viewer_prepare._hwnd", return_value=56)
+    def test_last_preflight_verifies_live_viewer_handle(self, hwnd):
+        doc = self.document(NAME, [pivot()])
+        for action, ext in (("save", "spv"), ("export", "pdf")):
+            with self.assertRaisesRegex(RuntimeError, "查看器句柄"):
+                self.run_action(
+                    action, file=str(self.folder / f"other.{ext}"), editor_pid=17, viewer_hwnd=55
+                )
+        hwnd.assert_called_with(17, {NAME.casefold()})
+        doc.SaveAs.assert_not_called()
+        doc.ExportDocument.assert_not_called()
+
     def test_prepare_fails_closed_on_unexpected_content_or_reused_viewer(self):
         self.client.NewOutputDoc.side_effect = lambda: self.old
         with self.assertRaisesRegex(RuntimeError, "独立"):

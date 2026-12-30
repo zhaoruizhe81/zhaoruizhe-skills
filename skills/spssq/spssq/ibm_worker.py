@@ -5,6 +5,7 @@ Command Syntax Reference, OUTPUT ACTIVATE / OUTPUT NAME: the session name
 is bracketed in the Viewer title. Assigning a duplicate would rename its owner.
 """
 
+import hashlib
 import json
 import ntpath
 import os
@@ -116,24 +117,55 @@ def _assert_new(doc, previous):
 
 
 def _prepare(client, request, name):
+    if request.get("marker"):
+        if __package__:
+            from .viewer_prepare import checkpoint
+        else:
+            from viewer_prepare import checkpoint
+        with checkpoint(request) as progress:
+            return _prepare_once(client, request, name, progress)
+    return _prepare_once(client, request, name)
+
+
+def _prepare_once(client, request, name, progress=None):
     previous = _documents(client)
-    if any(_viewer_name(d) == name.casefold() for d in previous):
-        raise ValueError(f"输出 [{name}] 已存在，停止重复创建")
-    _check_data(client, request)
-    doc = client.NewOutputDoc()  # Automatically designated, no name argument.
-    _assert_new(doc, previous)
-    if doc.GetDocumentPath() or not _empty(client, doc):
-        raise RuntimeError("新输出文档已有文件或内容")
-    ui = doc.GetOutputUI()
-    if not ui.GetVisible():
+    if progress and progress.exists():
+        doc = progress.resume(previous, _viewer_name)
+        previous = [d for d in previous if d is not doc]
+        _assert_new(doc, previous)
+    else:
+        if request.get("resume_only"):
+            raise RuntimeError("查看器创建回执已丢失，禁止重复创建")
+        if any(_viewer_name(d) == name.casefold() for d in previous):
+            raise ValueError(f"输出 [{name}] 已存在，停止重复创建")
         _check_data(client, request)
-        ui.SetVisible(True)
+        if progress:
+            progress.start()
+        request["_dispatched"] = True
+        doc = client.NewOutputDoc()  # Automatically designated, no name argument.
+        _assert_new(doc, previous)
+        if doc.GetDocumentPath() or not _empty(client, doc):
+            raise RuntimeError("新输出文档已有文件或内容")
+        if not doc.GetOutputUI().GetVisible():
+            _check_data(client, request)
+            doc.GetOutputUI().SetVisible(True)
+        if progress:
+            progress.created(_viewer_name(doc))
+    ui = doc.GetOutputUI()
+    if doc.GetDocumentPath() or not ui.GetVisible():
+        raise RuntimeError("待命名查看器已有文件或不可见")
     command = f"OUTPUT NAME {name}."
     if any(not doc.IsEqualTo(d) and _viewer_name(d) == name.casefold() for d in _documents(client)):
         raise RuntimeError(f"命名前出现同名输出 [{name}]")
     _check_data(client, request)
     _assert_new(doc, previous)
-    client.RunSyntax(command)
+    if _viewer_name(doc) != name.casefold():
+        if not _empty(client, doc):
+            raise RuntimeError("待命名查看器内容已改变")
+        if progress:
+            progress.naming()
+        request["_dispatched"] = True
+        client.RunSyntax(command)
     if not _current(client, name).IsEqualTo(doc) or not ui.GetVisible():
         raise RuntimeError(f"新查看器 [{name}] 身份或可见性校验失败")
 
@@ -154,9 +186,12 @@ def _prepare(client, request, name):
                 and doc.GetOutputItems().Size() == 2
                 and item.GetSpecificType().GetTextContents().strip() == command
             ):
+                request["_dispatched"] = True
                 doc.Delete()
     if not _empty(client, doc):
         raise RuntimeError("命名后输出文档含有意外内容，已停止")
+    if progress:
+        progress.named()
     return {"output": name, "title": ui.GetTitleText()}
 
 
@@ -175,49 +210,96 @@ def _matrix(array):
     return result
 
 
+def _item_state(item, result):
+    # Keep the root stable as the pre-submission baseline. Selection and focus
+    # are transient and are checked separately by the indexed capture operation.
+    if result["kind"] == "root":
+        return
+    if hasattr(item, "GetTreeLevel"):
+        level = item.GetTreeLevel()
+        if type(level) is int:
+            result["level"] = level
+    if result["kind"] == "head":
+        return
+    for key, getter in (("visible", "IsVisible"), ("page_break", "GetPageBreak")):
+        method = getattr(item, getter, None)
+        if method is not None:
+            value = method()
+            if type(value) in (bool, int) and value in (0, 1):
+                result[key] = bool(value)
+
+
+def _text_contents(obj):
+    value = obj.GetTextContents()
+    if not isinstance(value, str):
+        raise RuntimeError("SPSS 未返回输出项正文")
+    return value
+
+
+def _table_contents(table, result):
+    pivot = result["kind"] == "pivot"
+    result["cells"] = _matrix(table.DataCellArray())
+    for key, getter in (("row_labels", "RowLabelArray"), ("column_labels", "ColumnLabelArray")):
+        if pivot or hasattr(table, getter):
+            result[key] = _matrix(getattr(table, getter)())
+    if pivot or hasattr(table, "GetTitleText"):
+        result["title"] = table.GetTitleText()
+    if hasattr(table, "GetCaptionText"):
+        result["caption"] = table.GetCaptionText()
+
+
+def _output_type_name(client, code):
+    # IBM runs this file both as a script and as an import of documents.py.
+    if __package__:
+        from .documents import _output_type
+    else:
+        from documents import _output_type
+    return _output_type(client, code)
+
+
+def _chart_contents(client, item, result):
+    # Static image charts lack a visualization XML document. Never publish the
+    # XML itself, which can include individual cases and private data labels.
+    chart = item.GetSpecificType()
+    if not hasattr(chart, "SPSSSubtype"):
+        return
+    result["chart_type"] = _output_type_name(client, chart.SPSSSubtype())
+    if result["chart_type"] not in ("CHART", "GRAPHBOARD") or not hasattr(item, "GetXML"):
+        return
+    xml = item.GetXML()
+    if not isinstance(xml, str) or not xml.strip():
+        raise RuntimeError("SPSS 未返回可读取的图表 XML")
+    result["xml_sha256"] = hashlib.sha256(xml.encode("utf-8")).hexdigest()
+
+
 def _describe(client, item, index):
-    code = item.GetType()
-    kinds = (
-        "ROOT",
-        "HEAD",
-        "LOG",
-        "NOTE",
-        "PIVOT",
-        "WARNING",
-        "TEXT",
-        "TITLE",
-        "PAGETITLE",
-        "CHART",
-        "MODEL",
-        "TREEMODEL",
-        "GENERIC",
-    )
-    kind = next(
-        (k.lower() for k in kinds if code == getattr(client.OutputItemType, k, None)), "unknown"
-    )
+    kind = _output_type_name(client, item.GetType()).lower()
+    subtype = item.GetSubType() or ""
+    if not isinstance(subtype, str):
+        subtype = _output_type_name(client, subtype)
     result = dict(
         index=index,
         kind=kind,
         label=item.GetDescription(),
-        subtype=item.GetSubType() or "",
-        procedure=item.GetProcedureName() or "",
+        subtype=subtype,
+        procedure=str(item.GetProcedureName() or ""),
     )
+    _item_state(item, result)
     if kind == "pivot":
-        table = item.GetSpecificType()
-        result.update(
-            title=table.GetTitleText(),
-            cells=_matrix(table.DataCellArray()),
-            row_labels=_matrix(table.RowLabelArray()),
-            column_labels=_matrix(table.ColumnLabelArray()),
-        )
+        _table_contents(item.GetSpecificType(), result)
     elif kind in ("log", "text"):
-        result["text"] = item.GetSpecificType().GetTextContents()
-    elif kind == "warning":
-        warning = item.GetSpecificType()
-        if hasattr(warning, "DataCellArray"):
-            result["cells"] = _matrix(warning.DataCellArray())
-        elif hasattr(warning, "GetTextContents"):
-            result["text"] = warning.GetTextContents()
+        result["text"] = _text_contents(item.GetSpecificType())
+    elif kind in ("title", "pagetitle"):
+        # results.parse reserves 'text' for logs and the active dataset caption.
+        result["title_text"] = _text_contents(item.GetSpecificType())
+    elif kind in ("warning", "note"):
+        obj = item.GetSpecificType()
+        if hasattr(obj, "DataCellArray"):
+            _table_contents(obj, result)
+        elif hasattr(obj, "GetTextContents"):
+            result["note_text" if kind == "note" else "text"] = _text_contents(obj)
+    elif kind in ("chart", "graphboard"):
+        _chart_contents(client, item, result)
     return result
 
 
@@ -254,6 +336,9 @@ def _write(client, request, doc):
     save = request["action"] == "save"
     path = _file(request, ".spv" if save else ".pdf")
     _check_data(client, request)
+    expected = request.get("expected_items")
+    if expected is not None and _list(client, doc)["items"] != expected:
+        raise RuntimeError("写入前查看器内容已变化")
     if not doc.IsDesignatedOutputDoc() or _viewer_name(doc) != request["output"].casefold():
         raise RuntimeError("写入前指定输出已切换")
     # Only ENOENT permits a write. Also reject dangling links and access errors.
@@ -263,6 +348,13 @@ def _write(client, request, doc):
         pass
     else:
         raise FileExistsError(f"禁止覆盖 {path}")
+    if "viewer_hwnd" in request:
+        if __package__:
+            from .viewer_prepare import _hwnd
+        else:
+            from viewer_prepare import _hwnd
+        if _hwnd(request["editor_pid"], {request["output"].casefold()}) != request["viewer_hwnd"]:
+            raise RuntimeError("写入前查看器句柄已变化")
     if save:
         if any(
             ntpath.basename(d.GetDocumentPath() or "").casefold() == ntpath.basename(path).casefold()
@@ -278,6 +370,12 @@ def _write(client, request, doc):
         )
     if not os.path.isfile(path) or os.path.getsize(path) == 0:
         raise RuntimeError(f"未生成非空文件 {path}")
+    if expected is not None:
+        if __package__:
+            from .output_files import completed_digest
+        else:
+            from output_files import completed_digest
+        return {"file": path, "sha256": completed_digest(path)}
     return {"file": path}
 
 
@@ -402,6 +500,7 @@ def main(request_path, response_path):
     except Exception as exc:
         failure = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         if isinstance(request, dict) and request.get("action") in (
+            "prepare",
             "edit",
             "save",
             "export",

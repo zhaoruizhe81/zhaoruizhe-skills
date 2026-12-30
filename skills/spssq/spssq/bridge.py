@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from . import data
+from .engine_worker import binding
 from .errors import AppError, NotDispatched
 
 COMMAND = 'statisticspython3.bat "%SPSSQ_SCRIPT%" "%SPSSQ_REQ%" "%SPSSQ_RES%"'
@@ -55,48 +57,91 @@ def diagnostic(root):
         return raw.decode("gb18030", "replace").strip()[-600:]
 
 
-def receipt(root, job_id, inputs, response=None):
+def engine_json(raw):
+    return json.loads(raw, object_pairs_hook=data._unique_object, parse_constant=data._invalid_constant)
+
+
+def _verify_dispatch(root, identity, reply, archived):
+    # Only portable v1 captures omitted the dispatch marker and all runtime sidecars.
+    try:
+        raw = (root / "dispatch.json").read_bytes()
+    except FileNotFoundError:
+        if (
+            archived
+            and not identity
+            and not any(
+                (root / name).exists() for name in ("request.json", "response.json", "engine.lock")
+            )
+        ):
+            return False
+        raise
+    dispatched = engine_json(raw)
+    expected = dict(identity, job_id=reply["job_id"], pid=reply["pid"])
+    if dispatched != expected or type(dispatched["pid"]) is not int:
+        raise ValueError("dispatch.json 派发标记与回执不符")
+    return True
+
+
+def receipt(root, params, response=None, *, archived=False):
+    """Check the worker's receipt against the expected job, not just its stored digest."""
     try:
         raw = (root / "receipt.json").read_bytes()
-        reply = json.loads(raw)
+        reply = engine_json(raw)
+        job_id = params["job_id"]
+        identity = binding(params)
         if not job_id or not isinstance(reply, dict) or reply.get("job_id") != job_id:
             raise ValueError("job_id")
-        if reply.get("inputs") != inputs or (response is not None and reply != response):
-            raise ValueError("输入摘要或响应不符")
-        if reply.get("ok") is False:
+        if binding(reply) != identity or reply.get("inputs") != params["sha256"]:
+            raise ValueError("作业、题号或输入摘要不符")
+        if type(reply.get("pid")) is not int or reply["pid"] <= 0:
+            raise ValueError("worker pid")
+        request = root / "request.json"
+        if request.exists() and engine_json(request.read_bytes()) != dict(params, action="engine"):
+            raise ValueError("request.json 与作业不符")
+        synchronous_reply = response is not None
+        if not synchronous_reply and (root / "response.json").exists():
+            response = engine_json((root / "response.json").read_bytes())
+            if not isinstance(response, dict):
+                raise ValueError("response.json 格式异常")
+        if response is not None and reply != response:
+            raise ValueError("response.json 与回执不符")
+        if reply.get("ok") is False and synchronous_reply:
             early = reply.get("dispatched") is False and not (root / "dispatch.json").exists()
             error = NotDispatched if early else AppError
             raise error(4, f"IBM engine 失败 {reply.get('error')} {diagnostic(root)}")
         if reply.get("ok") is not True or reply.get("dispatched") is not True:
             raise ValueError("dispatch")
-        dispatched = json.loads((root / "dispatch.json").read_bytes())
-        if dispatched != {"job_id": job_id, "pid": reply["pid"]}:
-            raise ValueError("派发标记与回执不符")
-        data = reply["data"]
-        if not isinstance(data, dict) or not isinstance(data.get("warnings"), list):
+        verified = _verify_dispatch(root, identity, reply, archived)
+        result = reply["data"]
+        if not isinstance(result, dict) or not isinstance(result.get("warnings"), list):
             raise ValueError("data")
+        if not isinstance(result.get("plugin"), str) or not result["plugin"].strip():
+            raise ValueError("plugin")
         if not isinstance(reply.get("outputs"), dict) or set(reply["outputs"]) != {
             "output.spv",
             "output.xml",
         }:
             raise ValueError("outputs")
         return dict(
-            plugin=data.get("plugin"),
-            warnings=data["warnings"],
+            plugin=result["plugin"],
+            warnings=result["warnings"],
             outputs=reply["outputs"],
             receipt_sha256=hashlib.sha256(raw).hexdigest(),
+            receipt_verified=verified,
+            assignment_verified=verified
+            and bool(identity.get("assignment_id") and identity.get("question")),
         )
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         raise AppError(5, f"没有匹配的完整回执 receipt.json ({exc})，勿重复派发") from exc
 
 
 def engine_reply(root, params, returncode):
     try:
-        reply = json.loads((root / "response.json").read_text(encoding="utf-8"))
+        reply = engine_json((root / "response.json").read_bytes())
         if not isinstance(reply, dict) or returncode:
             raise ValueError("exit/response")
-        return receipt(root, params["job_id"], params["sha256"], reply)
-    except (OSError, ValueError) as exc:
+        return receipt(root, params, reply)
+    except (OSError, ValueError, RecursionError) as exc:
         raise AppError(
             4, f"IBM engine 未返回有效响应 (exit={returncode}) {exc} {diagnostic(root)}"
         ) from exc

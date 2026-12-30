@@ -95,6 +95,47 @@ class QuestionnaireTests(unittest.TestCase):
             pair = analyze(sav, "reliability", {"variables": ["a", "b"]})
             self.assertIsNone(pair["statistics"]["items"]["b"]["alpha_if_deleted"])
 
+    def test_item_translation_preserves_correlations_reliability_and_pca(self):
+        values = dict(x=[0, 0, 1, 1, 1], y=[4, 3, 1, 0, 2], z=[1, 1, 0, 2, 0])
+        params = {"variables": list(values)}
+        shift = 2**52
+        with TemporaryDirectory() as folder:
+            sav = Path(folder) / "items.sav"
+
+            def compute(offsets):
+                frame = pd.DataFrame({k: [v + offsets[k] for v in col] for k, col in values.items()})
+                pyreadstat.write_sav(frame, str(sav))
+                return {method: analyze(sav, method, params)["statistics"] for method in METHODS}
+
+            base = compute(dict(x=0, y=0, z=0))
+            for offsets in (dict(x=shift, y=0, z=0), dict(x=shift, y=shift, z=-shift)):
+                with self.subTest(offsets=offsets):
+                    moved = compute(offsets)
+                    for method in METHODS:
+                        np.testing.assert_allclose(
+                            moved[method]["correlations"], base[method]["correlations"]
+                        )
+                    self.assertAlmostEqual(moved["correlations"]["p_values"][0][1], 0.057668885622437)
+                    factor = moved["factor"]
+                    self.assertAlmostEqual(factor["kmo"], base["factor"]["kmo"])
+                    self.assertAlmostEqual(factor["bartlett"]["p"], base["factor"]["bartlett"]["p"])
+                    for key in ("eigenvalues", "rotated_loadings"):
+                        np.testing.assert_allclose(factor[key], base["factor"][key])
+                    rel = moved["reliability"]
+                    self.assertAlmostEqual(rel["alpha"], -33 / 13)
+                    self.assertAlmostEqual(
+                        rel["standardized_alpha"], base["reliability"]["standardized_alpha"]
+                    )
+                    for name, item in rel["items"].items():
+                        expected = base["reliability"]["items"][name]
+                        for key, value in item.items():
+                            if key == "mean_if_deleted":
+                                self.assertEqual(
+                                    value, sum(offsets.values()) - offsets[name] + expected[key]
+                                )
+                            else:
+                                self.assertAlmostEqual(value, expected[key])
+
     def test_invalid_inputs(self):
         for params in [
             {},

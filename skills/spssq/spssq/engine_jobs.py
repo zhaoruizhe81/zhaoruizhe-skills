@@ -5,12 +5,23 @@ import os
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 from . import bridge, engine
 from .engine_worker import publish
 from .errors import AppError, NotDispatched
 from .workflow import now
+
+START_TIMEOUT = 10
+WORKER_FILES = (
+    "request.json",
+    "dispatch.json",
+    "receipt.json",
+    "response.json",
+    "output.spv",
+    "output.xml",
+)
 
 
 def _identity(root, record):
@@ -25,33 +36,48 @@ def _identity(root, record):
     return {key: record[key] for key in ("run_dir", "job_id", "supervisor_pid", "pid")}
 
 
+def _has_worker_files(root):
+    return any((root / name).exists() for name in WORKER_FILES)
+
+
+def _starting_pending(root, record):
+    # A dead launcher may never have written a timeout marker. Older jobs have only started.
+    if _has_worker_files(root):
+        return False
+    try:
+        marker = root / "startup_timeout.json"
+        if marker.exists() and bridge.engine_json(marker.read_bytes())["job_id"] == record["job_id"]:
+            return False
+        stamp = datetime.fromisoformat(record.get("starting_at") or record["started"])
+        return time.time() - stamp.timestamp() < START_TIMEOUT
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return False
+
+
 def status(directory):
     root = Path(directory).resolve()
     record = engine.load(root)
     active = False
-    if record.get("background") and record["state"] in ("running", "submitted_or_unknown"):
+    if record.get("background") and record["state"] in ("starting", "running", "submitted_or_unknown"):
         try:
             with engine.lock(root):
-                pass
-        except AppError:
+                # Keep the state and lock observations in the same startup interval.
+                record = engine.load(root)
+                if record["state"] == "running":
+                    record.update(state="submitted_or_unknown", error="监护进程已失联，请核验回执")
+                elif record["state"] == "starting" and not _starting_pending(root, record):
+                    record.update(
+                        state="submitted_or_unknown", error="后台启动未确认，请核验回执，勿重复派发"
+                    )
+        except AppError as exc:
+            if exc.code != 4:
+                raise
             active = True
         except OSError:
-            pass
-        if not active:
-            record = engine.load(root)
-            if record["state"] == "running":
-                record.update(state="submitted_or_unknown", error="监护进程已失联，请核验回执")
+            record.update(state="submitted_or_unknown", error="作业锁无法核实，勿重复派发")
     files = [
         name
-        for name in (
-            "request.json",
-            "dispatch.json",
-            "receipt.json",
-            "response.json",
-            "engine.log",
-            "output.spv",
-            "output.xml",
-        )
+        for name in (*WORKER_FILES, "engine.log", "startup_timeout.json")
         if (root / name).is_file()
     ]
     return dict(
@@ -69,17 +95,25 @@ def recover(directory):
     record = engine.load(root)
     if record["state"] == "captured":
         return dict(record, **engine.check(root))
-    if record["state"] not in ("submitted_or_unknown", "running"):
+    recoverable = ("starting", "submitted_or_unknown", "running")
+    if record["state"] not in recoverable:
         raise AppError(4, f"状态 {record['state']} 不接受恢复")
-    if not record.get("job_id") or not (root / "engine.lock").is_file():
+    job_id = record.get("job_id")
+    if not job_id or not (root / "engine.lock").is_file():
         raise AppError(5, "缺少作业标识或锁文件，保留原状态，勿重复派发")
     with engine.lock(root):
         record = engine.load(root)
-        if record["state"] not in ("submitted_or_unknown", "running"):
+        if record.get("job_id") != job_id:
+            raise AppError(4, "作业标识已变化，请检查运行目录")
+        if record["state"] not in recoverable:
             raise AppError(4, f"状态 {record['state']} 不接受恢复")
+        if record["state"] == "starting" and (
+            record.get("background") is not True or _starting_pending(root, record)
+        ):
+            raise AppError(4, "后台仍在等待启动确认，勿重复派发")
         try:
             params = engine.parameters(root, record)
-            reply = bridge.receipt(root, params["job_id"], params["sha256"])
+            reply = bridge.receipt(root, params)
             record["recovered"] = now()
             if "error" in record:
                 record["previous_error"] = record.pop("error")
@@ -89,9 +123,17 @@ def recover(directory):
             raise AppError(5, f"作业核验失败 {exc}") from exc
 
 
-def start(syntax, sav, out, language, exe, timeout, *, question=None):
+def start(syntax, sav, out, language, exe, timeout, *, question=None, assignment_id=None):
     root, record = engine.prepare(
-        syntax, sav, out, language, exe, timeout, background=True, question=question
+        syntax,
+        sav,
+        out,
+        language,
+        exe,
+        timeout,
+        background=True,
+        question=question,
+        assignment_id=assignment_id,
     )
     proc = None
     try:
@@ -111,7 +153,7 @@ def start(syntax, sav, out, language, exe, timeout, *, question=None):
 
     # The Windows venv launcher may have a different PID from the real interpreter.
     # Wait for its own acknowledgement. Never overwrite a live supervisor's state.
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + START_TIMEOUT
     while True:
         code = proc.poll()
         current = engine.load(root)
@@ -126,10 +168,20 @@ def start(syntax, sav, out, language, exe, timeout, *, question=None):
             raise error(current.get("code", 4), f"{current['state']} {current['error']} ({root})")
         if code is not None and current["state"] == "starting":
             with engine.lock(root):
-                if engine.load(root) == record and not (root / "request.json").exists():
+                if engine.load(root) == record and not _has_worker_files(root):
                     detail = f"监护进程在派发前退出 (exit={code}) {bridge.diagnostic(root)}"
                     raise engine.failure(root, record, NotDispatched(3, detail))
         if code is not None or time.monotonic() >= deadline:
+            if current["state"] == "starting" and code is None:
+                # Never replace engine.json here: the supervisor may be acknowledging concurrently.
+                try:
+                    publish(
+                        root / "startup_timeout.json", dict(job_id=record["job_id"], observed=now())
+                    )
+                except OSError as exc:
+                    raise AppError(
+                        4, f"后台启动未确认，记录超时失败，勿重复派发 {exc} ({root})"
+                    ) from exc
             raise AppError(
                 4, f"后台启动未确认 (exit={code})，勿重复派发 {bridge.diagnostic(root)} ({root})"
             )
@@ -283,13 +335,14 @@ def _monitor(root, record, job, proc):
 
 
 def _supervise(root, job_id):
-    with engine.lock(root):
+    with engine.lock(root, wait=True):
         record = engine.load(root)
         if (
             record.get("job_id") != job_id
             or record.get("background") is not True
             or record.get("run_dir") != str(root)
             or record["state"] != "starting"
+            or _has_worker_files(root)
         ):
             raise AppError(4, "作业身份或启动状态不符")
         try:

@@ -8,6 +8,7 @@ from pathlib import Path
 from . import data, oxml, results
 from .errors import AppError
 from .oxml import _label, _number, _only, _require
+from .oxml_cells import check_cell, check_visible
 from .results import _text
 from .stat_checks import _sample
 
@@ -23,7 +24,7 @@ def _tables(path, total, row, column):
     for node in root.iter():
         _require(not oxml._alert(node), "发现警告或错误")
         _require(not (node.tail or "").strip() and not (node.text or "").strip(), "有意外的文本内容")
-        _require("null" not in node.attrib and node.get("hide", "false") == "false", "存在空值或隐藏项")
+        check_visible(node)
     _require(
         all(node.tag == "pivotTable" for node in command)
         and [node.get("subType") for node in command]
@@ -39,6 +40,8 @@ def _tables(path, total, row, column):
         _require(len(matches) == 1, f"备注缺少或重复 {zh}")
         cell = _only(matches[0], "cell")
         _require(not len(cell), "备注单元格含额外内容")
+        if numeric:
+            check_cell(cell, "number")
         return _number(cell) if numeric else _text(_label(cell))
 
     entry("filter", "过滤器")
@@ -86,10 +89,10 @@ def _check_cell(category, count, base=None):
         _require(oxml._cell(category) == str(count), "交叉表计数与 SAV 不符")
     else:
         _require(
-            cell.get("format") == "pct" and cell.get("decimals") == "1" and _label(cell).endswith("%"),
+            cell.get("decimals") == "1" and _label(cell).endswith("%"),
             "交叉表百分比格式异常",
         )
-        shown = oxml._cell(category, (count, base))
+        shown = oxml._cell(category, (count, base), percent=True)
         results._percent(shown, count, base)
 
 

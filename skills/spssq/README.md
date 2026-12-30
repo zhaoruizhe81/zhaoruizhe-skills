@@ -1,4 +1,4 @@
-# spssq 0.7 · 按题处理和验收 SPSS 作业
+# spssq 0.10 · 按题处理和验收 SPSS 作业
 
 每条命令执行一个动作并返回 JSON。[Agent 操作指南](SKILL.md)说明如何选择目标、安排动作、读取结果、处理弹窗和恢复断点。`run examples\homework.json --check` 只校验旧格式的描述文件和路径。安装步骤见文末。
 
@@ -18,18 +18,21 @@ spssq stats factor --sav examples/data/survey.sav --params-file examples/verify-
 
 ## 逐题规划、验收和返修
 
-参考[两题示例](examples/assignment.json)在作业目录维护清单。示例输入是合成数据，仓库不附运行结果。`check` 可以在做题前使用。若要直接复现验收，进入已解压的 [0.7 示例包](examples/demo07.md)目录，使用以下命令。
+参考[两题示例](examples/assignment.json)在作业目录维护清单。`check` 检查输入及其上游文件、题目与文件依赖、跨题证据归属。进入已解压的 [0.10 示例包](examples/demo10.md)目录可复现验收。包中有四份作业清单、原生 SPV 和截图，还附带十种方法的中英文输出。示例均用合成数据。
 
 ```sh
 spssq assignment check assignment.json --json
 spssq assignment verify assignment.json --out before.json --json
-spssq assignment verify revised/assignment.json --out after.json --json
+spssq assignment verify q9/assignment.json --json
+spssq assignment verify ../revised/assignment.json --out after.json --json
 spssq assignment diff before.json after.json --json
 ```
 
 后两条仅在创建返修副本后使用。`verify` 同时给出题目、要求、自动核验和人工复核覆盖率。未通过时仍返回逐项结果并退出 5。`diff` 根据方法、参数、来源、变量值与字典、依赖及证据判断影响范围，不会改动数据。看[字段和例子](references/assignment.md)、[复核模板](assets/templates/review.json)和[返修规则](references/repair.md)。
 
-`open`、`engine start` 和 `engine submit` 可传 `--question Q1` 绑定运行目录。后续操作可用同一参数核实目标，或从原目录继承。`history --question Q1` 查已绑定的动作。只指定 PID 和 HWND 的命令需显式传题号。`evidence capture` 要求题号，支持 SPSS 编辑器、对话框、指定统计表和带完整标题的前台外部窗口。截图操作和离线核对见[截图指南](references/evidence-capture.md)。
+需要按清单验收来源或截图时，在 `open`、`engine start` 或 `engine submit` 中同时传入清单上的 `--assignment-id survey-01 --question Q1`。后续动作可从运行目录继承这两个编号，显式传入时会核对。用 `history --assignment-id survey-01 --question Q1` 查同一作业下的动作。仅按 PID 和 HWND 操作时需自行记录归属。
+
+`evidence capture` 要求题号。清单自动验收仅接受绑定到作业、题号和保存版 SAV 的截图。外部窗口、旧版截图和未绑定的回执仍可单独检查，按需另附人工复核记录。详见[截图指南](references/evidence-capture.md)。
 
 ## 选用命令
 
@@ -58,9 +61,13 @@ $d = ".\runs\$id"
 
 `engine submit` 在独立 IBM 引擎载入 SAV 副本，提交一次 UTF-8 语法，用 OMS 同时捕获 `output.spv` 和 `output.xml`。`analysis.sps`、可选的 `input.sav` 和 `engine.json` 保留在同一目录。已打开的桌面数据集和未保存修改不会传给引擎。支持 `--language zh`（默认）或 `en`，`--exe` 指定安装目录或 stats.exe，`--timeout` 默认 180 秒。语法自带数据时可省略 `--sav`。只运行已核对的可信语法，语法能以当前用户权限读写文件、执行扩展，相对路径基于新目录。不要在语法中关闭外层 OMS 或覆盖这些文件。
 
-`captured` 表示收到回执、文件与输出结构检查通过。`engine check` 复核目录内文件哈希和表图清单。两者均返回 `validated=false`，统计内容需另行验证。`submitted_or_unknown` 可能仍在执行，查 `history --id $id`、`engine.json` 与原始文件，勿重复提交。`not_dispatched` 表示作业语法尚未派发。`unverified` 表示返回后未通过检查。保留现场检查警告或差异。
+`captured` 表示收到回执、文件与输出结构检查通过。`engine check` 核对任务身份、派发记录、输入输出摘要和表图清单。两者均返回 `validated=false`，统计内容需另行验证。清单的 `source` 要求 `receipt_verified` 和 `assignment_verified` 都为真。归档时保留 `engine.json`、`dispatch.json`、`receipt.json` 和同目录的语法、数据及两份输出，见[后台核验](references/engine-execution.md#核验)。
 
-`oxml frequencies` 支持单个标准 FREQUENCIES 过程。按 SAV 核对类别、频数、缺失、百分比与累计值。加 `--spv` 对比查看器表格标签、分组、空单元格和未舍入数值。再加 `--bar-data` 要求每个变量一张受支持的频数条形图，核对图内数据与类别，不检查字体和渲染。示例为 6 行，有效 5、缺失 1，两组人数 2 和 3，有效百分比 40% 和 60%。其他过程可用 `oxml inspect "$d\output.xml"` 读取结构和原始值，按题单独核对。例如 `examples\descriptives.sps` 的 id 样本均值为 3.5，样本标准差约 1.870829。
+`submitted_or_unknown` 可能仍在执行，查 `history --id $id`、`engine.json` 与原始文件，勿重复提交。`not_dispatched` 表示作业语法尚未派发。`unverified` 表示返回后未通过检查。保留现场检查警告或差异。
+
+`oxml frequencies` 支持单个标准 FREQUENCIES 过程。按 SAV 核对实际类别编码、显示标签、频数、缺失、百分比与累计值。加 `--spv` 对比查看器表格标签、分组、空单元格和未舍入数值。再加 `--bar-data` 要求每个变量一张受支持的频数条形图，核对 OXML 与 SPV 的坐标轴、类别、柱高和可见性。图例、系列及图面复核范围见 [SPV 指南](references/spv-format.md)。示例为 6 行，有效 5、缺失 1，两组人数 2 和 3，有效百分比 40% 和 60%。其他过程可用 `oxml inspect "$d\output.xml"` 读取结构和原始值，按题单独核对。例如 `examples\descriptives.sps` 的 id 样本均值为 3.5，样本标准差约 1.870829。
+
+保留标准过程的 OXML 备注。频数核验会检查语法中的变量顺序、图表选项、过滤、加权、拆分和缺失处理。指定 SPV 后还会检查图表数量、可见性和所属过程。各核验器按列检查单元格类型，对非预期隐藏、空值、文本冒充数字、百分比与普通数值格式混用等情况报错。清单中的 `source` 还会对照 SPS 和备注语法，详见[分题验收](references/assignment.md)。
 
 ## 长任务和迟到回执
 
@@ -73,6 +80,7 @@ $d = ".\runs\$id"
 .\spssq.cmd engine status --run-dir $d --json
 ```
 
+- `starting` 的启动确认窗口为 10 秒。锁空闲且启动超时后，`engine status` 会只读报告 `submitted_or_unknown`。保留现场，按回执判断能否恢复，勿换 ID 重发。
 - `running` 或 `supervisor_active=true` 时保留目录。达到 `--timeout` 后允许原进程继续完成。状态查询不会再次提交。
 - `submitted_or_unknown` 且监护已结束时，查看 `engine.log` 和 `files`。若有迟到的 `receipt.json`，调用 `engine recover --run-dir $d`。它核对任务身份、派发标记、输入及输出摘要和文件结构。缺少证据时保留未知状态。同步提交超时后也可核验迟到回执。
 - 题目明确取消时，只对仍由本次监护进程持有的异步作业调用 `engine cancel --run-dir $d`。等待 `cancelled`，未确认时查状态。停止进程不会撤销语法已经产生的文件写入。
@@ -84,7 +92,7 @@ $d = ".\runs\$id"
 .\spssq.cmd stats factor --sav "$d\input.sav" --params-file .\examples\verify-factor.json --xml "$d\output.xml" --spv "$d\output.spv" --json
 ```
 
-`stats 方法 --sav 文件 --params-file 参数文件` 只读取 SAV 时返回 `statistics` 和 `validated=false`。加入 `--xml` 复核 IBM OMS 表，再加入 `--spv` 比较两种输出。`oxml_checked.cells` 是用数据复算并对照的格数，`spv_checked.cells` 是跨输出比对的格数。t 检验效应量仅做后者。核对 `n`、`excluded` 和 `unverified`。只处理与示例一致的单个标准过程、未加权数值变量和受支持的缺失规则。请按原题选择模型。
+`stats 方法 --sav 文件 --params-file 参数文件` 只读取 SAV 时返回 `statistics` 和 `validated=false`。加入 `--xml` 复核 IBM OMS 表，再加入 `--spv` 比较两种输出。`oxml_checked.cells` 是用数据复算并对照的格数，`spv_checked.cells` 是跨输出比对的格数。三种标准 t 检验均从 SAV 独立复算 Cohen’s d、Hedges 修正及 95% 区间，独立样本还核对 Glass’s Δ。查看 `statistics.effect_sizes`、`n`、`excluded` 和 `unverified`。分母或区间无定义时保留具体未核实项。只处理与示例一致的单个标准过程、未加权数值变量和受支持的缺失规则。请按原题选择模型。
 
 | 方法 | 参数文件内容 |
 | --- | --- |
@@ -92,13 +100,13 @@ $d = ".\runs\$id"
 | `paired-t` | `{"x":"x","y":"y"}`，差值方向为 x 减 y |
 | `independent-t` | `{"variable":"score","group":"binary","groups":[1,2]}`，返回等方差及 Welch 两行 |
 | `anova` | `{"variable":"score","group":"group"}`，单因素 |
-| `pearson` | `{"x":"x","y":"y"}`，双侧 |
+| `pearson` | `{"x":"x","y":"y"}`，双侧，按对排除缺失。`n` 是有效配对数，`statistics.n_by_variable` 给出各变量自己的有效数，用于核对对角线。 |
 | `regression` | `{"dependent":"score","predictors":["x","z"]}`，带截距 ENTER |
 | `chi-square` | `{"row":"group","column":"binary"}`，二维列联表 |
 | `reliability`、`correlations` | `{"variables":["q1","q2","q3","q4","q5","q6"]}`，分别核对 Cronbach α 和相关矩阵 |
 | `factor` | [参数文件](examples/verify-factor.json)，主成分提取、KMO、Bartlett、解释方差及载荷。与 IBM 输出比对限两个成分的 Varimax 旋转 |
 
-十份对应语法见 [推断统计](examples/inference) 和 [问卷](examples/questionnaire)。[验收清单](evals/acceptance.json)每项依次给出参数对象、关键结果路径及参考值。把 `spssq-0.6-demo.zip` 放在 `dist` 或设置 `SPSSQ_DEMO` 指向压缩包，用 `python -m unittest discover -s tests -p test_acceptance.py` 复核二十份 IBM 中英文输出。没有样例包时只测离线计算。
+十份对应语法见 [推断统计](examples/inference) 和 [问卷](examples/questionnaire)。[验收清单](evals/acceptance.json)每项依次给出参数对象、关键结果路径及参考值。把 `spssq-0.10-demo.zip` 放在 `dist` 或设置 `SPSSQ_DEMO` 指向压缩包，用 `python -m unittest discover -s tests -p test_acceptance.py` 复核二十份 IBM 中英文输出、非等组 t 检验和带标签的频数图。没有样例包时只测离线计算。
 
 ## 对照 SAV、OXML 和 SPV
 
@@ -171,7 +179,7 @@ Set-Location "$env:LOCALAPPDATA\spssq"
 没有打开 SPSS 时，可以直接 `open`。它会复制输入 SAV，启动可见客户端，并为副本准备一个独立查看器。`launch` 也可单独启动。安装位置特殊时，`doctor`、`launch` 和 `open` 接受 `--exe` 指定安装目录或 `stats.exe`。
 
 ```powershell
-$job = .\spssq.cmd open '.\examples\data\练习 01.sav' --out .\actions --json | ConvertFrom-Json
+$job = .\spssq.cmd open '.\examples\data\练习 01.sav' --out .\actions --assignment-id windows-Q7 --question Q7 --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw '请核对窗口及运行目录' }
 $r = $job.run_dir
 ```
@@ -187,7 +195,7 @@ $h = $found[0].hwnd
 .\spssq.cmd focus --pid $sp --hwnd $h --json
 $probe = .\spssq.cmd probe --pid $sp --hwnd $h --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or !$probe.matched -or $probe.document.modified) { throw '请核对客户端和保存状态' }
-$job = .\spssq.cmd open '.\examples\data\练习 01.sav' --pid $sp --hwnd $h --out .\actions --json | ConvertFrom-Json
+$job = .\spssq.cmd open '.\examples\data\练习 01.sav' --pid $sp --hwnd $h --out .\actions --assignment-id windows-Q7 --question Q7 --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw '打开副本失败' }
 $r = $job.run_dir
 ```
@@ -273,6 +281,7 @@ $p = Join-Path $r 'read.json'
 ## 标准频率主对话框和子对话框
 
 ```powershell
+$sp = $job.editor.pid
 $dlg = .\spssq.cmd dialog open frequencies --run-dir $r --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw '请核对是否有弹窗' }
 .\spssq.cmd dialog set --variables group --run-dir $r
@@ -319,19 +328,34 @@ if ($pop.category -ne 'subdialog' -or $pop.window.owner -ne $dlg.hwnd) { throw '
 
 ## 提交、截图与输出
 
+回到主对话框后，确认 `ready`、选中变量和表格选项。若修改了数据，清单应引用 `save-data` 另存且核对过的版本。每次截图使用新目录。
+
 ```powershell
 .\spssq.cmd dialog inspect --run-dir $r
-.\spssq.cmd capture selection --target dialog --run-dir $r
+$shot = .\spssq.cmd evidence capture --pid $sp --hwnd $dlg.hwnd --run-dir $r --assignment-id windows-Q7 --question Q7 --out .\shot-dialog --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $shot.binding.level -ne 'assignment_sav') { throw '请核实截图和数据版本' }
 .\spssq.cmd dialog submit --run-dir $r
-.\spssq.cmd output list --run-dir $r
-.\spssq.cmd capture tables --target viewer --run-dir $r
+if ($LASTEXITCODE -ne 0) { throw '先查 checkpoint 和查看器，不要重复提交' }
+.\spssq.cmd viewer list --run-dir $r --json
+```
+
+从本次列表中确认目标是可见的 `pivot`，把它的零基索引赋给 `$n`。通过进程和查看器名称核对窗口。`--index` 会选中该表，截图后核对内容和遮挡情况。
+
+```powershell
+$rows = .\spssq.cmd windows --pid $sp --json | ConvertFrom-Json
+$viewer = @($rows | Where-Object { $_.kind -eq 'viewer' -and $_.title.Contains("[$($job.output)]") })
+if ($viewer.Count -ne 1 -or $null -eq $n) { throw '请确认唯一查看器和表索引' }
+.\spssq.cmd evidence capture --pid $sp --hwnd $viewer[0].hwnd --run-dir $r --assignment-id windows-Q7 --question Q7 --index $n --out .\shot-pivot --json
+.\spssq.cmd evidence verify .\shot-pivot --assignment-id windows-Q7 --question Q7 --json
 .\spssq.cmd output save --run-dir $r
 .\spssq.cmd output export --run-dir $r
 ```
 
-确认 `ready`、选中变量和表格选项后，用 `dialog submit` 提交一次。放弃时使用 `dialog cancel`。`output select <index>` 定位本次输出项，编号从 `output list` 读取。`output designate` 将本次可见查看器重新设为指定输出。两者均需 `--run-dir $r`。`capture` 支持 `editor`、`dialog` 和 `viewer`。
+放弃提交时使用 `dialog cancel`。`output select <index>` 定位本次输出项，编号从 `output list` 读取。`output designate` 将本次可见查看器重新设为指定输出。两者均需 `--run-dir $r`。普通 `capture` 支持 `editor`、`dialog` 和 `viewer`，只保存临时画面。按题验收须保留 `evidence capture` 生成的 PNG 和 `evidence.json`。
 
 运行目录保存 `run.json`、`items.json`、`results.json`、`Spssq_<编号>.spv`、`output.pdf` 和按需截图。当前结果核验限于标准频率表及统计摘要。额外透视表、图表和警告会阻止通过。若 SPSS 原生 PDF 丢失中文列名，保留 `work\native.pdf`，根据查看器实测表格重排 `output.pdf` 并嵌入中文字体。`pdf_method` 记录生成方式。查看原始版式用 SPV。
+
+`output save` 和 `output raw-save` 写入前核对查看器及预期内容。写入后确认 SPV 目录、成员 CRC 和文件稳定性，再记录 SHA-256，重开独立副本，比对输出项和当前查看器，再检查原件与副本。`pending_writes` 非空时，同一运行的标准与通用保存、PDF 导出和新快照全部暂停。按[恢复指南](references/recovery.md)核验原操作，勿改用另一条命令重复写入。保留 `work/viewer.json`，新运行依靠它识别原窗口。
 
 ## 通用查看器、透视表、图表和语法
 
@@ -355,7 +379,7 @@ if ($pop.category -ne 'subdialog' -or $pop.window.owner -ne $dlg.hwnd) { throw '
 
 | 中断位置 | Agent 可调用的动作 |
 | --- | --- |
-| 已绑定副本，查看器尚未准备好 | `resume prepare` 核对已有空查看器，尚未创建时准备一个。 |
+| 已绑定副本，查看器尚未准备好 | `resume prepare` 核对创建回执。已创建的空窗口需确认身份后续命名，创建结果未知时停止。 |
 | 已打开或手动关掉频率对话框 | `resume dialog` 读取当前窗口，清除不一致的选项记录。 |
 | `edit_unknown` 或 `save_unknown` | `resume edit` 回读目标值或另存的 SAV，核验成功后更新进度。 |
 | `submission_unknown` 或已收到表但未完成校验 | `resume submission` 只读取现有输出，逐项比对 SAV。 |

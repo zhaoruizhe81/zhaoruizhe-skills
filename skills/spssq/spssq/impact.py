@@ -5,6 +5,7 @@ import re
 from graphlib import CycleError, TopologicalSorter
 from pathlib import PureWindowsPath
 
+from . import assignment
 from .errors import AppError
 
 
@@ -102,8 +103,41 @@ def _snapshot(data):
         if req in evidence[qid]:
             raise AppError(2, f"重复证据 {qid}/{req}")
         _names(row.get("files"), f"{qid}/{req}.files", files)
-        evidence[qid][req] = row
-    return _ordered(files, "derived_from"), _ordered(questions, "depends_on"), evidence
+        evidence[qid][req] = row.copy()
+    files = _ordered(files, "derived_from")
+    owners = assignment._link_questions(files, questions, evidence)
+    questions = _ordered(questions, "depends_on")
+    for fid, _ in assignment._evidence_conflicts(files, questions, evidence, owners):
+        files[fid]["unverified"] = True
+    issues, summaries = data.get("file_issues", {}), data.get("by_question", {})
+    if not isinstance(issues, dict) or not isinstance(summaries, dict):
+        raise AppError(2, "file_issues 和 by_question 应为对象")
+    _names(list(issues), "file_issues", files)
+    for fid in issues:
+        files[fid]["unverified"] = True
+    keys = assignment._question_hashes(files, questions, evidence)
+    for qid, records in evidence.items():
+        summary = summaries.get(qid, {})
+        if not isinstance(summary, dict):
+            raise AppError(2, f"by_question.{qid} 应为对象")
+        for req, row in records.items():
+            if (
+                row.get("status", "verified") != "verified"
+                or row.get("blocked_by")
+                or summary.get("blocked_by")
+                or ("by_question" in data and summary.get("passed") is not True)
+            ):
+                row["verified"] = False
+            # Older approvals did not establish which version of the parent was reviewed.
+            if req.startswith("review.") and (
+                row.get("status") == "failed"
+                or (questions[qid]["depends_on"] and summary.get("question_sha256") != keys[qid])
+            ):
+                row["verified"] = False
+                for fid in row["files"]:
+                    if files[fid]["kind"] == "review":
+                        files[fid]["unverified"] = True
+    return files, questions, evidence, owners
 
 
 def _canonical(value):
@@ -122,12 +156,14 @@ def _file_changes(old, new):
         for files in (old, new)
         for fid, file in files.items()
         if file["sha256"] is None
+        or file.get("unverified")
         or file.get("read_error")
         or file.get("present", True) is not True
         or file.get("expected_sha256") not in (None, file["sha256"])
     }
-    # Propagate uncertainty about how an input was produced separately from its byte identity.
-    sources = set()
+    # Only a single SAV can have a column proof. Track the sole changed file
+    # or None if no such proof can clear the source issue, even on long chains.
+    sources = {}
     for fid, file in new.items():
         if fid not in old:
             continue
@@ -135,9 +171,14 @@ def _file_changes(old, new):
         if (
             file.get("origin") != old[fid].get("origin")
             or parents != set(old[fid]["derived_from"])
-            or any(p in changed or p in unverified or p in sources for p in parents)
+            or parents & unverified
         ):
-            sources.add(fid)
+            sources[fid] = None
+            continue
+        causes = parents & changed
+        causes.update(sources[p] for p in parents if p in sources)
+        if causes:
+            sources[fid] = causes.pop() if len(causes) == 1 else None
     return {
         "added": sorted(new.keys() - old.keys()),
         "removed": sorted(old.keys() - new.keys()),
@@ -145,7 +186,7 @@ def _file_changes(old, new):
         "moved": [fid for fid in common if old[fid]["path"] != new[fid]["path"]],
         "unverified": sorted(unverified),
         "source_changed": sorted(sources),
-    }
+    }, sources
 
 
 def _identity(file):
@@ -160,7 +201,8 @@ def _input_change(old, new, variables):
     if old["sha256"] == new["sha256"]:
         return None
     if (
-        not variables
+        new["kind"] != "sav"
+        or not variables
         or not old.get("common_sha256")
         or old["common_sha256"] != new.get("common_sha256")
     ):
@@ -191,7 +233,7 @@ def _calculation(old, new, old_files, new_files):
     return reasons
 
 
-def _verification(old, new, left, right, uncertain):
+def _verification(old, new, left, right, uncertain, source_issues):
     reasons = []
     if old.get("title") != new.get("title"):
         reasons.append("title 变化")
@@ -210,18 +252,20 @@ def _verification(old, new, left, right, uncertain):
         elif set(before["files"]) != set(after["files"]):
             reasons.append(f"{req} 证据文件引用变化")
         for fid in after.get("files", []):
-            if fid in uncertain:
+            if fid in source_issues:
+                reasons.append(f"{req} 证据文件 {fid} 来源变化或上游文件核验未通过")
+            elif fid in uncertain:
                 reasons.append(f"{req} 证据文件 {fid} 变化、失效或缺少哈希")
     return reasons
 
 
 def compare(before: dict, after: dict) -> dict:
     """Return mutually exclusive question lists. No file or statistical validation is performed."""
-    old_files, old, left = _snapshot(before)
-    new_files, new, right = _snapshot(after)
+    old_files, old, left, old_owners = _snapshot(before)
+    new_files, new, right, new_owners = _snapshot(after)
     if before["assignment_id"] != after["assignment_id"]:
         raise AppError(2, "assignment_id 不一致，禁止跨作业比较")
-    changes = _file_changes(old_files, new_files)
+    changes, sources = _file_changes(old_files, new_files)
     added, removed = new.keys() - old.keys(), old.keys() - new.keys()
     reasons = {qid: ["题目删除"] for qid in sorted(removed)}
     recompute = set()
@@ -238,23 +282,52 @@ def compare(before: dict, after: dict) -> dict:
             recompute.add(qid)
 
     # A shared output can be invalidated by a later question in topological order.
-    uncertain = set(changes["changed"] + changes["unverified"] + changes["removed"])
-    invalidated = set()
+    changed = set(changes["changed"])
+    uncertain = changed | set(changes["unverified"] + changes["removed"])
+    # A failed file outside every question (e.g. a pinned standalone SPV) has no
+    # narrower owner to notify. Do not report the delivery as entirely reusable.
+    unassigned = set(changes["unverified"])
+    for files, questions, owners in ((old_files, old, old_owners), (new_files, new, new_owners)):
+        roots = set(owners).union(*(q["inputs"] for q in questions.values()))
+        unassigned.difference_update(assignment._upstream(files, roots))
+    invalidated = unassigned.intersection(old_files)
+    source_issues = set()
     for qid, records in left.items():
-        previous = {fid for row in records.values() for fid in row["files"]}
-        current = {fid for row in right.get(qid, {}).values() for fid in row["files"]}
-        if qid in recompute:
+        previous = {
+            fid for row in records.values() for fid in row["files"] if qid in old_owners.get(fid, ())
+        }
+        current = {
+            fid
+            for row in right.get(qid, {}).values()
+            for fid in row["files"]
+            if qid in new_owners.get(fid, ())
+        }
+        if qid in recompute or qid in removed:
             invalidated.update(previous)
         else:
             invalidated.update(previous - current, previous & uncertain)
+            # Only SAVs with a column proof survive _calculation after a byte change.
+            exempt = changed.intersection(new[qid]["inputs"])
+            source_issues.update(fid for fid in previous & sources.keys() if sources[fid] not in exempt)
+            # These records bind the entire input, even without explicit lineage.
+            if exempt:
+                for req in records.keys() & set(new[qid]["requires"]):
+                    if req == "source" or req.startswith(("capture.", "review.")):
+                        source_issues.update(previous.intersection(records[req]["files"]))
+    invalidated.update(source_issues)
     uncertain.update(invalidated)
 
     reverify = set()
-    check_inputs = set(changes["source_changed"] + changes["unverified"])
+    check_inputs = invalidated.union(changes["source_changed"], changes["unverified"])
+    for fid, f in new_files.items():
+        if check_inputs.intersection(f["derived_from"]):
+            check_inputs.add(fid)
     for qid, q in new.items():
         if qid in added or qid in recompute:
             continue
-        why = _verification(old[qid], q, left[qid], right[qid], uncertain)
+        why = _verification(old[qid], q, left[qid], right[qid], uncertain, source_issues)
+        if unassigned:
+            why.append(f"未归属题目的登记文件核验失败 {sorted(unassigned)}")
         for fid in q["inputs"]:
             if fid in check_inputs:
                 why.append(f"输入 {fid} 来源变化或文件核验未通过")
@@ -274,6 +347,7 @@ def compare(before: dict, after: dict) -> dict:
         "assignment_id": before["assignment_id"],
         "plan_changed": before["plan_sha256"].lower() != after["plan_sha256"].lower(),
         "file_changes": changes,
+        "unassigned_file_issues": sorted(unassigned),
         "added": sorted(added),
         "removed": sorted(removed),
         "recompute": sorted(recompute),

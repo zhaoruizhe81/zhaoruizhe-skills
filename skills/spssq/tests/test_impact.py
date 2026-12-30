@@ -1,6 +1,8 @@
 import hashlib
 import json
 import unittest
+from copy import deepcopy
+from pathlib import Path
 
 from spssq.errors import AppError
 from spssq.impact import compare
@@ -119,6 +121,8 @@ class ImpactTests(unittest.TestCase):
                 self.after["questions"][0].update(change)
                 self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3"])
         self.after = snapshot()
+        for s in (self.before, self.after):
+            s["files"][1].update(common_sha256=digest("rows"), variable_sha256={"x": digest("x")})
         self.after["files"][1]["sha256"] = digest("edited syntax")
         self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3"])
 
@@ -175,6 +179,53 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(result["reverify"], ["Q1", "Q2", "Q3"])
         self.assertEqual(result["invalidated_artifacts"], ["Q1-out"])
 
+    def test_infer_output_dependencies_in_older_snapshots_without_mutation(self):
+        for fid in ("Q1-out", "summary"):
+            self.before = snapshot()
+            self.before["files"].append(dict(file("summary", "other"), derived_from=["Q1-out"]))
+            self.before["questions"][3]["inputs"].append(fid)
+            self.before["questions"].reverse()
+            self.after = deepcopy(self.before)
+            self.after["questions"][-1]["params"] = {"option": 2}
+            with self.subTest(input=fid):
+                self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3", "Q4"])
+                self.assertEqual(self.after["questions"][0]["depends_on"], [])
+                self.assertEqual(self.before["questions"][0]["depends_on"], [])
+                self.after = deepcopy(self.before)
+                self.after["questions"][-1]["title"] = "修改题意"
+                self.assertEqual(self.diff()["reverify"], ["Q1", "Q2", "Q3", "Q4"])
+                self.after["questions"][-1]["depends_on"] = ["Q4"]
+                with self.assertRaisesRegex(AppError, "循环"):
+                    self.diff()
+
+    def test_stale_success_flags_or_legacy_approvals_are_not_reused(self):
+        self.after["evidence"][0]["status"] = "failed"
+        self.assertEqual(self.diff()["reverify"], ["Q1", "Q2", "Q3"])
+        self.after = snapshot()
+        self.after["by_question"] = {
+            q["id"]: {"passed": q["id"] != "Q4"} for q in self.after["questions"]
+        }
+        self.assertEqual(self.diff()["reverify"], ["Q4"])
+        self.after = snapshot()
+        for s in (self.after, self.before):
+            s["files"][4].update(kind="review", path="note.json")
+            s["questions"][1]["requires"] = ["review.note"]
+            s["evidence"][1]["requirement"] = "review.note"
+        diff = self.diff()
+        self.assertEqual(diff["reverify"], ["Q2", "Q3"])
+        self.assertEqual(diff["invalidated_artifacts"], ["Q2-out"])
+
+    def test_unchanged_legacy_cross_question_output_is_not_proof(self):
+        for s in (self.before, self.after):
+            s["questions"][0]["requires"] = ["tables"]
+            s["evidence"][0]["requirement"] = "tables"
+            s["questions"][0]["inputs"].append("Q4-out")
+            s["files"][3]["derived_from"] = ["Q4-out"]
+        result = self.diff()
+        self.assertEqual(result["reverify"], ["Q1", "Q2", "Q3"])
+        self.assertEqual(result["reusable"], ["Q4"])
+        self.assertIn("Q1-out", result["invalidated_artifacts"])
+
     def test_source_change_rechecks_only_consumers_of_unchanged_derived_input(self):
         for s in (self.before, self.after):
             s["files"][1]["derived_from"] = ["intermediate"]
@@ -182,6 +233,84 @@ class ImpactTests(unittest.TestCase):
         self.after["files"][2]["sha256"] = digest("new source")
         result = self.diff()
         self.assertEqual(result["file_changes"]["source_changed"], ["intermediate", "syntax"])
+        self.assertEqual(result["reverify"], ["Q1", "Q2", "Q3"])
+        self.assertEqual(result["reusable"], ["Q4"])
+
+    def test_example_evidence_reassigned_to_another_questions_syntax(self):
+        plan = Path(__file__).resolve().parents[1] / "examples/assignment.json"
+        self.before = json.loads(plan.read_text(encoding="utf-8"))
+        self.before["plan_sha256"] = digest("before")
+        for f in self.before["files"]:
+            f["sha256"] = digest(f["id"])
+        for e in self.before["evidence"]:
+            e["verified"] = True
+        self.after = deepcopy(self.before)
+        self.after["plan_sha256"] = digest("after")
+        target = next(f for f in self.after["files"] if f["id"] == "t-spv")
+        target["derived_from"] = ["survey", "r-syntax"]
+        result = self.diff()
+        self.assertEqual(result["file_changes"]["source_changed"], ["t-spv"])
+        self.assertEqual(result["reverify"], ["Q1"])
+        self.assertEqual(result["reusable"], ["Q2"])
+        self.assertEqual(result["invalidated_artifacts"], ["t-spv"])
+        self.assertTrue(
+            any("t-spv" in reason and "来源" in reason for reason in result["reasons"]["Q1"])
+        )
+
+    def test_direct_and_indirect_evidence_sources_require_reverification(self):
+        for fid, change in (
+            ("Q1-out", dict(origin="重新导出")),
+            ("intermediate", dict(origin="另一处来源")),
+            ("intermediate", dict(derived_from=[])),
+            ("extra", dict(sha256=digest("modified"))),
+            ("extra", dict(present=False)),
+            ("extra", dict(expected_sha256=digest("mismatch"))),
+        ):
+            with self.subTest(fid=fid, change=change):
+                self.before, self.after = snapshot(), snapshot()
+                for s in (self.before, self.after):
+                    s["files"][3]["derived_from"] = ["intermediate"]
+                    s["files"].append(dict(file("intermediate", "other"), derived_from=["extra"]))
+                next(f for f in self.after["files"] if f["id"] == fid).update(change)
+                result = self.diff()
+                self.assertEqual(result["reverify"], ["Q1", "Q2", "Q3"])
+                self.assertEqual(result["invalidated_artifacts"], ["Q1-out"])
+                self.assertEqual(result["reusable"], ["Q4"])
+
+    def test_column_proof_exempts_only_the_direct_sav_content_change(self):
+        for s in (self.before, self.after):
+            s["files"][0].update(common_sha256=digest("rows"), variable_sha256={"y": digest("y")})
+            s["files"][-1]["derived_from"] = ["intermediate"]
+            s["files"].append(dict(file("intermediate", "other"), derived_from=["data", "extra"]))
+        self.after["files"][0]["sha256"] = digest("new x")
+        result = self.diff()
+        self.assertEqual(result["recompute"], ["Q1", "Q2", "Q3"])
+        self.assertIn("Q4-out", result["file_changes"]["source_changed"])
+        self.assertEqual(result["reusable"], ["Q4"])
+        self.assertNotIn("Q4-out", result["invalidated_artifacts"])
+        baseline = self.after
+        for fid, change in (
+            ("Q4-out", dict(origin="重新导出")),
+            ("intermediate", dict(derived_from=["data"])),
+            ("extra", dict(sha256=digest("new source"))),
+            ("data", dict(origin="来源更正")),
+            ("data", dict(present=False)),
+        ):
+            with self.subTest(fid=fid, change=change):
+                self.after = deepcopy(baseline)
+                next(f for f in self.after["files"] if f["id"] == fid).update(change)
+                self.assertEqual(self.diff()["reverify"], ["Q4"])
+
+    def test_source_requires_whole_sav_even_without_optional_lineage(self):
+        for s in (self.before, self.after):
+            s["files"][0].update(
+                common_sha256=digest("rows"), variable_sha256={"x": digest("x"), "y": digest("y")}
+            )
+            s["questions"][0]["requires"] = ["source"]
+            s["files"].extend([file("receipt", "engine"), file("table", "xml")])
+            s["evidence"][0].update(requirement="source", files=["receipt", "table", "Q1-out"])
+        self.after["files"][0]["sha256"] = digest("other columns")
+        result = self.diff()
         self.assertEqual(result["reverify"], ["Q1", "Q2", "Q3"])
         self.assertEqual(result["reusable"], ["Q4"])
 

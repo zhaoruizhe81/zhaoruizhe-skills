@@ -226,23 +226,25 @@ def _present(value):
     return value is not None and not (isinstance(value, float) and math.isnan(value))
 
 
-def _categories(name, counts, labels):
+def _categories(name, counts, labels, *, raw_codes):
     rows = []
     seen = set()
     for value, count in sorted(counts.items()):
+        if not isinstance(value, str) and not math.isfinite(value):
+            raise AppError(2, f"{name} 含非有限数值，无法核对类别")
         literal = value in labels or isinstance(value, str)
         if literal:
             label = labels.get(value, value)
             if not label.strip():
                 label = ""
-        elif math.isfinite(value):
-            label = str(int(value)) if float(value).is_integer() else str(value)
         else:
-            raise AppError(2, f"{name} 含非有限数值，无法核对类别")
+            label = str(int(value)) if float(value).is_integer() else str(value)
         if label in seen:
             raise AppError(2, f"{name} 的不同取值显示为重复类别 {label!r}")
         seen.add(label)
         row = {"label": label, "count": count}
+        if raw_codes and not isinstance(value, str):
+            row["code"] = value
         if literal:
             # Numeric-looking strings and value labels must retain their spelling.
             row["literal"] = True
@@ -250,8 +252,11 @@ def _categories(name, counts, labels):
     return rows
 
 
-def expected(path: Path, names: list[str], *, categories: bool = False) -> dict:
-    """Count valid SAV values, optionally retaining exact category assignments."""
+def expected(
+    path: Path, names: list[str], *, categories: bool = False, raw_codes: bool = False
+) -> dict:
+    """Count SAV values. OMS needs observed numeric codes in addition to Viewer labels."""
+    categories = categories or raw_codes
     _validate_names(names, "variables")
     _, meta = _read_sav(path, metadataonly=True, user_missing=True)
     if _weight_index(path) != 0:
@@ -283,8 +288,10 @@ def expected(path: Path, names: list[str], *, categories: bool = False) -> dict:
         }
         if categories:
             labels = meta.variable_value_labels.get(actual, {})
-            result[requested]["categories"] = _categories(actual, counts, labels)
+            result[requested]["categories"] = _categories(actual, counts, labels, raw_codes=raw_codes)
             if actual in original:
                 missing = Counter(v for v in original[actual] if _present(v)) - counts
-                result[requested]["missing_categories"] = _categories(actual, missing, labels)
+                result[requested]["missing_categories"] = _categories(
+                    actual, missing, labels, raw_codes=raw_codes
+                )
     return result

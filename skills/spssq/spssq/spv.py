@@ -379,16 +379,27 @@ def inspect_spv(path: Path) -> dict:
         "treemodel": "models",
     }
 
-    def visit(node, source, depth):
+    def is_visible(node, source):
+        state = node.get("visibility", "visible")
+        visible, hidden = node.get("visible", "true"), node.get("hide", "false")
+        _check(
+            state in ("visible", "hidden") and {visible, hidden} <= {"true", "false"},
+            f"查看器可见性标记异常 {source}",
+        )
+        return state == "visible" and visible == "true" and hidden == "false"
+
+    def visit(node, source, depth, parent_visible=True):
         _check(node.tag in ("heading", "container"), f"查看器节点异常 {source}")
         _check(len(node) and node[0].tag == "label" and not len(node[0]), f"缺少输出标签 {source}")
         content = node
+        visible = is_visible(node, source) and parent_visible
         kind = "head" if depth else "root"
         fmt, refs = "heading", {}
         if node.tag == "container":
             _check(len(node) == 2, f"输出容器内容数量异常 {source}")
             content = node[1]
             kind, fmt, refs = _content(content, details, warnings)
+            visible = is_visible(content, source) and visible
         if kind != "root":
             counts[groups.get(kind, "texts")] += 1
         if depth or not items:
@@ -401,7 +412,7 @@ def inspect_spv(path: Path) -> dict:
                     depth=depth,
                     subtype=content.get("subType", ""),
                     procedure=content.get("commandName", ""),
-                    visible=node.get("visibility") != "hidden",
+                    visible=visible,
                     format=fmt,
                     source=source,
                     references=refs,
@@ -410,7 +421,7 @@ def inspect_spv(path: Path) -> dict:
         if node.tag == "heading":
             for child in node[1:]:
                 if depth or child.tag != "pageSetup":
-                    visit(child, source, depth + 1)
+                    visit(child, source, depth + 1, visible)
 
     for source, root in structures:
         visit(root, source, 0)

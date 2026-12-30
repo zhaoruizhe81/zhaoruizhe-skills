@@ -1,8 +1,26 @@
-# snippet-to-image 3.3.0 工程规划与验收
+# snippet-to-image 3.4.0 工程规划与验收
 
 V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
 
 日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
+
+## 3.4 新增 Windows Server 2019
+
+[机房示例](../examples/windows-server/school.json)把域控制器、DNS、DHCP、门户网站和共享文件夹放在同一个教学场景里。运行 `python3 -B scripts/render_snippet.py --batch examples/windows-server.json` 可按[清单](../examples/windows-server.json)重建十九张无标题栏的 PNG。向导显示安装前的选择，事件页读取单独的[演示日志](../examples/windows-server/events.csv)。示例使用虚构的学校、账户和记录。
+
+![Windows Server 2019 中文服务器管理器仪表板](../examples/ws-dashboard.png)
+
+| 视图 | 样图 | 核对内容 |
+| --- | --- | --- |
+| `dashboard`、`roles` | [仪表板](../examples/ws-dashboard.png) · [事件](../examples/ws-events.png) · [添加角色和功能](../examples/ws-roles.png) | 管理器读取各角色的告警数。向导区分已经安装的文件服务和待安装的 AD DS、DNS。 |
+| `dns` | [正向查找](../examples/ws-dns.png) · [英文反向查找](../examples/ws-reverse.png) | `www.school.example` 指向 `10.20.30.10`，同一地址的 PTR 指向主机 `lab-dc01.school.example`。 |
+| `dhcp` | [地址池](../examples/ws-pool.png) · [租约](../examples/ws-leases.png) · [作用域选项](../examples/ws-options.png) | 地址池从 `.100` 到 `.209`，排除 `.200` 到 `.209` 后可分配 100 个地址。租约页仅列出示例内的五条记录。 |
+| `ad`、`gpo` | [用户和计算机](../examples/ws-ad.png) · [组策略管理](../examples/ws-gpo.png) | 同一个“计算机教室”组织单位，分别查看学生组和映射课程资料盘的策略链接。 |
+| `iis` | [网站](../examples/ws-sites.png) · [功能视图](../examples/ws-iis.png) · [绑定](../examples/ws-bindings.png) · [默认文档](../examples/ws-documents.png) | `School Portal` 在 80 和 443 端口各有一项绑定，首个默认文档是 `index.html`。 |
+| `ipv4` | [网络连接](../examples/ws-connections.png) · [IPv4 属性](../examples/ws-ipv4.png) | 第一块网卡使用静态地址和本机 DNS。第二块网卡自动获取 IP 和 DNS。 |
+| `sharing` | [共享](../examples/ws-sharing.png) · [安全](../examples/ws-security.png) · [权限表局部](../examples/ws-permissions.png) | 学生组有三项读取相关权限，机房管理员另有修改和写入权限。勾选项来自输入，不计算最终有效权限。 |
+
+[应用注册](../scripts/apps/windows_server.py)按视图检查 `--panel`，更换数据或子页时清除继承的选中项。[数据解析](../scripts/content/windows_server.py)只向页面传递所需的显示字段。事件导出保留记录顺序、原始消息和换行。[管理器](../gui/windows-server/manager.js)、[MMC 控制台](../gui/windows-server/mmc.js)、[IIS](../gui/windows-server/iis.js)和[属性对话框](../gui/windows-server/properties.js)共用本地 SVG 图标。页面离线排版，不读取服务器或修改配置。见[字段和命令](../references/renderer-selection.md#windows-server-2019)。
 
 ## 3.3 新增 Cisco Packet Tracer
 
@@ -60,7 +78,7 @@ python3 -B scripts/render_snippet.py --preset spark --view job \
 
 两个模板通过 [bigdata.py](../scripts/apps/bigdata.py) 注册。[HDFS 与 YARN 快照解析](../scripts/content/hadoop.py)区分逻辑块和副本，保留 RPC、数据传输和 Web 端口的不同用途。[Spark 快照解析](../scripts/content/spark.py)检查作业、阶段、任务、执行器和 SQL 算子的引用及依赖关系。输入字段、单位和最小示例见[快照格式](../references/renderer-selection.md#hadoop-和-spark)。
 
-页面结构参考 [Hadoop 3.4.2 的 HDFS 前端](https://github.com/apache/hadoop/tree/rel/release-3.4.2/hadoop-hdfs-project/hadoop-hdfs/src/main/webapps)、[Spark 3.5.7 作业页面源码](https://github.com/apache/spark/tree/v3.5.7/core/src/main/scala/org/apache/spark/ui/jobs)和 [Spark Web UI 指南](https://spark.apache.org/docs/3.5.7/web-ui.html)。[调研图册](../research/hadoop-spark.html)另列出公开截图中的版本差异。
+页面结构参考 [Hadoop 3.4.2 的 HDFS 前端](https://github.com/apache/hadoop/tree/rel/release-3.4.2/hadoop-hdfs-project/hadoop-hdfs/src/main/webapps)、[Spark 3.5.7 作业页面源码](https://github.com/apache/spark/tree/v3.5.7/core/src/main/scala/org/apache/spark/ui/jobs)和 [Spark Web UI 指南](https://spark.apache.org/docs/3.5.7/web-ui.html)。
 
 ## 基线与边界
 
@@ -97,7 +115,7 @@ CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
 `version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
 
 1. [manifest.py](../scripts/core/manifest.py) 负责读取、检查类型和转换路径。[inheritance.py](../scripts/core/inheritance.py) 决定哪些默认项继续生效。[batch.py](../scripts/batch.py) 根据目标视图检查合并结果。
-2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 84 个软件与视图组合，共 41 种视图，另有 2 个带编辑器外框的变体。
+2. [registry.py](../scripts/apps/registry.py) 的 `ViewSpec` 声明软件支持的视图、外围控件、字段和特殊规则。CLI 冲突和批量继承使用同一组视图限制。各应用通过 `register` 在 [catalog.py](../scripts/apps/catalog.py) 汇总。当前有 93 个软件与视图组合，共 50 种视图，另有 2 个带编辑器外框的变体。
 3. [plan.py](../scripts/core/plan.py) 校验请求、选择引擎并展开 SQL 语句。[session.py](../scripts/core/session.py) 按页调用引擎，注入时钟，管理每批浏览器和每张图的页面。任一页失败会关闭相关资源，错误信息附上当时可确定的条目、语句和页码。
 
 ### 六个回归场景
@@ -135,9 +153,9 @@ python3 -B scripts/render_snippet.py --preset vm --view summary \
 
 ![VMware 摘要局部，箭头指向启动按钮，设备列表加框](../examples/v3-summary.png)
 
-[surfaces.py](../scripts/apps/surfaces.py) 为 24 款软件的 25 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
+[surfaces.py](../scripts/apps/surfaces.py) 为 25 款软件的 26 套本地模板登记区域。`--region` 和 `--annotations` 只接收已登记名称。[capture.js](../gui/components/capture.js) 在排版完成后取第一个可见匹配项，计算其与可见父容器、截取区域的交集，再叠加 SVG。标签作为文字写入。目标不可见会报错。密集标注需要检查是否互相遮挡。省略区域和标注时沿用原截图路径。
 
-`--ui-version` 用于核对模板外观。Packet Tracer 为 8.2.0，eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。Packet Tracer、eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
+`--ui-version` 用于核对模板外观。Windows Server 为 2019，Packet Tracer 为 8.2.0，eNSP 为 1.3.00.200T，Hadoop 为 3.4.2，Spark 为 3.5.7，VMware 为 17，Xshell 为 5，Jupyter 为 7，其他模板为 `default`。Windows Server、Packet Tracer、eNSP 和 Wireshark 支持中英文，Hadoop、Spark、IDEA、Eclipse 和 Jupyter 的界面标签为英文，其他模板按已登记的中文外观显示。用户输入的日志和代码保持原文。
 
 同一份 [V3 示例清单](../examples/v3.json) 还演示了双屏 Xshell 只截右窗，以及在 Wireshark 详情区域给选中字段加框。
 
@@ -182,6 +200,14 @@ python3 -B tools/verify.py --skill "$target" --baseline examples --strict-bytes
 安装器以 `0700` 创建暂存目录，复制完成后从子目录到父目录恢复普通权限位和时间。切换安装目录前，再与原目标的目录权限取交集，避免放宽已有权限。`--check` 和 `--expect` 核对目录结构及文件内容。仅目录权限或时间变化时，安装器会跳过更新，需另行核实元数据。
 
 回退时把 `backup` 设为上一次安装打印的备份目录。先用 `python3 -B tools/install.py --target "$target" --restore "$backup"` 预演，核对路径后加 `--apply`。回退也会备份当前安装。恢复后用 `python3 -B "$target/scripts/doctor.py" --version` 检查支持自检的版本，旧版可直接对比运行文件。
+
+## 3.4.0 本机实测
+
+`python3 -B tools/ci.py` 退出码为 0。Chromium 159.0.8154.6 自检识别 26 套模板，381 项测试全部通过，无跳过。新增的 [9 项输入测试](../tests/test_windows_server.py)和 [6 项离线浏览器测试](../tests/test_workspace_gui.py)覆盖 Windows Server 的九个视图，检查了中英文界面、窄窗、跨页选中项、事件消息、双网卡和共享权限。3.3.0 可识别的 462 个命令行拼写及缩写仍指向原参数。
+
+独立安装版已逐条运行[使用说明](../references/renderer-selection.md#windows-server-2019)中的五条示例命令，分别生成角色向导、DNS 记录区、DHCP 选项、IIS 网站绑定表和事件列表。用十九个示例逐一截取了全部 35 个登记区域，得到的 PNG 均可解码。用原始设置和英文最小窗口各绘制一轮，38 个页面均未出现工作区横向溢出。所有数据来自演示配置和日志，未连接或更改实际服务器。
+
+独立安装版和本机全局版分别运行 18 份清单，生成的两份[逐图核验报告](verification-v3.4.json)完全相同。137 张 PNG 的尺寸、300 DPI 元数据、像素和文件字节均与参照图一致，其中 118 张沿用 3.3.0 的原图，19 张为本次核对的 Windows Server 样图。全局安装文件与工作区一致，忽略 Python 字节码缓存后，升级备份与升级前的副本一致。
 
 ## 3.3.0 本机实测
 

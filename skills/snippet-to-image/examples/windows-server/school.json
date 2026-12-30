@@ -1,0 +1,89 @@
+{
+  "server": "LAB-DC01",
+  "domain": "school.example",
+  "ip": "10.20.30.10",
+  "roles": ["ad", "dhcp", "dns", "file", "iis", "gpmc"],
+  "cards": [
+    {"key": "local", "events": 0, "services": 2, "performance": 0, "bpa": 0},
+    {"key": "all", "events": 0, "services": 2, "performance": 0, "bpa": 0},
+    {"key": "ad", "events": 0, "services": 0, "performance": 0, "bpa": 0},
+    {"key": "dhcp", "events": 0, "services": 0, "performance": 0, "bpa": 0},
+    {"key": "dns", "events": 0, "services": 0, "performance": 0, "bpa": 0},
+    {"key": "file", "events": 0, "services": 0, "performance": 0, "bpa": 0},
+    {"key": "iis", "events": 0, "services": 0, "performance": 0, "bpa": 0}
+  ],
+  "dns": {
+    "records": [
+      {"type": "SOA", "data": "[24], lab-dc01.school.example., hostmaster.school.example."},
+      {"type": "NS", "data": "lab-dc01.school.example."},
+      {"name": "LAB-DC01", "type": "A", "data": "10.20.30.10"},
+      {"name": "PC-101", "type": "A", "data": "10.20.30.100", "timestamp": "2026/9/1 08:00:00"},
+      {"name": "PC-102", "type": "A", "data": "10.20.30.101", "timestamp": "2026/9/1 08:00:00"},
+      {"name": "files", "type": "CNAME", "data": "lab-dc01.school.example."},
+      {"name": "www", "type": "A", "data": "10.20.30.10"}
+    ]
+  },
+  "reverse": {
+    "zone": "30.20.10.in-addr.arpa",
+    "records": [
+      {"type": "SOA", "data": "[12], lab-dc01.school.example., hostmaster.school.example."},
+      {"type": "NS", "data": "lab-dc01.school.example."},
+      {"name": "10.20.30.10", "type": "PTR", "data": "lab-dc01.school.example."},
+      {"name": "10.20.30.100", "type": "PTR", "data": "pc-101.school.example."},
+      {"name": "10.20.30.101", "type": "PTR", "data": "pc-102.school.example."}
+    ]
+  },
+  "dhcp": {
+    "scope": {"name": "Lab-301", "start": "10.20.30.100", "end": "10.20.30.209", "mask": "255.255.255.0", "router": "10.20.30.1", "dns": "10.20.30.10", "active": true},
+    "exclusions": [{"start": "10.20.30.200", "end": "10.20.30.209"}],
+    "options": [
+      {"code": "003", "name": "路由器", "value": "10.20.30.1"},
+      {"code": "006", "name": "DNS 服务器", "value": "10.20.30.10"},
+      {"code": "015", "name": "DNS 域名", "value": "school.example"}
+    ],
+    "leases": [
+      {"ip": "10.20.30.100", "name": "PC-101.school.example", "expires": "2026/9/9 08:01:10", "mac": "020000301001"},
+      {"ip": "10.20.30.101", "name": "PC-102.school.example", "expires": "2026/9/9 08:02:11", "mac": "020000301002"},
+      {"ip": "10.20.30.102", "name": "PC-103.school.example", "expires": "2026/9/9 08:02:28", "mac": "020000301003"},
+      {"ip": "10.20.30.103", "name": "PC-104.school.example", "expires": "2026/9/9 08:04:52", "mac": "020000301004"},
+      {"ip": "10.20.30.104", "name": "PC-105.school.example", "expires": "2026/9/9 08:05:40", "mac": "020000301005"}
+    ]
+  },
+  "directory": {
+    "ou": "计算机教室",
+    "ous": ["教师", "学生", "计算机教室", "图书馆"],
+    "objects": [
+      {"name": "机房管理员", "kind": "group", "description": "负责教室设备维护"},
+      {"name": "实验课学生", "kind": "group", "description": "课程资料只读访问"},
+      {"name": "PC-101", "kind": "computer", "description": "301 室 · 01 号机"},
+      {"name": "PC-102", "kind": "computer", "description": "301 室 · 02 号机"},
+      {"name": "PC-103", "kind": "computer", "description": "301 室 · 03 号机"},
+      {"name": "周老师", "kind": "user", "description": "信息技术教研组"},
+      {"name": "实习助教", "kind": "user", "disabled": true, "description": "上学期临时账户"}
+    ],
+    "policies": [
+      {"name": "机房桌面设置", "order": 1, "enabled": true, "enforced": true},
+      {"name": "映射课程资料盘", "order": 2, "enabled": true},
+      {"name": "考试模式", "order": 3, "enabled": false, "filter": "301 教室计算机"}
+    ]
+  },
+  "sites": [
+    {"name": "Default Web Site", "id": 1, "state": "stopped", "path": "C:\\inetpub\\wwwroot", "bindings": [{"ip": "*", "port": 80}]},
+    {"name": "School Portal", "id": 2, "state": "started", "path": "D:\\Sites\\Portal",
+     "bindings": [{"host": "www.school.example", "ip": "10.20.30.10", "port": 80}, {"host": "www.school.example", "ip": "10.20.30.10", "port": 443, "protocol": "https"}],
+     "documents": [{"name": "index.html", "inherited": false}, {"name": "Default.htm"}, {"name": "Default.asp"}, {"name": "index.htm"}, {"name": "iisstart.htm"}]}
+  ],
+  "adapters": [
+    {"name": "以太网", "network": "school.example", "description": "Intel(R) 82574L Gigabit Network Connection", "ip": "10.20.30.10", "mask": "255.255.255.0", "gateway": "10.20.30.1", "dns": "10.20.30.10", "validate": true},
+    {"name": "以太网 2", "network": "未识别的网络", "description": "Microsoft Hyper-V Network Adapter", "automatic": true, "dnsAuto": true}
+  ],
+  "folder": {
+    "path": "D:\\教学\\课程资料", "shared": true, "share": "课程资料",
+    "principals": [
+      {"name": "SYSTEM", "allow": ["full", "modify", "readExecute", "list", "read", "write"], "inherited": true},
+      {"name": "机房管理员 (SCHOOL\\机房管理员)", "allow": ["modify", "readExecute", "list", "read", "write"]},
+      {"name": "实验课学生 (SCHOOL\\实验课学生)", "allow": ["readExecute", "list", "read"]},
+      {"name": "周老师 (SCHOOL\\zhou)", "kind": "user", "allow": ["read", "write"]}
+    ]
+  }
+}

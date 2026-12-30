@@ -1,0 +1,52 @@
+.iis-path,.iis-crumbs,.iis-tools,.iis-node,.iis-node>div:last-child,.iis-title,.iis-filter,.iis-command,.iis-cell { display:flex; align-items:center; white-space:nowrap; overflow:hidden }
+.iis-path { height:33px; gap:10px; padding:0 8px 0 4px; background:#bcd3eb }
+.iis-back { color:#8b98a6; font:16px Arial; padding:3px 6px; background:linear-gradient(#a3b6ca,#dbe6f2); border-radius:15px }
+.iis-crumbs { flex:1; height:23px; border:1px solid #a0b7d2; background:#e9f2fa; padding:0 5px; gap:10px }
+.iis-menu,.iis-tools,.iis-filter { background:linear-gradient(#fff,#e0dcdc); border-bottom:1px solid #58535e }
+.iis-menu { padding-left:14px; line-height:26px; height:26px; border-color:#b3b3b3 }
+.iis-shell { display:flex; gap:6px; background:#f5f5f5; padding:0 1px; min-height:520px }
+.iis-shell>div { border:1px solid #999; background:#fff; min-width:0 }
+.iis-connections { flex:0 0 18%; max-width:235px }
+.iis-actions { flex:0 0 16%; max-width:216px }
+.iis-side-title { background:#bdbbbc; padding:5px 7px; font-weight:600 }
+.iis-tools { height:25px; padding:2px; gap:12px; margin-bottom:2px }
+.iis-node { height:1.72em; line-height:1.72em; gap:1px }
+.iis-chevron { width:14px; flex:none; font:16px Arial; color:#555 }
+.iis-node>div:last-child { padding:0 3px 0 1px; gap:4px }
+.iis-active-node { background:#d9d9d9 }
+.iis-center { display:flex; flex-direction:column; flex:1; padding:0 12px 12px }
+.iis-title { min-height:52px; gap:16px; font-size:1.65em; line-height:1.3 }
+.iis-title>div { overflow:hidden; text-overflow:ellipsis }
+.iis-filter { height:29px; gap:7px; padding:0 6px; border:1px solid #dedede; border-bottom-color:#494356 }
+.iis-combo { background:#fff; padding:3px 4px; width:20%; min-width:60px; overflow:hidden }
+.iis-combo::after { content:'▾'; float:right }
+.iis-muted { color:#777 }
+.iis-grid,.iis-features { border:1px solid #e4e2e2; flex:1; overflow:hidden }
+.iis-row { display:grid; min-height:1.78em; grid-template-columns:21% 6% 16% 31% 26%; overflow:hidden }
+.iis-cell { padding:2px 5px; border-right:1px solid #e7eefb; gap:3px }
+.iis-cell span { overflow:hidden; text-overflow:ellipsis }
+.iis-heading { border-bottom:1px solid #eee; color:#141c28 }
+.iis-site .iis-cell:first-child { background:#f8f8f8 }
+.iis-site.selected .iis-cell { background:#cce8ff; border-block:1px solid #a1d1fb }
+.iis-documents .iis-row { grid-template-columns:min(200px,62%) min(98px,38%) }
+.iis-hint { margin:4px 3px 9px }
+.iis-foot { padding:4px 5px 4px 19%; background:#f1f1f1; color:#242424 }
+.iis-command { padding:4px 5px 4px 12px; gap:4px; color:#0032a2; white-space:normal; overflow-wrap:anywhere }
+.iis-command>div:only-child { padding-left:20px }
+.iis-command.disabled { color:#929292; filter:grayscale(1) }
+.iis-action-group { background:#eaeaea; padding:5px 7px; margin:5px 0 2px; border-top:1px solid #ccc; font-weight:600 }
+.iis-action-group::after { content:'⌃'; float:right; color:#446486 }
+.iis-feature-heading { margin:3px 10px 5px; display:flex; align-items:center; gap:6px; color:#0345bc }
+.iis-feature-heading::after { content:''; height:1px; background:#aecaff; flex:1 }
+.iis-icons { display:grid; gap:5px 0; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); margin-bottom:16px }
+.iis-feature { display:grid; justify-items:center; gap:4px; text-align:center; min-height:70px; align-content:start; overflow-wrap:anywhere }
+.iis-bindings { background:#f0f0f0; padding:12px; border:1px solid #929292; max-width:676px }
+.iis-binding-content { display:flex; gap:9px; margin-bottom:12px }
+.iis-bindings .iis-grid { background:#fff; border-color:#888; min-height:202px }
+.iis-bindings .iis-row { grid-template-columns:16% 40% 15% 29% }
+.iis-button { background:#e1e1e1; border:1px solid #adadad; text-align:center; padding:3px 6px; width:84px; margin-bottom:5px }
+.iis-bindings>.iis-button { border:2px solid #0078d7; margin:0 0 0 auto }
+#workspace[data-frame=none] .iis-shell { min-height:0; padding:0 }
+#workspace[data-frame=none] .iis-center { padding:0; border:0 }
+#workspace[data-frame=none] .iis-bindings { max-width:none }
+@media(max-width:969px) { .iis-connections { flex-basis:24% } .iis-filter { gap:4px } }

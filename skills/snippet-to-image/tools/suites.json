@@ -34,6 +34,11 @@
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
   "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "windows-server": [
+    "ws-dashboard.png", "ws-events.png", "ws-roles.png", "ws-dns.png", "ws-reverse.png", "ws-leases.png", "ws-pool.png",
+    "ws-options.png", "ws-ad.png", "ws-gpo.png", "ws-sites.png", "ws-iis.png", "ws-bindings.png",
+    "ws-documents.png", "ws-connections.png", "ws-ipv4.png", "ws-sharing.png", "ws-security.png", "ws-permissions.png"
+  ],
   "packet-tracer": [
     "pt-workspace.png", "pt-ports.png", "pt-logical.png", "pt-desktop.png", "pt-config.png", "pt-ipv4.png",
     "pt-pc.png", "pt-ping.png", "pt-ios.png", "pt-browser.png", "pt-setup.png"

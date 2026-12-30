@@ -21,7 +21,7 @@ SECTIONS = {
     options.NotebookOptions: 'Jupyter Notebook',
     options.PacketOptions: 'Wireshark',
     options.MachineOptions: 'VMware Workstation',
-    options.NetworkOptions: 'eNSP and network nodes',
+    options.NetworkOptions: 'Windows Server and network nodes',
     options.ClusterOptions: 'Spark',
 }
 CHOICES = {'theme': THEMES, 'preset': (*PRESETS, *DEFAULT_VIEWS), 'view': VIEW_NAMES,

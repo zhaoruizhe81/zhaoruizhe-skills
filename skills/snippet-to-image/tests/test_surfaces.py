@@ -20,7 +20,7 @@ class SurfaceTests(unittest.TestCase):
 
     def test_all_gui_templates_have_one_surface(self):
         folders = {path.parent.relative_to(GUI).as_posix() for path in GUI.rglob('index.html')}
-        self.assertEqual(len(folders), 25)
+        self.assertEqual(len(folders), 26)
         self.assertEqual(set(SURFACES), folders)
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
@@ -34,10 +34,10 @@ class SurfaceTests(unittest.TestCase):
         versions = {key: item.version for key, item in SURFACES.items() if item.version != 'default'}
         self.assertEqual(versions, {'vmware': '17', 'xshell': '5', 'jupyter': '7',
                                     'hadoop': '3.4.2', 'spark': '3.5.7', 'ensp': '1.3.00.200T',
-                                    'packet-tracer': '8.2.0'})
+                                    'packet-tracer': '8.2.0', 'windows-server': '2019'})
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
-                if folder in ('wireshark', 'ensp'):
+                if folder in ('wireshark', 'ensp', 'windows-server'):
                     self.assertEqual(surface.locales, ('zh-CN', 'en-US'))
                 elif folder == 'packet-tracer':
                     self.assertEqual(surface.locales, ('en-US', 'zh-CN'))
@@ -73,6 +73,9 @@ class SurfaceTests(unittest.TestCase):
 
     def test_distinct_controls_and_panes(self):
         expected = {
+            'windows-server': {'cards': '.role-cards', 'roles': '.role-tree', 'tree': '.mmc-tree',
+                               'selected': '.mmc-row.selected', 'sites': '.iis-sites', 'adapters': '.net-adapters',
+                               'ipv4': '.ip-properties', 'permissions': '.permissions'},
             'packet-tracer': {'canvas': '.topology', 'selected-device': '.device.selected', 'port': '.port-label',
                               'console': '.pt-tty', 'desktop': '.desktop-grid', 'dhcp': '.wrt-pool'},
             'ensp': {'canvas': '.topology', 'selected-device': '.device.selected', 'port': '.port-label',

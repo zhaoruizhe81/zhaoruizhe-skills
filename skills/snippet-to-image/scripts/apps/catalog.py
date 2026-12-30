@@ -1,5 +1,6 @@
 """Compose software registrations once. Neither engine starts at import time."""
-from . import bigdata, creative, ensp, java_workspace, jupyter, navicat, packet_tracer, vmware, wireshark, xshell
+from . import (bigdata, creative, ensp, java_workspace, jupyter, navicat, packet_tracer,
+               vmware, windows_server, wireshark, xshell)
 from .navicat import DATABASE_VIEWS
 from .registry import Registry, ViewSpec
 
@@ -21,7 +22,8 @@ def _build():
             registry.add(ViewSpec(app, view, prompt=view == 'terminal' and app not in ('mysql', 'python-idle'),
                                   rules=_idle_rules if app == 'python-idle' else None))
     registry.application('vscode', aliases=('vscode-dark', 'vscode-light'))
-    for provider in (xshell, navicat, vmware, wireshark, creative, java_workspace, jupyter, bigdata, ensp, packet_tracer):
+    for provider in (xshell, navicat, vmware, wireshark, creative, java_workspace, jupyter, bigdata,
+                     ensp, packet_tracer, windows_server):
         provider.register(registry)
     return registry
 

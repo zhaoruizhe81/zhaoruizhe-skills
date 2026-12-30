@@ -1,0 +1,230 @@
+.sm-dashboard, .role-wizard {
+  --sm-blue: #0072bc;
+  --sm-green: #00bc00;
+  --sm-red: #c00000;
+  --sm-orange: #f26522;
+  background: #f8f8f8;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+  container: server-manager / inline-size;
+}
+.sm-dashboard *, .role-wizard * { min-width: 0; }
+.sm-glyph { display: block; flex: none; width: 1.25em; height: 1.25em; fill: currentColor; }
+.sm-glyph path + path { opacity: .74; }
+.sm-breadcrumb, .sm-action, .sm-wizard-title {
+  font-family: SessionFont, "Segoe UI Light", "Segoe UI", "Microsoft YaHei Light", "Microsoft YaHei", sans-serif;
+  font-weight: 300;
+  line-height: 1.25;
+}
+
+/* Server Manager shell */
+.manager-bar, .sm-history, .sm-breadcrumb, .sm-tools, .sm-menu, .sm-nav-row {
+  display: flex;
+  align-items: center;
+}
+.manager-bar {
+  min-height: 62px;
+  padding: 8px 13px 8px 11px;
+  background: #414141;
+  color: white;
+  border-bottom: 1px solid #ccc;
+  gap: 1em;
+}
+.sm-history { gap: 2px; color: #696969; }
+.sm-back { width: 38px; height: 38px; }
+.sm-forward { width: 26px; height: 26px; transform: scaleX(-1); }
+.sm-down { border-inline: 4px solid transparent; border-top: 4px solid; }
+.sm-history .sm-down { margin-left: 4px; border-width: 5px; }
+.sm-breadcrumb { flex: 1; gap: .48em; margin-left: 25px; font-size: 2em; }
+.sm-crumb-arrow { border-block: 4px solid transparent; border-left: 5px solid; }
+.sm-tools { gap: 10px; color: #ccc; }
+.sm-tools .sm-down { color: white; }
+.sm-refresh, .sm-flag { width: 26px; height: 26px; }
+.sm-divider { height: 18px; width: 2px; background: currentColor; margin-right: 4px; }
+.sm-menu { gap: 2em; flex-wrap: wrap; line-height: 1.45; }
+.sm-body { display: flex; }
+.manager-nav { flex: none; width: min(18.08em, 30%); border-right: 2px solid #d2d2d2; padding-top: 20px; }
+.sm-nav-row { gap: 8px; padding: 3px 4px 3px 16px; min-height: 26px; font-size: 1.1667em; line-height: 1.4; }
+.sm-nav-row .sm-glyph { width: 1.143em; height: 1.143em; color: #595959; }
+.sm-nav-row:first-child, .sm-selected { background: var(--sm-blue); color: white; }
+.sm-nav-row:first-child .sm-glyph { color: inherit; }
+.sm-nav-label:lang(en) { font-size: .94em; letter-spacing: -.018em; }
+.sm-nav-row:has(.sm-more) .sm-nav-label { margin-right: -5px; }
+.sm-nav-row .sm-more { margin-left: auto; width: 11px; height: 11px; color: #222; }
+.sm-main { flex: 1; padding: 20px 25px 20px 26px; container: sm-content / inline-size; }
+.sm-heading { color: #707070; font-size: 1.1667em; line-height: 1.35; font-weight: bold; }
+
+/* Quick Start panel. Only the multicolour selector occupies the left strip. */
+.quick-start {
+  display: grid;
+  grid-template-columns: 8.1667em 1fr;
+  border: 1px solid #999;
+  background: white;
+  padding: 1px;
+  margin: 18px 1px 0;
+  min-height: 278px;
+}
+.sm-tabs { display: grid; grid-template-rows: repeat(3, 1fr); gap: 2px; }
+.sm-tab { background: #ffb446; color: #713400; display: flex; align-items: end; padding: 4px; }
+.sm-tab:first-child { background: var(--sm-orange); color: white; }
+.sm-actions { padding: 19px 12px 16px 41px; }
+.sm-action { display: flex; align-items: center; gap: .55em; font-size: 1.5em; color: #0078d7; }
+.sm-action:not(:first-child) { margin-left: 34px; min-height: 40px; }
+.sm-action:first-child { font-size: 2em; margin-bottom: 25px; gap: .42em; }
+.sm-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #efefef;
+  color: #777;
+  border-radius: 50%;
+  width: 1.667em;
+  height: 1.667em;
+}
+.sm-action:first-child .sm-number { width: 1.5em; height: 1.5em; color: white; background: var(--sm-orange); }
+.sm-hide { margin-right: 7px; text-align: right; color: #222; }
+
+/* Roles and Server Groups */
+.role-cards { margin-top: 35px; }
+.sm-totals { display: flex; flex-wrap: wrap; color: #555; }
+.sm-total + .sm-total::before { content: "|"; margin: 0 .7em; }
+.sm-tiles { display: flex; flex-wrap: wrap; gap: 17px; padding: 10px 0 0 1px; }
+.role-card {
+  width: min(19.5833em, 100%);
+  min-height: 20.8333em;
+  background: #fbfbfb;
+  border: 1px solid #999;
+  display: grid;
+  grid-template-columns: minmax(3.25em, max-content) 1fr;
+  align-content: start;
+  padding-bottom: 10px;
+}
+.sm-card-head {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .75em;
+  padding: 2px 13px;
+  min-height: 49px;
+  font-size: 1.3333em;
+  line-height: 1.34;
+}
+.sm-card-head .sm-glyph { color: #595959; }
+.sm-count { flex: none; max-width: 40%; margin-left: auto; text-align: right; }
+.sm-card-head::after { content: ""; position: absolute; inset: auto 8px 0; height: 3px; background: var(--sm-green); }
+.sm-alert .sm-card-head { background: var(--sm-red); color: white; }
+.sm-alert .sm-card-head .sm-glyph { color: inherit; }
+.sm-alert .sm-card-head::after { display: none; }
+.sm-metric {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 2em;
+  font-size: 1.1667em;
+  line-height: 1.35;
+}
+.sm-up { color: var(--sm-green); justify-self: center; width: 1.36em; height: 1.36em; }
+.sm-alert-count { justify-self: center; text-align: center; padding: 3px 5px; min-width: 2em; margin-inline: 4px; background: var(--sm-red); color: white; }
+.sm-caption { grid-column: 2; padding: 2px 5px 2px 6px; }
+
+/* Add Roles and Features Wizard */
+.role-wizard { background: #fcfcfc; color: #171717; }
+.sm-wizard-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 79px; padding: 12px 30px 12px 20px; }
+.sm-wizard-title { font-size: 2em; color: #0078aa; }
+.sm-target { text-align: right; max-width: 43%; font-size: .8333em; line-height: 1.3; }
+.sm-wizard-body { display: flex; gap: 20px; padding: 0 20px 20px; }
+.sm-wizard-body:first-child { padding-top: 12px; }
+.sm-wizard-body:only-child { padding: 0; }
+.wizard-steps { flex: none; width: min(14.42em, 26%); padding-right: 1px; border-right: 1px solid #ccc; }
+.sm-step { font-size: 1.0833em; padding: 3px 4px 3px 18px; min-height: 24px; line-height: 1.38; }
+.sm-substep { padding-left: 36px; }
+.sm-disabled { color: #c7c7c7; }
+.sm-wizard-main { flex: 1; container: wizard-main / inline-size; }
+.sm-instructions { margin-bottom: 14px; }
+.sm-wizard-columns { display: grid; grid-template-columns: 59% 1fr; gap: 25px; }
+.sm-column-head { font-weight: 600; margin-bottom: 9px; }
+.sm-list-box { display: flex; background: white; border: 1px solid #aaa; }
+.sm-role-rows { flex: 1; padding: 4px 2px; }
+.sm-option { position: relative; display: flex; align-items: start; gap: .5833em; padding-left: 1.5833em; min-height: 1.3333em; line-height: 1.3333; }
+.sm-option-name { align-self: center; }
+.sm-expand { position: absolute; left: .3333em; top: .25em; color: #999; height: .8333em; width: .8333em; }
+.sm-box {
+  flex: none;
+  width: 1.1667em;
+  height: 1.0833em;
+  border: 1px solid #707070;
+  margin-top: .125em;
+  background: white;
+  display: grid;
+  place-items: center;
+}
+.sm-box .sm-glyph { width: 1em; height: .9167em; color: #222; }
+.sm-installed .sm-box { background: #e5e5e5; border-color: #bcbcbc; }
+.sm-installed .sm-box .sm-glyph { color: #777; }
+.sm-scroll { width: 17px; flex: none; background: #efefef; display: flex; flex-direction: column; align-items: center; }
+.sm-scroll::before, .sm-scroll::after { content: ""; width: 4px; height: 4px; border-left: 1.5px solid #999; border-top: 1.5px solid #999; margin-block: 7px 5px; transform: rotate(45deg); }
+.sm-scroll::after { transform: rotate(225deg); margin-block: 5px 7px; }
+.sm-thumb { background: #ccc; width: 100%; flex: 1; margin-bottom: 7px; }
+.sm-features .sm-thumb { flex: 0 0 34%; }
+.sm-features:lang(zh) .sm-thumb { margin-top: auto; margin-bottom: 0; }
+.sm-features:lang(en) .sm-thumb { margin-bottom: auto; }
+.sm-explanation { line-height: 1.3333; }
+.wizard-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; background: #f0f0f0; border-top: 1px solid #dadada; padding: 10px 20px; }
+.sm-button { min-width: 6.25em; padding: 2px 4px; min-height: 22px; text-align: center; background: #ddd; border: 1px solid #707070; line-height: 1.3333; }
+.sm-next { border-color: #0078d7; }
+.sm-install { margin-left: 24px; background: #f6f6f6; border-color: #adb2b5; color: #888; }
+
+/* Use the collapsed breadcrumb seen in narrow Server Manager windows. */
+@container server-manager (width < 75em) {
+  .sm-home { display: none; }
+  .sm-crumb-arrow {
+    border: none;
+    width: 13px;
+    height: 8px;
+    background: currentColor;
+    clip-path: polygon(0 50%, 40% 0, 40% 100%, 0 50%, 60% 50%, 100% 0, 100% 100%, 60% 50%);
+  }
+}
+@container server-manager (width < 58em) {
+  .manager-bar { gap: 10px; }
+  .sm-menu { gap: .9em; }
+  .sm-breadcrumb { margin-left: 6px; font-size: 1.6em; }
+  .sm-main { padding: 16px 12px; }
+  .sm-nav-row { font-size: 1em; padding-left: 8px; gap: 5px; }
+  .sm-wizard-body { padding-inline: 12px; gap: 12px; }
+  .sm-wizard-head { padding-inline: 12px; min-height: 66px; }
+  .sm-step { padding-left: 8px; font-size: 1em; }
+  .sm-substep { padding-left: 16px; }
+}
+@container server-manager (width < 45em) {
+  .manager-bar { padding-inline: 8px; gap: 7px; flex-wrap: wrap; }
+  .sm-menu { gap: .65em; margin-left: auto; }
+  .sm-breadcrumb { flex: auto; font-size: 1.4em; }
+  .sm-tools { gap: 6px; }
+  .sm-back { width: 30px; height: 30px; }
+  .sm-forward, .sm-refresh, .sm-flag { width: 22px; height: 22px; }
+  .wizard-footer { gap: 6px; padding: 10px 12px; }
+  .sm-button { min-width: min(6.25em, 22%); }
+  .sm-install { margin-left: 6px; }
+}
+@container sm-content (width < 44em) {
+  .quick-start { grid-template-columns: min(8.1667em, 28%) 1fr; }
+  .sm-actions { padding: 16px 8px 12px 12px; }
+  .sm-action:first-child { font-size: 1.6em; margin-bottom: 18px; }
+  .sm-action:not(:first-child) { font-size: 1.25em; margin-left: 12px; padding-block: 4px; }
+}
+@container sm-content (width < 30em) {
+  .quick-start { grid-template-columns: min(8em, 32%) 1fr; }
+  .sm-actions { padding: 12px 7px; }
+  .sm-action:first-child { font-size: 1.3333em; margin-bottom: 12px; }
+  .sm-action:not(:first-child) { font-size: 1.0833em; margin-left: 4px; }
+  .sm-tab { font-size: .9167em; }
+  .sm-total + .sm-total::before { margin: 0 .35em; }
+  .sm-card-head { padding-inline: 6px; gap: .5em; }
+}
+@container wizard-main (width < 39em) {
+  .sm-wizard-columns { grid-template-columns: 1fr; gap: 12px; }
+  .sm-column-head { margin-bottom: 5px; }
+}

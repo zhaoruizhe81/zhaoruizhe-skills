@@ -134,7 +134,8 @@ class MachineOptions:
 
 @dataclass(frozen=True, kw_only=True)
 class NetworkOptions:
-    node: str | None = option('Packet Tracer device ID/name, eNSP device name or Hadoop DataNode host/IP')
+    node: str | None = option('Windows Server selection, Packet Tracer ID/name, eNSP name or Hadoop DataNode host/IP')
+    panel: str | None = option('Windows Server subpage, such as leases or security')
     icon_color: str | None = option('eNSP topology icon set', choices=('blue', 'orange'))
     show_ports: bool = option('Show port labels on eNSP or Packet Tracer links', default=False)
 

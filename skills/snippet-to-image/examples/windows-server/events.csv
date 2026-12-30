@@ -1,0 +1,5 @@
+"TimeCreated","Id","ProviderName","LogName","LevelDisplayName","MachineName","Message"
+"2026/9/1 08:02:16","7036","Service Control Manager","System","信息","LAB-DC01.school.example","World Wide Web Publishing Service 服务处于 正在运行 状态。"
+"2026/9/1 08:02:10","7036","Service Control Manager","System","信息","LAB-DC01.school.example","Windows Process Activation Service 服务处于 正在运行 状态。"
+"2026/9/1 08:01:52","2","Microsoft-Windows-DNS-Server-Service","DNS Server","信息","LAB-DC01.school.example","DNS 服务器已启动。"
+"2026/9/1 08:01:40","6005","EventLog","System","信息","LAB-DC01.school.example","事件日志服务已启动。"

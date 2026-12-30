@@ -60,10 +60,12 @@ def _detect_format(text):
     return '.csv'
 
 
-def _delimited_grid(text, delimiter):
+def _delimited_grid(text, delimiter, sql_nulls):
     reader = csv.reader(io.StringIO(text, newline=''), delimiter=delimiter, strict=True)
     try:
         headers = next(reader, [])
+        if not sql_nulls:
+            return headers, list(reader)
         rows = [[None if value in ('NULL', r'\N') else value for value in row]
                 for row in reader]
     except csv.Error as exc:
@@ -80,7 +82,9 @@ def selected_cell(value, headers, rows):
     return row, column
 
 
-def parse_grid(text: str, suffix: str = '') -> tuple[list[str], list[list[str | None]], list[bool]]:
+def parse_grid(
+    text: str, suffix: str = '', *, sql_nulls: bool = True,
+) -> tuple[list[str], list[list[str | None]], list[bool]]:
     """Return headers, rectangular rows and numeric flags, preserving cell spelling."""
     text = text.removeprefix('\ufeff')
     suffix = suffix.lower()
@@ -89,7 +93,7 @@ def parse_grid(text: str, suffix: str = '') -> tuple[list[str], list[list[str | 
     if suffix == '.json':
         headers, rows = _json_grid(text)
     else:
-        headers, rows = _delimited_grid(text, '\t' if suffix == '.tsv' else ',')
+        headers, rows = _delimited_grid(text, '\t' if suffix == '.tsv' else ',', sql_nulls)
 
     if not any(name.strip() for name in headers):
         raise ValueError('Grid requires a header')

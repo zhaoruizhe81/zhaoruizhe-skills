@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "defaults": {"preset": "windows-server", "input": "windows-server/school.json"},
+  "items": [
+    {"view": "dashboard", "output": "ws-dashboard.png"},
+    {"view": "dashboard", "panel": "events", "input": "windows-server/events.csv", "output": "ws-events.png"},
+    {"view": "roles", "text": "{\"server\":\"LAB-DC01\",\"domain\":\"school.example\",\"roles\":[\"file\"],\"install\":[\"ad\",\"dns\"]}", "node": "dns", "output": "ws-roles.png"},
+    {"view": "dns", "node": "www", "output": "ws-dns.png"},
+    {"view": "dns", "panel": "reverse", "locale": "en-US", "node": "10.20.30.10", "output": "ws-reverse.png"},
+    {"view": "dhcp", "node": "10.20.30.101", "output": "ws-leases.png"},
+    {"view": "dhcp", "panel": "pool", "node": "10.20.30.200", "output": "ws-pool.png"},
+    {"view": "dhcp", "panel": "options", "node": "006", "output": "ws-options.png"},
+    {"view": "ad", "node": "实验课学生", "output": "ws-ad.png"},
+    {"view": "gpo", "node": "映射课程资料盘", "output": "ws-gpo.png"},
+    {"view": "iis", "node": "School Portal", "output": "ws-sites.png"},
+    {"view": "iis", "panel": "home", "node": "School Portal", "output": "ws-iis.png"},
+    {"view": "iis", "panel": "bindings", "node": "School Portal", "region": "bindings", "output": "ws-bindings.png"},
+    {"view": "iis", "panel": "documents", "node": "School Portal", "output": "ws-documents.png"},
+    {"view": "ipv4", "panel": "connections", "output": "ws-connections.png"},
+    {"view": "ipv4", "node": "以太网", "output": "ws-ipv4.png"},
+    {"view": "sharing", "output": "ws-sharing.png"},
+    {"view": "sharing", "panel": "security", "node": "实验课学生 (SCHOOL\\实验课学生)", "output": "ws-security.png"},
+    {"view": "sharing", "panel": "security", "node": "机房管理员 (SCHOOL\\机房管理员)", "region": "permissions", "scale": 2, "output": "ws-permissions.png"}
+  ]
+}

@@ -34,6 +34,7 @@
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `windows-server`、`server`、`winserver` | `dashboard`、`roles`、`dns`、`dhcp`、`iis`、`ad`、`gpo`、`ipv4`、`sharing` | Windows Server 2019 管理工具。配置快照用 JSON，事件列表可直接读 CSV 或 TSV。 |
 | `packet-tracer`、`pt`、`cisco` | `topology`、`desktop`、`config`、`terminal`、`console`、`browser`、`setup` | 从规划 JSON 或 `.pkt` 绘制逻辑拓扑、IP 配置和 WRT300N 设置。也可显示 PC 桌面、命令提示符、网页和 IOS CLI。 |
 | `ensp` | `topology`、`config`、`terminal`、`console`、`client` | 从华为 eNSP 工程或规划绘制拓扑和终端配置。另可显示 PC 命令行、设备 VRP 日志和 HTTP 客户端。 |
 | `wireshark` | `packets`、`list`、`details`、`bytes` | 默认显示三窗格，也可以单独渲染数据包列表、协议树或字节区。 |
@@ -42,7 +43,7 @@
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。最小宽度为 Navicat 查询 640、Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面 480、Jupyter 360、独立项目树及其余窗口 240。Windows Server 的 `ipv4` 和 `sharing` 最小宽度为 400，其余视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行处理行号与换行，省略 `--line-numbers`、`--max-columns` 和 `--split-lines`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
 
@@ -58,8 +59,61 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。Windows Server、Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `2019`、`8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### Windows Server 2019
+
+`--preset server` 默认显示中文服务器管理器。用 `--view` 选管理工具，`--panel` 选子页，`--node` 按原文精确选中一项。英文界面加 `--locale en-US`。这些命令只读取本地文件，生成静态示意图。服务器名称、路径和域名只用于显示。
+
+```sh
+python3 scripts/render_snippet.py --preset server --view roles --text '{"server":"LAB-DC01","roles":["file"],"install":["ad","dns"]}' --node dns --output roles.png
+python3 scripts/render_snippet.py --preset server --view dns --input school.json --node www --region result --output zone.png
+python3 scripts/render_snippet.py --preset server --view dhcp --input school.json --panel options --node 006 --output dns-option.png
+python3 scripts/render_snippet.py --preset server --view iis --input school.json --panel bindings --node 'School Portal' --region bindings --output ports.png
+python3 scripts/render_snippet.py --preset server --panel events --input events.csv --output events.png
+```
+
+| `--view` | 子页（第一项为默认） | 输入字段和选中方式 |
+|---|---|---|
+| `dashboard` | `overview`、`events` | 仪表板读 `roles` 和 `cards`。事件页单独读日志列表，显示首条消息。 |
+| `roles` | 添加角色和功能向导 | `roles` 是已安装项，`install` 是本次勾选项，二者不可重复。用 `--node dns` 聚焦 DNS 的说明。 |
+| `dns` | `forward`、`reverse` | 分别读 `dns`、`reverse` 的 `zone` 和 `records`。按记录 `name` 选中。正向区域名默认取 `domain`，反向区域名需明确给出。 |
+| `dhcp` | `leases`、`pool`、`options` | `dhcp.scope` 定义作用域。按 `leases[].ip`、地址池或排除范围 `exclusions` 的 `start`、`options[].code` 选中。选项码用字符串保留前导零。 |
+| `ad` | Active Directory 用户和计算机 | `directory.ou` 是当前组织单位，`ous` 为树上显示的名称。按 `objects[].name` 选中用户、组、计算机或组织单位。 |
+| `gpo` | 组策略管理 | 按 `directory.policies[].name` 选中链接。`order` 是从 1 开始的唯一顺序，`enabled` 和 `enforced` 分别表示已启用和强制。 |
+| `iis` | `sites`、`home`、`bindings`、`documents` | 按 `sites[].name` 选择站点。详情页默认取第一站点，分别显示功能视图、绑定、默认文档。 |
+| `ipv4` | `properties`、`connections` | 按 `adapters[].name` 选网卡。`automatic` 和 `dnsAuto` 分别控制 IP、DNS 是否自动获取。自动获取时对应输入框留空并禁用。 |
+| `sharing` | `sharing`、`security` | `folder` 提供路径和共享名。安全页按 `principals[].name` 选择账户，显示 `allow`、`deny` 和 `inherited`。 |
+
+同一份 JSON 可以供多张图使用，只需填写用到的部分。下面的 `school.json` 可用于上面的 DNS、DHCP 和 IIS 命令。
+
+```json
+{
+  "server": "LAB-DC01", "domain": "school.example", "ip": "10.20.30.10",
+  "roles": ["ad", "dns", "dhcp", "iis", "file", "gpmc"],
+  "cards": [{"key": "local", "count": 1, "services": 2}],
+  "dns": {"records": [{"name": "www", "type": "A", "data": "10.20.30.10"}]},
+  "dhcp": {
+    "scope": {"name": "Lab-301", "start": "10.20.30.100", "end": "10.20.30.199", "mask": "255.255.255.0"},
+    "options": [{"code": "006", "name": "DNS 服务器", "value": "10.20.30.10"}]
+  },
+  "directory": {"ou": "计算机教室", "objects": [{"name": "实验课学生", "kind": "group"}],
+                "policies": [{"name": "映射课程资料盘", "order": 1}]},
+  "sites": [{"name": "School Portal", "id": 2, "state": "started", "path": "D:\\Sites\\Portal",
+             "bindings": [{"protocol": "https", "ip": "*", "port": 443, "host": "www.school.example"}],
+             "documents": [{"name": "index.html", "inherited": false}]}],
+  "adapters": [{"name": "以太网", "ip": "10.20.30.10", "mask": "255.255.255.0", "gateway": "10.20.30.1", "dns": "10.20.30.10"}],
+  "folder": {"path": "D:\\课程资料", "share": "课程资料", "shared": true,
+             "principals": [{"name": "实验课学生", "kind": "group", "allow": ["readExecute", "list", "read"]}]}
+}
+```
+
+仪表板卡片 `key` 可用 `local`、`all` 或已安装的 `ad`、`dns`、`dhcp`、`iis`、`file`。`gpmc` 属于功能，没有独立卡片。`events`、`services`、`performance` 和 `bpa` 是告警计数。文件夹权限可填 `full`、`modify`、`readExecute`、`list`、`read`、`write`、`special`，按输入逐项打勾，不推算有效权限。
+
+`--panel events` 接受 1 至 500 条 CSV、TSV 记录或 JSON 对象数组。必需列为 `TimeCreated`、`Id`、`ProviderName`，也识别事件查看器的“日期和时间”“事件 ID”“来源”。可附 `LogName`、`LevelDisplayName`、`MachineName`、`Message`。保留导出顺序、消息换行和字面值 `NULL`、`\N`。需要展示某条详情时将该条放到首行。缺少消息时仅显示列表。
+
+用 `python3 scripts/doctor.py --preset server` 查询可截取的区域。例如 `--region selected` 单独截取 MMC 选中行，`--region permissions` 只保留权限表。批量使用版本 2，切换视图时会清除继承的 `panel` 和 `node`，切换子页或替换输入时会清除继承的 `node`。
 
 ### Cisco Packet Tracer
 

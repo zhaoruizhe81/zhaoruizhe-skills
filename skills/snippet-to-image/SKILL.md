@@ -1,6 +1,6 @@
 ---
 name: snippet-to-image
-description: 离线渲染无标题栏、零外边距 PNG。支持思科 Cisco Packet Tracer（PT）拓扑、PC 桌面、IP 配置、命令提示符、IOS CLI、网页浏览器和 WRT300N 设置，可配合 packet-compose 读取 .pkt。支持华为 eNSP 拓扑（.topo 或规划 JSON）、PC 基础配置、PC 命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN 集群状态，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
+description: 离线渲染无标题栏、零外边距 PNG。支持 Windows Server 2019 服务器管理器、事件日志、角色向导、DNS、DHCP、IIS、Active Directory、组策略、IPv4 和文件共享权限。支持思科 Cisco Packet Tracer（PT）拓扑、PC 桌面、IP 配置、命令提示符、IOS CLI、网页浏览器和 WRT300N 设置，可配合 packet-compose 读取 .pkt。支持华为 eNSP 拓扑（.topo 或规划 JSON）、PC 基础配置、PC 命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN 集群状态，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
 ---
 
 # 文本转图片
@@ -41,6 +41,9 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 python3 scripts/render_snippet.py --preset vm --view summary --vm-name 'Ubuntu 64 位' --output summary.png
 python3 scripts/render_snippet.py --preset vmware --input guest.png --vm-name 'Ubuntu 22.04' --output vm.png
 python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --output adapter.png
+python3 scripts/render_snippet.py --preset server --view dns --input school.json --node www --output dns.png
+python3 scripts/render_snippet.py --preset server --view dhcp --panel pool --input school.json --output pool.png
+python3 scripts/render_snippet.py --preset server --panel events --input events.csv --output events.png
 python3 scripts/render_snippet.py --preset pt --input lab.pkt --show-ports --output logical.png
 python3 scripts/render_snippet.py --preset pt --view config --input plan.json --node PC0 --output ip.png
 python3 scripts/render_snippet.py --preset pt --view console --input R1.log --output ios.png
@@ -97,6 +100,7 @@ python3 scripts/render_snippet.py --preset xshell --input hive.log --right-input
 
 - Navicat 命令列接收完整纯文本会话，保留 `mysql>`、表格和空行。默认 `none` 只显示会话，`session` 加中文菜单与工具栏。仅有导出数据时用 `--mysql-table`。见[视图选择](references/renderer-selection.md#软件和视图)。
 - [VMware Workstation](references/renderer-selection.md#vmware-workstation) 用 `--preset vmware` 或 `vm`。默认 `console` 接收终端日志或本地 PNG/JPEG 客户机截图。`summary` 显示虚拟机摘要，`settings` 展示硬件设置。使用 JSON 可配置开机箭头、设备、标签及 Ubuntu 桌面。只模拟画面，不启动虚拟机。
+- [Windows Server 2019](references/renderer-selection.md#windows-server-2019) 用 `--preset server`，默认中文仪表板。`roles` 显示添加角色和功能向导，`dns`、`dhcp`、`iis`、`ad`、`gpo`、`ipv4`、`sharing` 共用本地 JSON。用 `--panel` 切换子页，`--node` 选中具体条目。仪表板的 `--panel events` 读取导出的 CSV、TSV 或 JSON 事件列表。只绘制静态界面，不连接服务器。
 - [Cisco Packet Tracer](references/renderer-selection.md#cisco-packet-tracer) 用 `--preset pt`，默认英文逻辑工作区，中文加 `--locale zh-CN`。带坐标的 JSON 可独立画图，读取 `.pkt` 或展开规划需 `packet-compose`。`desktop` 显示 PC 桌面，`config` 和 `setup` 用 `--node` 选终端或 WRT300N。PC 日志用 `terminal`，IOS 日志用 `console`，网页文字用 `browser`。串口线固定画成红色折线，端口三角按给定状态着色。静态图不证明通信结果。
 - [华为 eNSP](references/renderer-selection.md#华为-ensp) 默认从 `.topo` 或 `ensp-compose` 的 `plan.json` 画拓扑。`--frame none` 只留画布，`--icon-color orange` 换橙色图标，`--show-ports` 显示接口名。`config` 用 `--node` 选终端。PC 命令行用 `terminal`，路由器或交换机的 VRP 日志用 `console`，HTTP 响应用 `client`。只重绘给定内容，设备运行和连通性实测另用 `ensp-compose`。
 - [Wireshark 三窗格](references/renderer-selection.md#wireshark-三窗格)默认同时显示列表、协议树和字节区。`--view list` 可直接读导出 CSV 或 TSV，`details` 单独显示协议树，`bytes` 可直接读十六进制文本。完整联动需要含字段位置的场景 JSON。只展示给定数据，不采集流量或读取 pcap 文件。

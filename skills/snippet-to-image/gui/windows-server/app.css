@@ -1,0 +1,42 @@
+* { box-sizing:border-box }
+body { margin:0; background:#fff; color:#000 }
+#workspace { line-height:1.35; overflow:hidden }
+.ws-icon { flex:none; vertical-align:middle }
+.net-path,.net-crumbs,.net-tools,.net-adapter { display:flex; align-items:center; white-space:nowrap }
+.net-path { padding:4px 8px; gap:15px; height:38px }
+.net-back { font:17px 'Segoe UI',sans-serif; color:#515151 }
+.net-crumbs,.net-search { height:24px; padding:2px 6px; border:1px solid #bdbdbd; overflow:hidden }
+.net-crumbs { flex:1; gap:9px }
+.net-crumbs > :nth-child(even) { font-size:17px }
+.net-search { color:#737373; width:23% }
+.net-tools { background:#f5f6f7; border-block:1px solid #dadce0; padding:0 14px; gap:20px; height:32px; color:#233f60 }
+.net-tools > div { overflow:hidden; text-overflow:ellipsis }
+.net-tools > svg { margin-left:auto }
+.net-adapters { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:3px; padding:6px 10px; align-content:start }
+#workspace:not([data-frame=none]) .net-adapters { min-height:240px }
+.net-adapter { gap:6px; padding:4px 6px; border:1px solid transparent; line-height:1.5; min-width:0 }
+.net-adapter.selected { background:#cce8ff; border-color:#99d1ff }
+.net-adapter > div,.net-adapter > div > div { overflow:hidden; text-overflow:ellipsis }
+.net-adapter > div > div:not(:first-child) { color:#666 }
+.net-count { padding:4px 12px; border-top:1px solid #e4e4e4; color:#333 }
+.event-tile { border:1px solid #c8c8c8; color:#272727; container-type:inline-size }
+.event-title,.event-tools { display:flex; align-items:center; gap:10px; padding:0 14px }
+.event-title { height:45px; font-size:1.5em; color:#313131; border-bottom:1px solid #dedede }
+.event-tasks { margin-left:auto; color:#176bad; font-size:13px; border:1px solid #b6b6b6; padding:3px 10px }
+.event-tools { height:43px; gap:18px; color:#525252 }
+.event-tools svg { margin-left:auto }
+.event-filter { width:31%; border:1px solid #a1a1a1; padding:3px 7px; color:#777; font-style:italic }
+.event-list { border-top:1px solid #ddd; padding-bottom:16px }
+.event-head,.event-row { display:grid; grid-template-columns:20% 9% 10% 27% 14% 20%; align-items:center }
+.event-head { color:#3c3c3c; background:#f5f5f5; border-bottom:1px solid #ccc }
+.event-head > div,.event-row > div { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; padding:4px 10px }
+.event-head > div + div { border-left:1px solid #d9d9d9 }
+.event-row.selected { background:#0078d7; color:#fff }
+.event-message { border-top:4px double #ccc; padding:13px 15px 19px; overflow-wrap:anywhere }
+.event-name { color:#333; margin-bottom:10px; font-size:1.17em }
+.event-text { white-space:pre-wrap; line-height:1.55 }
+@container (max-width:760px) {
+  .event-head,.event-row { grid-template-columns:14% 15% 35% 36% }
+  :is(.event-head,.event-row) > :is(:first-child,:nth-child(5)) { display:none }
+  .event-head > div,.event-row > div { padding-inline:5px }
+}

@@ -2,6 +2,8 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**按条件运行仿真**　用 [`prq.py run`](examples/run/README.md) 等待串口、操作按键、发送命令、调整滑端电压和重启，按仿真时间判定结果。[八组原生记录](build/run/README.md)可离线复判。查看[恢复报告](build/run/recovery/report.html)或[加固固件](examples/stm32f401/joint/reliable/README.md)。
+
 **STM32F401 关节伺服**　[打开带终端的工程](examples/stm32f401/joint/README.md)，用 `450` 和 `-365` 验证跨零多圈运动。`python -BS scripts/review_joint.py` 复核 AB、串口、限位、24C02B 和 OLED。安装 Pillow 后运行 `python -B scripts/review_joint.py --pixels` 对照[五帧首行和尾列](build/joint/README.md)。
 
 **STM32F401 与 FreeRTOS**　[双任务示例](examples/stm32f401/rtos/README.md)在 Proteus 8.17 上验证了首次 SVC、PendSV、1 ms 节拍、抢占和队列。运行 `python -S scripts/review_rtos.py build/rtos/queue/capture/wave.vcd --mode queue` 复核实测波形。适用范围为 ARMCC5 整数端口，硬浮点仍待验证。

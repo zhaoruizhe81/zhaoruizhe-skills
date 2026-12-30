@@ -28,7 +28,10 @@ def register(sub):
 
 
 def _settings(path):
-    data = read_json(path)
+    return _validate_settings(read_json(path))
+
+
+def _validate_settings(data):
     keys(data, {'schemaVersion', 'channels', 'endPs'}, {'startPs'}, 'wave')
     require(type(data['schemaVersion']) is int and data['schemaVersion'] == 1, '不支持的波形清单版本')
     start, end = data.get('startPs', 0), data['endPs']

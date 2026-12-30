@@ -23,6 +23,11 @@ def variant(name):
         files[path] = files[path].replace(old.encode(), new.encode())
 
     header, control, main = FILES
+    if name == 'reliable':
+        folder = Path(__file__).resolve().parents[1] / 'examples/stm32f401/joint/reliable'
+        for key in (header, control):
+            files[key] = (folder / Path(key).name).read_bytes()
+        return files
     if name == 'stop':
         edit(header, 'PB->BSRR=0x3c0;', RELEASE)
     elif name == 'hal':
@@ -100,7 +105,7 @@ def build(source, out, uv, names):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('project', type=Path)
-    p.add_argument('names', nargs='+', choices=sorted(VARIANTS))
+    p.add_argument('names', nargs='+', choices=sorted(VARIANTS | {'reliable'}))
     p.add_argument('--uv', type=Path, required=True)
     p.add_argument('-o', type=Path, required=True)
     args = p.parse_args()

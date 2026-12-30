@@ -18,10 +18,10 @@ class Parser(argparse.ArgumentParser):
 
 
 def parse_args(argv):
-    from . import catalog, inspection, instrument_cli, observations, probe, wave
+    from . import catalog, inspection, instrument_cli, observations, probe, wave, scenario_run
     parser = Parser(prog='prq', description='Proteus 8.17 清单、电路与数字仿真工具')
     sub = parser.add_subparsers(dest='command', required=True)
-    for module in (catalog, inspection, instrument_cli, observations, probe, wave, diagnostics):
+    for module in (catalog, inspection, instrument_cli, observations, probe, wave, scenario_run, diagnostics):
         registered = set(sub.choices)
         module.register(sub)
         for name in sub.choices.keys() - registered:
@@ -187,7 +187,7 @@ def main(argv=None):
                 report['reportError'] = str(exc)
                 code = 2
                 diagnostics.finish(report, code, error_code='OUTPUT.WRITE')
-    if (args.command in ('probe', 'wave') or getattr(args, 'operation', None) == 'inject') and 'reportPath' in report:
+    if (args.command in ('probe', 'wave', 'run') or getattr(args, 'operation', None) == 'inject') and 'reportPath' in report:
         output = Path(report['reportPath'])
     if output:
         try:

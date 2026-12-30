@@ -1,0 +1,368 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "0e0d34222350774ccdf96e5ea35040740d9cc2f487065ff6c9d75d6eff7529b9",
+      "plan": "1b1797f5d19aa325ce5779836f01b1a2027e9a83aef2231fdbe1685e0a455f1f"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "5e0547578d7af134c53a81a15a7fdd0012305a603cde78b87c4b39c011f1c884",
+    "firmware": {
+      "Joint.hex": "4ee76f7b33e8476052af30edef4674e66535c536aeec5df27a6d5c7c3de25b53"
+    }
+  },
+  "files": {
+    "raw/0.raw": "d75ad95cdeac7f41d98e7e2ca0194894fd8276e982bbfbedba9863a5d9e28369",
+    "raw/1.raw": "dbff26e81fcafe10aa3bbca6dd8aa6b075a9ca07ee474ddbbce654c3a03bfa28",
+    "raw/project.SDF": "f25e82b01808fb99dea097232dc82282f8ef9f5765ec9a3beb2285deb49b3a90",
+    "screenshots/clock-recovery.png": "256f779c14591d28ce2d565174f8cb1cfa08a8fb2df81f5abeb2717dd0c4423d",
+    "screenshots/recovery.png": "147125d115a5e59c20d54944c38f87b114762cf3c7a2c30341d6e7e6c4dd32af"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "waitFor": "SEEK HOME"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "source": "port",
+          "kind": "uart",
+          "value": "SEEK HOME"
+        },
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "delayMs": 90
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 165706783333,
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "press": "K1"
+        },
+        "status": "pass",
+        "startPs": 165706783333,
+        "endPs": 170000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "waitFor": "HOME ZERO SAVED"
+        },
+        "status": "pass",
+        "startPs": 170000000000,
+        "endPs": 203072158333,
+        "evidence": {
+          "ps": 203072158333,
+          "source": "port",
+          "kind": "uart",
+          "value": "HOME ZERO SAVED"
+        },
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "delayMs": 180
+        },
+        "status": "pass",
+        "startPs": 203072158333,
+        "endPs": 383072158333,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "serial": "450\r"
+        },
+        "status": "pass",
+        "startPs": 383072158333,
+        "endPs": 390000000000,
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "delayMs": 2900
+        },
+        "status": "pass",
+        "startPs": 390000000000,
+        "endPs": 3290000000000,
+        "session": 0
+      },
+      {
+        "index": 8,
+        "step": {
+          "serial": "Q"
+        },
+        "status": "pass",
+        "startPs": 3290000000000,
+        "endPs": 3290000000000,
+        "session": 0
+      },
+      {
+        "index": 9,
+        "step": {
+          "expectPosition": 450,
+          "tolerance": 2
+        },
+        "status": "pass",
+        "startPs": 3290000000000,
+        "endPs": 3306064052843,
+        "evidence": {
+          "ps": 3306064052843,
+          "source": "port",
+          "kind": "uart",
+          "value": 449
+        },
+        "session": 0
+      },
+      {
+        "index": 10,
+        "step": {
+          "waitFor": "PWM 0 ADC 3276"
+        },
+        "status": "pass",
+        "startPs": 3306064052843,
+        "endPs": 3351073052843,
+        "evidence": {
+          "ps": 3351073052843,
+          "source": "port",
+          "kind": "uart",
+          "value": "PWM 0 ADC 3276"
+        },
+        "session": 0
+      },
+      {
+        "index": 11,
+        "step": {
+          "setPot": "RV1",
+          "value": 40
+        },
+        "status": "pass",
+        "startPs": 3351073052843,
+        "endPs": 3360000000000,
+        "session": 0
+      },
+      {
+        "index": 12,
+        "step": {
+          "waitFor": "LOW VOLT SAVED"
+        },
+        "status": "pass",
+        "startPs": 3360000000000,
+        "endPs": 3394756970833,
+        "evidence": {
+          "ps": 3394756970833,
+          "source": "port",
+          "kind": "uart",
+          "value": "LOW VOLT SAVED"
+        },
+        "session": 0
+      },
+      {
+        "index": 13,
+        "step": {
+          "setPot": "RV1",
+          "value": 80
+        },
+        "status": "pass",
+        "startPs": 3394756970833,
+        "endPs": 3400000000000,
+        "session": 0
+      },
+      {
+        "index": 14,
+        "step": {
+          "delayMs": 300
+        },
+        "status": "pass",
+        "startPs": 3400000000000,
+        "endPs": 3700000000000,
+        "session": 0
+      },
+      {
+        "index": 15,
+        "step": {
+          "serial": "R"
+        },
+        "status": "pass",
+        "startPs": 3700000000000,
+        "endPs": 3700000000000,
+        "session": 0
+      },
+      {
+        "index": 16,
+        "step": {
+          "expect": "INTERLOCK"
+        },
+        "status": "pass",
+        "startPs": 3700000000000,
+        "endPs": 3712123615343,
+        "evidence": {
+          "ps": 3712123615343,
+          "source": "port",
+          "kind": "uart",
+          "value": "INTERLOCK"
+        },
+        "session": 0
+      },
+      {
+        "index": 17,
+        "step": {
+          "action": "restart"
+        },
+        "status": "pass",
+        "startPs": 3712123615343,
+        "endPs": 3720000000000,
+        "session": 0
+      },
+      {
+        "index": 18,
+        "step": {
+          "expect": "RESTORED"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 64461095833,
+        "evidence": {
+          "ps": 64461095833,
+          "source": "port",
+          "kind": "uart",
+          "value": "RESTORED"
+        },
+        "session": 1
+      },
+      {
+        "index": 19,
+        "step": {
+          "oled": "POS 449 SET 449",
+          "row": 0
+        },
+        "status": "pass",
+        "startPs": 64461095833,
+        "endPs": 69522262967,
+        "evidence": {
+          "ps": 69522262967,
+          "source": "screen",
+          "kind": "oled",
+          "value": "POS 449 SET 449",
+          "row": 0
+        },
+        "session": 1
+      },
+      {
+        "index": 20,
+        "step": {
+          "serial": "Q"
+        },
+        "status": "pass",
+        "startPs": 69522262967,
+        "endPs": 70000000000,
+        "session": 1
+      },
+      {
+        "index": 21,
+        "step": {
+          "expect": "RUN POS"
+        },
+        "status": "pass",
+        "startPs": 70000000000,
+        "endPs": 79825615343,
+        "evidence": {
+          "ps": 79825615343,
+          "source": "port",
+          "kind": "uart",
+          "value": "RUN POS"
+        },
+        "session": 1
+      },
+      {
+        "index": 22,
+        "step": {
+          "expect": "449 TURN 1 DEG 89 SET 449"
+        },
+        "status": "pass",
+        "startPs": 79825615343,
+        "endPs": 112332115343,
+        "evidence": {
+          "ps": 112332115343,
+          "source": "port",
+          "kind": "uart",
+          "value": "449 TURN 1 DEG 89 SET 449"
+        },
+        "session": 1
+      },
+      {
+        "index": 23,
+        "step": {
+          "delayMs": 100
+        },
+        "status": "pass",
+        "startPs": 112332115343,
+        "endPs": 212332115343,
+        "session": 1
+      },
+      {
+        "index": 24,
+        "step": {
+          "screenshot": "recovery.png"
+        },
+        "status": "pass",
+        "startPs": 212332115343,
+        "endPs": 220000000000,
+        "session": 1
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 3720000000000,
+        "frames": 107792,
+        "inputs": 64
+      },
+      {
+        "index": 1,
+        "endPs": 230000000000,
+        "frames": 13824,
+        "inputs": 12
+      }
+    ],
+    "screenshots": {
+      "recovery.png": {
+        "session": 1,
+        "requestedPs": 220000000000,
+        "sha256": "147125d115a5e59c20d54944c38f87b114762cf3c7a2c30341d6e7e6c4dd32af",
+        "clockSha256": "256f779c14591d28ce2d565174f8cb1cfa08a8fb2df81f5abeb2717dd0c4423d"
+      }
+    }
+  },
+  "events": "b04ae0366f2e5e069f937ea00633c4b673034949fb419a8fb2d923f15f2dbde2",
+  "waves": [
+    "07c37cfb2f87f1163bbd2e4b35f541f60e54b32eb4d4e1c5910cacf29422e7a9",
+    "91f6f9d95d1b4d86cba77bea1b85ed14317890cc0c95b6d04c2ca2ec77981ed0"
+  ]
+}

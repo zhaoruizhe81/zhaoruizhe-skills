@@ -1,0 +1,319 @@
+{
+  "runId": "c963a5c4fa754d9a930edf1322960e23",
+  "version": "0.2.0",
+  "command": "run",
+  "inputs": {
+    "project": "50dd992a3e037cd6c3cd2228b07569d1124f25e0ac078f0f85f700d5f4785acf",
+    "plan": "a9d39450a3ce6c750c528f827b750314c6dc10fddacaa62630aaf5d182d8c5ca"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "firmwareCopy": "pass",
+    "sdfComparison": "pass",
+    "nativeSdf": "pass",
+    "execution": "pass",
+    "function": "pass"
+  },
+  "reportPath": "build/run/encoder/report.json",
+  "stage": "complete",
+  "source": "vsm",
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "waitFor": "SEEK HOME"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "source": "port",
+          "kind": "uart",
+          "value": "SEEK HOME"
+        },
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "gpio": "REV",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "value": {
+            "REV": "1"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "expect": "FAULT STALL/WIRE?"
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 875164908333,
+        "evidence": {
+          "ps": 875164908333,
+          "source": "port",
+          "kind": "uart",
+          "value": "FAULT STALL/WIRE?"
+        },
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "gpio": {
+            "ALARM": 1,
+            "FWD": 0,
+            "REV": 0
+          }
+        },
+        "status": "pass",
+        "startPs": 875164908333,
+        "endPs": 875324013205,
+        "evidence": {
+          "ps": 875324013205,
+          "value": {
+            "ALARM": "1",
+            "FWD": "0",
+            "REV": "0"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "serial": "U\r"
+        },
+        "status": "pass",
+        "startPs": 875324013205,
+        "endPs": 880000000000,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "expect": "INTERLOCK"
+        },
+        "status": "pass",
+        "startPs": 880000000000,
+        "endPs": 893167782009,
+        "evidence": {
+          "ps": 893167782009,
+          "source": "port",
+          "kind": "uart",
+          "value": "INTERLOCK"
+        },
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "action": "restart"
+        },
+        "status": "pass",
+        "startPs": 893167782009,
+        "endPs": 900000000000,
+        "session": 0
+      },
+      {
+        "index": 8,
+        "step": {
+          "waitFor": "SEEK HOME"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "source": "port",
+          "kind": "uart",
+          "value": "SEEK HOME"
+        },
+        "session": 1
+      },
+      {
+        "index": 9,
+        "step": {
+          "gpio": "REV",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "value": {
+            "REV": "1"
+          }
+        },
+        "session": 1
+      },
+      {
+        "index": 10,
+        "step": {
+          "press": "A",
+          "durationMs": 10
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 80000000000,
+        "session": 1
+      },
+      {
+        "index": 11,
+        "step": {
+          "press": "A",
+          "durationMs": 10
+        },
+        "status": "pass",
+        "startPs": 80000000000,
+        "endPs": 100000000000,
+        "session": 1
+      },
+      {
+        "index": 12,
+        "step": {
+          "press": "A",
+          "durationMs": 10
+        },
+        "status": "pass",
+        "startPs": 100000000000,
+        "endPs": 120000000000,
+        "session": 1
+      },
+      {
+        "index": 13,
+        "step": {
+          "press": "A",
+          "durationMs": 10
+        },
+        "status": "pass",
+        "startPs": 120000000000,
+        "endPs": 140000000000,
+        "session": 1
+      },
+      {
+        "index": 14,
+        "step": {
+          "expect": "FAULT SINGLE PHASE?"
+        },
+        "status": "pass",
+        "startPs": 140000000000,
+        "endPs": 173618584093,
+        "evidence": {
+          "ps": 173618584093,
+          "source": "port",
+          "kind": "uart",
+          "value": "FAULT SINGLE PHASE?"
+        },
+        "session": 1
+      },
+      {
+        "index": 15,
+        "step": {
+          "gpio": {
+            "ALARM": 1,
+            "FWD": 0,
+            "REV": 0
+          }
+        },
+        "status": "pass",
+        "startPs": 173618584093,
+        "endPs": 173777813965,
+        "evidence": {
+          "ps": 173777813965,
+          "value": {
+            "ALARM": "1",
+            "FWD": "0",
+            "REV": "0"
+          }
+        },
+        "session": 1
+      },
+      {
+        "index": 16,
+        "step": {
+          "serial": "D\r"
+        },
+        "status": "pass",
+        "startPs": 173777813965,
+        "endPs": 180000000000,
+        "session": 1
+      },
+      {
+        "index": 17,
+        "step": {
+          "expect": "SINGLE 1"
+        },
+        "status": "pass",
+        "startPs": 180000000000,
+        "endPs": 222197969509,
+        "evidence": {
+          "ps": 222197969509,
+          "source": "port",
+          "kind": "uart",
+          "value": "SINGLE 1"
+        },
+        "session": 1
+      },
+      {
+        "index": 18,
+        "step": {
+          "expect": "READY 0"
+        },
+        "status": "pass",
+        "startPs": 222197969509,
+        "endPs": 274708469509,
+        "evidence": {
+          "ps": 274708469509,
+          "source": "port",
+          "kind": "uart",
+          "value": "READY 0"
+        },
+        "session": 1
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 900000000000,
+        "frames": 582,
+        "inputs": 23
+      },
+      {
+        "index": 1,
+        "endPs": 280000000000,
+        "frames": 977,
+        "inputs": 31
+      }
+    ],
+    "screenshots": {}
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

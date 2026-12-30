@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1, "tickMs": 10, "timeoutMs": 600,
+  "channels": {
+    "TX": "U1.PA2", "RX": "U1.PA3", "HOME": "U1.PB3", "MIN": "U1.PB4",
+    "ALARM": "U1.PB10", "FWD": "U1.PB0", "REV": "U1.PB1"
+  },
+  "inputs": {
+    "K1": {"type": "button", "pin": "HOME"},
+    "limit": {"type": "digital", "pin": "MIN"},
+    "RX": {"type": "serial", "pin": "RX"}
+  },
+  "decoders": {"port": {"type": "uart", "pin": "TX", "baud": 9600}},
+  "steps": [
+    {"action": "start"}, {"waitFor": "SEEK HOME"}, {"gpio": "REV", "value": 1},
+    {"drive": "limit", "value": 0}, {"expect": "FAULT SEEK LIMIT"},
+    {"gpio": {"ALARM": 1, "FWD": 0, "REV": 0}},
+    {"serial": "R"}, {"expect": "INTERLOCK"}, {"serial": "U\r"}, {"expect": "INTERLOCK"},
+    {"drive": "limit", "value": 1}, {"delayMs": 850}, {"serial": "D\r"},
+    {"expect": "READY 1"}, {"serial": "U\r"}, {"expect": "UNLOCK SEEK HOME K1"},
+    {"press": "K1"}, {"expect": "HOME ZERO SAVED"}
+  ]
+}

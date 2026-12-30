@@ -1,0 +1,11 @@
+[
+  {
+    "session": 0,
+    "ps": 5000000000,
+    "kind": "action",
+    "source": "controller",
+    "value": {
+      "press": "K1"
+    }
+  }
+]

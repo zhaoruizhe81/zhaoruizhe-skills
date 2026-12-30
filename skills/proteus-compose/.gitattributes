@@ -29,6 +29,14 @@ build/oled/erc.txt -text whitespace=-trailing-space
 build/oled/capture/*.raw -text
 examples/stm32f401/rtos/*.json -text
 examples/stm32f401/joint/*.json -text
+examples/stm32f401/joint/reliable/*.h -text
+examples/stm32f401/joint/reliable/disconnected/*.json -text
+examples/run/*.json -text
+build/run/**/*.raw -text
+build/run/**/*.txt -text whitespace=cr-at-eol,-blank-at-eol
+build/run/**/serial.log -text whitespace=cr-at-eol
+# Capture ends mid-response after the space following SR.
+build/run/encoder/serial.log -text whitespace=cr-at-eol,-blank-at-eol
 # Keil pads the Program Size line in the original build logs.
 build/joint/binaries/*/compile.txt -text whitespace=cr-at-eol,-blank-at-eol
 build/stm32f401/joint-servo/src/log.txt -text whitespace=cr-at-eol,-blank-at-eol

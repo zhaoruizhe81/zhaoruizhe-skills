@@ -1,0 +1,126 @@
+{
+  "runId": "a0ae610916a14370a8eba11f2e95604f",
+  "version": "0.2.0",
+  "command": "run",
+  "inputs": {
+    "project": "70d197ba09245d3172fe7d523afe6a215762e476cc951c328e191ed1bc3c622f",
+    "plan": "25e744600beae536bc610923b23dc5e1078cbd8acd35b08d0671ef04a89be646"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "firmwareCopy": "pass",
+    "sdfComparison": "pass",
+    "nativeSdf": "pass",
+    "execution": "pass",
+    "function": "pass"
+  },
+  "reportPath": "build/run/e1/report.json",
+  "stage": "complete",
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "gpio": "K1",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "evidence": {
+          "ps": 0,
+          "value": {
+            "K1": "1"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "gpio": "LED",
+          "value": 0
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 444922225,
+        "evidence": {
+          "ps": 444922225,
+          "value": {
+            "LED": "0"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "press": "K1"
+        },
+        "status": "pass",
+        "startPs": 444922225,
+        "endPs": 5000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "gpio": "K1",
+          "value": 0
+        },
+        "status": "pass",
+        "startPs": 5000000000,
+        "endPs": 5000000702,
+        "evidence": {
+          "ps": 5000000702,
+          "value": {
+            "K1": "0"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "gpio": "K1",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 5000000702,
+        "endPs": 45000000702,
+        "evidence": {
+          "ps": 45000000702,
+          "value": {
+            "K1": "1"
+          }
+        },
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 50000000000,
+        "frames": 7,
+        "inputs": 3
+      }
+    ],
+    "screenshots": {}
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

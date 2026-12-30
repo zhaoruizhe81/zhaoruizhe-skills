@@ -2,7 +2,11 @@
 
 从含 `prq.py` 的目录运行。查询真实器件需要本地 Proteus 库。读取现有工程、直接添加仪表、解析网表、复判 `wave` 和 `probe` 记录只需 Python 3.10+ 标准库。按原图复判串口、GPIO 或示波器还需 Pillow。原生实采使用 Windows 交互桌面、Proteus 8.17.02、pywin32、Pillow 和 NumPy。先设置 `PROTEUS_HOME`，或用 `--pds` 指定 `PDS.EXE`。
 
-所有 `-o` 都指向**新路径**。`instrument inject`、`instrument make`、`instrument apply`、`wave`、`probe` 使用目录，本页其余命令使用 JSON 文件。CLI 将 JSON 报告写到标准输出，包含文件摘要的报告应与原始证据一起保留。参阅[首批工具验收](../build/execution-tools/README.md)与[原生连续波形](../build/wave/README.md)。
+所有 `-o` 都指向**新路径**。`instrument inject`、`instrument make`、`instrument apply`、`wave`、`probe`、`run` 使用目录，本页其余命令使用 JSON 文件。CLI 将 JSON 报告写到标准输出，包含文件摘要的报告应与原始证据一起保留。参阅[首批工具验收](../build/execution-tools/README.md)与[原生连续波形](../build/wave/README.md)。
+
+## 根据观测执行下一步
+
+用 `python prq.py run PROJECT --scenario SCENE.json -o NEW` 执行[场景](../examples/run/README.md)，`--replay ARCHIVE` 在标准库下从原始回调重新判读。数字引脚、串口、PWM、I²C 和 OLED 使用[同一组解码器](run-decode.md)。重启时保留工程窗口，分会话记录仿真时间。参阅[闭环原生验收](../build/run/README.md)。
 
 ## 查型号、引脚与模型
 

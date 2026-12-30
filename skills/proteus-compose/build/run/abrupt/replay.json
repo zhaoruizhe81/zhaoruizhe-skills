@@ -1,0 +1,224 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "0e0d34222350774ccdf96e5ea35040740d9cc2f487065ff6c9d75d6eff7529b9",
+      "plan": "bf8ced2a4d178b314ac605fca4e7fca0b5c2fcb06be339e93d5bb8b5b0af2be2"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "d2ddb0de9ffea2fc6b145f77d90ef0dd1adbdd62412f82e75cf06bfb812bffa3",
+    "firmware": {
+      "Joint.hex": "4ee76f7b33e8476052af30edef4674e66535c536aeec5df27a6d5c7c3de25b53"
+    }
+  },
+  "files": {
+    "raw/0.raw": "dc4a54d9c3598b88b8ec687daf4127a26c56b14e625c27e5fc5100f5fdb4462f",
+    "raw/1.raw": "0ae1ad752281588e60ea3be0cc01e8e8a4f49ca227f3b3dad46b6622f66ba931",
+    "raw/project.SDF": "d99f752e25a51f49ef364a32702c27d2d68261983fc175cf1dd56f24cc93b676"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "waitFor": "SEEK HOME"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 75706783333,
+        "evidence": {
+          "ps": 75706783333,
+          "source": "port",
+          "kind": "uart",
+          "value": "SEEK HOME"
+        },
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "delayMs": 90
+        },
+        "status": "pass",
+        "startPs": 75706783333,
+        "endPs": 165706783333,
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "press": "K1"
+        },
+        "status": "pass",
+        "startPs": 165706783333,
+        "endPs": 170000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "expect": "HOME ZERO SAVED"
+        },
+        "status": "pass",
+        "startPs": 170000000000,
+        "endPs": 203072158333,
+        "evidence": {
+          "ps": 203072158333,
+          "source": "port",
+          "kind": "uart",
+          "value": "HOME ZERO SAVED"
+        },
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "delayMs": 180
+        },
+        "status": "pass",
+        "startPs": 203072158333,
+        "endPs": 383072158333,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "serial": "-900\r"
+        },
+        "status": "pass",
+        "startPs": 383072158333,
+        "endPs": 385000000000,
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "expect": "SET -900"
+        },
+        "status": "pass",
+        "startPs": 385000000000,
+        "endPs": 435259469509,
+        "evidence": {
+          "ps": 435259469509,
+          "source": "port",
+          "kind": "uart",
+          "value": "SET -900"
+        },
+        "session": 0
+      },
+      {
+        "index": 8,
+        "step": {
+          "delayMs": 290
+        },
+        "status": "pass",
+        "startPs": 435259469509,
+        "endPs": 725259469509,
+        "session": 0
+      },
+      {
+        "index": 9,
+        "step": {
+          "gpio": {
+            "FWD": 0,
+            "REV": 1
+          }
+        },
+        "status": "pass",
+        "startPs": 725259469509,
+        "endPs": 725259469509,
+        "evidence": {
+          "ps": 725259469509,
+          "value": {
+            "FWD": "0",
+            "REV": "1"
+          }
+        },
+        "session": 0
+      },
+      {
+        "index": 10,
+        "step": {
+          "action": "restart"
+        },
+        "status": "pass",
+        "startPs": 725259469509,
+        "endPs": 730000000000,
+        "session": 0
+      },
+      {
+        "index": 11,
+        "step": {
+          "expect": "MOTION UNSAFE  SEEK HOME K1"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 78203033333,
+        "evidence": {
+          "ps": 78203033333,
+          "source": "port",
+          "kind": "uart",
+          "value": "MOTION UNSAFE  SEEK HOME K1"
+        },
+        "session": 1
+      },
+      {
+        "index": 12,
+        "step": {
+          "serial": "R"
+        },
+        "status": "pass",
+        "startPs": 78203033333,
+        "endPs": 80000000000,
+        "session": 1
+      },
+      {
+        "index": 13,
+        "step": {
+          "expect": "INTERLOCK"
+        },
+        "status": "pass",
+        "startPs": 80000000000,
+        "endPs": 94389470833,
+        "evidence": {
+          "ps": 94389470833,
+          "source": "port",
+          "kind": "uart",
+          "value": "INTERLOCK"
+        },
+        "session": 1
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 730000000000,
+        "frames": 6571,
+        "inputs": 54
+      },
+      {
+        "index": 1,
+        "endPs": 95000000000,
+        "frames": 1406,
+        "inputs": 12
+      }
+    ],
+    "screenshots": {}
+  },
+  "events": "3ee00dacc17f41e740a1dcb6fb9dc0a85f0f18631174ba3ea1a1491999ba2103",
+  "waves": [
+    "c4582d04c067687de0aa8c4783597bbce69147e8ad43388f27a30fa5d38e5df3",
+    "c620ad4bc38811c517cef618c602496c640245de9a5b827b011e990b3f74acd1"
+  ]
+}

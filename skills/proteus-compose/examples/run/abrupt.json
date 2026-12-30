@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1, "tickMs": 5, "timeoutMs": 600,
+  "channels": {"TX":"U1.PA2", "RX":"U1.PA3", "HOME":"U1.PB3", "A":"U1.PA8", "B":"U1.PA9", "FWD":"U1.PB0", "REV":"U1.PB1", "SCL":"U1.PB8", "SDA":"U1.PB9"},
+  "inputs": {"K1":{"type":"button", "pin":"HOME"}, "RX":{"type":"serial", "pin":"RX"}},
+  "decoders": {"port":{"type":"uart", "pin":"TX", "baud":9600}, "memory":{"type":"i2c", "scl":"SCL", "sda":"SDA"}},
+  "steps": [
+    {"action":"start"}, {"waitFor":"SEEK HOME"}, {"delayMs":90},
+    {"press":"K1"}, {"expect":"HOME ZERO SAVED"}, {"delayMs":180},
+    {"serial":"-900\r"}, {"expect":"SET -900"}, {"delayMs":290},
+    {"gpio":{"FWD":0,"REV":1}}, {"action":"restart"},
+    {"expect":"MOTION UNSAFE  SEEK HOME K1"}, {"serial":"R"}, {"expect":"INTERLOCK"}
+  ]
+}

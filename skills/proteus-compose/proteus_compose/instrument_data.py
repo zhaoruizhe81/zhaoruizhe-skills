@@ -13,7 +13,7 @@ import zlib
 
 from .arm_image import load_arm_image
 from .engine import sha
-from .instruments import (DEVICES, RAILS, DigitalTap, JointStimulus, _settings, decimal_value, extend_expected_networks, load_plan, read_json,
+from .instruments import (DEVICES, RAILS, DigitalTap, JointStimulus, RunFixture, _settings, decimal_value, extend_expected_networks, load_plan, read_json,
                           require, verify_instrument_sdf)
 from .pipeline import ROOT, digest
 from .profiles import profile_for
@@ -334,6 +334,14 @@ def _instrument_properties(inst, metadata, *, defaults_only):
     defaults = ProteusProjectInspector._parse_props_dict(props, strict=True)
     require(defaults.pop('PACKAGE', 'NULL') == 'NULL', f'{model} 仪表封装异常')
     require(defaults.get('MODDLL', '').upper() == dll, f'{model} MODDLL 不符')
+    if isinstance(inst, RunFixture):
+        group = inst.config.get('PRQGROUP')
+        require(not defaults_only and set(inst.config) == {'PRQGROUP', 'PRQTICK'} and
+                all(type(v) is int for v in inst.config.values()) and 1 <= inst.config['PRQTICK'] <= 100 and
+                ((inst.kind == 'virtualTerminal' and 100 <= group < 132) or
+                 (inst.kind == 'oscilloscope' and (0 <= group < 64 or 200 <= group < 216))), '闭环输入配置无效')
+        props = dict(PRIMITIVE='ANALOG' if group >= 200 else 'DIGITAL', MODDLL=inst.dll, **inst.config)
+        return ''.join(f'{{{key}={value}}}\n' for key, value in props.items()).encode('ascii')
     if isinstance(inst, JointStimulus):
         require(not defaults_only and inst.kind == 'virtualTerminal' and set(inst.config) == {'PRQGROUP'}
                 and type(inst.config['PRQGROUP']) is int and 0 <= inst.config['PRQGROUP'] <= 2, '关节输入配置无效')

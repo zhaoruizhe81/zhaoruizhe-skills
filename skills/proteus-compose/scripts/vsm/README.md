@@ -10,6 +10,12 @@
 
 每组最多记录 100 万帧。超出时写 `OVERFLOW` 并关闭文件。记录器在 `endPs + 1` 请求独立回调，写入 `END 时刻 帧数`，因此恒定信号也有终点证据。同一时刻的所有回调在原始记录中保留。生成 VCD 时采用该皮秒的最后状态，再合并未变化的相邻状态。`END` 不计为边沿。示例见[计数器原始组](../../build/wave/counter/group-01.raw)和[五路 VCD](../../build/wave/counter/wave.vcd)。
 
+## 闭环执行模型
+
+[`run`](../../examples/run/README.md) 使用独立的 [PRQ_RUN.DLL](PRQ_RUN.DLL)，SHA-256 为 `ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf`。[源码](prq_run.cpp)使用下方同一构建命令，把文件名 `prq_wave` 换成 `prq_run`。构建后用实际摘要核对 [run_io.py](../../proteus_compose/run_io.py) 的 `SHA`。只给新进程设置 `PRQ_RUN_DIR`。输入文件不接受自定义模型路径。
+
+组 0–63 记录数字电平，100–131 驱动 TXD/RTS，200–215 在 A 脚提供可断开的 1 Ω 模拟激励。组 0 在时间界限后 1 ps 交出 `stream.raw` 的完整片段。`D` 保留原始四路状态，`I` 记录实际驱动，`V` 记录滑端电压，`T` 给出已完成的仿真时刻。Python 按观测下发下一批 `reply.txt`，结束后校验 `END` 并归档为按会话编号的 `.raw`。单轮最多 100 万数字回调、65536 个输入事件。模型等待回复超过墙钟 30 秒会关闭流，缺失终点按证据不足处理。
+
 ## 开发构建
 
 [关节实验输入模型](prq_joint.cpp)使用同一套 SDK，构建命令中换用 `prq_joint.cpp`、`prq_joint.obj`、`PRQ_JOINT.DLL`。随附 [DLL](PRQ_JOINT.DLL) 的 SHA-256 为 `812c62f3ac7bc16048023924efb17140acca2c718a1c75f5abbe063d4df9cea5`。仅[关节实验脚本](../joint_bench.py)及其会话、取屏入口在独立副本中启用。`PRQ_JOINT_INPUT` 指向三列整数表，依次为绝对皮秒、通道号和电平。每组由虚拟终端的 TXD、RTS 驱动，通道 0–4 分别对应 RX、HOME、MIN、MAX 和预警，电平 0、1、2 对应低、高、释放。普通 `wave` 仍为被动采集。

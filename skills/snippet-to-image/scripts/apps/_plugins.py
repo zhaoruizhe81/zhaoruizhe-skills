@@ -12,6 +12,8 @@ _BUILTINS = (
     ('idea', 13), ('eclipse', 14), ('jupyter', 15), ('hadoop', 7), ('spark', 8),
     ('ensp', 6), ('packet-tracer', 5), ('windows-server', 4), ('windows-client', 3),
     ('ssms', 2), ('access', 1),
+    ('vscode', 29), ('pycharm', 30), ('devcpp', 31), ('keil', 32), ('python-idle', 33),
+    ('cmd', 34), ('powershell', 35), ('ubuntu', 36), ('mysql', 37),
 )
 
 

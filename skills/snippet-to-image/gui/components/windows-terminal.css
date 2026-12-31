@@ -1,0 +1,77 @@
+body { margin: 0; }
+#workspace { font: 13px/1.3 var(--ui-font); background: var(--shell-bg); -webkit-font-smoothing: antialiased; }
+.shell-console { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--shell-bg); }
+.shell-pane { display: grid; position: relative; grid-template-columns: minmax(0, 1fr) auto; }
+.shell-tty { position: relative; overflow: hidden; }
+.shell-tty .xterm-viewport { overflow: hidden !important; }
+.shell-tty .scrollbar, .shell-tty .shadow { display: none; }
+.shell-tty .mark { position: absolute; inset-inline: 0; z-index: 10; border: 2px solid #e60012; }
+
+/* Win32 scroll track lives outside the character grid, even on very short captures. */
+.shell-scroll {
+  position: relative;
+  width: 17px;
+  background: #f0f0f0;
+  color: #606060;
+}
+.shell-scroll::before, .shell-scroll::after {
+  position: absolute;
+  content: '';
+  width: 9px;
+  height: 5px;
+  left: 4px;
+  top: min(6px, 14%);
+  background: currentColor;
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.shell-scroll::after { top: auto; bottom: min(6px, 14%); transform: rotate(180deg); }
+[data-view=console] .shell-scroll, .scrolled .shell-scroll {
+  background-image: linear-gradient(#cdcdcd, #cdcdcd);
+  background-size: 15px clamp(0px, 100% - 34px, 20px);
+  background-repeat: no-repeat;
+  background-position: center top 17px;
+}
+.shell-console.scrolled .shell-scroll { background-position: center bottom 17px; }
+
+/* Windows Terminal tab strip, with a continuous join to the active profile. */
+.wt-bar {
+  display: flex;
+  align-items: flex-end;
+  height: 40px;
+  padding: 8px 6px 0;
+  background: #252525;
+  color: #f7f7f7;
+}
+.wt-bar svg { flex: none; }
+.wt-bar .shell-tabs { min-width: 0; overflow: hidden; padding-inline: 5px; }
+.wt-bar .shell-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  flex: 0 1 238px;
+  width: 238px;
+  min-width: min(115px, 100%);
+  padding: 0 10px 0 12px;
+  position: relative;
+}
+.wt-bar .shell-tab.active { background: var(--shell-bg); border-radius: 7px 7px 0 0; z-index: 1; }
+.wt-bar .shell-tab.active::before, .wt-bar .shell-tab.active::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(circle at 0 0, transparent 5.5px, var(--shell-bg) 6px);
+}
+.wt-bar .shell-tab.active::after { left: 100%; transform: scaleX(-1); }
+.wt-bar .shell-tab:not(.active) + .shell-tab:not(.active)::before {
+  content: ''; position: absolute; left: 0; height: 16px; border-left: 1px solid #545454;
+}
+.wt-name { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: 1; }
+.wt-add, .wt-drop { flex: none; display: grid; place-items: center; width: 32px; height: 32px; }
+.wt-drop { position: relative; width: 30px; }
+.wt-drop::before { content: ''; position: absolute; left: 0; height: 16px; border-left: 1px solid #505050; }
+[data-view=windows-terminal]:not([data-frame=none]) .shell-pane { padding: 8px 12px 8px 8px; }
+.wt-divider { background: #60cdff; }

@@ -1,4 +1,4 @@
-"""Resolve project paths and tabs shared by Java editors."""
+"""Resolve project paths and tabs shared by desktop editors."""
 from collections import defaultdict
 from pathlib import PureWindowsPath
 
@@ -84,7 +84,7 @@ def project_only(config, plan, *, rows):
     return config
 
 
-def project_settings(config, request, source_path, *, rows, source_root=None):
+def project_settings(config, request, source_path, *, rows, source_root=None, path_tabs=False):
     """Merge open tabs with declared files and folders, resolving bare filenames once."""
     root = _root(config, request)
     relative = None
@@ -95,7 +95,7 @@ def project_settings(config, request, source_path, *, rows, source_root=None):
             relative = PureWindowsPath(candidate)
             if not request.tabs and not request.project_tree:
                 config['tabs'] = [relative.as_posix()]
-    if source_root is None and not request.project_tree and 'projectPath' not in config and not any(
+    if not path_tabs and source_root is None and not request.project_tree and 'projectPath' not in config and not any(
             '/' in name or '\\' in name for name in config['tabs']):
         return
 
@@ -121,7 +121,7 @@ def project_settings(config, request, source_path, *, rows, source_root=None):
                 path = source_root / path
         _add(entries, path, ProjectEntry(path.as_posix()), 'tabs')
         tabs.append(path)
-    config['tabs'] = [path.name for path in tabs]
+    config['tabs'] = [path.as_posix() if path_tabs else path.name for path in tabs]
     config['tabHints'] = _hints(tabs)
     if config['frame'] == 'workspace':
         config['projectTree'] = rows(entries, tabs[config['activeTab'] - 1])

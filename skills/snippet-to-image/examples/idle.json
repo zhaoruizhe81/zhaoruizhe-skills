@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "defaults": {"preset": "python-idle", "width": 740, "font_size": 16},
+  "items": [
+    {
+      "view": "editor", "frame": "workspace", "line_numbers": true, "current_line": 7,
+      "text": "# 统计各站点的日均气温\ndef report(station, readings):\n    mean = sum(readings) / len(readings)\n    print(station, '平均气温', round(mean, 1), '°C')\n\n\nstations = {\n    '西湖': [18.2, 21.5, 20.3],\n    '滨江': [19.1, 22.4, 21.5],\n}\n\nfor name, values in stations.items():\n    report(name, values)",
+      "output": "idle-editor.png"
+    },
+    {
+      "view": "shell",
+      "text": "Python 3.12.4 (tags/v3.12.4:8e8a4baf65, Jun  6 2024, 19:03:58) [MSC v.1940 64 bit (AMD64)] on win32\nType \"help\", \"copyright\", \"credits\" or \"license()\" for more information.\n>>> readings = [18.2, 21.5, 20.3]\n>>> round(sum(readings) / len(readings), 1)\n20.0\n>>> for value in readings:\n...     print(value, '°C')\n... \n18.2 °C\n21.5 °C\n20.3 °C\n>>> ",
+      "output": "idle-shell.png"
+    },
+    {
+      "view": "run", "run_name": "C:\\Python\\weather\\daily.py", "current_line": 5,
+      "editor_text": "# 每日观测记录\nreadings = [18.2, 21.5, 20.3]\nmean = sum(readings) / len(readings)\nprint('平均气温:', round(mean, 1), '°C')\nprint('最高气温:', max(readings), '°C')",
+      "text": "平均气温: 20.0 °C\n最高气温: 21.5 °C\n>>> readings.index(max(readings)) + 1\n2\n>>> ",
+      "output": "idle-run.png"
+    },
+    {
+      "view": "terminal", "frame": "session",
+      "text": "================ RESTART: C:\\Python\\weather\\daily.py ================\nTraceback (most recent call last):\n  File \"C:\\Python\\weather\\daily.py\", line 3, in <module>\n    mean = sum(readings) / len(readings)\nZeroDivisionError: division by zero\n>>> readings\n[]\n>>> \n================ RESTART: C:\\Python\\weather\\daily.py ================\n平均气温: 20.0 °C\n最高气温: 21.5 °C\n>>> ",
+      "output": "idle-restart.png"
+    }
+  ]
+}

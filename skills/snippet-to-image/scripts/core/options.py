@@ -63,7 +63,7 @@ def positions(value, strict):
 class InputOptions:
     cli_heading = None
 
-    input: Path | None = option('Text, data, scene or notebook file', type=Path, exclusive='source', aliases=('i',))
+    input: Path | None = option('Text, data, scene or notebook file', type=Path, exclusive='source', aliases=('i', 'in'))
     text: str | None = option('Inline source', exclusive='source')
     sql_file: Path | None = option('One numbered image per SQL statement (SSMS: per GO batch)', type=Path, exclusive='source')
     output: Path | None = option('PNG destination', type=Path, exclusive='output')
@@ -73,7 +73,7 @@ class InputOptions:
     plain_text: bool = option('Literal text', default=False, exclusive='mode')
     grid: bool = option('Navicat result grid', default=False, exclusive='mode')
     structure: bool = option('Navicat field definitions', default=False, exclusive='mode', aliases=('st',))
-    messages: bool = option('Navicat execution messages', default=False, exclusive='mode')
+    messages: bool = option('Navicat execution messages', default=False, exclusive='mode', aliases=('me',))
     mysql_table: bool = option('MySQL console table from exported records', default=False, exclusive='mode')
     decode_escapes: bool = option(r'Expand literal \n, \r, \b, \t, \\ and ESC sequences once', default=False)
 
@@ -94,7 +94,7 @@ class StyleOptions:
     tab_size: int = option('Tab stops in columns (default 4)', type=int, default=4)
     scale: float = option('Output pixel multiplier', type=float, default=1.0)
     dpi: int = option('PNG metadata only (default 300)', type=int, default=300)
-    ui_os: str | None = option('Client font style. GUI templates support Windows only', aliases=('ui', 'ui-'))
+    ui_os: str | None = option('Client style. Ubuntu windows use linux, other GUI templates use windows', aliases=('ui', 'ui-'))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -109,7 +109,8 @@ class WindowOptions:
     ui_version: str | None = option('Require an exact application look (independent of manifest version)')
     locale: str | None = option('Require a supported interface language', choices=('zh-CN', 'en-US'))
     ui_scale: float = option('Interface zoom at fixed viewport width, 0.5 to 3', type=float, default=1.0, bounds=(0.5, 3))
-    region: str | None = option('Capture a GUI region or workspace, text, line-N, query, grid or messages')
+    region: str | None = option('Capture a GUI region or workspace, text, line-N, query, grid or messages',
+                                aliases=('reg', 'regi'))
     annotations: tuple[Annotation, ...] = option('JSON array of named box/arrow annotations',
                                                 type=parse_annotations, default=(), metavar='JSON')
 
@@ -124,7 +125,7 @@ class TerminalOptions:
     username: str | None = option(aliases=('u',))
     hostname: str | None = option()
     cwd: str | None = option('Displayed working directory')
-    rows: int | None = option('Visible rows at the end of an Xshell, Windows, VMware, eNSP or Packet Tracer log', type=int,
+    rows: int | None = option('Visible rows at the end of a terminal log', type=int,
                               bounds=(1, 512))
     box: tuple[str, ...] = option('Mark a range (2-5), text, or START..END', default=(), parse=selectors)
 

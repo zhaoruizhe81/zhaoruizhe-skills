@@ -6,7 +6,7 @@ from pygments.token import Comment, Keyword, Name, String
 
 from scripts.parsers import Theme
 from .project import package_rows
-from scripts.apps.editor import label, styled_lines
+from scripts.apps.editor import bindings, styled_lines
 from scripts.apps.java_project import project_settings
 from scripts.apps.java_workspace import panes, register_java
 from scripts.apps.registry import Template
@@ -21,19 +21,6 @@ def register(registry):
     editor = Template('Eclipse', 'eclipse', 'renderEclipse', configuration, lambda req: (1920, 16), min_width=480)
     tree = Template('Eclipse Package Explorer', 'eclipse', 'renderEclipse', configuration, lambda req: (480, 16))
     register_java(registry, editor, tree, variables=True)
-
-
-def _variables(values):
-    result = {}
-    for item in values:
-        name, sep, value = item.partition('=')
-        if not sep or not value.isprintable():
-            raise ValueError('--variable expects NAME=VALUE on one line')
-        name = label(name, 'variable')
-        if name in result:
-            raise ValueError(f'duplicate --variable {name}')
-        result[name] = value
-    return [dict(name=k, value=v) for k, v in result.items()]
 
 
 def _parameters(words, locals_):
@@ -228,7 +215,7 @@ def configuration(plan, clock=None):
         raise ValueError('--variable requires Eclipse Debug source and --frame workspace')
     if source is None and plan.frame == 'workspace':
         raise ValueError('Eclipse workspace requires --editor-input or --editor-text')
-    config.update(variables=_variables(req.variable), outline=[], folds=[], methodRange=None, debugStack=[])
+    config.update(variables=bindings(req.variable), outline=[], folds=[], methodRange=None, debugStack=[])
     package, class_name, method = '', '', None
     if source is not None:
         if lexer and 'java' in lexer.aliases:

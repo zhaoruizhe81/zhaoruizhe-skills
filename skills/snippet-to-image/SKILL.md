@@ -1,11 +1,11 @@
 ---
 name: snippet-to-image
-description: 离线渲染无标题栏、零外边距 PNG。支持 Microsoft Access 2019（.accdb、.mdb）导航窗格、数据表、表设计、关系、查询设计与 SQL、主子窗体、分组报表。SQL Server Management Studio（SSMS 18/19）连接窗口、对象资源管理器、建库建表、T-SQL、多结果集、消息、关系图、.sqlplan 执行计划、权限、备份还原。Windows 10/11 桌面、登录、加域、资源管理器、网络连接、共享权限、CMD、PowerShell、Edge、控制面板、设置、设备管理器、磁盘管理、服务、注册表、事件查看器、组策略和任务管理器。Windows Server 2019 服务器管理器、角色向导、DNS、DHCP、IIS、Active Directory。思科 Cisco Packet Tracer（PT）拓扑、PC 桌面、IP 配置、命令提示符、IOS CLI、浏览器和 WRT300N 设置，可配合 packet-compose 读取 .pkt。华为 eNSP 拓扑（.topo 或规划 JSON）、PC 配置与命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
+description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面模拟、对话截图、代码转图片、中文及 ANSI 日志、实验报告和 Word/PDF 插图。支持 VS Code 深浅色编辑、调试与问题面板，PyCharm 项目树、Run、解释器和变量，Dev-C++ 编译定位，Keil µVision 寄存器、Watch 和 Memory，Python IDLE 编辑器与 Shell，Windows Terminal、CMD、PowerShell ISE、Ubuntu GNOME 桌面、终端、文件和设置，MySQL Workbench、连接配置与命令行。另有 Eclipse、IntelliJ IDEA、Xshell 分屏与红框、Jupyter Notebook（.ipynb）、Markdown、pandas 表格和 Matplotlib 图。支持 Microsoft Access 2019（.accdb、.mdb）导航、数据表、表设计、关系、查询、主子窗体和报表，SQL Server Management Studio（SSMS 18/19）对象资源管理器、T-SQL、多结果集、.sqlplan 执行计划、权限和备份还原，Navicat SQL、表结构和消息。支持 Windows 10/11 桌面、登录、加域、资源管理器、网络、共享权限、Edge、设备、磁盘、服务、注册表、事件、组策略和任务管理器，Windows Server 2019 服务器管理器、角色、DNS、DHCP、IIS、Active Directory。思科 Cisco Packet Tracer（PT、.pkt）、华为 eNSP（.topo）拓扑和设备配置、IOS CLI、VRP 控制台，Hadoop HDFS、YARN、Spark 作业与 SQL、VMware Workstation、Wireshark 三窗格。支持通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体，阿里云百炼和扣子工作流，通义万相、可灵 AI、即梦、海绵音乐创作记录。
 ---
 
 # 文本转图片
 
-在技能目录运行 `python3 scripts/render_snippet.py`。5.5 版所有图片都在本机离线 Chromium 中绘制。首次使用或从 4.x 升级时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
+在技能目录运行 `python3 scripts/render_snippet.py`。所有图片都在本机离线 Chromium 中绘制。首次使用或从 4.x 升级时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
 用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
@@ -32,9 +32,31 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 - 用 `--region line-2` 单独截取本页第 2 个显示行。给代码或日志加框可用 `--annotations '[{"target":"line-2"}]'`。SQL 组合图可截 `query`、`grid` 或 `messages`，行号指上方查询。
 - 输出路径与输入和素材分开。同名输出会在单页写完后替换。分页变少时，确认由本工具生成且未被改动的多余页会在整批成功后移入输出旁的 `.snippet-to-image-archive/`。[输出和恢复](references/renderer-selection.md#输出和恢复)说明了旧页仍在原处时如何处理。
 
-## Windows 软件界面
+## 软件界面
 
-`--preset` 选软件，`--view` 选视图，`--frame` 控制标签、工具栏和侧边栏。GUI 只模拟 Windows 外观，可省略 `--ui-os windows`。源码、日志和导出结果均由调用方提供。省略 `--view` 保留原来的自动识别。旧安装命令中的 `requirements-gui.txt` 仍然可用。
+`--preset` 选软件，`--view` 选视图，`--frame` 控制标签、工具栏和侧边栏。Ubuntu 窗口使用 Linux GNOME 外观，其余窗口使用 Windows 外观，通常省略 `--ui-os`。源码、日志和导出结果均由调用方提供。省略 `--view` 保留原来的自动识别。旧安装命令中的 `requirements-gui.txt` 仍然可用。
+
+### 开发工具、终端和 MySQL
+
+同一预设可以只出内容，也可以显示窗口。已有的代码、终端、Run 和 Build 内容图加上显式视图和 `--frame workspace` 就能看到完整工作区。`--frame session` 可精简外围控件。详见[开发工具与终端窗口](references/renderer-selection.md#开发工具与终端窗口)。
+
+```sh
+python3 scripts/render_snippet.py --preset vscode-dark --view editor --frame workspace --project Demo --tabs src/main.py,README.md --input main.py --output vscode.png
+python3 scripts/render_snippet.py --preset pycharm --view debug --input main.py --current-line 2 --variable count=4 --interpreter 'Python 3.12 (Demo)' --output debug.png
+python3 scripts/render_snippet.py --preset devcpp --view build --editor-input main.cpp --input build.log --output compile.png
+python3 scripts/render_snippet.py --preset keil --view debug --input main.c --register R0=42 --variable count=2 --memory '0x20000000: 41 42 00' --output keil.png
+python3 scripts/render_snippet.py --preset python-idle --view run --editor-input main.py --run-name main.py --input shell.log --output idle.png
+python3 scripts/render_snippet.py --preset cmd --view windows-terminal --tabs 'CMD,PowerShell' --input cmd.log --output tabs.png
+python3 scripts/render_snippet.py --preset powershell --view ise --editor-input report.ps1 --input report.log --output ise.png
+python3 scripts/render_snippet.py --preset ubuntu --view terminal --frame workspace --input session.log --output ubuntu.png
+python3 scripts/render_snippet.py --preset mysql --view client --database school --input query.sql --result result.csv --output workbench.png
+```
+
+- VS Code 用 `vscode-dark` 或 `vscode-light`，问题面板选 `problems`。PyCharm 用 `interpreter` 展示解释器和包列表。Dev-C++ 用 `build` 展示编译信息。Keil µVision 的 `registers`、`watch`、`memory` 可独立截图。调试值只取自给定的快照。
+- Python IDLE 可独立画 `editor`、`shell` 和带 `RESTART` 的 `run`。CMD 和 PowerShell 用 `console` 显示传统控制台，`windows-terminal` 加 `--right-input` 可分屏。Ubuntu 的 `desktop`、`files`、`settings` 展示桌面、文件管理器和系统设置。
+- MySQL 的 `connection` 展示连接参数，`client` 展示 Workbench，`terminal` 加 `--frame workspace` 展示命令行交互状态。请传入已脱敏的会话和导出数据。渲染器不发起连接，也不运行脚本、编译器或调试器。
+
+### 其他软件和区域标注
 
 用 `--region` 截取可见控件，`--annotations` 加框、箭头和短标签。例子见[局部截图和标注](references/renderer-selection.md#局部截图和标注)。`--ui-scale 1.25` 在同一窗口宽度内放大界面并重新排版，`--scale 2` 提高导出分辨率。只在已支持的模板上指定 `--ui-version` 和 `--locale`。
 

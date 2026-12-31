@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>PyCharm</title>
+  <link rel="stylesheet" href="../components/themes.css">
+  <link rel="stylesheet" href="../components/ui.css">
+  <link rel="stylesheet" href="pycharm.css">
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/ui.js"></script>
+  <script defer src="../components/editor.js"></script>
+  <script defer src="pycharm.js"></script>
+</head>
+<body>
+  <main id="workspace"></main>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="python" stroke="none">
+        <path fill="#579ddd" d="M8 1Q4.7 1 4.7 2.7V4h3.6v.7H3.5Q1 4.7 1 8t2.5 3.3H4V9.7q0-2 2.3-2h3.1q2 0 2-2V2.9Q11.4 1 8 1Z"/>
+        <path fill="#f3c554" d="M8 15q3.3 0 3.3-1.7V12H7.7v-.7h4.8Q15 11.3 15 8t-2.5-3.3H12v1.6q0 2-2.3 2H6.6q-2 0-2 2v2.8Q4.6 15 8 15Z"/>
+        <path stroke="#2b2b2b" stroke-width="1.3" d="M6.5 2.6h.01M9.5 13.4h.01"/>
+      </g>
+      <path id="folder" fill="currentColor" stroke="none" d="M1 3h5l2 2h7v8H1Z"/>
+      <g id="project"><use href="#folder"/><path fill="#589df6" stroke="#3c3f41" d="M8.5 8.5h7v7h-7Z"/></g>
+      <g id="file"><path d="M3 1.5h6l4 4v9H3zM9 2v4h4M5.5 9h5m-5 2.5h4"/></g>
+      <path id="libraries" stroke-width="3" d="M2.5 4v9m4-11v11m3.5-9 3 9"/>
+      <g id="scratches"><path d="M2 4h5M2 7.5h5M2 11h11M2 14h7"/><circle cx="12" cy="5" r="3" stroke="#75a8ea"/></g>
+      <g id="structure"><path d="M3 3v9h5M3 5h5"/><path fill="currentColor" d="M8 3h5v4H8zm0 7h5v4H8z"/></g>
+      <g id="database"><ellipse cx="8" cy="4" rx="5.5" ry="2.5"/><path d="M2.5 4v8a5.5 2.5 0 0 0 11 0V4m-11 4a5.5 2.5 0 0 0 11 0"/></g>
+      <path id="more" stroke-width="2.5" d="M8 3h.01M8 8h.01M8 13h.01"/>
+      <path id="chevron" d="m6 4 4 4-4 4"/>
+      <path id="drop" stroke="none" fill="currentColor" d="M3 6h10l-5 5Z"/>
+      <path id="close" d="m5 5 6 6m0-6-6 6"/>
+      <path id="plus" stroke-width="2" d="M3 8h10M8 3v10"/>
+      <path id="minus" stroke-width="2" d="M3 8h10"/>
+      <path id="collapse" d="m5 2 3 3 3-3m-6 12 3-3 3 3M3 8h10"/>
+      <g id="locate"><circle cx="8" cy="8" r="5"/><path d="M8 1v4m0 6v4M1 8h4m6 0h4"/></g>
+      <g id="gear"><circle cx="8" cy="8" r="4.5" stroke-width="3"/><path stroke-width="2" d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4 5 5m6 6 1.6 1.6m0-9.2L11 5m-6 6-1.6 1.6"/></g>
+      <g id="find"><circle cx="6.5" cy="6.5" r="4.5"/><path stroke-width="2" d="m10 10 4 4"/></g>
+      <g id="help"><circle cx="8" cy="8" r="6.7"/><path d="M6 6a2 2 0 1 1 3 1.8q-1 .4-1 1.6M8 12h.01"/></g>
+      <path id="back" d="M2 8h12M7 3 2 8l5 5"/>
+      <use id="forward" href="#back" transform="rotate(180 8 8)"/>
+      <path id="run" fill="#6eae5a" stroke="none" d="M3 1.5 14.5 8 3 14.5Z"/>
+      <g id="bug" stroke="#6eae5a"><path stroke-width="1.7" d="M5 6 2 4m3 5H1m4 3-3 2m9-8 3-2m-3 5h4m-4 3 3 2M5 5V4a3 3 0 0 1 6 0v1"/><path fill="#6eae5a" d="M4.5 6h7v5a3.5 3.5 0 0 1-7 0Z"/><path stroke="#3c3f41" d="M8 9v6"/></g>
+      <path id="stop" stroke="none" fill="#db5860" d="M2 2h12v12H2Z"/>
+      <g id="rerun"><path d="M13.5 2v4h-4m4 0A6 6 0 1 0 6 14"/><use href="#run" transform="translate(7 6.5) scale(.64)"/></g>
+      <g id="coverage"><path stroke="#6199c8" stroke-width="2" d="M3 9v5m4-3v3m4-8v8m3-12v12"/><use href="#run" transform="scale(.65)"/></g>
+      <g id="resume"><path stroke="#6eae5a" stroke-width="2.5" d="M2 3v10"/><use href="#run" transform="translate(3 0) scale(.83 1)"/></g>
+      <path id="pause" stroke-width="3" d="M5 3v10m6-10v10"/>
+      <circle id="breakpoint" cx="8" cy="8" r="6.5" fill="#db5860" stroke="#e16d70"/>
+      <g id="verified"><use href="#breakpoint"/><path stroke="#f2f2f2" d="m5 8 2 2 4-4"/></g>
+      <g id="breakpoints"><use href="#breakpoint" transform="translate(5 0) scale(.7)"/><use href="#breakpoint" transform="translate(0 5) scale(.7)" stroke="#3c3f41"/></g>
+      <g id="mute"><circle cx="8" cy="8" r="5.5"/><path stroke="#db5860" d="M2 14 14 2"/></g>
+      <path id="step-over" stroke="#589df6" stroke-width="1.8" d="M2 9a6 6 0 0 1 12 0m0-4v4h-4M5 13h6"/>
+      <path id="step-into" stroke="#589df6" stroke-width="1.8" d="M8 2v9M4 7l4 4 4-4M5 14h6"/>
+      <path id="step-out" stroke="#589df6" stroke-width="1.8" d="M8 11V2M4 6l4-4 4 4M5 14h6"/>
+      <path id="up" d="M8 14V2M3 7l5-5 5 5"/>
+      <use id="down" href="#up" transform="rotate(180 8 8)"/>
+      <path id="wrap" d="M2 4h12M2 8h10a2.5 2.5 0 0 1 0 5H8m2-2-2 2 2 2M2 13h2"/>
+      <path id="end" d="M2 3h5M2 7h4M2 14h12M11 3v8m-3-3 3 3 3-3"/>
+      <path id="clear" d="M2 4h12M4 4l.5 10h7L12 4M6 4V2h4v2M7 7v4m2-4v4"/>
+      <g id="terminal"><rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="m4 5 3 3-3 3m5 0h3"/></g>
+      <g id="console"><use href="#terminal"/><path stroke="#73a4de" d="m4 5 3 3-3 3"/></g>
+      <g id="branch"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="6" r="2"/><path d="M4 6v9m8-7c0 4-8 2-8 6"/></g>
+      <g id="problems"><circle cx="8" cy="8" r="6"/><path d="M8 4v5m0 2.5h.01"/></g>
+      <g id="lock"><path d="M5 8V5a3 3 0 0 1 6 0"/><path fill="currentColor" stroke="none" d="M3 7h10v7H3Z"/></g>
+      <path id="windows" d="M1.5 3h13v10h-13ZM5 3v10M5 10h9"/>
+      <g id="variable" stroke="#729bc9"><path fill="#456995" d="m8 1 6 3v8l-6 3-6-3V4Z"/><path d="m2 4 6 3 6-3M8 7v8"/></g>
+    </defs>
+  </svg>
+</body>
+</html>

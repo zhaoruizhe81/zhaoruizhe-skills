@@ -62,8 +62,10 @@ def inherit(defaults, item, *, mode_given):
     for group in GROUPS:
         if group & active:
             _drop(inherited, group)
-    paired = (item.get('view', inherited.get('view')) in ('run', 'debug')
-              and bool(EDITOR & (inherited.keys() | active)))
+    paired = False
+    if EDITOR & (inherited.keys() | active):
+        spec = catalog.resolve({**inherited, **item})[2]
+        paired = bool(spec and spec.log_frame)
     if mode_given or active & FLAGS or ('lexer' in active and not paired):
         _drop(inherited, FLAGS if paired else MODES)
     _sql(inherited, defaults, item, active)

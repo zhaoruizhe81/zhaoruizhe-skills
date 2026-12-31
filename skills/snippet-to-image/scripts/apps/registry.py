@@ -71,6 +71,8 @@ class ViewSpec:
 
     @property
     def platforms(self):
+        if self.template and self.template.folder == 'ubuntu':
+            return ('linux',)
         return ('windows',) if self.template else ('windows', 'linux', 'macos')
 
     def default_frame(self, has_editor):

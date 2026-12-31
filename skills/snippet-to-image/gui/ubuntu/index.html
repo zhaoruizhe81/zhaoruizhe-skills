@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>Ubuntu</title>
+  <link rel="stylesheet" href="../vendor/xterm/css/xterm.css">
+  <link rel="stylesheet" href="../components/ui.css">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../vendor/xterm/lib/xterm.js"></script>
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/terminal.js"></script>
+  <script defer src="../components/ui.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bell" x1="0" y1="1" x2=".7" y2="0">
+        <stop stop-color="#96275a"/><stop offset=".58" stop-color="#db374d"/><stop offset="1" stop-color="#ff9c58"/>
+      </linearGradient>
+      <linearGradient id="silk" x1="0" y1="1" x2=".3" y2="0">
+        <stop stop-color="#fb519b" stop-opacity=".1"/><stop offset=".44" stop-color="#fe6e85"/><stop offset="1" stop-color="#fff7b9"/>
+      </linearGradient>
+      <linearGradient id="rim" x2="1" y2=".25">
+        <stop stop-color="#fa6569"/><stop offset=".7" stop-color="#fff2b7"/><stop offset="1" stop-color="#ff955a"/>
+      </linearGradient>
+      <g id="jelly" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="url(#bell)" opacity=".82" d="M-200 15 -184-52 -150-103 -97-147 -36-164 37-162 107-137 159-91 190-36 204 27 191 49 138 70 72 68 5 82 -62 64 -133 71 -192 40Z"/>
+        <g fill="#ffbe70" opacity=".22">
+          <path d="M-184-52 -150-103 -92-103 -147-31Z M-97-147 -36-164 -92-103Z M-92-103 -9-64 52-105Z M52-105 107-137 159-91Z M-9-64 34 4 113-39Z M113-39 190-36 138 70Z"/>
+          <path fill="#fffed1" d="M-36-164 37-162 -8-131Z M-8-131 52-105 37-162Z M159-91 113-39 190-36Z"/>
+        </g>
+        <path fill="#771149" opacity=".36" d="M-200 15 -147-31 -71-23 -9-64 34 4 138 70 72 68 5 82 -62 64 -133 71 -192 40Z"/>
+        <g stroke="url(#rim)" stroke-width="1.6" fill="none">
+          <path stroke-width="3.4" d="M-200 15 -184-52 -150-103 -97-147 -36-164 37-162 107-137 159-91 190-36 204 27 191 49 138 70 72 68 5 82 -62 64 -133 71 -192 40Z"/>
+          <path d="M-200 15 -147-31 -92-103 -36-164 -8-131 37-162 52-105 107-137 113-39 159-91 M-150-103 -92-103 -97-147 -8-131 107-137 M-184-52 -147-31 -150-103 M-92-103 -8-131 52-105 159-91 M-92-103 52-105 113-39 190-36 M-147-31 -71-23 -92-103 -9-64 -8-131 M-71-23 -9-64 52-105 M-9-64 113-39 204 27 M-147-31 -133 71 -71-23 -62 64 34 4 -9-64 M-71-23 34 4 113-39 138 70 190-36 M-192 40 -147-31 M5 82 34 4 138 70 M34 4 72 68"/>
+          <path fill="#8c1044" fill-opacity=".24" d="M-192 40 -155 12 -102 16 -41-1 34 4 87 24 161 21 204 27 191 49 138 70 72 68 5 82 -62 64 -133 71Z"/>
+          <path stroke-width="2.8" d="M-192 40 -155 12 -133 71 -102 16 -62 64 -41-1 5 82 34 4 72 68 87 24 138 70 161 21 191 49"/>
+        </g>
+        <g fill="none" stroke="url(#silk)" stroke-width="2.1">
+          <path d="M-176 48 -165 85 -177 124 -217 178 -218 213 -190 253 -184 289 -202 335 -259 412 -301 440 M-140 69 -132 113 -184 193 -183 236 -147 294 -160 351 -221 440 -275 472 M-110 50 -103 101 -134 173 -137 207 -98 296 -107 336 -151 413 -237 488 -269 542 M-78 61 -58 95 -68 144 -94 182 -75 230 -30 276 -32 345 -110 436 -182 465 -244 533"/>
+          <path d="M-26 72 -4 112 -21 157 -28 203 15 246 44 305 32 377 -29 423 -112 450 -180 511 -199 563 M17 80 41 134 29 179 49 219 110 260 126 314 97 368 23 399 -5 437 M63 69 83 109 77 158 101 189 147 217 166 273 151 327 106 367 36 390 -31 451 -63 529 M117 68 134 88 132 135 159 178 205 202 232 256 227 300 192 347 135 380 M169 58 174 109 204 141 247 165 281 213 282 270 249 316 219 333"/>
+          <path stroke-width="1.2" d="M-190 43 -189 87 -217 135 -262 179 -260 243 -232 300 -248 348 -334 430 M-154 48 -156 115 -200 179 -201 227 -168 287 -178 344 -234 417 -319 484 M-47 36 -28 113 -48 179 -30 221 19 292 19 342 -35 415 -106 438 -186 501 M92 40 110 84 110 153 143 194 204 235 208 286 180 335 102 390 70 426"/>
+          <g fill="url(#silk)" fill-opacity=".18">
+            <path d="M-113 43 -73 100 -77 145 -114 187 -73 235 -65 296 -102 361 -180 422 -224 484 -169 423 -82 366 -40 286 -45 237 -91 196 -51 131 -50 90 -66 45Z M-73 100 -51 131 -77 145 -91 196 -73 235 -45 237 -65 296 -40 286 -102 361 -82 366 -180 422"/>
+            <path d="M-5 47 22 107 2 164 25 211 69 257 87 300 68 357 20 391 -48 411 -137 472 -172 526 -127 476 -41 426 40 398 91 361 108 290 93 237 53 214 26 166 48 112 44 57Z M22 107 48 112 2 164 26 166 25 211 53 214 69 257 93 237 87 300 108 290 68 357 91 361 20 391 40 398 -48 411 -41 426"/>
+          </g>
+        </g>
+      </g>
+      <linearGradient id="folder" x2="0" y2="1"><stop stop-color="#8f8990"/><stop offset="1" stop-color="#665e67"/></linearGradient>
+      <linearGradient id="orange" x2="0" y2="1"><stop stop-color="#ff9438"/><stop offset="1" stop-color="#de3b0c"/></linearGradient>
+      <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5c3c6"/></linearGradient>
+      <linearGradient id="flame" x2=".4" y2="1"><stop stop-color="#fff23c"/><stop offset=".49" stop-color="#ff7d00"/><stop offset=".8" stop-color="#ff2855"/><stop offset="1" stop-color="#b118ac"/></linearGradient>
+      <linearGradient id="globe" x2=".5" y2="1"><stop stop-color="#37c9fc"/><stop offset=".6" stop-color="#6333da"/><stop offset="1" stop-color="#360478"/></linearGradient>
+    </defs>
+  </svg>
+  <main id="workspace"></main>
+</body>
+</html>

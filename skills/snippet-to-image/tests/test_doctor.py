@@ -24,7 +24,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(options['rows']['maximum'], 512)
         self.assertEqual(options['right_active_tab']['tab_names'], 'right_tabs')
         self.assertTrue(options['editor_input']['clear_explicitly'])
-        self.assertEqual(options['input']['aliases'], ['--i'])
+        self.assertEqual(options['input']['aliases'], ['--i', '--in'])
         self.assertEqual(len(data['views']), len(ALL_SPECS))
         for view, spec in zip(data['views'], ALL_SPECS):
             self.assertEqual((view['app'], view['view'], view['assets']), (spec.app, spec.view, spec.assets))

@@ -104,10 +104,11 @@ class Plans(unittest.TestCase):
                     self.assertIs(plan.spec, spec)
                     self.assertEqual(plan.frame, spec.log_frame or spec.frames[0])
                     if spec.template:
-                        self.assertEqual(plan.spec.platforms, ('windows',))
-                        self.assertEqual(plan.ui_os, 'windows')
-                        for client in ('macos', 'linux'):
-                            with self.assertRaisesRegex(ValueError, 'windows only'):
+                        platform = 'linux' if spec.app == 'ubuntu' else 'windows'
+                        self.assertEqual(plan.spec.platforms, (platform,))
+                        self.assertEqual(plan.ui_os, platform)
+                        for client in {'macos', 'linux', 'windows'} - {platform}:
+                            with self.assertRaisesRegex(ValueError, f'{platform} only'):
                                 self.plan(*args, '--ui-os', client)
 
     def test_terminal_and_client_are_independent(self):

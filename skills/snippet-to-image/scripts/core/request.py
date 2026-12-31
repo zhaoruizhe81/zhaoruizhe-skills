@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gui.jupyter.options import NotebookOptions
+from gui.keil.options import KeilOptions
+from gui.pycharm.options import PythonOptions
 from gui.spark.options import ClusterOptions
 from gui.vmware.options import MachineOptions
 from gui.wireshark.options import PacketOptions
@@ -16,7 +18,8 @@ from scripts.core.options import InputOptions, StyleOptions, TerminalOptions, Wi
 # Direct bases define CLI section order. Dataclasses collect fields in reverse MRO.
 @dataclass(frozen=True, kw_only=True)
 class Request(InputOptions, StyleOptions, WindowOptions, TerminalOptions, XshellOptions,
-              DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions, NetworkOptions, ClusterOptions):
+              DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions, NetworkOptions, ClusterOptions,
+              PythonOptions, KeilOptions):
     index: int | None = None
     base: Path = Path('.')
     origins: tuple[tuple[str, str], ...] = ()

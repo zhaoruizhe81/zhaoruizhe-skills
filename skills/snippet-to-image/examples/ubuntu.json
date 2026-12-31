@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "defaults": {"preset": "ubuntu", "ui_os": "linux", "ui_version": "22.04"},
+  "items": [
+    {
+      "view": "desktop", "text": "{\"time\":\"4月21日  10:24\"}",
+      "output": "ubuntu-desktop.png"
+    },
+    {
+      "view": "terminal", "frame": "workspace", "os": "linux", "rows": 21, "font_size": 18, "line_gap": 2,
+      "tabs": "lin@ubuntu: ~,lin@ubuntu: ~/lab,lin@ubuntu: /var/log", "active_tab": 2,
+      "username": "lin", "hostname": "ubuntu", "cwd": "/home/lin/lab", "command": "ls -lh",
+      "text": "总计 24K\ndrwxrwxr-x 2 lin lin 4.0K  4月 21 09:12 \u001b[1;94mdata\u001b[0m\n-rw-rw-r-- 1 lin lin 1.2K  4月 21 09:38 notes.md\n-rw-rw-r-- 1 lin lin 8.4K  4月 21 10:03 plot.py\ndrwxrwxr-x 2 lin lin 4.0K  4月 21 10:21 \u001b[1;94mresults\u001b[0m\n\u001b[1;92mlin@ubuntu\u001b[0m:\u001b[1;94m~/lab\u001b[0m$ python3 plot.py\nReading data/weather.csv\n  Rows:  365\n  Range: 2025-01-01 to 2025-12-31\n\n\u001b[92m✓\u001b[0m Saved results/temperature.png\n\u001b[92m✓\u001b[0m Saved results/rainfall.png\n\u001b[1;92mlin@ubuntu\u001b[0m:\u001b[1;94m~/lab\u001b[0m$ ",
+      "output": "ubuntu-terminal.png"
+    },
+    {
+      "view": "terminal", "frame": "session", "tabs": "lin@ubuntu: ~,lin@ubuntu: ~/lab", "rows": 5,
+      "text": "\u001b[1;92mlin@ubuntu\u001b[0m:\u001b[1;94m~\u001b[0m$ cat /etc/os-release | head -3\nPRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"22.04\"\n\u001b[1;92mlin@ubuntu\u001b[0m:\u001b[1;94m~\u001b[0m$ ",
+      "output": "ubuntu-session.png"
+    },
+    {
+      "view": "files", "node": "lab",
+      "text": "{\"path\":\"主目录\",\"files\":[\"公共的/\",\"模板/\",\"视频/\",\"图片/\",\"文档/\",\"下载/\",\"音乐/\",\"桌面/\",\"lab/\",\"snap/\",\"报告.pdf\",\"weather.tar.gz\"]}",
+      "output": "ubuntu-files.png"
+    },
+    {
+      "view": "files", "frame": "workspace", "panel": "list", "node": "plot.py",
+      "text": "{\"path\":\"~/lab\",\"files\":[{\"name\":\"data\",\"type\":\"folder\",\"size\":\"1 项\",\"modified\":\"今天 09:12\"},{\"name\":\"results\",\"type\":\"folder\",\"size\":\"2 项\",\"modified\":\"今天 10:21\"},{\"name\":\"notes.md\",\"size\":\"1.2 kB\",\"modified\":\"今天 09:38\"},{\"name\":\"plot.py\",\"size\":\"8.6 kB\",\"modified\":\"今天 10:03\"}]}",
+      "output": "ubuntu-list.png"
+    },
+    {
+      "view": "settings", "panel": "about", "node": "操作系统名称",
+      "output": "ubuntu-settings.png"
+    },
+    {
+      "view": "settings", "panel": "network", "locale": "en-US",
+      "text": "{\"settings\":[{\"name\":\"Wired\",\"value\":\"Connected – 1000 Mb/s\"},{\"name\":\"VPN\",\"value\":\"Not set up\",\"group\":\"vpn\"},{\"name\":\"Network Proxy\",\"value\":\"Off\",\"group\":\"proxy\"}],\"selected\":\"Wired\"}",
+      "region": "settings-panel", "annotations": [{"target": "selected-setting", "type": "arrow"}],
+      "output": "ubuntu-network.png"
+    }
+  ]
+}

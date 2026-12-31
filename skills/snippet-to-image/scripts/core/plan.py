@@ -55,7 +55,7 @@ def _route(req):
             value is None for value in (req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):
         raise ValueError('supply --text, --input, --sql-file, --command, editor content or --batch')
     if req.ui_os and req.ui_os not in spec.platforms:
-        raise ValueError(f'{preset} {spec.view} supports --ui-os windows only. Use --os for the terminal system')
+        raise ValueError(f'{preset} {spec.view} supports --ui-os {spec.platforms[0]} only. Use --os for the terminal system')
     if spec.validate:
         spec.validate(req, spec.view)
     validate_presentation(req, spec)

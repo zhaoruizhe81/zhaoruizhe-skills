@@ -1,9 +1,8 @@
 """Shared source, line markers and independent console input for Java workbenches."""
-import re
 from dataclasses import replace
 from pathlib import Path
 
-from scripts.apps.editor import label, names, settings, styled_lines
+from scripts.apps.editor import label, markers, settings, styled_lines
 from scripts.apps.java_project import project_only
 from scripts.apps.registry import CODE, LOG, TABS, WORKBENCH, ViewSpec
 from scripts.content.source import classify, prepare_text, read_source_text, source_lexer
@@ -75,21 +74,6 @@ def register_java(registry, template, tree, *, framed_editor=False, variables=Fa
     registry.application(app, default=None if framed_editor else 'editor', inherit=_inherit)
 
 
-def _markers(req, count):
-    current = req.current_line
-    points = []
-    if req.breakpoints is not None:
-        parts = names(req.breakpoints, 'breakpoints')
-        if any(not re.fullmatch('[1-9][0-9]*', part) for part in parts):
-            raise ValueError('--breakpoints expects positive line numbers separated by commas')
-        points = list(dict.fromkeys(map(int, parts)))
-    if current is not None and not 1 <= current <= count:
-        raise ValueError(f'--current-line outside the source (1–{count})')
-    if any(point > count for point in points):
-        raise ValueError(f'--breakpoints outside the source (1–{count})')
-    return current, points
-
-
 def panes(plan, theme, *, tree_rows=None):
     """Return display data, the original source, and its lexer before IDE-specific styling."""
     req, view = plan.request, plan.spec.view
@@ -123,7 +107,7 @@ def panes(plan, theme, *, tree_rows=None):
     if source is not None:
         source = source.replace('\r\n', '\n').replace('\r', '\n')
         lexer = None if view == 'editor' and req.plain_text else source_lexer(req.lexer, path or active, source)
-        config['currentLine'], config['breakpoints'] = _markers(req, source.removesuffix('\n').count('\n') + 1)
+        config['currentLine'], config['breakpoints'] = markers(req, source.removesuffix('\n').count('\n') + 1)
     if view != 'editor':
         # Code language and escape processing belong to separate panes.
         log = classify(plan.raw, replace(req, lexer=None))

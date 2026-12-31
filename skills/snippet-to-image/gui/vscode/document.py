@@ -25,4 +25,3 @@ PRESETS = {
 
 def register(registry):
     register_document(registry, 'vscode', ('editor', 'terminal'))
-    registry.application('vscode', aliases=tuple(PRESETS))

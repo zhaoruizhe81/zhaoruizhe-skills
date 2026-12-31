@@ -77,5 +77,24 @@
   "bigdata": [
     "hadoop-namenode.png", "hadoop-datanodes.png", "hadoop-datanode.png", "hadoop-yarn.png",
     "spark-jobs.png", "spark-job.png", "spark-stages.png", "spark-stage.png", "spark-executors.png", "spark-sql.png"
+  ],
+  "ide": [
+    "vscode-workspace.png", "vscode-light.png", "vscode-terminal.png", "vscode-debug.png", "vscode-problems.png",
+    "pycharm-editor.png", "pycharm-run.png", "pycharm-terminal.png", "pycharm-debug.png", "pycharm-interpreter.png",
+    "devcpp-editor.png", "devcpp-build.png", "devcpp-run.png", "keil-editor.png", "keil-build.png", "keil-debug.png",
+    "keil-registers.png", "keil-watch.png", "keil-memory.png"
+  ],
+  "idle": ["idle-editor.png", "idle-shell.png", "idle-run.png", "idle-restart.png"],
+  "shells": [
+    "shells-cmd-console.png", "shells-cmd-tabs.png", "shells-cmd-split.png",
+    "shells-powershell-console.png", "shells-powershell-terminal.png", "shells-powershell-ise.png"
+  ],
+  "ubuntu": [
+    "ubuntu-desktop.png", "ubuntu-terminal.png", "ubuntu-session.png", "ubuntu-files.png", "ubuntu-list.png",
+    "ubuntu-settings.png", "ubuntu-network.png"
+  ],
+  "mysql": [
+    "mysql-connection.png", "mysql-client.png", "mysql-interaction.png", "mysql-client-table.png",
+    "mysql-error.png", "mysql-disconnected.png"
   ]
 }

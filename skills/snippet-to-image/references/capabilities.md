@@ -1,6 +1,6 @@
 # 软件、视图和截图区域
 
-版本 5.5.0。共 130 种软件与视图组合，另有 2 种带框变体，29 套 GUI 模板，87 个公开参数。
+版本 5.6.0。共 153 种软件与视图组合，另有 15 种带框变体，38 套 GUI 模板，90 个公开参数。
 
 本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。
 
@@ -78,12 +78,18 @@
 | access | `relationships` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab`、`panel` |
 | access | `report` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab`、`panel` |
 | bailian | `workflow` | bailian | `workspace`、`session`、`none` | `workspace` | `width` |
+| cmd | `console` | cmd | `workspace`、`session`、`none` | `workspace` | `width`、`rows`、`box` |
 | cmd | `terminal` | 文档 | `none` | `none` | — |
+| cmd | `terminal` | cmd | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`rows`、`box`、`right_input`、`right_text`、`split`、`focus`、`right_box` |
+| cmd | `windows-terminal` | cmd | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`rows`、`box`、`right_input`、`right_text`、`split`、`focus`、`right_box` |
 | coze | `agent` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | coze | `chat` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | coze | `workflow` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | deepseek | `chat` | deepseek | `workspace`、`session`、`none` | `workspace` | `width` |
+| devcpp | `build` | devcpp | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text` |
+| devcpp | `editor` | devcpp | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
 | devcpp | `run` | 文档 | `none` | `none` | — |
+| devcpp | `run` | devcpp | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`editor_input`、`editor_text` |
 | doubao | `chat` | doubao | `workspace`、`session`、`none` | `workspace` | `width` |
 | eclipse | `debug` | eclipse | `workspace`、`session`、`none` | `session`、`workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name`、`variable` |
 | eclipse | `editor` | eclipse | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
@@ -110,10 +116,19 @@
 | jimeng | `video` | jimeng | `workspace`、`session`、`none` | `workspace` | `width` |
 | jupyter | `notebook` | jupyter | `workspace`、`session`、`none` | `workspace` | `width`、`cells`、`active_cell`、`split_cells`、`notebook_name`、`execution_count`、`cell_output` |
 | keil | `build` | 文档 | `none` | `none` | — |
+| keil | `build` | keil | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`editor_input`、`editor_text` |
+| keil | `debug` | keil | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`register`、`variable`、`memory`、`editor_input`、`editor_text` |
+| keil | `editor` | keil | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name` |
+| keil | `memory` | keil | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`memory`、`editor_input`、`editor_text` |
+| keil | `registers` | keil | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`register`、`editor_input`、`editor_text` |
+| keil | `watch` | keil | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`run_name`、`variable`、`editor_input`、`editor_text` |
 | kimi | `chat` | kimi | `workspace`、`session`、`none` | `workspace` | `width` |
 | kling | `image` | kling | `workspace`、`session`、`none` | `workspace` | `width` |
 | kling | `video` | kling | `workspace`、`session`、`none` | `workspace` | `width` |
+| mysql | `client` | mysql | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`tables`、`connection`、`database`、`panel` |
+| mysql | `connection` | mysql | `workspace`、`session`、`none` | `workspace` | `width`、`connection`、`database`、`panel` |
 | mysql | `terminal` | 文档 | `none` | `none` | — |
+| mysql | `terminal` | mysql | `workspace`、`session` | `workspace` | `width`、`rows`、`connection`、`database`、`panel` |
 | navicat | `editor` | 文档 | `none` | `none` | — |
 | navicat | `editor` | navicat/query | `session`、`workspace` | `session` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables` |
 | navicat | `messages` | 文档 | `none` | `none` | — |
@@ -128,12 +143,25 @@
 | packet-tracer | `setup` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`node` |
 | packet-tracer | `terminal` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`rows`、`box` |
 | packet-tracer | `topology` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`node`、`show_ports` |
+| powershell | `console` | powershell | `workspace`、`session`、`none` | `workspace` | `width`、`rows`、`box` |
+| powershell | `ise` | powershell | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`editor_input`、`editor_text`、`current_line`、`rows`、`box` |
 | powershell | `terminal` | 文档 | `none` | `none` | — |
+| powershell | `terminal` | powershell | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`rows`、`box`、`right_input`、`right_text`、`split`、`focus`、`right_box` |
+| powershell | `windows-terminal` | powershell | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`rows`、`box`、`right_input`、`right_text`、`split`、`focus`、`right_box` |
+| pycharm | `debug` | pycharm | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`interpreter`、`variable`、`run_name`、`editor_input`、`editor_text` |
 | pycharm | `editor` | 文档 | `none` | `none` | — |
+| pycharm | `editor` | pycharm | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`interpreter` |
+| pycharm | `interpreter` | pycharm | `workspace`、`session`、`none` | `workspace` | `width`、`interpreter`、`project` |
 | pycharm | `run` | 文档 | `none` | `none` | — |
+| pycharm | `run` | pycharm | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`interpreter`、`run_name`、`editor_input`、`editor_text` |
 | pycharm | `terminal` | 文档 | `none` | `none` | — |
+| pycharm | `terminal` | pycharm | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`interpreter`、`editor_input`、`editor_text` |
 | python-idle | `editor` | 文档 | `none` | `none` | — |
+| python-idle | `editor` | python-idle | `workspace`、`session` | `workspace` | `width`、`current_line` |
+| python-idle | `run` | python-idle | `workspace`、`session`、`none` | `session`、`workspace` | `width`、`current_line`、`rows`、`editor_input`、`editor_text`、`run_name` |
+| python-idle | `shell` | python-idle | `workspace`、`session`、`none` | `workspace` | `width`、`current_line`、`rows` |
 | python-idle | `terminal` | 文档 | `none` | `none` | — |
+| python-idle | `terminal` | python-idle | `workspace`、`session` | `workspace` | `width`、`current_line`、`rows` |
 | qwen | `chat` | qwen | `workspace`、`session`、`none` | `workspace` | `width` |
 | spark | `executors` | spark | `workspace`、`session`、`none` | `workspace` | `width` |
 | spark | `job` | spark | `workspace`、`session`、`none` | `workspace` | `width`、`job_id` |
@@ -154,12 +182,20 @@
 | ssms | `restore` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database` |
 | ssms | `result` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database`、`tables`、`tabs`、`active_tab`、`active_result` |
 | ssms | `security` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database`、`panel` |
+| ubuntu | `desktop` | ubuntu | `workspace`、`none` | `workspace` | `width`、`node` |
+| ubuntu | `files` | ubuntu | `session`、`workspace`、`none` | `session` | `width`、`node`、`panel` |
+| ubuntu | `settings` | ubuntu | `session`、`workspace`、`none` | `session` | `width`、`node`、`panel` |
 | ubuntu | `terminal` | 文档 | `none` | `none` | — |
+| ubuntu | `terminal` | ubuntu | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`rows`、`box` |
 | vmware | `console` | vmware | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`vm_name`、`rows`、`box` |
 | vmware | `settings` | vmware | `session`、`none`、`workspace` | `session` | `width`、`vm_device` |
 | vmware | `summary` | vmware | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`vm_name` |
+| vscode | `debug` | vscode | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`variable`、`run_name`、`editor_input`、`editor_text` |
 | vscode | `editor` | 文档 | `none` | `none` | — |
+| vscode | `editor` | vscode | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
+| vscode | `problems` | vscode | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text` |
 | vscode | `terminal` | 文档 | `none` | `none` | — |
+| vscode | `terminal` | vscode | `workspace`、`session` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text` |
 | wanxiang | `image` | wanxiang | `workspace`、`session`、`none` | `workspace` | `width` |
 | wanxiang | `video` | wanxiang | `workspace`、`session`、`none` | `workspace` | `width` |
 | wenxin | `agent` | wenxin | `workspace`、`session`、`none` | `workspace` | `width` |
@@ -211,8 +247,10 @@
 |---|---|---|---|
 | `access` | `2019` | `zh-CN`、`en-US` | `workspace`、`ribbon`、`tools`、`navigation`、`object`、`tabs`、`active-tab`、`main`、`status`、`sheet`、`grid`、`cell`、`totals`、`records`、`designer`、`field`、`properties`、`help`、`diagram`、`table`、`relation`、`integrity`、`query`、`qbe`、`criteria`、`sql`、`selection`、`parameter`、`form`、`control`、`subform`、`report`、`page`、`group`、`detail`、`design`、`property-sheet`、`design-control` |
 | `bailian` | `default` | `zh-CN` | `workspace`、`header`、`sidebar`、`canvas`、`toolbar`、`selected-node`、`config`、`trial`、`trace`、`output`、`publish-button` |
+| `cmd` | `default` | `zh-CN`、`en-US` | `workspace`、`tabs`、`active-tab`、`tab-bar`、`console`、`terminal`、`left`、`right`、`left-terminal`、`right-terminal`、`splitter` |
 | `coze` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`thread`、`composer`、`send-button`、`persona`、`settings`、`preview`、`canvas`、`selected-node`、`trial`、`toolbar`、`run-button` |
 | `deepseek` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`think-button`、`search-button`、`send-button` |
+| `devcpp` | `5` | `zh-CN` | `workspace`、`editor`、`project`、`toolbar`、`console`、`current-line`、`diagnostics` |
 | `doubao` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`model`、`send-button` |
 | `eclipse` | `default` | `en-US` | `workspace`、`editor`、`source`、`current-line`、`active-tab`、`console`、`tool-window`、`project`、`tabs`、`toolbar`、`outline`、`debug`、`variables`、`status` |
 | `ensp` | `1.3.00.200T` | `zh-CN`、`en-US` | `workspace`、`toolbar`、`palette`、`models`、`canvas`、`selected-device`、`port`、`status`、`tabs`、`active-tab`、`console`、`config`、`ipv4`、`ipv6`、`dns`、`client`、`response`、`download` |
@@ -221,15 +259,22 @@
 | `idea` | `default` | `en-US` | `workspace`、`editor`、`source`、`current-line`、`active-tab`、`console`、`tool-window`、`project`、`tabs`、`toolbar` |
 | `jimeng` | `default` | `zh-CN` | `workspace`、`sidebar`、`composer`、`controls`、`generate-button`、`first-record`、`first-gallery`、`topbar`、`content`、`input` |
 | `jupyter` | `7` | `en-US` | `workspace`、`title`、`menu`、`toolbar`、`kernel`、`notebook`、`active-cell`、`input`、`first-output` |
+| `keil` | `5` | `en-US` | `workspace`、`editor`、`project`、`toolbar`、`console`、`current-line`、`registers`、`watch`、`memory` |
 | `kimi` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`model`、`send-button` |
 | `kling` | `default` | `zh-CN` | `workspace`、`sidebar`、`composer`、`controls`、`generate-button`、`first-record`、`first-gallery`、`editor`、`keyframes`、`history`、`records`、`toolbar` |
+| `mysql` | `8.0` | `en-US`、`zh-CN` | `workspace`、`connection`、`dialog`、`parameters`、`hostname`、`port`、`username`、`password`、`test-connection`、`database`、`menu`、`toolbar`、`tree`、`navigator`、`tabs`、`query`、`editor`、`execute`、`results`、`grid`、`selected-cell`、`output`、`status`、`console`、`prompt`、`error`、`table` |
 | `navicat` | `default` | `zh-CN` | `workspace`、`toolbar`、`console` |
 | `navicat/query` | `default` | `zh-CN` | `workspace`、`toolbar`、`tree`、`query`、`tabs`、`query-toolbar`、`connection`、`run-button`、`editor`、`results`、`result-tabs`、`grid`、`selected-cell` |
 | `packet-tracer` | `8.2.0` | `en-US`、`zh-CN` | `workspace`、`toolbar`、`canvas`、`logical`、`modes`、`selected-device`、`port`、`palette`、`models`、`pdus`、`tabs`、`active-tab`、`desktop`、`config`、`ipv4`、`ipv6`、`console`、`browser`、`page`、`address`、`setup`、`wan`、`lan`、`dhcp` |
+| `powershell` | `default` | `zh-CN`、`en-US` | `workspace`、`tabs`、`active-tab`、`tab-bar`、`console`、`terminal`、`left`、`right`、`left-terminal`、`right-terminal`、`splitter`、`menu`、`toolbar`、`editor`、`script`、`source`、`current-line`、`output`、`status` |
+| `pycharm` | `default` | `en-US` | `workspace`、`editor`、`source`、`current-line`、`active-tab`、`console`、`tool-window`、`project`、`tabs`、`toolbar`、`debug`、`frames`、`variables`、`interpreter`、`packages`、`status` |
+| `python-idle` | `default` | `en-US` | `workspace`、`menu`、`run-menu`、`shell-menu`、`editor`、`source`、`current-line`、`shell`、`console`、`prompt`、`restart`、`output`、`error`、`status`、`editor-status`、`shell-status` |
 | `qwen` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`model`、`think-button`、`send-button` |
 | `spark` | `3.5.7` | `en-US` | `workspace`、`navbar`、`content`、`summary`、`jobs`、`stages`、`timeline`、`dag`、`metrics`、`tasks`、`executors`、`sql`、`plan` |
 | `ssms` | `19`、`18` | `zh-CN`、`en-US` | `workspace`、`menu`、`toolbar`、`execute`、`database`、`explorer`、`tree`、`object`、`tabs`、`main`、`editor`、`selection`、`results`、`grid`、`cell`、`messages`、`error`、`status`、`designer`、`column`、`properties`、`diagram`、`table`、`plan`、`operator`、`statement`、`server`、`authentication`、`dialog`、`pages`、`files`、`roles`、`membership`、`permissions`、`destination`、`sets` |
+| `ubuntu` | `22.04` | `zh-CN`、`en-US` | `workspace`、`desktop`、`wallpaper`、`topbar`、`clock`、`dock`、`applications`、`window`、`toolbar`、`sidebar`、`terminal`、`tabs`、`active-tab`、`files`、`path`、`file-list`、`selected-file`、`settings`、`settings-panel`、`selected-setting`、`selected-node` |
 | `vmware` | `17` | `zh-CN` | `workspace`、`toolbar`、`library`、`tabs`、`status`、`summary`、`devices`、`preview`、`details`、`start-button`、`settings-button`、`console`、`terminal`、`desktop`、`settings`、`device-list`、`selected-device`、`device-panel` |
+| `vscode` | `default` | `zh-CN` | `workspace`、`activity`、`project`、`tabs`、`active-tab`、`breadcrumbs`、`editor`、`source`、`current-line`、`debug`、`variables`、`breakpoints`、`toolbar`、`panel`、`console`、`problems`、`status` |
 | `wanxiang` | `default` | `zh-CN` | `workspace`、`sidebar`、`composer`、`controls`、`generate-button`、`first-record`、`first-gallery`、`topbar`、`content`、`input` |
 | `wenxin` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`send-button`、`agent`、`studio`、`first-record`、`first-gallery` |
 | `windows-client` | `11`、`10` | `zh-CN`、`en-US` | `workspace`、`desktop`、`start`、`taskbar`、`account`、`explorer`、`navigation`、`commands`、`files`、`mapping`、`selected`、`menu`、`toolbar`、`tree`、`result`、`devices`、`properties`、`volumes`、`disks`、`service`、`key`、`message`、`policy`、`processes`、`performance`、`cpu`、`startup`、`settings`、`specs`、`edition`、`network`、`control`、`computer`、`join`、`welcome`、`membership`、`status`、`details`、`adapters`、`ipv4`、`ip`、`dns`、`sharing`、`security`、`principals`、`permissions`、`terminal`、`address`、`page` |
@@ -255,3 +300,5 @@
 - `MachineOptions`　`--vm-name`、`--vm-device`
 - `NetworkOptions`　`--node`、`--panel`、`--icon-color`、`--show-ports`
 - `ClusterOptions`　`--job-id`、`--stage-id`、`--query-id`
+- `PythonOptions`　`--interpreter`
+- `KeilOptions`　`--register`、`--memory`

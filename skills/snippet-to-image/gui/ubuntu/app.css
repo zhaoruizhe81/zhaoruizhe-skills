@@ -1,0 +1,236 @@
+body { margin: 0; }
+#workspace {
+  --ui-font: Ubuntu, Cantarell, "DejaVu Sans", Arial, "Noto Sans CJK SC", "PingFang SC", sans-serif;
+  --accent: #e95420;
+  --line: #d4d2d2;
+  --rail: clamp(154px, 21vw, 218px);
+  color: #353535;
+  font: 15px/1.35 var(--ui-font);
+  -webkit-font-smoothing: antialiased;
+}
+.ellipsis, .list .filename { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.icon, .symbol { display: block; flex: none; }
+.icon { width: 48px; height: 48px; filter: drop-shadow(0 1px 1px #0002); }
+
+/* GNOME Shell, 16:9 with room for short workspaces and long transcripts. */
+.desktop {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  grid-template-rows: 28px 1fr;
+  min-height: max(556px, 56.25vw);
+  background: #701447;
+}
+.desktop[data-frame="none"] { display: flex; justify-content: flex-end; }
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(146deg, transparent 50%, #3d00300e 50% 66%, #ff8f500b 66%),
+    linear-gradient(25deg, #40082f22 38%, transparent 38% 69%, #ff8e3e0b 69%),
+    radial-gradient(ellipse at 98% 10%, #ff9517 0%, #ec5418 22%, transparent 57%),
+    radial-gradient(ellipse at 55% 115%, #cc2155 4%, transparent 68%),
+    linear-gradient(105deg, #280124, #771143 48%, #c32e45 71%, #fa4920);
+}
+.wallpaper::before, .wallpaper::after { content: ''; position: absolute; inset: 0; }
+.wallpaper::before { clip-path: polygon(0 27%, 48% 79%, 76% 100%, 0 100%); background: linear-gradient(48deg,#36033977,#de276a16); }
+.wallpaper::after { clip-path: polygon(21% 0, 87% 0, 74% 34%, 34% 87%, 0 100%); background: linear-gradient(160deg,#ff735509,#2400210e); }
+.wallpaper svg { width: 100%; height: 100%; position: relative; z-index: 1; }
+.topbar, .app-name, .tray, .nav-item, .toolbar, .settings-tools, .path, .tab, .tabs { display: flex; align-items: center; }
+.topbar {
+  position: relative;
+  grid-column: 1 / -1;
+  padding: 0 16px;
+  gap: 32px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  color: white;
+  background: #151415;
+}
+.clock { position: absolute; left: 50%; transform: translateX(-50%); white-space: pre; max-width: 39%; overflow: hidden; }
+.tray { margin-left: auto; gap: 10px; }
+.input-method { font-weight: 400; margin-right: 10px; }
+.app-name { gap: 8px; }
+.triangle { border: 4px solid transparent; border-top-color: currentColor; margin-top: 5px; }
+.dock { display: flex; flex-direction: column; align-items: center; padding: 5px; gap: 2px; background: #1f1624a6; }
+.launcher { position: relative; border-radius: 8px; padding: 4px; }
+.launcher .icon { filter: drop-shadow(0 1px 1.5px #0007); }
+.launcher.running { background: #ffffff22; }
+.launcher.running::before { content: ''; position: absolute; width: 5px; height: 5px; top: calc(50% - 2.5px); left: -3px; border-radius: 50%; background: #ff7533; }
+.launcher.trash { margin-top: 8px; }
+.launcher.trash::before { content: ''; position: absolute; top: -6px; left: 4px; right: 4px; height: 1px; background: #fff3; }
+.applications { margin-top: auto; }
+.workarea { display: flex; justify-content: center; align-items: center; min-width: 0; padding: 28px clamp(12px, 6.5vw, 140px); }
+.workarea .window { box-shadow: 0 0 0 1px #0003, 0 6px 22px #19001866, 0 20px 60px #19001855; border-radius: 9px; }
+.window { width: 100%; min-width: 0; overflow: hidden; background: white; }
+.toolbar {
+  grid-column: 1 / -1;
+  min-width: 0;
+  gap: 6px;
+  height: 48px;
+  padding: 6px 10px;
+  background: linear-gradient(#fbfbfb, #ededed);
+  border-bottom: 1px solid #c7c5c5;
+  box-shadow: 0 1px 2px #0001;
+  z-index: 1;
+}
+.control {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 35px;
+  height: 33px;
+  border-radius: 6px;
+  background: linear-gradient(#fdfdfd, #f5f5f5);
+  border: 1px solid #cecccc;
+  box-shadow: 0 1px 2px #0001;
+}
+
+/* GNOME Terminal */
+.console { background: #300a24; color: #eee; }
+.console .toolbar { height: 42px; padding: 0 6px; background: #363536; border-bottom-color: #1c1b1c; gap: 4px; }
+.console .control { width: 30px; height: 30px; background: none; border: none; box-shadow: none; }
+.console .tabs { height: 100%; flex: 1; overflow: hidden; }
+.tab {
+  flex: 1 0 112px;
+  height: 100%;
+  min-width: 0;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 28px;
+  position: relative;
+  border-right: 1px solid #292829;
+  font-size: 14px;
+  color: #c4c1c3;
+}
+.tab .symbol { position: absolute; right: 10px; }
+.tab.active { color: white; background: #4b494a; box-shadow: inset 0 -3px var(--accent); }
+.console > .terminal { padding: 5px 7px 6px; background: #300a24; }
+.tty { position: relative; }
+.tty .scrollbar, .tty .shadow { display: none; }
+.mark { position: absolute; z-index: 20; inset-inline: -4px; border: 2px solid #ef2626; pointer-events: none; }
+
+/* Files */
+.files, .settings { display: grid; grid-template-columns: var(--rail) minmax(0,1fr); grid-template-rows: auto 1fr; }
+[data-frame="none"] .window { display: block; }
+.back, .view-mode { border-radius: 6px 0 0 6px; }
+.forward, .sort { margin-left: -7px; border-radius: 0 6px 6px 0; }
+.forward { color: #aaa; }
+.sort { width: 26px; }
+.path {
+  margin: 0 auto;
+  padding: 0 10px;
+  height: 33px;
+  min-width: 0;
+  flex: 1;
+  max-width: 530px;
+  gap: 9px;
+  background: #ffffffbf;
+  border: 1px solid #cecccc;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 2px #0001;
+  overflow: hidden;
+  font-size: .95em;
+}
+.path .symbol:not(:first-child) { color: #999; }
+.crumb:last-child { font-weight: 600; flex-shrink: .2; }
+.sidebar { min-width: 0; background: #f2f2f2; border-right: 1px solid var(--line); padding: 6px; }
+.nav-item { min-height: 40px; gap: 13px; padding: 6px 12px; border-radius: 6px; }
+.nav-item.current { background: #e1dfdf; }
+.files .sidebar { display: flex; flex-direction: column; min-height: 480px; }
+.files .nav-item:last-child { margin-top: auto; border-top: 1px solid var(--line); border-radius: 0; }
+.file-list { min-width: 0; min-height: 100px; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(109px,1fr)); grid-auto-rows: max-content; gap: 14px 3px; padding: 17px 12px; align-content: start; }
+.icons .file { padding: 4px; border-radius: 5px; }
+.icons .icon { width: 66px; height: 66px; }
+.icons .entry { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.icons .filename { font-size: .95em; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.file.selected { background: var(--accent); color: white; }
+.icons .file.selected { background: #e9542030; color: inherit; }
+.icons .selected .filename { background: var(--accent); color: white; border-radius: 3px; padding: 0 4px; }
+[data-view="desktop"] .workarea { justify-content: flex-end; align-items: flex-end; padding: 0; }
+[data-view="desktop"] .icons {
+  width: 100%;
+  align-self: flex-end;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  color: white;
+  text-shadow: 0 1px 2px #1b0015, 0 1px 5px #21001e;
+  gap: 8px;
+}
+[data-view="desktop"] .file { width: 96px; }
+[data-view="desktop"] .icon { width: 52px; height: 52px; filter: drop-shadow(0 2px 2px #0004); }
+.list .file, .file-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16% 30% 23px;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 3px 10px;
+}
+.file-head { min-height: 33px; border-bottom: 1px solid var(--line); font-size: .9em; font-weight: 600; color: #646263; }
+.file-head > div + div { border-left: 1px solid var(--line); padding-left: 8px; }
+.list .entry { display: flex; align-items: center; min-width: 0; gap: 9px; }
+.list .icon { width: 30px; height: 30px; }
+.list .file > .symbol { opacity: .35; }
+.list .file > .ellipsis { padding-left: 8px; font-size: .95em; }
+.list .file:nth-child(odd):not(.selected) { background: #f7f7f7; }
+.empty-folder { grid-column: 1/-1; display: grid; justify-items: center; margin: 65px 0; gap: 8px; color: #999; font-size: 1.3em; }
+
+/* GNOME Control Center */
+.settings .toolbar { padding: 0; font-weight: 600; gap: 0; }
+.settings-tools { width: var(--rail); justify-content: space-between; padding: 0 10px; border-right: 1px solid var(--line); height: 100%; }
+.panel-name { text-align: center; flex: 1; }
+.settings .sidebar { display: flex; flex-direction: column; gap: 1px; }
+.settings .current { background: var(--accent); color: white; }
+.settings-panel { min-width: 0; background: #fafafa; padding: 24px clamp(14px,4vw,56px); }
+.brand { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 6px 0 24px; }
+.ubuntu-logo { width: 52px; height: 52px; }
+.wordmark { font: 400 48px/1 Ubuntu, 'Trebuchet MS', Arial, sans-serif; letter-spacing: -2px; color: #333; }
+.group {
+  background: white;
+  max-width: 630px;
+  margin-inline: auto;
+  border: 1px solid #dedddd;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px #0000000c;
+}
+.group + .group { margin-top: 18px; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; min-height: 45px; overflow-wrap: anywhere; }
+.setting + .setting { border-top: 1px solid #e8e8e8; }
+.setting .label { min-width: 26%; }
+.setting .value { color: #636363; text-align: right; }
+.setting.selected { box-shadow: inset 0 0 0 2px var(--accent); background: #fff3ee; }
+.setting:first-child { border-radius: 9px 9px 0 0; }
+.setting:last-child { border-radius: 0 0 9px 9px; }
+.setting:only-child { border-radius: 9px; }
+.network { padding-top: 45px; }
+.network .setting { min-height: 70px; }
+.network .value { margin-left: auto; }
+.network .group + .group { margin-top: 32px; }
+
+@media (max-width: 800px) {
+  .desktop { grid-template-columns: 52px minmax(0, 1fr); }
+  .launcher .icon { width: 34px; height: 34px; }
+  .workarea { padding: 16px 12px; }
+  .topbar { gap: 14px; }
+  .nav-item { padding: 6px; gap: 7px; }
+  .list .file, .file-head { grid-template-columns: minmax(0, 1fr) 20% 32%; font-size: .88em; gap: 2px; }
+  .list .file > .symbol, .file-head > .symbol { display: none; }
+  .settings-panel { padding: 14px; }
+  .setting { flex-wrap: wrap; padding: 9px 12px; gap: 6px; }
+  .setting .value { text-align: left; }
+  .ubuntu-logo { width: 36px; height: 36px; }
+  .wordmark { font-size: 34px; }
+}
+@media (max-width: 600px) {
+  .app-name, .toolbar .search, .sort, .list .entry .icon { display: none; }
+  .view-mode { border-radius: 6px; }
+  .list .file > .ellipsis, .file-head > div + div { padding-left: 3px; }
+  .network .value { margin-left: 0; }
+}

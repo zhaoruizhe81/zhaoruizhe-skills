@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <title>Windows PowerShell</title>
+  <link rel="stylesheet" href="../vendor/xterm/css/xterm.css">
+  <link rel="stylesheet" href="../components/themes.css">
+  <link rel="stylesheet" href="../components/ui.css">
+  <link rel="stylesheet" href="../components/windows-terminal.css">
+  <link rel="stylesheet" href="ise.css">
+  <script defer src="../vendor/xterm/lib/xterm.js"></script>
+  <script defer src="../components/font.js"></script>
+  <script defer src="../components/ui.js"></script>
+  <script defer src="../components/editor.js"></script>
+  <script defer src="../components/terminal.js"></script>
+  <script defer src="../components/windows-terminal.js"></script>
+  <script defer src="ise.js"></script>
+</head>
+<body>
+  <main id="workspace"></main>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ise-green" x2="0" y2="1">
+        <stop stop-color="#b9e568"/><stop offset="1" stop-color="#28820b"/>
+      </linearGradient>
+      <linearGradient id="ise-blue" x2="0" y2="1">
+        <stop stop-color="#83c6fa"/><stop offset="1" stop-color="#1651a4"/>
+      </linearGradient>
+      <g id="ise-new">
+        <path d="M2.5 1.5h7l4 4v9h-11z" fill="white"/><path d="M9.5 1.5v4h4" fill="#b8daff"/>
+        <path d="M4 8.5h8m-8 2h8m-8 2h5" stroke="#acbfd3"/>
+      </g>
+      <g id="ise-open" stroke="#996410">
+        <path d="M.5 4.5h5l1-2h4l1 2h2v9H.5z" fill="#ffcf62"/>
+        <path d="M2.5 6.5v-5h6l2 2v3" fill="#fff" stroke="#607d97"/>
+        <path d="M.5 13.5l3-7h12l-3 7z" fill="#ffe59c"/>
+      </g>
+      <g id="ise-save">
+        <path d="M1.5 1.5h11l2 2v11h-13z" fill="url(#ise-blue)"/>
+        <path d="M4.5 1.5h7v5h-7zm-1 7h9v6h-9z" fill="#f8fbff"/>
+        <path d="M9 2v4" stroke-width="2"/><path d="M5 10.5h6m-6 2h6" stroke="#9ab0c5"/>
+      </g>
+      <g id="ise-cut">
+        <path d="M5.5 10.5 12 1m-2 10L4 1" stroke-width="1.4"/>
+        <g stroke="#3572b1" stroke-width="1.6"><circle cx="4" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/></g>
+      </g>
+      <g id="ise-copy"><use href="#ise-new" transform="scale(.8)"/><use href="#ise-new" transform="translate(5 4) scale(.75)"/></g>
+      <g id="ise-paste">
+        <rect x="1.5" y="2.5" width="10" height="11" fill="#f6ca75" stroke="#94662f"/>
+        <rect x="4.5" y="1" width="4" height="3" rx=".7" fill="#eee"/>
+        <use href="#ise-new" transform="translate(5 5) scale(.7)"/>
+      </g>
+      <path id="ise-undo" d="M1.5 1.5v7h7L6 6Q13 3 14 13Q16 1 4.5 4.5Z" fill="#559ddc"/>
+      <use id="ise-redo" href="#ise-undo" transform="translate(16 0) scale(-1 1)"/>
+      <g id="ise-clear">
+        <path d="m6 9 7-8 1.5 1.5L8 10" fill="#deb06c" stroke="#9c671c"/>
+        <path d="m1 12 5-5 4 4-3 4z" fill="#ffe891" stroke="#af781f"/><path d="m5 8 4 4" stroke="#b95323" stroke-width="1.7"/>
+      </g>
+      <path id="ise-run" d="M3 1.5 14 8 3 14.5Z" fill="url(#ise-green)" stroke="#347705"/>
+      <g id="ise-selection">
+        <rect x=".5" y="2.5" width="13" height="10" fill="#fff"/>
+        <path d="M2 5h10M2 9h3" stroke="#377ab6"/><path d="M2 7h6" stroke="#69abe1" stroke-width="2"/>
+        <use href="#ise-run" transform="translate(6 5) scale(.68)"/>
+      </g>
+      <rect id="ise-stop" x="2.5" y="2.5" width="11" height="11" rx=".6" fill="#d45343" stroke="#a82b1f"/>
+      <g id="ise-powershell">
+        <path d="M3 2h13l-3 12H0Z" fill="url(#ise-blue)" stroke="#1e5686"/>
+        <path d="m6 5 3 3-4.6 3m4 0h3" stroke="white" stroke-width="1.5"/>
+      </g>
+      <g id="ise-maximized"><rect x=".5" y="1.5" width="15" height="13" fill="white"/><path d="M1 3h14" stroke="#69a4d3" stroke-width="2"/></g>
+      <g id="ise-top"><use href="#ise-maximized"/><path d="M.5 8.5h15v6H.5z" fill="#12477d"/></g>
+      <g id="ise-side"><use href="#ise-maximized"/><path d="M8.5 4.5h7v10h-7z" fill="#12477d"/></g>
+      <g id="ise-commands"><use href="#ise-maximized"/><path d="M5.5 4v10M7 6.5h7m-7 3h7m-7 3h5" stroke="#3e7db5"/></g>
+      <g id="ise-help">
+        <circle cx="8" cy="8" r="7" fill="url(#ise-blue)" stroke="#3572b1"/>
+        <path d="M5.5 6a2.5 2.5 0 1 1 4.2 1.8Q8 9 8 10.4m0 1V13" stroke="white" stroke-width="1.7"/>
+      </g>
+      <path id="ise-more" d="M3 6.5h10M4 9l4 4 4-4z" stroke="#274467" fill="#274467"/>
+      <path id="ise-close" d="m4 4 8 8m0-8-8 8" stroke="#5b5b5b" stroke-width="1.7"/>
+      <g id="ise-collapse"><circle cx="8" cy="8" r="6.5" fill="white"/><path d="m4.5 10 3.5-4 3.5 4" stroke-width="1.6"/></g>
+      <g id="ise-minus" stroke="#767676"><circle cx="8" cy="8" r="6.5" fill="#fcfcfc"/><path d="M4.5 8h7" stroke-width="1.5"/></g>
+      <g id="ise-plus"><use href="#ise-minus"/><path d="M8 4.5v7" stroke="#767676" stroke-width="1.5"/></g>
+      <path id="ise-grip" d="m3 14 11-11m-7 11 7-7m-3 7 3-3" stroke="#929292" stroke-dasharray="2 2"/>
+    </defs>
+  </svg>
+</body>
+</html>

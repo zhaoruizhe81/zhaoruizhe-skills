@@ -47,7 +47,8 @@ class OptionGroups(unittest.TestCase):
                  ('split_lines', 'split-', '12'), ('active_tab', 'ac act acti activ active active-', '2'),
                  ('ansi', 'an', None), ('result', 're', 'a.csv'), ('ui_os', 'ui ui-', 'linux'),
                  ('notebook_name', 'n no', 'a.ipynb'), ('structure', 'st', None),
-                 ('input', 'i', 'a.txt'), ('shell', 'sh', 'cmd')]
+                 ('input', 'i in', 'a.txt'), ('shell', 'sh', 'cmd'), ('region', 'reg regi', 'editor'),
+                 ('messages', 'me', None)]
         for name, aliases, value in cases:
             self.assertEqual(ALIASES[name], tuple(aliases.split()))
             flag = '--' + name.replace('_', '-')

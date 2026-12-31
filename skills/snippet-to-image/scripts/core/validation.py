@@ -83,7 +83,9 @@ class Validation:
             self.exclude({'frame'}, 'is unsupported by this view')
         self.exclude(catalog.VIEW_OPTIONS - options, 'is not supported by this view')
         if spec and spec.template:
-            blocked = {'max_columns', 'split_lines', 'mysql_table'}
+            blocked = {'max_columns', 'split_lines'}
+            if 'mysql_table' not in spec.modes:
+                blocked.add('mysql_table')
             if not spec.line_numbers:
                 blocked.add('line_numbers')
             self.exclude(blocked, 'is unsupported by this GUI')

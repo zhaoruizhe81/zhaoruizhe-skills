@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "defaults": {"preset": "mysql", "ui_os": "windows"},
+  "items": [
+    {
+      "view": "connection", "connection": "Local instance MySQL80", "database": "school",
+      "text": "{\"host\":\"127.0.0.1\",\"port\":3306,\"user\":\"report_reader\"}",
+      "output": "mysql-connection.png"
+    },
+    {
+      "view": "client", "connection": "Local instance MySQL80", "database": "school",
+      "tables": ["classes", "courses", "enrollments", "scores", "students"],
+      "tabs": ["schema.sql", "grade_report.sql"], "active_tab": 2,
+      "text": "{\"sql\":\"-- Course report for the current semester\\nSELECT id, 姓名, 班级, 课程, 成绩, 备注\\nFROM school.scores\\nWHERE 课程 = '数据库原理'\\nORDER BY id;\",\"time\":\"14:32:08\",\"duration\":\"0.000 sec / 0.016 sec\"}",
+      "result": "result.csv", "select_cell": "3,5", "output": "mysql-client.png"
+    },
+    {
+      "view": "terminal", "frame": "workspace", "panel": "continuation", "width": 790,
+      "text": "Enter password: ********\nWelcome to the MySQL monitor.  Commands end with ; or \\g.\nYour MySQL connection id is 18\nServer version: 8.0.36 MySQL Community Server - GPL\n\nCopyright (c) 2000, 2024, Oracle and/or its affiliates.\n\nOracle is a registered trademark of Oracle Corporation and/or its\naffiliates. Other names may be trademarks of their respective\nowners.\n\nType 'help;' or '\\h' for help. Type '\\c' to clear the current input statement.\n\nmysql> USE school;\nDatabase changed\nmysql> SELECT 班级, COUNT(*) AS 人数, AVG(成绩) AS 平均分\n    -> FROM scores\n    -> WHERE 课程 = '数据库原理'",
+      "output": "mysql-interaction.png"
+    },
+    {
+      "view": "terminal", "frame": "session", "mysql_table": true, "width": 640,
+      "input": "result.csv", "output": "mysql-client-table.png"
+    },
+    {
+      "view": "terminal", "frame": "workspace", "width": 735, "rows": 9,
+      "text": "mysql> USE school;\nDatabase changed\nmysql> SELECT student_id, score\n    -> FROM score;\nERROR 1146 (42S02): Table 'school.score' doesn't exist",
+      "output": "mysql-error.png"
+    },
+    {
+      "view": "terminal", "frame": "session", "width": 595,
+      "text": "mysql> SELECT DATABASE();\n+------------+\n| DATABASE() |\n+------------+\n| school     |\n+------------+\n1 row in set (0.00 sec)\n\nmysql> quit\nBye",
+      "output": "mysql-disconnected.png"
+    }
+  ]
+}

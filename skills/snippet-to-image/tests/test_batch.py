@@ -156,6 +156,20 @@ class BatchItems(unittest.TestCase):
         self.assertEqual(self.one(defaults, {'mode': 'plain'}),
                          {k: v for k, v in defaults.items() if k != 'ansi'} | {'plain_text': True})
 
+    def test_editor_lexer_is_independent_of_the_paired_log_mode(self):
+        for preset, view in [('vscode-dark', 'terminal'), ('vscode-light', 'problems'),
+                             ('devcpp', 'build'), ('keil', 'build'), ('pycharm', 'run')]:
+            with self.subTest(preset=preset, view=view):
+                defaults = dict(preset=preset, view=view, frame='workspace', editor_text='x', lexer='c', ansi=True)
+                row = self.one(defaults, {'mode': 'plain'})
+                self.assertEqual((row['view'], row['lexer'], row['plain_text']), (view, 'c', True))
+                self.assertNotIn('ansi', row)
+
+    def test_switching_debug_source_resets_previous_snapshot(self):
+        defaults = dict(preset='keil', view='debug', text='a\nb', current_line=2, breakpoints=[1],
+                        register=['R0=0'], memory=['2000: FF'], variable=['a=1'])
+        self.assertEqual(self.one(defaults, {'text': 'c'}), dict(preset='keil', view='debug', text='c'))
+
     def test_switch_between_java_ides_resets_only_inherited_project_tree(self):
         for old, new in (('idea', 'eclipse'), ('eclipse', 'idea')):
             with self.subTest(old=old, new=new):

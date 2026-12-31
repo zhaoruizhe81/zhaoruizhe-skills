@@ -1,5 +1,5 @@
 {
-  "version": "5.5.0",
+  "version": "5.6.0",
   "options": {
     "batch": {
       "flag": "--batch",
@@ -15,7 +15,8 @@
       "type": "path",
       "repeated": false,
       "aliases": [
-        "--i"
+        "--i",
+        "--in"
       ],
       "exclusive": "source"
     },
@@ -92,6 +93,9 @@
       "group": "InputOptions",
       "type": "bool",
       "repeated": false,
+      "aliases": [
+        "--me"
+      ],
       "exclusive": "mode"
     },
     "mysql_table": {
@@ -265,7 +269,17 @@
         "datasheet",
         "relationships",
         "form",
-        "report"
+        "report",
+        "problems",
+        "interpreter",
+        "registers",
+        "watch",
+        "memory",
+        "shell",
+        "windows-terminal",
+        "ise",
+        "files",
+        "connection"
       ],
       "aliases": [
         "--v"
@@ -418,7 +432,11 @@
       "flag": "--region",
       "group": "WindowOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "aliases": [
+        "--reg",
+        "--regi"
+      ]
     },
     "annotations": {
       "flag": "--annotations",
@@ -807,6 +825,24 @@
       "type": "int",
       "repeated": false,
       "minimum": 0
+    },
+    "interpreter": {
+      "flag": "--interpreter",
+      "group": "PythonOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "register": {
+      "flag": "--register",
+      "group": "KeilOptions",
+      "type": "str",
+      "repeated": true
+    },
+    "memory": {
+      "flag": "--memory",
+      "group": "KeilOptions",
+      "type": "str",
+      "repeated": true
     }
   },
   "presets": {
@@ -4648,6 +4684,814 @@
       "line_numbers": false
     },
     {
+      "app": "vscode",
+      "view": "debug",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "variable",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "lexer"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "variable"
+      ],
+      "with_editor": "workspace",
+      "template": "vscode",
+      "min_width": 540,
+      "line_numbers": false
+    },
+    {
+      "app": "vscode",
+      "view": "problems",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "vscode",
+      "min_width": 540,
+      "line_numbers": false
+    },
+    {
+      "app": "pycharm",
+      "view": "debug",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "interpreter",
+        "variable",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "lexer"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "variable"
+      ],
+      "with_editor": "workspace",
+      "template": "pycharm",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "pycharm",
+      "view": "interpreter",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "interpreter",
+        "project"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "pycharm",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "devcpp",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "devcpp",
+      "min_width": 520,
+      "line_numbers": false
+    },
+    {
+      "app": "devcpp",
+      "view": "build",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "devcpp",
+      "min_width": 520,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "debug",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "register",
+        "variable",
+        "memory",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "lexer"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "register",
+        "variable",
+        "memory"
+      ],
+      "with_editor": "workspace",
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "registers",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "register",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "register"
+      ],
+      "with_editor": "workspace",
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "watch",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "variable",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "variable"
+      ],
+      "with_editor": "workspace",
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "memory",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "memory",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "memory"
+      ],
+      "with_editor": "workspace",
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "python-idle",
+      "view": "shell",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": true,
+      "prompt": true,
+      "grid": false,
+      "template": "python-idle",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "python-idle",
+      "view": "run",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "run_name"
+      ],
+      "with_editor": "workspace",
+      "template": "python-idle",
+      "min_width": 240,
+      "line_numbers": true
+    },
+    {
+      "app": "cmd",
+      "view": "console",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "cmd",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "cmd",
+      "view": "windows-terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "cmd",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "powershell",
+      "view": "console",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "powershell",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "powershell",
+      "view": "windows-terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "powershell",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "powershell",
+      "view": "ise",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "editor_input",
+        "editor_text",
+        "current_line",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "powershell",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "ubuntu",
+      "view": "desktop",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "none"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ubuntu",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ubuntu",
+      "view": "files",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "options": [
+        "width",
+        "node",
+        "panel"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ubuntu",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ubuntu",
+      "view": "settings",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "options": [
+        "width",
+        "node",
+        "panel"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ubuntu",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "mysql",
+      "view": "client",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "tables",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": "conditional",
+      "query": {
+        "multiple_results": false,
+        "sql_file": false,
+        "from_catalog": false,
+        "literal": false
+      },
+      "template": "mysql",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "mysql",
+      "view": "connection",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "mysql",
+      "min_width": 540,
+      "line_numbers": false
+    },
+    {
       "app": "navicat",
       "view": "editor",
       "engine": "browser",
@@ -4710,6 +5554,446 @@
       "grid": false,
       "template": "idea",
       "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "vscode",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "vscode",
+      "min_width": 540,
+      "line_numbers": false
+    },
+    {
+      "app": "vscode",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "vscode",
+      "min_width": 540,
+      "line_numbers": false
+    },
+    {
+      "app": "pycharm",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "interpreter"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "pycharm",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "pycharm",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "interpreter",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "pycharm",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "pycharm",
+      "view": "run",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "interpreter",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "pycharm",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "devcpp",
+      "view": "run",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "devcpp",
+      "min_width": 520,
+      "line_numbers": false
+    },
+    {
+      "app": "keil",
+      "view": "build",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "keil",
+      "min_width": 560,
+      "line_numbers": false
+    },
+    {
+      "app": "python-idle",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "current_line"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "python-idle",
+      "min_width": 240,
+      "line_numbers": true
+    },
+    {
+      "app": "python-idle",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": true,
+      "prompt": true,
+      "grid": false,
+      "template": "python-idle",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "cmd",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "cmd",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "powershell",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "powershell",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "ubuntu",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": true,
+      "prompt": true,
+      "grid": false,
+      "template": "ubuntu",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "mysql",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "mysql",
+      "min_width": 320,
       "line_numbers": false
     }
   ],
@@ -5413,6 +6697,225 @@
         "thread",
         "composer",
         "send-button"
+      ]
+    },
+    "vscode": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "activity",
+        "project",
+        "tabs",
+        "active-tab",
+        "breadcrumbs",
+        "editor",
+        "source",
+        "current-line",
+        "debug",
+        "variables",
+        "breakpoints",
+        "toolbar",
+        "panel",
+        "console",
+        "problems",
+        "status"
+      ]
+    },
+    "pycharm": {
+      "ui_version": "default",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "editor",
+        "source",
+        "current-line",
+        "active-tab",
+        "console",
+        "tool-window",
+        "project",
+        "tabs",
+        "toolbar",
+        "debug",
+        "frames",
+        "variables",
+        "interpreter",
+        "packages",
+        "status"
+      ]
+    },
+    "devcpp": {
+      "ui_version": "5",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "editor",
+        "project",
+        "toolbar",
+        "console",
+        "current-line",
+        "diagnostics"
+      ]
+    },
+    "keil": {
+      "ui_version": "5",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "editor",
+        "project",
+        "toolbar",
+        "console",
+        "current-line",
+        "registers",
+        "watch",
+        "memory"
+      ]
+    },
+    "python-idle": {
+      "ui_version": "default",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "menu",
+        "run-menu",
+        "shell-menu",
+        "editor",
+        "source",
+        "current-line",
+        "shell",
+        "console",
+        "prompt",
+        "restart",
+        "output",
+        "error",
+        "status",
+        "editor-status",
+        "shell-status"
+      ]
+    },
+    "cmd": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "tabs",
+        "active-tab",
+        "tab-bar",
+        "console",
+        "terminal",
+        "left",
+        "right",
+        "left-terminal",
+        "right-terminal",
+        "splitter"
+      ]
+    },
+    "powershell": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "tabs",
+        "active-tab",
+        "tab-bar",
+        "console",
+        "terminal",
+        "left",
+        "right",
+        "left-terminal",
+        "right-terminal",
+        "splitter",
+        "menu",
+        "toolbar",
+        "editor",
+        "script",
+        "source",
+        "current-line",
+        "output",
+        "status"
+      ]
+    },
+    "ubuntu": {
+      "ui_version": "22.04",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "desktop",
+        "wallpaper",
+        "topbar",
+        "clock",
+        "dock",
+        "applications",
+        "window",
+        "toolbar",
+        "sidebar",
+        "terminal",
+        "tabs",
+        "active-tab",
+        "files",
+        "path",
+        "file-list",
+        "selected-file",
+        "settings",
+        "settings-panel",
+        "selected-setting",
+        "selected-node"
+      ]
+    },
+    "mysql": {
+      "ui_version": "8.0",
+      "locales": [
+        "en-US",
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "connection",
+        "dialog",
+        "parameters",
+        "hostname",
+        "port",
+        "username",
+        "password",
+        "test-connection",
+        "database",
+        "menu",
+        "toolbar",
+        "tree",
+        "navigator",
+        "tabs",
+        "query",
+        "editor",
+        "execute",
+        "results",
+        "grid",
+        "selected-cell",
+        "output",
+        "status",
+        "console",
+        "prompt",
+        "error",
+        "table"
       ]
     }
   },

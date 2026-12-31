@@ -60,9 +60,10 @@ class Plugins(unittest.TestCase):
                 self.assertEqual(Path(plugin.__file__).resolve(), gui / name / 'plugin.py')
                 self.assertEqual(plugin.register.__module__, plugin.__name__)
                 registry = Registry()
-                # IDEA's framed editor extends the existing text preset.
-                if name == 'idea':
-                    registry.add(REGISTRY.views[name, 'editor'])
+                # Framed variants of document views require their text registrations first.
+                for folder, document in documents(views=True):
+                    if name == folder:
+                        document.register(registry)
                 plugin.register(registry)
                 self.assertEqual(registry.applications, {name})
                 specs = (*registry.views.values(), *registry.framed.values())

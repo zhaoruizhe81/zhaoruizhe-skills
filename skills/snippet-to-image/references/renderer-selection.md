@@ -13,7 +13,8 @@
 
 | `--preset` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
-| 不指定、`vscode-light`、`vscode-dark` | `editor`、`terminal` | 高亮源文件或显示日志。终端视图跳过文件名语言推断。 |
+| 不指定 | `editor`、`terminal` | 高亮源文件或显示日志。终端视图跳过文件名语言推断。 |
+| `vscode-light`、`vscode-dark` | `editor`、`terminal`、`debug`、`problems` | 浅色或深色 VS Code，带活动栏、资源管理器、文件标签和状态栏。 |
 | `idea` | `editor`、`terminal`、`run`、`debug`、`project` | `project` 只截项目树。终端为普通文字，Run 和 Debug 为 Windows 工具窗口，可带源码。 |
 | `eclipse` | `editor`、`run`、`debug`、`project` | Windows 浅色 Java 工作区。默认 `editor`，`project` 单独显示 Package Explorer。 |
 | `jupyter` | `notebook` | Notebook 7 浅色工作区、选中单元格及已保存的输出。也可显示一段代码和单独传入的输出。 |
@@ -27,10 +28,13 @@
 | `coze` | `chat`、`agent`、`workflow` | 默认显示扣子对话。另有智能体编排、调试预览、工作流与试运行面板。 |
 | `jimeng` | `image`、`video` | 即梦提示词、参数、参考图、图片组和视频封面。默认 `image`。 |
 | `haimian` | `custom`、`agent` | 海绵歌词和曲风编辑区、歌曲列表或 Agent 写歌对话。默认 `custom`。 |
-| `pycharm` | `editor`、`terminal`、`run` | Run 识别回溯和退出码。只看终端用 `terminal`。 |
-| `devcpp`、`keil` | 分别为 `run`、`build` | 运行输出或编译输出。 |
-| `cmd`、`powershell`、`ubuntu`、`mysql` | `terminal` | 普通终端文字。`mysql` 显式终端只接收数据库会话或 `--mysql-table`。 |
-| `python-idle` | `editor`、`terminal` | Python 源码或已有交互记录。 |
+| `pycharm` | `editor`、`terminal`、`run`、`debug`、`interpreter` | 项目树、运行工具栏、调试变量和解释器配置。Run 识别回溯和退出码。 |
+| `devcpp` | `editor`、`run`、`build` | C/C++ 项目管理器、运行窗口、编译信息和错误定位。 |
+| `keil` | `editor`、`build`、`debug`、`registers`、`watch`、`memory` | µVision 工程树、编译工具栏、调试窗口和独立数据窗格。 |
+| `python-idle` | `editor`、`terminal`、`shell`、`run` | 独立编辑器、交互式 Shell、运行和重启记录。 |
+| `cmd`、`powershell` | `terminal`、`console`、`windows-terminal`，PowerShell 另有 `ise` | 传统控制台、Windows Terminal 标签和分屏，ISE 可同时显示脚本和输出。 |
+| `ubuntu` | `terminal`、`desktop`、`files`、`settings` | Ubuntu 22.04 桌面、GNOME Terminal、文件管理器和设置。 |
+| `mysql` | `terminal`、`connection`、`client` | 命令行会话、连接配置或 MySQL Workbench 查询工作区。 |
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息也能单独出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
@@ -46,7 +50,55 @@
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认只显示源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。SSMS 的 `explorer` 最小宽度为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询最小宽度为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360，独立项目树及其余窗口为 240。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 最小宽度为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行换行，省略 `--max-columns` 和 `--split-lines`。GUI 中仅 SSMS 查询可用 `--line-numbers`。`--lexer` 只指定源码语言。
+窗口由离线 Chromium 排版。`--width` 上限 8192 CSS 像素。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。窗口自行换行，省略 `--max-columns` 和 `--split-lines`。SSMS 查询、IDLE 编辑器及带源码的 IDLE 运行窗口可用 `--line-numbers`。`--lexer` 只指定源码语言。
+
+最小宽度按窗口区分。SSMS 的 `explorer` 为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。开发工具和终端见下节，其余窗口为 240。
+
+### 开发工具与终端窗口
+
+已有的 `editor`、`terminal`、`run` 和 `build` 内容图沿用原来的默认外观。要显示工具栏或项目树，显式指定相应的 `--view` 并加 `--frame workspace`。新视图如 `problems`、`interpreter`、`ise` 和 `connection` 可直接指定。所有输入都用来绘图。项目路径、解释器、连接地址和调试值只作展示。
+
+**源码、日志和调试**
+
+```sh
+python3 scripts/render_snippet.py --preset vscode-light --view problems --tabs src/main.py,tests/main.py \
+  --editor-text 'print(total)' --text 'src/main.py:1:7: error: 未定义 total' --output problems.png
+python3 scripts/render_snippet.py --preset pycharm --view interpreter --project Lab \
+  --interpreter 'Python 3.12 (Lab)' --text 'pytest 8.3.2 8.3.3' --output packages.png
+python3 scripts/render_snippet.py --preset keil --view memory --text '0x20000000: 41 42 00 FF' --output memory.png
+```
+
+- VS Code、PyCharm、Dev-C++ 和 Keil 的 `--tabs` 接受逗号分隔的项目相对路径。`--active-tab` 从 1 开始。用可重复的 `--project-tree` 补充其他文件和目录。`--input` 或 `--text` 给编辑器提供源码。要同屏展示输出，将源码移到 `--editor-input` 或 `--editor-text`，主输入放日志。
+- VS Code `problems`、Dev-C++ 和 Keil `build` 可识别 `main.c:8:3: error: ...` 和 `main.c(8,3): warning: ...`。只自动定位到当前文件的有效行。同名文件建议在标签和日志中写出项目相对路径。显式 `--current-line` 优先。
+- `debug` 可直接用源码，配合 `--breakpoints 6,8` 和可重复的 `--variable count=4`。PyCharm 的 `--interpreter` 显示解释器名称或路径。`interpreter` 每行填一个包名，可附已装版本和最新版本，用空白分隔。
+- Keil 调试可重复传入 `--register R0=42` 和 `--memory '20000000: 41 42 00'`。地址按 32 位十六进制解析，每行最多显示 16 字节。独立的 `registers`、`watch`、`memory` 可直接在主输入中逐行填写寄存器、变量或内存。
+- Python IDLE 的 `shell` 保留交互提示符。`run` 用 `--run-name main.py` 补充重启记录，已有 `RESTART:` 时保留原文。给 `--editor-input` 可在运行记录上方显示源码。
+
+**系统终端和桌面**
+
+```sh
+python3 scripts/render_snippet.py --preset cmd --view windows-terminal --tabs 'CMD,Build' \
+  --text 'C:\Lab> dir' --right-text 'Build succeeded' --split 60 --focus right --output panes.png
+python3 scripts/render_snippet.py --preset ubuntu --view files --panel list \
+  --text '{"files":["main.py","report.csv"]}' --node main.py --output files.png
+```
+
+CMD 和 PowerShell 用 `console` 显示传统控制台，用 `windows-terminal` 显示标签窗口。旧 `terminal` 加 `--frame session` 或 `--frame workspace` 分别选择这两种外观。分屏时 `--right-input` 提供第二份日志，`--split` 指定左侧宽度占比，范围 20–80。PowerShell `ise` 用 `--editor-input` 指定 `.ps1`，主输入提供控制台输出。
+
+Ubuntu `terminal` 的 `session` 保留标签，`workspace` 包含 GNOME 桌面。`files` 的 `--panel` 可选 `icons` 或 `list`，`settings` 可选 `about` 或 `network`。这两个窗口默认单独显示，加 `--frame workspace` 可置于桌面上。省略输入时使用示例配置，硬件和网络字段来自场景数据。
+
+**MySQL 客户端**
+
+```sh
+python3 scripts/render_snippet.py --preset mysql --view connection --connection Local \
+  --text '{"host":"127.0.0.1","port":3306,"user":"reader"}' --output connection.png
+python3 scripts/render_snippet.py --preset mysql --view terminal --frame workspace \
+  --panel continuation --text 'mysql> SELECT id, name' --output continuation.png
+```
+
+`connection` 可选 `--panel parameters|ssl|advanced|error`。`client` 展示 Workbench，主输入可用 SQL 原文，另传一份 `--result` 导出表，`--select-cell 2,3` 标出单元格。也可用 JSON 提供 `sql`、`message`、`time`、`duration`。命令行 `terminal` 接受会话原文、含 `transcript` 和 `state` 的 JSON 或 `--mysql-table` 导出表。可用 `--panel` 指定 `ready`、`continuation`、`error`、`disconnected` 或 `password`。只传入已脱敏数据，渲染器不会连接数据库。
+
+最小宽度为 PyCharm 和 Keil 560、VS Code 540、Dev-C++ 520、Ubuntu 480、PowerShell ISE 400、MySQL `client` 640、`connection` 540、`terminal` 320，IDLE 和其他系统终端 240。
 
 ### 局部截图和标注
 
@@ -69,7 +121,7 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`。Dev-C++ 和 Keil 接受 `5`，Ubuntu 为 `22.04`，MySQL 为 `8.0`。可用 `python3 scripts/doctor.py --preset mysql` 查询各模板支持的版本和语言。CMD、PowerShell、Ubuntu、MySQL、Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可切换 `zh-CN` 和 `en-US`。语言选项仅作用于界面控件。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文档省略 `ui_version`、`ui_scale` 和 `locale`。
 
 ### Microsoft Access 2019
@@ -722,7 +774,7 @@ python3 scripts/render_snippet.py --preset navicat-dark --view terminal --frame 
 
 ## 终端环境
 
-`--ui-os` 指客户端，`--os` 指命令运行的系统。GUI 客户端仅支持 `windows`，可在装有 Chromium 的其他系统上渲染。Xshell 和 VMware 文本控制台可显示 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--preset` 的普通输出。
+`--ui-os` 指客户端，`--os` 指命令运行的系统。Ubuntu 窗口的客户端为 `linux`，其余窗口为 `windows`，均可省略 `--ui-os`。Xshell 和 VMware 文本控制台可显示 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--preset` 的普通输出。
 
 | `--os` | 默认外观 | 首选系统字体 | 默认命令行示例 |
 | --- | --- | --- | --- |

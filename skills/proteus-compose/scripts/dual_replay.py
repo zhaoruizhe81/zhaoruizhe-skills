@@ -14,7 +14,7 @@ from proteus_compose.pipeline import digest
 from proteus_compose.scenario_run import save
 
 
-def _replay(project: Path, scenario: Path, archive: Path, firmware: tuple[str, ...]):
+def _replay(project: Path, scenario: Path, archive: Path, firmware: tuple[str, ...], *, screenshots=()):
     args = ['run', project, '--scenario', scenario, '--replay', archive]
     try:
         with TemporaryDirectory() as work:
@@ -36,8 +36,10 @@ def _replay(project: Path, scenario: Path, archive: Path, firmware: tuple[str, .
             receipt = read_json(out / 'replay.json')
             expected = {name: digest(project.parent / name) for name in firmware}
             require(receipt['binding']['firmware'] == expected, '工程绑定的固件集合不符')
-            require(receipt['files'].keys() == {'raw/0.raw', 'raw/project.SDF'},
-                    '需要单会话、无截图的原生记录')
+            required = {'raw/0.raw', 'raw/project.SDF'}
+            for name in screenshots:
+                required.update((f'screenshots/{name}', f'screenshots/clock-{name}'))
+            require(receipt['files'].keys() == required, '需要单会话及完整的预定截图集合')
             # Windows 与复判机的目录枚举顺序可能不同，仅还原 files 中的键序。
             original = archive / 'replay.json'
             files = receipt['files']

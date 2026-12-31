@@ -1,0 +1,60 @@
+{
+  "files": {
+    "Demo.pdsprj": "e7642822b3d3c17316739a2aff213419ea071dad9e93bb41eed46c6fb37331d5",
+    "Master.hex": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+    "Slave.hex": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c"
+  },
+  "pid": 26352,
+  "events": [
+    {
+      "name": "circuit",
+      "ms": 132,
+      "sha256": "96eabc0c266090e36a3fff11609e37376263b6bccb3a54312f2fa6621b5b7eae"
+    },
+    {
+      "name": "windows",
+      "ms": 6143,
+      "windows": {
+        "3344196": [
+          "Virtual Terminal",
+          [
+            78,
+            169,
+            528,
+            419
+          ]
+        ],
+        "1642158": [
+          "Demo - Proteus 8 Professional - \u539f\u7406\u56fe\u7ed8\u5236",
+          [
+            -8,
+            -8,
+            1928,
+            1040
+          ]
+        ]
+      }
+    },
+    {
+      "name": "running",
+      "ms": 6247,
+      "sha256": "3e3d069221a2444753710a814640a58f4e3f3464bba4a17e57646376882a34d0"
+    },
+    {
+      "name": "match",
+      "ms": 6312,
+      "pattern": "PRESS K1 MASTER",
+      "row": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER"
+    },
+    {
+      "name": "master",
+      "ms": 6470,
+      "sha256": "54a357a606090b91687bb2bc7c6ac0f4aa66354b7a1b6f80c8cbca3f90cd3005"
+    },
+    {
+      "name": "scope",
+      "ms": 9430,
+      "source": "88c7b056b384fae40e57d4f4e42f1ee6f88c4e3ee57dbacabfd5779fed395211"
+    }
+  ]
+}

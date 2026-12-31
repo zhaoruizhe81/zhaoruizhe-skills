@@ -13,6 +13,7 @@
 - 关节示例见 `examples/stm32f401/joint/README.md`。`python -BS scripts/review_joint.py` 从原始回调复判，安装 Pillow 后加 `--pixels` 并去掉 `-S`。保留 `build/stm32f401/joint-servo` 交接原件，重采使用新目录。按 `build/joint/README.md` 区分同窗口重启、关闭重开和物理掉电。
 - 闭环场景见 `examples/run/README.md`。用 `python -BS -m unittest discover -s tests -p 'test_scenario_run.py'` 重建八组原生记录，模型修改后在 Windows 对相应场景重新采集。`python -BS scripts/review_power_loss.py` 复核原版保持预算。加固版单独使用 `examples/stm32f401/joint/reliable/`，断线负例使用其 `disconnected/` 子目录。
 - 双节点工程见 `examples/dual/README.md`。`scripts/build_dual.py` 为两套最小系统分配坐标和位号。用 `python -BS scripts/review_dual.py` 核对编译输入、两份 HEX、24 组原生回调和控制判据。更换控制器后同时重编两端，重采时用新目录并保留单变量对照。
+- 独立演示见 `examples/demo/README.md`。运行 `python -BS scripts/review_demo.py` 复判两套布局及测量副本，安装 Pillow 后用 `python -B scripts/review_demo.py --pixels` 比对原图。修改交付包后按 `build/demo/README.md` 在新目录解压复验。
 - STM32 离线执行见 `references/stm32-offline.md`。使用 `unicorn==2.1.4`，场景声明虚拟外设。改后端或判据后用 `python scripts/accept_arm.py -o out/arm` 重新采集。只复判留存记录用 `python -S scripts/accept_arm.py --review build/stm32-offline/windows -o out/arm-review`。始终使用新目录。
 - `prq.py snapshot` 需要器件库。`check` 与 `render` 使用同版快照，保持标准库可运行。复核样例用 `python -S scripts/accept_offline.py build/offline -o out/review`，指定新目录。
 - 报告可独立运行。安装 `python-docx` 后执行 `python scripts/make_docx.py spec.json`。图片、源码及输出路径均相对 JSON 所在目录解析，须预建输出目录。格式见 `SKILL.md` 第 6 节。

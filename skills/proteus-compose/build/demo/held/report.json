@@ -1,0 +1,69 @@
+{
+  "runId": "a3d55b6c0dce47e6a8a3ec54811c6a08",
+  "version": "0.2.0",
+  "command": "run",
+  "inputs": {
+    "project": "a38450861a2bf7397e5412fd72682160898027997c608ea42d2da70843f4b12f",
+    "plan": "99dc73e3ec80cf1487f170abdcc531cefad30e2683637a92ab06629061e85ad9"
+  },
+  "published": [],
+  "checks": {
+    "readback": "pass",
+    "firmwareCopy": "pass",
+    "sdfComparison": "pass",
+    "nativeSdf": "pass",
+    "execution": "pass",
+    "function": "pass"
+  },
+  "reportPath": "build/demo/held/report.json",
+  "stage": "complete",
+  "source": "vsm",
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "delayMs": 510
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 550000000000,
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 550000000000,
+        "frames": 26089,
+        "inputs": 17
+      }
+    ],
+    "screenshots": {}
+  },
+  "protocolVersion": 1,
+  "exitCode": 0,
+  "status": "pass",
+  "diagnostics": []
+}

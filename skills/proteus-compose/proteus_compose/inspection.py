@@ -265,6 +265,8 @@ def _inspect(path, files, members, *, detailed):
     result['instruments'] = [dict(ref=d['ref'], device=d['device'], properties=d['properties'],
                                   pins={p['name']: p.get('net') for p in d['pins']}) for d in instruments]
     if detailed:
+        if sheet.annotations:
+            result['annotations'] = sheet.annotations
         result.update(components=devices, terminals=terminals, generators=generators, nets=nets,
                       wires=[dict(dsnOffset=w.file_offset, points=[list(p) for p in w.points]) for w in sheet.wires],
                       junctions=[dict(position=list(j.pos), wireOffsets=j.wire_ptrs) for j in sheet.junctions])

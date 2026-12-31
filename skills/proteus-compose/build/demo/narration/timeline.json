@@ -1,0 +1,174 @@
+{
+  "durationMs": 81000,
+  "videoSha256": "87c9c42d2fc8ee5a714f1b597d2e36eef0e91502ce843dfd82f60795736a9b47",
+  "events": [
+    {
+      "name": "circuit",
+      "startMs": 140,
+      "endMs": 6433,
+      "sampleMs": 270,
+      "meanLumaError": 0.327,
+      "line": "主从两块控制器通过串口交换位置。"
+    },
+    {
+      "name": "master",
+      "startMs": 6433,
+      "endMs": 9426,
+      "sampleMs": 6133,
+      "meanLumaError": 0.171,
+      "line": "主轴先寻零，按 K1。"
+    },
+    {
+      "name": "slave",
+      "startMs": 9426,
+      "endMs": 10784,
+      "sampleMs": 9556,
+      "meanLumaError": 0.207,
+      "line": "从轴开始寻零，按 K5。"
+    },
+    {
+      "name": "zero",
+      "startMs": 10784,
+      "endMs": 11877,
+      "sampleMs": 10484,
+      "meanLumaError": 0.232,
+      "line": "两轴已回零。"
+    },
+    {
+      "name": "menu-G",
+      "startMs": 11877,
+      "endMs": 13445,
+      "sampleMs": 11577,
+      "meanLumaError": 0.359,
+      "line": "在终端右键粘贴 G 和换行。"
+    },
+    {
+      "name": "close",
+      "startMs": 13445,
+      "endMs": 14652,
+      "sampleMs": 13305,
+      "meanLumaError": 0.299,
+      "line": "收到夹紧指令，等待两端反馈。"
+    },
+    {
+      "name": "single",
+      "startMs": 14652,
+      "endMs": 19278,
+      "sampleMs": 14782,
+      "meanLumaError": 0.301,
+      "line": "只合上 SW1，单端到位，禁止运动。"
+    },
+    {
+      "name": "positive",
+      "startMs": 19278,
+      "endMs": 34413,
+      "sampleMs": 19278,
+      "meanLumaError": 0.345,
+      "line": "合上 SW2，两端到位，主从位置同步上升。"
+    },
+    {
+      "name": "negative",
+      "startMs": 34413,
+      "endMs": 35808,
+      "sampleMs": 34273,
+      "meanLumaError": 0.435,
+      "line": "两轴换向，位置变为负值。"
+    },
+    {
+      "name": "limit",
+      "startMs": 35808,
+      "endMs": 36750,
+      "sampleMs": 35938,
+      "meanLumaError": 0.435,
+      "line": "按 K6，从轴限位触发双轴联停。"
+    },
+    {
+      "name": "stopped",
+      "startMs": 36750,
+      "endMs": 39939,
+      "sampleMs": 36610,
+      "meanLumaError": 0.448,
+      "line": "夹持保持，释放限位后输入 U 解锁。"
+    },
+    {
+      "name": "unlock",
+      "startMs": 39939,
+      "endMs": 45276,
+      "sampleMs": 39939,
+      "meanLumaError": 0.453,
+      "line": "输入 O，松开夹具。"
+    },
+    {
+      "name": "opened",
+      "startMs": 45276,
+      "endMs": 49713,
+      "sampleMs": 45136,
+      "meanLumaError": 0.417,
+      "line": "两端都已松开，输入 H 再次回零。"
+    },
+    {
+      "name": "again",
+      "startMs": 49713,
+      "endMs": 51886,
+      "sampleMs": 49413,
+      "meanLumaError": 0.423,
+      "line": "按 K1 确认主轴原点。"
+    },
+    {
+      "name": "second-slave",
+      "startMs": 51886,
+      "endMs": 53293,
+      "sampleMs": 51586,
+      "meanLumaError": 0.277,
+      "line": "按 K5 确认从轴原点。"
+    },
+    {
+      "name": "second-zero",
+      "startMs": 53293,
+      "endMs": 56702,
+      "sampleMs": 53293,
+      "meanLumaError": 0.305,
+      "line": "键入小写 g 并回车。"
+    },
+    {
+      "name": "second-close",
+      "startMs": 56702,
+      "endMs": 63360,
+      "sampleMs": 56402,
+      "meanLumaError": 0.381,
+      "line": "再次合上两端反馈开关。"
+    },
+    {
+      "name": "second-motion",
+      "startMs": 63360,
+      "endMs": 65312,
+      "sampleMs": 63060,
+      "meanLumaError": 0.452,
+      "line": "新命令启动了第二轮运动。"
+    },
+    {
+      "name": "before-restart",
+      "startMs": 65312,
+      "endMs": 69493,
+      "sampleMs": 65012,
+      "meanLumaError": 0.257,
+      "line": "保持开关闭合，停止后再运行。"
+    },
+    {
+      "name": "restart",
+      "startMs": 69493,
+      "endMs": 72916,
+      "sampleMs": 69623,
+      "meanLumaError": 0.195,
+      "line": "终端提示先松开两端，旧轨迹没有自动启动。"
+    },
+    {
+      "name": "scope",
+      "startMs": 72916,
+      "endMs": 81000,
+      "sampleMs": 74216,
+      "meanLumaError": 0.174,
+      "line": "这是测量副本的历史波形。对照 K6 限位和两端停机线的跳变。"
+    }
+  ]
+}

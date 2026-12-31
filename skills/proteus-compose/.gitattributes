@@ -47,3 +47,7 @@ examples/dual/Dual.*.json whitespace=cr-at-eol
 examples/dual/cases/*.json -text
 build/dual/**/*.raw -text
 build/dual/compile.txt -text whitespace=cr-at-eol
+examples/demo/** -text whitespace=cr-at-eol
+scripts/demo_rtos.py -text
+build/demo/builds/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+build/demo/**/*.raw -text

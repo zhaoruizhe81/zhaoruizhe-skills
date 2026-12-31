@@ -1,0 +1,50 @@
+{
+  "annotations": [],
+  "artifacts": {
+    "Demo.extract.json": "b52c422016f40a2f1e2fbf682335a607fc4982b40638cd68f760fc1df155922f",
+    "Demo.pdsprj": "c00a89e028f146cb8fc060bf68eacf2987f7efc6f7f622e9f934c1f79053eb88",
+    "Master.hex": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+    "Slave.hex": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c",
+    "board.json": "0d73ad1e498d08edb3f4c9ce371debbf7b16c73746285c73cc4e733ea8fc18a1"
+  },
+  "counts": {
+    "components": 47,
+    "generators": 0,
+    "instruments": 0,
+    "junctions": 11,
+    "nets": 186,
+    "pins": 308,
+    "terminals": 66,
+    "wires": 128
+  },
+  "firmware": [
+    {
+      "program": "Master.hex",
+      "ref": "U1",
+      "sha256": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+      "status": "present"
+    },
+    {
+      "program": "Slave.hex",
+      "ref": "U2",
+      "sha256": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c",
+      "status": "present"
+    }
+  ],
+  "fixture": true,
+  "layout": "a",
+  "nativeOpen": "untested",
+  "nativeSdf": "untested",
+  "pull": "resistor",
+  "readback": {
+    "component_count": 47,
+    "ground_pin_count": 39,
+    "junction_count": 11,
+    "power_pin_count": 29,
+    "property_count": 52,
+    "signal_net_count": 41,
+    "terminal_count": 66,
+    "wire_count": 128
+  },
+  "simulation": "untested"
+}

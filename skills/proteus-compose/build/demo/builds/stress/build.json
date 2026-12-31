@@ -1,0 +1,48 @@
+{
+  "mode": "stress",
+  "flags": [
+    "--cpu=Cortex-M4",
+    "--fpu=SoftVFP",
+    "--thumb",
+    "--c99",
+    "-O2",
+    "--split_sections",
+    "-DDEMO_RTOS=1",
+    "-DDEMO_IO_DELAY=12",
+    "-I.\\examples\\demo\\firmware\\App",
+    "-I.\\examples\\demo\\rtos",
+    "-I.\\examples\\demo\\rtos\\kernel\\include",
+    "-I.\\examples\\demo\\rtos\\kernel\\portable\\RVDS\\ARM_CM3"
+  ],
+  "sources": {
+    "examples/demo/firmware/App/node.c": "0b55f6fb70fcd575cbd7087d54245c79f0e63b8b233add40cd7287c8ac8d4a7a",
+    "examples/demo/firmware/App/oled.c": "824ebdbbd5bf15ea6fa4940b12b1b8d4818be5c2ccfc8db85eb959f81bbd1967",
+    "examples/demo/rtos/scheduler.c": "cb8780763a477274830dfcdb97ebb05ae363ea5a4432c17d3d49eea025084d29",
+    "examples/demo/rtos/kernel/tasks.c": "6a54883765441f12b45b7f2e36838727e8e0aa872054df30c814c473ee3e4149",
+    "examples/demo/rtos/kernel/list.c": "e0a4d7a061e86ccb8ee4e08b0c1229c51d8c0a7a6f1c51c45083314f2e42b297",
+    "examples/demo/rtos/kernel/queue.c": "e66b73eb6dd7e6b2ccd121ab8d7345ab9698cd655b32171476643284e6dc4f4a",
+    "examples/demo/firmware/App/node.h": "766cf8b1c6865f74daab3f77c710af091649c700def3fc50e3bdf1a46eb7916c",
+    "examples/demo/firmware/App/control.h": "6274c84e806f1c3779ea133027dbe4b67eebea362fca436094fdda4661b46a76",
+    "examples/demo/firmware/App/link.sct": "85eeddef3f1d1a03ea85012919987a62818a3fdbda9dce9baa85c7393ef961fc",
+    "examples/demo/rtos/start.s": "6e2442cebed6e7866690b1e1464c16fd9ba201d7523223c03bbd0d55ce54baa7",
+    "examples/demo/rtos/FreeRTOSConfig.h": "e6bb7c213a42482b9b1699fa18dd00504f74a136a71b1f9aa5a67fb6318d592f",
+    "examples/demo/rtos/kernel/portable/RVDS/ARM_CM3/port.c": "6cd031959a82070aa304b60cd545d8030980965b64aae41911b614fb6f1638d1",
+    "examples/demo/rtos/kernel/portable/RVDS/ARM_CM3/portmacro.h": "9b03fb32e4f8d8452287045348e57a002cb3305a7b6869f3edf8d3fcdee8814f",
+    "examples/demo/rtos/kernel/include/deprecated_definitions.h": "157c9b113297981d1944d37826e10955be95ae4158483ddfaf2f287d0e02e024",
+    "examples/demo/rtos/kernel/include/FreeRTOS.h": "189d9626143b76b1a948a612c051617052f16b3e193324cc96b20e0eb4b8a103",
+    "examples/demo/rtos/kernel/include/list.h": "e18c1bd8dffddc0608112f3e47f28962dc8df916984e68286bbc9a9fa4f83d7c",
+    "examples/demo/rtos/kernel/include/mpu_wrappers.h": "b2dd748823dce76d42a15a7a00e1bad3140eaaf615487716d3eca4763e0ac9bc",
+    "examples/demo/rtos/kernel/include/portable.h": "973c26ded2da7465cc843cf888d88bfc4e5bf9bb4099b48b131082eb95d35222",
+    "examples/demo/rtos/kernel/include/projdefs.h": "05308062697b6093618d4b7110dbf125c5b4839072680d3b7239bc2644082347",
+    "examples/demo/rtos/kernel/include/queue.h": "acaf6a17c7eb7106cbf4f0c6ba1438fb881127f9f4dae8085582dea8467659c0",
+    "examples/demo/rtos/kernel/include/stack_macros.h": "022a341340eee8fbc21fc7fac1aafa3e6a9a720a24e91ea718af0b46fe843052",
+    "examples/demo/rtos/kernel/include/task.h": "f3a76f99198a537ffce4b7876566502e7156a4fbd5b57b56f213bb7884b772c9",
+    "examples/demo/rtos/kernel/include/timers.h": "14c35d6830037b75612ad1f60367bd7a8e80122d9c8612ff4eaebaf5917b9924",
+    "scripts/demo_rtos.py": "bc8d4929c3c6dd2754b59305c3a09d43f79b1872e3499c0a4d1a4f6e0894ac87"
+  },
+  "simulationPort": "f1e22acc209ef9415ad62d14c99823ec66afff31b2470195bcf260f09db74e97",
+  "images": {
+    "Master.hex": "1b3b19488e60bfc4ee00e9b604ecce69532c9bd377daf2ed161f2a913a742ecd",
+    "Slave.hex": "b4801ba54d43f1526ab72b3a6bfa31fcbc679559cd15d2ec415d63ae844971d1"
+  }
+}

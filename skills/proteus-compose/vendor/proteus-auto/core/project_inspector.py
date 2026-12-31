@@ -188,6 +188,7 @@ class EmbeddedSheet:
     junctions: List[ExtractedJunction] = field(default_factory=list)
     offset: Optional[int] = None
     object_offsets: List[int] = field(default_factory=list)
+    annotations: List[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -491,6 +492,20 @@ class ProteusProjectInspector:
                 if strict and pos != end_limit - 1:
                     raise IncompleteInspection(f"根图提前结束 @ {pos}，预期 @ {end_limit - 1}")
                 break
+
+            # 8.17 的水平 2D 文字没有电气槽位。其他 0x20 图元继续按未知记录处理。
+            if tag == 0x20 and embedded is not None and dsn[pos + 21:pos + 23] == b'\x04\x02':
+                x, y, angle, size, inner = struct.unpack_from('<iiIII', dsn, pos + 1)
+                end = pos + 13 + size
+                text = dsn[pos + 108:end - 1]
+                if (angle or inner != size + 1 or end >= end_limit or not text or dsn[end - 1]
+                        or dsn[pos + 72:pos + 108] != b'Default Font'.ljust(36, b'\0')
+                        or not all(32 <= ch < 127 for ch in text)):
+                    raise IncompleteInspection(f'ROOT.DSN 2D 文字格式异常 @ {pos}')
+                embedded.annotations.append(dict(position=[_to_grid(x), _to_grid(y)],
+                                                 text=text.decode('ascii'), dsnOffset=pos))
+                pos = end
+                continue
 
             # 1. WIRE 对象: 0x00 + 4B style_len(0x1d) + 27B style (末尾为 "WIRE\0\0\0")
             if (

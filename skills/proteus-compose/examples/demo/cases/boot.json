@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "tickMs": 5,
+  "timeoutMs": 5000,
+  "channels": {
+    "A1": "U1.PA8",
+    "B1": "U1.PA9",
+    "PWM1": "U1.PA6",
+    "FWD1": "U1.PB0",
+    "REV1": "U1.PB1",
+    "TX1": "U1.PB6",
+    "HOME1": "U1.PB3",
+    "LIMIT1": "U1.PB4",
+    "CLOSED1": "U1.PB5",
+    "OPEN1": "U1.PB8",
+    "CLAMP1": "U1.PB9",
+    "ALARM1": "U1.PB10",
+    "STOP1": "U1.PA15",
+    "RX1": "U1.PA3",
+    "MUTE1": "U1.PA4",
+    "BAD1": "U1.PA5",
+    "DRAG1": "U1.PA7",
+    "BRAKE1": "U1.PB12",
+    "A2": "U2.PA8",
+    "B2": "U2.PA9",
+    "PWM2": "U2.PA6",
+    "FWD2": "U2.PB0",
+    "REV2": "U2.PB1",
+    "TX2": "U2.PB6",
+    "HOME2": "U2.PB3",
+    "LIMIT2": "U2.PB4",
+    "CLOSED2": "U2.PB5",
+    "OPEN2": "U2.PB8",
+    "CLAMP2": "U2.PB9",
+    "ALARM2": "U2.PB10",
+    "STOP2": "U2.PA15",
+    "MUTE2": "U2.PA4",
+    "BAD2": "U2.PA5",
+    "DRAG2": "U2.PA7",
+    "BRAKE2": "U2.PB12",
+    "CTRL1": "U1.PA0",
+    "CTRL2": "U2.PA0",
+    "CONSOLE1": "U1.PA2",
+    "CONSOLE2": "U2.PA2",
+    "SCL": "U1.PB13",
+    "SDA": "U1.PB14"
+  },
+  "inputs": {
+    "RX1": {
+      "pin": "RX1",
+      "type": "serial",
+      "baud": 9600
+    },
+    "HOME1": {
+      "pin": "HOME1",
+      "type": "button"
+    },
+    "OPEN1": {
+      "pin": "OPEN1",
+      "type": "digital",
+      "idle": 0
+    },
+    "CLOSED1": {
+      "pin": "CLOSED1",
+      "type": "digital",
+      "idle": 1
+    },
+    "LIMIT1": {
+      "pin": "LIMIT1",
+      "type": "digital",
+      "idle": 1
+    },
+    "MUTE1": {
+      "pin": "MUTE1",
+      "type": "digital",
+      "idle": 0
+    },
+    "BAD1": {
+      "pin": "BAD1",
+      "type": "digital",
+      "idle": 0
+    },
+    "DRAG1": {
+      "pin": "DRAG1",
+      "type": "digital",
+      "idle": 0
+    },
+    "BRAKE1": {
+      "pin": "BRAKE1",
+      "type": "digital",
+      "idle": 0
+    },
+    "HOME2": {
+      "pin": "HOME2",
+      "type": "button"
+    },
+    "OPEN2": {
+      "pin": "OPEN2",
+      "type": "digital",
+      "idle": 0
+    },
+    "CLOSED2": {
+      "pin": "CLOSED2",
+      "type": "digital",
+      "idle": 1
+    },
+    "LIMIT2": {
+      "pin": "LIMIT2",
+      "type": "digital",
+      "idle": 1
+    },
+    "MUTE2": {
+      "pin": "MUTE2",
+      "type": "digital",
+      "idle": 0
+    },
+    "BAD2": {
+      "pin": "BAD2",
+      "type": "digital",
+      "idle": 0
+    },
+    "DRAG2": {
+      "pin": "DRAG2",
+      "type": "digital",
+      "idle": 0
+    },
+    "BRAKE2": {
+      "pin": "BRAKE2",
+      "type": "digital",
+      "idle": 0
+    }
+  },
+  "steps": [
+    {
+      "action": "start"
+    },
+    {
+      "delayMs": 40
+    },
+    {
+      "delayMs": 240
+    }
+  ]
+}

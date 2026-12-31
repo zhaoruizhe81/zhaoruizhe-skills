@@ -1,0 +1,1285 @@
+{
+  "layout": {
+    "equivalent": true,
+    "parts": 54,
+    "terminals": 80,
+    "nets": 180,
+    "moved": [
+      "K1",
+      "R1",
+      "K2",
+      "R2",
+      "R3",
+      "R4",
+      "K5",
+      "R5",
+      "K6",
+      "R6",
+      "R7",
+      "R8",
+      "SW1",
+      "D1",
+      "R9",
+      "D2",
+      "R10",
+      "SW2",
+      "D3",
+      "R11",
+      "D4",
+      "R12"
+    ],
+    "rerouted": [
+      [
+        "K1.2",
+        "R1.2",
+        "U1.PB3"
+      ],
+      [
+        "K2.2",
+        "R2.2",
+        "U1.PB4"
+      ],
+      [
+        "K5.2",
+        "R5.2",
+        "U2.PB3"
+      ],
+      [
+        "K6.2",
+        "R6.2",
+        "U2.PB4"
+      ],
+      [
+        "OLED1.SCL",
+        "R13.2",
+        "U1.PB13"
+      ],
+      [
+        "R10.1",
+        "U1.PB10"
+      ],
+      [
+        "R11.1",
+        "U2.PB9"
+      ],
+      [
+        "R12.1",
+        "U2.PB10"
+      ],
+      [
+        "R3.2",
+        "SW1.NO",
+        "U1.PB5"
+      ],
+      [
+        "R4.2",
+        "SW1.NC",
+        "U1.PB8"
+      ],
+      [
+        "R7.2",
+        "SW2.NO",
+        "U2.PB5"
+      ],
+      [
+        "R8.2",
+        "SW2.NC",
+        "U2.PB8"
+      ],
+      [
+        "R9.1",
+        "U1.PB9"
+      ],
+      [
+        "U1.PA15",
+        "U2.PB15"
+      ],
+      [
+        "U1.PB0",
+        "U3.IN1"
+      ],
+      [
+        "U1.PB1",
+        "U3.IN2"
+      ],
+      [
+        "U1.PB15",
+        "U2.PA15"
+      ],
+      [
+        "U1.PB6",
+        "U2.PB7"
+      ],
+      [
+        "U1.PB7",
+        "U2.PB6"
+      ],
+      [
+        "U2.PB0",
+        "U4.IN1"
+      ],
+      [
+        "U2.PB1",
+        "U4.IN2"
+      ]
+    ]
+  },
+  "desktop": {
+    "standalone": {
+      "master": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER",
+      "slave": "M-00002 S-00013?E-00011?GRIP OO F00?PRESS K5 SLAVE",
+      "zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C",
+      "close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00001",
+      "single": "M-00002 S-00002?E+00000?GRIP CO F00?CLOSE BOTH?G?+00001",
+      "positive": "M+00032 S+00031?E-00001?GRIP CC F00?G ENDS LOOP?G?",
+      "negative": "M-00034 S-00032?E+00002?GRIP CC F00?G ENDS LOOP?G?+00001",
+      "limit": "M-00059 S-00059?E+00000?GRIP CC F21?CHECK K6?G?+00001",
+      "stopped": "M-00059 S-00059?E+00000?GRIP CC F21?SEND U?G?+00001",
+      "unlock": "M-00059 S-00059?E+00000?GRIP CC F00?SEND H OR G?U?+00002",
+      "release": "M-00059 S-00059?E+00000?GRIP CC F00?SEND H OR G?O?+00003",
+      "opened": "M-00059 S-00059?E+00000?GRIP OO F00?SEND H OR G?O?+00003",
+      "again": "M-00075 S-00059?E+00016?GRIP OO F00?PRESS K1 MASTER?H?+00004",
+      "second-slave": "M-00002 S-00064?E-00062?GRIP OO F00?PRESS K5 SLAVE?H?+00004",
+      "second-zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C?H?+00004",
+      "second-close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00005",
+      "second-motion": "M+00056 S+00054?E-00002?GRIP CC F00?G ENDS LOOP?G?+00",
+      "restart": "M+00000 S+00000?E+00000?GRIP CC F00?OPEN BOTH",
+      "reopen": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER"
+    },
+    "alternate": {
+      "master": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER",
+      "slave": "M-00002 S-00015?E-00013?GRIP OO F00?PRESS K5 SLAVE",
+      "zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C",
+      "close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00001",
+      "single": "M-00002 S-00002?E+00000?GRIP CO F00?CLOSE BOTH?G?+00001",
+      "positive": "M+00044 S+00042?E-00002?GRIP CC F00?G ENDS LOOP?G?+0000",
+      "negative": "M-00044 S-00042?E+00002?GRIP CC F00?G ENDS LOOP",
+      "limit": "M-00062 S-00064?E-00002?GRIP CC F21?CHECK K6?G?+00001",
+      "stopped": "M-00062 S-00064?E-00002?GRIP CC F21?SEND U?G?+0000"
+    }
+  },
+  "runs": {
+    "overlay": {
+      "mode": "stress",
+      "commands": [
+        "c",
+        "M90,240;-60,220",
+        "M4"
+      ],
+      "commandMs": 446.614584035,
+      "muteMs": 1290.000000702,
+      "offsetDeg": 0,
+      "axis": [
+        {
+          "node": 1,
+          "stopStartup": {
+            "highZStartPs": 475513500,
+            "highZDurationPs": 562500,
+            "lowPs": 476076000
+          },
+          "period": {
+            "count": 1829,
+            "minUs": 988.25,
+            "maxUs": 1011.3125,
+            "maxJitterUs": 11.75
+          },
+          "telemetry": {
+            "count": 7,
+            "beforeMute": {
+              "node": 1,
+              "controlPriority": 2,
+              "ioPriority": 1,
+              "delayMs": 12,
+              "ticks": 1175,
+              "depth": 4,
+              "drops": 802,
+              "jitterCycles": 0,
+              "missed": 0,
+              "waitMs": 18,
+              "controlWords": 385,
+              "ioWords": 385
+            },
+            "last": {
+              "node": 1,
+              "controlPriority": 2,
+              "ioPriority": 1,
+              "delayMs": 12,
+              "ticks": 1693,
+              "depth": 4,
+              "drops": 1152,
+              "jitterCycles": 0,
+              "missed": 0,
+              "waitMs": 18,
+              "controlWords": 385,
+              "ioWords": 385
+            }
+          },
+          "frames": 258,
+          "tripMs": 30.443449298,
+          "stopMs": 30.445011798,
+          "load": [
+            [
+              0.0,
+              0
+            ]
+          ]
+        },
+        {
+          "node": 2,
+          "stopStartup": {
+            "highZStartPs": 470138500,
+            "highZDurationPs": 562500,
+            "lowPs": 470701000
+          },
+          "period": {
+            "count": 1829,
+            "minUs": 987.0,
+            "maxUs": 1013.4375,
+            "maxJitterUs": 13.4375
+          },
+          "telemetry": {
+            "count": 7,
+            "beforeMute": {
+              "node": 2,
+              "controlPriority": 2,
+              "ioPriority": 1,
+              "delayMs": 12,
+              "ticks": 1145,
+              "depth": 4,
+              "drops": 764,
+              "jitterCycles": 0,
+              "missed": 0,
+              "waitMs": 12,
+              "controlWords": 385,
+              "ioWords": 385
+            },
+            "last": {
+              "node": 2,
+              "controlPriority": 2,
+              "ioPriority": 1,
+              "delayMs": 12,
+              "ticks": 1651,
+              "depth": 4,
+              "drops": 1102,
+              "jitterCycles": 0,
+              "missed": 0,
+              "waitMs": 12,
+              "controlWords": 385,
+              "ioWords": 385
+            }
+          },
+          "frames": 366,
+          "tripMs": 29.434761798,
+          "stopMs": 29.436386798,
+          "load": [
+            [
+              0.0,
+              0
+            ],
+            [
+              565.000000702,
+              1
+            ],
+            [
+              680.000000702,
+              0
+            ]
+          ]
+        }
+      ],
+      "oled": {
+        "status": "observed",
+        "motionWrites": 17,
+        "stopWindowWrites": 2,
+        "nackBytes": 0,
+        "overlapMs": [
+          [
+            1297.0461375,
+            1298.1467625
+          ],
+          [
+            1309.9567625,
+            1310.9950125
+          ]
+        ]
+      },
+      "lastValidMs": 1288.556602777,
+      "bothOffMs": 30.445011798,
+      "lastValidToOffMs": 31.888409723,
+      "samples": 824,
+      "peakDeg": 13,
+      "rmsDeg": 4.558812015239416
+    },
+    "limit": "GRIP OO F21|CHECK K6",
+    "held": "GRIP CC F00|OPEN BOTH",
+    "typing": {
+      "bytes": "'g\\r\\nG\\no\\rM9'",
+      "accepted": 3,
+      "delayMs": 420
+    },
+    "sequence": {
+      "matches": 18,
+      "ack": 1564,
+      "singleMs": 180.0,
+      "limitMs": 2340.000000702,
+      "tripDelayMs": [
+        2.028886798,
+        1.005074298
+      ]
+    },
+    "rtos": {
+      "runs": [
+        {
+          "mode": "bare",
+          "commands": [
+            "c",
+            "M90,240;-60,220",
+            "M4"
+          ],
+          "commandMs": 446.614584035,
+          "muteMs": 1380.000000702,
+          "offsetDeg": 0,
+          "axis": [
+            {
+              "node": 1,
+              "stopStartup": {
+                "highZStartPs": 57013500,
+                "highZDurationPs": 562500,
+                "lowPs": 57576000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 997.6875,
+                "maxUs": 1003.215184,
+                "maxJitterUs": 3.215184
+              },
+              "telemetry": null,
+              "frames": 276,
+              "tripMs": 30.068386798,
+              "stopMs": 30.069949298,
+              "load": [
+                [
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            {
+              "node": 2,
+              "stopStartup": {
+                "highZStartPs": 51638500,
+                "highZDurationPs": 562500,
+                "lowPs": 52201000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 997.0625,
+                "maxUs": 1002.40625,
+                "maxJitterUs": 2.9375
+              },
+              "telemetry": null,
+              "frames": 384,
+              "tripMs": 29.064011798,
+              "stopMs": 29.065636798,
+              "load": [
+                [
+                  0.0,
+                  0
+                ],
+                [
+                  565.000000702,
+                  1
+                ],
+                [
+                  680.000000702,
+                  0
+                ]
+              ]
+            }
+          ],
+          "oled": {
+            "status": "observed",
+            "motionWrites": 19,
+            "stopWindowWrites": 0,
+            "nackBytes": 0,
+            "overlapMs": []
+          },
+          "lastValidMs": 1378.183977777,
+          "bothOffMs": 30.069949298,
+          "lastValidToOffMs": 31.885972223,
+          "samples": 914,
+          "peakDeg": 13,
+          "rmsDeg": 4.345323701912005
+        },
+        {
+          "mode": "normal",
+          "commands": [
+            "c",
+            "M90,240;-60,220",
+            "M4"
+          ],
+          "commandMs": 446.614584035,
+          "muteMs": 1380.000000702,
+          "offsetDeg": 0,
+          "axis": [
+            {
+              "node": 1,
+              "stopStartup": {
+                "highZStartPs": 475513500,
+                "highZDurationPs": 562500,
+                "lowPs": 476076000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 991.6875,
+                "maxUs": 1008.25,
+                "maxJitterUs": 8.3125
+              },
+              "telemetry": {
+                "count": 7,
+                "beforeMute": {
+                  "node": 1,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 0,
+                  "ticks": 1129,
+                  "depth": 4,
+                  "drops": 3,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 6,
+                  "controlWords": 385,
+                  "ioWords": 385
+                },
+                "last": {
+                  "node": 1,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 0,
+                  "ticks": 1631,
+                  "depth": 4,
+                  "drops": 5,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 6,
+                  "controlWords": 385,
+                  "ioWords": 385
+                }
+              },
+              "frames": 276,
+              "tripMs": 30.433699298,
+              "stopMs": 30.435261798,
+              "load": [
+                [
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            {
+              "node": 2,
+              "stopStartup": {
+                "highZStartPs": 470138500,
+                "highZDurationPs": 562500,
+                "lowPs": 470701000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 990.1875,
+                "maxUs": 1010.625,
+                "maxJitterUs": 10.625
+              },
+              "telemetry": {
+                "count": 7,
+                "beforeMute": {
+                  "node": 2,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 0,
+                  "ticks": 1129,
+                  "depth": 1,
+                  "drops": 0,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 0,
+                  "controlWords": 385,
+                  "ioWords": 385
+                },
+                "last": {
+                  "node": 2,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 0,
+                  "ticks": 1631,
+                  "depth": 1,
+                  "drops": 0,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 0,
+                  "controlWords": 385,
+                  "ioWords": 385
+                }
+              },
+              "frames": 384,
+              "tripMs": 29.428636798,
+              "stopMs": 29.430261798,
+              "load": [
+                [
+                  0.0,
+                  0
+                ],
+                [
+                  565.000000702,
+                  1
+                ],
+                [
+                  680.000000702,
+                  0
+                ]
+              ]
+            }
+          ],
+          "oled": {
+            "status": "observed",
+            "motionWrites": 19,
+            "stopWindowWrites": 0,
+            "nackBytes": 0,
+            "overlapMs": []
+          },
+          "lastValidMs": 1378.550477777,
+          "bothOffMs": 30.435261798,
+          "lastValidToOffMs": 31.884784723,
+          "samples": 914,
+          "peakDeg": 13,
+          "rmsDeg": 4.333094870844327
+        },
+        {
+          "mode": "stress",
+          "commands": [
+            "c",
+            "M90,240;-60,220",
+            "M4"
+          ],
+          "commandMs": 446.614584035,
+          "muteMs": 1380.000000702,
+          "offsetDeg": 0,
+          "axis": [
+            {
+              "node": 1,
+              "stopStartup": {
+                "highZStartPs": 475513500,
+                "highZDurationPs": 562500,
+                "lowPs": 476076000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 988.25,
+                "maxUs": 1011.3125,
+                "maxJitterUs": 11.75
+              },
+              "telemetry": {
+                "count": 7,
+                "beforeMute": {
+                  "node": 1,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 12,
+                  "ticks": 1175,
+                  "depth": 4,
+                  "drops": 802,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 18,
+                  "controlWords": 385,
+                  "ioWords": 385
+                },
+                "last": {
+                  "node": 1,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 12,
+                  "ticks": 1693,
+                  "depth": 4,
+                  "drops": 1152,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 18,
+                  "controlWords": 385,
+                  "ioWords": 385
+                }
+              },
+              "frames": 276,
+              "tripMs": 30.434199298,
+              "stopMs": 30.435761798,
+              "load": [
+                [
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            {
+              "node": 2,
+              "stopStartup": {
+                "highZStartPs": 470138500,
+                "highZDurationPs": 562500,
+                "lowPs": 470701000
+              },
+              "period": {
+                "count": 1919,
+                "minUs": 987.0,
+                "maxUs": 1013.5625,
+                "maxJitterUs": 13.5625
+              },
+              "telemetry": {
+                "count": 7,
+                "beforeMute": {
+                  "node": 2,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 12,
+                  "ticks": 1145,
+                  "depth": 4,
+                  "drops": 764,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 12,
+                  "controlWords": 385,
+                  "ioWords": 385
+                },
+                "last": {
+                  "node": 2,
+                  "controlPriority": 2,
+                  "ioPriority": 1,
+                  "delayMs": 12,
+                  "ticks": 1651,
+                  "depth": 4,
+                  "drops": 1102,
+                  "jitterCycles": 0,
+                  "missed": 0,
+                  "waitMs": 12,
+                  "controlWords": 385,
+                  "ioWords": 385
+                }
+              },
+              "frames": 384,
+              "tripMs": 29.430449298,
+              "stopMs": 29.432074298,
+              "load": [
+                [
+                  0.0,
+                  0
+                ],
+                [
+                  565.000000702,
+                  1
+                ],
+                [
+                  680.000000702,
+                  0
+                ]
+              ]
+            }
+          ],
+          "oled": {
+            "status": "observed",
+            "motionWrites": 20,
+            "stopWindowWrites": 0,
+            "nackBytes": 0,
+            "overlapMs": []
+          },
+          "lastValidMs": 1378.550977777,
+          "bothOffMs": 30.435761798,
+          "lastValidToOffMs": 31.884784723,
+          "samples": 914,
+          "peakDeg": 13,
+          "rmsDeg": 4.335619102021281
+        }
+      ],
+      "deltaFromBare": {
+        "normal": {
+          "peakDeg": 0,
+          "rmsDeg": -0.012228831067677248,
+          "bothOffMs": 0.36531249999999815,
+          "lastValidToOffMs": -0.001187500000000341
+        },
+        "stress": {
+          "peakDeg": 0,
+          "rmsDeg": -0.00970459989072392,
+          "bothOffMs": 0.36581250000000054,
+          "lastValidToOffMs": -0.001187500000000341
+        }
+      },
+      "jitterDeltaUs": {
+        "normal": [
+          5.097316,
+          7.6875
+        ],
+        "stress": [
+          8.534816,
+          10.625
+        ]
+      }
+    },
+    "oled": {
+      "resistor": {
+        "baseline": {
+          "bytes": 1160,
+          "ack": 1160,
+          "nack": 0,
+          "transactions": 105,
+          "firstCompletePs": 68436450000,
+          "fullScreens": 0,
+          "snapshots": 11,
+          "matched": 11,
+          "signChanges": 9,
+          "tailClears": 2,
+          "errors": 0
+        },
+        "candidate": {
+          "bytes": 1160,
+          "ack": 1160,
+          "nack": 0,
+          "transactions": 105,
+          "firstCompletePs": 68436450699,
+          "fullScreens": 0,
+          "snapshots": 11,
+          "matched": 11,
+          "signChanges": 9,
+          "tailClears": 2,
+          "errors": 0
+        },
+        "delta": {
+          "bytes": 0,
+          "ack": 0,
+          "nack": 0,
+          "transactions": 0,
+          "firstCompletePs": 699,
+          "fullScreens": 0,
+          "snapshots": 0,
+          "matched": 0,
+          "signChanges": 0,
+          "tailClears": 0,
+          "errors": 0
+        }
+      },
+      "full": {
+        "baseline": {
+          "bytes": 1160,
+          "ack": 1160,
+          "nack": 0,
+          "transactions": 105,
+          "firstCompletePs": 68436450000,
+          "fullScreens": 0,
+          "snapshots": 11,
+          "matched": 11,
+          "signChanges": 9,
+          "tailClears": 2,
+          "errors": 0
+        },
+        "candidate": {
+          "bytes": 12158,
+          "ack": 12158,
+          "nack": 0,
+          "transactions": 181,
+          "firstCompletePs": 110170825000,
+          "fullScreens": 11,
+          "snapshots": 11,
+          "matched": 11,
+          "signChanges": 9,
+          "tailClears": 2,
+          "errors": 0
+        },
+        "delta": {
+          "bytes": 10998,
+          "ack": 10998,
+          "nack": 0,
+          "transactions": 76,
+          "firstCompletePs": 41734375000,
+          "fullScreens": 11,
+          "snapshots": 0,
+          "matched": 0,
+          "signChanges": 0,
+          "tailClears": 0,
+          "errors": 0
+        }
+      }
+    },
+    "diagnosis": {
+      "checks": [
+        "同场景原始输入一致",
+        "三组长轨迹从机固件相同",
+        "六组主机固件可区分",
+        "启动变体双端首控提前 0.5 μs",
+        "启动变体首屏内容不变",
+        "三组长轨迹首控和双端首帧一致",
+        "逐条快照文字和符号清除一致",
+        "复制版快照位置及误差与基线一致",
+        "局部刷新首屏更早且传输量更小"
+      ],
+      "startupControlDeltaPs": {
+        "Master": -500000,
+        "Slave": -500000
+      },
+      "fullMinusBasePs": 41734375000,
+      "fullMinusBaseBytes": 10998,
+      "copyMismatches": {
+        "master": 0,
+        "slave": 0,
+        "error": 0,
+        "grip": 11,
+        "fault": 9,
+        "alarm": 8
+      }
+    },
+    "slow": {
+      "state": "slow",
+      "ticks": 57,
+      "simPs": 280000000000,
+      "wallNs": 39762770200,
+      "totalNs": 68101804600,
+      "beforeFirstNs": 25187825500,
+      "afterLastNs": 3151208900,
+      "speed": 0.007041762900111019,
+      "slowBelow": 0.01
+    },
+    "stall": {
+      "state": "stalled",
+      "ticks": 22,
+      "simPs": 100000000000,
+      "wallNs": 4704289800,
+      "totalNs": 32160778700,
+      "beforeFirstNs": 26520560800,
+      "afterLastNs": 935928100,
+      "speed": 0.021257193806384973,
+      "slowBelow": 0.01
+    }
+  },
+  "pixels": {
+    "status": "pass",
+    "matched": 12,
+    "frames": [
+      {
+        "name": "master",
+        "file": "master.png",
+        "requestedPs": 160000000000,
+        "actualPs": 168892225000,
+        "actualNs": 168892225,
+        "resolutionNs": 1,
+        "lines": [
+          "M-00001 S+00000",
+          "E+00001",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00001 S+00000",
+          "E+00001",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "busEndPs": 68436450000,
+        "uartLines": [
+          "M-00001 S+00000",
+          "E+00001",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "uartStartPs": 41504450000,
+        "uartEndPs": 106256783333,
+        "marker": null,
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "slave",
+        "file": "slave.png",
+        "requestedPs": 340000000000,
+        "actualPs": 341714483000,
+        "actualNs": 341714483,
+        "resolutionNs": 1,
+        "lines": [
+          "M-00002 S-00003",
+          "E-00001",
+          "GRIP OO F00",
+          "PRESS K5 SLAVE"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00002 S-00003",
+          "E-00001",
+          "GRIP OO F00",
+          "PRESS K5 SLAVE"
+        ],
+        "busEndPs": 252479918750,
+        "uartLines": [
+          "M-00002 S-00003",
+          "E-00001",
+          "GRIP OO F00",
+          "PRESS K5 SLAVE"
+        ],
+        "uartStartPs": 240336950000,
+        "uartEndPs": 303839033333,
+        "marker": null,
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "zero",
+        "file": "zero.png",
+        "requestedPs": 540000000000,
+        "actualPs": 553546684000,
+        "actualNs": 553546684,
+        "resolutionNs": 1,
+        "lines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "SEND G OR C"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "SEND G OR C"
+        ],
+        "busEndPs": 462848887500,
+        "uartLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "SEND G OR C"
+        ],
+        "uartStartPs": 440320200000,
+        "uartEndPs": 500071533333,
+        "marker": null,
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "close",
+        "file": "close.png",
+        "requestedPs": 740000000000,
+        "actualPs": 742546684000,
+        "actualNs": 742546684,
+        "resolutionNs": 1,
+        "lines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "CLOSE BOTH"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "CLOSE BOTH"
+        ],
+        "busEndPs": 668171700000,
+        "uartLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP OO F00",
+          "CLOSE BOTH"
+        ],
+        "uartStartPs": 640322387500,
+        "uartEndPs": 710075720833,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "single",
+        "file": "single.png",
+        "requestedPs": 920000000000,
+        "actualPs": 920614010000,
+        "actualNs": 920614010,
+        "resolutionNs": 1,
+        "lines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP CO F00",
+          "CLOSE BOTH"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP CO F00",
+          "CLOSE BOTH"
+        ],
+        "busEndPs": 844156512500,
+        "uartLines": [
+          "M-00002 S-00002",
+          "E+00000",
+          "GRIP CO F00",
+          "CLOSE BOTH"
+        ],
+        "uartStartPs": 840310200000,
+        "uartEndPs": 910063533333,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "positive",
+        "file": "positive.png",
+        "requestedPs": 1320000000000,
+        "actualPs": 1320003000000,
+        "actualNs": 1320003000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M+00052 S+00050",
+          "E-00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M+00052 S+00050",
+          "E-00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "busEndPs": 1262614950000,
+        "uartLines": [
+          "M+00052 S+00050",
+          "E-00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "uartStartPs": 1240302075000,
+        "uartEndPs": 1311305658333,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "negative",
+        "file": "negative.png",
+        "requestedPs": 2320000000000,
+        "actualPs": 2321731000000,
+        "actualNs": 2321731000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00052 S-00050",
+          "E+00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00052 S-00050",
+          "E+00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "busEndPs": 2259098293750,
+        "uartLines": [
+          "M-00052 S-00050",
+          "E+00002",
+          "GRIP CC F00",
+          "G ENDS LOOP"
+        ],
+        "uartStartPs": 2240239700000,
+        "uartEndPs": 2311243283333,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "limit",
+        "file": "limit.png",
+        "requestedPs": 2520000000000,
+        "actualPs": 2530619000000,
+        "actualNs": 2530619000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "CHECK K6"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "CHECK K6"
+        ],
+        "busEndPs": 2471584231250,
+        "uartLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "CHECK K6"
+        ],
+        "uartStartPs": 2440204325000,
+        "uartEndPs": 2507457158333,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "stopped",
+        "file": "stopped.png",
+        "requestedPs": 2740000000000,
+        "actualPs": 2743077000000,
+        "actualNs": 2743077000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "SEND U"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "SEND U"
+        ],
+        "busEndPs": 2650092012500,
+        "uartLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F21",
+          "SEND U"
+        ],
+        "uartStartPs": 2640189762500,
+        "uartEndPs": 2704942095833,
+        "marker": "G#+00001",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "unlock",
+        "file": "unlock.png",
+        "requestedPs": 2940000000000,
+        "actualPs": 2957574000000,
+        "actualNs": 2957574000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F00",
+          "SEND H OR G"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F00",
+          "SEND H OR G"
+        ],
+        "busEndPs": 2857115387500,
+        "uartLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP CC F00",
+          "SEND H OR G"
+        ],
+        "uartStartPs": 2840185762500,
+        "uartEndPs": 2911189345833,
+        "marker": "U#+00002",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "opened",
+        "file": "opened.png",
+        "requestedPs": 3320000000000,
+        "actualPs": 3331564000000,
+        "actualNs": 3331564000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP OO F00",
+          "SEND H OR G"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP OO F00",
+          "SEND H OR G"
+        ],
+        "busEndPs": 3259389262500,
+        "uartLines": [
+          "M-00061 S-00063",
+          "E-00002",
+          "GRIP OO F00",
+          "SEND H OR G"
+        ],
+        "uartStartPs": 3240161012500,
+        "uartEndPs": 3311164595833,
+        "marker": "O#+00003",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      },
+      {
+        "name": "again",
+        "file": "again.png",
+        "requestedPs": 3540000000000,
+        "actualPs": 3546904000000,
+        "actualNs": 3546904000,
+        "resolutionNs": 1000,
+        "lines": [
+          "M-00071 S-00063",
+          "E+00008",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "status": "pass",
+        "busLines": [
+          "M-00071 S-00063",
+          "E+00008",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "busEndPs": 3470840262500,
+        "uartLines": [
+          "M-00071 S-00063",
+          "E+00008",
+          "GRIP OO F00",
+          "PRESS K1 MASTER"
+        ],
+        "uartStartPs": 3440156825000,
+        "uartEndPs": 3516161408333,
+        "marker": "H#+00004",
+        "busMatch": true,
+        "uartMatch": true,
+        "busWriting": false,
+        "uartSending": false
+      }
+    ],
+    "errors": []
+  }
+}

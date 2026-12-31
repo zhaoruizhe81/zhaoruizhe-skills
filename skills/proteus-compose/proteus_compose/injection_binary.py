@@ -28,6 +28,9 @@ def _objects(dsn, scanner, sheet):
     packaged = _engine().DEFAULT_PACKAGES
     objects = []
     for pos, end in zip(sheet.object_offsets, sheet.object_offsets[1:]):
+        if dsn[pos] == 0x20:  # 仅保留严格回读已识别的无引脚文字。
+            objects.append(_Object(pos, dsn[pos:end], ()))
+            continue
         if pos in wires:
             # 保留两种原生样式及原始整数坐标，避免网格换算损失精度。
             points = tuple(struct.unpack_from('<ii', dsn, i) for i in range(pos + 34, end, 8))

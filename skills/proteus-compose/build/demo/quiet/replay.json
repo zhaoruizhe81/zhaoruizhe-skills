@@ -1,0 +1,67 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "a38450861a2bf7397e5412fd72682160898027997c608ea42d2da70843f4b12f",
+      "plan": "a38f832ffa7189a713710d8fe7f7438b4fac9fbc94e380e75f1ca6c390f899a3"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "174fddf7cf0090561f9172598a333b421fb8bbf1e3180e1f5e4018e3e581a541",
+    "firmware": {
+      "Master.hex": "19754c4e2b925140dbc4c669064df173ba370bb8786b7e3ae18a5f3caee526aa",
+      "Slave.hex": "471b7cb2bc1ad604ed42c6fe455da1e7ca8d1b332a3e4f0d50e77cb459f50603"
+    }
+  },
+  "files": {
+    "raw/0.raw": "8301b9ff2718a7014651785626841410067344432b4f23f78b39cede62790de9",
+    "raw/project.SDF": "feebc72ad3dfd14c69c7df644d9c9024155d664b2fa4e154ccb8fbcabcdca61e"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "delayMs": 240
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 280000000000,
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 280000000000,
+        "frames": 80,
+        "inputs": 17
+      }
+    ],
+    "screenshots": {}
+  },
+  "events": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "waves": [
+    "2adf295b21fe4412a6e45d0f311008e7a6caea76516ec6626dda895382dafc14"
+  ]
+}

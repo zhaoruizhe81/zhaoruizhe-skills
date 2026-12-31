@@ -1,0 +1,5 @@
+{
+  "description": "Opaque white 2D box on top of the master axis, in centered ROOT.DSN grids",
+  "boxes": [[-122, -30, -1, 57]],
+  "expected": ["white:0", "control:SW1"]
+}

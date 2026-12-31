@@ -7,6 +7,8 @@ description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或�
 
 ## JSON 入口
 
+**直接演示双轴搬运**　用[独立工程和两份 HEX](examples/demo/README.md)在 Proteus 8.17 直接操作按键、夹持反馈和虚拟终端。自动取证使用测量副本。`python -B scripts/review_demo.py --pixels` 用 Pillow 核对[原生截图与波形](build/demo/README.md)。交付时按[验包说明](references/demo-delivery.md)复查报告、固件和视频。
+
 **双轴同步和双端夹持**　使用[双 F401 工程](examples/dual/README.md)及专用 `scripts/build_dual.py` 生成两个控制节点。两份 HEX 分别绑定 U1、U2。`python -BS scripts/review_dual.py` 从[原始回调](build/dual/README.md)复核双向 UART、编码器、停驱、夹具反馈和同步误差。分开判断驱动切断与机械停稳。
 
 **原生闭环**　先 `extract` 核对引脚。按[场景格式](examples/run/README.md)声明 `channels`、`inputs`、`decoders` 和 `steps`。从 `python -BS prq.py run build/220/e1_key.pdsprj --scenario examples/run/e1.json --replay build/run/e1 -o out/run-e1` 开始。Windows 新采集去掉 `-S` 和 `--replay` 参数及目录，另选全新输出目录。查看 `report.html`、`checks.function` 和首个未通过的步骤。区分 [OLED 总线解码](references/run-decode.md)、实际屏幕和[电源保持预算](references/power-loss.md)。

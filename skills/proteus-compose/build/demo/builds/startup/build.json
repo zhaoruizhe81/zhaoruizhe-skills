@@ -1,0 +1,98 @@
+{
+  "case": "startup",
+  "define": "",
+  "source": {
+    "inputsLF": {
+      "App/start.s": "70c243201996752c1a82d728e9ff103f4e456fa6f0598c87ce3d70fac893d270",
+      "App/node.c": "0b55f6fb70fcd575cbd7087d54245c79f0e63b8b233add40cd7287c8ac8d4a7a",
+      "App/node.h": "766cf8b1c6865f74daab3f77c710af091649c700def3fc50e3bdf1a46eb7916c",
+      "App/control.h": "6274c84e806f1c3779ea133027dbe4b67eebea362fca436094fdda4661b46a76",
+      "App/oled.c": "824ebdbbd5bf15ea6fa4940b12b1b8d4818be5c2ccfc8db85eb959f81bbd1967",
+      "App/link.sct": "85eeddef3f1d1a03ea85012919987a62818a3fdbda9dce9baa85c7393ef961fc",
+      "Master/Master.ioc": "e9c09c93d53a30d6032c5cd689e5dec7b77ac76c4725ba07eef89d9bed82bf25",
+      "Master/MDK-ARM/Master.uvprojx": "69286dc6c274ef3efba1b7297c40b059ec00c786bd4e95b3f9860b959b6d85b0",
+      "Slave/Slave.ioc": "908564380857e0b2ec568383a3c9df0a44a2449732f5c32560009f0d321f4aaf",
+      "Slave/MDK-ARM/Slave.uvprojx": "ab50fcc1a790bfab6be29b19124b2349c5df94f2aeae0ec20aadab6b3ce730fc"
+    },
+    "boards": {
+      "Master": {
+        "pins": {
+          "PA2": "USART2_TX",
+          "PA3": "USART2_RX",
+          "PA6": "S_TIM3_CH1",
+          "PA8": "ENC_A",
+          "PA9": "ENC_B",
+          "PB6": "USART1_TX",
+          "PB7": "USART1_RX",
+          "VP_SYS_VS_Systick": "SYS_VS_Systick",
+          "PB3": "HOME",
+          "PB4": "LIMIT",
+          "PB5": "GRIP_CLOSED",
+          "PB8": "GRIP_OPEN",
+          "PA4": "TEST_MUTE",
+          "PA5": "TEST_CRC",
+          "PA7": "TEST_LOAD",
+          "PB12": "TEST_BRAKE",
+          "PB15": "TRIP_IN",
+          "PA0-WKUP": "CONTROL_TICK",
+          "PA15": "TRIP_OUT",
+          "PB0": "DIR_POS",
+          "PB1": "DIR_NEG",
+          "PB9": "GRIP_REQ",
+          "PB10": "ALARM",
+          "PB13": "OLED_SCL",
+          "PB14": "OLED_SDA"
+        },
+        "clockHz": 16000000,
+        "pwmHz": 1000,
+        "baud": [
+          115200,
+          9600
+        ],
+        "package": "STM32Cube FW_F4 V1.28.3"
+      },
+      "Slave": {
+        "pins": {
+          "PA2": "USART2_TX",
+          "PA3": "USART2_RX",
+          "PA6": "S_TIM3_CH1",
+          "PA8": "ENC_A",
+          "PA9": "ENC_B",
+          "PB6": "USART1_TX",
+          "PB7": "USART1_RX",
+          "VP_SYS_VS_Systick": "SYS_VS_Systick",
+          "PB3": "HOME",
+          "PB4": "LIMIT",
+          "PB5": "GRIP_CLOSED",
+          "PB8": "GRIP_OPEN",
+          "PA4": "TEST_MUTE",
+          "PA5": "TEST_CRC",
+          "PA7": "TEST_LOAD",
+          "PB12": "TEST_BRAKE",
+          "PB15": "TRIP_IN",
+          "PA0-WKUP": "CONTROL_TICK",
+          "PA15": "TRIP_OUT",
+          "PB0": "DIR_POS",
+          "PB1": "DIR_NEG",
+          "PB9": "GRIP_REQ",
+          "PB10": "ALARM"
+        },
+        "clockHz": 16000000,
+        "pwmHz": 1000,
+        "baud": [
+          115200,
+          9600
+        ],
+        "package": "STM32Cube FW_F4 V1.28.3"
+      }
+    }
+  },
+  "files": {
+    "Master.hex": "02127c3b38353ccb1cdf1926434b447990fb1842ec874738272cfd12d109c7a6",
+    "Master-build.log": "42edf3d3dc5a1e08a13497af3f07124c3c055a41dd39176cdbd072cacda18c93",
+    "Master.asm": "7f3b6f33504f2c98df27f71256773eab0edc4da19f4e7f4edaa858f9afc0a3e5",
+    "Slave.hex": "aa89ef100617494f7b614b832f3a3b1d9e6eb96033d17e6230262a230c79a5a7",
+    "Slave-build.log": "97f60bba4c54891fc40dfd05ffe35ebb13883e15b43bb94750edf5775af67109",
+    "Slave.asm": "3ea336d782e057c0002cdda14727455d9455b60716433afb286efa4254a7b53b"
+  }
+}

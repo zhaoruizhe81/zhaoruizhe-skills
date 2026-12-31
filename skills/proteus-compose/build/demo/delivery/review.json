@@ -1,0 +1,156 @@
+{
+  "archiveSha256": "21671c75a3f9827b88af49981cbc1654d7d4e9534af29f5fb84790e9be9f3117",
+  "files": 63,
+  "firmware": [
+    {
+      "program": "Master.hex",
+      "ref": "U1",
+      "sha256": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+      "status": "present"
+    },
+    {
+      "program": "Slave.hex",
+      "ref": "U2",
+      "sha256": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c",
+      "status": "present"
+    }
+  ],
+  "manifestSha256": "895258ac4e8da4c648db22c4fcd2a39fc81794767f5026092d6647879b0affdc",
+  "pages": [
+    {
+      "caption": "图 01　完整电路图",
+      "page": 1,
+      "pixelError": 0.221,
+      "sources": 0,
+      "text": true,
+      "title": "双轴同步搬运 · 独立工程实测"
+    },
+    {
+      "caption": "图 02　06.4 秒 · OO 表示夹具两端均未闭合，F00 表示无故障",
+      "page": 2,
+      "pixelError": 0.229,
+      "sources": 0,
+      "text": true,
+      "title": "主轴先寻零"
+    },
+    {
+      "caption": "图 03　09.4 秒 · 主轴等待，从轴提示 PRESS K5 SLAVE",
+      "page": 3,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "从轴确认原点"
+    },
+    {
+      "caption": "图 04　11.9 秒 · 虚拟终端粘贴菜单与回零结果",
+      "page": 4,
+      "pixelError": 0.24,
+      "sources": 0,
+      "text": true,
+      "title": "发送循环命令"
+    },
+    {
+      "caption": "图 05　13.4 秒 · CLOSE BOTH 等待两个反馈输入",
+      "page": 5,
+      "pixelError": 0.237,
+      "sources": 0,
+      "text": true,
+      "title": "确认指令只执行一次"
+    },
+    {
+      "caption": "图 06　14.7 秒 · 只收到主端闭合反馈，运动尚未开始",
+      "page": 6,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "单端夹持禁止运动"
+    },
+    {
+      "caption": "图 07　19.3 秒 · 同步循环进入正向行程",
+      "page": 7,
+      "pixelError": 0.229,
+      "sources": 0,
+      "text": true,
+      "title": "双端闭合后正向同步"
+    },
+    {
+      "caption": "图 08　34.4 秒 · 两轴均已越过零位，位置变负",
+      "page": 8,
+      "pixelError": 0.229,
+      "sources": 0,
+      "text": true,
+      "title": "换向后复核符号"
+    },
+    {
+      "caption": "图 09　35.8 秒 · 限位故障 F21，夹持保持",
+      "page": 9,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "从轴触限，两轴停驱"
+    },
+    {
+      "caption": "图 10　39.9 秒 · 解锁后仍保持 CC，等待操作员释放",
+      "page": 10,
+      "pixelError": 0.236,
+      "sources": 0,
+      "text": true,
+      "title": "先解锁，再释放"
+    },
+    {
+      "caption": "图 11　45.3 秒 · 双端已打开，故障码恢复为 F00",
+      "page": 11,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "复位开关并重新回零"
+    },
+    {
+      "caption": "图 12　63.4 秒 · 经过解锁、释放和回零后重新运动",
+      "page": 12,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "重新发令验证恢复"
+    },
+    {
+      "caption": "图 13　69.5 秒 · OPEN BOTH 提醒释放残留开关",
+      "page": 13,
+      "pixelError": 0.229,
+      "sources": 0,
+      "text": true,
+      "title": "停仿真后再次运行"
+    },
+    {
+      "caption": "图 14　录像末段 · 同版固件独立测量，横轴为仿真时间，来源见图底",
+      "page": 14,
+      "pixelError": 0.089,
+      "sources": 0,
+      "text": true,
+      "title": "对照限位与停机线"
+    },
+    {
+      "caption": "图 15　独立复开原图 · PRESS K1 MASTER 与停止再运行的结果不同",
+      "page": 15,
+      "pixelError": 0.228,
+      "sources": 0,
+      "text": true,
+      "title": "关闭再打开同一工程"
+    },
+    {
+      "page": 16,
+      "sources": 5,
+      "text": true,
+      "title": "固件绑定与编译输入"
+    }
+  ],
+  "unpacked": true,
+  "video": {
+    "codec_name": "h264",
+    "decodedFrames": 810,
+    "duration": 81.0,
+    "height": 1040,
+    "width": 1920
+  },
+  "word": true
+}

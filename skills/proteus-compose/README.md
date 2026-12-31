@@ -2,6 +2,8 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**双轴独立演示**　解压[交付包](build/demo/delivery/delivery.zip)，在 Proteus 8.17 打开 `project/Demo.pdsprj`，让两份 HEX 留在同目录。按[操作手册](examples/demo/README.md)完成回零、夹持、换向、限位和恢复。另有[演示录像](build/demo/standalone/demo.mp4)、[图文报告](build/demo/delivery/report.pdf)和[实验记录](build/demo/README.md)。
+
 **双轴主从同步**　[双 STM32F401 工程](examples/dual/README.md)包含两份独立固件，双向 UART、正交编码器、顺序回零、双端夹持、分段轨迹和故障联锁。`python -BS scripts/review_dual.py` 从[24 组原生记录](build/dual/README.md)复算前馈、交叉耦合、限位停驱和制动后滑移。
 
 **按条件运行仿真**　用 [`prq.py run`](examples/run/README.md) 等待串口、操作按键、发送命令、调整滑端电压和重启，按仿真时间判定结果。[八组原生记录](build/run/README.md)可离线复判。查看[恢复报告](build/run/recovery/report.html)或[加固固件](examples/stm32f401/joint/reliable/README.md)。

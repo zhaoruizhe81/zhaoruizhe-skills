@@ -1,0 +1,258 @@
+{
+  "annotations": [
+    {
+      "dsnOffset": 136196,
+      "position": [
+        -121.0,
+        59.0
+      ],
+      "text": "MASTER AXIS  /  U1 + U3 + M1"
+    },
+    {
+      "dsnOffset": 136333,
+      "position": [
+        3.0,
+        59.0
+      ],
+      "text": "SLAVE AXIS  /  U2 + U4 + M2"
+    },
+    {
+      "dsnOffset": 136469,
+      "position": [
+        -121.0,
+        56.0
+      ],
+      "text": "U3 L293D DRIVER  /  M1 ENCODER MOTOR"
+    },
+    {
+      "dsnOffset": 136614,
+      "position": [
+        3.0,
+        56.0
+      ],
+      "text": "U4 L293D DRIVER  /  M2 ENCODER MOTOR"
+    },
+    {
+      "dsnOffset": 136759,
+      "position": [
+        -22.0,
+        51.0
+      ],
+      "text": "HOST UART  /  9600 8N1"
+    },
+    {
+      "dsnOffset": 136890,
+      "position": [
+        -42.0,
+        -52.0
+      ],
+      "text": "OLED1  /  I2C 3.3 V"
+    },
+    {
+      "dsnOffset": 137018,
+      "position": [
+        -118.0,
+        -33.0
+      ],
+      "text": "K1 HOME   K2 LIMIT   SW1 FEEDBACK   D1 CLAMP   D2 ALARM"
+    },
+    {
+      "dsnOffset": 137182,
+      "position": [
+        5.0,
+        -33.0
+      ],
+      "text": "K5 HOME   K6 LIMIT   SW2 FEEDBACK   D3 CLAMP   D4 ALARM"
+    }
+  ],
+  "artifacts": {
+    "Demo.extract.json": "e3748ea73c0fab97b34adaf9714bf6e15b6be28b18408ebd7d954629d6f477c5",
+    "Demo.pdsprj": "e7642822b3d3c17316739a2aff213419ea071dad9e93bb41eed46c6fb37331d5",
+    "Master.hex": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+    "Slave.hex": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c",
+    "board.json": "90c9e607e13fb2871f74661c27c17585e4a0c0658ad41a5d5cf161cd8e36b3b6"
+  },
+  "counts": {
+    "components": 54,
+    "generators": 0,
+    "instruments": 1,
+    "junctions": 15,
+    "nets": 180,
+    "pins": 326,
+    "terminals": 80,
+    "wires": 156
+  },
+  "electricalBytesIdentical": true,
+  "firmware": [
+    {
+      "program": "Master.hex",
+      "ref": "U1",
+      "sha256": "d5911695a07f991ecd5b9b6878dc6e41057d98afcea48135fa11e5503394128e",
+      "status": "present"
+    },
+    {
+      "program": "Slave.hex",
+      "ref": "U2",
+      "sha256": "7932b480d10515fa8d3c7d880437c8b2e69866a9472f5af48543504a23a0600c",
+      "status": "present"
+    }
+  ],
+  "fixture": false,
+  "geometry": {
+    "annotations": {
+      "text:136196": [
+        -121.3,
+        57.6,
+        -94.1,
+        60.4
+      ],
+      "text:136333": [
+        2.7,
+        57.6,
+        28.95,
+        60.4
+      ],
+      "text:136469": [
+        -121.3,
+        54.6,
+        -86.5,
+        57.4
+      ],
+      "text:136614": [
+        2.7,
+        54.6,
+        37.5,
+        57.4
+      ],
+      "text:136759": [
+        -22.3,
+        49.6,
+        -0.8,
+        52.4
+      ],
+      "text:136890": [
+        -42.3,
+        -53.4,
+        -23.65,
+        -50.6
+      ],
+      "text:137018": [
+        -118.3,
+        -34.4,
+        -65.45,
+        -31.6
+      ],
+      "text:137182": [
+        4.7,
+        -34.4,
+        57.55,
+        -31.6
+      ]
+    },
+    "controls": {
+      "K1": [
+        -106.5,
+        2.5,
+        -103.5,
+        5.5
+      ],
+      "K2": [
+        -88.5,
+        2.5,
+        -85.5,
+        5.5
+      ],
+      "K5": [
+        16.5,
+        2.5,
+        19.5,
+        5.5
+      ],
+      "K6": [
+        34.5,
+        2.5,
+        37.5,
+        5.5
+      ],
+      "SW1": [
+        -109.5,
+        -24.0,
+        -106.0,
+        -20.0
+      ],
+      "SW2": [
+        13.5,
+        -24.0,
+        17.0,
+        -20.0
+      ]
+    },
+    "displays": {
+      "$IVIRTUAL TERMINAL#0036": [
+        -18.0,
+        40.0,
+        -6.0,
+        48.0
+      ],
+      "D1": [
+        -74.2,
+        -22.2,
+        -71.8,
+        -19.8
+      ],
+      "D2": [
+        -61.2,
+        -22.2,
+        -58.8,
+        -19.8
+      ],
+      "D3": [
+        48.8,
+        -22.2,
+        51.2,
+        -19.8
+      ],
+      "D4": [
+        61.8,
+        -22.2,
+        64.2,
+        -19.8
+      ],
+      "OLED1": [
+        -37.5,
+        -46.0,
+        -18.5,
+        -32.0
+      ]
+    },
+    "issues": [],
+    "segments": 573,
+    "status": "pass"
+  },
+  "instrumentReadback": {
+    "actualNets": 180,
+    "actualParts": 54,
+    "addedTerminals": {},
+    "expectedNets": 180,
+    "expectedParts": 54,
+    "instruments": {
+      "VT1": "$IVIRTUAL TERMINAL#0036"
+    },
+    "matched": true
+  },
+  "layout": "a",
+  "nativeOpen": "untested",
+  "nativeSdf": "untested",
+  "pull": "digital",
+  "readback": {
+    "component_count": 53,
+    "ground_pin_count": 49,
+    "junction_count": 14,
+    "power_pin_count": 33,
+    "property_count": 56,
+    "signal_net_count": 45,
+    "terminal_count": 80,
+    "wire_count": 153
+  },
+  "simulation": "untested"
+}

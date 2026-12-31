@@ -157,6 +157,63 @@ def _axis_caption(dimension, field, *, required=False):
     return _caption(axes[0])
 
 
+def _visible(node):
+    if (
+        node.get("visible", "true") != "true"
+        or node.get("visibility", "visible") != "visible"
+        or node.get("hide", "false") != "false"
+    ):
+        return False
+    for key in ("opacity", "alpha", "transparency"):
+        if key not in node.attrib:
+            continue
+        raw = node.get(key).strip()
+        try:
+            value = float(raw.removesuffix("%"))
+        except ValueError:
+            return False
+        if not math.isfinite(value) or value < 0:
+            return False
+        if key == "transparency":
+            if value >= (100 if raw.endswith("%") else 1):
+                return False
+        elif not value:
+            return False
+    return True
+
+
+def _check_paint(node, *, interval=False):
+    # color2 is the outline/background. IBM uses transparent backgrounds even
+    # for opaque text. Only test foreground paint on marks and actual text.
+    color = node.get("color", "").strip().casefold()
+    _check(
+        color not in {"transparent", "none"}
+        and not re.fullmatch(r"#(?:[0-9a-f]{6}00|[0-9a-f]{3}0)", color)
+        and not re.fullmatch(r"(?:rgba\([^)]*[,/]|rgb\([^)]*/)\s*0*(?:\.0+)?%?\s*\)", color)
+        and not any(
+            re.fullmatch(r"0*(?:\.0+)?%?", node.get(k, "1").strip())
+            for k in ("fill-opacity", "fillOpacity")
+        ),
+        "图表柱体或文字前景色透明",
+    )
+    if interval:
+        for key in ("width", "size"):
+            _check(
+                not re.fullmatch(r"0*(?:\.0+)?(?:%|px|pt)?", node.get(key, "1").strip()),
+                "图表柱体宽度或大小为零",
+            )
+
+
+def _check_palette(palette, series_count):
+    # Default palettes contain spare swatches beyond the series in this chart.
+    _check(_visible(palette), "图表系列样式已隐藏")
+    for cycle in palette.findall("cycle"):
+        _check(_visible(cycle), "图表系列样式已隐藏")
+        for style in cycle.findall("style")[:series_count]:
+            _check(_visible(style), "图表系列样式已隐藏")
+            _check_paint(style)
+
+
 def _check_display(root):
     # IBM hides tick marks and text frames even on visible axes. Check the content styles only.
     ids = {}
@@ -165,24 +222,22 @@ def _check_display(root):
             _check(key not in ids, "图表标识重复，无法确定引用")
             ids[key] = node
 
-    def visible(node):
-        return (
-            node.get("visible", "true") == "true"
-            and node.get("visibility", "visible") == "visible"
-            and node.get("hide", "false") == "false"
-        )
-
     for node in root.iter():
         if node.tag in ("style", "styleCycle", "cycle"):
             continue
-        _check(visible(node), f"图表 {node.tag} 已隐藏或可见性异常")
+        _check(_visible(node), f"图表 {node.tag} 已隐藏或可见性异常")
+        foreground = node.tag in ("interval", "line", "point", "label", "text", "majorTicks")
+        if foreground:
+            _check_paint(node, interval=node.tag == "interval")
         for key in ("style", "tickTextStyle"):
             if key in node.attrib:
                 style = ids.get(node.get(key))
                 _check(
-                    style is not None and style.tag == "style" and visible(style),
+                    style is not None and style.tag == "style" and _visible(style),
                     f"图表 {node.tag} 样式缺失或已隐藏",
                 )
+                if foreground or key == "tickTextStyle":
+                    _check_paint(style, interval=node.tag == "interval")
 
 
 def _bar_domain(root, dims, *, frequency=False):
@@ -258,7 +313,6 @@ def _histogram_series(index, fields, mark, dims, data):
 
 def _legend_series(root, index, fields, mark, dims, data):
     """Decode the GRAPH layouts in examples/chart-types.sps, including their legend bindings."""
-    _check_display(root)
     by_name = {
         f.get("sourceName"): f for f in fields.values() if f.get("creator") != "internal_variable"
     }
@@ -312,6 +366,7 @@ def _legend_series(root, index, fields, mark, dims, data):
             and all(c == i for i, c in enumerate(codes, 1)),
             "饼图布局或类别编码异常",
         )
+        _check_palette(cycles[0], len(labels))
         return dict(
             index=index,
             kind="pie",
@@ -348,6 +403,7 @@ def _legend_series(root, index, fields, mark, dims, data):
         "系列图表的坐标轴或分组引用异常",
     )
     names = _labels(group)
+    _check_palette(cycles[0], len(names))
     x_label = _axis_caption(dims[0], category, required=True)
     y_label = _axis_caption(dims[1], measure, required=True)
     expected_y = {measure.get("shortLabel")}
@@ -417,7 +473,6 @@ def _numeric_values(root, axes, dimensions, data):
 
 def _frequency_layout(root, mark, dims, x, y):
     """Read the standard FREQUENCIES count layout, including the displayed axis captions."""
-    _check_display(root)
     extension = root.findall("extension")
     titles = root.findall("labelFrame")
     _check(
@@ -447,6 +502,7 @@ def _frequency_layout(root, mark, dims, x, y):
 
 def _decode_series(root, raw, index, *, frequency=False):
     fields, mark, dimensions, data = _chart_fields(root, raw)
+    _check_display(root)
     if frequency:
         _check(mark.find("styleBy") is None and b"$WEIGHT" not in data, "频数图出现分组或权重")
     if mark.find("styleBy") is not None:

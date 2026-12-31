@@ -14,7 +14,9 @@
 
 ## 核对图表
 
-用 `oxml frequencies output.xml --sav input.sav --spv output.spv --variables group --bar-data` 核对标准频数条形图。数值变量的原码取自 SAV 和 OXML，图内类别序号指向相应的显示标签。例如 `11=一组` 和 `12=二组` 的柱序号可为 1、2。不要把序号当成编码。核对实际横纵轴文字、变量映射、频数与可见性。上层标题隐藏时，其下的图也视为隐藏。
+用 `oxml frequencies output.xml --sav input.sav --spv output.spv --variables group --bar-data` 核对标准频数条形图。逐行对照 SAV、OXML 与 SPV 频数表底层的变量和原码。图内类别序号指向相应的显示标签。例如 `11=一组` 和 `12=二组` 的柱序号可为 1、2。不要把序号当成编码。核对横纵轴文字、变量映射、频数和可见性。上层标题隐藏时，其下的图也视为隐藏。受支持的图元另查填充、透明度和隐藏样式。
+
+`spv native` 导出实际 PNG 后检查可辨内容，在 `renders` 中保存两份文件的摘要和检查结果。单独复核可运行 `spssq spv render render/group.spv --index 6 --png render/group.png --json`。单系列实色非负竖柱图需至少两个正值且分辨率足够。检查各柱填色、数量、底线、宽度、间距和相对高度，位置与比例容差为 2 像素。`bar_geometry_verified=true` 只表示这些几何检查通过。其他图在原生导出时查非空，几何未覆盖时列入 `unverified`。文字、绝对刻度、来源数据和最终排版均应另查。
 
 `spv series` 读取受支持的分组柱、堆积柱和多系列折线时，会检查图例和系列变量引用、分类顺序及数据矩阵。对照 [GRAPH 示例](../examples/chart-types.sps) 从 SAV 按题目规则另算各组人数或均值。任意 GRAPH 语法尚需逐题核算。字体缺字、标签遮挡和导出裁切需查看渲染图。
 

@@ -269,6 +269,61 @@ class ChartTests(unittest.TestCase):
         self.assertEqual((series["x_label"], series["y_label"]), ("id", "Percent"))
         self.assertEqual(read_bars(self.path, 2)["x_label"], "id")
 
+    def test_transparent_bar_and_text_styles_are_not_visible_evidence(self):
+        for i, (old, new) in enumerate(
+            (
+                ('color="#167D89"', 'color="transparent"'),
+                ('color="#167D89"', 'color="#1192E800"'),
+                ('color="#167D89"', 'color="rgba(17,146,232,0.0)"'),
+                ('id="element_bar_1s"', 'id="element_bar_1s" opacity="0%"'),
+                ('id="element_bar_1s"', 'id="element_bar_1s" fill-opacity="0"'),
+                ('id="element_bar_1s"', 'id="element_bar_1s" alpha="0"'),
+                ('width="90%"', 'width="0%"'),
+                ('size="75%"', 'size="0.0"'),
+                ('id="frame_data_1s"', 'id="frame_data_1s" opacity="0"'),
+                ("<interval ", '<interval transparency="100%" '),
+                ("<interval ", '<interval color="transparent" '),
+                ('style="titleText"', 'style="titleFrame"'),
+                ('style="ticksText"', 'style="ticksFrame"'),
+                ('style="axisText"', 'style="axisFrame"'),
+            )
+        ):
+            with self.subTest(new=new):
+                self.path = self.path.with_name(f"bar-{i}.spv")
+                write_chart(SIMPLE, self.path)
+                self.replace_member(
+                    "chart.xml", lambda b, a=old, z=new: b.replace(a.encode(), z.encode(), 1)
+                )
+                for frequency in (False, True):
+                    with self.assertRaises(AppError) as caught:
+                        read_bars(self.path, 2, frequency=frequency)
+                    self.assertEqual(caught.exception.code, 5)
+
+    def test_visible_fill_allows_transparent_outline_and_hidden_tick_marks(self):
+        write_chart(SIMPLE, self.path)
+        self.replace_member(
+            "chart.xml",
+            lambda b: b.replace(b'color2="black"', b'color2="transparent" opacity="0.75"', 1).replace(
+                b'color="#167D89"', b'color="rgb(255,0,0)"', 1
+            ),
+        )
+        self.assertEqual(read_bars(self.path, 2, frequency=True)["values"], [7])
+
+    def test_grouped_bar_checks_referenced_cycle_not_unused_palette(self):
+        write_chart(example("charts/grouped_bar"), self.path)
+        self.replace_member(
+            "chart.xml",
+            lambda b: b.replace(
+                b'id="styleCycleRepository"', b'id="styleCycleRepository" visible="false"'
+            ).replace(b'color="#506AB3"', b'color="transparent"', 1),
+        )
+        self.assertEqual(read_series(self.path, 2)["kind"], "grouped_bar")
+        self.replace_member(
+            "chart.xml", lambda b: b.replace(b'color="#D48C39"', b'color="transparent"', 1)
+        )
+        with self.assertRaisesRegex(AppError, "透明"):
+            read_series(self.path, 2)
+
     def test_invalid_graph_inputs(self):
         one = dict(name="甲", values=[1])
         grouped = dict(title="分组", kind="grouped_bar", labels=["组"])

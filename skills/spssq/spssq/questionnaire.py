@@ -17,7 +17,14 @@ from .oxml import _label, _number, _only, _require
 from .oxml_cells import check_numeric_cells, check_visible
 from .pivot_check import compare_tables
 from .results import _text
-from .stat_checks import _check_columns, _check_value, _refine_r, _sample
+from .stat_checks import (
+    _PEARSON_MIN_GAP,
+    _check_columns,
+    _check_value,
+    _integer_units,
+    _pearson_terms,
+    _sample,
+)
 from .workflow import digest
 
 _PROCEDURE = {"reliability": "reliability", "correlations": "correlations", "factor": "factor analysis"}
@@ -56,6 +63,13 @@ def _reliability(x, origin, r, names):
         raise AppError(2, "总分或标准化总分方差为零，无法计算信度")
     # The inverse correlation diagonal gives the SMC of each item on all other items.
     smc = 1 - 1 / np.linalg.inv(r).diagonal() if np.linalg.cond(r) < 1e12 else None
+    # Keep exact column totals until the deleted item is excluded. A rounded
+    # mean of the shifted scores may have lost the entire remaining mean.
+    sums = []
+    for column in x.T:
+        values, unit = _integer_units(column)
+        sums.append(Fraction(sum(values), unit))
+    grand = sum(sums)
     items = {}
     for i, name in enumerate(names):
         # Subtracting a dominant item from the total can erase all remaining
@@ -65,9 +79,9 @@ def _reliability(x, origin, r, names):
         var = rest.var(ddof=1)
         corrected = None
         if var > 0:
-            corrected = _refine_r(x[:, i], rest, np.corrcoef(delta[:, i], rest)[0, 1])
+            corrected = _pearson_terms(x[:, i], rest, np.corrcoef(delta[:, i], rest)[0, 1])[0]
         items[name] = dict(
-            mean_if_deleted=math.fsum((*origin, -origin[i], rest.mean())),
+            mean_if_deleted=float((grand - sums[i]) / len(x)),
             variance_if_deleted=float(var),
             corrected_item_total=corrected,
             squared_multiple_correlation=float(smc[i]) if smc is not None else None,
@@ -85,14 +99,14 @@ def _reliability(x, origin, r, names):
     )
 
 
-def _probabilities(r, n):
+def _probabilities(r, residuals, n):
     # Pearson's two-sided test. The diagonal has no significance test.
     p = np.zeros_like(r)
     mask = ~np.eye(len(r), dtype=bool)
     magnitude = np.abs(r[mask])
-    if np.any(1 - magnitude <= 4 * np.finfo(float).eps):
+    if np.any(1 - magnitude <= _PEARSON_MIN_GAP):
         raise AppError(2, "完全或近乎完全相关，无法可靠核验 Pearson 显著性")
-    statistic = magnitude * np.sqrt((n - 2) / ((1 - magnitude) * (1 + magnitude)))
+    statistic = magnitude * np.sqrt((n - 2) / residuals[mask])
     p[mask] = 2 * t.sf(statistic, n - 2)
     if np.any(p[mask] <= 0):
         raise AppError(5, "Pearson 双侧显著性下溢")
@@ -573,6 +587,9 @@ def analyze(
     )
     try:
         with np.errstate(invalid="raise", divide="raise", over="raise"):
+            # Keep complete cases together and fix the reduction order for
+            # covariance, deletion statistics and the subsequent eigensolver.
+            x = x[np.lexsort(x.T)]
             # Keep the original observations for contrasts lost during centering.
             origin = x[0]
             delta = x - origin
@@ -580,14 +597,18 @@ def analyze(
             r = np.corrcoef(scaled.T)
             r = (r + r.T) / 2
             np.fill_diagonal(r, 1)
+            residuals = np.zeros_like(r) if method == "correlations" else None
             for i, j in combinations(range(len(names)), 2):
-                r[i, j] = r[j, i] = _refine_r(x[:, i], x[:, j], r[i, j])
+                coefficient, residual = _pearson_terms(x[:, i], x[:, j], r[i, j])
+                r[i, j] = r[j, i] = coefficient
+                if residuals is not None:
+                    residuals[i, j] = residuals[j, i] = residual
             stats = {"correlations": r.tolist()}
             if method == "reliability":
                 with np.errstate(under="raise"):
                     stats.update(_reliability(x, origin, r, names))
             elif method == "correlations":
-                stats["p_values"] = _probabilities(r, n)
+                stats["p_values"] = _probabilities(r, residuals, n)
             else:
                 stats.update(_factor(r, n, params))
             json.dumps(stats, allow_nan=False)

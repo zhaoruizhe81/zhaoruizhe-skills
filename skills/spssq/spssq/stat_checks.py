@@ -2,7 +2,8 @@
 
 import math
 import re
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from fractions import Fraction
 from pathlib import Path
 
 from . import data, oxml, results
@@ -12,6 +13,7 @@ from .oxml_cells import check_cell, check_numeric_cells, check_visible
 from .results import _text
 
 _UNVERIFIED = ("sav_filter", "sav_split", "source_identity", "spv", "rendering")
+_PEARSON_MIN_GAP = 4 * math.ulp(1.0)
 
 
 def _sample(sav, names):
@@ -143,24 +145,62 @@ def _integer_units(values):
     return [num * (unit // den) for num, den in ratios], unit
 
 
-def _refine_r(x, y, estimate):
-    """Resolve cancellation in a near-zero correlation without rounding a real r to zero."""
-    if abs(estimate) > 32 * math.ulp(1.0):
-        return float(estimate)
-    a, _ = _integer_units(x)
-    b, _ = _integer_units(y)
+def _root_ratio(numerator, denominator):
+    # A variance may exceed the float range even when the SD is representable.
+    with localcontext() as context:
+        context.prec = 40
+        return float((Decimal(numerator) / denominator).sqrt())
+
+
+def _sample_moments(values, unit):
+    """Mean and sample SD of integer numerators sharing a binary denominator."""
+    from sys import float_info
+
+    n = len(values)
+    total = sum(values)
+    ss = n * sum(v * v for v in values) - total * total
+    # Retain the exact mean until a test value or another mean has been removed.
+    mean = Fraction(total, unit * n)
+    sd = _root_ratio(ss, n * (n - 1) * unit**2)
+    if not math.isfinite(sd) or (ss and sd < float_info.min):
+        raise AppError(5, "样本标准差超出可核验范围")
+    return mean, sd
+
+
+def _cross_products(a, b):
+    """Centered sums of products multiplied by n, in each column's integer units."""
     n = len(a)
     sx, sy = sum(a), sum(b)
-    xy = n * sum(u * v for u, v in zip(a, b, strict=True)) - sx * sy
-    if not xy:
-        return 0.0
     xx = n * sum(u * u for u in a) - sx * sx
+    xy = n * sum(u * v for u, v in zip(a, b, strict=True)) - sx * sy
     yy = n * sum(v * v for v in b) - sy * sy
-    # Convert only after dividing. The integer product can exceed the float range.
-    r = float(Decimal(xy) / Decimal(xx * yy).sqrt())
+    return xx, xy, yy
+
+
+def _correlation_terms(xx, xy, yy):
+    if not xy:
+        return 0.0, 1.0
+    # Subtract before conversion: even a correctly rounded r can lose most
+    # significant digits of the tail when |r| is close to one.
+    product = xx * yy
+    residual = (product - xy * xy) / product
+    with localcontext() as context:
+        context.prec = 40
+        r = float(Decimal(xy) / Decimal(product).sqrt())
     if not r:
         raise AppError(5, "Pearson 相关系数下溢")
-    return r
+    return r, residual
+
+
+def _pearson_terms(x, y, estimate=None):
+    """Return r and 1-r², preserving small cross-products and residuals independently."""
+    # Large questionnaire matrices can keep their vectorized estimates away
+    # from cancellation at zero and the ill-conditioned tails near +/-1.
+    if estimate is not None and 32 * math.ulp(1.0) < abs(estimate) < 0.99:
+        return float(estimate), (1 - estimate) * (1 + estimate)
+    a, _ = _integer_units(x)
+    b, _ = _integer_units(y)
+    return _correlation_terms(*_cross_products(a, b))
 
 
 _DESCRIPTIVES = (
@@ -172,27 +212,9 @@ _DESCRIPTIVES = (
 )
 
 
-def _center(values):
-    # Recover the part lost when the mean rounds to a large nearby float.
-    mean = math.fsum(values) / len(values)
-    correction = math.fsum(v - mean for v in values) / len(values)
-    deviations = [(v - mean) - correction for v in values]
-    # Keep the scale separate: even when SD is representable, its square may not be.
-    peak = max(map(abs, deviations))
-    unit = math.ldexp(1.0, math.frexp(peak)[1] - 1) if peak else 1.0
-    # Since sum(d) = 0, the first factor need not repeat the rounding correction.
-    ss = math.fsum(((v - mean) / unit) * (d / unit) for v, d in zip(values, deviations, strict=True))
-    return mean, deviations, unit, ss
-
-
 def _mean_sd(values):
-    from sys import float_info
-
-    mean, _, unit, ss = _center(values)
-    sd = unit * math.sqrt(ss / (len(values) - 1))
-    if not math.isfinite(sd) or (ss > 0 and sd < float_info.min):
-        raise AppError(5, "样本标准差超出可核验范围")
-    return mean, sd
+    mean, sd = _sample_moments(*_integer_units(values))
+    return float(mean), sd
 
 
 def verify_descriptives(path: Path, sav: Path, names: list[str]) -> dict:
@@ -280,7 +302,7 @@ def _two_sided_t(t, df):
     return probability if tail else 1.0 - probability
 
 
-def _fit(y, x):
+def _fit(y, x, *, student=_two_sided_t):
     from sys import float_info
 
     n = len(x)
@@ -289,42 +311,41 @@ def _fit(y, x):
         raise AppError(2, "回归需要至少 3 个完整个案")
     if min(x) == max(x) or min(y) == max(y):
         raise AppError(2, "回归变量在完整个案中须有非零方差")
-    mx, dx, unit, xx = _center(x)
-    _, dy, y_unit, yy = _center(y)
-    dx = [v / unit for v in dx]
-    total = yy * y_unit * y_unit
+    a, ux = _integer_units(x)
+    b, uy = _integer_units(y)
+    xx, xy, yy = _cross_products(a, b)
+    total = yy / (n * uy**2)
     if not math.isfinite(total) or total < float_info.min:
         raise AppError(5, "回归总平方和超出可核验范围")
-    xy = math.fsum(a * b for a, b in zip(dx, dy, strict=True))
-    scaled_slope = xy / xx
-    slope = scaled_slope / unit
-    intercept = math.fsum(yi - slope * xi for yi, xi in zip(y, x, strict=True)) / n
-    residual = math.fsum((b - scaled_slope * a) ** 2 for a, b in zip(dx, dy, strict=True))
+    # Form slopes, intercept and residual SS before rounding the centered products.
+    slope = xy * ux / (xx * uy)
+    sx = sum(a)
+    intercept = (xx * sum(b) - xy * sx) / (n * xx * uy)
+    determinant = xx * yy - xy * xy
+    residual = determinant / (n * xx * uy**2)
     if residual <= total * 1e-14:
         raise AppError(2, "完全拟合或残差过小，无法可靠核验回归推断")
-    explained = scaled_slope * xy
+    explained = xy * xy / (n * xx * uy**2)
     mse = residual / df
     if mse < float_info.min:
         raise AppError(5, "回归残差均方下溢")
-    beta = xy / math.sqrt(xx) / math.sqrt(total)
-    r2 = explained / total
+    beta, _ = _correlation_terms(xx, xy, yy)
+    r2 = xy * xy / (xx * yy)
     model = dict(
         r=abs(beta),
         r_squared=r2,
         adjusted_r_squared=1 - mse / (total / (n - 1)),
         std_error=math.sqrt(mse),
     )
-    slope_se = math.sqrt(mse) / math.sqrt(xx) / unit
-    intercept_se = math.sqrt(mse) * math.hypot(1 / math.sqrt(n), mx / unit / math.sqrt(xx))
-    if slope_se < float_info.min or (scaled_slope and abs(slope) < float_info.min):
+    slope_se = _root_ratio(determinant * ux**2, df * (xx * uy) ** 2)
+    intercept_se = math.sqrt(mse) * math.sqrt((xx + sx * sx) / (n * xx))
+    if slope_se < float_info.min or (xy and abs(slope) < float_info.min):
         raise AppError(5, "回归系数或标准误下溢")
     slope_t = slope / slope_se
     intercept_t = intercept / intercept_se
-    p = _two_sided_t(slope_t, df)
+    p = student(slope_t, df)
     coefficients = dict(
-        intercept=dict(
-            b=intercept, std_error=intercept_se, t=intercept_t, p=_two_sided_t(intercept_t, df)
-        ),
+        intercept=dict(b=intercept, std_error=intercept_se, t=intercept_t, p=student(intercept_t, df)),
         predictor=dict(b=slope, std_error=slope_se, beta=beta, t=slope_t, p=p),
     )
     # F(1, df) equals the square of Student's t for the single predictor.

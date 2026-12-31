@@ -613,11 +613,7 @@ def verify(directory: Path) -> dict:
         image, manifest = directory / _PNG, directory / _JSON
         if any(p.is_symlink() or not p.is_file() for p in (image, manifest)):
             raise ValueError("需要目录内的 screenshot.png 与 evidence.json 普通文件")
-        record = json.loads(
-            manifest.read_text(encoding="utf-8"),
-            object_pairs_hook=data._unique_object,
-            parse_constant=data._invalid_constant,
-        )
+        record = data.strict_json(manifest.read_text(encoding="utf-8"))
         if not isinstance(record, dict):
             raise ValueError("截图记录需为 JSON 对象")
         digest = record.pop("record_sha256")

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from . import data
-from .engine_worker import binding
+from .engine_worker import binding, parameters_sha256, request_binding
 from .errors import AppError, NotDispatched
 
 COMMAND = 'statisticspython3.bat "%SPSSQ_SCRIPT%" "%SPSSQ_REQ%" "%SPSSQ_RES%"'
@@ -28,6 +28,8 @@ def _environment(script, req, res):
 
 def engine_environment(exe, params):
     root = Path(params["root"])
+    if params.get("version") == 3 and params["context"]["exe"] != str(exe):
+        raise NotDispatched(5, "引擎启动程序与请求不符")
     if not Path(exe).with_name("statisticspython3.bat").is_file():
         raise NotDispatched(3, "找不到 SPSS Python 启动器")
     req = root / "request.json"
@@ -40,6 +42,8 @@ def engine_environment(exe, params):
     except OSError as exc:
         raise NotDispatched(5, f"写入引擎请求失败 {exc}") from exc
     env = _environment("engine_worker.py", req, root / "response.json")
+    # Keep a separate copy for the worker even if the request file is replaced before startup.
+    env["SPSSQ_PARAMETERS_SHA256"] = params.get("parameters_sha256", "")
     env["SPSSQ_LOG"] = str(root / "engine.log")
     return env
 
@@ -58,7 +62,7 @@ def diagnostic(root):
 
 
 def engine_json(raw):
-    return json.loads(raw, object_pairs_hook=data._unique_object, parse_constant=data._invalid_constant)
+    return data.strict_json(raw)
 
 
 def _verify_dispatch(root, identity, reply, archived):
@@ -77,7 +81,11 @@ def _verify_dispatch(root, identity, reply, archived):
         raise
     dispatched = engine_json(raw)
     expected = dict(identity, job_id=reply["job_id"], pid=reply["pid"])
-    if dispatched != expected or type(dispatched["pid"]) is not int:
+    if (
+        dispatched != expected
+        or type(dispatched["pid"]) is not int
+        or (identity and type(dispatched["version"]) is not int)
+    ):
         raise ValueError("dispatch.json 派发标记与回执不符")
     return True
 
@@ -88,16 +96,26 @@ def receipt(root, params, response=None, *, archived=False):
         raw = (root / "receipt.json").read_bytes()
         reply = engine_json(raw)
         job_id = params["job_id"]
-        identity = binding(params)
+        expected = dict(params, action="engine")
+        identity = request_binding(expected)
         if not job_id or not isinstance(reply, dict) or reply.get("job_id") != job_id:
             raise ValueError("job_id")
-        if binding(reply) != identity or reply.get("inputs") != params["sha256"]:
-            raise ValueError("作业、题号或输入摘要不符")
+        if (
+            binding(reply) != identity
+            or (identity and type(reply["version"]) is not int)
+            or reply.get("inputs") != params["sha256"]
+        ):
+            raise ValueError("作业、题号、运行参数或输入摘要不符")
         if type(reply.get("pid")) is not int or reply["pid"] <= 0:
             raise ValueError("worker pid")
         request = root / "request.json"
-        if request.exists() and engine_json(request.read_bytes()) != dict(params, action="engine"):
-            raise ValueError("request.json 与作业不符")
+        if request.exists():
+            observed = engine_json(request.read_bytes())
+            if observed != expected or (
+                params.get("version") == 3
+                and parameters_sha256(observed) != params["parameters_sha256"]
+            ):
+                raise ValueError("request.json 与作业不符")
         synchronous_reply = response is not None
         if not synchronous_reply and (root / "response.json").exists():
             response = engine_json((root / "response.json").read_bytes())
@@ -128,6 +146,8 @@ def receipt(root, params, response=None, *, archived=False):
             outputs=reply["outputs"],
             receipt_sha256=hashlib.sha256(raw).hexdigest(),
             receipt_verified=verified,
+            parameters_verified=verified and identity.get("version") == 3,
+            parameters_sha256=identity.get("parameters_sha256"),
             assignment_verified=verified
             and bool(identity.get("assignment_id") and identity.get("question")),
         )
@@ -149,6 +169,10 @@ def engine_reply(root, params, returncode):
 
 def _engine_call(exe, params, timeout):
     root = Path(params["root"])
+    if params.get("version") == 3 and (
+        params["context"]["background"] is not False or params["context"]["timeout"] != timeout
+    ):
+        raise NotDispatched(5, "同步引擎启动参数与请求不符")
     env = engine_environment(exe, params)
     try:
         with (root / "engine.log").open("ab") as log:

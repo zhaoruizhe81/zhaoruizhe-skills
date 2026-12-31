@@ -45,6 +45,7 @@ def _source(plan, q, record_path, sav, syntax, xml, spv, jobs):
         record.get("receipt_verified") and record.get("assignment_verified"),
         "缺少绑定作业和题号的完整派发记录及回执",
     )
+    _expect(record.get("parameters_verified") is True, "缺少运行参数绑定，source 需要第 3 版引擎回执")
     _expect(record.get("assignment_id") == plan["assignment_id"], "引擎回执作业编号不符")
     _expect(record.get("question") == q["id"], "后台回执题号不符或未绑定")
     for name, path in [
@@ -67,6 +68,8 @@ def _source(plan, q, record_path, sav, syntax, xml, spv, jobs):
         assignment_id=record["assignment_id"],
         receipt_verified=True,
         assignment_verified=True,
+        parameters_verified=True,
+        parameters_sha256=record["parameters_sha256"],
         syntax_text_verified=compare_syntax,
         unverified=["syntax_semantics"],
     )
@@ -94,7 +97,7 @@ def _check(plan, q, e, files, paths, captures, jobs, question_sha256):
         )
         _expect(
             subject and all(record.get(k) == v for k, v in binding.items()),
-            "复核记录的题号、题意、上游题目或文件摘要不匹配",
+            "复核记录的题号、题意、上游题目、文件摘要或来源不匹配，请重新复核",
         )
         _expect(
             record.get("approved") is True
@@ -187,8 +190,10 @@ def verify(path):
     for e in plan["evidence"]:
         bound[e["question"]][e["requirement"]] = e
     keys = assignment._question_hashes(files, questions, bound)
-    issues = {}
+    issues = plan.pop("file_issues", {})
     for fid, f in files.items():
+        if fid in issues:
+            continue
         if not f["present"]:
             issues[fid] = "缺失或空文件"
         elif f.get("read_error"):
@@ -213,11 +218,12 @@ def verify(path):
                 continue
             bad = [i for i in q["inputs"] + e["files"] if i in issues]
             if not e["files"] or bad:
+                errors = "。".join(dict.fromkeys(issues[i] for i in bad))
                 row.update(
                     status="missing"
                     if not e["files"] or any(not files[i]["present"] for i in bad)
                     else "failed",
-                    error=f"文件未通过检查 {bad}" if bad else "未绑定证据",
+                    error=f"文件未通过检查 {bad}（{errors}）" if bad else "未绑定证据",
                 )
                 continue
             try:

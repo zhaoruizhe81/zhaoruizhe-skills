@@ -19,7 +19,7 @@ def _properties(result):
 
 
 def verify(run, source, directory, edit):
-    from PIL import Image
+    from .render_check import verify as verify_render
 
     run.check_files()
     run.viewer()
@@ -46,6 +46,8 @@ def verify(run, source, directory, edit):
     for kind, key in (("pivot", "tables"), ("chart", "charts")):
         count = sum(x["kind"] == kind for x in result["items"])
         _check(count == inventory["counts"][key], f"IBM 查看器读取的 {key} 数量与文件清单不一致")
+    charts = iter(x for x in inventory["items"] if x["kind"] == "chart")
+    renders = []
     for obj in result["objects"]:
         if edit:
             prop = "width" if obj["kind"] == "chart" else "background"
@@ -54,9 +56,14 @@ def verify(run, source, directory, edit):
             _check(obj.get("png") == f"chart-{obj['index']}.png", "图表导出路径不符")
             if edit:
                 _check(obj.get("editable") is True, "IBM 未将该图表标记为可编辑")
-            with Image.open(root / obj["png"]) as image:
-                _check(image.format == "PNG" and min(image.size) > 1, "图表导出格式或尺寸异常")
-                image.verify()
+            chart = next(charts)
+            renders.append(
+                dict(
+                    verify_render(source, chart["index"], root / obj["png"], native=True),
+                    viewer_index=obj["index"],
+                    png=obj["png"],
+                )
+            )
     if edit:
         saved = Path(result["saved"])
         _check(saved == root / ("edited_" + copy.name), "复验路径不匹配")
@@ -65,11 +72,19 @@ def verify(run, source, directory, edit):
         _check(reopened["items"] == result["items"], "重新打开后输出项或表格内容变化")
         _check(_properties(reopened) == _properties(result), "另存后表格底色或图表尺寸未保留")
     _check(sha == digest(copy) == digest(source), "原始 SPV 或初始验收副本在测试中发生变化")
+    if renders:
+        for chart in renders:
+            _check(
+                chart["spv_sha256"] == sha and digest(root / chart["png"]) == chart["png_sha256"],
+                "验收期间图表 PNG 或 SPV 发生变化",
+            )
+        write(root / "renders.json", renders)
     return dict(
         opened=True,
         edited_and_reopened=edit,
         sha256=sha,
         directory=str(root),
         objects=result["objects"],
+        renders=renders,
         validated=False,
     )

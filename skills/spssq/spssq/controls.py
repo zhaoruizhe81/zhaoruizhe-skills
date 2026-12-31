@@ -1,8 +1,8 @@
 """One guarded JAB operation against an exact ui tree identity."""
 
-import json
 from collections import Counter
 
+from .data import strict_json
 from .desktop import _checked, _matches, _norm, _one, _wait, windows
 from .errors import AppError
 from .jab import check_text
@@ -18,7 +18,7 @@ def _indices(value, role):
         if value.isascii() and value.isdecimal() and len(value) <= 10:
             return [int(value)]
         try:
-            value = json.loads(value)
+            value = strict_json(value)
         except (ValueError, RecursionError) as exc:
             raise AppError(2, "select 需要非负索引或 JSON 整数数组") from exc
     if (

@@ -126,6 +126,22 @@ class ImpactTests(unittest.TestCase):
         self.after["files"][1]["sha256"] = digest("edited syntax")
         self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3"])
 
+    def test_case_folding_is_limited_to_variable_references_and_preserves_order(self):
+        for s in (self.before, self.after):
+            s["questions"][0].update(
+                method="regression",
+                variables=["score", "x", "y"],
+                params=dict(dependent="score", predictors=["x", "y"]),
+            )
+        q = self.after["questions"][0]
+        q.update(variables=["Score", "X", "Y"], params=dict(dependent="Score", predictors=["X", "Y"]))
+        self.assertEqual(self.diff()["recompute"], [])
+        q["params"]["predictors"].reverse()
+        self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3"])
+        for s, text in ((self.before, "Score"), (self.after, "score")):
+            s["questions"][0].update(method="manual", variables=[], params={"variable": text})
+        self.assertEqual(self.diff()["recompute"], ["Q1", "Q2", "Q3"])
+
     def test_title_requirements_and_output_only_propagate_reverification(self):
         self.after["questions"][0]["title"] = "修改标题"
         self.after["questions"][3]["requires"].append("chart")

@@ -2,7 +2,7 @@
   "assignment_id": "survey-01",
   "question": "Q1",
   "requirement": "review.interpretation",
-  "question_sha256": "填写上游题验收完成后生成的 by_question.Q1.question_sha256，含上游题意、输入和证据版本",
+  "question_sha256": "登记全部被查材料、核对来源并完成上游验收后，填写本次 by_question.Q1.question_sha256，含本题输入和被查材料的各级来源",
   "sha256": {
     "survey": "输入 SAV 摘要",
     "t-syntax": "输入 SPS 摘要",

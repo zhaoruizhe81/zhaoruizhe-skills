@@ -6,6 +6,7 @@ import re
 import sys
 from copy import copy
 from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -70,13 +71,10 @@ def _variables(method, params):
     return [params[f] for f in fields]
 
 
-def _summary(delta, origin):
-    # Keep the origin separate until the contrast is formed. At 2**52 even
-    # a correctly rounded sample mean can lose the entire fractional part.
-    n = len(delta)
-    offset, sd = stat_checks._mean_sd(delta)
-    parts = (origin, offset)
-    return dict(n=n, mean=math.fsum(parts), stddev=sd, std_error=sd / math.sqrt(n)), parts
+def _summary(values, unit):
+    n = len(values)
+    mean, sd = stat_checks._sample_moments(values, unit)
+    return dict(n=n, mean=float(mean), stddev=sd, std_error=sd / math.sqrt(n)), mean
 
 
 def _p(value):
@@ -89,41 +87,46 @@ def _student(t, df):
     return _p(2 * stats.t.sf(abs(t), df))
 
 
-def _test(parts, se, df):
+def _test(contrast, se, df):
     if se <= 0:
         raise AppError(2, "均值差的标准误必须大于 0")
     if se < sys.float_info.min:
         raise AppError(5, "均值差的标准误下溢")
-    difference = math.fsum(parts)
+    difference = float(contrast)
+    if contrast and not difference:
+        raise AppError(5, "均值差下溢")
     t = difference / se
-    margin = float(stats.t.ppf(0.975, df)) * se
+    margin = Fraction(float(stats.t.ppf(0.975, df)) * se)
     return dict(
         difference=difference,
         std_error=se,
         t=t,
         df=df,
         p=_student(t, df),
-        ci95=[math.fsum((*parts, -margin)), math.fsum((*parts, margin))],
+        ci95=[float(contrast - margin), float(contrast + margin)],
     )
 
 
+def _pearson_from_units(a, b):
+    r, residual = stat_checks._correlation_terms(*stat_checks._cross_products(a, b))
+    if 1 - abs(r) <= stat_checks._PEARSON_MIN_GAP:
+        return r, None
+    df = len(a) - 2
+    return r, float(2 * stats.t.sf(abs(r) * math.sqrt(df / residual), df))
+
+
 def _pearson(x, y):
-    estimate, p = stats.pearsonr(x - x[0], y - y[0])
-    r = stat_checks._refine_r(x, y, estimate)
-    if r == 0:
-        return 0.0, 1.0
-    if r != estimate or p > 1:
-        df = len(x) - 2
-        p = 2 * stats.t.sf(abs(r) * math.sqrt(df / ((1 - r) * (1 + r))), df)
-    return r, float(p)
+    a, _ = stat_checks._integer_units(x)
+    b, _ = stat_checks._integer_units(y)
+    return _pearson_from_units(a, b)
 
 
 def _correlation(x, y):
     if len(x) < 3 or x.min() == x.max() or y.min() == y.max():
         raise AppError(2, "Pearson 推断需要至少 3 个完整个案和两个非常量变量")
     r, p = _pearson(x, y)
-    if 1 - abs(r) <= 4 * np.finfo(float).eps or p == 0:
-        raise AppError(2, "完全相关或尾概率过小，无法可靠核验 Pearson 显著性")
+    if not p:
+        raise AppError(2, "完全或近乎完全相关，或尾概率过小，无法可靠核验 Pearson 显著性")
     return dict(r=float(r), df=len(x) - 2, p=_p(p))
 
 
@@ -132,9 +135,8 @@ def _independent(x, group, levels):
     n1, n2 = len(a), len(b)
     if min(n1, n2) < 2:
         raise AppError(2, "每个样本至少需要 2 个有效个案")
-    centered_a, centered_b = a - a[0], b - b[0]
-    first, ma = _summary(centered_a, a[0])
-    second, mb = _summary(centered_b, b[0])
+    first, ma = _summary(*stat_checks._integer_units(a))
+    second, mb = _summary(*stat_checks._integer_units(b))
     # Welch's degrees of freedom contain fourth powers. Use one common unit
     # for both samples and restore it only for the two standard errors.
     unit = max(first["stddev"], second["stddev"])
@@ -143,15 +145,7 @@ def _independent(x, group, levels):
     v1, v2 = (first["stddev"] / unit) ** 2, (second["stddev"] / unit) ** 2
     df = n1 + n2 - 2
     pooled = ((n1 - 1) * v1 + (n2 - 1) * v2) / df
-    diff = (*ma, -mb[0], -mb[1])
-    if abs(math.fsum(diff)) <= 8 * math.ulp(1.0) * max(abs(centered_a).max(), abs(centered_b).max()):
-        # The two rounded offsets may hide an exact tie or a much smaller contrast.
-        ia, ua = stat_checks._integer_units(a)
-        ib, ub = stat_checks._integer_units(b)
-        sa, da = sum(ia), ua * n1
-        sb, db = sum(ib), ub * n2
-        first["mean"], second["mean"] = sa / da, sb / db
-        diff = ((sa * db - sb * da) / (da * db),)
+    diff = ma - mb
     equal = _test(diff, unit * math.sqrt(pooled * (1 / n1 + 1 / n2)), df)
     u, v = v1 / n1, v2 / n2
     welch_df = (u + v) ** 2 / (u * u / (n1 - 1) + v * v / (n2 - 1))
@@ -166,6 +160,8 @@ def _independent(x, group, levels):
 
     levene = None
     if varying_deviations(a) or varying_deviations(b):
+        # Give the floating-point reductions in Levene's test a fixed case order.
+        centered_a, centered_b = np.sort(a) - a.min(), np.sort(b) - b.min()
         f, p = stats.levene(centered_a / unit, centered_b / unit, center="mean")
         levene = dict(f=float(f), p=_p(p))
     return dict(
@@ -177,34 +173,28 @@ def _independent(x, group, levels):
 
 
 def _anova(x, group):
-    levels, first, index, sizes = np.unique(
-        group, return_index=True, return_inverse=True, return_counts=True
-    )
+    levels, index, sizes = np.unique(group, return_inverse=True, return_counts=True)
     k, n = len(levels), len(x)
     if not 2 <= k < n:
         raise AppError(2, "ANOVA 需要至少两组且组内自由度为正")
-    # Subtract one observation per group before averaging. Constant groups must have exactly zero SS.
-    delta = x - x[first][index]
-    offsets = np.bincount(index, weights=delta) / sizes
-    means = x[first] + offsets
-    centered = x[first] - x[0] + offsets
-    deviations = centered - sizes @ centered / n
-    if abs(deviations).max() <= 8 * n * math.ulp(1.0) * abs(delta).max():
-        # Check near ties on the original observations, before any group mean is rounded.
-        units, denominator = stat_checks._integer_units(x)
-        sums = [0] * k
-        for i, value in zip(index, units, strict=True):
-            sums[i] += value
-        total = sum(sums)
-        for i, size in enumerate(sizes.tolist()):
-            means[i] = sums[i] / (denominator * size)
-            deviations[i] = (n * sums[i] - total * size) / (denominator * size * n)
-    between = float(sizes @ (deviations**2))
-    within = float(np.sum((delta - offsets[index]) ** 2))
+    # Form both sums of squares in the original binary units before division.
+    values, unit = stat_checks._integer_units(x)
+    sums, squares = [0] * k, [0] * k
+    for i, value in zip(index, values, strict=True):
+        sums[i] += value
+        squares[i] += value * value
+    sizes = sizes.tolist()
+    total = sum(sums)
+    means = [s / (unit * m) for s, m in zip(sums, sizes, strict=True)]
+    contrasts = [n * s - total * m for s, m in zip(sums, sizes, strict=True)]
+    between = math.fsum(c * c / (m * (n * unit) ** 2) for c, m in zip(contrasts, sizes, strict=True))
+    within = math.fsum(
+        (m * q - s * s) / (m * unit**2) for q, s, m in zip(squares, sums, sizes, strict=True)
+    )
     if within <= 0:
         raise AppError(2, "ANOVA 组内方差必须大于 0")
     msb, msw = between / (k - 1), within / (n - k)
-    if msw < sys.float_info.min or (msb < sys.float_info.min and deviations.any()):
+    if msw < sys.float_info.min or (msb < sys.float_info.min and any(contrasts)):
         raise AppError(5, "ANOVA 均方下溢")
     f = msb / msw
     return dict(
@@ -219,11 +209,20 @@ def _anova(x, group):
 
 
 def _regression(y, predictors, names):
+    if len(predictors) == 1:
+        fit = stat_checks._fit(y, predictors[0], student=_student)
+        del fit["n"]
+        terms = fit["coefficients"]
+        terms["predictors"] = [dict(variable=names[0], **terms.pop("predictor"))]
+        return fit
     x = np.column_stack(predictors)
     n, k = x.shape
     df = n - k - 1
     if df < 1 or y.min() == y.max() or np.any(x.min(axis=0) == x.max(axis=0)):
         raise AppError(2, "回归要求正残差自由度，且所有变量在完整个案中均有非零方差")
+    # Preserve complete rows and predictor order while fixing the SVD reduction order.
+    order = np.lexsort((*predictors, y))
+    x, y = x[order], y[order]
     # Fit in local coordinates. Only the intercept and its variance depend on the origin.
     dx, dy = x - x[0], y - y[0]
     # Remove measurement units before squaring for the column norms and SEs.
@@ -297,7 +296,7 @@ def _chi_square(x, y):
     np.add.at(counts, (i, j), 1)
     chi2, p, df, expected = stats.chi2_contingency(counts, correction=False)
     lr, lr_p, _, _ = stats.chi2_contingency(counts, correction=False, lambda_="log-likelihood")
-    linear = (len(x) - 1) * _pearson(x, y)[0] ** 2
+    linear = (len(x) - 1) * stat_checks._pearson_terms(x, y)[0] ** 2
     return dict(
         row_values=rows.tolist(),
         column_values=columns.tolist(),
@@ -313,13 +312,9 @@ def _chi_square(x, y):
     )
 
 
-def _paired_deviations(x, y, origin):
-    # Keep the first contrast in the same sum so a large pair cannot hide a small one.
-    delta = np.fromiter(
-        (math.fsum((a, -b, -origin)) for a, b in zip(x, y, strict=True)), float, count=len(x)
-    )
+def _check_paired_variation(x, y, differences, unit):
     if x.min() == x.max() or y.min() == y.max():
-        return delta
+        return
 
     def uncertainty(value):
         # A small exact integer must not hide a tiny term in the other column.
@@ -333,32 +328,36 @@ def _paired_deviations(x, y, origin):
     span = max(x.max() - x.min(), y.max() - y.min())
     limit = 4 * math.ulp(1.0) * span
     lower, upper = -math.inf, math.inf
-    for a, b, d in zip(x, y, delta, strict=True):
+    n, total = len(x), sum(differences)
+    for a, b, value in zip(x, y, differences, strict=True):
+        d = (n * value - total) / (n * unit)
         error = min(limit, uncertainty(a) + uncertainty(b))
         lower, upper = max(lower, d - error), min(upper, d + error)
         if lower > upper:
-            return delta
+            return
     raise AppError(2, "配对差值恒定或仅有输入舍入误差，无法可靠计算标准误")
 
 
 def _calculate(method, params, columns):
     x, *rest = columns
     if method == "one-sample-t":
-        sample, mean = _summary(x - x[0], x[0])
-        test = _test((*mean, -params["test_value"]), sample["std_error"], len(x) - 1)
+        sample, mean = _summary(*stat_checks._integer_units(x))
+        test = _test(mean - Fraction(params["test_value"]), sample["std_error"], len(x) - 1)
         return dict(sample=sample, **test)
     if method == "paired-t":
         y = rest[0]
-        origin = x[0] - y[0]
-        delta = _paired_deviations(x, y, origin)
-        sample, difference = _summary(delta, origin)
+        a, ua = stat_checks._integer_units(x)
+        b, ub = stat_checks._integer_units(y)
+        unit = max(ua, ub)
+        delta = [u * (unit // ua) - v * (unit // ub) for u, v in zip(a, b, strict=True)]
+        _check_paired_variation(x, y, delta, unit)
+        sample, difference = _summary(delta, unit)
         result = dict(sample=sample, **_test(difference, sample["std_error"], len(x) - 1))
-        dx, dy = x - x[0], y - y[0]
-        result["x"], _ = _summary(dx, x[0])
-        result["y"], _ = _summary(dy, y[0])
+        result["x"], _ = _summary(a, ua)
+        result["y"], _ = _summary(b, ub)
         if len(x) >= 3 and min(result["x"]["stddev"], result["y"]["stddev"]) > 0:
-            r, p = _pearson(x, y)
-            if 1 - abs(r) > 4 * np.finfo(float).eps and p > 0:
+            r, p = _pearson_from_units(a, b)
+            if p:
                 result["correlation"] = dict(r=r, p=_p(p))
         return result
     if method == "independent-t":
@@ -875,6 +874,8 @@ def analyze(
     except (ArithmeticError, ValueError, np.linalg.LinAlgError) as exc:
         raise AppError(5, "推断数值超出可核验范围") from exc
     unverified = ["sav_filter", "sav_split", "source_identity", "rendering"]
+    if method == "paired-t" and "correlation" not in statistics:
+        unverified.append("correlation")
     if "effect_sizes" in statistics:
         unverified.extend(effect_sizes.unverified(statistics["effect_sizes"]))
     report = dict(

@@ -15,10 +15,28 @@ from .swing import desktop
 from .workflow import Run, check_out, choose, exclusive
 
 
-def parser():
-    p = argparse.ArgumentParser(
-        prog="spssq", description="SPSS 后台计算、SPV 文件与原生桌面操作", allow_abbrev=False
-    )
+class _Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, self.default) is not self.default:
+            raise argparse.ArgumentError(self, "同一参数只能指定一次")
+        setattr(namespace, self.dest, values)
+
+
+def _json_value(raw):
+    try:
+        return data.strict_json(raw)
+    except (ValueError, RecursionError) as exc:
+        raise argparse.ArgumentTypeError(f"无效 JSON {exc}") from exc
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise AppError(2, message)
+
+
+def parser(*, json_errors=False):
+    cls = _Parser if json_errors else argparse.ArgumentParser
+    p = cls(prog="spssq", description="SPSS 后台计算、SPV 文件与原生桌面操作", allow_abbrev=False)
     p.add_argument("--json", action="store_true", help="输出单行 JSON")
     p.add_argument("--action-id", help="本机唯一动作标识，重复使用会阻止派发")
     p.add_argument("--question", help="题号，写入本机动作记录并绑定新运行目录")
@@ -74,8 +92,10 @@ def parser():
 
     def parameters(verb):
         src = verb.add_mutually_exclusive_group()
-        src.add_argument("--params", type=json.loads, default={})
-        src.add_argument("--params-file", type=Path, help="UTF-8 JSON 对象")
+        src.add_argument("--params", type=_json_value, action=_Once, default={})
+        src.add_argument(
+            "--params-file", type=Path, action=_Once, default=argparse.SUPPRESS, help="UTF-8 JSON 对象"
+        )
 
     stats = command("stats", "独立复算 SAV，可同时核对 IBM OXML 和 SPV")
     stats.add_argument(
@@ -104,15 +124,17 @@ def parser():
     edit.add_argument("sources", type=Path, nargs="+")
     edit.add_argument("--out", type=Path, required=True)
     parameters(edit)
-    for op in ("inspect", "outline", "table", "bars", "series", "write", "chart", "native"):
+    for op in ("inspect", "outline", "table", "bars", "series", "write", "chart", "native", "render"):
         verb = spv.add_parser(op, allow_abbrev=False)
         verb.add_argument(
             "file", type=Path, help="输入 JSON" if op in ("write", "chart") else "输入 SPV"
         )
         if op == "table":
             verb.add_argument("--member", required=True)
-        if op in ("bars", "series"):
+        if op in ("bars", "series", "render"):
             verb.add_argument("--index", type=int, required=True)
+        if op == "render":
+            verb.add_argument("--png", type=Path, required=True, help="IBM 查看器导出的原始 PNG")
         if op in ("write", "chart", "native"):
             verb.add_argument(
                 "--out", type=Path, required=True, help="新文件" if op != "native" else "新建验收目录"
@@ -214,10 +236,12 @@ def parser():
     popup.add_argument("--button")
     ctrl = command("control", "按路径操作一个 JAB 控件", hwnd=True)
     ctrl.add_argument("action", choices=["inspect", "click", "toggle", "input", "select", "open-child"])
-    ctrl.add_argument("--path", type=json.loads, required=True)
+    ctrl.add_argument(
+        "--path", type=_json_value, action=_Once, default=argparse.SUPPRESS, required=True
+    )
     ctrl.add_argument("--name", required=True)
     ctrl.add_argument("--role", required=True)
-    ctrl.add_argument("--value")
+    ctrl.add_argument("--value", action=_Once)
     command("status", "查看环境及运行状态").add_argument("--run-dir", type=Path)
     command("menus", "枚举菜单", hwnd=True)
     command("ui", "读取控件树或窗口属性", hwnd=True).add_argument("action", choices=["tree", "inspect"])
@@ -239,8 +263,12 @@ def parser():
         else:
             edit.add_argument("--field", choices=["name", "type", "format", "label", "measure"])
         values = edit.add_mutually_exclusive_group()
-        values.add_argument("--value", type=json.loads, default=argparse.SUPPRESS, help="JSON 值")
-        values.add_argument("--text", dest="value", default=argparse.SUPPRESS, help="原样文本")
+        values.add_argument(
+            "--value", type=_json_value, action=_Once, default=argparse.SUPPRESS, help="JSON 值"
+        )
+        values.add_argument(
+            "--text", dest="value", action=_Once, default=argparse.SUPPRESS, help="原样文本"
+        )
     command("save-data", "另存并复核已编辑的工作副本", bound=True)
     command("checkpoint", "读取最后持久化的操作与待核验状态", bound=True)
     command("resume", "核验一个中断动作的结果，不重放提交或写入", bound=True).add_argument(
@@ -492,6 +520,10 @@ def execute(args):
             from .light_table import read_table
 
             return read_table(args.file, args.member)
+        if args.action == "render":
+            from .render_check import verify
+
+            return verify(args.file, args.index, args.png)
         if args.action == "native":
             from .native_check import verify
 
@@ -502,11 +534,7 @@ def execute(args):
         else:
             from .spv_chart import write_chart as create
         try:
-            spec = json.loads(
-                args.file.read_text(encoding="utf-8-sig"),
-                object_pairs_hook=data._unique_object,
-                parse_constant=data._invalid_constant,
-            )
+            spec = data.strict_json(args.file.read_text(encoding="utf-8-sig"))
             return create(spec, args.out)
         except (ValueError, RecursionError) as exc:
             raise AppError(2, f"输入 JSON 错误 {exc}") from exc
@@ -524,6 +552,7 @@ def execute(args):
         run = _existing_run(args)
         return dict(
             run.summary(),
+            published_files=run.published_files(),
             last=run.s["history"][-1],
             last_confirmed=next(
                 (
@@ -699,8 +728,9 @@ def main(argv=None):
             pair = argv[idx : idx + 2]
             del argv[idx : idx + 2]
             argv[offset + 1 : offset + 1] = pair
-    args = parser().parse_args(argv)
+    json_errors = "--json" in argv
     try:
+        args = parser(json_errors=json_errors).parse_args(argv)
         if args.question is not None or args.assignment_id is not None:
             from .assignment import identifier
 
@@ -716,8 +746,8 @@ def main(argv=None):
             args.action_id = uuid.uuid4().hex
         if getattr(args, "params_file", None):
             try:
-                args.params = json.loads(args.params_file.read_text(encoding="utf-8-sig"))
-            except ValueError as exc:
+                args.params = data.strict_json(args.params_file.read_text(encoding="utf-8-sig"))
+            except (ValueError, RecursionError) as exc:
                 raise AppError(2, f"无效 JSON {exc}") from exc
         if not isinstance(getattr(args, "params", {}), dict):
             raise AppError(2, "参数必须是 JSON 对象")
@@ -728,7 +758,9 @@ def main(argv=None):
         code = exc.code if isinstance(exc, AppError) else 5 if isinstance(exc, OSError) else 4
         message = str(exc) or type(exc).__name__
         print(
-            json.dumps({"code": code, "error": message}, ensure_ascii=False) if args.json else message,
+            json.dumps({"code": code, "error": message}, ensure_ascii=False)
+            if json_errors
+            else message,
             file=sys.stderr,
         )
         return code

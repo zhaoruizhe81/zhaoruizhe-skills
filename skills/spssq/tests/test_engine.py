@@ -1,9 +1,13 @@
 import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+
+import pandas as pd
+import pyreadstat
 
 from spssq import bridge, engine, engine_worker
 from spssq.errors import AppError, NotDispatched
@@ -64,6 +68,99 @@ class EngineTests(unittest.TestCase):
         with self.assertRaisesRegex(AppError, "output.xml"):
             engine.check(self.root)
 
+    def portable(self):
+        with patch.object(engine, "call", side_effect=self.dispatch):
+            record = self.submit()
+        for name in ("request.json", "response.json", "engine.lock"):
+            (self.root / name).unlink()
+        self.root = self.root.rename(self.root.with_name("迁移后的归档"))
+        return record
+
+    def test_portable_parameters_are_checked_without_request_or_originals(self):
+        record = self.portable()
+        self.syntax.unlink()
+        self.sav.unlink()
+        path = self.root / "engine.json"
+        for delta in (
+            {"language": "en"},
+            {"background": True},
+            {"timeout": 31},
+            {"timeout": 30.0},
+            {"exe": "other/stats.exe"},
+            {"run_dir": str(self.root)},
+            {"started": "2000-01-01T00:00:00+00:00"},
+            *({"inputs": {**record["inputs"], key: "other/" + key}} for key in record["inputs"]),
+        ):
+            with self.subTest(delta=delta):
+                engine_worker.publish(path, dict(record, **delta))
+                with self.assertRaises(AppError) as error:
+                    engine.check(self.root)
+                self.assertEqual(error.exception.code, 5)
+        engine_worker.publish(path, record)
+        checked = engine.check(self.root)
+        self.assertTrue(checked["parameters_verified"])
+        self.assertEqual(checked["run_dir"], str(self.root.resolve()))
+        self.assertEqual(checked["parameters_sha256"], record["parameters_sha256"])
+
+    def test_replaced_files_fail_even_with_updated_engine_hashes(self):
+        cases = pd.DataFrame({"id": [1, 2, 3], "group": [1, 2, 2]})
+        pyreadstat.write_sav(cases, str(self.sav))
+        record = self.portable()
+        for name in ("analysis.sps", "input.sav", "output.xml", "output.spv"):
+            with self.subTest(name=name):
+                target = self.root / name
+                original = target.read_bytes()
+                if name == "input.sav":
+                    pyreadstat.write_sav(cases[::-1], str(target))
+                    swapped, _ = pyreadstat.read_sav(str(target))
+                    self.assertEqual(list(swapped["id"]), [3, 2, 1])
+                else:
+                    target.write_bytes(b"replacement")
+                changed = {**record["sha256"], name: engine.digest(target)}
+                engine_worker.publish(self.root / "engine.json", dict(record, sha256=changed))
+                with self.assertRaises(AppError):
+                    engine.check(self.root)
+                target.write_bytes(original)
+        engine_worker.publish(self.root / "engine.json", record)
+        self.assertTrue(engine.check(self.root)["parameters_verified"])
+
+    def test_copied_evidence_with_relabelled_job_does_not_bind_a_different_run(self):
+        first = self.portable()
+        source = self.root
+        self.root = source.with_name("第二次运行")
+        with patch.object(engine, "call", side_effect=self.dispatch):
+            second = self.submit()
+        self.assertEqual(first["sha256"], second["sha256"])
+        self.assertNotEqual(first["parameters_sha256"], second["parameters_sha256"])
+        for name in ("request.json", "response.json", "engine.lock"):
+            (self.root / name).unlink()
+        for name in ("receipt.json", "dispatch.json"):
+            copied = json.loads((source / name).read_bytes())
+            engine_worker.publish(self.root / name, dict(copied, job_id=second["job_id"]))
+        second["receipt_sha256"] = engine.digest(self.root / "receipt.json")
+        engine_worker.publish(self.root / "engine.json", second)
+        with self.assertRaisesRegex(AppError, "receipt.json"):
+            engine.check(self.root)
+
+    def test_changed_source_rows_before_capture_fail_with_unchanged_local_copy(self):
+        cases = pd.DataFrame({"id": [1, 2, 3], "group": [1, 2, 2]})
+        pyreadstat.write_sav(cases, str(self.sav))
+
+        def replace_source(*args, **kwargs):
+            reply = self.dispatch(*args, **kwargs)
+            pyreadstat.write_sav(cases[::-1], str(self.sav))
+            return reply
+
+        with (
+            patch.object(engine, "call", side_effect=replace_source),
+            self.assertRaisesRegex(AppError, "input.sav"),
+        ):
+            self.submit()
+        self.assertEqual(self.status(), "unverified")
+        self.assertEqual(
+            engine.digest(self.root / "input.sav"), engine.load(self.root)["sha256"]["input.sav"]
+        )
+
     def test_timeout_never_replays(self):
         with patch.object(engine, "call", side_effect=AppError(4, "timeout")) as call:
             with self.assertRaisesRegex(AppError, "submitted_or_unknown"):
@@ -114,3 +211,25 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(commands[-1], "OMSEND TAG=['spssqSPV' 'spssqOXML'].")
         self.assertTrue(request["_dispatched"])
         api.StopSPSS.assert_called_once()
+
+
+class PortableArchiveTests(unittest.TestCase):
+    def test_trial10_archive_does_not_attest_parameters(self):
+        sample = Path(__file__).resolve().parents[1] / "runs/trial10/demo/output/Q1"
+        if not (sample / "engine.json").is_file():
+            self.skipTest("需要 0.10 的 IBM 便携归档")
+        with TemporaryDirectory() as tmp:
+            root = shutil.copytree(sample, Path(tmp) / "Q1")
+            (root / "request.json").unlink(missing_ok=True)
+            record = engine.load(root)
+            for delta in (
+                {},
+                {"language": "en"},
+                {"background": False},
+                {"inputs": {name: "other/" + name for name in record["inputs"]}},
+            ):
+                with self.subTest(delta=delta):
+                    engine_worker.publish(root / "engine.json", dict(record, **delta))
+                    result = engine.check(root)
+                    self.assertTrue(result["intact"] and result["receipt_verified"])
+                    self.assertIs(result.get("parameters_verified"), False)

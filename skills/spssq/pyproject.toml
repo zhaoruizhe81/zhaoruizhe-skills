@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spssq"
-version = "0.10.0"
+version = "0.11.0"
 description = "IBM SPSS headless analysis, SPV tools and Windows desktop actions"
 requires-python = ">=3.10"
 dependencies = [

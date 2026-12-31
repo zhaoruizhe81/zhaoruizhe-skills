@@ -286,10 +286,11 @@ def _check_code(name, category, count, expected):
         )
     except InvalidOperation as exc:
         raise AppError(5, "OXML 类别编码异常") from exc
-    _require(matches, f"{name} 类别编码 {code} 与显示值不符")
+    _require(matches and category.get("label", label) == label, f"{name} 类别编码 {code} 与显示值不符")
+    return expected["code"]
 
 
-def _frequency(table, aliases, references, variables):
+def _frequency(table, aliases, references, variables, strings):
     name = _variable(table, aliases)
     dimension = _only(table, "dimension", "row")
     _require(name in references and _variable(dimension, aliases) == name, "频数表变量不符")
@@ -299,8 +300,8 @@ def _frequency(table, aliases, references, variables):
     # AVALUE orders observed codes, including user missing codes within their own group.
     valid_codes = iter(ref["categories"])
     missing_codes = iter(ref.get("missing_categories", ()))
-    headers, labels, cells = [], [], []
-    cumulative = 0
+    headers, labels, cells, codes = [], [], [], []
+    cumulative = missing = 0
     for status, category in _categories(dimension):
         label = _label(category)
         if "varName" in category.attrib:
@@ -312,12 +313,24 @@ def _frequency(table, aliases, references, variables):
         _require(2 <= len(keys) <= 4 and keys == headers[: len(keys)], "频数表列名或顺序不一致")
         count = _cell(columns[0])
         n = results._number(count)
-        if numeric and len(keys) == 4 and results._text(status) in results._VALID:
-            _check_code(name, category, n, next(valid_codes, None))
-        elif numeric and "number" in category.attrib and results._text(status) in results._MISSING:
-            _check_code(name, category, n, next(missing_codes, None))
+        valid_row = len(keys) == 4 and results._text(status) in results._VALID
+        missing_row = results._text(status) in results._MISSING and missing < ref["missing"]
+        code = None
+        if numeric and valid_row:
+            code = _check_code(name, category, n, next(valid_codes, None))
+        elif numeric and missing_row and "number" in category.attrib:
+            code = _check_code(name, category, n, next(missing_codes, None))
         else:
             _require("number" not in category.attrib, f"{name} 出现意外类别编码")
+            if name in strings and (valid_row or missing_row):
+                code = strings[name].get(label if label.strip() else "")
+                _require(
+                    code is not None and category.get("string", code) == code,
+                    f"{name} 字符串类别编码与 SAV 不符",
+                )
+        codes.append(code)
+        if missing_row:
+            missing += n
         if len(keys) == 4:
             cumulative += n
         bases = [(n, total), (n, valid), (cumulative, valid)]
@@ -341,7 +354,7 @@ def _frequency(table, aliases, references, variables):
             and not row[3]
         ]
         _require(len(subtotals) == 1, "缺少有效个案合计或出现重复合计")
-    return dict(column_labels=[headers], row_labels=labels, cells=cells)
+    return dict(column_labels=[headers], row_labels=labels, cells=cells, row_codes=codes)
 
 
 def _notes(table, rows):
@@ -435,6 +448,28 @@ def _frequency_notes(notes, names, charts):
     _require(charts == (len(names) if bar else 0), "图表数量与频数语法不符")
 
 
+def _string_codes(sav, variables, references):
+    # data.expected preserves string display labels, which can differ from the
+    # actual stored strings. Only observed values can identify a labelled code.
+    names = [variables[k]["name"] for k in references if variables[k]["type"] == "string"]
+    if not names:
+        return {}
+    columns, meta = data._read_sav(sav, usecols=names, user_missing=True)
+    codes = {}
+    for name in names:
+        labels = meta.variable_value_labels.get(name, {})
+        observed = {}
+        for value in set(columns[name]):
+            if not data._present(value):
+                continue
+            label = labels.get(value, value)
+            label = label if label.strip() else ""
+            _require(label not in observed, f"{name} 字符串类别编码对应的显示值不唯一")
+            observed[label] = value
+        codes[name.casefold()] = observed
+    return codes
+
+
 def _compare_spv(path, tables, chart_count):
     from .light_table import read_table
     from .spv import inspect_spv
@@ -464,6 +499,12 @@ def _compare_spv(path, tables, chart_count):
         )
         columns = table["columns"]
         axes = {d["axis"]: d for d in table["dimensions"]}
+        _require(
+            "row" in axes
+            and len(axes) == len(table["dimensions"])
+            and not any(d.get("labels_hidden") for d in axes.values()),
+            f"SPV 维度重复、缺失或类别标签已隐藏 {title}",
+        )
         if columns == [None] and "layer" in axes:
             columns = axes["layer"]["labels"]
         _require(
@@ -479,6 +520,19 @@ def _compare_spv(path, tables, chart_count):
         if item["subtype"] == "statistics":
             raw = [[results._number(n) for n in row] for row in item["cells"]]
         else:
+            # Codes follow the displayed leaf order, including holes for totals and SYSMIS.
+            name = node.get("varName").casefold()
+            codes = axes["row"].get("codes", [None] * len(table["rows"]))
+            _require(len(codes) == len(item["row_codes"]), f"SPV {name} 类别编码行数不符")
+            for i, (source, code) in enumerate(zip(codes, item["row_codes"], strict=True), 1):
+                _require(
+                    source is None
+                    if code is None
+                    else source is not None
+                    and source["variable"].casefold() == name
+                    and source["value"] == code,
+                    f"SPV {name} 第 {i} 行类别编码或变量与 OXML、SAV 不符",
+                )
             raw = []
             for _, category in _categories(node[0]):
                 row = [_number(col[0]) for col in category[0]]
@@ -572,6 +626,7 @@ def verify_frequencies(
     metadata = data.describe(sav)
     variables = {v["name"].casefold(): v for v in metadata["variables"]}
     references = {name.casefold(): ref for name, ref in expected.items()}
+    strings = _string_codes(sav, variables, references) if spv is not None else {}
     aliases = results._aliases(metadata)
     items = [{"kind": "root", "index": 0}]
     tables = []
@@ -603,7 +658,7 @@ def verify_frequencies(
             matrix = (
                 _summary(node, aliases, list(references))
                 if subtype == "statistics"
-                else _frequency(node, aliases, references, variables)
+                else _frequency(node, aliases, references, variables, strings)
             )
             items.append(
                 dict(

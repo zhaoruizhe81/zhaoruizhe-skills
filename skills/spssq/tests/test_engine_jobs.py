@@ -101,6 +101,7 @@ class EngineJobTests(unittest.TestCase):
         self.assertEqual(record["plugin"], "27")
         checked = engine.check(self.root)
         self.assertTrue(checked["intact"] and checked["receipt_verified"])
+        self.assertIs(checked["parameters_verified"], True)
         self.assertFalse(checked["assignment_verified"])
         (self.root / "receipt.json").write_bytes(b"{}")
         with self.assertRaisesRegex(AppError, "receipt.json"):
@@ -113,6 +114,8 @@ class EngineJobTests(unittest.TestCase):
             obj = json.loads((self.root / f"{name}.json").read_bytes())
             self.assertEqual({key: obj[key] for key in identity}, identity)
             self.assertEqual(obj["job_id"], record["job_id"])
+            self.assertEqual(obj["version"], 3)
+            self.assertEqual(obj["parameters_sha256"], record["parameters_sha256"])
         for name in ("request.json", "response.json", "engine.lock"):
             (self.root / name).unlink()
         self.syntax.unlink()
@@ -120,7 +123,7 @@ class EngineJobTests(unittest.TestCase):
         self.assertTrue(checked["receipt_verified"] and checked["assignment_verified"])
         for key in ("job_id", "question", "assignment_id", "sha256"):
             self.assertEqual(checked[key], record[key])
-        for field in ("assignment_id", "question", "receipt_sha256", "job_id"):
+        for field in ("assignment_id", "question", "receipt_sha256", "job_id", "parameters_sha256"):
             for change in (None, "other"):
                 with self.subTest(field=field, change=change):
                     changed = dict(record)
@@ -145,6 +148,7 @@ class EngineJobTests(unittest.TestCase):
             {"job_id": "b" * 32},
             {"question": "Q2"},
             {"assignment_id": "other"},
+            {"parameters_sha256": "0" * 64},
             {"inputs": {"analysis.sps": "0" * 64}},
             {"outputs": {**receipt["outputs"], "output.xml": "0" * 64}},
             {"pid": receipt["pid"] + 1},
@@ -181,6 +185,20 @@ class EngineJobTests(unittest.TestCase):
                 path = self.root / name
                 original = path.read_bytes()
                 engine_worker.publish(path, dict(json.loads(original), question="Q2"))
+                with self.assertRaisesRegex(AppError, name):
+                    engine.check(self.root)
+                path.write_bytes(original)
+
+    def test_dispatch_and_retained_request_must_match_the_same_parameters(self):
+        self.captured()
+        for name, delta in (
+            ("dispatch.json", {"parameters_sha256": "0" * 64}),
+            ("request.json", {"has_data": 0}),
+        ):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                engine_worker.publish(path, dict(json.loads(original), **delta))
                 with self.assertRaisesRegex(AppError, name):
                     engine.check(self.root)
                 path.write_bytes(original)
@@ -243,6 +261,44 @@ class EngineJobTests(unittest.TestCase):
         self.assertFalse(json.loads((self.root / "receipt.json").read_bytes())["dispatched"])
         self.assertFalse((self.root / "dispatch.json").exists())
 
+    def test_worker_recomputes_the_request_and_checks_the_launchers_copy(self):
+        record = self.background()
+        env = bridge.engine_environment(self.exe, engine.parameters(self.root, record))
+        path = self.root / "request.json"
+        original = json.loads(path.read_bytes())
+        with patch.dict(os.environ, SPSSQ_PARAMETERS_SHA256=env["SPSSQ_PARAMETERS_SHA256"]):
+            for rehash in (False, True):
+                with self.subTest(rehash=rehash):
+                    changed = dict(original, language="en")
+                    if rehash:
+                        changed["parameters_sha256"] = engine_worker.parameters_sha256(changed)
+                    engine_worker.publish(path, changed)
+                    self.worker()
+                    response = json.loads((self.root / "response.json").read_bytes())
+                    self.assertIn("parameters_sha256", response["error"])
+                    self.assertFalse(response["dispatched"])
+                    self.assertFalse((self.root / "dispatch.json").exists())
+                    self.api.StartSPSS.assert_not_called()
+
+    def test_recovery_rejects_rebound_parameters_even_when_request_is_gone(self):
+        self.timeout()
+        self.worker()
+        record = engine.load(self.root)
+        request = self.root / "request.json"
+        changed = dict(json.loads(request.read_bytes()), language="en")
+        request.unlink()
+        (self.root / "response.json").unlink()
+        path = self.root / "engine.json"
+        wrong = dict(record, language="en", parameters_sha256=engine_worker.parameters_sha256(changed))
+        engine_worker.publish(path, wrong)
+        with self.assertRaisesRegex(AppError, "receipt.json"):
+            engine_jobs.recover(self.root)
+        self.assertEqual(engine.load(self.root), wrong)
+        engine_worker.publish(path, record)
+        self.assertEqual(engine_jobs.recover(self.root)["state"], "captured")
+        self.assertTrue(engine.check(self.root)["parameters_verified"])
+        self.api.StartSPSS.assert_called_once()
+
     def test_bridge_failure_preserves_diagnostics_and_lost_response(self):
         def wait(**kw):
             self.worker()
@@ -285,6 +341,27 @@ class EngineJobTests(unittest.TestCase):
             with self.assertRaises(NotDispatched):
                 engine_jobs.start(*self.args)
             popen.assert_called_once()
+
+    def test_supervisor_rejects_a_rehashed_replacement_before_launch(self):
+        def replaced(command, **kwargs):
+            record = engine.load(self.root)
+            request = dict(engine.parameters(self.root, record), action="engine", language="en")
+            forged = dict(
+                record, language="en", parameters_sha256=engine_worker.parameters_sha256(request)
+            )
+            engine_worker.publish(self.root / "engine.json", forged)
+            with patch.dict(os.environ, kwargs["env"]), self.assertRaisesRegex(AppError, "身份"):
+                engine_jobs._supervise(self.root, command[-1])
+            return Mock(poll=Mock(return_value=1))
+
+        with (
+            patch.object(subprocess, "Popen", side_effect=replaced),
+            self.assertRaisesRegex(AppError, "启动参数"),
+        ):
+            engine_jobs.start(*self.args)
+        self.assertFalse((self.root / "request.json").exists())
+        self.process.CreateProcess.assert_not_called()
+        self.job.TerminateJobObject.assert_not_called()
 
     def test_spawn_failure_is_not_dispatched(self):
         with patch.object(subprocess, "Popen", side_effect=OSError("launcher")):
@@ -351,9 +428,8 @@ class EngineJobTests(unittest.TestCase):
         self.api.StartSPSS.assert_called_once()
 
     def test_stale_starting_recovers_only_a_matching_late_receipt(self):
-        record = engine.prepare(*self.args, background=True, assignment_id="A", question="Q1")[1]
-        record["starting_at"] = "2000-01-01T00:00:00+00:00"
-        engine_worker.publish(self.root / "engine.json", record)
+        with patch.object(engine, "now", return_value="2000-01-01T00:00:00+00:00"):
+            record = engine.prepare(*self.args, background=True, assignment_id="A", question="Q1")[1]
         with patch.object(subprocess, "Popen") as launch:
             stale = engine_jobs.status(self.root)
             self.assertFalse(stale["supervisor_active"])
@@ -448,6 +524,7 @@ class EngineJobTests(unittest.TestCase):
         self.assertTrue(engine.check(self.root)["intact"])
         self.assertFalse(engine.check(self.root)["receipt_verified"])
         self.assertFalse(engine.check(self.root)["assignment_verified"])
+        self.assertIs(engine.check(self.root)["parameters_verified"], False)
         self.assertTrue(engine_jobs.recover(self.root)["intact"])
         self.assertFalse(engine_jobs.status(self.root)["supervisor_active"])
         with self.assertRaises(AppError):
@@ -461,7 +538,7 @@ class EngineJobTests(unittest.TestCase):
     def test_v1_receipt_requires_dispatch_for_live_jobs_but_reads_portable_archive(self):
         record = self.background()
         record.update(version=1, question="Q1", started="2000-01-01T00:00:00+00:00")
-        del record["assignment_id"], record["starting_at"]
+        del record["assignment_id"], record["starting_at"], record["parameters_sha256"]
         path = self.root / "engine.json"
         engine_worker.publish(path, record)
         self.assertEqual(engine_jobs.status(self.root)["state"], "submitted_or_unknown")
@@ -489,6 +566,24 @@ class EngineJobTests(unittest.TestCase):
         with self.assertRaisesRegex(AppError, "receipt.json"):
             engine.check(self.root)
 
+    def test_v2_keeps_its_job_binding_without_claiming_parameter_proof(self):
+        record = self.background()
+        record.update(version=2, assignment_id="A", question="Q1")
+        del record["parameters_sha256"]
+        path = self.root / "engine.json"
+        engine_worker.publish(path, record)
+        bridge.engine_environment(self.exe, engine.parameters(self.root, record))
+        self.worker()
+        captured = engine_jobs.recover(self.root)
+        self.assertIs(engine.check(self.root)["parameters_verified"], False)
+        for name in ("request.json", "response.json", "engine.lock"):
+            (self.root / name).unlink()
+        engine_worker.publish(path, dict(captured, parameters_verified=True))
+        checked = engine.check(self.root)
+        self.assertTrue(checked["receipt_verified"] and checked["assignment_verified"])
+        self.assertIs(checked["parameters_verified"], False)
+        self.assertIsNone(checked["parameters_sha256"])
+
     def test_supervisor_assignment_failure_only_terminates_suspended_child(self):
         record = self.background()
         self.job.AssignProcessToJobObject.side_effect = OSError("denied")
@@ -506,6 +601,7 @@ class EngineJobTests(unittest.TestCase):
         engine_jobs._supervise(self.root, record["job_id"])
         self.assertEqual(engine_jobs.status(self.root)["state"], "captured")
         self.assertTrue(engine.check(self.root)["intact"])
+        self.assertTrue(engine.check(self.root)["parameters_verified"])
         with self.assertRaises(AppError):
             engine_jobs._supervise(self.root, record["job_id"])
         self.process.ResumeThread.assert_called_once()

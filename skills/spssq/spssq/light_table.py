@@ -9,6 +9,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
 from .errors import AppError
@@ -46,6 +47,14 @@ class _Template:
     def __init__(self, pattern, args):
         self.pattern = pattern
         self.args = args
+
+
+class _Labelled(NamedTuple):
+    text: str
+    label: str
+    show: int
+    kind: int
+    code: dict | None
 
 
 class _Reader:
@@ -148,7 +157,7 @@ class _Reader:
             if number == -sys.float_info.max:
                 number = None
             if kind == 2:
-                self.block()  # Variable name.
+                variable = self.block()
                 label = self.block()
                 show = self.take(1)[0]
             if cell:
@@ -169,7 +178,7 @@ class _Reader:
             self.modifier()
             self.uint()
             label = self.block()
-            self.block()
+            variable = self.block()
             show = self.take(1)[0]
             text = self.block().decode("utf-8")
         elif kind == 5:
@@ -187,19 +196,23 @@ class _Reader:
             # Keep the underlying string or variable name, just as for labeled numbers.
             _check(show <= 3, "标签显示模式异常")
             return text, None
-        return text, label.decode("utf-8"), show, kind
+        # Only value records carry a variable-bound code. Literal text, even "11",
+        # is not evidence of a numeric category in a FREQUENCIES table.
+        source = None
+        if kind in (2, 4):
+            source = dict(variable=variable.decode("utf-8"), value=number if kind == 2 else text)
+        return _Labelled(text, label.decode("utf-8"), show, kind, source)
 
     def label(self, value):
         if isinstance(value, str):
             return value
         if isinstance(value, _Template):
             return self.expand(value)
-        text, label, show, kind = value
-        show = show or (self.show_variables if kind == 5 else self.show_values)
+        show = value.show or (self.show_variables if value.kind == 5 else self.show_values)
         _check(show <= 3, "标签显示模式异常")
-        if not label or show in (0, 1):
-            return text
-        return label if show == 2 else f"{text} {label}"
+        if not value.label or show in (0, 1):
+            return value.text
+        return value.label if show == 2 else f"{value.text} {value.label}"
 
     def header(self):
         _check(self.fields("<HI") == (1, 3), "仅支持 v3 lightTableData")
@@ -259,7 +272,7 @@ class _Reader:
         name = self.label(self.value())
         _, _, _, hide_name, hide_labels, marker, _ = self.fields("<BBIBBBI")
         _check(marker == 1 and max(hide_name, hide_labels) <= 1, "维度属性异常")
-        labels, groups, indices = [], [], []
+        labels, groups, indices, codes = [], [], [], []
         remaining = _MAX_CATEGORIES
 
         def categories(count, depth):
@@ -267,7 +280,8 @@ class _Reader:
             remaining -= count
             _check(depth <= 32 and remaining >= 0, "类别数量或嵌套深度超限")
             for _ in range(count):
-                label = self.label(self.value())
+                value = self.value()
+                label = self.label(value)
                 merge, reserved, group, kind, index, children = self.fields("<BBBIII")
                 _check(not reserved and max(merge, group) <= 1, "类别标记异常")
                 if group:
@@ -279,6 +293,7 @@ class _Reader:
                 else:
                     _check(not merge and kind == 2 and not children, "叶类别属性异常")
                     labels.append(label)
+                    codes.append(value.code if isinstance(value, _Labelled) else None)
                     indices.append(index)
 
         categories(self.uint(), 0)
@@ -287,7 +302,12 @@ class _Reader:
         for position, index in enumerate(indices):
             _check(index < len(labels) and positions[index] is None, "叶类别索引越界或重复")
             positions[index] = position
-        return dict(name=name, size=len(labels), labels=labels, groups=groups), positions
+        dimension = dict(name=name, size=len(labels), labels=labels, groups=groups)
+        if any(codes):
+            dimension["codes"] = codes
+        if hide_labels:
+            dimension["labels_hidden"] = True
+        return dimension, positions
 
     def axis(self, dimensions, ids, name, paths):
         for i in ids:
@@ -373,6 +393,8 @@ def read_table(path: Path, member: str) -> dict:
     Group spans are zero-based and half-open within each dimension. Composite
     axes expose row_paths or column_paths from outer to inner, while rows and
     columns give the innermost label. Empty categories remain in the matrix.
+    Dimensions with coded leaves expose codes in label order, with a variable
+    and raw value per coded leaf and None for literals such as subtotals.
     Visible footnotes are plain text without markers or reference styling.
     A missing row or column axis is represented by a single unnamed leaf.
     """

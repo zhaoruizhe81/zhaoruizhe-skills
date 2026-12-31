@@ -16,8 +16,8 @@ from . import data, results
 from .bridge import call
 from .desktop import _one, _wait, doctor, launch, windows
 from .errors import AppError, NotDispatched
-from .output_files import completed_digest
-from .report import finish_pdf
+from .output_files import completed_digest, read_receipt, receipt_path, write_binding
+from .report import NATIVE, TYPESET, finish_pdf
 from .swing import desktop
 from .viewer_identity import matches_viewer, validate_output
 
@@ -159,14 +159,46 @@ class Run:
                     "output",
                     "artifacts",
                     "delivery",
+                    "write_ids",
                     "spv_checksums",
                     "pdf_checksums",
+                    "pdf_method",
                     "archives",
                     "snapshot",
                     "missing_captures",
                 )
             },
         )
+
+    def published_files(self):
+        """Recheck completed deliveries without mutating historical or pending states."""
+        state = self.s
+        files = {}
+
+        def inspect(relative, expected):
+            try:
+                observed = completed_digest(self.root / relative)
+            except ValueError as exc:
+                files[relative] = dict(intact=False, error=str(exc))
+            else:
+                files[relative] = dict(intact=observed == expected, sha256=observed, expected=expected)
+
+        delivery = state.get("delivery", {})
+        if delivery.get("save") == "verified":
+            name = state["output"] + ".spv"
+            inspect(name, state.get("spv_checksums", {}).get(name))
+        if delivery.get("export") == "verified":
+            pins = state.get("pdf_checksums", {})
+            inspect("output.pdf", pins.get("output.pdf"))
+            if state.get("pdf_method") == TYPESET:
+                inspect("work/native.pdf", pins.get("native.pdf"))
+        for record in state.get("archives", {}).values():
+            if record.get("state") == "saved":
+                name = record.get("file", "")
+                if not re.fullmatch(r"snapshot_[0-9a-f]{32}\.(?:pdf|spv)", name):
+                    raise AppError(5, "已交付快照的文件名无效")
+                inspect(name, record.get("sha256"))
+        return files
 
     def fail(self, exc):
         self.record("failed", error=str(exc), code=exc.code)
@@ -313,6 +345,8 @@ class Run:
             except AppError as exc:
                 raise NotDispatched(4, str(exc)) from exc
             if action in ("save", "export"):
+                if params.get("viewer_hwnd", viewer["hwnd"]) != viewer["hwnd"]:
+                    raise NotDispatched(4, "写入前查看器句柄已变化")
                 params.update(editor_pid=editor["pid"], viewer_hwnd=viewer["hwnd"])
         dirty = action == "designate" and self.s.get("edit_state") == "dirty"
         if dirty:
@@ -476,29 +510,100 @@ class Run:
         self.record("snapshot", **self.s["snapshot"])
         return self.s["snapshot"]
 
+    def _output_write(self, op, path, items, recover):
+        """Dispatch once, or recover only the digest for the original request."""
+        s = self.s
+        action = op.removeprefix("raw-")
+        ids = s.get("write_ids", {})
+        if recover and op not in ids:
+            # Old SPVs can still be compared to the Viewer via an independent IBM reopen.
+            if action == "save":
+                return None
+            raise AppError(5, "旧版 PDF 断点无独立写入回执，无法确认原件，保留文件与断点供人工复核")
+        if Path(s["document"]["path"]) != Path(s["work"]):
+            raise AppError(5, "写入目标关联的工作副本路径不符")
+        params = dict(
+            operation=op,
+            write_id=ids[op] if recover else uuid.uuid4().hex,
+            file=str(path),
+            expected_items=items,
+            editor_pid=s["editor"]["pid"],
+            work_sha256=s.get("work_sha256", s["sha256"]),
+        )
+        if s.get("viewer_protocol"):
+            params["viewer_hwnd"] = self.viewer()["hwnd"]
+        if not recover:
+            s["write_ids"] = ids
+            ids[op] = params["write_id"]
+            if op.startswith("raw-"):
+                s["archives"][op] = dict(file=path.name, state="writing")
+            else:
+                s["delivery"][op] = "writing"
+            self.record(op, path=path.name, write_id=ids[op])
+            try:
+                saved = self.ibm(action, **params)
+            except NotDispatched:
+                ids.pop(op)
+                s["archives" if op.startswith("raw-") else "delivery"].pop(op)
+                self.record("not_dispatched", op=op)
+                raise
+            except AppError as exc:
+                raise AppError(5, f"{op} 状态未知，请用 resume {op} 核验，{exc}") from exc
+            if (
+                not isinstance(saved, dict)
+                or saved.get("file") != str(path)
+                or saved.get("write_id") != ids[op]
+                or not isinstance(saved.get("sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", saved["sha256"])
+            ):
+                raise AppError(5, f"IBM 响应无效，请用 resume {op} 核验独立回执")
+            # Preserve the worker's digest even if a conflicting receipt appears later.
+            self._pin_written(path, saved["sha256"])
+        try:
+            receipt = receipt_path(s["work"], ids[op])
+            if not os.path.lexists(receipt):
+                if path.exists():
+                    completed_digest(path)  # Diagnose truncation without trusting unbound bytes.
+                raise ValueError("未收到本次 IBM 写入回执，等待原操作完成，勿重复写入")
+            binding = write_binding(dict(s["document"], output=s["output"], **params))
+            checksum = read_receipt(receipt, binding)
+            self._pin_written(path, checksum)
+            return checksum
+        except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
+            raise AppError(5, f"{op} 写入回执未确认，保留断点，{exc}") from exc
+
+    def _pin_written(self, path, checksum):
+        kind = path.suffix[1:]
+        checksums = self.s.setdefault(kind + "_checksums", {})
+        if path.name in checksums:
+            if checksums[path.name] != checksum:
+                raise AppError(5, f"{kind.upper()} 写入回执与保存时的校验值不符")
+            return
+        checksums[path.name] = checksum
+        self.record(kind + "_written", path=path.name, sha256=checksum)
+
     def _completed(self, path, written=None):
         # A lost response does not authorize pinning a partially written file.
         kind = path.suffix[1:].upper()
         checksums = self.s.setdefault(f"{kind.lower()}_checksums", {})
-        if written is not None and path.name not in checksums:
-            checksums[path.name] = written
-            self.record(f"{kind.lower()}_written", path=path.name, sha256=written)
         expected = checksums.get(path.name)
         # A 0.9 recovery could pin the digest of an empty, still-growing SPV.
         # No successfully saved document (or IBM write receipt) can have this digest.
         if written is None and kind == "SPV" and expected == hashlib.sha256(b"").hexdigest():
             expected = None
         try:
-            if path.is_symlink() or (
-                expected is not None and (written not in (None, expected) or digest(path) != expected)
-            ):
+            if path.is_symlink() or written not in (None, expected):
                 raise AppError(5, f"{kind} 文件与保存时的校验值不符")
             checksum = completed_digest(path)
         except (ValueError, OSError) as exc:
+            if expected is not None:
+                raise AppError(5, f"{kind} 文件与保存时的校验值不符或文件损坏，{exc}") from exc
             raise AppError(5, f"{exc}，保留断点，待写入完成后再核验") from exc
         if expected is None:
+            if kind != "SPV":
+                raise AppError(5, "PDF 缺少生成摘要，保留断点供人工复核")
             checksums[path.name] = checksum
-            self.record(f"{kind.lower()}_written", path=path.name, sha256=checksum)
+            self.record("spv_written", path=path.name, sha256=checksum, receipt_verified=False)
         elif expected != checksum:
             raise AppError(5, f"{kind} 文件与保存时的校验值不符")
         return checksum
@@ -524,6 +629,58 @@ class Run:
         except OSError as exc:
             raise AppError(5, f"核对 SPV 文件失败 {exc}") from exc
 
+    def _finish_export(self, native, path, parsed, written, recover):
+        s = self.s
+        pins = s.setdefault("pdf_checksums", {})
+        method = s.get("pdf_method")
+        if native.name in pins and pins[native.name] != written:
+            raise AppError(5, "原生 PDF 与写入回执的校验值不符")
+
+        def prepare(selected, checksum):
+            if not isinstance(checksum, str) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+                raise AppError(5, "候选 PDF 缺少生成摘要")
+            if method is not None and method != selected:
+                raise AppError(5, "PDF 生成方式与断点不符")
+            if path.name in pins:
+                if pins[path.name] != checksum:
+                    raise AppError(5, "候选 PDF 与发布前的校验值不符")
+                return
+            if selected == TYPESET:
+                pins["typeset.pdf"] = checksum
+            s["pdf_method"] = selected
+            pins[path.name] = checksum
+            self.record("pdf_prepared", method=selected, path=path.name, sha256=checksum)
+
+        if recover and os.path.lexists(path):
+            if method not in (NATIVE, TYPESET) or not {path.name, native.name} <= pins.keys():
+                raise AppError(5, "已有 PDF 缺少发布前的摘要或生成方式，保留断点供人工复核")
+            if method == TYPESET:
+                self._completed(native, written)
+            expected = written if method == NATIVE else pins.get("typeset.pdf")
+            if pins[path.name] != expected:
+                raise AppError(5, "PDF 发布前的摘要与候选原件不符")
+            self._completed(path, expected)
+            pages = results.verify_pdf(path, parsed, s["metadata"], question=s["question"])
+        else:
+            original = self._completed(native, written)
+            if method == TYPESET and "typeset.pdf" not in pins:
+                raise AppError(5, "重排 PDF 缺少候选摘要，禁止再次生成")
+            pages, method = finish_pdf(
+                native,
+                path,
+                s["question"],
+                parsed,
+                s["metadata"],
+                native_sha256=original,
+                typeset_sha256=pins.get("typeset.pdf"),
+                prepare=prepare,
+            )
+        if method == TYPESET or os.path.lexists(native):
+            self._completed(native, written)
+        self.check_files()
+        s["pages"] = pages
+        return self._completed(path, pins[path.name])
+
     def archive(self, action, recover=False):
         key = "raw-" + action
         self._guard_write(key, recover)
@@ -531,6 +688,8 @@ class Run:
         snap = self.s.get("snapshot")
         if not snap:
             raise AppError(4, "请先用 output snapshot 固定当前输出")
+        if not re.fullmatch(r"snapshot_[0-9a-f]{32}\.json", snap["file"]):
+            raise AppError(5, "快照文件名与本次运行不符")
         source = self.root / snap["file"]
         items = self.items()
         if digest(source) != snap["sha256"] or results.snapshot(items) != json.loads(
@@ -540,30 +699,29 @@ class Run:
         pending = self.s.setdefault("archives", {})
         suffix = ".spv" if action == "save" else ".pdf"
         path = source.with_suffix(suffix)
-        saved = None
         if recover:
             if pending.get(key) != dict(file=path.name, state="writing"):
                 raise AppError(4, "没有与当前快照匹配的待核验写入")
-        else:
-            if os.path.lexists(path):
-                raise AppError(4, "已有文件，停止覆盖")
-            pending[key] = dict(file=path.name, state="writing")
-            self.record(key, path=path.name)
-            try:
-                saved = self.ibm(action, file=str(path), expected_items=items)
-            except NotDispatched:
-                pending.pop(key)
-                self.record("not_dispatched", op=key)
-                raise
+        elif os.path.lexists(path) or pending.get(key, {}).get("file") == path.name:
+            raise AppError(4, "已有文件或写入记录，停止覆盖")
+        written = self._output_write(key, path, items, recover)
         if action == "save":
-            checksum = self._verify_spv(path, items, written=saved.get("sha256") if saved else None)
+            checksum = self._verify_spv(path, items, written=written)
         else:
             from pypdf import PdfReader
 
-            checksum = self._completed(path, saved.get("sha256") if saved else None)
-            if not len(PdfReader(path).pages):
-                raise AppError(5, "导出的 PDF 为空")
-        if digest(path) != checksum:
+            checksum = self._completed(path, written)
+            try:
+                with path.open("rb") as stream:
+                    if not len(PdfReader(stream).pages):
+                        raise ValueError("导出的 PDF 为空")
+            except Exception as exc:
+                raise AppError(5, f"通用 PDF 核验失败，保留断点，{exc}") from exc
+            self.check_files()
+            if digest(source) != snap["sha256"]:
+                raise AppError(5, "核对期间快照已改变")
+            self._completed(path, written)
+        if path.is_symlink() or digest(path) != checksum:
             raise AppError(5, "核对期间文件已改变")
         pending[key].update(state="saved", validated=False, sha256=checksum)
         self.record("archived", **pending[key])
@@ -583,41 +741,18 @@ class Run:
         path = self.root / (f"{self.s['output']}.spv" if action == "save" else "output.pdf")
         native = self.root / "work" / "native.pdf"
         delivery = self.s.setdefault("delivery", {})
-        if not recover and (os.path.lexists(path) or (action == "export" and os.path.lexists(native))):
+        if not recover and (
+            action in delivery
+            or os.path.lexists(path)
+            or (action == "export" and os.path.lexists(native))
+        ):
             raise AppError(5, f"已有文件，停止覆盖 {path}")
-        saved = None
-        if not recover:
-            delivery[action] = "writing"
-            self.record(action, path=path.name)
-            try:
-                saved = self.ibm(
-                    action, file=str(path if action == "save" else native), expected_items=original
-                )
-            except NotDispatched:
-                delivery.pop(action)
-                self.record("not_dispatched", op=action)
-                raise
-            except AppError as exc:
-                raise AppError(5, f"{action} 状态未知，请用 resume {action} 核验，{exc}") from exc
+        written = self._output_write(action, path if action == "save" else native, original, recover)
         try:
             if action == "save":
-                checksum = self._verify_spv(
-                    path, original, written=saved.get("sha256") if saved else None
-                )
-            elif recover and path.exists():
-                checksum = self._completed(path)
-                self.s["pages"] = results.verify_pdf(
-                    path, parsed, self.s["metadata"], question=self.s["question"]
-                )
-                self.s["pdf_method"] = "recovered"
+                checksum = self._verify_spv(path, original, written=written)
             else:
-                original_checksum = self._completed(native, saved.get("sha256") if saved else None)
-                self.s["pages"], self.s["pdf_method"] = finish_pdf(
-                    native, path, self.s["question"], parsed, self.s["metadata"]
-                )
-                if digest(path if self.s["pdf_method"] == "SPSS" else native) != original_checksum:
-                    raise AppError(5, "核对期间原生 PDF 已改变")
-                checksum = self._completed(path)
+                checksum = self._finish_export(native, path, parsed, written, recover)
         except AppError as exc:
             raise AppError(5, f"{action} 失败，文件存在={path.exists()}，{exc}") from exc
         if path.is_symlink() or digest(path) != checksum:

@@ -10,7 +10,7 @@ from pathlib import Path
 from . import bridge, data
 from .assignment import identifier
 from .bridge import call
-from .engine_worker import publish
+from .engine_worker import parameters_sha256, publish
 from .errors import AppError, NotDispatched
 from .oxml import inspect_oxml
 from .spv import inspect_spv
@@ -75,7 +75,7 @@ def load(root):
         record = bridge.engine_json((root / "engine.json").read_bytes())
         if (
             type(record["version"]) is not int
-            or record["version"] not in (1, 2)
+            or record["version"] not in (1, 2, 3)
             or not isinstance(record["state"], str)
             or not isinstance(record["sha256"], dict)
             or not isinstance(record["inputs"], dict)
@@ -114,7 +114,7 @@ def prepare(
 ):
     if language not in ("zh", "en"):
         raise NotDispatched(2, "语言需为 zh 或 en")
-    if not 1 <= timeout <= 86400:
+    if type(timeout) is not int or not 1 <= timeout <= 86400:
         raise NotDispatched(2, "--timeout 需为 1 到 86400 秒")
     try:
         _validate_binding(question, assignment_id)
@@ -141,7 +141,7 @@ def prepare(
     if source:
         files["input.sav"] = source
     status = dict(
-        version=2,
+        version=3,
         job_id=uuid.uuid4().hex,
         assignment_id=assignment_id,
         question=question,
@@ -169,6 +169,8 @@ def prepare(
             raise NotDispatched(5, "语法在派发之前发生变化")
         if background:
             status["starting_at"] = now()
+        status["parameters_sha256"] = _request_parameters(root, status)["parameters_sha256"]
+        if background:
             publish(root / "engine.json", dict(status, state="starting"))
             status["state"] = "starting"
         return root, status
@@ -186,7 +188,7 @@ def _check_manifest(record, *, captured):
         raise AppError(5, "引擎文件清单异常")
 
 
-def parameters(root, record, *, captured=False):
+def _request_parameters(root, record, *, captured=False):
     _check_manifest(record, captured=captured)
     job_id = record.get("job_id")
     if (
@@ -204,14 +206,43 @@ def parameters(root, record, *, captured=False):
         has_data="input.sav" in record["inputs"],
         sha256={name: record["sha256"][name] for name in record["inputs"]},
     )
-    if record["version"] == 2:
+    if record["version"] in (2, 3):
         try:
             _validate_binding(record["question"], record["assignment_id"])
         except (AppError, KeyError) as exc:
             raise AppError(5, f"引擎作业或题号绑定异常 {exc}") from exc
-        params.update(version=2, question=record["question"], assignment_id=record["assignment_id"])
+        params.update(
+            version=record["version"],
+            question=record["question"],
+            assignment_id=record["assignment_id"],
+        )
     elif "assignment_id" in record:
         raise AppError(5, "旧版引擎回执无法绑定 assignment_id")
+    if record["version"] == 3:
+        if (
+            record.get("run_dir") != str(root)
+            or type(record.get("timeout")) is not int
+            or not 1 <= record["timeout"] <= 86400
+            or ("starting_at" in record) != record["background"]
+        ):
+            raise AppError(5, "引擎运行目录或启动参数异常")
+        keys = ("exe", "started", "starting_at") if record["background"] else ("exe", "started")
+        if any(not isinstance(record.get(k), str) or not record[k].strip() for k in keys):
+            raise AppError(5, "引擎程序或启动时间异常")
+        # Keep exe and timeout nested: bridge.call already consumes those keywords.
+        params["context"] = {k: record[k] for k in (*keys, "background", "timeout")}
+        params["inputs"] = dict(record["inputs"])
+        params["parameters_sha256"] = parameters_sha256(dict(params, action="engine"))
+    return params
+
+
+def parameters(root, record, *, captured=False):
+    params = _request_parameters(root, record, captured=captured)
+    if record["version"] == 3:
+        if params["parameters_sha256"] != record.get("parameters_sha256"):
+            raise AppError(5, "engine.json 运行参数与 parameters_sha256 不符")
+    elif "parameters_sha256" in record:
+        raise AppError(5, "旧版引擎记录不支持 parameters_sha256")
     return params
 
 
@@ -228,6 +259,11 @@ def capture(root, record, reply):
     outputs = {key: digest(root / key) for key in OUTPUTS}
     if reply.get("receipt_verified") is not True or not reply.get("receipt_sha256"):
         raise AppError(5, "缺少已核对派发标记的 receipt.json")
+    if record["version"] == 3 and (
+        reply.get("parameters_verified") is not True
+        or reply.get("parameters_sha256") != record["parameters_sha256"]
+    ):
+        raise AppError(5, "引擎运行参数与派发记录或回执不符")
     if outputs != reply.get("outputs"):
         raise AppError(5, "output.spv 或 output.xml 与引擎回执不符")
     record.update(plugin=reply["plugin"], receipt_sha256=reply["receipt_sha256"])
@@ -292,7 +328,7 @@ def check(directory):
     try:
         if record["state"] != "captured":
             raise AppError(5, f"引擎没有完整成功回执，状态 {record['state']}，请分别检查已有产物")
-        receipt_verified = assignment_verified = False
+        receipt_verified = assignment_verified = parameters_verified = False
         if _pre_receipt(root, record):
             _check_manifest(record, captured=True)
         else:
@@ -311,6 +347,7 @@ def check(directory):
                 raise AppError(5, "IBM 警告或插件与 receipt.json 不符")
             receipt_verified = reply["receipt_verified"]
             assignment_verified = reply["assignment_verified"]
+            parameters_verified = reply["parameters_verified"]
         for key, expected in record["sha256"].items():
             if digest(root / key) != expected:
                 raise AppError(5, f"文件内容已改变 {key}")
@@ -328,6 +365,8 @@ def check(directory):
         inventory=observed,
         receipt_verified=receipt_verified,
         assignment_verified=assignment_verified,
+        parameters_verified=parameters_verified,
+        parameters_sha256=record.get("parameters_sha256"),
         job_id=record.get("job_id"),
         question=record.get("question"),
         assignment_id=record.get("assignment_id"),

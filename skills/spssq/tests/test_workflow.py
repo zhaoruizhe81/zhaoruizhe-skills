@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from spssq.cli import main
 from spssq.errors import AppError, NotDispatched
+from spssq.output_files import completed_digest, receipt_path, write_binding, write_receipt
 from spssq.spv_write import write_spv
 from spssq.workflow import Run, choose, digest, write
 
@@ -31,6 +32,8 @@ class WorkflowTests(unittest.TestCase):
         Path(s["work"]).write_bytes(self.source.read_bytes())
         s.update(
             sha256=digest(self.source),
+            editor={"pid": 17},
+            document=dict(path=s["work"], dataset="A", rows=6, columns=2),
             variables=["group"],
             baseline=[],
             dialog={},
@@ -40,6 +43,15 @@ class WorkflowTests(unittest.TestCase):
         self.dialog = Mock()
         self.dialog.dialog_state.return_value = s["selection"]
         self.run.dialog = Mock(return_value=self.dialog)
+
+    def receipt(self, checksum=None):
+        params = self.run.ibm.call_args.kwargs
+        s = self.run.s
+        binding = write_binding(dict(s["document"], output=s["output"], **params))
+        path = receipt_path(s["work"], params["write_id"])
+        checksum = checksum or completed_digest(params["file"])
+        write_receipt(path, binding, checksum)
+        return dict(file=params["file"], sha256=checksum, write_id=params["write_id"])
 
     def test_check_is_read_only(self):
         out = self.base / "not-created"
@@ -161,6 +173,7 @@ class WorkflowTests(unittest.TestCase):
         self.run.ibm.assert_called_once()
         path = (self.run.root / snap["file"]).with_suffix(".spv")
         make_spv(path)
+        self.receipt()
         self.run.ibm = Mock(return_value={"items": self.run.items.return_value})
         self.assertFalse(self.run.archive("save", recover=True)["validated"])
         self.assertEqual(self.run.ibm.call_args.args, ("verify",))
@@ -194,7 +207,6 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.run.ibm.call_count, 2)
 
     def pending_save(self, generic=False):
-        self.run.s.update(editor={"pid": 17}, document={"dataset": "A"})
         self.run.items.return_value = [{"kind": "title", "title_text": "频率"}]
         if generic:
             snap = self.run.snapshot()
@@ -208,11 +220,11 @@ class WorkflowTests(unittest.TestCase):
         path = self.pending_save()
         original = digest(self.source)
 
-        def save(action, file, expected_items):
+        def save(action, file, expected_items, **params):
             self.assertEqual(action, "save")
             self.assertEqual(expected_items, self.run.items.return_value)
             Path(file).write_bytes(b"replaced")
-            return {"sha256": original}
+            return self.receipt(original)
 
         self.run.ibm = Mock(side_effect=save)
         with self.assertRaisesRegex(AppError, "校验值不符"):
@@ -229,7 +241,7 @@ class WorkflowTests(unittest.TestCase):
         def dispatch(action, file, **params):
             if action == "save":
                 make_spv(path)
-                return {"sha256": digest(path)}
+                return self.receipt()
             self.assertEqual(Path(file).read_bytes(), path.read_bytes())
             path.write_bytes(b"correlation")
             return {"items": self.run.items.return_value}
@@ -249,7 +261,7 @@ class WorkflowTests(unittest.TestCase):
         def dispatch(action, file, **params):
             if action == "save":
                 make_spv(path)
-                return {"sha256": digest(path)}
+                return self.receipt()
             Path(file).write_bytes(b"altered copy")
             return {"items": items}
 
@@ -301,6 +313,7 @@ class WorkflowTests(unittest.TestCase):
         self.run.ibm.side_effect = None
         self.run.ibm.return_value = {"items": self.run.items.return_value}
         make_spv(path)
+        self.receipt()
         self.run.reconcile("raw-save")
         self.assertEqual(self.run.summary()["pending_writes"], [])
         self.assertEqual([c.args[0] for c in self.run.ibm.call_args_list], ["save", "verify"])
@@ -313,13 +326,17 @@ class WorkflowTests(unittest.TestCase):
             self.run.deliver("save")
         corrupt = bytearray(full)
         corrupt[full.index(b"PK\x01\x02") + 16] ^= 1  # member CRC in the central directory
-        for partial in (b"", full[:-1], full[: len(full) // 2], corrupt):
+        commented = full[:-2] + b"\x04\x00test"
+        for partial in (b"", full[:-1], full[: len(full) // 2], corrupt, commented[:-1]):
             path.write_bytes(partial)
             with self.assertRaisesRegex(AppError, "尚未写完"):
                 self.run.reconcile("save")
             self.assertNotIn(path.name, self.run.s.get("spv_checksums", {}))
         self.run.ibm.assert_called_once()
-        path.write_bytes(full)
+        path.write_bytes(commented)
+        with self.assertRaisesRegex(AppError, "未收到本次 IBM 写入回执"):
+            self.run.reconcile("save")
+        self.receipt()
         self.run.ibm.side_effect = None
         self.run.ibm.return_value = {"items": self.run.items.return_value}
         self.assertEqual(self.run.reconcile("save"), str(path))
@@ -347,6 +364,9 @@ class WorkflowTests(unittest.TestCase):
                 self.run.reconcile("raw-export")
             self.assertNotIn(path.name, self.run.s.get("pdf_checksums", {}))
         path.write_bytes(full.getvalue())
+        with self.assertRaisesRegex(AppError, "未收到本次 IBM 写入回执"):
+            self.run.reconcile("raw-export")
+        self.receipt()
         self.assertEqual(self.run.reconcile("raw-export")["sha256"], digest(path))
         self.run.ibm.assert_called_once()
 

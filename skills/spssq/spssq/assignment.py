@@ -1,6 +1,5 @@
 """Read-only homework inventory. No engine, GUI or execution of submitted syntax."""
 
-import json
 import re
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path, PureWindowsPath
@@ -24,11 +23,7 @@ def require(ok, message):
 
 def read(path):
     try:
-        obj = json.loads(
-            Path(path).read_text(encoding="utf-8-sig"),
-            object_pairs_hook=data._unique_object,
-            parse_constant=data._invalid_constant,
-        )
+        obj = data.strict_json(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, RecursionError) as exc:
         raise AppError(2, f"读取清单失败 {path} {exc}") from exc
     require(isinstance(obj, dict), f"{path} 应为 JSON 对象")
@@ -93,6 +88,22 @@ def _variables(method, p):
         )
         require(p.get("rotation", "varimax") in ("varimax", "none"), "旋转方法无效")
     return names
+
+
+def _calculation_fields(q):
+    """Compare SPSS variable references without changing submitted parameters."""
+    fields = {k: q[k] for k in ("method", "params", "variables", "inputs")}
+    if q["method"] != "manual":
+        fields["variables"] = [v.casefold() for v in q["variables"]]
+        params = q["params"].copy()
+        for key, value in params.items():
+            if key in ("variables", "predictors") and isinstance(value, list):
+                params[key] = [v.casefold() if isinstance(v, str) else v for v in value]
+            elif key in ("variable", "group", "x", "y", "dependent", "predictor", "row", "column"):
+                if isinstance(value, str):
+                    params[key] = value.casefold()
+        fields["params"] = params
+    return fields
 
 
 def _inventory(path, f, hashes):
@@ -192,25 +203,63 @@ def _evidence_conflicts(files, questions, evidence, owners):
         for fid in sorted(proofs | reviewed):
             stop = primary if fid in proofs else inputs
             for parent in _upstream(files, files[fid]["derived_from"], stop=stop):
+                if (
+                    fid in reviewed
+                    and files[parent]["kind"] == "review"
+                    and qid in owners.get(parent, ())
+                ):
+                    yield fid, f"{qid} 的 {fid} 追溯到本题复核记录 {parent}，复核摘要会自引用"
                 if owners.get(parent, set()) - {qid} or (
                     fid in proofs and files[parent]["kind"] in ("sav", "sps")
                 ):
                     yield fid, f"{qid} 的 {fid} 来源 {parent} 与本题输入或输出归属不符"
 
 
+def _duplicate_evidence(files, owners, paths=None):
+    """Compare actual bytes of independent outputs, never shared analysis inputs or pins."""
+    groups = {}
+    for fid in owners:
+        f = files[fid]
+        if f["kind"] not in EXCLUSIVE_EVIDENCE or not f.get("present", True):
+            continue
+        actual = digest(paths[fid]) if paths is not None else f["sha256"]
+        if actual is not None:
+            groups.setdefault((f["kind"], actual), []).append(fid)
+    issues = {}
+    for (kind, _), ids in groups.items():
+        if len(ids) < 2 or len(set().union(*(owners[i] for i in ids))) < 2:
+            continue
+        claims = sorted(f"{qid}/{i}" for i in ids for qid in owners[i])
+        message = f"跨题重复证据，{kind} 内容完全相同（{'、'.join(claims)}）"
+        for fid in ids:
+            issues[fid] = message
+    return issues
+
+
 def _question_hashes(files, questions, evidence):
     """Both mappings are in topological order. Never include a review in its own key."""
-    lineage = {}
+    lineage, review_sources = {}, {}
     for fid, f in files.items():
         parents = {p: lineage[p] for p in f["derived_from"]}
         lineage[fid] = checksum([f["kind"], f.get("origin"), f["sha256"], parents])
+        if f["kind"] == "review":
+            # The approval binds its declared sources. Only downstream questions bind its bytes.
+            review_sources[fid] = checksum([f["kind"], f.get("origin"), parents])
     keys, results = {}, {}
     for qid, q in questions.items():
         upstream = {p: results[p] for p in q["depends_on"]}
-        fields = ("id", "title", "method", "params", "inputs", "requires", "depends_on", "variables")
-        definition = {k: q[k] for k in fields if k in q}
-        keys[qid] = checksum([definition, upstream]) if upstream else checksum(definition)
+        definition = _calculation_fields(q)
+        definition.update({k: q[k] for k in ("id", "title", "requires", "depends_on") if k in q})
         inputs = {i: lineage[i] for i in q["inputs"]}
+        reviews = {
+            req: {i: review_sources.get(i, lineage[i]) for i in row["files"]}
+            for req, row in evidence[qid].items()
+            if req.startswith("review.") and row["files"]
+        }
+        if reviews:
+            keys[qid] = checksum([definition, upstream, inputs, reviews])
+        else:
+            keys[qid] = checksum([definition, upstream]) if upstream else checksum(definition)
         outputs = {
             req: [row.get("expect"), {i: lineage[i] for i in row["files"]}]
             for req, row in evidence[qid].items()
@@ -350,6 +399,11 @@ def load(path, *, hashes):
         )
     except CycleError as exc:
         raise AppError(2, f"题目依赖或文件来源成环 {exc.args[-1]}") from exc
+    duplicates = _duplicate_evidence(files, owners, None if hashes else paths)
+    if duplicates:
+        if not hashes:
+            raise AppError(2, "。".join(dict.fromkeys(duplicates.values())))
+        plan["file_issues"] = duplicates
     plan.update(plan_sha256=original, checked_at=now(), question_order=order, lineage_order=lineage)
     return plan, paths
 

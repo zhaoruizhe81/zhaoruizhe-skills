@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import unittest
@@ -7,6 +8,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from spssq.ibm_worker import handle, main
+from spssq.output_files import receipt_path
+from tests.test_workflow import make_spv
 
 TYPES = SimpleNamespace(ROOT=6, LOG=3, PIVOT=5, WARNING=8, TEXT=7)
 SAV = r"C:\练习 01\work\input.sav"
@@ -383,6 +386,65 @@ class WorkerTests(unittest.TestCase):
         self.document(NAME, [pivot()])
         with self.assertRaisesRegex(RuntimeError, "非空"):
             self.run_action("export", file=str(self.folder / "missing.pdf"))
+
+    def bound_save(self):
+        work = self.folder / "work.sav"
+        work.write_bytes(b"work")
+        self.data.GetDocumentPath.return_value = str(work)
+        self.request["path"] = str(work)
+        doc = self.document(NAME, [pivot()])
+        request = dict(
+            self.request,
+            action="save",
+            operation="raw-save",
+            write_id="a" * 32,
+            work_sha256=hashlib.sha256(b"work").hexdigest(),
+            file=str(self.folder / "result.spv"),
+            editor_pid=17,
+            expected_items=self.run_action("list")["items"],
+        )
+        return doc, request, receipt_path(work, request["write_id"])
+
+    def test_receipt_survives_lost_bridge_reply_and_prevents_reuse(self):
+        doc, request, receipt = self.bound_save()
+        doc.SaveAs.side_effect = lambda file: make_spv(Path(file))
+        self.client.StopClient.side_effect = RuntimeError("bridge closed")
+        req, res = self.folder / "req.json", self.folder / "res.json"
+        req.write_text(json.dumps(request), encoding="utf-8")
+        with patch.dict(sys.modules, SpssClient=self.client):
+            main(req, res)
+        self.assertFalse(json.loads(res.read_bytes())["ok"])
+        record = json.loads(receipt.read_bytes())
+        for key in ("write_id", "operation", "file", "output", "editor_pid", "path", "work_sha256"):
+            self.assertEqual(record["binding"][key], request[key])
+        file = Path(request["file"])
+        self.assertEqual(record["sha256"], hashlib.sha256(file.read_bytes()).hexdigest())
+        file.unlink()
+        with self.assertRaisesRegex(FileExistsError, "禁止重放"):
+            handle(self.client, request)
+        doc.SaveAs.assert_called_once()
+
+    def test_incomplete_spv_and_changed_sav_never_receive_receipts(self):
+        doc, request, receipt = self.bound_save()
+        full = make_spv(self.folder / "template.spv")
+        path = Path(request["file"])
+        doc.SaveAs.side_effect = lambda file: path.write_bytes(full[:-2] + b"\x04\x00abc")
+        with self.assertRaisesRegex(ValueError, "尚未写完"):
+            handle(self.client, request.copy())
+        self.assertFalse(receipt.exists())
+        path.unlink()
+
+        def changed(file):
+            path.write_bytes(full)
+            Path(request["path"]).write_bytes(b"changed")
+
+        doc.SaveAs.side_effect = changed
+        with self.assertRaisesRegex(RuntimeError, "写入期间工作副本"):
+            handle(self.client, request.copy())
+        with self.assertRaisesRegex(RuntimeError, "写入前工作副本"):
+            handle(self.client, request.copy())
+        self.assertEqual(doc.SaveAs.call_count, 2)
+        self.assertFalse(receipt.exists())
 
     def test_late_file_conflict_is_preserved(self):
         doc = self.document(NAME, [pivot()])

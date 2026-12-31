@@ -142,10 +142,26 @@ class LightTableTests(unittest.TestCase):
         self.assertEqual(result["title"], "表名")
         self.assertEqual(result["rows"], ["乙", "甲"])
         self.assertEqual(result["columns"], ["频率", "百分比"])
+        self.assertEqual(result["dimensions"][0]["codes"], [dict(variable="var", value=2), None])
         self.assertEqual(result["dimensions"][0]["groups"], [dict(label="有效", start=0, stop=2)])
         self.assertEqual(result["values"], [[4, None], [1, None]])
         self.assertEqual(result["numeric_formats"], [["F40.2", "F40.2"], ["F40.2", None]])
         self.assertEqual(result["cells"], 3)
+
+    def test_codes_keep_types_variable_and_leaf_order_independent_of_display(self):
+        number = b"\x02X" + pack("<Id", 0x052800, -0.125) + _text("v") + _text("001") + b"\x02"
+        string = b"\x04X" + pack("<I", 0x010500) + _text("甲") + _text("s") + b"\x02" + _text("001")
+        rows = _dimension("组", 0, _leaf(number, 2), _leaf(string, 0), _leaf(_label("001"), 1))
+        dims = pack("<I", 2) + rows + _dimension("统计", 1, _leaf(_label("频率"), 0))
+        self.archive(self.prefix + dims + self.axes + pack("<I", 2) + _cell(0, 3) + _cell(2, 2))
+        table = read_table(self.path, MEMBER)
+        self.assertEqual(table["rows"], ["001", "甲", "001"])
+        self.assertEqual(table["values"], [[2], [3], [None]])
+        self.assertEqual(
+            table["dimensions"][0]["codes"],
+            [dict(variable="v", value=-0.125), dict(variable="s", value="001"), None],
+        )
+        self.assertEqual(json.loads(json.dumps(table, allow_nan=False)), table)
 
     def test_numeric_cell_uses_raw_value_with_label_and_modifier(self):
         modifier = b"1" + pack("<II", 0, 1) + _text("a") + pack("<II", 6, 0) + b"XX"

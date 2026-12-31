@@ -120,6 +120,28 @@ class PlanPreflightTests(unittest.TestCase):
         result, _ = assignment.load(self.save(), hashes=False)
         self.assertEqual(result["question_order"], ["Q2", "Q1"])
 
+    def test_a_reviewed_subject_cannot_be_derived_from_its_own_approval(self):
+        self.plan["files"].extend(
+            [
+                dict(id="note", kind="review", path="note.json", origin="复核"),
+                dict(
+                    id="bridge", kind="other", path="bridge.txt", origin="中间件", derived_from=["note"]
+                ),
+                dict(
+                    id="subject",
+                    kind="other",
+                    path="answer.txt",
+                    origin="解读",
+                    derived_from=["bridge"],
+                ),
+            ]
+        )
+        self.plan["questions"][0]["requires"].append("review.text")
+        self.plan["evidence"].append(
+            dict(question="Q1", requirement="review.text", files=["note", "subject"])
+        )
+        self.invalid("Q1.*subject.*note")
+
     def test_consumers_are_ordered_after_producers_and_mixed_cycles_fail(self):
         source = self.root / self.files["t-spv"]["path"]
         source.parent.mkdir(parents=True)
@@ -156,6 +178,8 @@ class PlanPreflightTests(unittest.TestCase):
                 assignment.load(self.save(), hashes=hashes)
         b.unlink()
         shutil.copyfile(a, b)
+        self.invalid("跨题.*Q1.*Q2")
+        b.write_bytes(b"different xml")
         self.assertTrue(assignment.check(self.save())["checked"])
         os.link(self.path, self.root / "alias.json")
         self.plan["files"].append(dict(id="alias", kind="other", path="alias.json", origin="副本"))

@@ -141,6 +141,7 @@ def start(syntax, sav, out, language, exe, timeout, *, question=None, assignment
             proc = subprocess.Popen(
                 [sys.executable, "-m", "spssq.engine_jobs", str(root), record["job_id"]],
                 cwd=Path(__file__).resolve().parent.parent,
+                env=dict(os.environ, SPSSQ_PARAMETERS_SHA256=record["parameters_sha256"]),
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -157,8 +158,8 @@ def start(syntax, sav, out, language, exe, timeout, *, question=None, assignment
     while True:
         code = proc.poll()
         current = engine.load(root)
-        if current.get("job_id") != record["job_id"]:
-            raise AppError(4, "作业标识已变化，请检查运行目录")
+        if any(current.get(k) != record[k] for k in ("job_id", "parameters_sha256")):
+            raise AppError(4, "作业标识或启动参数已变化，请检查运行目录")
         if current["state"] in ("running", "captured"):
             if current["state"] == "running" and code is not None:
                 raise AppError(4, f"后台进程意外退出，勿重复派发 ({root})")
@@ -337,8 +338,10 @@ def _monitor(root, record, job, proc):
 def _supervise(root, job_id):
     with engine.lock(root, wait=True):
         record = engine.load(root)
+        expected = os.environ.get("SPSSQ_PARAMETERS_SHA256")
         if (
             record.get("job_id") != job_id
+            or (expected and record.get("parameters_sha256") != expected)
             or record.get("background") is not True
             or record.get("run_dir") != str(root)
             or record["state"] != "starting"

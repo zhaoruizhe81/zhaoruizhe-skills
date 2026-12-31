@@ -1,7 +1,7 @@
 ---
 name: spssq
 description: 处理 SPSS 作业、问卷清洗与计分、统计方法选择和结果解释，按题号规划、追溯来源、验收和增量返修。适用于 SAV、SPS、OMS、OXML、SPV 读写、频数、描述、交叉表、t 检验、方差分析、相关、回归、卡方、信度与主成分分析，以及 Windows SPSS 对话框、窗口截图、透视表定位和断点恢复。
-compatibility: spssq 0.10，Python 3.10+。IBM 引擎和 GUI 需要 Windows 上已许可的 Statistics，截图需要交互桌面。实测中文 27.0.1.0 x64。
+compatibility: spssq 0.11，Python 3.10+。IBM 引擎和 GUI 需要 Windows 上已许可的 Statistics，截图需要交互桌面。实测中文 27.0.1.0 x64。
 ---
 
 # 用 spssq 完成 SPSS 作业
@@ -15,7 +15,8 @@ Agent 负责读题、选法、编排动作和下结论。每次调用 CLI 只做
 1. 列出题号、观察单位、变量、样本范围、统计选项、截图和交付物。保留题目的方向、组别顺序和计分规则。会改变结论的信息缺失时，先查原件和字典，仍有歧义再询问。
 2. 参考 [作业清单](references/assignment.md) 和 [两题示例](examples/assignment.json) 写 `assignment.json`。为每项交付要求明确证据。清洗或计分得到的新 SAV 单列文件 ID，记录来源。用 `assignment check` 查题号、输入、引用与依赖。清单不会自动执行语法。
 3. 按 `question_order` 处理。核对 SPS 中的文件操作、扩展、筛选和加权。新开 GUI 或提交后台分析时传清单中的 `--assignment-id survey-01 --question Q1`，每个有副作用的动作分配唯一 `--action-id`。后续操作沿用该目录的作业编号和题号。
-4. 需要 `source` 时，保留原始派发标记、回执、输入和输出。需要 `capture.*` 时，在已保存副本上用 `evidence capture`，携带该题 `--run-dir` 和 `--question`，确认 `binding.level=assignment_sav`。临时截图、旧记录、外部窗口和未绑定子窗口只作补充。保留原件，按题意重新采集或单列人工复核，勿事后补写编号。
+4. 需要 `source` 时，保留原始派发标记、回执、输入和输出，确认 `parameters_verified=true`。需要 `capture.*` 时，在已保存副本上用 `evidence capture`，携带该题 `--run-dir` 和 `--question`，确认 `binding.level=assignment_sav`。临时截图、旧记录、外部窗口和未绑定子窗口只作补充。保留原件，按题意重新采集或单列人工复核，勿事后补写编号。
+5. 多题引用同一份表时只登记一次，后续题引用原文件。复核清洗或计分结果前，沿 `derived_from` 检查原始材料。来源变化后重新审查，勿复用原批准。交付前查 `checkpoint` 的 `published_files`，按需用 `spv render` 核对原生导出的竖柱图，另查文字、刻度和 PDF 版面。
 
 ## 按当前动作查指南
 

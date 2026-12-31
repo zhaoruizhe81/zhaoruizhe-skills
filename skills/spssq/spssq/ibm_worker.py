@@ -333,21 +333,31 @@ def _file(request, suffix):
 
 
 def _write(client, request, doc):
+    if __package__:
+        from .engine_worker import digest
+        from .output_files import completed_digest, receipt_path, write_binding, write_receipt
+    else:
+        from engine_worker import digest
+        from output_files import completed_digest, receipt_path, write_binding, write_receipt
+
     save = request["action"] == "save"
     path = _file(request, ".spv" if save else ".pdf")
     _check_data(client, request)
     expected = request.get("expected_items")
-    if expected is not None and _list(client, doc)["items"] != expected:
-        raise RuntimeError("写入前查看器内容已变化")
-    if not doc.IsDesignatedOutputDoc() or _viewer_name(doc) != request["output"].casefold():
-        raise RuntimeError("写入前指定输出已切换")
-    # Only ENOENT permits a write. Also reject dangling links and access errors.
-    try:
-        os.lstat(path)
-    except FileNotFoundError:
-        pass
-    else:
-        raise FileExistsError(f"禁止覆盖 {path}")
+    receipt = None
+    if "write_id" in request:
+        if expected is None or request["operation"] not in (
+            request["action"],
+            "raw-" + request["action"],
+        ):
+            raise ValueError("写入动作或预期输出项无效")
+        work = Path(request["path"])
+        receipt = receipt_path(work, request["write_id"])
+        binding = write_binding(request)
+        if os.path.lexists(receipt) or os.path.lexists(receipt.with_suffix(".tmp")):
+            raise FileExistsError("已有本次写入回执或临时文件，禁止重放")
+        if digest(work) != binding["work_sha256"]:
+            raise RuntimeError("写入前工作副本已改变")
     if "viewer_hwnd" in request:
         if __package__:
             from .viewer_prepare import _hwnd
@@ -355,28 +365,43 @@ def _write(client, request, doc):
             from viewer_prepare import _hwnd
         if _hwnd(request["editor_pid"], {request["output"].casefold()}) != request["viewer_hwnd"]:
             raise RuntimeError("写入前查看器句柄已变化")
+    if save and any(
+        ntpath.basename(d.GetDocumentPath() or "").casefold() == ntpath.basename(path).casefold()
+        for d in _documents(client)
+    ):
+        raise ValueError(f"已有同名 SPV 打开 {path}")
+    if expected is not None and _list(client, doc)["items"] != expected:
+        raise RuntimeError("写入前查看器内容已变化")
+    if not doc.IsDesignatedOutputDoc() or _viewer_name(doc) != request["output"].casefold():
+        raise RuntimeError("写入前指定输出已切换")
+    # Only ENOENT permits a write. Check after the potentially slow HWND lookup.
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        pass
+    else:
+        raise FileExistsError(f"禁止覆盖 {path}")
+    request["_dispatched"] = True
     if save:
-        if any(
-            ntpath.basename(d.GetDocumentPath() or "").casefold() == ntpath.basename(path).casefold()
-            for d in _documents(client)
-        ):
-            raise ValueError(f"已有同名 SPV 打开 {path}")
-        request["_dispatched"] = True
         doc.SaveAs(path)
     else:
-        request["_dispatched"] = True
         doc.ExportDocument(
             client.SpssExportSubset.SpssVisible, path, client.DocExportFormat.SpssFormatPdf
         )
     if not os.path.isfile(path) or os.path.getsize(path) == 0:
         raise RuntimeError(f"未生成非空文件 {path}")
+    reply = {"file": path}
     if expected is not None:
-        if __package__:
-            from .output_files import completed_digest
-        else:
-            from output_files import completed_digest
-        return {"file": path, "sha256": completed_digest(path)}
-    return {"file": path}
+        reply["sha256"] = completed_digest(path)
+        if receipt is not None:
+            _check_data(client, request)
+            if digest(work) != binding["work_sha256"]:
+                raise RuntimeError("写入期间工作副本已改变")
+            if not doc.IsDesignatedOutputDoc() or _list(client, doc)["items"] != expected:
+                raise RuntimeError("写入期间指定查看器或内容已变化")
+            write_receipt(receipt, binding, reply["sha256"])
+            reply["write_id"] = binding["write_id"]
+    return reply
 
 
 def _verify(client, request):

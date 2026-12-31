@@ -41,6 +41,35 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(f"非法 JSON 常量 {value}")
 
 
+def _finite_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value) or (value == 0 and re.search(r"[1-9]", token.lower().split("e")[0])):
+        raise ValueError("JSON 数值超出浮点范围")
+    return value
+
+
+def strict_json(raw):
+    """Use the same input rules for inline options, manifests and UTF-8 files."""
+    value = json.loads(
+        raw,
+        object_pairs_hook=_unique_object,
+        parse_constant=_invalid_constant,
+        parse_float=_finite_float,
+    )
+    # Escaped lone surrogates survive json.loads, but cannot be sent to IBM as UTF-8.
+    pending = [value]
+    while pending:
+        obj = pending.pop()
+        if isinstance(obj, dict):
+            pending.extend(obj)
+            pending.extend(obj.values())
+        elif isinstance(obj, list):
+            pending.extend(obj)
+        elif isinstance(obj, str):
+            obj.encode("utf-8")
+    return value
+
+
 def _fields(obj: object, location: str, required: tuple[str, ...]) -> None:
     if not isinstance(obj, dict):
         raise AppError(2, f"{location} 应为 JSON 对象")
@@ -97,11 +126,7 @@ def resolve_input(job: dict, path: Path) -> Path:
 def load_job(path: Path) -> dict:
     """Check version 1 structure and file access. Defer all SAV parsing."""
     try:
-        job = json.loads(
-            path.read_text(encoding="utf-8-sig"),
-            object_pairs_hook=_unique_object,
-            parse_constant=_invalid_constant,
-        )
+        job = strict_json(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, RecursionError) as exc:
         raise AppError(2, f"读取任务 JSON 失败：{path}（{exc}）") from exc
     _fields(job, "$", ("version", "input", "steps"))

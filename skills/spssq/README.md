@@ -1,4 +1,4 @@
-# spssq 0.10 · 按题处理和验收 SPSS 作业
+# spssq 0.11 · 按题处理和验收 SPSS 作业
 
 每条命令执行一个动作并返回 JSON。[Agent 操作指南](SKILL.md)说明如何选择目标、安排动作、读取结果、处理弹窗和恢复断点。`run examples\homework.json --check` 只校验旧格式的描述文件和路径。安装步骤见文末。
 
@@ -18,7 +18,7 @@ spssq stats factor --sav examples/data/survey.sav --params-file examples/verify-
 
 ## 逐题规划、验收和返修
 
-参考[两题示例](examples/assignment.json)在作业目录维护清单。`check` 检查输入及其上游文件、题目与文件依赖、跨题证据归属。进入已解压的 [0.10 示例包](examples/demo10.md)目录可复现验收。包中有四份作业清单、原生 SPV 和截图，还附带十种方法的中英文输出。示例均用合成数据。
+参考[两题示例](examples/assignment.json)在作业目录维护清单。`check` 检查输入及其上游文件、题目与文件依赖、跨题证据归属。不同题的同类证据即使改名也会比较文件摘要。复核记录绑定输入和被审材料的整条来源链，原始数据或关系变动后要重新审核。进入已解压的 [0.11 示例包](examples/demo11.md)可复现四份清单、十种方法的中英文输出和三张原生图的验收。示例均用合成数据。
 
 ```sh
 spssq assignment check assignment.json --json
@@ -61,11 +61,11 @@ $d = ".\runs\$id"
 
 `engine submit` 在独立 IBM 引擎载入 SAV 副本，提交一次 UTF-8 语法，用 OMS 同时捕获 `output.spv` 和 `output.xml`。`analysis.sps`、可选的 `input.sav` 和 `engine.json` 保留在同一目录。已打开的桌面数据集和未保存修改不会传给引擎。支持 `--language zh`（默认）或 `en`，`--exe` 指定安装目录或 stats.exe，`--timeout` 默认 180 秒。语法自带数据时可省略 `--sav`。只运行已核对的可信语法，语法能以当前用户权限读写文件、执行扩展，相对路径基于新目录。不要在语法中关闭外层 OMS 或覆盖这些文件。
 
-`captured` 表示收到回执、文件与输出结构检查通过。`engine check` 核对任务身份、派发记录、输入输出摘要和表图清单。两者均返回 `validated=false`，统计内容需另行验证。清单的 `source` 要求 `receipt_verified` 和 `assignment_verified` 都为真。归档时保留 `engine.json`、`dispatch.json`、`receipt.json` 和同目录的语法、数据及两份输出，见[后台核验](references/engine-execution.md#核验)。
+`captured` 表示收到回执、文件与输出结构检查通过。`engine check` 核对任务身份、运行参数、派发记录、输入输出摘要和表图清单。统计内容需另行验证。清单的 `source` 要求 `receipt_verified`、`assignment_verified` 和 `parameters_verified` 都为真。归档时保留 `engine.json`、`dispatch.json`、`receipt.json` 和同目录的语法、数据及两份输出，见[后台核验](references/engine-execution.md#核验)。
 
 `submitted_or_unknown` 可能仍在执行，查 `history --id $id`、`engine.json` 与原始文件，勿重复提交。`not_dispatched` 表示作业语法尚未派发。`unverified` 表示返回后未通过检查。保留现场检查警告或差异。
 
-`oxml frequencies` 支持单个标准 FREQUENCIES 过程。按 SAV 核对实际类别编码、显示标签、频数、缺失、百分比与累计值。加 `--spv` 对比查看器表格标签、分组、空单元格和未舍入数值。再加 `--bar-data` 要求每个变量一张受支持的频数条形图，核对 OXML 与 SPV 的坐标轴、类别、柱高和可见性。图例、系列及图面复核范围见 [SPV 指南](references/spv-format.md)。示例为 6 行，有效 5、缺失 1，两组人数 2 和 3，有效百分比 40% 和 60%。其他过程可用 `oxml inspect "$d\output.xml"` 读取结构和原始值，按题单独核对。例如 `examples\descriptives.sps` 的 id 样本均值为 3.5，样本标准差约 1.870829。
+`oxml frequencies` 支持单个标准 FREQUENCIES 过程。按 SAV 核对类别编码、显示标签、频数、缺失、百分比与累计值。加 `--spv` 对比查看器表格的底层变量和类别原码、标签、分组、空单元格和未舍入数值。再加 `--bar-data` 要求每个变量一张受支持的频数条形图，核对 OXML 与 SPV 的坐标轴、类别、柱高和可见性。图例、系列及图面复核范围见 [SPV 指南](references/spv-format.md)。示例为 6 行，有效 5、缺失 1，两组人数 2 和 3，有效百分比 40% 和 60%。其他过程可用 `oxml inspect "$d\output.xml"` 读取结构和原始值，按题单独核对。例如 `examples\descriptives.sps` 的 id 样本均值为 3.5，样本标准差约 1.870829。
 
 保留标准过程的 OXML 备注。频数核验会检查语法中的变量顺序、图表选项、过滤、加权、拆分和缺失处理。指定 SPV 后还会检查图表数量、可见性和所属过程。各核验器按列检查单元格类型，对非预期隐藏、空值、文本冒充数字、百分比与普通数值格式混用等情况报错。清单中的 `source` 还会对照 SPS 和备注语法，详见[分题验收](references/assignment.md)。
 
@@ -106,7 +106,7 @@ $d = ".\runs\$id"
 | `reliability`、`correlations` | `{"variables":["q1","q2","q3","q4","q5","q6"]}`，分别核对 Cronbach α 和相关矩阵 |
 | `factor` | [参数文件](examples/verify-factor.json)，主成分提取、KMO、Bartlett、解释方差及载荷。与 IBM 输出比对限两个成分的 Varimax 旋转 |
 
-十份对应语法见 [推断统计](examples/inference) 和 [问卷](examples/questionnaire)。[验收清单](evals/acceptance.json)每项依次给出参数对象、关键结果路径及参考值。把 `spssq-0.10-demo.zip` 放在 `dist` 或设置 `SPSSQ_DEMO` 指向压缩包，用 `python -m unittest discover -s tests -p test_acceptance.py` 复核二十份 IBM 中英文输出、非等组 t 检验和带标签的频数图。没有样例包时只测离线计算。
+十份对应语法见 [推断统计](examples/inference) 和 [问卷](examples/questionnaire)。[验收清单](evals/acceptance.json)每项依次给出参数对象、关键结果路径及参考值。把 `spssq-0.11-demo.zip` 放在 `dist` 或设置 `SPSSQ_DEMO` 指向压缩包，用 `python -m unittest discover -s tests -p test_acceptance.py` 复核二十份 IBM 中英文输出、非等组 t 检验和带标签的频数图。没有样例包时只测离线计算。近完全相关的推断边界见[结果解读](references/statistics-interpretation.md)。
 
 ## 对照 SAV、OXML 和 SPV
 
@@ -163,6 +163,8 @@ $d = ".\runs\$id"
 `spv edit` 按输入顺序将所有顶层组从 0 连续编号。参数例 `{"select":[0,1,2],"delete":[1],"order":[2,0],"titles":{"0":"分析结果"}}`。始终使用合并前按顺序分配的组号，`order` 要列出全部保留组。`titles` 同时改目录及对应标题，`labels` 只改目录，`texts` 替换单个普通文本。`split=true` 写入新目录，其余操作写入新 SPV。`structure_verified` 只表示文件结构和成员引用检查通过。重新检查各组对应的题号、数据与图面。
 
 要确认 IBM 能编辑，可在下一节的 GUI `open` 返回运行目录 `$r` 后调用 `.\spssq.cmd spv native .\report.spv --run-dir $r --out .\check-report --edit-copy`。验收使用全新副本，读取输出项并导出图表 PNG。`--edit-copy` 还改变表格首格底色和图宽，另存重开核对后恢复原指定查看器。验收目录与后台目录分开，保留原件交付。此操作验证对象和可编辑属性，数据及图面仍需独立核对。
+
+`spv native` 的 `renders` 记录 PNG 实测结果。在示例目录执行 `spssq spv render render/library.spv --index 6 --png render/library.png --json`，可离线比对单系列竖柱图的实际柱高。检查 `bar_geometry_verified`、`heights_px` 和 `unverified`，再目检文字、刻度和裁切。
 
 ## 找到目标
 
@@ -227,6 +229,8 @@ $h = $job.editor.hwnd
 ### 区域与变量字典
 
 `table`、`form`、`viewer`、`pivot`、`chart`、`syntax` 的结构化参数为 `--params` 的单个 JSON 对象，或 `--params-file` 指定的 UTF-8 JSON 文件。PowerShell 调用 `.cmd` 时优先用文件，数组嵌套用 `ConvertTo-Json -Depth 10`。除 `form` 按窗口定位外，其余五组均需 `--run-dir $r`。示例中的变量及索引按实际数据替换。
+
+JSON 键必须唯一，嵌套对象也一样。重复的参数选项、非有限数、溢出或下溢为零的非零浮点数、孤立代理字符会在执行动作前报错。文件可带 UTF-8 BOM。
 
 ```powershell
 $p = Join-Path $r 'read.json'
@@ -355,7 +359,7 @@ if ($viewer.Count -ne 1 -or $null -eq $n) { throw '请确认唯一查看器和�
 
 运行目录保存 `run.json`、`items.json`、`results.json`、`Spssq_<编号>.spv`、`output.pdf` 和按需截图。当前结果核验限于标准频率表及统计摘要。额外透视表、图表和警告会阻止通过。若 SPSS 原生 PDF 丢失中文列名，保留 `work\native.pdf`，根据查看器实测表格重排 `output.pdf` 并嵌入中文字体。`pdf_method` 记录生成方式。查看原始版式用 SPV。
 
-`output save` 和 `output raw-save` 写入前核对查看器及预期内容。写入后确认 SPV 目录、成员 CRC 和文件稳定性，再记录 SHA-256，重开独立副本，比对输出项和当前查看器，再检查原件与副本。`pending_writes` 非空时，同一运行的标准与通用保存、PDF 导出和新快照全部暂停。按[恢复指南](references/recovery.md)核验原操作，勿改用另一条命令重复写入。保留 `work/viewer.json`，新运行依靠它识别原窗口。
+标准与通用写入先核对查看器及预期内容，再用独立回执绑定输出摘要。SPV 要核对目录、注释边界、成员 CRC 和文件稳定性，重开独立副本比对输出项和当前查看器，再检查原件与副本。PDF 在原生导出、必要的重排和最终发布各阶段记录并核对摘要。`checkpoint` 的 `published_files` 重新检查已交付文件，`intact=false` 时停止使用该文件。`pending_writes` 非空时，同一运行的标准与通用保存、PDF 导出和新快照全部暂停。保留 `work` 和运行记录，按[恢复指南](references/recovery.md)核验原操作，勿换命令重复写入。
 
 ## 通用查看器、透视表、图表和语法
 

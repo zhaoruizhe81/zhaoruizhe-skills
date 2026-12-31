@@ -43,21 +43,53 @@ def literal(path):
 
 def binding(payload):
     # A v1 request has none of these fields. A v2 null is an explicit lack of binding.
-    return {k: payload[k] for k in ("version", "assignment_id", "question") if k in payload}
+    keys = ("version", "assignment_id", "question", "parameters_sha256")
+    return {k: payload[k] for k in keys if k in payload}
 
 
-def submit(spss, request):
+def parameters_sha256(request):
+    """Hash the entire wire request except the digest itself, before execution mutates it."""
+    payload = dict(request)
+    payload.pop("parameters_sha256", None)
+    text = json.dumps(
+        payload, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+    return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def request_binding(request):
+    identity = binding(request)
+    if not identity:
+        return identity
+    version = identity.get("version")
+    if (
+        type(version) is not int
+        or version not in (2, 3)
+        or "assignment_id" not in identity
+        or "question" not in identity
+        or (identity["assignment_id"] is not None and not identity["question"])
+        or ("parameters_sha256" in identity) != (version == 3)
+    ):
+        raise ValueError("invalid engine binding")
+    if version == 3:
+        actual = parameters_sha256(request)
+        if (
+            request.get("action") != "engine"
+            or not request.get("job_id")
+            or actual != identity["parameters_sha256"]
+        ):
+            raise ValueError("engine request parameters_sha256 mismatch")
+        identity["parameters_sha256"] = actual
+    return identity
+
+
+def submit(spss, request, *, identity=None):
+    if identity is None:
+        identity = request_binding(request)
     root = Path(request["root"])
     syntax = (root / "analysis.sps").read_bytes()
     code = syntax.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     if "job_id" in request:
-        identity = binding(request)
-        if identity and (
-            identity.get("version") != 2
-            or len(identity) != 3
-            or (identity["assignment_id"] is not None and not identity["question"])
-        ):
-            raise ValueError("invalid engine binding")
         inputs = {"analysis.sps": hashlib.sha256(syntax).hexdigest()}
         if request["has_data"]:
             inputs["input.sav"] = digest(root / "input.sav")
@@ -103,16 +135,28 @@ def submit(spss, request):
 
 
 def main(req, res):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate engine request field")
+        return obj
+
     request = {}
+    identity = {}
     try:
-        payload = json.loads(Path(req).read_text(encoding="utf-8"))
+        payload = json.loads(Path(req).read_text(encoding="utf-8"), object_pairs_hook=unique)
         if not isinstance(payload, dict):
             raise ValueError("invalid engine request")
+        if "_dispatched" in payload:
+            raise ValueError("invalid dispatch state in request")
+        identity = request_binding(payload)
+        expected = os.environ.get("SPSSQ_PARAMETERS_SHA256")
+        if expected and identity.get("parameters_sha256") != expected:
+            raise ValueError("launcher parameters_sha256 mismatch")
         request = payload
-        request.pop("_dispatched", None)
         import spss
 
-        reply = dict(ok=True, data=submit(spss, request))
+        reply = dict(ok=True, data=submit(spss, request, identity=identity))
         if "job_id" in request:
             root = Path(request["root"])
             reply["outputs"] = {name: digest(root / name) for name in ("output.spv", "output.xml")}
@@ -123,9 +167,7 @@ def main(req, res):
         )
     reply["dispatched"] = bool(request.get("_dispatched"))
     if {"job_id", "root", "sha256"} <= request.keys():
-        reply.update(
-            binding(request), job_id=request["job_id"], inputs=request["sha256"], pid=os.getpid()
-        )
+        reply.update(identity, job_id=request["job_id"], inputs=request["sha256"], pid=os.getpid())
         # This survives loss of the bridge response or of the waiting CLI.
         publish(Path(request["root"]) / "receipt.json", reply)
     publish(Path(res), reply)

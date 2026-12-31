@@ -2,6 +2,7 @@ import json
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+from struct import pack
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -11,6 +12,8 @@ from spssq.errors import AppError
 
 SAV = Path(__file__).resolve().parents[1] / "examples" / "data" / "练习 01.sav"
 IBM = SAV.parents[2] / "runs" / "oms04-round1" / "作业 01"
+LABELLED = SAV.parents[2] / "runs" / "trial10" / "labelled"
+PROBE = SAV.parents[2] / "runs" / "oms04-probe"
 OMS = "http://www.ibm.com/software/analytics/spss/xml/oms"
 VIZ = "http://www.ibm.com/software/analytics/spss/xml/visualization"
 HEADERS = ["Frequency", "Percent", "Valid Percent", "Cumulative Percent"]
@@ -169,6 +172,68 @@ class InspectTests(OxmlCase):
 
 @unittest.skipUnless(find_spec("pyreadstat"), "需要 pyreadstat 读取示例 SAV")
 class FrequencyTests(OxmlCase):
+    def variant(self, source, suffix, *changes):
+        target = self.path.with_suffix(".spv")
+        with ZipFile(source) as original, ZipFile(target, "w") as output:
+            self.assertEqual(sum(n.endswith(suffix) for n in original.namelist()), 1)
+            for member in original.namelist():
+                raw = original.read(member)
+                if member.endswith(suffix):
+                    for before, after in changes:
+                        self.assertIn(before, raw)
+                        raw = raw.replace(before, after, 1)
+                output.writestr(member, raw)
+        return target
+
+    @unittest.skipUnless((LABELLED / "output.spv").is_file(), "本机没有 IBM 带标签频数参考文件")
+    def test_ibm_labelled_pivot_requires_raw_codes_and_source_variable(self):
+        xml, sav, spv = LABELLED / "output.xml", LABELLED / "input.sav", LABELLED / "output.spv"
+        member = "00000000003_lightTableData.bin"
+        baseline = oxml.verify_frequencies(xml, sav, ["group"], spv, True)
+        self.assertEqual([r["label"] for r in baseline["group"]["categories"]], ["一组", "二组"])
+
+        def code(value, label, variable=b"group"):
+            return pack("<dI", value, len(variable)) + variable + pack("<I", 6) + label.encode()
+
+        first, second = code(11, "一组"), code(12, "二组")
+        for changes in (
+            [(first, code(12, "一组"))],
+            [(first, code(12, "一组")), (second, code(11, "二组"))],
+            [(first, code(11, "一组", b"other"))],
+        ):
+            variant = self.variant(spv, member, *changes)
+            for bars in (False, True):
+                with (
+                    self.subTest(changes=changes, bars=bars),
+                    self.assertRaisesRegex(AppError, "第 1 行类别编码") as exc,
+                ):
+                    oxml.verify_frequencies(xml, sav, ["group"], variant, bars)
+                self.assertEqual(exc.exception.code, 5)
+
+    @unittest.skipUnless((PROBE / "trial.spv").is_file(), "本机没有 IBM 中英文频数参考文件")
+    def test_ibm_bilingual_and_replacement_during_verification(self):
+        for stem in ("trial", "zh"):
+            xml, spv = PROBE / f"{stem}.xml", PROBE / f"{stem}.spv"
+            with self.subTest(stem=stem):
+                result = oxml.verify_frequencies(xml, SAV, ["GROUP"], spv, True)
+                self.assertEqual([r["count"] for r in result["GROUP"]["categories"]], [2, 3])
+
+        target = self.path.with_suffix(".spv")
+        target.write_bytes((PROBE / "zh.spv").read_bytes())
+        replacement = self.path.with_name("replacement.spv")
+        replacement.write_bytes((PROBE / "trial.spv").read_bytes())
+        compare = oxml._compare_bars
+
+        def replace_after_read(*args):
+            compare(*args)
+            replacement.replace(target)
+
+        with (
+            patch.object(oxml, "_compare_bars", side_effect=replace_after_read),
+            self.assertRaisesRegex(AppError, "期间输入文件"),
+        ):
+            oxml.verify_frequencies(PROBE / "zh.xml", SAV, ["group"], target, True)
+
     @unittest.skipUnless(find_spec("pandas"), "需要 pandas 生成 SAV")
     def test_input_reordering_is_invariant_but_rescaled_codes_invalidate_old_evidence(self):
         import pandas as pd
@@ -230,6 +295,31 @@ class FrequencyTests(OxmlCase):
             with self.subTest(old=old, new=new), self.assertRaisesRegex(AppError, "编码"):
                 oxml.verify_frequencies(self.write(bad), sav, ["group"])
 
+    @unittest.skipUnless(find_spec("pandas"), "需要 pandas 生成 SAV")
+    def test_string_and_user_missing_codes_are_bound_to_observed_values(self):
+        import pandas as pd
+        import pyreadstat
+
+        sav = self.path.with_suffix(".sav")
+        pyreadstat.write_sav(
+            pd.DataFrame({"group": ["01", "01", "02", "02", "02", "99"]}),
+            str(sav),
+            variable_value_labels={"group": {"01": "1", "02": "2", "99": "9", "00": "1"}},
+            missing_ranges={"group": ["99"]},
+        )
+        xml = freqdoc(SUMMARY + TABLE).replace('text="System"', 'text="9" string="99"')
+        for code in (1, 2):
+            xml = xml.replace(f'number="{code}" varName=', f'string="0{code}" varName=')
+        viewer = self.path.with_suffix(".spv")
+        viewer.touch()
+        with patch.object(oxml, "_compare_spv") as compare:
+            oxml.verify_frequencies(self.write(xml), sav, ["group"], viewer)
+            table = compare.call_args.args[1][-1][1]
+            self.assertEqual(table["row_codes"], ["01", "02", None, "99", None])
+            for old, new in [('string="01"', 'string="00"'), ('string="99"', 'string="9"')]:
+                with self.subTest(old=old), self.assertRaisesRegex(AppError, "字符串类别编码"):
+                    oxml.verify_frequencies(self.write(xml.replace(old, new)), sav, ["group"], viewer)
+
     @unittest.skipUnless((IBM / "output.spv").is_file(), "本机没有 IBM 频数参考文件")
     def test_ibm_frequency_chart_and_recoded_sav(self):
         xml, sav, spv = IBM / "output.xml", IBM / "input.sav", IBM / "output.spv"
@@ -249,16 +339,32 @@ class FrequencyTests(OxmlCase):
             )
             with self.assertRaisesRegex(AppError, "编码"):
                 verify(sample=recoded)
-            # The graph still uses its own ordinal V4 codes 1,2 after the SAV recode.
+            # The graph still uses ordinal V4 codes 1,2. The pivot must carry 11,12.
             updated = xml.read_text(encoding="utf-8")
             for code in (1, 2):
                 updated = updated.replace(
                     f'<category number="{code}"', f'<category number="{10 + code}"'
                 )
-            self.assertEqual(verify(self.write(updated), recoded), verify())
+            with self.assertRaisesRegex(AppError, "SPV.*类别编码"):
+                verify(self.write(updated), recoded)
+            changes = []
+            for code in (1, 2):
+                original = pack("<dI", code, 5) + b"group" + pack("<I", 0)
+                changed = pack("<dI", code + 10, 5) + b"group" + pack("<I", 1) + str(code).encode()
+                changes.append((original, changed))
+            viewer = self.variant(spv, "00000000003_lightTableData.bin", *changes)
+            self.assertEqual(verify(self.path, recoded, viewer), verify())
+            pyreadstat.write_sav(
+                frame[::-1], str(recoded), variable_value_labels={"group": {11: "1", 12: "2"}}
+            )
+            self.assertEqual(verify(self.path, recoded, viewer), verify())
+            frame["group"] += 10
+            pyreadstat.write_sav(
+                frame, str(recoded), variable_value_labels={"group": {21: "1", 22: "2"}}
+            )
+            with self.assertRaisesRegex(AppError, "编码"):
+                verify(self.path, recoded, viewer)
 
-        with ZipFile(spv) as archive:
-            members = {name: archive.read(name) for name in archive.namelist()}
         for suffix, old, new in (
             ("_chart.xml", ">group</text>", ">id</text>"),
             ("_chart.xml", ">频率</text>", ">百分比</text>"),
@@ -269,16 +375,16 @@ class FrequencyTests(OxmlCase):
             ("_chart.xml", 'id="style_43"', 'id="style_43" visible="false"'),
             ("_chart.xml", 'domain="domain5"', 'domain="unused"'),
             ("_chart.xml", "<interval ", '<interval visible="false" '),
+            (
+                "_chart.xml",
+                'color="#1192E8" color2="black"',
+                'color="transparent" color2="transparent"',
+            ),
+            ("_chart.xml", 'id="element_bar_1s"', 'opacity="0" id="element_bar_1s"'),
             ("_heading.xml", "<heading commandName=", '<heading visibility="hidden" commandName='),
         ):
             with self.subTest(old=old):
-                variant = self.path.with_suffix(".spv")
-                with ZipFile(variant, "w") as output:
-                    for name, raw in members.items():
-                        if name.endswith(suffix):
-                            self.assertIn(old.encode(), raw)
-                            raw = raw.replace(old.encode(), new.encode(), 1)
-                        output.writestr(name, raw)
+                variant = self.variant(spv, suffix, (old.encode(), new.encode()))
                 with self.assertRaises(AppError) as exc:
                     verify(viewer=variant)
                 self.assertEqual(exc.exception.code, 5)
@@ -287,6 +393,7 @@ class FrequencyTests(OxmlCase):
             (">group</text>", ">id</text>"),
             (">频率</text>", ">百分比</text>"),
             ("<row>2;1</row>", "<row>3;1</row>"),
+            ('color="#1192E8" color2="black"', 'color="transparent" color2="transparent"'),
         ):
             self.assertIn(old, source)
             with self.subTest(embedded=old), self.assertRaises(AppError):
@@ -338,6 +445,7 @@ class FrequencyTests(OxmlCase):
             dimensions=[
                 dict(
                     axis="row",
+                    codes=[dict(variable="group", value=v) for v in (1, 2)] + [None] * 3,
                     groups=[
                         dict(label="Valid", start=0, stop=3),
                         dict(label="Missing", start=3, stop=4),
@@ -369,6 +477,21 @@ class FrequencyTests(OxmlCase):
             patch("spssq.spv.inspect_spv", return_value=dict(items=entries, counts=dict(warnings=0))),
         ):
             verify()
+            axis = freq["dimensions"][0]
+            first, second, *_ = axis["codes"]
+            for codes in (
+                [],
+                [None] * 5,
+                [second, second, None, None, None],
+                [second, first, None, None, None],
+                [dict(first, value="1"), second, None, None, None],
+                [first, second, first, None, None],
+                [first, second, None, first, None],
+            ):
+                with patch.dict(axis, codes=codes), self.assertRaisesRegex(AppError, "类别编码"):
+                    verify()
+            with patch.dict(axis, labels_hidden=True), self.assertRaisesRegex(AppError, "标签已隐藏"):
+                verify()
             # Cross-output agreement alone cannot prove chart ownership or the statistic.
             for bad, changes, message in (
                 (

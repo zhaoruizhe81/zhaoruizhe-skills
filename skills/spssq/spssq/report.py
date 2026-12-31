@@ -1,12 +1,18 @@
 """Preserve Chinese headings when the SPSS PDF exporter loses glyphs."""
 
+import hashlib
+import io
 import os
 import re
 from collections import Counter
 from pathlib import Path
 
 from .errors import AppError
+from .output_files import completed_digest, publish_new
 from .results import REPORT_FOOTER, ROWS_PER_PAGE, needs_label_encoding, report_label, verify_pdf
+
+NATIVE = "SPSS"
+TYPESET = "Viewer + embedded Chinese font"
 
 
 def headers_present(path, parsed):
@@ -42,7 +48,8 @@ def render(path, question, parsed):
     font = "SpssqCJK"
     pdfmetrics.registerFont(TTFont(font, str(file)))
     w, h = A4
-    pdf = Canvas(str(path), pagesize=A4)
+    buffer = io.BytesIO()
+    pdf = Canvas(buffer, pagesize=A4)
     pdf.setTitle(f"{question}  频数分布")
     pdf.setAuthor("spssq")
     ink, teal = "#162E42", "#136C6B"
@@ -100,20 +107,48 @@ def render(path, question, parsed):
             text(w - 44, 43, pdf.getPageNumber(), 10, teal, 40, True)
             pdf.showPage()
     pdf.save()
+    # Hash the renderer's own bytes, never a later occupant of the staging path.
+    content = buffer.getbuffer()
+    checksum = hashlib.sha256(content).hexdigest()
+    with path.open("xb") as stream:
+        stream.write(content)
+    return checksum
 
 
-def finish_pdf(native, target, question, parsed, metadata):
+def finish_pdf(
+    native, target, question, parsed, metadata, *, native_sha256=None, typeset_sha256=None, prepare=None
+):
+    """Bind the selected bytes before verification and publish without overwriting."""
     try:
-        if headers_present(native, parsed) and not needs_label_encoding(parsed):
-            pages = verify_pdf(native, parsed, metadata, question=question)
-            native.rename(target)
-            return pages, "SPSS"
-        rendered = native.with_name("typeset.pdf")
-        render(rendered, question, parsed)
-        if not headers_present(rendered, parsed):
+        if os.path.lexists(target):
+            raise AppError(5, "已有发布文件，停止覆盖")
+        original = completed_digest(native)
+        if native_sha256 is not None and original != native_sha256:
+            raise AppError(5, "排版前原生 PDF 已改变")
+        direct = headers_present(native, parsed) and not needs_label_encoding(parsed)
+        if completed_digest(native) != original:
+            raise AppError(5, "检查列名期间原生 PDF 已改变")
+        if direct:
+            candidate, checksum, method = native, original, NATIVE
+        else:
+            candidate, method = native.with_name("typeset.pdf"), TYPESET
+            if typeset_sha256 is None and os.path.lexists(candidate):
+                raise AppError(5, "已有重排文件但缺少原始摘要，保留断点，禁止覆盖")
+            checksum = typeset_sha256 or render(candidate, question, parsed)
+        if prepare:
+            prepare(method, checksum)
+        if completed_digest(candidate) != checksum:
+            raise AppError(5, "核验前候选 PDF 已改变")
+        if not direct and not headers_present(candidate, parsed):
             raise AppError(5, "重排后仍缺少中文列名")
-        pages = verify_pdf(rendered, parsed, metadata, question=question)
-        rendered.rename(target)
-        return pages, "Viewer + embedded Chinese font"
+        pages = verify_pdf(candidate, parsed, metadata, question=question)
+        if not direct and completed_digest(native) != original:
+            raise AppError(5, "重排期间原生 PDF 已改变")
+        if completed_digest(candidate) != checksum:
+            raise AppError(5, "核验期间候选 PDF 已改变")
+        publish_new(candidate, target)
+        if completed_digest(target) != checksum:
+            raise AppError(5, "发布期间 PDF 已改变")
+        return pages, method
     except Exception as exc:
         raise AppError(5, f"生成或复核 PDF 失败 {exc}") from exc

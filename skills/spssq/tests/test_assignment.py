@@ -12,6 +12,7 @@ import pyreadstat
 
 from spssq import acceptance, assignment, cli, impact
 from spssq.errors import AppError
+from spssq.journal import checksum
 from spssq.workflow import Run, digest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,6 +180,124 @@ class AssignmentTests(unittest.TestCase):
         self.assertEqual(change["reusable"], ["Q2"])
         self.assertEqual(change["invalidated_artifacts"], ["review-Q1"])
 
+    def test_review_tracks_recursive_input_and_subject_sources_but_not_its_own_bytes(self):
+        files = {
+            fid: dict(id=fid, kind="other", path=fid + ".csv", origin="测试", derived_from=parents)
+            for fid, parents in {
+                "raw": [],
+                "clean": ["raw"],
+                "lookup": [],
+                "map": ["lookup"],
+                "answer": ["map"],
+                "rubric": [],
+                "unrelated": [],
+            }.items()
+        }
+        for fid, f in files.items():
+            (self.root / f["path"]).write_text(f"{fid}\n1\n2\n3\n", encoding="utf-8")
+        files["note"] = dict(
+            id="note", kind="review", path="note.json", origin="测试", derived_from=["rubric"]
+        )
+        self.plan.update(
+            files=list(files.values()),
+            questions=[
+                dict(
+                    id="A",
+                    title="核对",
+                    method="manual",
+                    params={},
+                    inputs=["clean"],
+                    requires=["review.text"],
+                )
+            ],
+            evidence=[dict(question="A", requirement="review.text", files=["note", "answer"])],
+        )
+        draft = acceptance.verify(self.save())
+        key = draft["by_question"]["A"]["question_sha256"]
+        record = dict(
+            assignment_id=draft["assignment_id"],
+            question="A",
+            requirement="review.text",
+            question_sha256=key,
+            sha256={i: digest(self.root / files[i]["path"]) for i in ("clean", "answer")},
+            approved=True,
+            reviewer="测试",
+            reason="核对来源",
+        )
+        note = self.root / "note.json"
+        note.write_text(json.dumps(record), encoding="utf-8")
+        before = acceptance.verify(self.path)
+        self.assertTrue(before["passed"])
+        self.assertEqual(before["by_question"]["A"]["question_sha256"], key)
+
+        def stale():
+            after = acceptance.verify(self.save())
+            self.assertFalse(after["passed"])
+            self.assertNotEqual(after["by_question"]["A"]["question_sha256"], key)
+            self.assertIn("来源", after["evidence"][0]["error"])
+            change = impact.compare(before, after)
+            self.assertIn("note", change["invalidated_artifacts"])
+            self.assertEqual(change["reverify"], ["A"])
+
+        for fid in ("raw", "lookup", "map", "answer", "rubric"):
+            with self.subTest(replacement=fid):
+                path = self.root / files[fid]["path"]
+                original = path.read_bytes()
+                replacement = self.root / "replacement.csv"
+                header, first, second, third = original.splitlines(keepends=True)
+                replacement.write_bytes(header + second + third + first)
+                replacement.replace(path)
+                try:
+                    self.assertNotEqual(path.read_bytes(), original)
+                    stale()
+                finally:
+                    path.write_bytes(original)
+        for fid in ("clean", "map", "answer", "note"):
+            with self.subTest(unlink=fid), patch.dict(files[fid], derived_from=[]):
+                stale()
+        for fid in ("raw", "clean", "lookup", "answer"):
+            with self.subTest(origin=fid), patch.dict(files[fid], origin="另一处来源"):
+                stale()
+        (self.root / "unrelated.csv").write_bytes(b"other")
+        (self.root / "raw.csv").rename(self.root / "moved.csv")
+        files["raw"]["path"] = "moved.csv"
+        moved = acceptance.verify(self.save())
+        self.assertTrue(moved["passed"])
+        self.assertEqual(impact.compare(before, moved)["reusable"], ["A"])
+        note.write_text(json.dumps(dict(record, reason="补充说明")), encoding="utf-8")
+        self.assertTrue(acceptance.verify(self.path)["passed"])
+        legacy = checksum(before["questions"][0])
+        note.write_text(json.dumps(dict(record, question_sha256=legacy)), encoding="utf-8")
+        self.assertFalse(acceptance.verify(self.path)["passed"])
+        before["by_question"]["A"]["question_sha256"] = legacy
+        self.assertIn("note", impact.compare(before, before)["invalidated_artifacts"])
+
+    def test_signing_multiple_reviews_does_not_change_their_own_question_key(self):
+        q = self.plan["questions"][0]
+        q.update(inputs=["survey"], requires=["review.data", "review.layout"])
+        self.plan.update(questions=[q], files=self.plan["files"][:1], evidence=[])
+        for req in q["requires"]:
+            self.plan["files"].append(dict(id=req, path=req + ".json", kind="review", origin="测试"))
+            self.plan["evidence"].append(dict(question="Q1", requirement=req, files=[req]))
+        draft = acceptance.verify(self.save())
+        key = draft["by_question"]["Q1"]["question_sha256"]
+        for req in q["requires"]:
+            note = dict(
+                assignment_id=draft["assignment_id"],
+                question="Q1",
+                requirement=req,
+                question_sha256=key,
+                sha256={"survey": digest(self.root / "data/survey.sav")},
+                approved=True,
+                reviewer="测试",
+                reason="逐项核对",
+            )
+            (self.root / (req + ".json")).write_text(json.dumps(note), encoding="utf-8")
+            result = acceptance.verify(self.path)
+            self.assertEqual(result["by_question"]["Q1"]["question_sha256"], key)
+        self.assertTrue(result["passed"])
+        self.assertEqual(impact.compare(result, result)["reusable"], ["Q1"])
+
     def test_wrong_run_cannot_be_cancelled_or_mislabelled(self):
         (self.root / "engine.json").write_text(
             json.dumps(dict(version=1, state="running", question="Q2", inputs={}, sha256={})),
@@ -280,9 +399,14 @@ class AssignmentTests(unittest.TestCase):
             self.assertEqual(acceptance.verify(self.save())["coverage"]["requirements"]["passed"], 1)
 
     def trial(self):
-        sample = Path(os.environ.get("SPSSQ_ASSIGNMENT_SAMPLE", ROOT / "runs/accept08"))
+        current = ROOT / "runs/trial11/demo"
+        sample = Path(
+            os.environ.get(
+                "SPSSQ_ASSIGNMENT_SAMPLE", current if current.is_dir() else ROOT / "runs/accept08"
+            )
+        )
         if not (sample / "output/Q1/engine.json").is_file():
-            self.skipTest("设置 SPSSQ_ASSIGNMENT_SAMPLE 指向已解压的 0.8 样例")
+            self.skipTest("设置 SPSSQ_ASSIGNMENT_SAMPLE 指向已解压的 0.11 样例")
         shutil.copytree(sample / "output", self.root / "output")
         return sample
 
@@ -318,6 +442,70 @@ class AssignmentTests(unittest.TestCase):
         self.plan["questions"][1]["depends_on"] = ["Q1"]
         self.assertEqual(acceptance.verify(self.save())["evidence"][-1]["status"], "blocked")
 
+    def test_real_copied_outputs_fail_both_owners_not_the_unrelated_question(self):
+        sample = self.trial()
+        first = self.plan["questions"][0]
+        self.plan["questions"].append(dict(first, id="Q3", title="同类分析"))
+        for kind in ("xml", "spv"):
+            original = next(f for f in self.plan["files"] if f["id"] == "t-" + kind)
+            dest = self.root / ("copy." + kind)
+            shutil.copyfile(self.root / original["path"], dest)
+            self.assertFalse(dest.samefile(self.root / original["path"]))
+            self.plan["files"].append(dict(original, id="copy-" + kind, path=dest.name))
+        self.plan["evidence"].extend(
+            [
+                dict(question="Q3", requirement="statistics", files=["copy-xml"]),
+                dict(question="Q3", requirement="tables", files=["copy-xml", "copy-spv"]),
+            ]
+        )
+        with self.assertRaisesRegex(AppError, "跨题.*Q1.*Q3"):
+            assignment.check(self.save())
+        copied = self.invoke(5, "assignment", "verify", self.path)
+        self.assertEqual(copied["coverage"]["requirements"]["passed"], 2)
+        self.assertTrue(copied["by_question"]["Q2"]["passed"])
+        self.assertEqual(set(copied["file_issues"]), {"t-xml", "t-spv", "copy-xml", "copy-spv"})
+        for error in copied["file_issues"].values():
+            self.assertRegex(error, "跨题.*Q1.*Q3")
+        for f in copied["files"]:
+            if f["id"] in copied["file_issues"]:
+                self.assertTrue(f["sha256"])
+        # An old successful snapshot can contain the exact same pair under two IDs.
+        copied["file_issues"] = {}
+        for e in copied["evidence"]:
+            e.update(verified=True, status="verified")
+        for q in copied["by_question"].values():
+            q["passed"] = True
+        diff = impact.compare(copied, copied)
+        self.assertEqual(len(diff["file_changes"]["duplicate_evidence"]), 2)
+        self.assertEqual(diff["reverify"], ["Q1", "Q3"])
+        self.assertEqual(diff["reusable"], ["Q2"])
+        self.assertEqual(diff["invalidated_artifacts"], ["copy-spv", "copy-xml", "t-spv", "t-xml"])
+        english = sample / "en/independent-t"
+        if english.is_dir():
+            shutil.copyfile(english / "output.xml", self.root / "copy.xml")
+            mixed = acceptance.verify(self.path)
+            self.assertEqual(set(mixed["file_issues"]), {"t-spv", "copy-spv"})
+            self.assertEqual(mixed["coverage"]["requirements"]["passed"], 4)
+            shutil.copyfile(english / "output.spv", self.root / "copy.spv")
+            self.assertTrue(assignment.check(self.path)["checked"])
+            independent = acceptance.verify(self.path)
+            self.assertTrue(independent["passed"], independent["evidence"])
+            self.assertEqual(independent["coverage"]["requirements"]["passed"], 6)
+
+    def test_real_case_only_parameter_change_keeps_the_same_analysis(self):
+        self.trial()
+        before = acceptance.verify(self.save())
+        self.plan["questions"][0]["params"].update(variable="Score", group="BINARY")
+        after = acceptance.verify(self.save())
+        self.assertTrue(after["passed"])
+        self.assertEqual(
+            after["by_question"]["Q1"]["question_sha256"],
+            before["by_question"]["Q1"]["question_sha256"],
+        )
+        diff = impact.compare(before, after)
+        self.assertTrue(diff["plan_changed"])
+        self.assertEqual(diff["reusable"], ["Q1", "Q2"])
+
     def test_real_sav_order_units_and_labels_change_only_affected_calculations(self):
         self.trial()
         before = acceptance.verify(self.save())
@@ -329,6 +517,7 @@ class AssignmentTests(unittest.TestCase):
         for name, changed, options, affected in (
             ("columns", frame[list(reversed(meta.column_names))], {}, ["Q1", "Q2"]),
             ("cases", frame[::-1], {}, ["Q1", "Q2"]),
+            ("permute", frame.loc[[*range(1, len(frame)), 0]], {}, ["Q1", "Q2"]),
             ("units", scaled, {}, ["Q1"]),
             ("labels", frame, {"variable_value_labels": {"binary": {1: "乙", 2: "甲"}}}, ["Q1"]),
         ):
@@ -337,7 +526,7 @@ class AssignmentTests(unittest.TestCase):
                     changed, str(sav), variable_format=meta.original_variable_types, **options
                 )
                 after = acceptance.verify(self.path)
-                self.assertEqual(after["passed"], name in ("columns", "cases"))
+                self.assertEqual(after["passed"], name in ("columns", "cases", "permute"))
                 self.assertTrue(after["by_question"]["Q2"]["passed"])
                 diff = impact.compare(before, after)
                 self.assertEqual(diff["recompute"], affected, diff)
@@ -446,12 +635,15 @@ class AssignmentTests(unittest.TestCase):
         )
         path = self.root / "output/Q1/engine.json"
         record = assignment.read(path)
-        self.assertEqual(acceptance.verify(self.save())["passed"], record["version"] == 2)
+        self.assertEqual(acceptance.verify(self.save())["passed"], record["version"] == 3)
         original = path.read_bytes()
         for changed in (
             dict(question="Q2"),
             dict(job_id=assignment.read(self.root / "output/Q2/engine.json")["job_id"]),
             dict(assignment_id="other"),
+            dict(language="en" if record["language"] == "zh" else "zh"),
+            dict(background=not record["background"]),
+            dict(inputs={**record["inputs"], "input.sav": "different.sav"}),
         ):
             with self.subTest(changed=changed):
                 path.write_text(json.dumps(dict(record, **changed)), encoding="utf-8")

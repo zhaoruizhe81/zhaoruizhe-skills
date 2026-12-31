@@ -14,7 +14,9 @@ from spssq import cli
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "evals/acceptance.json").read_bytes())
-CURRENT = ROOT / "dist/spssq-0.10-demo.zip"
+CURRENT = ROOT / "dist/spssq-0.11-demo.zip"
+if not CURRENT.is_file():
+    CURRENT = ROOT / "dist/spssq-0.10-demo.zip"
 DEMO = Path(
     os.environ.get("SPSSQ_DEMO", CURRENT if CURRENT.is_file() else ROOT / "dist/spssq-0.6-demo.zip")
 )

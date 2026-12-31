@@ -23,8 +23,10 @@ $d = Join-Path $work $id
 
 ## 核验
 
-1. `state=captured` 后执行 `engine check --run-dir $d --json`。确认 `intact=true`、`inventory.procedures` 和表图数量符合题目。按清单验 `source` 时，另确认 `receipt_verified=true` 和 `assignment_verified=true`。`validated=false` 表示统计内容仍要独立复核。
+1. `state=captured` 后执行 `engine check --run-dir $d --json`。确认 `intact=true`、`inventory.procedures` 和表图数量符合题目。按清单验 `source` 时，另确认 `receipt_verified`、`assignment_verified` 和 `parameters_verified` 均为真。`validated=false` 表示统计内容仍要独立复核。
 2. 对同一次运行的输入和两种输出核对数据。标准频率用 `oxml frequencies`，每变量一张频数条形图才加 `--bar-data`。描述统计、交叉表、一元回归见 [三方核验](../README.md#对照-savoxml-和-spv)。检验、问卷等见 [十项复算](../README.md#十项离线复算)，同时传 `--xml` 与 `--spv`。多过程或特殊模型先 `oxml inspect`，按原题另行复算。
 3. 分开报告有效样本、关键统计量、跨文件一致性和 `unverified`。核对最终 SPV 的图例、标签和版面，参见 [SPV 读写与验收](spv-format.md)。
 
-可移动归档至少保留同一目录的 `engine.json`、`dispatch.json`、`receipt.json`、`analysis.sps`、`input.sav`、`output.xml` 和 `output.spv`。独立调用未传 SAV 时没有 `input.sav`，不适用 `source`。若保留 `request.json`、`response.json`，也会对照原请求和回执核验。恢复未完成的任务需要原运行目录和锁文件。旧版完整性检查可读取部分历史归档，缺少作业绑定时不能用来证明本题来源。文件间一致性检查没有外部签名，无法鉴定整套文件的真实性。
+第 3 版回执的 `parameters_sha256` 覆盖任务、作业、题号、原运行目录、语言、同步或异步、超时、程序路径、启动时间、输入路径及摘要。检查归档时使用原始记录，移动归档无需修改其中的路径。旧版回执仍可单独检查，缺少参数绑定时 `parameters_verified=false`，不计入新版 `source`。
+
+可移动归档至少保留同一目录的 `engine.json`、`dispatch.json`、`receipt.json`、`analysis.sps`、`input.sav`、`output.xml` 和 `output.spv`。独立调用未传 SAV 时没有 `input.sav`，不适用 `source`。若保留 `request.json`、`response.json`，也会对照原请求和回执核验。恢复未完成的任务需要原运行目录和锁文件。文件间一致性检查没有外部签名，无法鉴定整套文件的真实性。

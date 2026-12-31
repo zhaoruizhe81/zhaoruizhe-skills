@@ -128,10 +128,10 @@ def _snapshot(data):
                 or ("by_question" in data and summary.get("passed") is not True)
             ):
                 row["verified"] = False
-            # Older approvals did not establish which version of the parent was reviewed.
+            # A legacy approval cannot prove the origin of the local review subjects.
             if req.startswith("review.") and (
-                row.get("status") == "failed"
-                or (questions[qid]["depends_on"] and summary.get("question_sha256") != keys[qid])
+                row.get("status") in ("failed", "missing")
+                or summary.get("question_sha256") != keys[qid]
             ):
                 row["verified"] = False
                 for fid in row["files"]:
@@ -148,7 +148,7 @@ def _canonical(value):
         raise AppError(2, f"快照包含无效 JSON 值 {exc}") from exc
 
 
-def _file_changes(old, new):
+def _file_changes(old, new, old_owners, new_owners):
     common = sorted(old.keys() & new.keys())
     changed = {fid for fid in common if _identity(old[fid]) != _identity(new[fid])}
     unverified = {
@@ -161,6 +161,11 @@ def _file_changes(old, new):
         or file.get("present", True) is not True
         or file.get("expected_sha256") not in (None, file["sha256"])
     }
+    duplicate_messages = set()
+    for files, owners in ((old, old_owners), (new, new_owners)):
+        duplicates = assignment._duplicate_evidence(files, owners)
+        unverified.update(duplicates)
+        duplicate_messages.update(duplicates.values())
     # Only a single SAV can have a column proof. Track the sole changed file
     # or None if no such proof can clear the source issue, even on long chains.
     sources = {}
@@ -185,6 +190,7 @@ def _file_changes(old, new):
         "changed": sorted(changed),
         "moved": [fid for fid in common if old[fid]["path"] != new[fid]["path"]],
         "unverified": sorted(unverified),
+        "duplicate_evidence": sorted(duplicate_messages),
         "source_changed": sorted(sources),
     }, sources
 
@@ -220,8 +226,9 @@ def _input_change(old, new, variables):
 
 def _calculation(old, new, old_files, new_files):
     reasons = []
-    for key in ("method", "params", "variables", "inputs"):
-        if _canonical(old[key]) != _canonical(new[key]):
+    before, after = assignment._calculation_fields(old), assignment._calculation_fields(new)
+    for key in before:
+        if _canonical(before[key]) != _canonical(after[key]):
             reasons.append(f"{key} 变化")
     if set(old["depends_on"]) != set(new["depends_on"]):
         reasons.append("depends_on 变化")
@@ -265,7 +272,7 @@ def compare(before: dict, after: dict) -> dict:
     new_files, new, right, new_owners = _snapshot(after)
     if before["assignment_id"] != after["assignment_id"]:
         raise AppError(2, "assignment_id 不一致，禁止跨作业比较")
-    changes, sources = _file_changes(old_files, new_files)
+    changes, sources = _file_changes(old_files, new_files, old_owners, new_owners)
     added, removed = new.keys() - old.keys(), old.keys() - new.keys()
     reasons = {qid: ["题目删除"] for qid in sorted(removed)}
     recompute = set()

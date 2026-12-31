@@ -1,0 +1,290 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "715e686b221cbe3048feafc1775aa866ad577209708d17934b0f3959c5cba864",
+      "plan": "799484ab9f26c137d63bcf991e28ad894077b1c21dba75786252f1a220f95235"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "02d8d1b8fbfd2d0225c2ec0bc2fa5a0ce6f1a3ec45a7d7f4de6d95c2618b732b",
+    "firmware": {
+      "Master.hex": "2f299717d503411d41931077ff0ccfc8f24026df4d8fe93104e108874e91b630",
+      "Slave.hex": "a7b7218101e6271dfc73005e0e673b7a87ccb1a3037dfdd2e81facfd2bd5358c"
+    }
+  },
+  "files": {
+    "raw/0.raw": "ea631dbeed5b976c571b013d9cc4cc7c54c89888ff26da0a6e5bc7f617902524",
+    "raw/project.SDF": "ffd61b6daa1c8d4c647e5793f5ad828fd113597ddd1f4b4b23df957de97005f4"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "input": "RX1",
+          "serial": "H\r"
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "delayMs": 60
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 100000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "press": "HOME1",
+          "durationMs": 15
+        },
+        "status": "pass",
+        "startPs": 100000000000,
+        "endPs": 100000000000,
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "delayMs": 55
+        },
+        "status": "pass",
+        "startPs": 100000000000,
+        "endPs": 155000000000,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "press": "HOME2",
+          "durationMs": 15
+        },
+        "status": "pass",
+        "startPs": 155000000000,
+        "endPs": 155000000000,
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "delayMs": 140
+        },
+        "status": "pass",
+        "startPs": 155000000000,
+        "endPs": 295000000000,
+        "session": 0
+      },
+      {
+        "index": 8,
+        "step": {
+          "input": "RX1",
+          "serial": "C\r"
+        },
+        "status": "pass",
+        "startPs": 295000000000,
+        "endPs": 295000000000,
+        "session": 0
+      },
+      {
+        "index": 9,
+        "step": {
+          "input": "RX2",
+          "serial": "C\r"
+        },
+        "status": "pass",
+        "startPs": 295000000000,
+        "endPs": 300000000000,
+        "session": 0
+      },
+      {
+        "index": 10,
+        "step": {
+          "delayMs": 10
+        },
+        "status": "pass",
+        "startPs": 300000000000,
+        "endPs": 310000000000,
+        "session": 0
+      },
+      {
+        "index": 11,
+        "step": {
+          "drive": "OPEN1",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 310000000000,
+        "endPs": 310000000000,
+        "session": 0
+      },
+      {
+        "index": 12,
+        "step": {
+          "drive": "OPEN2",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 310000000000,
+        "endPs": 315000000000,
+        "session": 0
+      },
+      {
+        "index": 13,
+        "step": {
+          "delayMs": 15
+        },
+        "status": "pass",
+        "startPs": 315000000000,
+        "endPs": 330000000000,
+        "session": 0
+      },
+      {
+        "index": 14,
+        "step": {
+          "drive": "CLOSED1",
+          "value": 0
+        },
+        "status": "pass",
+        "startPs": 330000000000,
+        "endPs": 330000000000,
+        "session": 0
+      },
+      {
+        "index": 15,
+        "step": {
+          "drive": "CLOSED2",
+          "value": 0
+        },
+        "status": "pass",
+        "startPs": 330000000000,
+        "endPs": 335000000000,
+        "session": 0
+      },
+      {
+        "index": 16,
+        "step": {
+          "delayMs": 25
+        },
+        "status": "pass",
+        "startPs": 335000000000,
+        "endPs": 360000000000,
+        "session": 0
+      },
+      {
+        "index": 17,
+        "step": {
+          "input": "RX1",
+          "serial": "K0\r"
+        },
+        "status": "pass",
+        "startPs": 360000000000,
+        "endPs": 360000000000,
+        "session": 0
+      },
+      {
+        "index": 18,
+        "step": {
+          "input": "RX1",
+          "serial": "M380,420\r"
+        },
+        "status": "pass",
+        "startPs": 360000000000,
+        "endPs": 365000000000,
+        "session": 0
+      },
+      {
+        "index": 19,
+        "step": {
+          "delayMs": 180
+        },
+        "status": "pass",
+        "startPs": 365000000000,
+        "endPs": 545000000000,
+        "session": 0
+      },
+      {
+        "index": 20,
+        "step": {
+          "drive": "DRAG2",
+          "value": 1
+        },
+        "status": "pass",
+        "startPs": 545000000000,
+        "endPs": 545000000000,
+        "session": 0
+      },
+      {
+        "index": 21,
+        "step": {
+          "delayMs": 190
+        },
+        "status": "pass",
+        "startPs": 545000000000,
+        "endPs": 735000000000,
+        "session": 0
+      },
+      {
+        "index": 22,
+        "step": {
+          "drive": "DRAG2",
+          "value": 0
+        },
+        "status": "pass",
+        "startPs": 735000000000,
+        "endPs": 735000000000,
+        "session": 0
+      },
+      {
+        "index": 23,
+        "step": {
+          "delayMs": 400
+        },
+        "status": "pass",
+        "startPs": 735000000000,
+        "endPs": 1135000000000,
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 1135000000000,
+        "frames": 42764,
+        "inputs": 208
+      }
+    ],
+    "screenshots": {}
+  },
+  "events": "5baf96088ca2c93dd9b14404d2405c4045d2983386118a8642c34969029e1c6e",
+  "waves": [
+    "bbf686300ad772eed44dcb041a4a73f05ef50d94c3fe6dadaa494194d4a01dd5"
+  ]
+}

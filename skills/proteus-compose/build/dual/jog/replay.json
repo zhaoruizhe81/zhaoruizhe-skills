@@ -1,0 +1,183 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "715e686b221cbe3048feafc1775aa866ad577209708d17934b0f3959c5cba864",
+      "plan": "7784429957d840f4fe332e8322b9abebc64ed86c99c003796001ad4a94a33147"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "02d8d1b8fbfd2d0225c2ec0bc2fa5a0ce6f1a3ec45a7d7f4de6d95c2618b732b",
+    "firmware": {
+      "Master.hex": "2f299717d503411d41931077ff0ccfc8f24026df4d8fe93104e108874e91b630",
+      "Slave.hex": "a7b7218101e6271dfc73005e0e673b7a87ccb1a3037dfdd2e81facfd2bd5358c"
+    }
+  },
+  "files": {
+    "raw/0.raw": "f736c639b724ef1c7ad7e3908b61ff98f81566212691aa87c8b731ce62941dbf",
+    "raw/project.SDF": "ffd61b6daa1c8d4c647e5793f5ad828fd113597ddd1f4b4b23df957de97005f4"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "input": "RX1",
+          "serial": "J240\r"
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "delayMs": 45
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 85000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "input": "RX2",
+          "serial": "J360\r"
+        },
+        "status": "pass",
+        "startPs": 85000000000,
+        "endPs": 85000000000,
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 85000000000,
+        "endPs": 125000000000,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "input": "RX1",
+          "serial": "J-380\r"
+        },
+        "status": "pass",
+        "startPs": 125000000000,
+        "endPs": 125000000000,
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 125000000000,
+        "endPs": 165000000000,
+        "session": 0
+      },
+      {
+        "index": 8,
+        "step": {
+          "input": "RX1",
+          "serial": "J0\r"
+        },
+        "status": "pass",
+        "startPs": 165000000000,
+        "endPs": 165000000000,
+        "session": 0
+      },
+      {
+        "index": 9,
+        "step": {
+          "delayMs": 20
+        },
+        "status": "pass",
+        "startPs": 165000000000,
+        "endPs": 185000000000,
+        "session": 0
+      },
+      {
+        "index": 10,
+        "step": {
+          "input": "RX2",
+          "serial": "J-240\r"
+        },
+        "status": "pass",
+        "startPs": 185000000000,
+        "endPs": 185000000000,
+        "session": 0
+      },
+      {
+        "index": 11,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 185000000000,
+        "endPs": 225000000000,
+        "session": 0
+      },
+      {
+        "index": 12,
+        "step": {
+          "input": "RX2",
+          "serial": "J0\r"
+        },
+        "status": "pass",
+        "startPs": 225000000000,
+        "endPs": 225000000000,
+        "session": 0
+      },
+      {
+        "index": 13,
+        "step": {
+          "delayMs": 90
+        },
+        "status": "pass",
+        "startPs": 225000000000,
+        "endPs": 315000000000,
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 315000000000,
+        "frames": 10354,
+        "inputs": 298
+      }
+    ],
+    "screenshots": {}
+  },
+  "events": "9babe380fad4dc8625bd2fb5417278fed378bbe4b0e14db01e5eb00e63f14921",
+  "waves": [
+    "0cd58187fd60097b1113e330cbedfd9a5858646eadb0147b295d029c0c64a77e"
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "binding": {
+    "version": 1,
+    "inputs": {
+      "project": "715e686b221cbe3048feafc1775aa866ad577209708d17934b0f3959c5cba864",
+      "plan": "061f8acca9435e4419be7629c3c1a14855dfe211879618fb7ae452eaf0f4c0a8"
+    },
+    "model": "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf",
+    "project": "02d8d1b8fbfd2d0225c2ec0bc2fa5a0ce6f1a3ec45a7d7f4de6d95c2618b732b",
+    "firmware": {
+      "Master.hex": "2f299717d503411d41931077ff0ccfc8f24026df4d8fe93104e108874e91b630",
+      "Slave.hex": "a7b7218101e6271dfc73005e0e673b7a87ccb1a3037dfdd2e81facfd2bd5358c"
+    }
+  },
+  "files": {
+    "raw/0.raw": "b076aec2679a145fd9a9f5284b9032d36c49e28fe3d6fdcf0897b1832e8bb7a1",
+    "raw/project.SDF": "ffd61b6daa1c8d4c647e5793f5ad828fd113597ddd1f4b4b23df957de97005f4"
+  },
+  "result": {
+    "verdict": "pass",
+    "steps": [
+      {
+        "index": 0,
+        "step": {
+          "action": "start"
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 0,
+        "session": 0
+      },
+      {
+        "index": 1,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 0,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 2,
+        "step": {
+          "input": "RX1",
+          "serial": "H\r"
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 40000000000,
+        "session": 0
+      },
+      {
+        "index": 3,
+        "step": {
+          "delayMs": 60
+        },
+        "status": "pass",
+        "startPs": 40000000000,
+        "endPs": 100000000000,
+        "session": 0
+      },
+      {
+        "index": 4,
+        "step": {
+          "press": "HOME1",
+          "durationMs": 15
+        },
+        "status": "pass",
+        "startPs": 100000000000,
+        "endPs": 100000000000,
+        "session": 0
+      },
+      {
+        "index": 5,
+        "step": {
+          "delayMs": 640
+        },
+        "status": "pass",
+        "startPs": 100000000000,
+        "endPs": 740000000000,
+        "session": 0
+      },
+      {
+        "index": 6,
+        "step": {
+          "input": "RX1",
+          "serial": "M380,420\r"
+        },
+        "status": "pass",
+        "startPs": 740000000000,
+        "endPs": 740000000000,
+        "session": 0
+      },
+      {
+        "index": 7,
+        "step": {
+          "delayMs": 40
+        },
+        "status": "pass",
+        "startPs": 740000000000,
+        "endPs": 780000000000,
+        "session": 0
+      }
+    ],
+    "sessions": [
+      {
+        "index": 0,
+        "endPs": 780000000000,
+        "frames": 25795,
+        "inputs": 130
+      }
+    ],
+    "screenshots": {}
+  },
+  "events": "6743de88e23a2bd2be2cb0286bfbe57931ffd785527948d783606a4123488f09",
+  "waves": [
+    "98b64afefa33c45c68da08252fcff7119c478e49569ce78843655758b00235db"
+  ]
+}

@@ -1,11 +1,13 @@
 ---
 name: proteus-compose
-description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或从 JSON 生成可编辑电路、自动布局布线、检查电气规则和绘制 SVG。支持按指定网络添加虚拟终端、示波器和被动 I²C 调试器，连续采集原生数字波形，导出 VCD 并离线复判。按仿真时间闭环执行 JSON 场景，自动按键、串口收发、滑端激励、重启、截图、断言和生成验收报告。用于 STM32F401、STM32F103C8T6、Blue Pill、数字逻辑和 51 单片机课程设计、Keil HEX、ELF、AXF、网表、ERC、仿真附图和 Word 实验报告。含 F401CCU6 FreeRTOS 整数端口调度及队列、L293D 关节伺服、正交编码器、PID、24C02B 保存及 OLED 动态刷新实测。支持 AT89C51 与 STM32 离线波形断言和复判，含 GPIO、按键、数码管、PWM、PLL、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
+description: 查询 Proteus 器件和封装，解析已有 .pdsprj 工程，或从 JSON 生成可编辑电路、自动布局布线、检查电气规则和绘制 SVG。支持按指定网络添加虚拟终端、示波器和被动 I²C 调试器，连续采集原生数字波形，导出 VCD 并离线复判。按仿真时间闭环执行 JSON 场景，自动按键、串口收发、滑端激励、重启、截图、断言和生成验收报告。用于 STM32F401、STM32F103C8T6、Blue Pill、数字逻辑和 51 单片机课程设计、Keil HEX、ELF、AXF、网表、ERC、仿真附图和 Word 实验报告。含 F401CCU6 FreeRTOS 整数端口调度及队列、双控制器 UART 通信、双轴主从同步与夹持联锁、L293D 关节伺服、正交编码器、PID、24C02B 保存及 OLED 动态刷新实测。支持 AT89C51 与 STM32 离线波形断言和复判，含 GPIO、按键、数码管、PWM、PLL、中断、UART、I²C、SPI、OLED、LCD、温湿度、ADC 和电机驱动测试。
 ---
 
 # Proteus Compose · 声明式电路设计与仿真
 
 ## JSON 入口
+
+**双轴同步和双端夹持**　使用[双 F401 工程](examples/dual/README.md)及专用 `scripts/build_dual.py` 生成两个控制节点。两份 HEX 分别绑定 U1、U2。`python -BS scripts/review_dual.py` 从[原始回调](build/dual/README.md)复核双向 UART、编码器、停驱、夹具反馈和同步误差。分开判断驱动切断与机械停稳。
 
 **原生闭环**　先 `extract` 核对引脚。按[场景格式](examples/run/README.md)声明 `channels`、`inputs`、`decoders` 和 `steps`。从 `python -BS prq.py run build/220/e1_key.pdsprj --scenario examples/run/e1.json --replay build/run/e1 -o out/run-e1` 开始。Windows 新采集去掉 `-S` 和 `--replay` 参数及目录，另选全新输出目录。查看 `report.html`、`checks.function` 和首个未通过的步骤。区分 [OLED 总线解码](references/run-decode.md)、实际屏幕和[电源保持预算](references/power-loss.md)。
 

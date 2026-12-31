@@ -1,0 +1,28 @@
+{
+  "artifacts": {
+    "Dual.pdsprj": "715e686b221cbe3048feafc1775aa866ad577209708d17934b0f3959c5cba864",
+    "Master.hex": "2f299717d503411d41931077ff0ccfc8f24026df4d8fe93104e108874e91b630",
+    "Slave.hex": "a7b7218101e6271dfc73005e0e673b7a87ccb1a3037dfdd2e81facfd2bd5358c"
+  },
+  "environment": {
+    "core": "vendor/proteus-auto/core",
+    "guiFound": true,
+    "home": "<PROTEUS_HOME>",
+    "keil": {},
+    "library": "<PROTEUS_HOME>/DATA/LIBRARY",
+    "libraryFound": true,
+    "python": "3.14.6",
+    "template": "<PROTEUS_HOME>/DATA/TEMPLATES/DEFAULT.DTF",
+    "templateFound": true
+  },
+  "readback": {
+    "component_count": 44,
+    "ground_pin_count": 38,
+    "junction_count": 12,
+    "power_pin_count": 30,
+    "property_count": 50,
+    "signal_net_count": 34,
+    "terminal_count": 66,
+    "wire_count": 124
+  }
+}

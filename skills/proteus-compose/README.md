@@ -2,6 +2,8 @@
 
 用 JSON 描述电路，用 `prq.py` 生成可编辑的 Proteus 工程，再用网表、引脚波形和断言核对结果。入口见 [SKILL.md](SKILL.md)。
 
+**双轴主从同步**　[双 STM32F401 工程](examples/dual/README.md)包含两份独立固件，双向 UART、正交编码器、顺序回零、双端夹持、分段轨迹和故障联锁。`python -BS scripts/review_dual.py` 从[24 组原生记录](build/dual/README.md)复算前馈、交叉耦合、限位停驱和制动后滑移。
+
 **按条件运行仿真**　用 [`prq.py run`](examples/run/README.md) 等待串口、操作按键、发送命令、调整滑端电压和重启，按仿真时间判定结果。[八组原生记录](build/run/README.md)可离线复判。查看[恢复报告](build/run/recovery/report.html)或[加固固件](examples/stm32f401/joint/reliable/README.md)。
 
 **STM32F401 关节伺服**　[打开带终端的工程](examples/stm32f401/joint/README.md)，用 `450` 和 `-365` 验证跨零多圈运动。`python -BS scripts/review_joint.py` 复核 AB、串口、限位、24C02B 和 OLED。安装 Pillow 后运行 `python -B scripts/review_joint.py --pixels` 对照[五帧首行和尾列](build/joint/README.md)。

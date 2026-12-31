@@ -55,7 +55,7 @@ def power_script(vcc_rail='5V'):
             b'{+5V=5,POWER}\n{*BINDINGS}\n{VDD=VCC/VDD}\n{VCC=' + target + b'}\n{VSS=GND}\n')
 
 
-def add_system(sch, mcu, program):
+def add_system(sch, mcu, program, *, offset=(0, 0), prefix=''):
     from .profiles import profile_for
     profile = profile_for({'mcu': mcu})
     ref = mcu['ref']
@@ -70,7 +70,7 @@ def add_system(sch, mcu, program):
         props['CLOCK_SCALE'] = 'Off'
     if not board:
         props['PACKAGE'] = profile['package']
-    sch.add(ref, mcu['device'], at=(0, 0), properties=props)
+    sch.add(ref, mcu['device'], at=offset, properties=props)
     if board:
         # The board's decorative right-hand BOX is not the symbol body.
         inst = sch.components[ref]
@@ -81,40 +81,41 @@ def add_system(sch, mcu, program):
     def rail(name, ep):
         sch.connect(sch._terminal(name), ep)
 
+    def position(xy):
+        return offset[0] + xy[0], offset[1] + xy[1]
+
     def passive(label, device, value, xy):
-        sch.add(label, device, at=xy, properties={'VALUE': value})
+        sch.add(prefix + label, device, at=position(xy), properties={'VALUE': value})
+        return prefix + label
 
     for pin, supply in supply_pins(profile).items():
         if pin not in ('VSS', 'VDD'):
             rail(supply, f'{ref}.{pin}')
     for res, pin, xy in [('SYSB', 'BOOT0', (28, -47) if f401 else (24, -33)), ('SYSB1', 'PB2', (-12, -20))]:
-        passive(res, 'RES', '10k', xy)
+        res = passive(res, 'RES', '10k', xy)
         left = pin == 'PB2'
         sch.connect(f'{ref}.{pin}', res + ('.2' if left else '.1'))
         rail('GND', res + ('.1' if left else '.2'))
-    passive('SYSR', 'RES', '10k', (30, -40) if f401 else (24, 2))
-    passive('SYSC', 'CAP', '100nF', (41, -40) if f401 else (24, -4))
-    sch.connect(f'{ref}.NRST', 'SYSR.1', 'SYSC.1')
-    rail('3V3', 'SYSR.2')
-    rail('GND', 'SYSC.2')
+    reset_r = passive('SYSR', 'RES', '10k', (30, -40) if f401 else (24, 2))
+    reset_c = passive('SYSC', 'CAP', '100nF', (41, -40) if f401 else (24, -4))
+    sch.connect(f'{ref}.NRST', reset_r + '.1', reset_c + '.1')
+    rail('3V3', reset_r + '.2')
+    rail('GND', reset_c + '.2')
     for i, (pin, value) in enumerate(regulator_caps(profile).items(), 1):
-        name = f'SYSV{i}'
-        passive(name, 'CAP', value, (13 + 11*i, -56))
+        name = passive(f'SYSV{i}', 'CAP', value, (13 + 11*i, -56))
         sch.connect(f'{ref}.{pin}', name+'.1')
         rail('GND', name+'.2')
     for i, value in enumerate(decoupling(profile), 1):
-        label = f'SYSC{i}'
         xy = (-30 + (i-1)*9, 11) if f401 else (-17 + (i - 1) * 12, 12)
-        passive(label, 'CAP', value, xy)
+        label = passive(f'SYSC{i}', 'CAP', value, xy)
         rail('3V3', label + '.1')
         rail('GND', label + '.2')
     if hse:
-        sch.add('SYSY', 'CRYSTAL', at=(28, -27) if f401 else (26, -22), rotation=90,
+        sch.add(prefix + 'SYSY', 'CRYSTAL', at=position((28, -27) if f401 else (26, -22)), rotation=90,
                  properties={'FREQ': props['OSC'], 'VALUE': props['OSC']})
         clock_pins = ('PH0/OSC_IN', 'PH1/OSC_OUT') if f401 else ('OSCIN_PD0', 'OSCOUT_PD1')
         for i, name in enumerate(clock_pins, 1):
-            cap = f'SYSCX{i}'
             xy = (41, -21 if i == 1 else -33) if f401 else (34, -16 if i == 1 else -28)
-            passive(cap, 'CAP', '18pF', xy)
-            sch.connect(f'{ref}.{name}', f'SYSY.{i}', cap + '.1')
+            cap = passive(f'SYSCX{i}', 'CAP', '18pF', xy)
+            sch.connect(f'{ref}.{name}', f'{prefix}SYSY.{i}', cap + '.1')
             rail('GND', cap + '.2')

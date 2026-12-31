@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import struct
-import sys
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import zlib
@@ -15,19 +14,16 @@ from .arm_image import load_arm_image
 from .engine import sha
 from .instruments import (DEVICES, RAILS, DigitalTap, JointStimulus, RunFixture, _settings, decimal_value, extend_expected_networks, load_plan, read_json,
                           require, verify_instrument_sdf)
-from .pipeline import ROOT, digest
+from .pipeline import digest, ensure_bundled_core
 from .profiles import profile_for
 
-sys.path.insert(0, str(ROOT / 'vendor/proteus-auto'))
-try:
-    from core.dsn_builder import WIRE_STYLE_HEADER, _nm, _pack_label, _read_dsn_table
-    from core.lib_scanner import GRID_UNIT, static_device_records
-    from core.project_inspector import IncompleteInspection, ProteusProjectInspector
-finally:
-    sys.path.pop(0)
+ensure_bundled_core()
+from core.dsn_builder import WIRE_STYLE_HEADER, _nm, _pack_label, _read_dsn_table
+from core.lib_scanner import GRID_UNIT, static_device_records
+from core.project_inspector import IncompleteInspection, ProteusProjectInspector
 
 
-_NATIVE = ROOT / 'build/native'
+_NATIVE = Path(__file__).resolve().parent / 'resources/native'
 _NAME = 'f401-native.pdsprj'
 _PROGRAM = 'native.hex'
 _POWER = 'SCRIPTS/PWRRAILS.DAT'

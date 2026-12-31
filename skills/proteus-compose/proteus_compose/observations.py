@@ -6,13 +6,14 @@ import zlib
 
 from . import native
 from .instruments import decimal_value, keys, load_plan, require, verify_instrument_sdf
-from .pipeline import EvidenceMissing, ROOT, digest
+from .pipeline import EvidenceMissing, digest
 from .snapshots import read_json
 
 
-_EXAMPLE = ROOT / 'examples/stm32f401/native'
-_PROJECTS = (ROOT / 'build/stm32f401/out/button/button.pdsprj', ROOT / 'build/native/terminal/f401-native.pdsprj')
-_SCENARIOS = (_EXAMPLE / 'button.desktop.json', _EXAMPLE / 'peripherals.desktop.json')
+_RESOURCES = Path(__file__).resolve().parent / 'resources'
+_TRACE = _RESOURCES / 'trace'
+_PROJECTS = (_TRACE / 'button.pdsprj', _RESOURCES / 'native/terminal/f401-native.pdsprj')
+_SCENARIOS = (_TRACE / 'button.desktop.json', _TRACE / 'peripherals.desktop.json')
 
 # The archived scope run predates scope.trace.json. Its instrument report binds
 # the project, SDF and plan only. The 100 us difference between the two settings
@@ -66,7 +67,7 @@ def _bind(args, root, expected, scope):
         raise ValueError(f'工程读取失败 {project.name} {exc}') from exc
     if scope:
         require(args.scenario is None, '示波器记录使用 --plan 指定仪表清单')
-        paths['plan'] = _select('plan', args.plan, expected['plan'], root.glob('scope.json'), (_EXAMPLE / 'scope.json',))
+        paths['plan'] = _select('plan', args.plan, expected['plan'], root.glob('scope.json'), (_TRACE / 'scope.json',))
         paths['sdf'] = root / project.with_suffix('.SDF').name
     else:
         require(args.plan is None, 'native 记录使用 --scenario 指定场景')
@@ -127,7 +128,7 @@ def _desktop(root, trace, scenario, report):
 
 
 def _scope(root, trace, paths, result):
-    from scripts.review_scope import measure
+    from .scope_measure import measure
 
     plan = load_plan(paths['plan'])
     scopes = [i for i in plan.instruments if i.kind == 'oscilloscope']

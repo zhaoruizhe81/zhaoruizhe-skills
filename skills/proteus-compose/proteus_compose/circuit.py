@@ -49,7 +49,7 @@ def _ohms(value: int) -> str:
 
 
 def _add_system(sch, manifest, modules):
-    import circuit_kit as kit
+    from . import circuit_kit as kit
 
     mcu = manifest["mcu"]
     hz = mcu["clockHz"]

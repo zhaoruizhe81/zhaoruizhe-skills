@@ -14,7 +14,7 @@ git sparse-checkout set --cone "skills/$skill"
 git checkout main
 ```
 
-选定安装位置后，复制整个技能目录，保留脚本和示例文件。
+选定安装位置后，复制整个技能目录。升级时先把同名旧目录移到技能搜索路径之外，避免新旧文件混用。`cases/` 下的可选实验按需下载。
 
 | 客户端 | 安装位置 |
 | --- | --- |
@@ -68,7 +68,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | 技能 | 用途 |
 | --- | --- |
 | [circ-compose](skills/circ-compose/SKILL.md) | 按元件和网络生成可编辑的 Logisim-evolution `.circ` 工程，支持分层仿真、内部信号追踪、旧工程修改和自动布局。[快速开始](skills/circ-compose/README.md) · [电路示例](skills/circ-compose/examples/) |
-| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成可编辑的 Proteus 工程，检查网表和电气规则，绘制 SVG 原理图。可查询器件、解析已有工程，在副本上按网络添加仪表，连续采集数字波形并导出 VCD。[闭环场景](skills/proteus-compose/examples/run/README.md)可按仿真时间自动按键、收发串口、调节滑端电压、重启并生成报告，附[八组原生验收记录](skills/proteus-compose/build/run/README.md)。支持 AT89C51、STM32F103C8 / Blue Pill 和 12 款 STM32F401 的固件离线验证。F401CCU6 附 [OLED 显示](skills/proteus-compose/examples/stm32f401/oled/README.md)、[FreeRTOS 整数端口调度与队列](skills/proteus-compose/examples/stm32f401/rtos/README.md)和[关节伺服工程](skills/proteus-compose/examples/stm32f401/joint/README.md)，可复判[闭环运动、EEPROM 恢复与 OLED 动态刷新](skills/proteus-compose/build/joint/README.md)。[双轴工程](skills/proteus-compose/examples/dual/README.md)用两颗 STM32F401 实现主从同步和夹持联锁，附[24 组原生实验](skills/proteus-compose/build/dual/README.md)。[双轴独立演示](skills/proteus-compose/examples/demo/README.md)可在 Proteus 8.17 直接操作，附[工程、录像和报告下载](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/demo/delivery/delivery.zip)及[两套布局与 FreeRTOS 对照记录](skills/proteus-compose/build/demo/README.md)。[快速开始](skills/proteus-compose/README.md) · [执行工具](skills/proteus-compose/references/execution-tools.md) · [仪表与波形实测](skills/proteus-compose/build/wave/README.md) · [51 示例](skills/proteus-compose/examples/digital/README.md) · [F103 入门](skills/proteus-compose/examples/stm32/README.md) · [F103 离线包](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/stm32-offline/stm32-offline.zip) · [F401 型号与示例](skills/proteus-compose/examples/stm32f401/README.md) · [F401 工程包](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/skills/proteus-compose/build/stm32f401/stm32f401-projects.zip) |
+| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成和核查 Proteus 工程，查询器件、检查接线、绘制 SVG、添加仪表、运行闭环场景，采集数字波形并导出 VCD。支持 AT89C51、STM32F103、Blue Pill 和 STM32F401。默认安装约 1.60 MiB，附计数器和四键八灯小样例。[快速开始](skills/proteus-compose/README.md) · [14 个可选案例与下载](cases/proteus-compose/README.md) · [旧版工程、报告与录像](cases/proteus-compose/legacy.md) |
 
 ### 机器人与自动化
 

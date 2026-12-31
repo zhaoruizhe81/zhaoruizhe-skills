@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-import circuit_kit as kit
-from core.layout import _bboxes_overlap, _device_outer_bbox, _find_non_overlapping_pos, auto_layout
-from core.schematic import Schematic
-
+from . import circuit_kit as kit
+from .pipeline import ensure_bundled_core
 from .profiles import canonical_pin
 from .stm32 import is_arm, power_script
+
+ensure_bundled_core()
+from core.layout import _bboxes_overlap, _device_outer_bbox, _find_non_overlapping_pos, auto_layout
+from core.schematic import Schematic
 
 
 class _SourcedSchematic(Schematic):

@@ -138,7 +138,7 @@ def execute(args, report):
         sdf = _original(source, name, trace.get('sdfSha256') or '')
         _original(source, 'instrument.png', trace.get('imageSha256') or '')
     else:
-        from scripts.verify_instruments import Desktop
+        from .desktop import Desktop
         from .i2c_desktop import collect
         report['stage'] = 'copy'
         index = args.transaction or 0

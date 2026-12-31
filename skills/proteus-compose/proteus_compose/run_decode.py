@@ -3,11 +3,10 @@
 from itertools import chain
 from pathlib import Path
 
-from .joint_display import _font
-from .serial_memory import _changes
+from .decoder_utils import load_font as _font, merge_changes as _changes
 
 _SECOND = 10**12
-_FONT = Path(__file__).resolve().parents[1] / "build/stm32f401/joint-servo/src/font.h"
+_FONT = Path(__file__).resolve().parent / "resources/font.h"
 _BINARY = ("0", "1")
 
 

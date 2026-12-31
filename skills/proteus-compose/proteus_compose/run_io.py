@@ -3,15 +3,16 @@
 import math
 import re
 from bisect import bisect_right
+from pathlib import Path
 
 from . import injection, wave
 from .instruments import InstrumentPlan, RunFixture, keys, require
 from .net_targets import Targets
-from .pipeline import ROOT, EvidenceMissing
+from .pipeline import EvidenceMissing
 from .wave_raw import _LEVEL
 
 MS = 10**9
-MODEL = ROOT / "scripts/vsm" / RunFixture.dll
+MODEL = Path(__file__).resolve().parent / "resources/vsm" / RunFixture.dll
 SHA = "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf"
 
 

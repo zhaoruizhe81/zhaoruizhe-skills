@@ -241,7 +241,7 @@ def _copy_firmware(source, stage, firmware):
 def _review(report, project, plan, after, exe, sdf):
     result = report['result']
     if exe is not None:
-        from scripts.verify_instruments import Desktop
+        from .desktop import Desktop
         report['stage'] = 'export'
         sdf = project.with_suffix('.SDF')
         desktop = Desktop(exe)

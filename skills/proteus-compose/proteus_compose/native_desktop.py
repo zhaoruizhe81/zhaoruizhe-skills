@@ -7,7 +7,7 @@ import sys
 import time
 
 from .native import clock_us, terminal_text
-from .pipeline import EvidenceMissing, ROOT, digest
+from .pipeline import EvidenceMissing, digest, ensure_bundled_core
 from .verify import capture
 
 
@@ -49,7 +49,7 @@ def collect(project, plan, trace, video):
     import win32gui as gui
     import win32process
     from PIL import Image, ImageGrab
-    sys.path.insert(0, str(ROOT/'vendor/proteus-auto'))
+    ensure_bundled_core()
     from core.driver import ProteusDriver, CMD_RUN_SIM, CMD_STOP_SIM
 
     folder = project.parent

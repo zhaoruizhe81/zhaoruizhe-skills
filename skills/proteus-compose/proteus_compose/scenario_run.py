@@ -9,10 +9,11 @@ import time
 from argparse import Namespace
 from pathlib import Path
 
-from . import injection, wave
+from . import injection
+from .instrument_cli import desktop_path
 from .digital_wave import to_vcd
 from .instruments import keys, read_json, require
-from .pipeline import EvidenceMissing, digest
+from .pipeline import EvidenceMissing, digest, evidence_file
 from .run_decode import Decoder
 from .run_io import MODEL, MS, SHA, Stream, Wiring, integer, reply
 from .run_steps import Engine
@@ -198,8 +199,8 @@ class Controller:
                 if live:
                     live.send(now, decision, image)
                 if image:
-                    p = wave._file(self.out / "screenshots", image)
-                    clock = wave._file(self.out / "screenshots", "clock-" + image)
+                    p = evidence_file(self.out / "screenshots", image)
+                    clock = evidence_file(self.out / "screenshots", "clock-" + image)
                     for png in (p, clock):
                         with png.open("rb") as f:
                             require(
@@ -314,7 +315,7 @@ class DesktopLink:
 
 
 def restore(src, out, project, binding):
-    saved = read_json(wave._file(src, "replay.json"))
+    saved = read_json(evidence_file(src, "replay.json"))
     keys(saved, {"binding", "files", "result", "events", "waves"}, set(), "replay")
     recorded = saved["binding"]
     keys(recorded, set(binding), set(), "binding")
@@ -327,7 +328,7 @@ def restore(src, out, project, binding):
         and re.fullmatch("[a-f0-9]{64}", recorded["project"]),
         "原生工程摘要无效",
     )
-    report = read_json(wave._file(src, "report.json"))
+    report = read_json(evidence_file(src, "report.json"))
     require(
         isinstance(report, dict)
         and report.get("command") == "run"
@@ -362,7 +363,7 @@ def restore(src, out, project, binding):
     require(not (src / "project").is_symlink(), "工程目录不应为链接")
     # zlib versions can encode the same members differently. Validate the
     # exact archived copy and compare every extracted member to today's build.
-    original = wave._file(src / "project", project.name, recorded["project"] or "")
+    original = evidence_file(src / "project", project.name, recorded["project"] or "")
     require(
         injection._read(original)[1] == injection._read(project)[1],
         "采集工程内容与重建接线不符",
@@ -388,7 +389,7 @@ def restore(src, out, project, binding):
             and re.fullmatch("[a-f0-9]{64}", sha),
             "无效证据路径或摘要",
         )
-        shutil.copyfile(wave._file(src, name, sha), out / name)
+        shutil.copyfile(evidence_file(src, name, sha), out / name)
     return saved
 
 
@@ -425,15 +426,15 @@ def execute(args, report):
     if args.replay:
         report["stage"] = "replay"
         saved = restore(args.replay.resolve(), out, project, binding)
-        injection._compare_sdf(wave._file(raw, sdf.name), project.name, after, taps)
+        injection._compare_sdf(evidence_file(raw, sdf.name), project.name, after, taps)
         checks["sdfComparison"] = "pass"
         while ctrl.engine.status == "running":
-            ctrl.pump(wave._file(raw, f"{len(ctrl.sessions)}.raw"))
+            ctrl.pump(evidence_file(raw, f"{len(ctrl.sessions)}.raw"))
     else:
-        from scripts.verify_instruments import Desktop
+        from .desktop import Desktop
 
-        desk = Desktop(wave.desktop_path(args.pds))
-        model = wave._file(MODEL.parent, MODEL.name, SHA)
+        desk = Desktop(desktop_path(args.pds))
+        model = evidence_file(MODEL.parent, MODEL.name, SHA)
         shutil.copyfile(model, project.parent / model.name)
         with desk.open(project, env=dict(os.environ, PRQ_RUN_DIR=str(raw))) as (h, pid):
             desk.export(h, pid, sdf)
@@ -446,7 +447,7 @@ def execute(args, report):
         checks["execution"] = "pass"
     require(unchanged() and digest(project) == binding["project"], "工程发生变化")
     for name, signature in binding["firmware"].items():
-        wave._file(project.parent, name, signature)
+        evidence_file(project.parent, name, signature)
     files = {
         p.relative_to(out).as_posix(): digest(p)
         for folder in (raw, out / "screenshots")
@@ -473,7 +474,7 @@ def execute(args, report):
             *(f"wave-{i}.vcd" for i in range(len(ctrl.sessions))),
         ]:
             if (args.replay / name).exists() or (args.replay / name).is_symlink():
-                wave._file(args.replay, name, digest(out / name))
+                evidence_file(args.replay, name, digest(out / name))
     report["source"] = "replay" if args.replay else "vsm"
     save(out / "replay.json", receipt)
     report["result"] = result

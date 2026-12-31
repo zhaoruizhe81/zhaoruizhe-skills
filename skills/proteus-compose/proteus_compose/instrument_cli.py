@@ -69,7 +69,7 @@ def execute(args, report):
     plan = load_plan(args.plan)
     report['stage'] = op
     if op == 'apply':
-        from scripts.verify_instruments import apply
+        from .desktop import apply
         args.pds = desktop_path(args.pds)
         result = apply(args, plan, report['inputs']['plan'])
         result['mode'] = 'desktop' if args.profile else 'reopen'

@@ -1,0 +1,41 @@
+"""数字总线解码与离线复判共用的边沿和字模处理。"""
+
+import re
+from heapq import merge
+from itertools import groupby
+
+
+def merge_changes(scl, sda):
+    """按时间合并两条有序边沿流，每个变化时刻只返回一次前后电平。"""
+    edges = merge(((t, 0, v) for t, v in scl), ((t, 1, v) for t, v in sda))
+    levels = [None, None]
+    for at, group in groupby(edges, key=lambda row: row[0]):
+        clock, data = levels
+        for _, line, value in group:
+            levels[line] = value
+        if (clock, data) != tuple(levels):
+            yield at, clock, data, *levels
+
+
+def load_font(path):
+    """读取默认格式的 C 字模表，返回五列字节到字符的映射。"""
+    alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ- "
+    source = path.read_text(encoding="utf-8")
+    table = re.search(r"\bfont\s*\[\s*\]\s*\[5\]\s*=\s*\{(.*?)\}\s*;", source, re.S)
+    entries = re.findall(r"\{([^{}]*)\}", table[1]) if table else []
+    if len(entries) != len(alphabet):
+        raise ValueError("font[][5] 应有 38 个字模")
+    glyphs = {}
+    for char, entry in zip(alphabet, entries):
+        columns = bytes(int(v, 0) for v in entry.rstrip(", ").split(","))
+        # C 的末项 {0} 会补足五列。
+        if char == " " and columns == b"\0":
+            columns = bytes(5)
+        if (
+            len(columns) != 5
+            or columns in glyphs
+            or (columns == bytes(5)) != (char == " ")
+        ):
+            raise ValueError(f"字模 {char!r} 重复、空白或列数异常")
+        glyphs[columns] = char
+    return glyphs

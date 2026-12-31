@@ -3,12 +3,11 @@
 from collections import defaultdict
 from pathlib import Path, PureWindowsPath
 import struct
-import sys
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 import zlib
 
-from .pipeline import ROOT, digest
+from .pipeline import digest, ensure_bundled_core
 
 
 def register(sub):
@@ -19,12 +18,9 @@ def register(sub):
 
 
 def _engine():
-    sys.path.insert(0, str(ROOT / 'vendor/proteus-auto'))
-    try:
-        from core import project_inspector
-        return project_inspector
-    finally:
-        sys.path.pop(0)
+    ensure_bundled_core()
+    from core import project_inspector
+    return project_inspector
 
 
 def _archive(path):

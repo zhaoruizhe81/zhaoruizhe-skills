@@ -9,10 +9,10 @@ from . import injection
 from .digital_wave import summarize, to_vcd
 from .instrument_cli import desktop_path
 from .instruments import DigitalTap, InstrumentPlan, keys, read_json, require
-from .pipeline import ROOT, EvidenceMissing, digest
+from .pipeline import EvidenceMissing, digest, evidence_file as _file
 
 
-MODEL = ROOT / 'scripts/vsm' / DigitalTap.dll
+MODEL = Path(__file__).resolve().parent / 'resources/vsm' / DigitalTap.dll
 MODEL_SHA256 = '4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed'
 
 
@@ -70,15 +70,6 @@ def _taps(before, channels, end):
     return InstrumentPlan(tuple(taps), None), positions, records
 
 
-def _file(folder, name, expected=None):
-    path = folder / name
-    if path.is_symlink() or not path.is_file():
-        raise EvidenceMissing(f'缺少采集证据 {name}')
-    if expected is not None:
-        require(digest(path) == expected, f'{name} 摘要不符')
-    return path
-
-
 def _finished(path):
     if not path.is_file():
         return False
@@ -94,7 +85,7 @@ def _finished(path):
 
 
 def _capture(exe, project, sdf, paths, timeout, compare, report):
-    from scripts.verify_instruments import Desktop
+    from .desktop import Desktop
     from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
 
     _file(MODEL.parent, MODEL.name, MODEL_SHA256)

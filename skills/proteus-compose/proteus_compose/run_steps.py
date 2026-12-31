@@ -371,8 +371,11 @@ def _search(op, spec, text):
         if pos >= 0:
             return pos + len(spec[op]), spec[op]
         return None
-    pattern = _POSITION if op == "expectPosition" else spec[op]
-    target = spec.get("expectPosition", spec.get("value"))
+    if op == "expectPosition":
+        # Keep the POS delimiter and exact integer evidence for the legacy step.
+        pattern, target, parse = _POSITION, spec[op], int
+    else:
+        pattern, target, parse = spec[op], spec.get("value"), float
     for match in pattern.finditer(text):
         if target is None:
             if match.end() > match.start():
@@ -385,7 +388,7 @@ def _search(op, spec, text):
                 continue
             end += 1
         try:
-            number = int(match[1]) if op == "expectPosition" else float(match[1])
+            number = parse(match[1])
         except (TypeError, ValueError):
             continue
         if abs(number - target) <= spec.get("tolerance", 0):

@@ -22,6 +22,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def evidence_file(folder, name, expected=None):
+    """Check a captured file before reading it or copying it into a replay."""
+    path = folder / name
+    if path.is_symlink() or not path.is_file():
+        raise EvidenceMissing(f'缺少采集证据 {name}')
+    if expected is not None and digest(path) != expected:
+        raise ValueError(f'{name} 摘要不符')
+    return path
+
+
 def dump(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
 
@@ -68,9 +78,25 @@ def firmware(source, manifest):
     return path
 
 
-def environment(report, need_template, *, with_firmware=True):
+def ensure_bundled_core():
+    """只在需要引擎时定位 core，后续绝对导入沿用该包的搜索路径。"""
     engine = ROOT / 'vendor' / 'proteus-auto'
-    sys.path[:0] = [str(engine), str(ROOT / 'scripts')]
+    expected = engine / 'core' / '__init__.py'
+    if not expected.is_file():
+        raise ImportError(f'缺少随附引擎 {expected}')
+    sys.path.insert(0, str(engine))
+    try:
+        import core
+    finally:
+        sys.path.pop(0)
+    # 已导入的同名包优先于 sys.path，混用两份引擎会导致类型和接线规则不一致。
+    loaded = getattr(core, '__file__', None)
+    if not loaded or Path(loaded).resolve() != expected.resolve():
+        raise ImportError(f'已加载其他 core 引擎 {loaded}，本工具需要 {expected}')
+
+
+def environment(report, need_template, *, with_firmware=True):
+    ensure_bundled_core()
     from core import lib_scanner
     from core.dsn_builder import DEFAULT_TEMPLATE_PDSPRJ
 
@@ -137,6 +163,7 @@ def readback(project, sch):
 
 
 def generate(stage, output, fw, sch, model, report, electrical=None):
+    ensure_bundled_core()
     from core.dsn_builder import DsnBuilder
     project = stage / output.name
     check(report, 'route', sch.layout_and_route)

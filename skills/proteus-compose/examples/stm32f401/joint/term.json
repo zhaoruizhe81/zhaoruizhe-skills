@@ -1,1 +1,0 @@
-{"schemaVersion":1,"instruments":[{"ref":"VT","kind":"virtualTerminal","pins":{"RXD":"U1.PA2","TXD":"U1.PA3","RTS":"@LOCAL.HS","CTS":"@LOCAL.HS"},"config":{"BAUDRATE":9600,"DATABITS":8,"PARITY":"NONE","STOPBITS":1}}]}

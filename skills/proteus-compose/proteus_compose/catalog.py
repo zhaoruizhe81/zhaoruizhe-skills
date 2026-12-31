@@ -8,9 +8,8 @@ import os
 from pathlib import Path
 import re
 import struct
-import sys
 
-from .pipeline import EvidenceMissing, ROOT
+from .pipeline import EvidenceMissing, ensure_bundled_core
 
 
 _PAGE = 25
@@ -34,12 +33,9 @@ def register(sub):
 
 def _engine():
     # 静态命令和 --help 不应触发扫描器的本机安装目录探测。
-    sys.path.insert(0, str(ROOT / 'vendor/proteus-auto'))
-    try:
-        from core import lib_scanner
-        return lib_scanner
-    finally:
-        sys.path.pop(0)
+    ensure_bundled_core()
+    from core import lib_scanner
+    return lib_scanner
 
 
 def _path(library, engine):

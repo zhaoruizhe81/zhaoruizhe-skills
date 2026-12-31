@@ -1,0 +1,75 @@
+{
+  "database": "教学管理.accdb",
+  "tables": [
+    {"name":"学生", "x":40, "y":42, "sort":"学号", "fields":[
+      {"name":"学号", "type":"AutoNumber", "key":true, "size":"长整型", "description":"学生唯一编号", "indexed":"有(无重复)"},
+      {"name":"姓名", "size":"16", "required":true, "description":"与学籍信息一致"},
+      {"name":"班级", "size":"32", "required":true, "displayControl":"Combo Box", "lookupType":"值列表", "lookupSource":"计算机 1 班;计算机 2 班"},
+      {"name":"入学日期", "type":"Date/Time", "format":"短日期", "defaultValue":"Date()"},
+      {"name":"在读", "type":"Yes/No", "defaultValue":"Yes"},
+      {"name":"电子邮箱", "size":"80"}
+    ], "rows":[
+      [1001,"林知远","计算机 1 班","2025/9/1",true,"lin@school.example"],
+      [1002,"张一帆","计算机 1 班","2025/9/1",true,"zhang@school.example"],
+      [1003,"许安宁","计算机 1 班","2025/9/1",true,"xu@school.example"],
+      [1004,"陈晨","计算机 2 班","2025/9/1",true,"chen@school.example"],
+      [1005,"周明悦","计算机 2 班","2025/9/1",true,"zhou@school.example"],
+      [1006,"李嘉言","计算机 2 班","2025/9/1",false,null]
+    ]},
+    {"name":"考试成绩", "x":358, "y":98, "fields":[
+      {"name":"学生编号", "type":"Number", "size":"长整型", "key":true, "required":true, "description":"关联学生表中的学号"},
+      {"name":"课程代码", "size":"8", "key":true, "required":true, "displayControl":"Combo Box", "lookupType":"表/查询", "lookupSource":"SELECT 课程代码 FROM 课程;"},
+      {"name":"分数", "type":"Number", "size":"双精度型", "format":"固定", "validationRule":"Between 0 And 100", "validationText":"请输入 0 至 100 之间的分数。", "description":"百分制，缺考留空"},
+      {"name":"考试日期", "type":"Date/Time", "format":"短日期"}
+    ], "rows":[
+      [1001,"DB01",92.5,"2026/6/22"],[1001,"NW01",90,"2026/6/24"],
+      [1002,"DB01",88,"2026/6/22"],[1002,"NW01",94,"2026/6/24"],
+      [1003,"DB01",90,"2026/6/22"],[1003,"NW01",86,"2026/6/24"],
+      [1004,"DB01",83,"2026/6/22"],[1004,"NW01",89,"2026/6/24"],
+      [1005,"DB01",96,"2026/6/22"],[1005,"NW01",92,"2026/6/24"],
+      [1006,"DB01",null,"2026/6/22"],[1006,"NW01",null,"2026/6/24"]
+    ]},
+    {"name":"课程", "x":664, "y":42, "fields":[
+      {"name":"课程代码", "size":"8", "key":true, "required":true},
+      {"name":"课程名称", "size":"32", "required":true},
+      {"name":"学分", "type":"Number", "size":"字节"},
+      {"name":"任课教师", "size":"16"}
+    ], "rows":[["DB01","数据库原理",4,"周老师"],["NW01","计算机网络",3,"王老师"]]}
+  ],
+  "relations":[
+    {"from":"学生", "field":"学号", "to":"考试成绩", "foreign":"学生编号", "integrity":true, "cascadeUpdate":true},
+    {"from":"课程", "field":"课程代码", "to":"考试成绩", "foreign":"课程代码", "integrity":true, "cascadeUpdate":true}
+  ],
+  "queries":[
+    {"name":"按班级查成绩", "tables":["学生","考试成绩","课程"],
+     "columns":[{"field":"学号","table":"学生","sort":"升序"},{"field":"姓名","table":"学生"},
+       {"field":"课程名称","table":"课程"},{"field":"分数","table":"考试成绩"},
+       {"field":"班级","table":"学生","criteria":"[请输入班级]","show":false}],
+     "parameter":{"prompt":"请输入班级","value":"计算机 1 班"},
+     "sql":"PARAMETERS [请输入班级] Text (32);\nSELECT 学生.学号, 学生.姓名, 课程.课程名称, 考试成绩.分数\nFROM (学生 INNER JOIN 考试成绩 ON 学生.学号 = 考试成绩.学生编号)\n    INNER JOIN 课程 ON 考试成绩.课程代码 = 课程.课程代码\nWHERE 学生.班级 = [请输入班级]\nORDER BY 学生.学号;",
+     "result":{"columns":["学号","姓名","课程名称","分数"],"rows":[[1001,"林知远","数据库原理",92.5],[1001,"林知远","计算机网络",90],[1002,"张一帆","数据库原理",88],[1002,"张一帆","计算机网络",94],[1003,"许安宁","数据库原理",90],[1003,"许安宁","计算机网络",86]]}},
+    {"name":"课程平均分", "tables":["课程","考试成绩"],
+     "columns":[{"field":"课程名称","table":"课程","total":"分组"},{"field":"平均分: 分数","table":"考试成绩","total":"平均值","sort":"降序"},{"field":"参考人数: 分数","table":"考试成绩","total":"计数"}],
+     "sql":"SELECT 课程.课程名称, Avg(考试成绩.分数) AS 平均分, Count(考试成绩.分数) AS 参考人数\nFROM 课程 INNER JOIN 考试成绩 ON 课程.课程代码 = 考试成绩.课程代码\nGROUP BY 课程.课程名称\nORDER BY Avg(考试成绩.分数) DESC;",
+     "result":{"columns":["课程名称","平均分","参考人数"],"rows":[["计算机网络",90.20,5],["数据库原理",89.90,5]]},
+     "sort":"平均分","descending":true,"totals":["总计","","10"]},
+    {"name":"全校成绩明细", "result":{"columns":["班级","学号","姓名","数据库原理","计算机网络"],"rows":[
+      ["计算机 1 班",1001,"林知远",92.5,90],["计算机 1 班",1002,"张一帆",88,94],["计算机 1 班",1003,"许安宁",90,86],
+      ["计算机 2 班",1004,"陈晨",83,89],["计算机 2 班",1005,"周明悦",96,92],["计算机 2 班",1006,"李嘉言",null,null]]}}
+  ],
+  "forms":[
+    {"name":"学生档案", "title":"学生档案", "source":"学生", "control":"姓名",
+     "subform":{"title":"考试成绩", "master":"学号", "child":"学生编号", "columns":["学生编号","课程名称","分数","考试日期"],"rows":[
+       [1001,"数据库原理",92.5,"2026/6/22"],[1001,"计算机网络",90,"2026/6/24"],
+       [1002,"数据库原理",88,"2026/6/22"],[1002,"计算机网络",94,"2026/6/24"],
+       [1003,"数据库原理",90,"2026/6/22"],[1003,"计算机网络",86,"2026/6/24"],
+       [1004,"数据库原理",83,"2026/6/22"],[1004,"计算机网络",89,"2026/6/24"],
+       [1005,"数据库原理",96,"2026/6/22"],[1005,"计算机网络",92,"2026/6/24"],
+       [1006,"数据库原理",null,"2026/6/22"],[1006,"计算机网络",null,"2026/6/24"]]}},
+    {"name":"课程信息", "source":"课程", "control":"课程名称"}
+  ],
+  "reports":[
+    {"name":"班级成绩单", "title":"2025–2026 学年第二学期成绩单", "source":"全校成绩明细", "group":"班级", "control":"姓名", "date":"2026年6月30日"},
+    {"name":"课程成绩汇总", "source":"课程平均分", "date":"2026年6月30日", "footer":"参考人次合计   10"}
+  ]
+}

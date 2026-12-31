@@ -48,7 +48,8 @@ class _Validation:
         if (self.layout and not results) or (results and not self.layout and not self.query):
             key = 'layout' if self.layout else 'result'
             raise ValueError(f'{field(key)} requires both layout and result')
-        if (self.layout or results) and not SOURCES.intersection(values):
+        saved_access = self.query and catalog.app_name(self.preset) == 'access' and values.get('catalog_file')
+        if (self.layout or results) and not SOURCES.intersection(values) and not saved_access:
             raise ValueError(f'{field("result")} requires a SQL source. Supply input, text or sql_file or set layout:null')
         if 'sql_file' not in values:
             if 'output_dir' in values:

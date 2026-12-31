@@ -1,0 +1,276 @@
+.relationship-map, .query-design, .aq-prompt-stage, .access-sql {
+  position: relative;
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+  color: #000;
+  overflow: hidden;
+}
+
+.relationship-map, .aq-prompt-stage {
+  background: #ebeef1;
+  min-height: 420px;
+}
+
+.relation-stage, .relation-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: left top;
+  overflow: visible;
+}
+
+.relation-table {
+  position: absolute;
+  width: max-content;
+  min-width: 148px;
+  max-width: 18em;
+  min-height: 152px;
+  padding-bottom: 4px;
+  border: 1px solid #b6373b;
+  background: #fff;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.relation-title {
+  text-align: center;
+  border-bottom: 1px solid #969696;
+  padding: 5px 10px;
+}
+
+.relation-field {
+  display: flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 1px 10px 1px 31px;
+}
+
+.relation-field > svg { flex: none; margin-left: -17px; margin-right: 4px; }
+.relation-field-name { min-width: 0; }
+.relation-table.selected .relation-field.focused { background: #ffc1c4; box-shadow: inset 0 0 0 1px white; }
+.relation-lines path { fill: none; stroke: #080808; stroke-width: 1; shape-rendering: crispEdges; }
+.relation-lines .relation-end { stroke-width: 3; }
+.relation-cardinality { font: bold 12px Arial, sans-serif; text-anchor: middle; fill: #050505; }
+
+/* Headless Chromium hides native scroll bars. The diagram and QBE panes
+   each have their own light track, arrow buttons and square thumb. */
+.aq-track {
+  position: absolute;
+  background: #f3f3f3;
+  border: 1px solid #fff;
+  color: #757575;
+}
+
+.aq-track::before, .aq-track::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border: 1px solid #b3b3b3;
+}
+
+.aq-track::before {
+  left: 0;
+  top: 0;
+  background: linear-gradient(135deg, transparent 50%, currentColor 50%) 3px 4px / 3px 4px no-repeat,
+    linear-gradient(225deg, transparent 50%, currentColor 50%) 6px 4px / 3px 4px no-repeat, white;
+  box-shadow: 0 15px 0 -1px #fff, 0 15px 0 #aaa;
+}
+
+.aq-track::after {
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) 3px 4px / 3px 4px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) 6px 4px / 3px 4px no-repeat, white;
+}
+
+.aq-vertical { width: 16px; top: 0; bottom: 16px; right: 0; }
+.aq-horizontal { height: 16px; bottom: 0; left: 0; right: 16px; }
+.aq-horizontal::before, .aq-horizontal::after { transform: rotate(-90deg); }
+.relationship-map::after, .qbe-grid::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  background: #c6c6c6;
+}
+
+.query-design { background: white; }
+.query-design .relationship-map { min-height: 244px; }
+.aq-splitter { height: 6px; border-block: 1px solid #8f8fa2; background: linear-gradient(#d8d9ed, #9495ab); }
+.qbe-grid {
+  --aq-label: 5em;
+  position: relative;
+  margin: 6px 5px 8px 0;
+  padding: 0 16px 16px 0;
+  background: white;
+}
+
+.qbe-row {
+  display: grid;
+  grid-template-columns: var(--aq-label) repeat(var(--aq-columns), minmax(0, 1fr));
+  min-height: 1.5em;
+  border-right: 1px solid #808080;
+}
+
+.qbe-label {
+  text-align: right;
+  padding: 0 6px 0 1px;
+  border-right: 1px solid #666;
+}
+
+.qbe-cell {
+  min-width: 0;
+  padding: 0 3px;
+  border-right: 1px solid #b8bbc5;
+  border-bottom: 1px solid #ced6ed;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.qbe-selector { min-height: 7px; }
+.qbe-selector .qbe-cell { background: #efefef; border-top: 1px solid #636363; }
+.qbe-show .qbe-cell { display: grid; place-items: center; }
+.qbe-grid .aq-horizontal { left: var(--aq-label); }
+.aq-check {
+  width: 13px;
+  height: 13px;
+  background: #fff;
+  border: 1px solid #515151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.aq-check svg { flex: none; filter: grayscale(1) brightness(.5); }
+
+.aq-dialog {
+  color: black;
+  background: #f0f0f0;
+  border: 1px solid #0078d7;
+  box-shadow: 0 6px 18px #0004, 0 0 5px #0002;
+  max-width: calc(100% - 32px);
+  overflow-wrap: anywhere;
+}
+
+.aq-caption {
+  display: flex;
+  align-items: center;
+  background: white;
+  padding-left: 8px;
+  height: 31px;
+}
+
+.aq-caption-name { flex: 1; }
+.aq-help, .aq-close { width: 45px; text-align: center; }
+.aq-close { display: grid; place-items: center; }
+.aq-close::before, .aq-close::after {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: #111;
+  grid-area: 1 / 1;
+  transform: rotate(45deg);
+}
+.aq-close::after { transform: rotate(-45deg); }
+
+.edit-relationship {
+  width: 31em;
+  position: absolute;
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+}
+
+.edit-relationship .aq-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7em;
+  padding: 10px 12px 12px 10px;
+  gap: 17px;
+}
+
+.aq-table-pair, .aq-field-pair {
+  display: grid;
+  grid-template-columns: 46% 54%;
+}
+
+.aq-table-pair .aq-label { align-self: end; }
+.aq-combo, .aq-related, .aq-blank {
+  position: relative;
+  min-height: 1.55em;
+  background: white;
+  padding: 1px 4px;
+  border: solid #bdbdbd;
+  border-width: 0 1px 1px 0;
+}
+
+.aq-combo { padding-right: 20px; }
+.aq-combo::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  right: 6px;
+  top: calc(50% - 5px);
+  transform: rotate(45deg);
+  border: solid #555;
+  border-width: 0 1px 1px 0;
+}
+
+.aq-table-pair .aq-combo { border-top-width: 1px; }
+.aq-table-pair .aq-combo:nth-child(3) { border-left-width: 1px; }
+.aq-field-pair {
+  position: relative;
+  margin-top: 5px;
+  padding-right: 16px;
+  border: 1px solid #6d6d6d;
+  background: white;
+  grid-template-columns: 49% 51%;
+}
+.aq-field-pair .aq-vertical, .access-sql .aq-vertical { bottom: 0; }
+.aq-field-pair .aq-combo { box-shadow: inset -16px 0 #e4e4e4, inset -17px 0 #b3b3b3; }
+.aq-referential { border: 1px solid #dadada; margin-top: 1em; padding: 0 7px 3px; }
+.aq-referential > div { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
+.aq-referential .integrity { background: #f0f0f0; width: fit-content; margin-top: -.72em; padding-right: 3px; }
+.aq-referential.disabled > :not(.integrity) { color: #777; }
+.aq-referential.disabled > :not(.integrity) .aq-check { background: #ededed; border-color: #aaa; }
+.aq-relation-type { margin-top: 5px; display: flex; align-items: center; gap: 10px; }
+.aq-readonly { flex: 1; border: 1px solid #dadada; padding: 4px 6px; }
+.aq-buttons { display: flex; gap: 7px; }
+.edit-relationship .aq-buttons { flex-direction: column; padding-top: 2px; }
+.edit-relationship .aq-button:nth-child(n+3) { margin-top: 4px; }
+.aq-button {
+  padding: 2px 3px;
+  background: #e1e1e1;
+  border: 1px solid #aaa;
+  text-align: center;
+}
+.aq-button.primary { border-color: #0078d7; box-shadow: inset 0 0 0 1px #0078d7; }
+
+.aq-prompt-stage { display: grid; place-items: center; min-height: 300px; padding: 24px 0; }
+.query-parameter { width: 22em; }
+.query-parameter .aq-dialog-body { padding: 9px 12px 12px; }
+.query-parameter .aq-buttons { justify-content: end; gap: 10px; }
+.query-parameter .aq-button { min-width: 6.2em; }
+.aq-value { border: 1px solid #0078d7; background: white; padding: 2px 4px; margin: 7px 0 12px; }
+.aq-value, .aq-prompt { white-space: pre-wrap; }
+.aq-value::after { content: ''; border-right: 1px solid #000; }
+
+.access-sql {
+  min-height: 390px;
+  margin: 0;
+  padding: 2px 20px 12px 3px;
+  border-top: 1px solid #888;
+  background: white;
+  font-family: Consolas, 'Sarasa Mono SC', 'Courier New', monospace;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.access-sql .sql-selection { color: #fff; background: #0078d7; }
+.access-sql .aq-blank-selection::before { content: ' '; }

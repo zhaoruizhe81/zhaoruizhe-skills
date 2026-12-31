@@ -52,13 +52,14 @@ class Plans(unittest.TestCase):
             cli.frame = 'none'
         options = {a.dest for a in self.parser._actions} - {'help', 'batch'}
         self.assertEqual(options, {f.name for f in fields(Request)} - {'origins', 'index', 'base'})
-        self.assertEqual(len(options), 85)
+        self.assertEqual(len(options), 86)
 
     def test_supported_and_rejected_views(self):
         browser_apps = ('vmware', 'vm', 'wireshark', 'eclipse', 'jupyter', 'doubao', 'jimeng', 'haimian', 'deepseek', 'kimi', 'coze',
                         'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling', 'hadoop', 'spark', 'ensp',
                         'packet-tracer', 'pt', 'cisco', 'windows-server', 'winserver', 'server',
-                        'windows-client', 'windows', 'win10', 'win11', 'ssms', 'sqlserver', 'ssms18', 'ssms19')
+                        'windows-client', 'windows', 'win10', 'win11', 'ssms', 'sqlserver', 'ssms18', 'ssms19',
+                        'access', 'msaccess')
         for preset in (*PRESETS, 'xshell', *browser_apps):
             for view in {v for _, v in VIEWS}:
                 with self.subTest(preset=preset, view=view):
@@ -74,7 +75,7 @@ class Plans(unittest.TestCase):
                     frame = 'none'
                     if preset in ('hadoop', 'spark', 'ensp', 'packet-tracer', 'pt', 'cisco',
                                   'windows-server', 'winserver', 'server', 'windows-client', 'windows', 'win10', 'win11',
-                                  'ssms', 'sqlserver', 'ssms18', 'ssms19'):
+                                  'ssms', 'sqlserver', 'ssms18', 'ssms19', 'access', 'msaccess'):
                         frame = 'workspace'
                     elif preset in ('vmware', 'vm'):
                         frame = 'session' if view == 'settings' else 'workspace'

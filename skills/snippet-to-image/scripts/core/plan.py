@@ -147,7 +147,7 @@ def _appearance(req, spec, preset, system):
 def make_plans(request):
     _validate_request(request)
     output = output_path(request)
-    panel = None if app_name(request.preset) == 'ssms' else navicat.database_view(request)
+    panel = None if app_name(request.preset) in ('ssms', 'access') else navicat.database_view(request)
     preset, spec = _route(request, panel)
     prompt, system = None, request.os
     if request.command is not None:
@@ -157,7 +157,7 @@ def make_plans(request):
                                  request.cwd, request.command, preset)
     image = spec.binary and spec.binary(request.input)
     for index, raw, results in ([(None, '', ())] if image else inputs(request, ssms_query=ssms.is_query(spec))):
-        if results and not raw.strip():
+        if results and not raw.strip() and not (spec.app == 'access' and request.catalog_file):
             raise ValueError('query-result requires nonempty SQL')
         source = None
         if not (spec.template or request.mysql_table or (panel and not results)):

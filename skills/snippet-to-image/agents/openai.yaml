@@ -1,8 +1,9 @@
 interface:
   display_name: "Snippet to Image"
-  short_description: "离线模拟 SSMS、Windows 客户端与服务器、思科 PT、eNSP、VMware、IDE 和终端"
+  short_description: "离线模拟 Access、SSMS、Windows 客户端与服务器、思科 PT、eNSP、VMware、IDE 和终端"
   default_prompt: >-
     使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。Windows 客户端用 --preset win10 或 win11。按 --view 选择 desktop、login、domain、explorer、ipv4、sharing、terminal、browser、control、settings、devices、disks、services、registry、events、policy 或 tasks。--panel 切换子页，--node 选具体条目。只展示给定数据、日志和本地图片。
+    Microsoft Access 2019 用 --preset access，按 --view 选择 explorer、datasheet、designer、relationships、query、form 或 report。可读 CSV、TSV、JSON，另装 MDB Tools 可只读 .accdb 和 .mdb。--record 选择窗体记录。查询结果使用已保存的数据，窗体和报表按数据源重绘。
     SQL Server Management Studio 用 --preset ssms 或 ssms18。--catalog-file 复用库表目录。query 配合 --result 显示已导出的结果或消息，diagram 绘制关系图，plan 读取 .sqlplan。另有连接、对象树、建库、表设计、数据编辑、权限和备份还原窗口。不执行 SQL。
     Windows Server 2019 用 --preset server，按本地配置选 dashboard、roles、dns、dhcp、iis、ad、gpo、ipv4 或 sharing，导出的事件日志用 --panel events。
     Cisco Packet Tracer 用 --preset pt，读取带坐标的 JSON 或配合 packet-compose 读取 .pkt。拓扑用 topology，PC 桌面、IP 设置和命令提示符用 desktop、config 和 terminal，IOS 用 console，网页用 browser，WRT300N 用 setup。华为 eNSP 用 --preset ensp，读取 .topo 或规划 JSON 画拓扑，--view config 选终端配置，terminal 显示 PC 日志，console 显示 VRP 日志，client 展示 HTTP 响应。

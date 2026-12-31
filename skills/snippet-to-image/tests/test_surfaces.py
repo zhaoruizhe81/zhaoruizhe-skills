@@ -20,7 +20,7 @@ class SurfaceTests(unittest.TestCase):
 
     def test_all_gui_templates_have_one_surface(self):
         folders = {path.parent.relative_to(GUI).as_posix() for path in GUI.rglob('index.html')}
-        self.assertEqual(len(folders), 28)
+        self.assertEqual(len(folders), 29)
         self.assertEqual(set(SURFACES), folders)
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
@@ -34,12 +34,13 @@ class SurfaceTests(unittest.TestCase):
         versions = {key: item.version for key, item in SURFACES.items() if item.version != 'default'}
         self.assertEqual(versions, {'vmware': '17', 'xshell': '5', 'jupyter': '7',
                                     'hadoop': '3.4.2', 'spark': '3.5.7', 'ensp': '1.3.00.200T',
-                                    'packet-tracer': '8.2.0', 'windows-server': '2019', 'windows-client': '11', 'ssms': '19'})
+                                    'packet-tracer': '8.2.0', 'windows-server': '2019', 'windows-client': '11',
+                                    'ssms': '19', 'access': '2019'})
         self.assertEqual(SURFACES['ssms'].versions, ('19', '18'))
         self.assertEqual(SURFACES['windows-client'].versions, ('11', '10'))
         for folder, surface in SURFACES.items():
             with self.subTest(folder=folder):
-                if folder in ('wireshark', 'ensp', 'windows-server', 'windows-client', 'ssms'):
+                if folder in ('wireshark', 'ensp', 'windows-server', 'windows-client', 'ssms', 'access'):
                     self.assertEqual(surface.locales, ('zh-CN', 'en-US'))
                 elif folder == 'packet-tracer':
                     self.assertEqual(surface.locales, ('en-US', 'zh-CN'))
@@ -75,6 +76,8 @@ class SurfaceTests(unittest.TestCase):
 
     def test_distinct_controls_and_panes(self):
         expected = {
+            'access': {'ribbon': '.access-ribbon', 'cell': '.sheet-cell.selected', 'qbe': '.qbe-grid',
+                       'diagram': '.relationship-map', 'form': '.access-form', 'page': '.report-page'},
             'windows-client': {'files': '.file-list', 'join': '.domain-join', 'details': '.network-details',
                                'permissions': '.permissions', 'key': '.registry-path', 'cpu': '.cpu-graph'},
             'windows-server': {'cards': '.role-cards', 'roles': '.role-tree', 'tree': '.mmc-tree',

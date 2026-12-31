@@ -48,6 +48,8 @@ def unpack(data):
 
 def is_grid(fields):
     view = fields.get('view')
+    if app_name(fields.get('preset')) == 'access':
+        return view in (None, 'datasheet') or (view == 'query' and fields.get('panel') in (None, 'result'))
     if app_name(fields.get('preset')) == 'ssms':
         return view in (None, 'query', 'result', 'data')
     return bool(view in ('result', 'structure') or fields.get('grid') or fields.get('structure') or

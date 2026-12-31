@@ -96,8 +96,9 @@ class DatabaseOptions:
     connection: str | None = option('Connection in the tree and toolbar')
     database: str | None = option('Selected database name')
     tables: str | None = option('Comma-separated table names')
-    highlight_lines: str | None = option('SSMS query selection, e.g. 3-6', metavar='FIRST-LAST')
-    catalog_file: Path | None = option('Local SSMS connection and database catalog JSON', type=Path)
+    highlight_lines: str | None = option('Access or SSMS SQL selection, e.g. 3-6', metavar='FIRST-LAST')
+    catalog_file: Path | None = option('Local Access or SSMS catalog JSON, or an Access database', type=Path)
+    record: int | None = option('Current Access form record, starting at 1', type=int)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -136,8 +137,8 @@ class MachineOptions:
 
 @dataclass(frozen=True, kw_only=True)
 class NetworkOptions:
-    node: str | None = option('SSMS object / operator, Windows selection, network node or Hadoop host/IP')
-    panel: str | None = option('SSMS or Windows subpage, such as permissions or security')
+    node: str | None = option('Database object, Windows selection, network node or Hadoop host/IP')
+    panel: str | None = option('Access, SSMS or Windows subpage, such as design or security')
     icon_color: str | None = option('eNSP topology icon set', choices=('blue', 'orange'))
     show_ports: bool = option('Show port labels on eNSP or Packet Tracer links', default=False)
 

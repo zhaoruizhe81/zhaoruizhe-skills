@@ -34,6 +34,7 @@
 | `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
+| `access`、`msaccess` | `explorer`、`datasheet`、`designer`、`relationships`、`query`、`form`、`report` | [Microsoft Access 2019](#microsoft-access-2019)，默认中文数据表。 |
 | `ssms`、`sqlserver`、`ssms18`、`ssms19` | `connect`、`explorer`、`database`、`designer`、`query`、`result`、`messages`、`data`、`diagram`、`plan`、`security`、`backup`、`restore` | [SQL Server Management Studio](#sql-server-management-studio)，默认中文 19 查询窗口。 |
 | `windows-client`、`windows`、`win10`、`win11` | `desktop`、`login`、`domain`、`explorer`、`ipv4`、`sharing`、`terminal`、`browser`、`control`、`settings`、`devices`、`disks`、`services`、`registry`、`events`、`policy`、`tasks` | [Windows 10 和 11](#windows-10-和-11) 客户端。默认中文 Windows 11 桌面。 |
 | `windows-server`、`server`、`winserver` | `dashboard`、`roles`、`dns`、`dhcp`、`iis`、`ad`、`gpo`、`ipv4`、`sharing` | Windows Server 2019 管理工具。配置快照用 JSON，事件列表可直接读 CSV 或 TSV。 |
@@ -45,7 +46,7 @@
 
 `--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
-Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。SSMS 的 `explorer` 最小宽度为 300，`connect` 为 400，其余视图为 640。Navicat 查询最小宽度为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360，独立项目树及其余窗口为 240。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 最小宽度为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行换行，省略 `--max-columns` 和 `--split-lines`。GUI 中仅 SSMS 查询可用 `--line-numbers`。`--lexer` 只指定源码语言。
+Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。SSMS 的 `explorer` 最小宽度为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询最小宽度为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360，独立项目树及其余窗口为 240。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 最小宽度为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行换行，省略 `--max-columns` 和 `--split-lines`。GUI 中仅 SSMS 查询可用 `--line-numbers`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
 
@@ -61,8 +62,59 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Windows Server、Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `2019`、`8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
+- `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+
+### Microsoft Access 2019
+
+只有一张表时，用 `--preset access --input 学生.csv` 直接画数据表。支持带表头的 CSV、TSV、JSON 对象数组或含 `columns`、`rows` 的 JSON。`--node 学生` 命名表，`--select-cell 2,3` 选中第 2 条记录的第 3 列。`--region grid` 只截可见列、记录和总计，排除新建行和空白网格。长表按选中单元格调整可见范围。表格最多 255 列、2000 行、50000 个数据单元格。
+
+有原生数据库时，用 `--input 教学管理.accdb` 或 `--input 教学管理.mdb`。需在 PATH 中安装 MDB Tools 的 `mdb-schema`、`mdb-export` 和 `mdb-queries`，macOS 可用 `brew install mdbtools`。限本地、未加密、64 MiB 以内且工具可读的库。先用 `--view explorer` 看对象名，再用 `--node` 指定表或保存的查询。可读本地表、字段类型、主键、关系和工具能导出的查询文本。二进制内容省略。原生库的窗体与报表按所选表重绘，不提取原有控件位置或 VBA。需要指定控件、分组和子窗体时使用 JSON。
+
+多张图可用 `--catalog-file` 共用一份 JSON 或原生库，另用 `--text` 传本次显示选项。原生库只需在 `--input` 和 `--catalog-file` 中指定一次。下面的 `school.json` 可独立试用，无需安装 MDB Tools。
+
+```json
+{
+  "database": "教学管理.accdb",
+  "tables": [
+    {"name":"学生", "fields":[{"name":"学号","type":"AutoNumber","key":true},"姓名","班级"],
+     "rows":[[1001,"林知远","一班"],[1002,"张一帆","二班"]]},
+    {"name":"成绩", "fields":[{"name":"学生编号","type":"Number"},"课程",{"name":"分数","type":"Number"}],
+     "rows":[[1001,"数据库",92.5],[1002,"数据库",88]]}
+  ],
+  "relations": [{"from":"学生","field":"学号","to":"成绩","foreign":"学生编号","integrity":true}],
+  "queries": [{"name":"高分", "tables":["成绩"],
+    "columns":[{"table":"成绩","field":"学生编号"},{"table":"成绩","field":"分数","criteria":">=90"}],
+    "sql":"SELECT 学生编号, 分数 FROM 成绩 WHERE 分数 >= 90;",
+    "result":{"columns":["学生编号","分数"],"rows":[[1001,92.5]]}}],
+  "forms": [{"name":"学生档案","source":"学生","control":"姓名",
+    "subform":{"title":"成绩","master":"学号","child":"学生编号",
+      "columns":["学生编号","课程","分数"],"rows":[[1001,"数据库",92.5],[1002,"数据库",88]]}}],
+  "reports": [{"name":"学生名册","source":"学生","group":"班级"}]
+}
+```
+
+```sh
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --node 学生 --select-cell 2,2 --output students.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view designer --node 成绩 --text '{"field":"分数"}' --output design.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view relationships --panel edit --region relation --output link.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view query --node 高分 --region qbe --output query.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view query --node 高分 --panel result --output result.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view form --node 学生档案 --record 2 --output form.png
+python3 scripts/render_snippet.py --preset access --catalog-file school.json --view report --node 学生名册 --region page --output page.png
+```
+
+| `--view` | `--panel` 与输入要点 |
+|---|---|
+| `explorer` | 按表、查询、窗体、报表列出对象。`--region navigation` 截导航窗格。 |
+| `datasheet` | 默认视图。`sort`、`descending` 和 `filtered` 标记已排序或筛选的状态，保留输入行序。`totals` 给每列一段文字。 |
+| `designer` | `general` 和 `lookup` 显示字段常规或查阅属性。`fields` 可写名称或对象。用 `key` 标明各主键列，`size`、`validationRule`、`validationText`、`displayControl`、`lookupType`、`lookupSource` 均为字符串。 |
+| `relationships` | `diagram` 画关系图。可给表指定 `x`、`y`。`edit` 通过 `{"relation":2}` 选第二条关系。`integrity`、`cascadeUpdate`、`cascadeDelete`、`oneToOne` 为布尔值。 |
+| `query` | `design` 从 `tables` 和 `columns` 绘制设计网格。列可写 `total`、`sort`、`criteria`、`or` 和布尔值 `show`。`parameter` 展示 `parameter.prompt` 和 `parameter.value`。`sql` 接收 `sql` 或 `.sql` 文件，可用 `--highlight-lines 2-4`。`result` 展示保存的 `result` 或单个 `--result` 文件。 |
+| `form` | `view`、`design`、`layout` 分别为窗体、设计、布局视图。`source` 指表或已有结果的查询。`control` 选中字段。`--record` 从 1 开始，子窗体按 `master` 和 `child` 的相同值联动。 |
+| `report` | `preview`、`design`、`layout` 分别为打印预览、设计、布局视图。`group` 按字段分组，`footer` 和 `date` 指定页脚和日期。多页时按页给出记录，`page` 和 `pages` 仅显示页码和总页数。 |
+
+查询设计条件、SQL 文本和结果分别取自输入。渲染器不运行 SQL、宏或外部连接。`--tabs 学生,成绩` 指定文档顺序，`--active-tab` 从 1 开始，并须与 `--node` 指向同一文档。`--frame session` 精简外围控件，`--frame none` 仅留主体。用 `python3 scripts/doctor.py --preset access` 查看所有可裁切和可标注区域。
 
 ### SQL Server Management Studio
 

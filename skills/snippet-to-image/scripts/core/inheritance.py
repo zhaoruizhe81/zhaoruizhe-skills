@@ -60,7 +60,7 @@ def _switch_view(inherited, defaults, item, active, paired):
     old_app = _application(defaults)
     if (active & STYLES or 'preset' in item) and old_app != catalog.app_name(item.get('preset')):
         if old_app:
-            _drop(inherited, ('tabs', 'active_tab', 'project_tree', 'node', 'panel'))
+            _drop(inherited, ('tabs', 'active_tab', 'project_tree', 'node', 'panel', 'catalog_file'))
         if old_app or not catalog.has_view(item.get('preset'), inherited.get('view')):
             inherited.pop('view', None)
 

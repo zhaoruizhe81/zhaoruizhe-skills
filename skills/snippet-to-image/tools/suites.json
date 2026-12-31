@@ -34,6 +34,15 @@
     "vmware-memory.png", "vmware-cpu.png", "vmware-disk.png", "vmware-cdrom.png", "vmware-network.png"
   ],
   "v3": ["v3-summary.png", "v3-terminal.png", "v3-details.png"],
+  "access": [
+    "access-explorer.png", "access-navigation.png", "access-students.png", "access-grades.png", "access-grid.png",
+    "access-designer.png", "access-key.png", "access-validation.png", "access-lookup.png", "access-relationships.png",
+    "access-diagram.png", "access-edit.png", "access-integrity.png", "access-query.png", "access-qbe.png",
+    "access-parameter.png", "access-sql.png", "access-result.png", "access-aggregate.png", "access-totals.png",
+    "access-sql-en.png", "access-honors.png", "access-form.png", "access-subform.png", "access-form-design.png",
+    "access-form-layout.png", "access-control.png", "access-course.png", "access-report.png", "access-page.png",
+    "access-report-design.png", "access-report-layout.png", "access-summary.png", "access-report-en.png"
+  ],
   "ssms": [
     "ssms-connect.png", "ssms-sql-login.png", "ssms-database.png", "ssms-files.png", "ssms-options.png",
     "ssms-explorer.png", "ssms-tree-column.png", "ssms-tree-trigger.png", "ssms-tree-procedure.png", "ssms-designer.png", "ssms-identity.png",

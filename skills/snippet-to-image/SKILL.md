@@ -1,6 +1,6 @@
 ---
 name: snippet-to-image
-description: 离线渲染无标题栏、零外边距 PNG。支持 SQL Server Management Studio（SSMS 18/19）连接窗口、对象资源管理器、建库建表、T-SQL 查询、多结果集、消息、数据库关系图、.sqlplan 执行计划、用户权限、备份与还原。支持 Windows 10 和 11 桌面、登录、加域、资源管理器、网络连接、共享权限、CMD、PowerShell、Edge、控制面板、设置、设备管理器、磁盘管理、服务、注册表、事件查看器、组策略和任务管理器。支持 Windows Server 2019 服务器管理器、角色向导、DNS、DHCP、IIS、Active Directory。支持思科 Cisco Packet Tracer（PT）拓扑、PC 桌面、IP 配置、命令提示符、IOS CLI、网页浏览器和 WRT300N 设置，可配合 packet-compose 读取 .pkt。支持华为 eNSP 拓扑（.topo 或规划 JSON）、PC 基础配置、PC 命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN 集群状态，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
+description: 离线渲染无标题栏、零外边距 PNG。支持 Microsoft Access 2019（.accdb、.mdb）导航窗格、数据表、表设计、关系、查询设计与 SQL、主子窗体、分组报表。SQL Server Management Studio（SSMS 18/19）连接窗口、对象资源管理器、建库建表、T-SQL、多结果集、消息、关系图、.sqlplan 执行计划、权限、备份还原。Windows 10/11 桌面、登录、加域、资源管理器、网络连接、共享权限、CMD、PowerShell、Edge、控制面板、设置、设备管理器、磁盘管理、服务、注册表、事件查看器、组策略和任务管理器。Windows Server 2019 服务器管理器、角色向导、DNS、DHCP、IIS、Active Directory。思科 Cisco Packet Tracer（PT）拓扑、PC 桌面、IP 配置、命令提示符、IOS CLI、浏览器和 WRT300N 设置，可配合 packet-compose 读取 .pkt。华为 eNSP 拓扑（.topo 或规划 JSON）、PC 配置与命令行、VRP 控制台和 HTTP 客户端，Hadoop Web UI 的 HDFS NameNode、DataNode 和 YARN，Spark Web UI 的 Jobs、Stages、DAG、Executors 和 SQL 执行计划，VMware Workstation 虚拟机摘要、硬件设置、Ubuntu 桌面和终端，Wireshark 数据包列表、协议详情和字节区，通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体界面，阿里云百炼和扣子工作流画布，通义万相、可灵 AI、即梦、海绵音乐创作记录。也支持 Jupyter Notebook（.ipynb）及 Markdown、pandas 表格、Matplotlib 图，Windows 风格 Eclipse、IntelliJ IDEA 项目树与运行调试，Navicat SQL、多结果标签、命令列、表结构和执行消息，Xshell 分屏与红框、MySQL 表格、Dev-C++、PyCharm Run、Keil、VS Code、中文和 ANSI 终端日志。适用于软件界面模拟、对话截图、代码转图片、笔记本截图、实验报告和 Word/PDF 插图。
 ---
 
 # 文本转图片
@@ -41,6 +41,9 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 python3 scripts/render_snippet.py --preset vm --view summary --vm-name 'Ubuntu 64 位' --output summary.png
 python3 scripts/render_snippet.py --preset vmware --input guest.png --vm-name 'Ubuntu 22.04' --output vm.png
 python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --output adapter.png
+python3 scripts/render_snippet.py --preset access --input school.accdb --node 学生 --select-cell 2,2 --output table.png
+python3 scripts/render_snippet.py --preset access --view relationships --input school.mdb --output relations.png
+python3 scripts/render_snippet.py --preset access --view form --catalog-file school.json --node 学生档案 --record 2 --output form.png
 python3 scripts/render_snippet.py --preset ssms --database GradeBook --input query.sql --line-numbers --result grades.csv --result summary.tsv --active-result 2 --select-cell 1,3 --output query.png
 python3 scripts/render_snippet.py --preset ssms --view designer --catalog-file gradebook.json --node dbo.Student --output student.png
 python3 scripts/render_snippet.py --preset ssms --view plan --input lookup.sqlplan --query-id 1 --node 0 --output plan.png
@@ -104,6 +107,7 @@ python3 scripts/render_snippet.py --preset xshell --input hive.log --right-input
   --tabs master,slave1,slave2 --box 'hive> load data..Time taken:' --right-box '# date..星期' --output pair.png
 ```
 
+- [Microsoft Access 2019](references/renderer-selection.md#microsoft-access-2019) 用 `--preset access`。默认展示数据表，另有导航窗格、表设计、关系、查询、窗体和报表。CSV、TSV 或 JSON 可直接绘制，读取 `.accdb`、`.mdb` 需另装 MDB Tools。`--node` 选对象，`--record` 切换主窗体记录。查询结果取自已保存的数据，窗体和报表按数据源重绘，不运行 SQL 或宏。
 - Navicat 命令列接收完整纯文本会话，保留 `mysql>`、表格和空行。默认 `none` 只显示会话，`session` 加中文菜单与工具栏。仅有导出数据时用 `--mysql-table`。见[视图选择](references/renderer-selection.md#软件和视图)。
 - [VMware Workstation](references/renderer-selection.md#vmware-workstation) 用 `--preset vmware` 或 `vm`。默认 `console` 接收终端日志或本地 PNG/JPEG 客户机截图。`summary` 显示虚拟机摘要，`settings` 展示硬件设置。使用 JSON 可配置开机箭头、设备、标签及 Ubuntu 桌面。只模拟画面，不启动虚拟机。
 - [SQL Server Management Studio](references/renderer-selection.md#sql-server-management-studio) 用 `--preset ssms`，默认中文 19，另有 `ssms18` 和英文界面。`--catalog-file` 在多张图中复用库表、主外键和用户信息。`query` 展示 T-SQL、选区与导出结果，`--panel messages` 配合 `--result` 显示消息。`--input` 保留整段 SQL，`--sql-file` 按 `GO` 分批出图。可单独绘制关系图、执行计划、权限及备份还原窗口。只读本地文件，不连接 SQL Server 或执行脚本。

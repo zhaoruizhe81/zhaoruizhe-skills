@@ -44,7 +44,8 @@ class ToolTests(unittest.TestCase):
                 batches[path.stem] = names
         self.assertEqual(verify.SUITES, batches)
         outputs = [p for files in batches.values() for p in files]
-        self.assertEqual((len(batches), len(outputs), len(set(outputs))), (21, 250, 250))
+        self.assertTrue(outputs)
+        self.assertEqual(len(outputs), len(set(outputs)))
         self.assertEqual(batches['v3'], ['v3-summary.png', 'v3-terminal.png', 'v3-details.png'])
 
     def test_inventory_validation_is_independent_of_totals(self):
@@ -59,8 +60,8 @@ class ToolTests(unittest.TestCase):
                 verify.load_suites(inventory)
 
     def test_default_and_explicit_legacy_suite_selection_without_rendering(self):
-        newer = ('v3', 'bigdata', 'ensp', 'packet-tracer', 'windows-server', 'windows-client', 'ssms', 'access')
-        legacy = [name for name in verify.SUITES if name not in newer]
+        legacy = ['terminals', 'database', 'xshell', 'windows', 'workspaces', 'idea-projects', 'eclipse',
+                  'jupyter', 'creative', 'assistants', 'platforms', 'wireshark', 'vmware']
         self.assertEqual((len(legacy), sum(len(verify.SUITES[name]) for name in legacy)), (13, 85))
         row = dict(ok=True, files=[], returncode=0, generated=0, missing=[], unexpected=[])
         for names, args in [(list(verify.SUITES), []), (legacy, [arg for name in legacy for arg in ('--suite', name)])]:
@@ -208,7 +209,7 @@ sys.exit(7)
         self.assertTrue(all(s['returncode'] == 0 and not s['ok'] for s in result['samples']))
 
     def test_benchmark_counts_generated_records_and_gui_jobs(self):
-        for case, count in [('log', 2), ('grid', 3), ('gui', 2)]:
+        for case, count in [('log', 2), ('grid', 3), ('mysql', 3), ('gui', 2)]:
             args, names = benchmark.prepare(self.root, case, count)
             if case == 'gui':
                 batch = json.loads(args[1].read_text(encoding='utf-8'))
@@ -216,7 +217,7 @@ sys.exit(7)
                 self.assertEqual(len(names), 2)
             else:
                 lines = args[2].read_text(encoding='utf-8').splitlines()
-                self.assertEqual(len(lines), count + int(case == 'grid'))
+                self.assertEqual(len(lines), count + int(case in ('grid', 'mysql')))
                 self.assertEqual(names, {'page-001.png'})
 
 

@@ -18,7 +18,7 @@ from scripts import __version__
 
 
 def capabilities(preset=None):
-    from scripts.apps.catalog import ALL_SPECS, DEFAULT_VIEWS, app_name
+    from scripts.apps.catalog import ALL_SPECS, DEFAULT_VIEWS, REGISTRY, app_name
     from scripts.apps.surfaces import SURFACES
     from scripts.presets import PRESETS
 
@@ -30,14 +30,25 @@ def capabilities(preset=None):
     apps = {app_name(name) for name in names}
     views = []
     for spec in ALL_SPECS:
-        if spec.app not in apps:
+        if preset and spec.app not in apps:
             continue
         row = dict(app=spec.app, view=spec.view, engine=spec.engine, frames=spec.frames,
-                   platforms=spec.platforms, options=spec.options, default_frame=spec.default_frame(False))
+                   platforms=spec.platforms, options=spec.options, default_frame=spec.default_frame(False),
+                   assets=spec.assets, modes=spec.modes, allow_empty=spec.allow_empty, prompt=spec.prompt,
+                   grid='conditional' if callable(spec.grid) else spec.grid)
+        if spec.panel_flag:
+            row['panel_flag'] = spec.panel_flag
+        if spec.alternate_inputs:
+            row['alternate_inputs'] = spec.alternate_inputs
+        if spec.query:
+            row['query'] = dict(multiple_results=spec.query.multiple, sql_file=bool(spec.query.splitter),
+                                from_catalog=spec.query.from_catalog, literal=spec.query.literal)
         if spec.log_frame:
             row['with_editor'] = spec.default_frame(True)
         if spec.template:
             row['template'] = spec.template.folder
+            row['min_width'] = spec.template.min_width
+            row['line_numbers'] = spec.line_numbers
         views.append(row)
     templates = {row['template'] for row in views if 'template' in row}
     surfaces = {key: dict(ui_version=s.version, locales=s.locales, targets=list(s.targets))
@@ -45,11 +56,15 @@ def capabilities(preset=None):
     for key, values in surfaces.items():
         if SURFACES[key].alternatives:
             values['ui_versions'] = SURFACES[key].versions
-            if preset in ('win10', 'win11', 'ssms18', 'ssms19'):
-                values['ui_version'] = preset[-2:]
+            if preset in REGISTRY.versions:
+                values['ui_version'] = REGISTRY.versions[preset]
                 values['ui_versions'] = (values['ui_version'],)
-    return dict(presets={name: dict(app=app_name(name), default_view=DEFAULT_VIEWS.get(name, 'auto'))
-                         for name in names}, views=views, templates=surfaces)
+    presets = {name: dict(app=app_name(name), default_view=DEFAULT_VIEWS.get(name, 'auto')) for name in names}
+    for name in presets.keys() & REGISTRY.versions.keys():
+        presets[name]['ui_version'] = REGISTRY.versions[name]
+    return dict(presets=presets, views=views, templates=surfaces,
+                suffixes={k: v for k, v in REGISTRY.suffixes.items() if v in apps},
+                implicit_views={k: v for k, v in REGISTRY.implicit.items() if v in apps})
 
 
 def _fonts():

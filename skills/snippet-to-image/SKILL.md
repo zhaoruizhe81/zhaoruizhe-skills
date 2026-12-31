@@ -7,7 +7,7 @@ description: 离线渲染无标题栏、零外边距 PNG。支持 Microsoft Acce
 
 在技能目录运行 `python3 scripts/render_snippet.py`。首次使用需 Python 3.10+、Fontconfig（`fc-match`、`fc-list`）和 `python3 -m pip install -r requirements.txt`。中文表格建议安装 Sarasa Mono SC。
 
-用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。
+用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
 ## 按内容选择模式
 

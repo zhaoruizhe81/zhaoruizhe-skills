@@ -1,0 +1,70 @@
+import unittest
+from dataclasses import FrozenInstanceError, fields
+from pathlib import Path
+from typing import get_type_hints
+
+from scripts.apps.vmware import DEVICES
+from scripts.batch import batch_items
+from scripts.cli import ALIASES, SECTIONS, make_parser
+from scripts.content.project import ProjectEntry
+from scripts.core import options
+from scripts.core.request import Request
+
+
+class OptionGroups(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.parser = make_parser()
+
+    def test_section_order_and_legacy_imports(self):
+        groups = (options.InputOptions, options.StyleOptions, options.WindowOptions, options.TerminalOptions,
+                  options.XshellOptions, options.DatabaseOptions, options.JavaOptions, options.NotebookOptions,
+                  options.PacketOptions, options.MachineOptions, options.NetworkOptions, options.ClusterOptions)
+        self.assertEqual(tuple(group for group in SECTIONS if group in groups), groups)
+        self.assertTrue(all(group.__module__.startswith('scripts.apps.') for group in groups[4:]))
+        self.assertEqual(tuple(SECTIONS), Request.__bases__)
+        self.assertEqual(list(self.parser.option_specs), [f.name for group in SECTIONS for f in fields(group)])
+        help_text = self.parser.format_help()
+        positions = [help_text.index(heading) for heading in SECTIONS.values() if heading]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_typed_frozen_fields_and_empty_cli(self):
+        hints = get_type_hints(Request)
+        self.assertEqual(hints['project_tree'], tuple[str | ProjectEntry, ...])
+        self.assertEqual(hints['result'], tuple[Path, ...])
+        self.assertEqual(hints['job_id'], int | None)
+        self.assertEqual(vars(self.parser.parse_args([])), {})
+        self.assertTrue(all(f.kw_only for f in fields(Request)))
+        req = Request()
+        self.assertEqual((req.right_box, req.result, req.project_tree, req.variable), ((), (), (), ()))
+        self.assertEqual((req.clock, req.show_ports, req.job_id), (False, False, None))
+        with self.assertRaises(FrozenInstanceError):
+            req.job_id = 0
+
+    def test_exact_aliases_are_cli_only(self):
+        cases = [('username', 'u', 'sam'), ('view', 'v', 'editor'), ('preset', 'pr', 'idea'),
+                 ('command', 'co', 'pwd'), ('project', 'pro proj proje projec', 'Demo'),
+                 ('split_lines', 'split-', '12'), ('active_tab', 'ac act acti activ active active-', '2'),
+                 ('ansi', 'an', None), ('result', 're', 'a.csv'), ('ui_os', 'ui ui-', 'linux'),
+                 ('notebook_name', 'n no', 'a.ipynb'), ('structure', 'st', None),
+                 ('input', 'i', 'a.txt'), ('shell', 'sh', 'cmd')]
+        for name, aliases, value in cases:
+            self.assertEqual(ALIASES[name], tuple(aliases.split()))
+            flag = '--' + name.replace('_', '-')
+            args = [] if value is None else [value]
+            expected = self.parser.parse_args([flag, *args])
+            for alias in aliases.split():
+                with self.subTest(alias=alias):
+                    self.assertNotIn(alias, self.parser.option_specs)
+                    self.assertEqual(self.parser.parse_args(['--' + alias, *args]), expected)
+                    if value is not None:
+                        self.assertEqual(self.parser.parse_args([f'--{alias}={value}']), expected)
+
+    def test_v2_uses_group_choices_and_exclusions(self):
+        self.assertEqual(self.parser.option_specs['vm_device'].choices, DEVICES)
+        for item, error in (({'vm_device': 'unknown'}, 'vm_device'), ({'pro': 'demo'}, 'invalid option pro'),
+                            ({'editor_input': 'A.java', 'editor_text': 'a'}, 'mutually exclusive'),
+                            ({'right_text': 'log', 'clock': True}, 'mutually exclusive')):
+            data = {'version': 2, 'items': [item]}
+            with self.subTest(item=item), self.assertRaisesRegex(ValueError, error):
+                next(batch_items(Path('batch.json'), self.parser, data=data))

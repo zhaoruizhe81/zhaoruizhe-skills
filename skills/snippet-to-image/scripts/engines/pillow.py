@@ -16,7 +16,7 @@ from ..parsers import iter_lines, parse_lines
 from ..presets import font_candidates
 from ..renderer import text_image
 from ..sql_output import compose, message_lines
-from ..sql_tables import mysql_table, parse_structure
+from ..sql_tables import MySQLPages, parse_structure
 
 
 def _fonts(visible, plan, families):
@@ -97,9 +97,28 @@ def _combined(draw, query, plan, grid):
                        rule=GRIDS[plan.preset].rule)
 
 
+def _mysql_pages(plan, layout):
+    req = plan.request
+    suffix = req.input.suffix if req.input else ''
+    tables = MySQLPages(*parse_grid(plan.raw, suffix), max_columns=req.max_columns,
+                        tab_size=req.tab_size, split_lines=req.split_lines)
+    fonts = _fonts(plan.raw, plan, font_candidates(plan.ui_os, plan.preset))
+    digits = len(str(tables.line_count)) if req.line_numbers else None
+    start = 1
+    for number, table in enumerate(tables, 1):
+        rows = parse_lines(table, plan.theme)
+        draw = partial(text_image, rows, fonts, plan.theme, **layout, start_line=start,
+                       line_numbers=req.line_numbers, number_digits=digits)
+        yield Page(number if req.split_lines else None, draw)
+        start += len(rows)
+
+
 def layout_pages(plan):
     req, theme = plan.request, plan.theme
     layout = dict(tab_size=req.tab_size, scale=req.scale, line_gap=plan.line_gap)
+    if req.mysql_table:
+        yield from _mysql_pages(plan, layout)
+        return
     with ExitStack() as stack:
         query = None
         result = plan.results[0] if plan.results else None
@@ -112,11 +131,6 @@ def layout_pages(plan):
         grid = digits = None
         if plan.spec.view == 'messages':
             lines, fonts = _layout(message_lines(raw, suffix, theme), plan)
-        elif req.mysql_table:
-            tables = mysql_table(*parse_grid(raw, suffix), max_columns=req.max_columns,
-                                 tab_size=req.tab_size, split_lines=req.split_lines)
-            fonts = _fonts(raw, plan, font_candidates(plan.ui_os, plan.preset))
-            lines = [parse_lines(table, theme) for table in tables]
         elif plan.spec.view in ('result', 'structure'):
             grid = _grid(plan, raw, suffix)
             if query is not None:
@@ -127,17 +141,12 @@ def layout_pages(plan):
         else:
             lines, fonts = _layout(list(_text_rows(plan)), plan)
 
-        page_size = 1 if req.mysql_table and req.split_lines else req.split_lines
         if req.line_numbers and query is None and digits is None:
-            digits = len(str(sum(map(len, lines)) if req.mysql_table else len(lines)))
-        next_line = 1
-        for start, number, rows in pages(lines, page_size):
+            digits = len(str(len(lines)))
+        for start, number, rows in pages(lines, req.split_lines):
             if grid is not None:
                 draw = partial(grid.image, rows, start)
             else:
-                if req.mysql_table:
-                    rows, start = rows[0], next_line
-                    next_line += len(rows)
                 draw = partial(text_image, rows, fonts, theme, **layout, start_line=start,
                                line_numbers=req.line_numbers and query is None, number_digits=digits)
             if query is not None:

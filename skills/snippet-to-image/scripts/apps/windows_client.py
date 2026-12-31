@@ -33,9 +33,6 @@ def _rules(view, values):
         yield ('ansi', 'decode_escapes', 'os'), 'requires a terminal log'
     elif values.get('os', 'windows') != 'windows' or values.get('shell', 'cmd') not in ('cmd', 'powershell'):
         yield ('os', 'shell'), 'requires Windows CMD or PowerShell'
-    version = _VERSIONS.get(values.get('preset'))
-    if version and values.get('ui_version', version) != version:
-        yield ('ui_version',), f'conflicts with win{version}'
     if view in PANELS:
         panel = values.get('panel', PANELS[view][0])
         if panel not in PANELS[view]:
@@ -48,8 +45,6 @@ def _rules(view, values):
 
 
 def _inherit(inherited, defaults, item):
-    if item.get('preset') in _VERSIONS:
-        inherited.pop('ui_version', None)
     if item.get('view', defaults.get('view')) != defaults.get('view'):
         inherited.pop('panel', None)
         inherited.pop('node', None)
@@ -75,8 +70,10 @@ def register(registry):
             options.extend(('rows', 'box'))
         registry.add(ViewSpec('windows-client', view, template, WORKBENCH, tuple(options),
                               prompt=view == 'terminal', allow_empty=view in ('desktop', 'control', 'login'),
-                              rules=_rules))
-    registry.application('windows-client', aliases=('windows', *_VERSIONS), default='desktop', inherit=_inherit)
+                              rules=_rules, modes=('ansi',) if view == 'terminal' else (),
+                              assets=('screen',) if view == 'browser' else ()))
+    registry.application('windows-client', aliases=('windows',), versions=_VERSIONS,
+                         default='desktop', inherit=_inherit)
 
 
 def configuration(plan, clock=None):

@@ -5,7 +5,7 @@ from ..content import access_native
 from ..content.access import PANELS, snapshot
 from ..content.source import read_source_text
 from .editor import label, settings
-from .registry import WORKBENCH, Template, ViewSpec
+from .registry import WORKBENCH, QueryInput, Template, ViewSpec
 
 
 def _rules(view, values):
@@ -48,7 +48,9 @@ def register(registry):
         if view == 'form':
             options.append('record')
         registry.add(ViewSpec('access', view, template, WORKBENCH, tuple(options), allow_empty=True,
-                              rules=_rules, binary=access_native.native))
+                              rules=_rules, binary=access_native.native,
+                              query=QueryInput(from_catalog=True) if view == 'query' else None,
+                              grid=(lambda v: v.get('panel') in (None, 'result')) if view == 'query' else view == 'datasheet'))
     registry.application('access', default='datasheet', aliases=('msaccess',), inherit=_inherit)
 
 

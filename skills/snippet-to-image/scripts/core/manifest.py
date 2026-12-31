@@ -1,12 +1,10 @@
 """Decode manifests and convert JSON fields using the CLI option definitions."""
 import json
 import math
-import re
 from dataclasses import fields as option_fields
 from pathlib import Path
 
-from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, XSHELL_OPTIONS, app_name
-from ..content.project import project_entries
+from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, XSHELL_OPTIONS, is_grid
 from . import limits, presentation
 from .request import Request
 
@@ -26,9 +24,9 @@ APP_PRESENTATION = {'locale', 'ui_version', 'region', 'annotations'}
 GUI_PRESENTATION = APP_PRESENTATION | {'ui_scale'}
 _V2_ONLY = (VIEW_OPTIONS - set(XSHELL_OPTIONS)) | {'view', 'ui_os'} | GUI_PRESENTATION
 _LEGACY_SCALARS = {'text', 'font', 'lexer', 'preset', 'theme'}
-_BOUNDS = {'job_id': (0, None), 'stage_id': (0, None), 'query_id': (0, None),
-           'line_gap': (0, None), 'max_columns': (2, None), 'width': (240, 8192),
-           'rows': (1, 512), 'split': (20, 80), 'execution_count': (0, None)}
+_OPTIONS = {f.name: f.metadata for f in option_fields(Request) if 'arg' in f.metadata}
+EXPLICIT_CLEAR = {k: m['clear_explicitly'] for k, m in _OPTIONS.items() if 'clear_explicitly' in m}
+TAB_NAMES = {k: m['tab_names'] for k, m in _OPTIONS.items() if 'tab_names' in m}
 
 
 def read_manifest(path: Path):
@@ -44,17 +42,6 @@ def unpack(data):
     if not isinstance(defaults, dict) or not isinstance(items, list) or not items:
         raise ValueError('expected defaults object and nonempty items array')
     return 'version' in data, defaults, items
-
-
-def is_grid(fields):
-    view = fields.get('view')
-    if app_name(fields.get('preset')) == 'access':
-        return view in (None, 'datasheet') or (view == 'query' and fields.get('panel') in (None, 'result'))
-    if app_name(fields.get('preset')) == 'ssms':
-        return view in (None, 'query', 'result', 'data')
-    return bool(view in ('result', 'structure') or fields.get('grid') or fields.get('structure') or
-                (view == 'query' and fields.get('result')) or
-                (fields.get('layout') and view != 'messages' and not fields.get('messages')))
 
 
 def _expand_mode(fields, strict):
@@ -97,81 +84,62 @@ def _number(key, value, kind, strict):
     if kind is float:
         if not math.isfinite(number) or number <= 0:
             raise ValueError('must be positive and finite')
-        if key == 'ui_scale' and not 0.5 <= number <= 3:
-            raise ValueError('must be in 0.5..3')
-    else:
-        low, high = _BOUNDS.get(key, (1, None))
+    if 'bounds' in _OPTIONS[key]:
+        low, high = _OPTIONS[key]['bounds']
         if number < low or (high is not None and number > high):
-            raise ValueError(f'must be in {low}..{high}' if high else f'must be at least {low}')
+            raise ValueError(f'must be in {low}..{high}' if high else f'outside range, must be at least {low}')
     return number
-
-
-def _names(key, value, strict):
-    if isinstance(value, str):
-        parts = [value]
-    elif isinstance(value, list) and value and all(isinstance(s, str) and s for s in value):
-        parts = value
-    else:
-        raise ValueError('requires a string or a nonempty list of nonempty strings')
-    if key == 'variable':
-        return parts
-    if key in ('box', 'right_box'):
-        if strict and any(not s.strip() for s in parts):
-            raise ValueError('requires nonempty box selectors')
-        return parts
-    value = ','.join(parts)
-    if strict and any(not s.strip() or not s.strip().isprintable() for s in value.split(',')):
-        raise ValueError('requires nonempty printable names')
-    return value
 
 
 def _convert(key, value, action, base, strict):
     if strict and value is None:
         return None
-    if key == 'annotations':
-        return presentation.parse_annotations(value)
+    if action.type is presentation.parse_annotations:
+        return action.type(value)
     if action.nargs == 0:
         if not isinstance(value, bool):
             raise ValueError('requires a boolean')
         return value
     if action.type is Path:
-        paths = value if key == 'result' and isinstance(value, list) else [value]
+        repeated = _OPTIONS[key]['arg'].get('action') == 'append'
+        paths = value if repeated and isinstance(value, list) else [value]
         if not paths or not all(isinstance(p, str) and p for p in paths):
             raise ValueError('requires a nonempty path or result path list')
         paths = [base / Path(p).expanduser() for p in paths]
-        return paths if key == 'result' else paths[0]
+        return paths if repeated else paths[0]
     if action.type in (float, int):
         return _number(key, value, action.type, strict)
-    if key in ('cells', 'breakpoints') and isinstance(value, list):
-        if not value or any(type(i) is not int or i < 1 for i in value):
-            unit = 'cell' if key == 'cells' else 'line'
-            raise ValueError(f'requires positive integer {unit} numbers')
-        return ','.join(map(str, value))
-    if key == 'project_tree':
-        return project_entries(value)
-    if key in ('tabs', 'right_tabs', 'box', 'right_box', 'tables', 'variable'):
-        return _names(key, value, strict)
+    if parse := _OPTIONS[key].get('parse'):
+        return parse(value, strict)
     if not strict and key in _LEGACY_SCALARS and type(value) in (int, float):
         value = str(value)
     if not isinstance(value, str):
         raise ValueError('requires a string')
     if action.choices is not None and value not in action.choices:
         raise ValueError(f'expected one of {", ".join(action.choices)}')
-    if strict and key == 'select_cell' and not re.fullmatch(r'[1-9][0-9]*,[1-9][0-9]*', value):
-        raise ValueError('expects ROW,COL starting at 1')
     return value
 
 
-def _typed(fields, actions, base, *, strict):
+def _typed(fields, actions, base, *, strict, cli=False):
     converted = {}
     for key, value in fields.items():
         if key not in actions or (not strict and key in _V2_ONLY):
             raise ValueError(f'invalid option {key}')
         try:
-            converted[key] = _convert(key, value, actions[key], base, strict)
+            action = actions[key]
+            # argparse already resolved these non-scalar arguments.
+            if cli and action.type in (Path, presentation.parse_annotations):
+                converted[key] = value
+            else:
+                converted[key] = _convert(key, value, action, base, strict)
         except (ValueError, RuntimeError) as exc:
-            raise ValueError(f'{key} {exc}') from None
+            label = '--' + key.replace('_', '-') if cli else key
+            raise ValueError(f'{label} {exc}') from None
     return converted
+
+
+def cli_values(values, actions):
+    return _typed(values, actions, Path('.'), strict=True, cli=True)
 
 
 def legacy_item(defaults, item, actions, base):
@@ -185,8 +153,6 @@ def legacy_item(defaults, item, actions, base):
     mode = _expand_mode(fields, False)
     if mode and 'mode' in item:
         explicit.add(mode)
-    if not is_grid(fields) and 'select_cell' not in item:
-        fields.pop('select_cell', None)
     if fields.get('preset') != 'xshell':
         for key in (*XSHELL_OPTIONS, 'frame'):
             if key not in item:
@@ -194,6 +160,8 @@ def legacy_item(defaults, item, actions, base):
         if 'frame' in item:
             raise ValueError('frame requires preset xshell in an unversioned manifest (use version 2)')
     values = _typed(fields, actions, base, strict=False)
+    if not is_grid(values) and 'select_cell' not in item:
+        values.pop('select_cell', None)
     _exclusive(values)
     return {key: value for key, value in values.items() if value is not False}, explicit
 

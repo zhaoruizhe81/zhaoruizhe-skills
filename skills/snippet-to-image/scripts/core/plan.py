@@ -2,9 +2,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..apps import navicat, ssms
-from ..apps.catalog import DEFAULT_VIEWS, VIEW_OPTIONS, ViewSpec, app_name, has_view, infer_notebook, lookup
-from ..content.source import LOG_VIEWS, TextSource, classify, inputs
+from ..apps.catalog import DIAGNOSTICS, ViewSpec, app_name, has_view, lookup
+from ..content.source import TextSource, classify, inputs
 from ..parsers import THEMES, Theme
 from ..presets import PRESETS, Preset
 from ..prompts import make_prompt, resolve_os
@@ -12,6 +11,7 @@ from .limits import validate_numbers, MAX_GUI_SIDE
 from .output import output_path
 from .presentation import validate_presentation
 from .request import Request
+from .validation import Validation
 
 
 @dataclass(frozen=True)
@@ -42,73 +42,29 @@ class RenderPlan:
         return 'grid' if self.spec.view in ('result', 'structure') else 'ink'
 
 
-def _validate_request(req):
-    separate_editor = req.editor_input is not None or req.editor_text is not None
-    if req.view == 'project':
-        if req.lexer or req.ansi or req.plain_text or req.decode_escapes:
-            raise ValueError('--view project takes literal paths or JSON, without code or log options')
-        if req.project_tree and (req.input or req.text is not None):
-            raise ValueError('use either --project-tree or a path list in --input or --text')
-        if not (req.project_tree or req.input or req.text):
-            raise ValueError('--view project requires --project-tree, --input or --text')
-    if req.command is None and any(v is not None for v in (req.shell, req.username, req.hostname, req.cwd)):
-        raise ValueError('--shell, --username, --hostname and --cwd require --command')
-    if req.lexer and not separate_editor and (req.ansi or req.plain_text or req.view in LOG_VIEWS):
-        raise ValueError('--lexer requires code or a query-result layout')
-    if (req.view or DEFAULT_VIEWS.get(req.preset)) == 'editor' and req.ansi:
-        raise ValueError('--view editor conflicts with --ansi')
+def _route(req):
     validate_numbers(req)
-
-
-def _route(req, panel):
-    preset = req.preset or infer_notebook(req.input, req.view, req.theme, req.ansi or req.plain_text or req.lexer)
-    if req.view == 'notebook' and req.theme:
-        raise ValueError('--view notebook requires Jupyter without --theme')
-    if panel and (req.theme or app_name(preset) not in (None, 'navicat')):
-        raise ValueError('Navicat results support --preset navicat or navicat-dark')
-    if req.view == 'query' and req.theme:
-        raise ValueError('--view query requires --preset navicat or navicat-dark')
-    if panel or req.view == 'query' or (req.sql_file and not req.theme):
-        preset = preset or 'navicat'
-    elif req.mysql_table and not req.theme:
-        preset = preset or 'mysql'
-    view = panel or req.view or DEFAULT_VIEWS.get(preset)
-    # Old text commands can use any Pillow preset purely as a palette.
-    spec = lookup(preset, view, req.frame) if view else lookup(None, 'editor')
-    if not spec.allow_empty and not req.project_tree and all(value is None for value in (
-            req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):
+    values = {key: value for key, value in vars(req).items()
+              if value is not None and value is not False and value != ()}
+    if req.ui_scale == 1 and not req.origin('ui_scale'):
+        values.pop('ui_scale')
+    preset, spec = Validation(values).resolve()
+    # Auto mode chooses the final Pillow view after classifying the input.
+    spec = spec or lookup(None, 'editor')
+    if not spec.allow_empty and not any(getattr(req, k) for k in spec.alternate_inputs) and all(
+            value is None for value in (req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):
         raise ValueError('supply --text, --input, --sql-file, --command, editor content or --batch')
-    if view and req.command is not None and not spec.prompt:
-        raise ValueError(f'--command requires a system terminal, not {preset or "generic"} {view}')
-    if req.mysql_table and req.view and (view != 'terminal' or spec.template or spec.app == 'python-idle'):
-        raise ValueError('--mysql-table requires a plain text terminal')
-    if req.frame and req.frame not in spec.frames:
-        raise ValueError(f'--frame {req.frame} is unavailable here (choose {", ".join(spec.frames)})')
     if req.ui_os and req.ui_os not in spec.platforms:
-        raise ValueError(f'{preset} {view} supports --ui-os windows only. Use --os for the terminal system')
-    for name in sorted(VIEW_OPTIONS):
-        if name in spec.options:
-            continue
-        value = getattr(req, name)
-        if value is not None and value is not False and value != ():
-            raise ValueError(f"--{name.replace('_', '-')} is not supported by this view")
-    if spec.template and (req.mysql_table or (req.line_numbers and not ssms.is_query(spec))
-                          or req.split_lines or req.max_columns):
-        raise ValueError(f'{spec.template.name} uses automatic GUI layout. Use --width for the viewport')
+        raise ValueError(f'{preset} {spec.view} supports --ui-os windows only. Use --os for the terminal system')
     if spec.validate:
         spec.validate(req, spec.view)
-    supplied = {k: v for k, v in vars(req).items() if v is not None and v is not False and v != ()}
-    for keys, reason in spec.restrictions(supplied):
-        for key in keys:
-            if key in supplied:
-                raise ValueError(f"--{key.replace('_', '-')} {reason}")
     validate_presentation(req, spec)
     return preset, spec
 
 
 def _legacy_spec(req, source, preset):
-    if source and source.diagnostics and preset in ('pycharm', 'devcpp', 'keil'):
-        return lookup(preset, 'build' if preset == 'keil' else 'run')
+    if source and source.diagnostics and app_name(preset) in DIAGNOSTICS:
+        return lookup(preset, DIAGNOSTICS[app_name(preset)])
     terminal = req.mysql_table or req.command is not None or source.ansi
     view = 'terminal' if terminal else 'editor'
     if has_view(preset, view):
@@ -145,10 +101,9 @@ def _appearance(req, spec, preset, system):
 
 
 def make_plans(request):
-    _validate_request(request)
+    preset, spec = _route(request)
     output = output_path(request)
-    panel = None if app_name(request.preset) in ('ssms', 'access') else navicat.database_view(request)
-    preset, spec = _route(request, panel)
+    panel = spec.panel_flag
     prompt, system = None, request.os
     if request.command is not None:
         system = resolve_os(system, request.shell, request.cwd, preset)
@@ -156,8 +111,8 @@ def make_plans(request):
             prompt = make_prompt(system, request.shell, request.username, request.hostname,
                                  request.cwd, request.command, preset)
     image = spec.binary and spec.binary(request.input)
-    for index, raw, results in ([(None, '', ())] if image else inputs(request, ssms_query=ssms.is_query(spec))):
-        if results and not raw.strip() and not (spec.app == 'access' and request.catalog_file):
+    for index, raw, results in ([(None, '', request.result)] if image else inputs(request, spec.query)):
+        if results and not raw.strip() and not (spec.query and spec.query.from_catalog and (image or request.catalog_file)):
             raise ValueError('query-result requires nonempty SQL')
         source = None
         if not (spec.template or request.mysql_table or (panel and not results)):

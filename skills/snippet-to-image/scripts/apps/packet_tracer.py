@@ -31,7 +31,8 @@ def register(registry):
                           ('terminal', ('rows', 'box')), ('console', ('rows', 'box')),
                           ('browser', ()), ('setup', ('node',))]:
         registry.add(ViewSpec('packet-tracer', view, template, WORKBENCH, ('width', *options),
-                              rules=_rules, allow_empty=view in ('desktop', 'config'), binary=_binary))
+                              rules=_rules, allow_empty=view in ('desktop', 'config'), binary=_binary,
+                              modes=('ansi',) if view in ('terminal', 'console') else ()))
     registry.application('packet-tracer', aliases=('pt', 'cisco'), default='topology', inherit=_inherit)
 
 

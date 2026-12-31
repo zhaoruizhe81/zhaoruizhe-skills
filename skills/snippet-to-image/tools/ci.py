@@ -23,7 +23,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if (args.report or args.strict_bytes) and not args.baseline:
         parser.error('--report and --strict-bytes require --baseline')
-    if run('scripts/doctor.py', '--gui'):
+    if run('tools/capabilities.py', '--check') or run('scripts/doctor.py', '--gui'):
         return 1
     sys.path.insert(0, str(ROOT))
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'))

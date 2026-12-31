@@ -6,8 +6,9 @@ from wcwidth import iter_graphemes, wcswidth
 from ..content.source import prepare_text, read_source_text, source_lexer
 from ..grid_data import parse_grid, selected_cell
 from ..presets import PRESETS
+from ..sql_split import split_sql
 from .editor import label, names, settings, styled_lines
-from .registry import TABS, WORKBENCH, Template, ViewSpec
+from .registry import CODE, TABS, WORKBENCH, QueryInput, Template, ViewSpec
 
 DATABASE_VIEWS = {'result': 'grid', 'structure': 'structure', 'messages': 'messages'}
 
@@ -23,42 +24,21 @@ def register(registry):
     raw = Template('Navicat', 'navicat', 'renderNavicat', console, lambda req: (600, 13))
     sql = Template('Navicat Query', 'navicat/query', 'renderNavicatQuery', query, lambda req: (1160, 14), min_width=640)
     options = (*TABS, 'connection', 'database', 'tables')
-    registry.add(ViewSpec('navicat', 'terminal', raw, ('none', 'session'), ('width',), rules=_rules))
-    registry.add(ViewSpec('navicat', 'query', sql, WORKBENCH, (*options, 'active_result'), rules=_rules))
-    registry.add(ViewSpec('navicat', 'editor', sql, ('session', 'workspace'), options, rules=_rules), framed=True)
-    registry.application('navicat', aliases=('navicat-dark',))
+    registry.add(ViewSpec('navicat', 'editor', modes=CODE))
+    for view, flag in DATABASE_VIEWS.items():
+        registry.add(ViewSpec('navicat', view, panel_flag=flag, grid=view != 'messages'))
+    registry.add(ViewSpec('navicat', 'terminal', raw, ('none', 'session'), ('width',),
+                          modes=('plain_text',), rules=_rules))
+    registry.add(ViewSpec('navicat', 'query', sql, WORKBENCH, (*options, 'active_result'), rules=_rules,
+                          modes=CODE, query=QueryInput(split_sql, multiple=True), grid=lambda v: bool(v.get('result'))))
+    registry.add(ViewSpec('navicat', 'editor', sql, ('session', 'workspace'), options, rules=_rules,
+                          modes=CODE), framed=True)
+    registry.application('navicat', aliases=('navicat-dark',), implicit=(*DATABASE_VIEWS, 'query'))
 
 
-def database_view(request):
-    """Normalize the old result flags and the bottom panel in query-result."""
-    view = request.view
-    legacy = next((name for name, flag in DATABASE_VIEWS.items() if getattr(request, flag)), None)
-    if legacy and view and legacy != view:
-        raise ValueError(f'--{DATABASE_VIEWS[legacy]} conflicts with --view {view}')
-    query = view == 'query'
-    if query and (request.ansi or request.mysql_table):
-        raise ValueError('--view query takes SQL and optional exported grids')
-    if (request.layout and not request.result) or (request.result and not request.layout and not query):
-        raise ValueError('--layout query-result requires --result and vice versa')
-    if request.layout and view and not query and view not in DATABASE_VIEWS:
-        raise ValueError('--layout query-result expects --view result, structure or messages')
-    panel = legacy or (view if view in DATABASE_VIEWS else None) or ('result' if request.layout and not query else None)
-    if panel and (request.ansi or request.plain_text or request.mysql_table):
-        raise ValueError('Navicat results require a grid, structure or messages')
-    if request.sql_file and (request.ansi or request.plain_text or request.mysql_table
-                             or (not request.layout and (panel or view not in (None, 'editor', 'query')))):
-        raise ValueError('--sql-file requires SQL highlighting or --layout query-result')
-    if panel or request.mysql_table or request.sql_file:
-        if request.command is not None or request.decode_escapes:
-            raise ValueError('SQL modes do not accept --command or --decode-escapes')
-        if request.lexer and not (request.layout or request.sql_file):
-            raise ValueError('--lexer requires code or a query-result layout')
-    if request.select_cell is not None:
-        if panel not in ('result', 'structure') and not (query and request.result):
-            raise ValueError('--select-cell requires a result grid')
-        if not re.fullmatch(r'[1-9][0-9]*,[1-9][0-9]*', request.select_cell):
-            raise ValueError('--select-cell expects ROW,COL starting at 1')
-    return panel
+def panel(values):
+    return next((name for name, flag in DATABASE_VIEWS.items() if values.get(flag)),
+                'result' if values.get('layout') else None)
 
 
 def query(plan, clock=None):

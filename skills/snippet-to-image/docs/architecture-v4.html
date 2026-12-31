@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>snippet-to-image · V4 架构与验收</title>
+  <style>
+
+html {
+color: #1a1a1a;
+color: light-dark(#1a1a1a, #fdfdfd);
+background-color: #fdfdfd;
+background-color: light-dark(#fdfdfd, #1a1a1a);
+color-scheme: light dark;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+p {
+margin: 1em 0;
+}
+a, a:visited {
+color: inherit;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid;
+border-color: #e6e6e6;
+border-color: light-dark(#e6e6e6, #4c4c4c);
+color: #606060;
+color: light-dark(#606060, #b6b6b6);
+}
+code {
+white-space: pre-wrap;
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid currentColor;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid currentColor;
+border-bottom: 1px solid currentColor;
+}
+th {
+border-top: 1px solid currentColor;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+span.smallcaps{font-variant: small-caps;}
+em, em em em, em em em em em {
+font-style: italic;
+}
+em em, em em em em {
+font-style: normal;
+}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; }
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.at { color: #7d9029; }
+code span.bn { color: #40a070; }
+code span.bu { color: #008000; }
+code span.cf { color: #007020; font-weight: bold; }
+code span.ch { color: #4070a0; }
+code span.cn { color: #880000; }
+code span.co { color: #60a0b0; font-style: italic; }
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.do { color: #ba2121; font-style: italic; }
+code span.dt { color: #902000; }
+code span.dv { color: #40a070; }
+code span.er { color: #ff0000; font-weight: bold; }
+code span.ex { }
+code span.fl { color: #40a070; }
+code span.fu { color: #06287e; }
+code span.im { color: #008000; font-weight: bold; }
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; }
+code span.kw { color: #007020; font-weight: bold; }
+code span.op { color: #666666; }
+code span.ot { color: #007020; }
+code span.pp { color: #bc7a00; }
+code span.sc { color: #4070a0; }
+code span.ss { color: #bb6688; }
+code span.st { color: #4070a0; }
+code span.va { color: #19177c; }
+code span.vs { color: #4070a0; }
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
+@media print {
+html {
+color-scheme: light only;
+}
+html, body, pre, code {
+background-color: transparent;
+}
+body, a, a:visited, blockquote {
+color: black;
+}
+pre, code {
+padding: 0;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+} </style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#snippet-to-image-v4-架构与验收" id="toc-snippet-to-image-v4-架构与验收">snippet-to-image · V4
+架构与验收</a>
+<ul>
+<li><a href="#升级时要注意的行为" id="toc-升级时要注意的行为">升级时要注意的行为</a></li>
+<li><a href="#从参数到-png" id="toc-从参数到-png">从参数到 PNG</a>
+<ul>
+<li><a href="#文件保护" id="toc-文件保护">文件保护</a></li>
+<li><a href="#mysql-分页" id="toc-mysql-分页">MySQL 分页</a></li>
+</ul></li>
+<li><a href="#扩展与检查" id="toc-扩展与检查">扩展与检查</a></li>
+<li><a href="#本机测量" id="toc-本机测量">4.2.0 本机测量</a>
+<ul>
+<li><a href="#注册表命令与安装" id="toc-注册表命令与安装">注册表、命令与安装</a></li>
+<li><a href="#样图回归" id="toc-样图回归">样图回归</a></li>
+<li><a href="#分页内存与耗时" id="toc-分页内存与耗时">分页内存与耗时</a></li>
+</ul></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="snippet-to-image-v4-架构与验收">snippet-to-image · V4
+架构与验收</h1>
+<p>4.2.0 把四阶段改动合在一次升级中。已有命令、无版本清单和 V2
+清单继续使用，渲染入口仍为
+<code>scripts/render_snippet.py</code>。软件、视图、版本和局部截图名称以<a href="../references/capabilities.md">自动生成的能力表</a>为准。脚本可读取
+<a href="../references/capabilities.json">JSON 清单</a>。<a href="architecture-v3.md">上一版记录</a>保留了历史测量和各模板的样图。</p>
+<h2 id="升级时要注意的行为">升级时要注意的行为</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>变化</th>
+<th>对已有任务的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V3.7.1</td>
+<td>检查输出文件身份，按视图保护素材，修正 SSMS
+的结果继承和格式识别</td>
+<td>同批里两个名称指向同一份已输出的文件时，第二次写入报错。已成功写出的页面保留。</td>
+</tr>
+<tr>
+<td>V4.0</td>
+<td>命令行和 V2 清单共用字段校验与视图选择</td>
+<td>SSMS 查询使用 <code>--sql-file</code>
+时，纯文本与转义解码选项在两种入口下都可用。无版本清单仍按旧顺序合并。</td>
+</tr>
+<tr>
+<td>V4.1</td>
+<td>软件参数按组定义，视图声明输入类型、拆分器、附加输入和图片路径</td>
+<td>新增软件时可在应用模块描述限制。普通 JSON 里的 <code>cover</code>
+字符串不会锁定同名输出。</td>
+</tr>
+<tr>
+<td>V4.2</td>
+<td>MySQL
+表格按页格式化，浏览器测试按应用拆分，能力清单随注册项生成</td>
+<td>沿用原有分页编号和列宽。发布检查会指出尚未更新的清单。</td>
+</tr>
+</tbody>
+</table>
+<p>SSMS 的 <code>result</code>
+在结果面板中指向数据表，在消息面板中指向回显文本。V2
+从这两个面板之一切换到另一个时，如果默认项带有结果文件，需在当前项重给
+<code>result</code>，或用 <code>null</code> 清除。这样可以避免把 CSV
+内容显示为执行消息。直接读取结果或数据表时保留文件后缀，像
+<code>[id],[label]</code> 这种 CSV 表头也能按表格处理。可运行示例见<a href="../references/renderer-selection.md">输入和批量规则</a>。</p>
+<h2 id="从参数到-png">从参数到 PNG</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>实现</th>
+<th>约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义参数</td>
+<td><code>scripts/core/options.py</code>、<code>scripts/apps/*_options.py</code>、<code>scripts/core/request.py</code></td>
+<td>通用和专属字段一起构成只读
+<code>Request</code>。选项声明提供类型、互斥组、序号范围和解析函数。</td>
+</tr>
+<tr>
+<td>读取任务</td>
+<td><code>scripts/cli.py</code>、<code>scripts/batch.py</code>、<code>scripts/core/manifest.py</code></td>
+<td>CLI 和 V2
+共用类型转换与字段检查。批量路径以清单目录为基准。无版本清单保留原有转换规则。</td>
+</tr>
+<tr>
+<td>合并与校验</td>
+<td><code>scripts/core/inheritance.py</code>、<code>scripts/core/validation.py</code></td>
+<td>只有 V2
+合并阶段可以去掉不再适用的默认值。显式冲突报告字段来源。切换视图时，真实的第二份日志或编辑器源码需要明确清除。</td>
+</tr>
+<tr>
+<td>选择视图</td>
+<td><code>scripts/apps/registry.py</code>、<code>scripts/apps/catalog.py</code></td>
+<td><code>Registry.application</code>
+管理别名、默认视图、固定版本、后缀和隐式视图。<code>ViewSpec</code>
+描述帧、选项、模式、输入、校验器和渲染模板。</td>
+</tr>
+<tr>
+<td>读取内容</td>
+<td><code>scripts/core/plan.py</code>、<code>scripts/content/source.py</code>、<code>scripts/content/</code></td>
+<td><code>QueryInput</code>
+指定拆分规则以及是否接受多份结果或目录输入。普通 SQL 按语句拆分，SSMS 的
+T-SQL 按独立的 <code>GO</code> 批次拆分。软件专属解析留在各自模块。</td>
+</tr>
+<tr>
+<td>排版与绘制</td>
+<td><code>scripts/core/session.py</code>、<code>scripts/engines/</code></td>
+<td>文本与表格通过 Pillow 绘制。GUI 使用离线
+Chromium，一批共用浏览器，每张图使用独立页面。</td>
+</tr>
+<tr>
+<td>写入与归档</td>
+<td><code>scripts/core/resources.py</code>、<code>scripts/core/output.py</code>、<code>scripts/core/artifacts.py</code></td>
+<td>先登记有效输入，再按页检查目标，单个 PNG
+原子替换。只有整批成功才归档有来源记录且未被修改的多余旧页。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="文件保护">文件保护</h3>
+<p>预扫从合并后的任务收集路径，跳过被其他输入替换的默认源。后续任务即使有字段错误，仍尽量保留其中可识别的输入路径，错误按任务顺序报告。图片引用只沿当前视图的
+<code>assets</code> 字段读取，例如 <code>messages.images</code> 和
+<code>songs.cover</code>。读取相对图片路径时以场景文件所在目录为基准。</p>
+<p>输出检查同时比较解析后的路径和文件系统返回的设备号、文件编号。每页绘制前和写入前都检查，原子替换后记录新文件的身份。大小写敏感卷可以区分
+<code>Notes.png</code> 和
+<code>notes.png</code>，大小写不敏感卷上第二个名称命中首张图时会报错。批量处理没有整批回滚，后续条目失败不会撤销前面成功的输出。</p>
+<h3 id="mysql-分页">MySQL 分页</h3>
+<p><code>scripts/sql_tables.py</code> 的 <code>MySQLPages</code>
+先遍历记录，计算全表列宽和显示行数。<code>scripts/engines/pillow.py</code>
+再逐页格式化、解析和绘制，避免在首张图前构建所有页的文本和高亮片段。原始记录仍在内存中。整表列宽、行号宽度和跨页编号保持一致。</p>
+<h2 id="扩展与检查">扩展与检查</h2>
+<ol type="1">
+<li>在 <code>scripts/apps/</code>
+声明应用的参数组和视图。需要新字段时把参数组接入 <code>Request</code> 和
+CLI 分组。复用已有字段时只声明适用范围。用 <code>registry.add</code>
+注册视图，用 <code>registry.application</code> 登记路由，在
+<code>catalog.py</code> 汇总。</li>
+<li>在应用的 <code>ViewSpec</code>
+上声明二进制识别、查询拆分、替代输入、表格条件、图片字段和额外限制。新增图片字段时加入输入覆盖测试，尤其检查清单后续项使用的素材。</li>
+<li>GUI 的版本、语言和局部区域在 <code>scripts/apps/surfaces.py</code>
+登记。实现离线模板后，补充应用测试、样例清单和
+<code>tools/suites.json</code>。浏览器用例放在
+<code>tests/test_gui_*.py</code>，共享
+<code>tests/workspace_case.py</code>，由
+<code>tests/test_workspace_gui.py</code> 统一发现。</li>
+<li>执行下列命令重建能力清单、核对变更并运行测试。能力表由
+<code>scripts/doctor.py</code>
+的注册信息和命令行字段生成，生成器不启动浏览器。</li>
+</ol>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> tools/capabilities.py</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> tools/capabilities.py <span class="at">--check</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> scripts/doctor.py <span class="at">--preset</span> ssms <span class="at">--json</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests <span class="at">-p</span> test_workspace_gui.py <span class="at">-k</span> ssms <span class="at">-v</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-B</span> tools/ci.py</span></code></pre></div>
+<p>同机回归用
+<code>python3 -B tools/verify.py --skill &quot;$SKILL&quot; --baseline &quot;$BASELINE&quot; --strict-bytes --report &quot;$REPORT&quot;</code>。<code>SKILL</code>
+是待测安装目录，<code>BASELINE</code> 是升级前的 PNG
+目录，<code>REPORT</code> 指向独立的报告目录。固定字体、浏览器、Python
+与 Pillow 版本后再比较字节。全局安装前可通过
+<code>tools/install.py --expect</code> 校验安装目录与升级前副本，执行
+<code>--apply</code> 会保留备份，随后用 <code>--check</code> 复核。</p>
+<h2 id="本机测量">4.2.0 本机测量</h2>
+<p>同机对照 3.7.0，运行环境为 macOS arm64、Python 3.14.10 和 Pillow
+13.0.0。对 7,030 组命令行与 V2 输入比较是否接受及最终路由，4.2.0
+两个入口在这些组合中结果一致。旧版命令行的准入和路由保持一致，V2
+修复了其中 11 组误拒。此项只检查任务计划，PNG 另行验收。</p>
+<h3 id="注册表命令与安装">注册表、命令与安装</h3>
+<p><code>python3 -B tools/ci.py</code> 退出码为 0，469
+项测试通过，无跳过。Playwright 1.65.2 使用 Chromium 159.0.8154.6
+完成浏览器自检。能力清单覆盖 130 种软件与视图组合、2 种带框变体、29 套
+GUI 模板和 87 个公开参数。更换 Python
+哈希种子后，<code>tools/capabilities.py --check</code> 仍通过。</p>
+<p>入口对照覆盖登记视图、预设及别名的默认视图和隐式入口。每种入口分别传入内联文本或
+SQL 文件，再套用 19
+组参数。逐项比较接受或报错、应用、视图、窗口模式和配色预设。单独验证了
+SSMS 的 <code>GO</code>
+分批、结果与消息面板切换、后续任务的文件保护，以及大小写不同的输出名称。</p>
+<p>3.7.0 的 449 个测试标识在新版仍可发现，另增 20 项测试。拆分前的 79 个
+GUI 用例均保留，测试入口继续共用一个浏览器。两版 <code>argparse</code>
+对 493 种长选项和可识别前缀的解析目标一致。</p>
+<p>独立安装目录与本机全局目录均通过
+<code>tools/install.py --check</code>。升级前的全局副本与安装器备份逐文件一致，比较时排除了
+Python 字节码缓存。全局安装版的注册信息与生成的 JSON 一致，逐个核对了 51
+个预设及别名。</p>
+<h3 id="样图回归">样图回归</h3>
+<p>使用升级前保存的 3.7.0 样图作为基线。21 份清单产生的 250
+个渲染计划在两个版本中的应用、视图、引擎、窗口模式、配色、输出名称、字号、行距和窗口宽度一致。</p>
+<p>独立安装版和本机全局版各自重建 250 张 300 DPI PNG，均通过
+<code>--strict-bytes</code> 检查。两版均无缺图或多图，每张图与 3.7.0
+基线逐字节一致。两份报告也逐字节相同，归档的<a href="verification-v4.2.json">逐图报告</a>记录了每张图的尺寸、DPI
+和比对结果。</p>
+<h3 id="分页内存与耗时">分页内存与耗时</h3>
+<p>排版测量使用四列 CSV，表头为 <code>id,group,score,status</code>，第
+<code>i</code> 行从 0 开始计数，内容为
+<code>f&#39;{i+1},group-{i%8},{i%101},ok&#39;</code>。开启行号，每页 25
+条记录，先用 50 条预热。生成 <code>RenderPlan</code> 后回收垃圾，启动
+<code>tracemalloc</code>，遍历 <code>layout_pages</code>
+并收集页码，读取 Python 分配峰值，省略 PNG 绘制与编码。另将 1,000
+条记录实际绘制为 40 张 PNG，两个版本的文件名和图像字节均一致。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">记录数</th>
+<th style="text-align: right;">页数</th>
+<th style="text-align: right;">3.7.0 峰值（字节）</th>
+<th style="text-align: right;">4.2.0 峰值（字节）</th>
+<th style="text-align: right;">降幅</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">770,027</td>
+<td style="text-align: right;">360,212</td>
+<td style="text-align: right;">53.2%</td>
+</tr>
+<tr>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">400</td>
+<td style="text-align: right;">7,652,186</td>
+<td style="text-align: right;">3,482,110</td>
+<td style="text-align: right;">54.5%</td>
+</tr>
+</tbody>
+</table>
+<p>完整进程测量使用
+<code>python3 -B tools/benchmark.py --case mysql --rows 10000 --memory</code>，对照版加
+<code>--skill</code> 指向旧目录。每页 50 条，计时覆盖 CLI
+启动至退出。下表的峰值来自
+<code>wait4.ru_maxrss</code>，只统计该进程。每种配置各运行一次。</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: right;">记录数</th>
+<th style="text-align: right;">PNG 数量</th>
+<th style="text-align: right;">旧版耗时</th>
+<th style="text-align: right;">新版耗时</th>
+<th style="text-align: right;">旧版峰值（字节）</th>
+<th style="text-align: right;">新版峰值（字节）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">2.500 秒</td>
+<td style="text-align: right;">2.586 秒</td>
+<td style="text-align: right;">107,479,040</td>
+<td style="text-align: right;">110,362,624</td>
+</tr>
+<tr>
+<td style="text-align: right;">10,000</td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">13.459 秒</td>
+<td style="text-align: right;">13.549 秒</td>
+<td style="text-align: right;">100,040,704</td>
+<td style="text-align: right;">100,188,160</td>
+</tr>
+</tbody>
+</table>
+<p>本次测量显示排版阶段的 Python 分配峰值下降。包含字体、绘图和 PNG
+编码的完整进程峰值未见下降，也未观察到提速。不同输入、字体与系统负载会影响结果。</p>
+<p>另以 675
+组表格输入交叉检查换行和分页。覆盖空表、空值、中文、内嵌换行、制表符、组合字符、不同列宽和每页记录数，共
+4,455 页。逐页文本及显示行数与 3.7.0 一致。</p>
+</body>
+</html>

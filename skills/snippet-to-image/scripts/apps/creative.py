@@ -28,13 +28,24 @@ def _rules(view, values):
         yield ('decode_escapes',), 'conflicts with structured JSON'
 
 
+def _assets(app, view):
+    if app == 'haimian':
+        return ('songs.cover',)
+    if view in ('image', 'video'):
+        return ('images', 'records.images', 'records.references')
+    if view == 'agent':
+        return ('avatar', 'messages.images') if app == 'coze' else ('avatar', 'images', 'messages.images')
+    return ('images', 'messages.images') if view == 'chat' else ()
+
+
 def register(registry):
     for app, views in VIEWS.items():
         template = Template(NAMES[app], app, 'render' + app.capitalize(), configuration,
                             lambda req: (1440, 16 if (req.view or VIEWS[req.preset][0]) == 'chat' else 14),
                             min_width=480)
         for view in views:
-            registry.add(ViewSpec(app, view, template, WORKBENCH, ('width',), allow_empty=True, rules=_rules))
+            registry.add(ViewSpec(app, view, template, WORKBENCH, ('width',), allow_empty=True, rules=_rules,
+                                  assets=_assets(app, view)))
         registry.application(app, default=views[0])
 
 

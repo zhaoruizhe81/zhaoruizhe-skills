@@ -85,43 +85,58 @@ def parse_structure(text: str, suffix: str = '') -> tuple[list[str], list[list[s
     return list(_HEADERS), rows, flags
 
 
-def mysql_table(headers, rows, numeric, *, max_columns=None, tab_size=4, split_lines=None) -> list[str]:
-    """Format a parse_grid result with per-cell wrapping and records per page."""
-    widths = [0] * len(headers)
+class MySQLPages:
+    """Measure the grid once, retaining raw records and formatting one page at a time."""
 
-    def wrap(record):
-        cells = []
-        for col, value in enumerate(record):
-            lines = ['NULL'] if value is None else cell_lines(value, tab_size, max_columns)
-            widths[col] = max(widths[col], max(map(wcswidth, lines)))
-            cells.append(lines)
-        return cells
+    def __init__(self, headers, rows, numeric, *, max_columns=None, tab_size=4, split_lines=None):
+        self.rows = rows if isinstance(rows, (list, tuple)) else list(rows)
+        self.numeric = numeric
+        self.max_columns, self.tab_size = max_columns, tab_size
+        self.widths = [0] * len(headers)
+        self.header = self._wrap(headers)
+        header_lines = self._measure(self.header)
+        body_lines = sum(self._measure(self._wrap(row)) for row in self.rows)
+        count = len(self.rows)
+        self.size = split_lines or count or 1
+        page_count = max(1, (count + self.size - 1) // self.size)
+        # Each page repeats the header and three rules. Empty set replaces the last rule.
+        self.line_count = page_count * (header_lines + 3) + body_lines + int(count > 0)
 
-    header = wrap(headers)
-    records = [wrap(row) for row in rows]
-    border = '+' + '+'.join('-' * (width + 2) for width in widths) + '+'
+    def _wrap(self, record):
+        return [['NULL'] if value is None else cell_lines(value, self.tab_size, self.max_columns)
+                for value in record]
 
-    def format_record(cells, is_header=False):
+    def _measure(self, cells):
+        for col, lines in enumerate(cells):
+            self.widths[col] = max(self.widths[col], max(map(wcswidth, lines)))
+        return max(map(len, cells), default=0)
+
+    def _format(self, cells, is_header=False):
         for line in zip_longest(*cells, fillvalue=''):
             parts = []
             for col, value in enumerate(line):
-                pad = ' ' * (widths[col] - wcswidth(value))
-                parts.append(pad + value if numeric[col] and not is_header else value + pad)
+                pad = ' ' * (self.widths[col] - wcswidth(value))
+                parts.append(pad + value if self.numeric[col] and not is_header else value + pad)
             yield '| ' + ' | '.join(parts) + ' |'
 
-    top = [border, *format_record(header, is_header=True), border]
-    if not records:
-        return ['\n'.join([*top, 'Empty set'])]
+    def __iter__(self):
+        border = '+' + '+'.join('-' * (width + 2) for width in self.widths) + '+'
+        top = [border, *self._format(self.header, is_header=True), border]
+        count = len(self.rows)
+        if not count:
+            yield '\n'.join([*top, 'Empty set'])
+            return
+        for start in range(0, count, self.size):
+            lines = top.copy()
+            end = min(count, start + self.size)
+            for index in range(start, end):
+                lines.extend(self._format(self._wrap(self.rows[index])))
+            lines.append(border)
+            if end == count:
+                lines.append(f"{count} {'row' if count == 1 else 'rows'} in set")
+            yield '\n'.join(lines)
 
-    count = len(records)
-    size = split_lines or count
-    pages = []
-    for start in range(0, count, size):
-        lines = top.copy()
-        for record in records[start:start + size]:
-            lines.extend(format_record(record))
-        lines.append(border)
-        if start + size >= count:
-            lines.append(f"{count} {'row' if count == 1 else 'rows'} in set")
-        pages.append('\n'.join(lines))
-    return pages
+
+def mysql_table(headers, rows, numeric, *, max_columns=None, tab_size=4, split_lines=None) -> list[str]:
+    """Return all console tables for callers that need a list of page strings."""
+    return list(MySQLPages(headers, rows, numeric, max_columns=max_columns, tab_size=tab_size, split_lines=split_lines))

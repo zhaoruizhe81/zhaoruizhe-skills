@@ -1,0 +1,5408 @@
+{
+  "version": "4.2.0",
+  "options": {
+    "batch": {
+      "flag": "--batch",
+      "group": "InputOptions",
+      "type": "path",
+      "cli_only": true,
+      "exclusive": "source",
+      "repeated": false
+    },
+    "input": {
+      "flag": "--input",
+      "group": "InputOptions",
+      "type": "path",
+      "repeated": false,
+      "aliases": [
+        "--i"
+      ],
+      "exclusive": "source"
+    },
+    "text": {
+      "flag": "--text",
+      "group": "InputOptions",
+      "type": "str",
+      "repeated": false,
+      "exclusive": "source"
+    },
+    "sql_file": {
+      "flag": "--sql-file",
+      "group": "InputOptions",
+      "type": "path",
+      "repeated": false,
+      "exclusive": "source"
+    },
+    "output": {
+      "flag": "--output",
+      "group": "InputOptions",
+      "type": "path",
+      "repeated": false,
+      "exclusive": "output"
+    },
+    "output_dir": {
+      "flag": "--output-dir",
+      "group": "InputOptions",
+      "type": "path",
+      "repeated": false,
+      "exclusive": "output"
+    },
+    "lexer": {
+      "flag": "--lexer",
+      "group": "InputOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "ansi": {
+      "flag": "--ansi",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "aliases": [
+        "--an"
+      ],
+      "exclusive": "mode"
+    },
+    "plain_text": {
+      "flag": "--plain-text",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "exclusive": "mode"
+    },
+    "grid": {
+      "flag": "--grid",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "exclusive": "mode"
+    },
+    "structure": {
+      "flag": "--structure",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "aliases": [
+        "--st"
+      ],
+      "exclusive": "mode"
+    },
+    "messages": {
+      "flag": "--messages",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "exclusive": "mode"
+    },
+    "mysql_table": {
+      "flag": "--mysql-table",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false,
+      "exclusive": "mode"
+    },
+    "decode_escapes": {
+      "flag": "--decode-escapes",
+      "group": "InputOptions",
+      "type": "bool",
+      "repeated": false
+    },
+    "theme": {
+      "flag": "--theme",
+      "group": "StyleOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "light",
+        "dark",
+        "ubuntu",
+        "bw",
+        "navy",
+        "paper",
+        "graphite"
+      ],
+      "exclusive": "colors"
+    },
+    "preset": {
+      "flag": "--preset",
+      "group": "StyleOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "navicat",
+        "navicat-dark",
+        "idea",
+        "pycharm",
+        "keil",
+        "vscode-dark",
+        "vscode-light",
+        "cmd",
+        "devcpp",
+        "powershell",
+        "ubuntu",
+        "mysql",
+        "python-idle",
+        "xshell",
+        "vmware",
+        "vm",
+        "wireshark",
+        "doubao",
+        "jimeng",
+        "haimian",
+        "deepseek",
+        "kimi",
+        "coze",
+        "qwen",
+        "yuanbao",
+        "wenxin",
+        "xinghuo",
+        "bailian",
+        "wanxiang",
+        "kling",
+        "eclipse",
+        "jupyter",
+        "hadoop",
+        "spark",
+        "ensp",
+        "packet-tracer",
+        "pt",
+        "cisco",
+        "windows-server",
+        "winserver",
+        "server",
+        "windows-client",
+        "windows",
+        "win10",
+        "win11",
+        "ssms",
+        "sqlserver",
+        "ssms18",
+        "ssms19",
+        "access",
+        "msaccess"
+      ],
+      "aliases": [
+        "--pr"
+      ],
+      "exclusive": "colors"
+    },
+    "view": {
+      "flag": "--view",
+      "group": "StyleOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "editor",
+        "terminal",
+        "run",
+        "build",
+        "result",
+        "structure",
+        "messages",
+        "query",
+        "summary",
+        "console",
+        "settings",
+        "packets",
+        "list",
+        "details",
+        "bytes",
+        "chat",
+        "image",
+        "video",
+        "custom",
+        "agent",
+        "workflow",
+        "knowledge",
+        "project",
+        "debug",
+        "notebook",
+        "namenode",
+        "datanodes",
+        "datanode",
+        "yarn",
+        "jobs",
+        "job",
+        "stages",
+        "stage",
+        "executors",
+        "sql",
+        "topology",
+        "config",
+        "client",
+        "desktop",
+        "browser",
+        "setup",
+        "dashboard",
+        "roles",
+        "dns",
+        "dhcp",
+        "iis",
+        "ad",
+        "gpo",
+        "ipv4",
+        "sharing",
+        "login",
+        "explorer",
+        "domain",
+        "control",
+        "devices",
+        "disks",
+        "services",
+        "registry",
+        "events",
+        "policy",
+        "tasks",
+        "connect",
+        "database",
+        "designer",
+        "data",
+        "diagram",
+        "plan",
+        "security",
+        "backup",
+        "restore",
+        "datasheet",
+        "relationships",
+        "form",
+        "report"
+      ],
+      "aliases": [
+        "--v"
+      ]
+    },
+    "font": {
+      "flag": "--font",
+      "group": "StyleOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "font_size": {
+      "flag": "--font-size",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "line_gap": {
+      "flag": "--line-gap",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 0
+    },
+    "max_columns": {
+      "flag": "--max-columns",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 2
+    },
+    "split_lines": {
+      "flag": "--split-lines",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "aliases": [
+        "--split-"
+      ],
+      "minimum": 1
+    },
+    "line_numbers": {
+      "flag": "--line-numbers",
+      "group": "StyleOptions",
+      "type": "bool",
+      "repeated": false
+    },
+    "tab_size": {
+      "flag": "--tab-size",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "scale": {
+      "flag": "--scale",
+      "group": "StyleOptions",
+      "type": "float",
+      "repeated": false
+    },
+    "dpi": {
+      "flag": "--dpi",
+      "group": "StyleOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "ui_os": {
+      "flag": "--ui-os",
+      "group": "StyleOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "aliases": [
+        "--ui",
+        "--ui-"
+      ]
+    },
+    "frame": {
+      "flag": "--frame",
+      "group": "WindowOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "none",
+        "session",
+        "workspace"
+      ]
+    },
+    "width": {
+      "flag": "--width",
+      "group": "WindowOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 240,
+      "maximum": 8192
+    },
+    "tabs": {
+      "flag": "--tabs",
+      "group": "WindowOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "active_tab": {
+      "flag": "--active-tab",
+      "group": "WindowOptions",
+      "type": "int",
+      "repeated": false,
+      "aliases": [
+        "--ac",
+        "--act",
+        "--acti",
+        "--activ",
+        "--active",
+        "--active-"
+      ],
+      "minimum": 1,
+      "tab_names": "tabs"
+    },
+    "ui_version": {
+      "flag": "--ui-version",
+      "group": "WindowOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "locale": {
+      "flag": "--locale",
+      "group": "WindowOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "zh-CN",
+        "en-US"
+      ]
+    },
+    "ui_scale": {
+      "flag": "--ui-scale",
+      "group": "WindowOptions",
+      "type": "float",
+      "repeated": false,
+      "minimum": 0.5,
+      "maximum": 3
+    },
+    "region": {
+      "flag": "--region",
+      "group": "WindowOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "annotations": {
+      "flag": "--annotations",
+      "group": "WindowOptions",
+      "type": "json",
+      "repeated": false
+    },
+    "os": {
+      "flag": "--os",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "windows",
+        "linux",
+        "macos"
+      ]
+    },
+    "command": {
+      "flag": "--command",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false,
+      "aliases": [
+        "--co"
+      ]
+    },
+    "shell": {
+      "flag": "--shell",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "cmd",
+        "powershell",
+        "bash",
+        "zsh"
+      ],
+      "aliases": [
+        "--sh"
+      ]
+    },
+    "username": {
+      "flag": "--username",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false,
+      "aliases": [
+        "--u"
+      ]
+    },
+    "hostname": {
+      "flag": "--hostname",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "cwd": {
+      "flag": "--cwd",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "rows": {
+      "flag": "--rows",
+      "group": "TerminalOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1,
+      "maximum": 512
+    },
+    "box": {
+      "flag": "--box",
+      "group": "TerminalOptions",
+      "type": "str",
+      "repeated": true
+    },
+    "right_input": {
+      "flag": "--right-input",
+      "group": "XshellOptions",
+      "type": "path",
+      "repeated": false,
+      "exclusive": "right",
+      "clear_explicitly": true
+    },
+    "right_text": {
+      "flag": "--right-text",
+      "group": "XshellOptions",
+      "type": "str",
+      "repeated": false,
+      "exclusive": "right",
+      "clear_explicitly": true
+    },
+    "clock": {
+      "flag": "--clock",
+      "group": "XshellOptions",
+      "type": "bool",
+      "repeated": false,
+      "exclusive": "right"
+    },
+    "right_tabs": {
+      "flag": "--right-tabs",
+      "group": "XshellOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "right_active_tab": {
+      "flag": "--right-active-tab",
+      "group": "XshellOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1,
+      "tab_names": "right_tabs"
+    },
+    "focus": {
+      "flag": "--focus",
+      "group": "XshellOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "left",
+        "right"
+      ]
+    },
+    "split": {
+      "flag": "--split",
+      "group": "XshellOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 20,
+      "maximum": 80
+    },
+    "right_box": {
+      "flag": "--right-box",
+      "group": "XshellOptions",
+      "type": "str",
+      "repeated": true
+    },
+    "layout": {
+      "flag": "--layout",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "query-result"
+      ]
+    },
+    "result": {
+      "flag": "--result",
+      "group": "DatabaseOptions",
+      "type": "path",
+      "repeated": true,
+      "aliases": [
+        "--re"
+      ]
+    },
+    "select_cell": {
+      "flag": "--select-cell",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "active_result": {
+      "flag": "--active-result",
+      "group": "DatabaseOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "connection": {
+      "flag": "--connection",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "database": {
+      "flag": "--database",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "tables": {
+      "flag": "--tables",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "highlight_lines": {
+      "flag": "--highlight-lines",
+      "group": "DatabaseOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "catalog_file": {
+      "flag": "--catalog-file",
+      "group": "DatabaseOptions",
+      "type": "path",
+      "repeated": false
+    },
+    "record": {
+      "flag": "--record",
+      "group": "DatabaseOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "editor_input": {
+      "flag": "--editor-input",
+      "group": "JavaOptions",
+      "type": "path",
+      "repeated": false,
+      "exclusive": "editor",
+      "clear_explicitly": true
+    },
+    "editor_text": {
+      "flag": "--editor-text",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": false,
+      "exclusive": "editor",
+      "clear_explicitly": true
+    },
+    "run_name": {
+      "flag": "--run-name",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "project": {
+      "flag": "--project",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": false,
+      "aliases": [
+        "--pro",
+        "--proj",
+        "--proje",
+        "--projec"
+      ]
+    },
+    "project_tree": {
+      "flag": "--project-tree",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": true
+    },
+    "current_line": {
+      "flag": "--current-line",
+      "group": "JavaOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "breakpoints": {
+      "flag": "--breakpoints",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "variable": {
+      "flag": "--variable",
+      "group": "JavaOptions",
+      "type": "str",
+      "repeated": true
+    },
+    "cells": {
+      "flag": "--cells",
+      "group": "NotebookOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "active_cell": {
+      "flag": "--active-cell",
+      "group": "NotebookOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "split_cells": {
+      "flag": "--split-cells",
+      "group": "NotebookOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "notebook_name": {
+      "flag": "--notebook-name",
+      "group": "NotebookOptions",
+      "type": "str",
+      "repeated": false,
+      "aliases": [
+        "--n",
+        "--no"
+      ]
+    },
+    "execution_count": {
+      "flag": "--execution-count",
+      "group": "NotebookOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 0
+    },
+    "cell_output": {
+      "flag": "--cell-output",
+      "group": "NotebookOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "packet_number": {
+      "flag": "--packet-number",
+      "group": "PacketOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 1
+    },
+    "packet_field": {
+      "flag": "--packet-field",
+      "group": "PacketOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "vm_name": {
+      "flag": "--vm-name",
+      "group": "MachineOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "vm_device": {
+      "flag": "--vm-device",
+      "group": "MachineOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "memory",
+        "cpu",
+        "disk",
+        "cdrom",
+        "network"
+      ]
+    },
+    "node": {
+      "flag": "--node",
+      "group": "NetworkOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "panel": {
+      "flag": "--panel",
+      "group": "NetworkOptions",
+      "type": "str",
+      "repeated": false
+    },
+    "icon_color": {
+      "flag": "--icon-color",
+      "group": "NetworkOptions",
+      "type": "str",
+      "repeated": false,
+      "choices": [
+        "blue",
+        "orange"
+      ]
+    },
+    "show_ports": {
+      "flag": "--show-ports",
+      "group": "NetworkOptions",
+      "type": "bool",
+      "repeated": false
+    },
+    "job_id": {
+      "flag": "--job-id",
+      "group": "ClusterOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 0
+    },
+    "stage_id": {
+      "flag": "--stage-id",
+      "group": "ClusterOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 0
+    },
+    "query_id": {
+      "flag": "--query-id",
+      "group": "ClusterOptions",
+      "type": "int",
+      "repeated": false,
+      "minimum": 0
+    }
+  },
+  "presets": {
+    "access": {
+      "app": "access",
+      "default_view": "datasheet"
+    },
+    "bailian": {
+      "app": "bailian",
+      "default_view": "workflow"
+    },
+    "cisco": {
+      "app": "packet-tracer",
+      "default_view": "topology"
+    },
+    "cmd": {
+      "app": "cmd",
+      "default_view": "auto"
+    },
+    "coze": {
+      "app": "coze",
+      "default_view": "chat"
+    },
+    "deepseek": {
+      "app": "deepseek",
+      "default_view": "chat"
+    },
+    "devcpp": {
+      "app": "devcpp",
+      "default_view": "auto"
+    },
+    "doubao": {
+      "app": "doubao",
+      "default_view": "chat"
+    },
+    "eclipse": {
+      "app": "eclipse",
+      "default_view": "editor"
+    },
+    "ensp": {
+      "app": "ensp",
+      "default_view": "topology"
+    },
+    "hadoop": {
+      "app": "hadoop",
+      "default_view": "namenode"
+    },
+    "haimian": {
+      "app": "haimian",
+      "default_view": "custom"
+    },
+    "idea": {
+      "app": "idea",
+      "default_view": "auto"
+    },
+    "jimeng": {
+      "app": "jimeng",
+      "default_view": "image"
+    },
+    "jupyter": {
+      "app": "jupyter",
+      "default_view": "notebook"
+    },
+    "keil": {
+      "app": "keil",
+      "default_view": "auto"
+    },
+    "kimi": {
+      "app": "kimi",
+      "default_view": "chat"
+    },
+    "kling": {
+      "app": "kling",
+      "default_view": "video"
+    },
+    "msaccess": {
+      "app": "access",
+      "default_view": "datasheet"
+    },
+    "mysql": {
+      "app": "mysql",
+      "default_view": "auto"
+    },
+    "navicat": {
+      "app": "navicat",
+      "default_view": "auto"
+    },
+    "navicat-dark": {
+      "app": "navicat",
+      "default_view": "auto"
+    },
+    "packet-tracer": {
+      "app": "packet-tracer",
+      "default_view": "topology"
+    },
+    "powershell": {
+      "app": "powershell",
+      "default_view": "auto"
+    },
+    "pt": {
+      "app": "packet-tracer",
+      "default_view": "topology"
+    },
+    "pycharm": {
+      "app": "pycharm",
+      "default_view": "auto"
+    },
+    "python-idle": {
+      "app": "python-idle",
+      "default_view": "auto"
+    },
+    "qwen": {
+      "app": "qwen",
+      "default_view": "chat"
+    },
+    "server": {
+      "app": "windows-server",
+      "default_view": "dashboard"
+    },
+    "spark": {
+      "app": "spark",
+      "default_view": "jobs"
+    },
+    "sqlserver": {
+      "app": "ssms",
+      "default_view": "query"
+    },
+    "ssms": {
+      "app": "ssms",
+      "default_view": "query"
+    },
+    "ssms18": {
+      "app": "ssms",
+      "default_view": "query",
+      "ui_version": "18"
+    },
+    "ssms19": {
+      "app": "ssms",
+      "default_view": "query",
+      "ui_version": "19"
+    },
+    "ubuntu": {
+      "app": "ubuntu",
+      "default_view": "auto"
+    },
+    "vm": {
+      "app": "vmware",
+      "default_view": "console"
+    },
+    "vmware": {
+      "app": "vmware",
+      "default_view": "console"
+    },
+    "vscode-dark": {
+      "app": "vscode",
+      "default_view": "auto"
+    },
+    "vscode-light": {
+      "app": "vscode",
+      "default_view": "auto"
+    },
+    "wanxiang": {
+      "app": "wanxiang",
+      "default_view": "image"
+    },
+    "wenxin": {
+      "app": "wenxin",
+      "default_view": "chat"
+    },
+    "win10": {
+      "app": "windows-client",
+      "default_view": "desktop",
+      "ui_version": "10"
+    },
+    "win11": {
+      "app": "windows-client",
+      "default_view": "desktop",
+      "ui_version": "11"
+    },
+    "windows": {
+      "app": "windows-client",
+      "default_view": "desktop"
+    },
+    "windows-client": {
+      "app": "windows-client",
+      "default_view": "desktop"
+    },
+    "windows-server": {
+      "app": "windows-server",
+      "default_view": "dashboard"
+    },
+    "winserver": {
+      "app": "windows-server",
+      "default_view": "dashboard"
+    },
+    "wireshark": {
+      "app": "wireshark",
+      "default_view": "packets"
+    },
+    "xinghuo": {
+      "app": "xinghuo",
+      "default_view": "chat"
+    },
+    "xshell": {
+      "app": "xshell",
+      "default_view": "terminal"
+    },
+    "yuanbao": {
+      "app": "yuanbao",
+      "default_view": "chat"
+    }
+  },
+  "views": [
+    {
+      "app": null,
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": null,
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "vscode",
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "vscode",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "idea",
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "idea",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "pycharm",
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "pycharm",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "pycharm",
+      "view": "run",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "devcpp",
+      "view": "run",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "keil",
+      "view": "build",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "python-idle",
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "python-idle",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "cmd",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "powershell",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "ubuntu",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false
+    },
+    {
+      "app": "mysql",
+      "view": "terminal",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "xshell",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "right_input",
+        "right_text",
+        "clock",
+        "right_tabs",
+        "right_active_tab",
+        "focus",
+        "split",
+        "rows",
+        "box",
+        "right_box"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "xshell",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "navicat",
+      "view": "editor",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false
+    },
+    {
+      "app": "navicat",
+      "view": "result",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": true,
+      "panel_flag": "grid"
+    },
+    {
+      "app": "navicat",
+      "view": "structure",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": true,
+      "panel_flag": "structure"
+    },
+    {
+      "app": "navicat",
+      "view": "messages",
+      "engine": "pillow",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "options": [],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "panel_flag": "messages"
+    },
+    {
+      "app": "navicat",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "none",
+        "session"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "navicat",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "navicat",
+      "view": "query",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "connection",
+        "database",
+        "tables",
+        "active_result"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": "conditional",
+      "query": {
+        "multiple_results": true,
+        "sql_file": true,
+        "from_catalog": false,
+        "literal": false
+      },
+      "template": "navicat/query",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "vmware",
+      "view": "summary",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "vm_name"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "screen"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "vmware",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "vmware",
+      "view": "console",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "vm_name",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "screen"
+      ],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": true,
+      "prompt": true,
+      "grid": false,
+      "template": "vmware",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "vmware",
+      "view": "settings",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "none",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "vm_device"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "vmware",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wireshark",
+      "view": "packets",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "wireshark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wireshark",
+      "view": "list",
+      "engine": "browser",
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "packet_number"
+      ],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "wireshark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wireshark",
+      "view": "details",
+      "engine": "browser",
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "wireshark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wireshark",
+      "view": "bytes",
+      "engine": "browser",
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "wireshark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "doubao",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "doubao",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "jimeng",
+      "view": "image",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jimeng",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "jimeng",
+      "view": "video",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jimeng",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "haimian",
+      "view": "custom",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "songs.cover"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "haimian",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "haimian",
+      "view": "agent",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "songs.cover"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "haimian",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "deepseek",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "deepseek",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "kimi",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "kimi",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "coze",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "coze",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "coze",
+      "view": "agent",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "avatar",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "coze",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "coze",
+      "view": "workflow",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "coze",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "qwen",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "qwen",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "yuanbao",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "yuanbao",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wenxin",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "wenxin",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wenxin",
+      "view": "agent",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "avatar",
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "wenxin",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wenxin",
+      "view": "image",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "wenxin",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "xinghuo",
+      "view": "chat",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "xinghuo",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "xinghuo",
+      "view": "agent",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "avatar",
+        "images",
+        "messages.images"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "xinghuo",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "xinghuo",
+      "view": "knowledge",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "xinghuo",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "bailian",
+      "view": "workflow",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "bailian",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wanxiang",
+      "view": "image",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "wanxiang",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "wanxiang",
+      "view": "video",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "wanxiang",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "kling",
+      "view": "video",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "kling",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "kling",
+      "view": "image",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "kling",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "idea",
+      "view": "project",
+      "engine": "browser",
+      "frames": [
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "project_tree"
+      ],
+      "default_frame": "none",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "project_tree"
+      ],
+      "template": "idea",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "idea",
+      "view": "run",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "session",
+      "template": "idea",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "idea",
+      "view": "debug",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "session",
+      "template": "idea",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "eclipse",
+      "view": "project",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "project_tree"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "alternate_inputs": [
+        "project_tree"
+      ],
+      "template": "eclipse",
+      "min_width": 240,
+      "line_numbers": false
+    },
+    {
+      "app": "eclipse",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "eclipse",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "eclipse",
+      "view": "run",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "eclipse",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "eclipse",
+      "view": "debug",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name",
+        "variable"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "with_editor": "workspace",
+      "template": "eclipse",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "jupyter",
+      "view": "notebook",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "cells",
+        "active_cell",
+        "split_cells",
+        "notebook_name",
+        "execution_count",
+        "cell_output"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "jupyter",
+      "min_width": 360,
+      "line_numbers": false
+    },
+    {
+      "app": "hadoop",
+      "view": "namenode",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "hadoop",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "hadoop",
+      "view": "datanodes",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "hadoop",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "hadoop",
+      "view": "datanode",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "hadoop",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "hadoop",
+      "view": "yarn",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "hadoop",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "jobs",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "job",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "job_id"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "stages",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "stage",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "stage_id"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "executors",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "spark",
+      "view": "sql",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "query_id"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "spark",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ensp",
+      "view": "topology",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node",
+        "icon_color",
+        "show_ports"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "ensp",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ensp",
+      "view": "config",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "ensp",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ensp",
+      "view": "client",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "ensp",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ensp",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "ensp",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ensp",
+      "view": "console",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "ensp",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "topology",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node",
+        "show_ports"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "desktop",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "config",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "console",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "browser",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "packet-tracer",
+      "view": "setup",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "packet-tracer",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "dashboard",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "roles",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "dns",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "dhcp",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "iis",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "ad",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "gpo",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "ipv4",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-server",
+      "view": "sharing",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-server",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "desktop",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "login",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "explorer",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "domain",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "ipv4",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "sharing",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "terminal",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "rows",
+        "box"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "ansi"
+      ],
+      "allow_empty": false,
+      "prompt": true,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "browser",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "screen"
+      ],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "control",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "settings",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "devices",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "disks",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "services",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "registry",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "events",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "policy",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "windows-client",
+      "view": "tasks",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "windows-client",
+      "min_width": 480,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "connect",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 400,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "explorer",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 300,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "database",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "designer",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "query",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "panel",
+        "current_line",
+        "highlight_lines",
+        "active_result"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": true,
+      "query": {
+        "multiple_results": true,
+        "sql_file": true,
+        "from_catalog": false,
+        "literal": true
+      },
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": true
+    },
+    {
+      "app": "ssms",
+      "view": "result",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "active_result"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": true,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "messages",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "data",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "panel",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": true,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "diagram",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "plan",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node",
+        "query_id"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "security",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "backup",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "ssms",
+      "view": "restore",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "ssms",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "explorer",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "datasheet",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": true,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "designer",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "relationships",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "query",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel",
+        "highlight_lines"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": "conditional",
+      "query": {
+        "multiple_results": false,
+        "sql_file": false,
+        "from_catalog": true,
+        "literal": false
+      },
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "form",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel",
+        "record"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "access",
+      "view": "report",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "access",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "navicat",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "connection",
+        "database",
+        "tables"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "navicat/query",
+      "min_width": 640,
+      "line_numbers": false
+    },
+    {
+      "app": "idea",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "session",
+        "workspace"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "default_frame": "session",
+      "assets": [],
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "allow_empty": false,
+      "prompt": false,
+      "grid": false,
+      "template": "idea",
+      "min_width": 480,
+      "line_numbers": false
+    }
+  ],
+  "templates": {
+    "access": {
+      "ui_version": "2019",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "ribbon",
+        "tools",
+        "navigation",
+        "object",
+        "tabs",
+        "active-tab",
+        "main",
+        "status",
+        "sheet",
+        "grid",
+        "cell",
+        "totals",
+        "records",
+        "designer",
+        "field",
+        "properties",
+        "help",
+        "diagram",
+        "table",
+        "relation",
+        "integrity",
+        "query",
+        "qbe",
+        "criteria",
+        "sql",
+        "selection",
+        "parameter",
+        "form",
+        "control",
+        "subform",
+        "report",
+        "page",
+        "group",
+        "detail",
+        "design",
+        "property-sheet",
+        "design-control"
+      ]
+    },
+    "ssms": {
+      "ui_version": "19",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "menu",
+        "toolbar",
+        "execute",
+        "database",
+        "explorer",
+        "tree",
+        "object",
+        "tabs",
+        "main",
+        "editor",
+        "selection",
+        "results",
+        "grid",
+        "cell",
+        "messages",
+        "error",
+        "status",
+        "designer",
+        "column",
+        "properties",
+        "diagram",
+        "table",
+        "plan",
+        "operator",
+        "statement",
+        "server",
+        "authentication",
+        "dialog",
+        "pages",
+        "files",
+        "roles",
+        "membership",
+        "permissions",
+        "destination",
+        "sets"
+      ],
+      "ui_versions": [
+        "19",
+        "18"
+      ]
+    },
+    "windows-client": {
+      "ui_version": "11",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "desktop",
+        "start",
+        "taskbar",
+        "account",
+        "explorer",
+        "navigation",
+        "commands",
+        "files",
+        "mapping",
+        "selected",
+        "menu",
+        "toolbar",
+        "tree",
+        "result",
+        "devices",
+        "properties",
+        "volumes",
+        "disks",
+        "service",
+        "key",
+        "message",
+        "policy",
+        "processes",
+        "performance",
+        "cpu",
+        "startup",
+        "settings",
+        "specs",
+        "edition",
+        "network",
+        "control",
+        "computer",
+        "join",
+        "welcome",
+        "membership",
+        "status",
+        "details",
+        "adapters",
+        "ipv4",
+        "ip",
+        "dns",
+        "sharing",
+        "security",
+        "principals",
+        "permissions",
+        "terminal",
+        "address",
+        "page"
+      ],
+      "ui_versions": [
+        "11",
+        "10"
+      ]
+    },
+    "windows-server": {
+      "ui_version": "2019",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "bar",
+        "navigation",
+        "quick-start",
+        "events",
+        "message",
+        "cards",
+        "wizard",
+        "steps",
+        "roles",
+        "description",
+        "menu",
+        "toolbar",
+        "tree",
+        "current",
+        "result",
+        "table",
+        "selected",
+        "policy-tabs",
+        "status",
+        "connections",
+        "actions",
+        "sites",
+        "site",
+        "bindings",
+        "documents",
+        "adapters",
+        "ipv4",
+        "ip",
+        "dns",
+        "tabs",
+        "sharing",
+        "security",
+        "principals",
+        "permissions"
+      ]
+    },
+    "packet-tracer": {
+      "ui_version": "8.2.0",
+      "locales": [
+        "en-US",
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "canvas",
+        "logical",
+        "modes",
+        "selected-device",
+        "port",
+        "palette",
+        "models",
+        "pdus",
+        "tabs",
+        "active-tab",
+        "desktop",
+        "config",
+        "ipv4",
+        "ipv6",
+        "console",
+        "browser",
+        "page",
+        "address",
+        "setup",
+        "wan",
+        "lan",
+        "dhcp"
+      ]
+    },
+    "ensp": {
+      "ui_version": "1.3.00.200T",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "palette",
+        "models",
+        "canvas",
+        "selected-device",
+        "port",
+        "status",
+        "tabs",
+        "active-tab",
+        "console",
+        "config",
+        "ipv4",
+        "ipv6",
+        "dns",
+        "client",
+        "response",
+        "download"
+      ]
+    },
+    "hadoop": {
+      "ui_version": "3.4.2",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "navbar",
+        "content",
+        "overview",
+        "summary",
+        "histogram",
+        "nodes",
+        "block-pools",
+        "volumes",
+        "metrics",
+        "applications"
+      ]
+    },
+    "spark": {
+      "ui_version": "3.5.7",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "navbar",
+        "content",
+        "summary",
+        "jobs",
+        "stages",
+        "timeline",
+        "dag",
+        "metrics",
+        "tasks",
+        "executors",
+        "sql",
+        "plan"
+      ]
+    },
+    "vmware": {
+      "ui_version": "17",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "library",
+        "tabs",
+        "status",
+        "summary",
+        "devices",
+        "preview",
+        "details",
+        "start-button",
+        "settings-button",
+        "console",
+        "terminal",
+        "desktop",
+        "settings",
+        "device-list",
+        "selected-device",
+        "device-panel"
+      ]
+    },
+    "xshell": {
+      "ui_version": "5",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "left",
+        "right",
+        "left-terminal",
+        "right-terminal",
+        "left-tabs",
+        "right-tabs"
+      ]
+    },
+    "wireshark": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "filter",
+        "status",
+        "list",
+        "details",
+        "bytes",
+        "selected-packet",
+        "selected-field"
+      ]
+    },
+    "navicat": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "console"
+      ]
+    },
+    "navicat/query": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "toolbar",
+        "tree",
+        "query",
+        "tabs",
+        "query-toolbar",
+        "connection",
+        "run-button",
+        "editor",
+        "results",
+        "result-tabs",
+        "grid",
+        "selected-cell"
+      ]
+    },
+    "idea": {
+      "ui_version": "default",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "editor",
+        "source",
+        "current-line",
+        "active-tab",
+        "console",
+        "tool-window",
+        "project",
+        "tabs",
+        "toolbar"
+      ]
+    },
+    "eclipse": {
+      "ui_version": "default",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "editor",
+        "source",
+        "current-line",
+        "active-tab",
+        "console",
+        "tool-window",
+        "project",
+        "tabs",
+        "toolbar",
+        "outline",
+        "debug",
+        "variables",
+        "status"
+      ]
+    },
+    "jupyter": {
+      "ui_version": "7",
+      "locales": [
+        "en-US"
+      ],
+      "targets": [
+        "workspace",
+        "title",
+        "menu",
+        "toolbar",
+        "kernel",
+        "notebook",
+        "active-cell",
+        "input",
+        "first-output"
+      ]
+    },
+    "doubao": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "model",
+        "send-button"
+      ]
+    },
+    "deepseek": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "think-button",
+        "search-button",
+        "send-button"
+      ]
+    },
+    "kimi": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "model",
+        "send-button"
+      ]
+    },
+    "qwen": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "model",
+        "think-button",
+        "send-button"
+      ]
+    },
+    "yuanbao": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "model",
+        "search-button",
+        "send-button"
+      ]
+    },
+    "wenxin": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "send-button",
+        "agent",
+        "studio",
+        "first-record",
+        "first-gallery"
+      ]
+    },
+    "xinghuo": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "topbar",
+        "thread",
+        "composer",
+        "draft",
+        "tools",
+        "send-button",
+        "agent",
+        "library",
+        "library-tools",
+        "upload-button"
+      ]
+    },
+    "coze": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "main",
+        "thread",
+        "composer",
+        "send-button",
+        "persona",
+        "settings",
+        "preview",
+        "canvas",
+        "selected-node",
+        "trial",
+        "toolbar",
+        "run-button"
+      ]
+    },
+    "bailian": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "header",
+        "sidebar",
+        "canvas",
+        "toolbar",
+        "selected-node",
+        "config",
+        "trial",
+        "trace",
+        "output",
+        "publish-button"
+      ]
+    },
+    "jimeng": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "composer",
+        "controls",
+        "generate-button",
+        "first-record",
+        "first-gallery",
+        "topbar",
+        "content",
+        "input"
+      ]
+    },
+    "wanxiang": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "composer",
+        "controls",
+        "generate-button",
+        "first-record",
+        "first-gallery",
+        "topbar",
+        "content",
+        "input"
+      ]
+    },
+    "kling": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "composer",
+        "controls",
+        "generate-button",
+        "first-record",
+        "first-gallery",
+        "editor",
+        "keyframes",
+        "history",
+        "records",
+        "toolbar"
+      ]
+    },
+    "haimian": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "sidebar",
+        "form",
+        "lyrics",
+        "style",
+        "generate-button",
+        "songs",
+        "active-song",
+        "thread",
+        "composer",
+        "send-button"
+      ]
+    }
+  },
+  "suffixes": {
+    ".ipynb": "jupyter"
+  },
+  "implicit_views": {
+    "result": "navicat",
+    "structure": "navicat",
+    "messages": "navicat",
+    "query": "navicat",
+    "notebook": "jupyter"
+  }
+}

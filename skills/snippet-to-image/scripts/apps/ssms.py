@@ -10,7 +10,8 @@ from ..content.ssms import DIALOGS, PANELS, selection, snapshot
 from ..grid_data import parse_grid, selected_cell
 from ..parsers import Theme
 from .editor import label, names, settings, styled_lines
-from .registry import WORKBENCH, Template, ViewSpec
+from ..sql_split import split_tsql
+from .registry import CODE, WORKBENCH, QueryInput, Template, ViewSpec
 
 
 class _SqlStyle(Style):
@@ -29,10 +30,6 @@ _DOCS = ('query', 'result', 'messages', 'data', 'designer', 'diagram', 'plan')
 _VERSIONS = {'ssms18': '18', 'ssms19': '19'}
 
 
-def is_query(spec):
-    return spec.app == 'ssms' and spec.view == 'query'
-
-
 def _defaults(req):
     view = req.view or 'query'
     editor = view in ('query', 'messages') or (view == 'data' and req.panel == 'select')
@@ -45,19 +42,22 @@ def _rules(view, values):
         yield ('sql_file', 'result', 'lexer', 'plain_text', 'decode_escapes'), 'requires --view query in SSMS'
     if view not in ('query', 'result', 'data'):
         yield ('select_cell',), 'requires a grid'
-    version = _VERSIONS.get(values.get('preset'))
-    if version and values.get('ui_version', version) != version:
-        yield ('ui_version',), f'conflicts with ssms{version}'
     if view in PANELS and values.get('panel', PANELS[view][0]) not in PANELS[view]:
         yield ('panel',), f'for {view} must be one of {", ".join(PANELS[view])}'
 
 
 def _inherit(inherited, defaults, item):
-    if item.get('preset') in _VERSIONS:
-        inherited.pop('ui_version', None)
-    if (item.get('view', defaults.get('view')) or 'query') != (defaults.get('view') or 'query'):
+    view = item.get('view', defaults.get('view')) or 'query'
+    if view != (defaults.get('view') or 'query'):
         for key in ('panel', 'node', 'active_result', 'select_cell', 'tabs', 'active_tab'):
             inherited.pop(key, None)
+    elif view == 'query' and 'result' in inherited and 'panel' in item:
+        # An automatic panel with result files displays grids. Only messages reads a transcript.
+        old_panel = defaults.get('panel') or 'result'
+        new_panel = item['panel'] or 'result'
+        if {old_panel, new_panel} == {'result', 'messages'}:
+            raise ValueError('defaults.result belongs to the previous SSMS panel. '
+                             'Specify item.result again or set result:null')
     if {'input', 'text', 'sql_file', 'catalog_file'} & item.keys():
         for key in ('node', 'current_line', 'highlight_lines', 'query_id', 'select_cell', 'active_result'):
             inherited.pop(key, None)
@@ -87,8 +87,11 @@ def register(registry):
             options.append('active_result')
         if view == 'plan':
             options.append('query_id')
-        registry.add(ViewSpec('ssms', view, template, WORKBENCH, tuple(options), allow_empty=True, rules=_rules))
-    registry.application('ssms', default='query', aliases=('sqlserver', *_VERSIONS), inherit=_inherit)
+        query = view == 'query'
+        registry.add(ViewSpec('ssms', view, template, WORKBENCH, tuple(options), allow_empty=True, rules=_rules,
+                              query=QueryInput(split_tsql, multiple=True, literal=True) if query else None,
+                              modes=CODE if query else (), line_numbers=query, grid=view in ('query', 'result', 'data')))
+    registry.application('ssms', default='query', aliases=('sqlserver',), versions=_VERSIONS, inherit=_inherit)
 
 
 def _editor(config, req):
@@ -128,6 +131,7 @@ def _top_query(database, table, headers):
 def _query(config, plan):
     req, view = plan.request, plan.spec.view
     sources = config.pop('results')
+    source_suffix = config.pop('resultSuffix', '')
     if sources and plan.results:
         raise ValueError('supply either inline results or --result files')
     if view == 'query':
@@ -161,7 +165,7 @@ def _query(config, plan):
     if req.select_cell is not None and not re.fullmatch(r'[1-9][0-9]*,[1-9][0-9]*', req.select_cell):
         raise ValueError('--select-cell expects ROW,COL starting at 1')
     for index, item in enumerate(plan.results or sources, 1):
-        raw, suffix = (read_source_text(item), item.suffix) if plan.results else (item, '')
+        raw, suffix = (read_source_text(item), item.suffix) if plan.results else (item, source_suffix)
         try:
             config['results'].append(_grid(raw, suffix, req.select_cell if active == index else None))
         except ValueError as exc:
@@ -176,7 +180,7 @@ def _query(config, plan):
 def configuration(plan, clock=None):
     req, view = plan.request, plan.spec.view
     catalog = json.loads(read_source_text(req.catalog_file)) if req.catalog_file else None
-    config = snapshot(plan.raw, view, catalog=catalog, panel=req.panel,
+    config = snapshot(plan.raw, view, catalog=catalog, panel=req.panel, suffix=req.input.suffix if req.input else '',
                       node=label(req.node, 'node') if req.node is not None else None,
                       statement=req.query_id if req.query_id is not None else 1,
                       connection=label(req.connection, 'connection') if req.connection is not None else None,

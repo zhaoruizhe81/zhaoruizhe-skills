@@ -37,19 +37,21 @@ def prepare(work, case, count):
         batch.write_text(json.dumps({'version': 2, 'items': jobs}), encoding='utf-8')
         return ['--batch', batch], {job['output'] for job in jobs}
 
-    source = work / ('input.csv' if case == 'grid' else 'input.log')
+    tabular = case in ('grid', 'mysql')
+    source = work / ('input.csv' if tabular else 'input.log')
     with source.open('w', encoding='utf-8') as stream:
-        if case == 'grid':
+        if tabular:
             stream.write('id,group,score,status\n')
         for i in range(count):
-            if case == 'grid':
+            if tabular:
                 stream.write(f'{i + 1},group-{i % 8},{i % 101},ok\n')
             else:
                 if i:
                     stream.write('\n')
                 stream.write(f'[{i + 1:06d}] \x1b[32mINFO\x1b[0m processed batch {i % 100:02d}')
     pages = (count + PAGE_SIZE - 1) // PAGE_SIZE
-    return (['--grid' if case == 'grid' else '--ansi', '--input', source, '--split-lines', str(PAGE_SIZE),
+    mode = {'grid': '--grid', 'mysql': '--mysql-table', 'log': '--ansi'}[case]
+    return ([mode, '--input', source, '--split-lines', str(PAGE_SIZE),
              '--output', work / 'page.png'], {f'page-{i:03d}.png' for i in range(1, pages + 1)})
 
 
@@ -78,9 +80,10 @@ def sample(entry, case, count, memory):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/render_snippet.py')
-    parser.add_argument('--case', choices=['log', 'grid', 'gui'], action='append', help='Repeat to select cases (default: all)')
+    parser.add_argument('--case', choices=['log', 'grid', 'mysql', 'gui'], action='append',
+                        help='Repeat to select cases (default: log, grid, gui)')
     parser.add_argument('--lines', type=positive, default=24, help='ANSI log lines (default: 24)')
-    parser.add_argument('--rows', type=positive, default=12, help='Grid records (default: 12)')
+    parser.add_argument('--rows', type=positive, default=12, help='Grid or MySQL records (default: 12)')
     parser.add_argument('--gui-count', type=positive, default=1, help='Xshell screenshots per batch (default: 1)')
     parser.add_argument('--repeat', type=positive, default=1, help='Samples per case (default: 1)')
     parser.add_argument('--memory', action='store_true', help='Record wait4 peak RSS on macOS/Linux, not a process-tree total')
@@ -90,8 +93,9 @@ def main(argv=None):
         parser.error('skill is missing scripts/render_snippet.py')
     if args.memory and (not hasattr(os, 'wait4') or sys.platform not in ('darwin', 'linux')):
         parser.error('--memory requires wait4 on macOS or Linux')
-    sizes = dict(log=args.lines, grid=args.rows, gui=args.gui_count)
-    samples = [sample(entry, case, sizes[case], args.memory) for case in dict.fromkeys(args.case or sizes)
+    sizes = dict(log=args.lines, grid=args.rows, mysql=args.rows, gui=args.gui_count)
+    cases = dict.fromkeys(args.case or ('log', 'grid', 'gui'))
+    samples = [sample(entry, case, sizes[case], args.memory) for case in cases
                for _ in range(args.repeat)]
     result = dict(ok=all(s['ok'] for s in samples), platform=sys.platform, machine=platform.machine(),
                   python=platform.python_version(), pillow=PIL.__version__, page_size=PAGE_SIZE,

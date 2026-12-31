@@ -155,6 +155,7 @@ python3 scripts/render_snippet.py --preset ssms18 --locale en-US --view plan --t
 #### 查询、数据与消息
 
 - `query` 默认按 T-SQL 高亮。`--input query.sql` 保留全文，`--sql-file query.sql` 按独占行 `GO` 分图，`GO 3` 只出一张。分号、字符串、方括号标识符和注释内的 `GO` 不拆分批次。分批时每个批次至多配一份结果，给出结果时数量必须与批次数一致。
+- 在 SSMS 的 `query` 视图中，`--sql-file` 可配合 `--plain-text` 或 `--decode-escapes`。V2 清单使用同名下划线字段。单独绘制 `result` 和 `data` 时，`.csv` 与 `.tsv` 按文件格式读取，首列表头为 `[学号]` 也会保留方括号。
 - `--tabs create.sql,query.sql --active-tab 2` 指定标签。`--current-line 5` 定位当前行，`--highlight-lines 2-6` 或 `--highlight-lines 5` 显示选区。只有 `--view query` 接受这些行号参数。
 - 查询下方可重复传 `--result grades.csv --result summary.tsv` 纵向排列多个结果。`--active-result 2 --select-cell 1,3` 选第二个结果集第一行第三列。标签、行、列、结果集均从 1 起算。`--view result --input grades.csv` 单独显示表格。CSV 和 TSV 的 `NULL`、`\N` 为空值，JSON 用 `null` 表示空值，用 `"NULL"` 保留文字。每张图最多 32 个结果集，每个结果集最多 512 列、5000 行、10 万个单元格。
 - `--panel messages --result messages.txt` 把已保存的消息放在查询下方。`--view messages --input messages.txt` 单独显示消息。内联场景用 `sql`、`results`、`messages`、`elapsed`，指定 `--panel editor` 可只保留编辑区。导出结果文件与内联 `results` 二选一。
@@ -823,9 +824,23 @@ python3 scripts/render_snippet.py --sql-file two.sql --layout query-result --res
 
 `editor_input` 也相对清单目录。替换源码时请重新标注断点和当前行，切走 IDE 时用 `editor_input: null` 或 `editor_text: null` 清除继承的源码。切换结果标签会清除继承的旧单元格选区，替换结果文件也会重置活动结果。`tables` 和 `tabs` 可以写名称数组，`breakpoints` 可以写正整数数组。
 
+SSMS 查询的 `result` 在结果页指向表格，在消息页指向日志。切换这两种用途时，在当前项重新指定 `result`，或用 `"result": null` 清除默认文件。省略 `panel` 且给出结果文件时，按结果页处理。
+
+```json
+{
+  "version": 2,
+  "defaults": {"preset": "ssms", "input": "query.sql", "result": "grades.csv"},
+  "items": [
+    {"output": "grades.png"},
+    {"panel": "messages", "result": "query.log", "output": "messages.png"}
+  ]
+}
+```
+
 ## 输出和恢复
 
-- 目标必须是 `.png`。输出名避开源文件、清单和引用的图片，也要避开批次后续条目会读到的输入。渲染器会检查路径和现存文件身份，并阻止直接写入符号链接。对已存在的普通输出文件，先在同目录写完新图，再替换原文件。
+- 目标必须是 `.png`。渲染前会保留清单、各项合并后使用的输入文件和对应视图引用的图片。每项都已替换的默认输入、普通 JSON 文本里的 `cover` 字段不会占用图片路径。
+- 输出按实际路径和文件身份查重。在忽略大小写的文件系统中，同批的 `Notes.png` 与 `notes.png` 会在第二次写入前报错，第一张保留。指向本批已写文件的硬链接也会报错。输出路径本身不得为符号链接。更新普通文件时，先在同目录写完新图，再替换原文件。
 - 单页独立保存。中途出错会停止，已保存的页仍可用。修正后重跑相同命令即可。不要同时让两个任务写向同一组输出名。
 - 以同一路径前缀重跑时，整批成功后将已核实的多余编号页移到 `.snippet-to-image-archive/pages-*/`。需要恢复时从该目录取回对应页，先保留新生成的同名文件。工具通过 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1` 记录页名、文件属性和内容指纹。缓存缺失、文件被改动或来源存疑时，旧页留在原处。交付时以本次 `Rendered` 输出为准。
 - 单个输入文件上限 64 MiB，单张画布上限 6400 万像素，GUI 缩放后单边上限 16384 像素。遇到尺寸错误，优先减小 `--scale`，长日志和表格用 `--split-lines`，Notebook 用 `--split-cells`。分页仍要读取原文，过大的源文件需先分段。

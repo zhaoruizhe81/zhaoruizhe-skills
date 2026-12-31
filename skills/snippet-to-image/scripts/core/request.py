@@ -2,10 +2,18 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .options import (ClusterOptions, DatabaseOptions, InputOptions, JavaOptions, MachineOptions, NotebookOptions,
-                      NetworkOptions, PacketOptions, StyleOptions, TerminalOptions, WindowOptions, XshellOptions)
+from ..apps.database_options import DatabaseOptions
+from ..apps.java_options import JavaOptions
+from ..apps.jupyter_options import NotebookOptions
+from ..apps.network_options import NetworkOptions
+from ..apps.spark_options import ClusterOptions
+from ..apps.vmware_options import MachineOptions
+from ..apps.wireshark_options import PacketOptions
+from ..apps.xshell_options import XshellOptions
+from .options import InputOptions, StyleOptions, TerminalOptions, WindowOptions
 
 
+# Direct bases define CLI section order. Dataclasses collect fields in reverse MRO.
 @dataclass(frozen=True, kw_only=True)
 class Request(InputOptions, StyleOptions, WindowOptions, TerminalOptions, XshellOptions,
               DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions, NetworkOptions, ClusterOptions):

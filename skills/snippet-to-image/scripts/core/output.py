@@ -1,5 +1,4 @@
 """One naming, duplicate-check and PNG policy for all backends."""
-import json
 import stat
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,9 +6,8 @@ from typing import Callable
 
 from PIL import Image
 
-from ..content.scene import IMAGE_MIMES
-from ..content.source import read_source_text
 from .artifacts import PageHistory, atomic_writer
+from .resources import ALL_ASSETS, Resource, dependencies, scene_images
 
 
 @dataclass(frozen=True)
@@ -56,38 +54,10 @@ def _identity(path):
     return info.st_dev, info.st_ino
 
 
-def _scene_images(path):
-    # Only fields that are read as images. File labels and VM device paths are display text.
-    try:
-        if not path.is_file():
-            return
-        scene = json.loads(read_source_text(path))
-    except (OSError, ValueError, RecursionError):
-        return  # The owning request reports input errors in manifest order.
-    if not isinstance(scene, dict):
-        return
-    rows = [scene]
-    for key in ('messages', 'records', 'songs'):
-        if isinstance(scene.get(key), list):
-            rows.extend(item for item in scene[key] if isinstance(item, dict))
-    for row in rows:
-        for key in ('screen', 'avatar', 'cover', 'images', 'references'):
-            value = row.get(key)
-            names = value if isinstance(value, list) else (value,)
-            for name in names:
-                if not isinstance(name, str) or '://' in name or name.startswith(('//', '\\\\')) or '\0' in name:
-                    continue
-                if Path(name).suffix.lower() not in IMAGE_MIMES:
-                    continue
-                try:
-                    yield path.parent / Path(name).expanduser()
-                except RuntimeError:
-                    continue  # An unknown home directory is not a usable local image.
-
-
 class Output:
     def __init__(self, cache_dir=None):
         self.written = set()
+        self._written_ids = set()
         self._inputs = set()
         self._input_ids = set()
         self._scanned = set()
@@ -107,30 +77,34 @@ class Output:
         """Reserve all manifest inputs, including assets of later scenes, before drawing."""
         if manifest is not None:
             self._protect_path(manifest)
-        for path in paths:
-            if path is None:
+        for entry in paths:
+            if entry is None:
                 continue
-            path = Path(path).expanduser()
+            # Plain paths are the legacy API, without a known consuming view.
+            resource = entry if isinstance(entry, Resource) else Resource(Path(entry), ALL_ASSETS)
+            path = resource.path.expanduser()
             self._protect_path(path)
-            if path.suffix.lower() == '.json' and path not in self._scanned:
-                self._scanned.add(path)
-                for image in _scene_images(path):
+            if resource.assets and path.suffix.lower() == '.json' and resource not in self._scanned:
+                self._scanned.add(resource)
+                for image in scene_images(path, resource.assets):
                     self._protect_path(image)
 
     def protect(self, request):
         if self._active is not None:
             self._failed = True
         self._active = request
-        self.protect_paths((request.input, request.sql_file, request.editor_input,
-                            request.right_input, request.catalog_file, *request.result))
+        self.protect_paths(dependencies(vars(request)))
 
     def _is_input(self, path):
         return path in self._inputs or (bool(self._input_ids) and _identity(path) in self._input_ids)
 
+    def _is_written(self, path):
+        return path in self.written or (bool(self._written_ids) and _identity(path) in self._written_ids)
+
     def save(self, plan, page):
         path = numbered(plan.output, plan.statement, page.number)
         key = path.resolve()
-        if key in self.written:
+        if self._is_written(key):
             raise ValueError(f'duplicate batch output: {path}')
         if self._is_input(key):
             raise ValueError(f'output would overwrite an input file: {path}')
@@ -141,8 +115,13 @@ class Output:
         with page.draw() as image:
             if path.resolve() != key or self._is_input(key):
                 raise ValueError(f'output changed while drawing or points to an input file: {path}')
+            if self._is_written(key):
+                raise ValueError(f'duplicate batch output: {path}')
             save_png(image, target.with_name(path.name), plan.request.dpi)
         self.written.add(key)
+        # Atomic replacement leaves old hard links pointing to the previous file.
+        if (identity := _identity(key)) is not None:
+            self._written_ids.add(identity)
         self._history[target] = history
         history.record(target.with_name(path.name))
         print(f'Rendered {path}')
@@ -156,7 +135,7 @@ class Output:
             return
 
         def keep(path):
-            return path in self.written or path in self._history or self._is_input(path)
+            return path in self._history or self._is_written(path) or self._is_input(path)
 
         for history in self._history.values():
             history.finish(keep)

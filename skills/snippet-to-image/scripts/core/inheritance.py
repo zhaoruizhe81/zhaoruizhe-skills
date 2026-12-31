@@ -1,7 +1,7 @@
 """V2 overrides only remove stale defaults. Explicit item fields win at the end."""
 from ..apps import catalog
 from .manifest import (APP_PRESENTATION, DATABASE, EDITOR, FLAGS, GROUPS, MODES, SOURCES,
-                       STYLES, is_grid)
+                       STYLES)
 
 
 def _drop(fields, keys):
@@ -24,67 +24,35 @@ def _sql(inherited, defaults, item, active):
         inherited.pop('select_cell', None)
 
 
-def _selections(inherited, defaults, item, active):
-    changed = {key for key in item if item[key] != defaults.get(key)}
-    if active & SOURCES:
-        _drop(inherited, ('cell_output', 'execution_count', 'packet_number', 'packet_field'))
-    if 'packet_number' in changed:
-        inherited.pop('packet_field', None)
-    if 'cells' in changed:
-        inherited.pop('active_cell', None)
-    preset = item.get('preset', inherited.get('preset'))
-    view = item.get('view', inherited.get('view')) or catalog.DEFAULT_VIEWS.get(preset)
-    if active & EDITOR or (active & SOURCES and view == 'editor'):
-        _drop(inherited, ('current_line', 'breakpoints', 'variable'))
-    if changed & {'current_line', 'project', 'active_tab', 'tabs'}:
-        inherited.pop('variable', None)
-    if 'project' in changed:
-        inherited.pop('project_tree', None)
-
-
-def inferred_preset(values):
-    return values.get('preset') or catalog.infer_notebook(
-        values.get('input'), values.get('view'), values.get('theme'),
-        any(values.get(k) for k in ('ansi', 'plain_text', 'lexer')))
-
-
 def _application(values):
-    app = catalog.app_name(values.get('preset'))
-    if not app and (values.get('view') in (*catalog.DATABASE_VIEWS, 'query')
-                    or is_grid(values) or values.get('messages')):
-        return 'navicat'
-    return app
+    return catalog.app_name(catalog.resolve(values)[0])
 
 
 def _switch_view(inherited, defaults, item, active, paired):
-    old_app = _application(defaults)
+    preset, _, previous = catalog.resolve(defaults)
+    old_app = catalog.app_name(preset)
     if (active & STYLES or 'preset' in item) and old_app != catalog.app_name(item.get('preset')):
         if old_app:
             _drop(inherited, ('tabs', 'active_tab', 'project_tree', 'node', 'panel', 'catalog_file'))
+            _drop(inherited, DATABASE)
         if old_app or not catalog.has_view(item.get('preset'), inherited.get('view')):
             inherited.pop('view', None)
 
+    if item.get('preset') in catalog.REGISTRY.versions:
+        inherited.pop('ui_version', None)
     view = inherited.get('view')
     layout = item.get('layout', inherited.get('layout'))
-    if view and (any(not catalog.mode_fits(key, view, layout, paired) for key in active & MODES)
-                 or ('layout' in active and view not in (*catalog.DATABASE_VIEWS, 'query'))
+    spec = catalog.resolve({**inherited, **item})[2]
+    if view and spec and (any(not spec.retains_view(key, layout, paired) for key in active & MODES)
+                 or ('layout' in active and not (spec.query or spec.panel_flag))
                  or ('sql_file' in active and not layout and view not in ('editor', 'query'))):
         inherited.pop('view')
-    catalog.adjust_inherited(inherited, defaults, item)
-
-    project_view = item.get('view', inherited.get('view')) == 'project'
-    if project_view != (defaults.get('view') == 'project') or (project_view and 'project_tree' in active):
+        spec = catalog.resolve({**inherited, **item})[2]
+    if previous != spec and any(s and s.isolated_source for s in (previous, spec)):
         _drop(inherited, SOURCES)
-    if project_view:
-        _drop(inherited, EDITOR)
-        if active & SOURCES:
-            inherited.pop('project_tree', None)
-    if inherited.keys() & APP_PRESENTATION:
-        # A notebook can establish an application even without an explicit preset.
-        previous = old_app or inferred_preset(defaults)
-        target = {**inherited, **item}
-        if previous and previous != (_application(target) or inferred_preset(target)):
-            _drop(inherited, APP_PRESENTATION)
+    catalog.adjust_inherited(inherited, defaults, item)
+    if old_app and inherited.keys() & APP_PRESENTATION and old_app != _application({**inherited, **item}):
+        _drop(inherited, APP_PRESENTATION)
 
 
 def inherit(defaults, item, *, mode_given):
@@ -99,7 +67,6 @@ def inherit(defaults, item, *, mode_given):
     if mode_given or active & FLAGS or ('lexer' in active and not paired):
         _drop(inherited, FLAGS if paired else MODES)
     _sql(inherited, defaults, item, active)
-    _selections(inherited, defaults, item, active)
     _switch_view(inherited, defaults, item, active, paired)
     inherited.update((k, v) for k, v in item.items() if v is not None)
     return inherited

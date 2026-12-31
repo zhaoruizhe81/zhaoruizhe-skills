@@ -49,7 +49,9 @@ def register(registry):
         ('settings', ('session', 'none', 'workspace'), ('width', 'vm_device')),
     ):
         registry.add(ViewSpec('vmware', view, template, frames, options, prompt=view == 'console',
-                              allow_empty=True, external_tabs=True, rules=_rules, validate=validate, binary=is_screen))
+                              allow_empty=True, external_tabs=True, rules=_rules, validate=validate, binary=is_screen,
+                              modes=('ansi',) if view == 'console' else (),
+                              assets=('screen',) if view != 'settings' else ()))
     registry.application('vmware', aliases=('vm',), default='console', inherit=_inherit)
 
 

@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Publish deterministic capability indexes from the runtime registrations."""
+import argparse
+import json
+import sys
+from dataclasses import fields
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import __version__, doctor
+from scripts.cli import SECTIONS, make_parser
+from scripts.core.presentation import parse_annotations
+
+
+def inventory():
+    parser = make_parser()
+    options = {'batch': dict(flag='--batch', group='InputOptions', type='path', cli_only=True,
+                             exclusive='source', repeated=False)}
+    for group in SECTIONS:
+        for field in fields(group):
+            action = parser.option_specs[field.name]
+            kind = 'bool' if action.nargs == 0 else (action.type or str).__name__.lower()
+            if action.type is parse_annotations:
+                kind = 'json'
+            info = dict(flag=action.option_strings[0], group=group.__name__, type=kind,
+                        repeated=field.metadata['arg'].get('action') == 'append')
+            if action.choices is not None:
+                info['choices'] = list(action.choices)
+            if 'aliases' in field.metadata:
+                info['aliases'] = ['--' + s for s in field.metadata['aliases']]
+            if field.metadata['exclusive']:
+                info['exclusive'] = field.metadata['exclusive']
+            if 'bounds' in field.metadata:
+                info['minimum'], high = field.metadata['bounds']
+                if high is not None:
+                    info['maximum'] = high
+            if 'tab_names' in field.metadata:
+                info['tab_names'] = field.metadata['tab_names']
+            if 'clear_explicitly' in field.metadata:
+                info['clear_explicitly'] = True
+            options[field.name] = info
+    return dict(version=__version__, options=options, **doctor.capabilities())
+
+
+def _codes(values):
+    return '、'.join(f'`{value}`' for value in values) or '—'
+
+
+def markdown(data):
+    views = data['views']
+    total = len({(v['app'], v['view']) for v in views})
+    lines = ['# 软件、视图和截图区域', '',
+             f"版本 {data['version']}。共 {total} 种软件与视图组合，另有 {len(views)-total} 种带框变体，"
+             f"{len(data['templates'])} 套 GUI 模板，{len(data['options'])} 个公开参数。", '',
+             '本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。', '',
+             '## 预设与别名', '', '`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。', '',
+             '| `--preset` | 应用 | 默认视图 | 固定版本 |', '|---|---|---|---|']
+    for name, info in data['presets'].items():
+        lines.append(f"| `{name}` | `{info['app']}` | `{info['default_view']}` | {info.get('ui_version', '—')} |")
+    lines += ['', '## 视图', '', '通用行适用于未选预设的内容。窗口模式按 `--frame` 列出。'
+              '默认模式有两项时，第二项用于同时提供源代码和日志的窗口。专属字段使用清单中的拼写。', '',
+              '| 应用 | `--view` | 模板或引擎 | 窗口模式 | 默认模式 | 专属字段 |', '|---|---|---|---|---|---|']
+    for row in sorted(views, key=lambda v: (v['app'] or '', v['view'])):
+        defaults = [row['default_frame']]
+        if 'with_editor' in row and row['with_editor'] not in defaults:
+            defaults.append(row['with_editor'])
+        lines.append(f"| {row['app'] or '通用'} | `{row['view']}` | {row.get('template', row['engine'])} | "
+                     f"{_codes(row['frames'])} | {_codes(defaults)} | {_codes(row['options'])} |")
+    lines += ['', '## 模板与截图区域', '', '各行列出该模板全部视图的区域。`--region` 只接受当前画面中可见的区域。', '',
+              '| 模板 | 界面版本 | 语言 | 区域名 |', '|---|---|---|---|']
+    for name, item in sorted(data['templates'].items()):
+        versions = item.get('ui_versions', [item['ui_version']])
+        lines.append(f"| `{name}` | {_codes(versions)} | {_codes(item['locales'])} | {_codes(item['targets'])} |")
+    lines += ['', '## 命令行参数', '', '同一字段的历史缩写不另计。`--batch` 仅用于命令行。', '']
+    groups = {}
+    for option in data['options'].values():
+        groups.setdefault(option['group'], []).append(option['flag'])
+    for name, flags in groups.items():
+        lines.append(f'- `{name}`　{_codes(flags)}')
+    return '\n'.join(lines) + '\n'
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Report stale or missing files without modifying them')
+    args = parser.parse_args(argv)
+    data = inventory()
+    outputs = {'json': json.dumps(data, ensure_ascii=False, indent=2) + '\n', 'md': markdown(data)}
+    stale = []
+    for extension, content in outputs.items():
+        path = ROOT / 'references' / ('capabilities.' + extension)
+        if args.check:
+            if not path.is_file() or path.read_text(encoding='utf-8') != content:
+                stale.append(path.name)
+        else:
+            path.write_text(content, encoding='utf-8', newline='\n')
+    if stale:
+        print(f'能力清单需要更新 {", ".join(stale)}，请运行 python3 -B tools/capabilities.py', file=sys.stderr)
+        return 1
+    print(f"{data['version']} 视图条目 {len(data['views'])}，模板 {len(data['templates'])}，参数 {len(data['options'])}")
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

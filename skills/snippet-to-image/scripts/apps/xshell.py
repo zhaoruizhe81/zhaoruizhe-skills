@@ -10,12 +10,17 @@ OPTIONS = (*TABS, 'right_input', 'right_text', 'clock', 'right_tabs', 'right_act
 
 def _rules(view, values):
     yield ('plain_text', 'lexer', 'sql_file'), 'is unsupported by Xshell. Supply terminal logs only'
+    if not (values.get('clock') or 'right_text' in values or 'right_input' in values):
+        yield ('right_tabs', 'right_active_tab', 'right_box', 'split'), 'requires right_input, right_text or clock'
+        if values.get('focus') == 'right':
+            yield ('focus',), 'right requires a second pane'
 
 
 def register(registry):
     template = Template('Xshell', 'xshell', 'renderXshell', configuration,
                         lambda req: (1440, 20) if dual(req) else (1024, 16))
-    registry.add(ViewSpec('xshell', 'terminal', template, ('session', 'none'), OPTIONS, prompt=True, rules=_rules))
+    registry.add(ViewSpec('xshell', 'terminal', template, ('session', 'none'), OPTIONS,
+                          prompt=True, rules=_rules, modes=('ansi',)))
     registry.application('xshell', default='terminal')
 
 

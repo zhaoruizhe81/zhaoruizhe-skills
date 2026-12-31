@@ -13,13 +13,22 @@ def _rules(view, values):
         yield ('decode_escapes', 'execution_count', 'cell_output'), 'requires a source snippet, not .ipynb'
 
 
+def _inherit(inherited, defaults, item):
+    if any(item.get(k) is not None for k in ('input', 'text')):
+        inherited.pop('execution_count', None)
+        inherited.pop('cell_output', None)
+    if 'cells' in item and item['cells'] != defaults.get('cells'):
+        inherited.pop('active_cell', None)
+
+
 def register(registry):
     notebook = Template('Jupyter Notebook', 'jupyter', 'renderJupyter', configuration,
                         lambda req: (1120, 14), min_width=360, paginate=pages)
     registry.add(ViewSpec('jupyter', 'notebook', notebook, WORKBENCH,
                           ('width', 'cells', 'active_cell', 'split_cells', 'notebook_name', 'execution_count', 'cell_output'),
-                          rules=_rules))
-    registry.application('jupyter', default='notebook')
+                          rules=_rules, modes=('lexer',)))
+    registry.application('jupyter', default='notebook', inherit=_inherit,
+                         suffixes=('.ipynb',), implicit=('notebook',))
 
 
 _LIGHT = Theme((255, 255, 255), (33, 33, 33), (97, 97, 97))

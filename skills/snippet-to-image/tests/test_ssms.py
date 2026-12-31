@@ -8,6 +8,7 @@ from scripts.batch import batch_items
 from scripts.content.ssms import PANELS, snapshot
 from scripts.core.output import Output, Page, numbered
 from scripts.core.plan import make_plans
+from scripts.core.request import Request
 from scripts.render_snippet import make_parser, read_requests
 from scripts.sql_split import split_tsql
 
@@ -144,6 +145,33 @@ class SsmsTests(unittest.TestCase):
         self.assertEqual(sql(saved), 'SELECT TOP (1) x FROM T')
         self.assertEqual(saved['results'][0]['rows'], [['NULL']])
 
+    def test_standalone_delimited_files_match_query_results(self):
+        with tempfile.TemporaryDirectory() as root:
+            for suffix, delimiter in (('.CSV', ','), ('.tsv', '\t')):
+                path = Path(root, 'rows' + suffix)
+                for header in ('[id]', '{id}'):
+                    text = f'{header}{delimiter}[label]\n001{delimiter}A\n2{delimiter}NULL'
+                    path.write_text(text, encoding='utf-8-sig')
+                    expected = render('--text', 'SELECT 1', '--result', str(path))['results']
+                    self.assertEqual(expected[0]['headers'], [header, '[label]'])
+                    self.assertEqual(expected[0]['rows'], [['001', 'A'], ['2', None]])
+                    for view in ('result', 'data'):
+                        with self.subTest(view=view, suffix=suffix, header=header):
+                            config = render('--view', view, '--input', str(path))
+                            self.assertEqual(config['results'], expected)
+
+    def test_standalone_json_grid_and_scene_keep_result_formats(self):
+        grid = '{"columns":["score"],"rows":[[90.00],[1.20E+003]]}'
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, 'rows.json')
+            for raw in (grid, '[{"score":90.00},{"score":1.20E+003}]', '{"results":[' + grid + ']}',
+                        json.dumps({'results': ['score\n90.00\n1.20E+003']})):
+                path.write_text(raw, encoding='utf-8')
+                for view in ('result', 'data'):
+                    with self.subTest(view=view, raw=raw):
+                        config = render('--view', view, '--input', str(path))
+                        self.assertEqual(config['results'][0]['rows'], [['90.00'], ['1.20E+003']])
+
     def test_go_batches_keep_procedures_comments_and_quoted_go(self):
         text = "\ufeffGO\r\nSELECT N'it''s\r\nGO\r\nC:\\';\r\nGO 3 -- repeat\r\nSELECT [a]]\nGO\nb];\n/* /* x */\nGO\n*/\nGO\n-- tail"
         first, second = split_tsql(text)
@@ -194,3 +222,39 @@ class SsmsTests(unittest.TestCase):
             self.assertFalse({'highlight_lines', 'current_line'} & row.keys())
         self.assertNotIn('panel', rows[3])
         self.assertNotIn('catalog_file', rows[4])
+
+    def test_manifest_query_panel_changes_require_explicit_result(self):
+        parser = make_parser()
+
+        def merge(defaults, item):
+            data = dict(version=2, defaults=defaults, items=[dict(item, output='out.png')])
+            return next(batch_items(LAB / 'batch.json', parser, data=data))
+
+        for old, new in (('result', 'messages'), (None, 'messages'), ('messages', 'result'), ('messages', None)):
+            with self.subTest(old=old, new=new):
+                defaults = dict(preset='ssms19', text='SELECT 1',
+                                result='error.txt' if old == 'messages' else 'grades.csv')
+                if old:
+                    defaults.update(view='query', panel=old)
+                if old != 'messages':
+                    defaults.update(select_cell='1,1', active_result=1)
+                with self.assertRaisesRegex(ValueError, r'item 1: defaults\.result.*item\.result.*result:null'):
+                    merge(defaults, dict(panel=new))
+                path = 'error.txt' if new == 'messages' else 'grades.csv'
+                _, values, origins = merge(defaults, dict(panel=new, result=path))
+                self.assertEqual(values['result'], [LAB / path])
+                self.assertEqual(origins['result'], 'item')
+                self.assertFalse({'select_cell', 'active_result'} & values.keys())
+                plan = next(make_plans(Request.from_values(values, origins=origins)))
+                config = plan.spec.template.configure(plan)
+                self.assertEqual(config['panel'], new or 'result')
+                if new == 'messages':
+                    self.assertEqual(config['messages'], (LAB / path).read_text(encoding='utf-8'))
+                else:
+                    self.assertEqual(config['results'], render('--view', 'result', '--input', str(LAB / path))['results'])
+                _, cleared, _ = merge(defaults, dict(panel=new, result=None))
+                self.assertNotIn('result', cleared)
+                _, same, _ = merge(defaults, dict(panel=old or 'result'))
+                self.assertEqual(same['result'], [LAB / defaults['result']])
+                _, unchanged, _ = merge(defaults, {})
+                self.assertEqual(unchanged['result'], same['result'])

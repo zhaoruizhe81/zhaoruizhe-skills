@@ -111,6 +111,60 @@ class OutputTests(unittest.TestCase):
         self.assertTrue(self.target.is_symlink())
         self.assertEqual(other.read_bytes(), b'keep')
 
+    def test_only_assets_consumed_by_this_view_block_output(self):
+        scene = self.root / 'data.json'
+        scene.write_text(json.dumps({'songs': [{'cover': 'out/book.png'}], 'screen': 'out/book.png',
+                                     'messages': [{'images': ['out/book.png']}]}), encoding='utf-8')
+        for preset, view in ((None, None), ('win11', 'desktop'), ('vm', 'settings'), ('coze', 'workflow')):
+            with self.subTest(preset=preset, view=view), patch('scripts.core.output.scene_images',
+                                                             side_effect=AssertionError):
+                self.render(None, request=Request(input=scene, output=self.target, preset=preset, view=view))
+        for preset, view in (('haimian', None), ('win11', 'browser'), ('vm', None), ('coze', 'agent')):
+            with self.subTest(preset=preset, view=view), self.assertRaisesRegex(ValueError, 'input'):
+                self.render(None, request=Request(input=scene, output=self.target, preset=preset, view=view))
+
+    def test_preflight_only_reserves_effective_default_inputs(self):
+        manifest = self.root / 'batch.json'
+        for version in ({}, {'version': 2}):
+            data = dict(version, defaults={'input': 'out/book.png'},
+                        items=[{'text': 'replacement', 'output': 'out/book.png'}])
+            manifest.write_text(json.dumps(data), encoding='utf-8')
+            with self.subTest(version=version):
+                main(['--batch', str(manifest)])
+                with Image.open(self.target) as image:
+                    image.verify()
+
+    def test_invalid_later_item_still_protects_input_and_preserves_error_order(self):
+        manifest = self.root / 'batch.json'
+        self.target.write_bytes(b'original')
+        for source in ('out/book.png', 'other.txt'):
+            data = dict(version=2, items=[{'text': 'keep', 'output': 'out/book.png'},
+                                          {'input': source, 'output': 'other.png', 'rows': -1}])
+            manifest.write_text(json.dumps(data), encoding='utf-8')
+            with patch('sys.stderr', new_callable=io.StringIO) as err, self.assertRaises(SystemExit):
+                main(['--batch', str(manifest)])
+            if source == 'out/book.png':
+                self.assertIn('item 1: output would overwrite an input file', err.getvalue())
+                self.assertEqual(self.target.read_bytes(), b'original')
+            else:
+                self.assertIn('item 2: item.rows', err.getvalue())
+                self.assertNotEqual(self.target.read_bytes(), b'original')
+
+    def test_invalid_item_does_not_revive_replaced_file_defaults(self):
+        manifest = self.root / 'invalid.json'
+        for version in ({}, {'version': 2}):
+            data = dict(version, defaults={'input': 'out/book.png'},
+                        items=[{'text': 'one', 'output': 'out/book.png'},
+                               {'text': 'two', 'unknown_setting': True, 'output': 'other.png'}])
+            manifest.write_text(json.dumps(data), encoding='utf-8')
+            self.target.write_bytes(b'old')
+            with self.subTest(version=version), patch('sys.stderr', new_callable=io.StringIO) as err, \
+                    self.assertRaises(SystemExit):
+                main(['--batch', str(manifest)])
+            self.assertIn('item 2:', err.getvalue())
+            with Image.open(self.target) as image:
+                image.verify()
+
     def test_output_redirected_to_input_while_drawing(self):
         source = self.root / 'screen.png'
         source.write_bytes(b'original')
@@ -305,3 +359,58 @@ class OutputTests(unittest.TestCase):
         self.render(None)
         self.assertTrue(old.exists())
         self.assertTrue(self.target.exists())
+
+    def test_batch_output_case_follows_the_filesystem(self):
+        batch = self.render(1, output=Output(cache_dir=self.cache))
+        first = numbered(self.target, page=1)
+        original = first.read_bytes()
+        other = first.with_name(first.name.upper())
+        req = Request(output=other, text='second', dpi=144)
+        if other.exists():
+            self.assertTrue(other.samefile(first))
+            with self.assertRaisesRegex(ValueError, 'duplicate batch output'):
+                self.render(None, output=batch, request=req)
+            self.assertEqual(self.log.getvalue().splitlines(), [f'Rendered {first}'])
+        else:
+            self.render(None, output=batch, request=req)
+            batch.finish()
+            self.assertFalse(other.samefile(first))
+            self.assertNotEqual(other.read_bytes(), original)
+        self.assertEqual(first.read_bytes(), original)
+
+    def test_batch_output_rejects_link_to_published_file_before_drawing(self):
+        batch = self.render(None, output=Output(cache_dir=self.cache))
+        alias = self.root / 'alias.png'
+        os.link(self.target, alias)
+        with patch.object(self, 'draw', wraps=self.draw) as draw:
+            with self.assertRaisesRegex(ValueError, 'duplicate batch output'):
+                self.render(None, output=batch, request=Request(output=alias, text='second'))
+            draw.assert_not_called()
+        self.assertTrue(alias.samefile(self.target))
+
+    def test_batch_output_rechecks_link_created_during_draw(self):
+        batch = self.render(None, output=Output(cache_dir=self.cache))
+        alias = self.root / 'alias.png'
+        req = Request(output=alias, text='second')
+        batch.protect(req)
+
+        def draw():
+            os.link(self.target, alias)
+            return self.draw()
+
+        with self.assertRaisesRegex(ValueError, 'duplicate batch output'):
+            batch.save(SimpleNamespace(request=req, output=alias, statement=None), Page(None, draw))
+        self.assertTrue(alias.samefile(self.target))
+
+    def test_batch_output_allows_link_to_replaced_old_file(self):
+        self.target.write_bytes(b'old')
+        other = self.root / 'other.png'
+        os.link(self.target, other)
+        batch = self.render(None, output=Output(cache_dir=self.cache))
+        original = self.target.read_bytes()
+        self.assertEqual(other.read_bytes(), b'old')
+        self.render(None, output=batch, request=Request(output=other, text='second', dpi=144))
+        batch.finish()
+        self.assertEqual(self.target.read_bytes(), original)
+        self.assertNotEqual(other.read_bytes(), original)
+        self.assertEqual(batch.written, {self.target.resolve(), other.resolve()})

@@ -25,7 +25,8 @@ def register(registry):
                         lambda req: _SIZES[req.view or 'topology'], min_width=480)
     for view, options in [('topology', ('node', 'icon_color', 'show_ports')), ('config', ('node',)),
                           ('client', ()), ('terminal', ('rows', 'box')), ('console', ('rows', 'box'))]:
-        registry.add(ViewSpec('ensp', view, template, WORKBENCH, ('width', *options), rules=_rules))
+        registry.add(ViewSpec('ensp', view, template, WORKBENCH, ('width', *options), rules=_rules,
+                              modes=('ansi',) if view in ('terminal', 'console') else ()))
     registry.application('ensp', default='topology', inherit=_inherit)
 
 

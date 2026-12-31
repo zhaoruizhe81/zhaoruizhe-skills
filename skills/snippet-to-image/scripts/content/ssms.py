@@ -178,12 +178,14 @@ def _plan(raw, data, node, statement):
 
 
 def snapshot(raw, view, *, panel=None, node=None, connection=None, database=None, tables=None, statement=1,
-             catalog=None):
+             catalog=None, suffix=''):
     """Separate a scene from literal SQL, grids, transcripts and ShowPlan XML."""
     raw = raw.removeprefix('\ufeff')
     source = raw.lstrip()
     data = {}
-    if source.startswith('{'):
+    # A delimited file can start with a bracketed identifier or a literal brace.
+    delimited = view in ('result', 'data') and suffix.lower() in ('.csv', '.tsv')
+    if source.startswith('{') and not delimited:
         try:
             data = json.loads(source, parse_float=_DecimalText if view in ('query', 'result', 'data') else float)
         except RecursionError:
@@ -226,6 +228,8 @@ def snapshot(raw, view, *, panel=None, node=None, connection=None, database=None
         if view in ('query', 'result', 'messages', 'data'):
             out.update(sql=data['sql'], messages=data['messages'], elapsed=data['elapsed'],
                        lineNumbers=data['lineNumbers'], results=_list(data['results'], 'results', 32))
+            if delimited:
+                out['resultSuffix'] = suffix
     return out
 
 

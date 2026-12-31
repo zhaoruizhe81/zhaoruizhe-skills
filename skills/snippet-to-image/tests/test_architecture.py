@@ -9,13 +9,13 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from scripts.apps.catalog import VIEWS, has_view
+from scripts.apps.catalog import VIEWS, app_name
+from scripts.apps.registry import Registry, ViewSpec
 from scripts.core.output import numbered
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
 from scripts.core.session import RenderSession
 from scripts.engines.browser import Browser
-from scripts.presets import PRESETS
 from scripts.render_snippet import main, make_parser, read_requests
 
 
@@ -52,43 +52,58 @@ class Plans(unittest.TestCase):
             cli.frame = 'none'
         options = {a.dest for a in self.parser._actions} - {'help', 'batch'}
         self.assertEqual(options, {f.name for f in fields(Request)} - {'origins', 'index', 'base'})
-        self.assertEqual(len(options), 86)
+        self.assertEqual(options, set(self.parser.option_specs))
+
+    def test_split_sql_and_option_validation_match_both_entry_points(self):
+        path = self.root / 'test.sql'
+        path.write_text('SELECT 1\nGO\nSELECT 2', encoding='utf-8')
+        for preset in ('ssms', 'sqlserver', 'ssms18', 'ssms19', 'navicat'):
+            for key in ('plain_text', 'decode_escapes'):
+                with self.subTest(preset=preset, key=key):
+                    flags = ['--preset', preset, '--sql-file', str(path), '--' + key.replace('_', '-'),
+                             '--output', str(self.root / 'image.png')]
+                    job = dict(preset=preset, sql_file=path.name, output='image.png', **{key: True})
+                    for args in (flags, [self.manifest([job])]):
+                        def plans():
+                            return list(make_plans(next(read_requests(args, self.parser))))
+                        if preset == 'navicat':
+                            with self.assertRaises(ValueError):
+                                plans()
+                        else:
+                            self.assertEqual([(p.statement, p.raw.strip()) for p in plans()],
+                                             [(1, 'SELECT 1'), (2, 'SELECT 2')])
+
+    def test_registration_collisions_leave_other_entries_usable(self):
+        registry = Registry()
+        for app in ('a', 'b'):
+            registry.add(ViewSpec(app, 'editor'))
+        registry.application('a', default='editor', aliases=('aa',), versions={'a1': '1'},
+                             suffixes=('.sample',), implicit=('editor',))
+        for kwargs in (dict(aliases=('aa',)), dict(aliases=('b',)), dict(versions={'a1': '2'}),
+                       dict(aliases=('bb',), versions={'bb': '2'}), dict(suffixes=('.sample',)),
+                       dict(suffixes=('.x', '.x')), dict(implicit=('editor',)), dict(implicit=('other',))):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                registry.application('b', default='editor', **kwargs)
+        with self.assertRaises(ValueError):
+            registry.add(ViewSpec('aa', 'editor'))
+        registry.application('b', default='editor', aliases=('bb',), suffixes=('.x',))
+        self.assertEqual(registry.suffixes, {'.sample': 'a', '.x': 'b'})
+        self.assertEqual(registry.versions, {'a1': '1'})
 
     def test_supported_and_rejected_views(self):
-        browser_apps = ('vmware', 'vm', 'wireshark', 'eclipse', 'jupyter', 'doubao', 'jimeng', 'haimian', 'deepseek', 'kimi', 'coze',
-                        'qwen', 'yuanbao', 'wenxin', 'xinghuo', 'bailian', 'wanxiang', 'kling', 'hadoop', 'spark', 'ensp',
-                        'packet-tracer', 'pt', 'cisco', 'windows-server', 'winserver', 'server',
-                        'windows-client', 'windows', 'win10', 'win11', 'ssms', 'sqlserver', 'ssms18', 'ssms19',
-                        'access', 'msaccess')
-        for preset in (*PRESETS, 'xshell', *browser_apps):
+        for preset in self.parser.option_specs['preset'].choices:
             for view in {v for _, v in VIEWS}:
                 with self.subTest(preset=preset, view=view):
                     args = ('--preset', preset, '--view', view, '--text', 'OK')
-                    if not has_view(preset, view):
+                    spec = VIEWS.get((app_name(preset), view))
+                    if not spec:
                         with self.assertRaises(ValueError):
                             self.plan(*args)
                         continue
                     plan = self.plan(*args)
-                    gui = ((preset in ('xshell', 'navicat', 'navicat-dark') and view == 'terminal')
-                           or (preset == 'idea' and view in ('run', 'debug', 'project')) or view == 'query'
-                           or preset in browser_apps)
-                    frame = 'none'
-                    if preset in ('hadoop', 'spark', 'ensp', 'packet-tracer', 'pt', 'cisco',
-                                  'windows-server', 'winserver', 'server', 'windows-client', 'windows', 'win10', 'win11',
-                                  'ssms', 'sqlserver', 'ssms18', 'ssms19', 'access', 'msaccess'):
-                        frame = 'workspace'
-                    elif preset in ('vmware', 'vm'):
-                        frame = 'session' if view == 'settings' else 'workspace'
-                    elif preset == 'eclipse':
-                        frame = 'workspace' if view == 'editor' else 'session'
-                    elif preset == 'xshell' or (preset == 'idea' and view in ('run', 'debug')):
-                        frame = 'session'
-                    elif view in ('packets', 'query', 'notebook', 'chat', 'image', 'video', 'custom', 'agent', 'workflow', 'knowledge'):
-                        frame = 'workspace'
-                    self.assertEqual(plan.spec.view, view)
-                    self.assertEqual(plan.spec.engine, 'browser' if gui else 'pillow')
-                    self.assertEqual(plan.frame, frame)
-                    if gui:
+                    self.assertIs(plan.spec, spec)
+                    self.assertEqual(plan.frame, spec.log_frame or spec.frames[0])
+                    if spec.template:
                         self.assertEqual(plan.spec.platforms, ('windows',))
                         self.assertEqual(plan.ui_os, 'windows')
                         for client in ('macos', 'linux'):

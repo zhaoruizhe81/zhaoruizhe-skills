@@ -22,6 +22,14 @@ def _validate(req, view):
         raise ValueError('Wireshark expects JSON, exported columns or hex text, not a binary capture')
 
 
+def _inherit(inherited, defaults, item):
+    if any(item.get(k) is not None for k in ('input', 'text')):
+        inherited.pop('packet_number', None)
+        inherited.pop('packet_field', None)
+    if 'packet_number' in item and item['packet_number'] != defaults.get('packet_number'):
+        inherited.pop('packet_field', None)
+
+
 def register(registry):
     template = Template('Wireshark', 'wireshark', 'renderWireshark', configuration,
                         lambda req: (760 if req.view == 'bytes' else 1280, 14), min_width=480)
@@ -29,7 +37,9 @@ def register(registry):
         frames = WORKBENCH if view == 'packets' else ('none', 'session', 'workspace')
         options = ('width', 'packet_number') if view == 'list' else ('width', 'packet_number', 'packet_field')
         registry.add(ViewSpec('wireshark', view, template, frames, options, rules=_rules, validate=_validate))
-    registry.application('wireshark', default='packets')
+    registry.application('wireshark', default='packets', inherit=_inherit)
+
+
 _COLUMNS = ('no', 'time', 'source', 'destination', 'protocol', 'length', 'info')
 _COLORS = {'TCP': 'tcp', 'UDP': 'udp', 'DNS': 'dns', 'MDNS': 'dns', 'LLMNR': 'dns',
            'HTTP': 'http', 'HTTP2': 'http', 'ARP': 'arp', 'ICMP': 'icmp', 'ICMPV6': 'icmp',

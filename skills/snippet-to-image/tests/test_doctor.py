@@ -8,11 +8,36 @@ import unittest
 from unittest.mock import patch
 
 from scripts import __version__, doctor
+from scripts.apps.catalog import ALL_SPECS, REGISTRY
 from scripts.apps.surfaces import SURFACES
 from scripts.cli import make_parser
+from tools.capabilities import inventory, markdown
 
 
 class DoctorTests(unittest.TestCase):
+    def test_inventory_matches_parser_and_registered_inputs(self):
+        data = inventory()
+        options = data['options']
+        self.assertEqual(set(options), set(make_parser().option_specs) | {'batch'})
+        self.assertEqual(options['annotations']['type'], 'json')
+        self.assertEqual(options['stage_id']['minimum'], 0)
+        self.assertEqual(options['rows']['maximum'], 512)
+        self.assertEqual(options['right_active_tab']['tab_names'], 'right_tabs')
+        self.assertTrue(options['editor_input']['clear_explicitly'])
+        self.assertEqual(options['input']['aliases'], ['--i'])
+        self.assertEqual(len(data['views']), len(ALL_SPECS))
+        for view, spec in zip(data['views'], ALL_SPECS):
+            self.assertEqual((view['app'], view['view'], view['assets']), (spec.app, spec.view, spec.assets))
+            self.assertTrue(set(view['options']) <= options.keys())
+            self.assertTrue(set(view.get('alternate_inputs', ())) <= set(spec.options))
+        for name, version in REGISTRY.versions.items():
+            self.assertEqual(data['presets'][name]['ui_version'], version)
+        self.assertEqual(data['suffixes'], REGISTRY.suffixes)
+        self.assertEqual(data['implicit_views'], REGISTRY.implicit)
+        page = markdown(data)
+        for info in options.values():
+            self.assertIn(f"`{info['flag']}`", page)
+
     def test_no_site_packages_still_reports_installation_steps(self):
         entry = Path(doctor.__file__).resolve()
         run = subprocess.run([sys.executable, '-I', '-S', '-B', entry, '--json', '--gui'],

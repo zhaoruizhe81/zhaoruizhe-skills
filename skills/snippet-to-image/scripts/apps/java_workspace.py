@@ -6,7 +6,7 @@ from pathlib import Path
 from ..content.source import classify, prepare_text, read_source_text, source_lexer
 from .editor import label, names, settings, styled_lines
 from .idea_project import project_only
-from .registry import TABS, WORKBENCH, Template, ViewSpec
+from .registry import CODE, LOG, TABS, WORKBENCH, Template, ViewSpec
 
 
 def _rules(view, values):
@@ -23,6 +23,34 @@ def _rules(view, values):
         yield ('project_tree', 'variable'), 'requires --frame workspace'
 
 
+def _validate_project(req, view):
+    if req.project_tree and (req.input or req.text is not None):
+        raise ValueError('use either --project-tree or a path list in --input or --text')
+    if not (req.project_tree or req.input or req.text):
+        raise ValueError('--view project requires --project-tree, --input or --text')
+
+
+def _inherit(inherited, defaults, item):
+    active = {k for k, v in item.items() if v is not None and v is not False}
+    changed = {k for k in item if item[k] != defaults.get(k)}
+    view = item.get('view', inherited.get('view'))
+    source = {'input', 'text', 'sql_file'}
+    editor = {'editor_input', 'editor_text'}
+    if active & editor or (active & source and view == 'editor'):
+        for key in ('current_line', 'breakpoints', 'variable'):
+            inherited.pop(key, None)
+    if changed & {'current_line', 'project', 'active_tab', 'tabs'}:
+        inherited.pop('variable', None)
+    if 'project' in changed or (view == 'project' and active & source):
+        inherited.pop('project_tree', None)
+    if view == 'project' and 'project_tree' in active:
+        for key in source:
+            inherited.pop(key, None)
+    if view == 'project':
+        for key in editor:
+            inherited.pop(key, None)
+
+
 def register(registry):
     from . import eclipse, idea
     editor = (*TABS, 'project', 'project_tree', 'current_line', 'breakpoints')
@@ -35,14 +63,15 @@ def register(registry):
     ):
         jdt = app == 'eclipse'
         registry.add(ViewSpec(app, 'project', tree, ('session', 'none') if jdt else ('none',),
-                              ('width', 'project', 'project_tree'), rules=_rules))
+                              ('width', 'project', 'project_tree'), rules=_rules, validate=_validate_project,
+                              isolated_source=True, alternate_inputs=('project_tree',)))
         registry.add(ViewSpec(app, 'editor', template, WORKBENCH if jdt else ('session', 'workspace'),
-                              editor, rules=_rules), framed=not jdt)
+                              editor, rules=_rules, modes=CODE), framed=not jdt)
         for view in ('run', 'debug'):
             options = (*run, 'variable') if jdt and view == 'debug' else run
             registry.add(ViewSpec(app, view, template, WORKBENCH if jdt else ('session', 'workspace', 'none'),
-                                  options, log_frame='session', rules=_rules))
-        registry.application(app, default='editor' if jdt else None)
+                                  options, log_frame='session', rules=_rules, modes=LOG))
+        registry.application(app, default='editor' if jdt else None, inherit=_inherit)
 
 
 def _markers(req, count):

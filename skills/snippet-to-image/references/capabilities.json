@@ -1,5 +1,5 @@
 {
-  "version": "4.2.0",
+  "version": "5.5.0",
   "options": {
     "batch": {
       "flag": "--batch",
@@ -1023,7 +1023,7 @@
     {
       "app": null,
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1041,12 +1041,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": null,
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1065,12 +1066,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "vscode",
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1088,12 +1090,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "vscode",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1112,12 +1115,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "idea",
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1135,12 +1139,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "idea",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1159,12 +1164,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "pycharm",
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1182,12 +1188,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "pycharm",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1206,12 +1213,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "pycharm",
       "view": "run",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1229,12 +1237,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "devcpp",
       "view": "run",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1252,12 +1261,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "keil",
       "view": "build",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1275,12 +1285,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "python-idle",
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1298,12 +1309,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "python-idle",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1321,12 +1333,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "cmd",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1345,12 +1358,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "powershell",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1369,12 +1383,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "ubuntu",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1393,12 +1408,13 @@
       ],
       "allow_empty": false,
       "prompt": true,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "mysql",
       "view": "terminal",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1417,7 +1433,8 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "xshell",
@@ -1460,7 +1477,7 @@
     {
       "app": "navicat",
       "view": "editor",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1478,12 +1495,13 @@
       ],
       "allow_empty": false,
       "prompt": false,
-      "grid": false
+      "grid": false,
+      "document": true
     },
     {
       "app": "navicat",
       "view": "result",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1499,12 +1517,13 @@
       "allow_empty": false,
       "prompt": false,
       "grid": true,
-      "panel_flag": "grid"
+      "panel_flag": "grid",
+      "document": true
     },
     {
       "app": "navicat",
       "view": "structure",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1520,12 +1539,13 @@
       "allow_empty": false,
       "prompt": false,
       "grid": true,
-      "panel_flag": "structure"
+      "panel_flag": "structure",
+      "document": true
     },
     {
       "app": "navicat",
       "view": "messages",
-      "engine": "pillow",
+      "engine": "browser",
       "frames": [
         "none"
       ],
@@ -1541,7 +1561,8 @@
       "allow_empty": false,
       "prompt": false,
       "grid": false,
-      "panel_flag": "messages"
+      "panel_flag": "messages",
+      "document": true
     },
     {
       "app": "navicat",
@@ -5395,6 +5416,14 @@
       ]
     }
   },
+  "document_targets": [
+    "workspace",
+    "text",
+    "query",
+    "grid",
+    "messages",
+    "line-N"
+  ],
   "suffixes": {
     ".ipynb": "jupyter"
   },

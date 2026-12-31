@@ -3,10 +3,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
-from ..content.source import classify, prepare_text, read_source_text, source_lexer
-from .editor import label, names, settings, styled_lines
-from .idea_project import project_only
-from .registry import CODE, LOG, TABS, WORKBENCH, Template, ViewSpec
+from scripts.apps.editor import label, names, settings, styled_lines
+from scripts.apps.java_project import project_only
+from scripts.apps.registry import CODE, LOG, TABS, WORKBENCH, ViewSpec
+from scripts.content.source import classify, prepare_text, read_source_text, source_lexer
 
 
 def _rules(view, values):
@@ -52,26 +52,27 @@ def _inherit(inherited, defaults, item):
 
 
 def register(registry):
-    from . import eclipse, idea
+    """Legacy entry point for both Java workbenches."""
+    from gui.eclipse import plugin as eclipse
+    from gui.idea import plugin as idea
+    idea.register(registry)
+    eclipse.register(registry)
+
+
+def register_java(registry, template, tree, *, framed_editor=False, variables=False):
+    app = template.folder
     editor = (*TABS, 'project', 'project_tree', 'current_line', 'breakpoints')
     run = (*editor, 'editor_input', 'editor_text', 'run_name')
-    for app, template, tree in (
-        ('idea', Template('IntelliJ IDEA', 'idea', 'renderIdea', idea.configuration, lambda req: (1080, 14), min_width=480),
-         Template('IntelliJ IDEA Project', 'idea', 'renderIdea', idea.configuration, lambda req: (472, 13))),
-        ('eclipse', Template('Eclipse', 'eclipse', 'renderEclipse', eclipse.configuration, lambda req: (1920, 16), min_width=480),
-         Template('Eclipse Package Explorer', 'eclipse', 'renderEclipse', eclipse.configuration, lambda req: (480, 16))),
-    ):
-        jdt = app == 'eclipse'
-        registry.add(ViewSpec(app, 'project', tree, ('session', 'none') if jdt else ('none',),
-                              ('width', 'project', 'project_tree'), rules=_rules, validate=_validate_project,
-                              isolated_source=True, alternate_inputs=('project_tree',)))
-        registry.add(ViewSpec(app, 'editor', template, WORKBENCH if jdt else ('session', 'workspace'),
-                              editor, rules=_rules, modes=CODE), framed=not jdt)
-        for view in ('run', 'debug'):
-            options = (*run, 'variable') if jdt and view == 'debug' else run
-            registry.add(ViewSpec(app, view, template, WORKBENCH if jdt else ('session', 'workspace', 'none'),
-                                  options, log_frame='session', rules=_rules, modes=LOG))
-        registry.application(app, default='editor' if jdt else None, inherit=_inherit)
+    frames = ('session', 'workspace', 'none') if framed_editor else WORKBENCH
+    registry.add(ViewSpec(app, 'project', tree, ('none',) if framed_editor else ('session', 'none'),
+                          ('width', 'project', 'project_tree'), rules=_rules, validate=_validate_project,
+                          isolated_source=True, alternate_inputs=('project_tree',)))
+    registry.add(ViewSpec(app, 'editor', template, frames[:-1] if framed_editor else frames,
+                          editor, rules=_rules, modes=CODE), framed=framed_editor)
+    for view in ('run', 'debug'):
+        options = (*run, 'variable') if variables and view == 'debug' else run
+        registry.add(ViewSpec(app, view, template, frames, options, log_frame='session', rules=_rules, modes=LOG))
+    registry.application(app, default=None if framed_editor else 'editor', inherit=_inherit)
 
 
 def _markers(req, count):
@@ -95,6 +96,8 @@ def panes(plan, theme, *, tree_rows=None):
     if req.os:
         raise ValueError(f'{plan.spec.template.name} windows use --ui-os windows. For a shell with --os use --view terminal')
     if view == 'project':
+        if tree_rows is None:
+            from scripts.apps.idea_project import _rows as tree_rows
         config = dict(view=view, width=plan.width, frame=plan.frame, font=req.font,
                       fontSize=plan.font_size, lineGap=plan.line_gap, tabSize=req.tab_size)
         return project_only(config, plan, rows=tree_rows), None, None

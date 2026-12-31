@@ -2,7 +2,7 @@
   --sql-track: #e8e8ec;
   --sql-edge: #a0a0a0;
   --sql-rule: #efefef;
-  --sql-selected: #0078d7;
+  --sql-selected: var(--ui-focus);
   min-width: 0;
   width: 100%;
   color: #000;

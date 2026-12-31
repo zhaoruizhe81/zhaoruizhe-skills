@@ -109,7 +109,7 @@ class WindowOptions:
     ui_version: str | None = option('Require an exact application look (independent of manifest version)')
     locale: str | None = option('Require a supported interface language', choices=('zh-CN', 'en-US'))
     ui_scale: float = option('Interface zoom at fixed viewport width, 0.5 to 3', type=float, default=1.0, bounds=(0.5, 3))
-    region: str | None = option('Capture a named region of a GUI template')
+    region: str | None = option('Capture a GUI region or workspace, text, line-N, query, grid or messages')
     annotations: tuple[Annotation, ...] = option('JSON array of named box/arrow annotations',
                                                 type=parse_annotations, default=(), metavar='JSON')
 

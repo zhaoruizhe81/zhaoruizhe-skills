@@ -46,8 +46,8 @@ class Notebook(unittest.TestCase):
         self.assertEqual((config['kernel'], config['title']), ('数据分析', '中文'))
         self.assertEqual(text(config['cells'][0]['lines']), 'x = 1\nx')
         self.assertEqual(config['cells'][0]['count'], 18)
-        self.assertEqual(self.plan(*args, '--plain-text').spec.engine, 'pillow')
-        self.assertEqual(self.plan(*args, '--theme', 'dark').spec.engine, 'pillow')
+        self.assertIsNone(self.plan(*args, '--plain-text').spec.template)
+        self.assertIsNone(self.plan(*args, '--theme', 'dark').spec.template)
         self.assertEqual(self.plan(*args, '--view', 'notebook').spec.app, 'jupyter')
 
     def test_saved_results_and_streams(self):
@@ -110,7 +110,7 @@ class Notebook(unittest.TestCase):
 
     def test_missing_optional_markdown_dependency(self):
         args = self.notebook(dict(cell_type='markdown', source='**标题**'))
-        with patch.dict('sys.modules', {'markdown_it': None}), self.assertRaisesRegex(ValueError, 'requirements-gui'):
+        with patch.dict('sys.modules', {'markdown_it': None}), self.assertRaisesRegex(ValueError, r'requirements\.txt'):
             self.config(*args)
 
     def test_batch_routing_and_replaced_input(self):

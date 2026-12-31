@@ -1,10 +1,4 @@
 .access-sheet, .table-design {
-  --ac-grid: #cdd7e9;
-  --ac-heading: #dee3e9;
-  --ac-divider: #adb3b8;
-  --ac-active: linear-gradient(#ffdb53, #fff17d);
-  --ac-focus: #ff9ca5;
-  --ac-faint: #f1f4fa;
   width: 100%;
   min-width: 0;
   overflow: hidden;
@@ -265,7 +259,7 @@
 .field-properties { padding: 0 7px 7px; color: #101010; font-size: 12px; line-height: 1.25; }
 .field-caption { height: 24px; padding-top: 2px; text-align: center; color: #333c49; }
 .field-body { display: grid; grid-template-columns: minmax(0, 1fr) min(258px, 32%); align-items: center; }
-.field-tabs { display: flex; height: 21px; align-items: end; }
+.field-tabs { height: 21px; }
 .field-tab {
   background: #f0f0f0;
   border: 1px solid #d9d9d9;

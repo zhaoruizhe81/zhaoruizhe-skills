@@ -1,21 +1,5 @@
-"""Xshell split terminal options."""
-from dataclasses import dataclass
-from pathlib import Path
+"""Compatibility import for gui.xshell.options."""
+import sys
+from importlib import import_module
 
-from ..core.options import names, option, selectors
-
-
-@dataclass(frozen=True, kw_only=True)
-class XshellOptions:
-    cli_heading = 'Xshell terminal'
-
-    right_input: Path | None = option('Second log file', type=Path, exclusive='right',
-                                      clear_explicitly='requires preset xshell')
-    right_text: str | None = option('Second pane inline text', exclusive='right',
-                                    clear_explicitly='requires preset xshell')
-    clock: bool = option('Simulate date using the local render time', default=False, exclusive='right')
-    right_tabs: str | None = option('Session names for the right pane', parse=names)
-    right_active_tab: int | None = option('Selected right tab, starting at 1', type=int, tab_names='right_tabs')
-    focus: str | None = option(choices=('left', 'right'))
-    split: int | None = option('Left pane percentage, 20-80 (default 72)', type=int, bounds=(20, 80))
-    right_box: tuple[str, ...] = option('Mark in the right pane, same format as --box', default=(), parse=selectors)
+sys.modules[__name__] = import_module('gui.xshell.options')

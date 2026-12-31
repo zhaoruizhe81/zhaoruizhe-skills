@@ -1,0 +1,64 @@
+/* No page reset. Templates own their body, margins and capture surface. */
+:where(.ui-workspace, .ui-workspace *) { box-sizing: border-box; }
+:where(.ui-workspace) { overflow: hidden; }
+:where([data-ui-theme]) .ui-tabs { display: flex; align-items: flex-end; }
+
+:where([data-ui-theme]) .ui-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: fit-content;
+  min-width: min(100%, var(--ui-button-width, 7.15em));
+  max-width: 100%;
+  min-height: var(--ui-button-height, 2.33em);
+  padding: 1px 7px;
+  background: var(--ui-control);
+  border: 1px solid var(--ui-control-edge);
+}
+
+/* Classic management console controls. Individual templates own the breakpoints. */
+:where([data-ui-theme]) :is(.ui-toolbar, .ui-tool, .ui-tree-row, .ui-tree-entry, .ui-column, .ui-cell) {
+  display: flex;
+  align-items: center;
+}
+:where([data-ui-theme]) .ui-toolbar {
+  height: 29px;
+  padding-left: 2px;
+  border-bottom: 6px solid var(--ui-face);
+  box-shadow: inset 0 -1px var(--ui-rule);
+  overflow: hidden;
+}
+:where([data-ui-theme]) .ui-tool { width: 23px; height: 22px; justify-content: center; }
+:where([data-ui-theme]) .ui-tool.pressed { border: 1px solid #9cbdea; background: #daedff; }
+:where([data-ui-theme]) .ui-tool.muted { filter: grayscale(1); opacity: .82; }
+:where([data-ui-theme]) .ui-separator { height: 19px; border-left: 1px solid #aaa; margin: 0 2px; }
+
+:where([data-ui-theme]) .ui-tree-row { min-height: 18px; padding-left: calc(var(--depth) * var(--ui-tree-step, 19px)); }
+:where([data-ui-theme]) .ui-tree-entry { min-height: 18px; gap: 3px; padding: 0 3px 0 2px; }
+:where([data-ui-theme]) .ui-toggle { position: relative; flex: none; width: var(--ui-tree-step, 19px); height: 16px; }
+:where([data-ui-theme]) .ui-toggle:is(.open, .closed)::before {
+  content: "";
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  left: 50%;
+  top: 50%;
+  border: solid #aaa;
+  border-width: 0 2px 2px 0;
+  transform: translate(-65%, -50%) rotate(-45deg);
+}
+:where([data-ui-theme]) .ui-toggle.open::before { border-color: #444; transform: translate(-50%, -72%) rotate(45deg); }
+
+:where([data-ui-theme]) .ui-report { width: 100%; }
+:where([data-ui-theme]) :is(.ui-report-head, .ui-report-row) { display: grid; grid-template-columns: var(--columns); }
+:where([data-ui-theme]) .ui-column {
+  min-width: 0;
+  min-height: 25px;
+  padding: 1px 4px 1px 6px;
+  border-right: 1px solid #e5e5e5;
+  overflow: hidden;
+}
+:where([data-ui-theme]) .ui-report .ui-column:last-child { border-right: 0; }
+:where([data-ui-theme]) .ui-cell { min-width: 0; padding: 0 4px 0 6px; gap: 2px; }
+:where([data-ui-theme]) .ui-report-row.selected { background: var(--ui-focus); color: white; }

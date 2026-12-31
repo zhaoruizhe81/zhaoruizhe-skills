@@ -16,7 +16,7 @@ class WorkspaceCase:
         try:
             cls.gui._launch()
         except ValueError as exc:
-            if 'requirements-gui.txt' in str(exc) or "Executable doesn't exist" in str(exc):
+            if 'requirements.txt' in str(exc) or "Executable doesn't exist" in str(exc):
                 raise unittest.SkipTest(str(exc).splitlines()[0]) from exc
             raise
 

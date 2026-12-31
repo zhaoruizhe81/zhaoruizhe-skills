@@ -1,6 +1,6 @@
 // Evaluated only when a region or an annotation was requested. All selectors are
 // supplied by the built-in template metadata, never read from the scene itself.
-({targets, region, marks}) => {
+({targets, region, marks, scale = 1}) => {
   const root = document.querySelector('#workspace');
   const intersection = (a, b, clipX = true, clipY = true) => {
     const left = clipX ? Math.max(a.left, b.left) : a.left;
@@ -31,13 +31,15 @@
     }
     throw new Error(`target '${name}' is not visible in ${region} for this view and frame`);
   }
-  const area = visible(region, root.getBoundingClientRect());
+  const pixels = visible(region, root.getBoundingClientRect());
+  const area = new DOMRect(0, 0, pixels.width / scale, pixels.height / scale);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.id = 'snippet-capture';
   Object.assign(svg.style, {position: 'absolute', zIndex: '2147483647', overflow: 'hidden',
-    pointerEvents: 'none', left: `${area.x + scrollX}px`, top: `${area.y + scrollY}px`,
-    width: `${area.width}px`, height: `${area.height}px`, background: 'transparent'});
+    pointerEvents: 'none', left: `${pixels.x + scrollX}px`, top: `${pixels.y + scrollY}px`,
+    width: `${pixels.width}px`, height: `${pixels.height}px`, background: 'transparent'});
+  if (scale !== 1) svg.setAttribute('viewBox', `0 0 ${area.width} ${area.height}`);
   document.body.append(svg);
   function draw(tag, attrs) {
     const node = document.createElementNS(ns, tag);
@@ -47,8 +49,9 @@
   }
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
   for (const mark of marks) {
-    const box = visible(mark.target, area, mark.type === 'arrow' && mark.target.endsWith('-button'));
-    const x = box.x - area.x, y = box.y - area.y, w = box.width, h = box.height;
+    const box = visible(mark.target, pixels, mark.type === 'arrow' && mark.target.endsWith('-button'));
+    const x = (box.x - pixels.x) / scale, y = (box.y - pixels.y) / scale;
+    const w = box.width / scale, h = box.height / scale;
     const color = mark.color;
     let lx = x, ly = y >= 24 ? y - 24 : y + h + 2;
     if (mark.type === 'box') {

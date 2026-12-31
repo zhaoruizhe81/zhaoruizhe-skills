@@ -1,4 +1,4 @@
-"""One naming, duplicate-check and PNG policy for all backends."""
+"""Naming, duplicate checks and atomic PNG output for every page."""
 import stat
 from dataclasses import dataclass
 from pathlib import Path

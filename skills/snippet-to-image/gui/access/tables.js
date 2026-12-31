@@ -110,7 +110,7 @@
     if (col.type === 'Hyperlink') cell.classList.add('hyperlink');
     if (col.check && /^(yes|no|true|false|是|否|-?1|0)$/i.test(text)) {
       const checked = /^(yes|true|是|-?1)$/i.test(text);
-      ae(cell, `sheet-check${checked ? ' checked' : ''}`, text, 'span');
+      SnippetUI.mark(cell, 'sheet-check', checked, {tag: 'span'}).textContent = text;
     } else {
       ae(cell, 'sheet-value', text, 'span');
     }
@@ -250,9 +250,7 @@
     ae(pane, 'field-caption', at(c, '字段属性', 'Field Properties'));
     const body = ae(pane, 'field-body');
     const left = ae(body, 'field-options');
-    const tabs = ae(left, 'field-tabs');
-    ae(tabs, `field-tab${lookup ? '' : ' active'}`, at(c, '常规', 'General'));
-    ae(tabs, `field-tab${lookup ? ' active' : ''}`, at(c, '查阅', 'Lookup'));
+    SnippetUI.tabs(left, 'field', [at(c, '常规', 'General'), at(c, '查阅', 'Lookup')], lookup ? 1 : 0);
     const list = ae(left, 'field-list');
     const put = (zh, en, value) => {
       const row = ae(list, 'field-property');

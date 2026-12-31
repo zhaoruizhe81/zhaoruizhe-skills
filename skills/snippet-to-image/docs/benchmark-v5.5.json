@@ -1,0 +1,821 @@
+{
+  "platform": "darwin",
+  "machine": "arm64",
+  "python": "3.14.10",
+  "pillow": "13.0.0",
+  "page_size": 50,
+  "timer": "wall time from CLI launch to exit, excluding input setup and validation",
+  "tree_memory": {
+    "psutil": "7.2.2",
+    "interval_ms": 10,
+    "method": "Sampled peak RSS for the Python CLI, all descendants combined and their per-sample sum. The interval is a pause between scans. Short peaks may be missed and shared pages counted multiple times."
+  },
+  "results": [
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "text",
+      "count": 1,
+      "median": {
+        "elapsed_s": 0.789,
+        "root_peak_rss_mib": 44.125,
+        "children_peak_rss_mib": 0,
+        "tree_peak_rss_mib": 44.125
+      },
+      "samples": [
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 0.7892575840232894,
+          "max_rss_bytes": 47726592,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 3051,
+          "root_peak_rss_bytes": 46268416,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 46268416,
+          "tree_samples": 4,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 0.891603916999884,
+          "max_rss_bytes": 48021504,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 3051,
+          "root_peak_rss_bytes": 47742976,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 47742976,
+          "tree_samples": 5,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 0.6588756660348736,
+          "max_rss_bytes": 48070656,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 3051,
+          "root_peak_rss_bytes": 39845888,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 39845888,
+          "tree_samples": 3,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "log",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 1.559,
+        "root_peak_rss_mib": 95.375,
+        "children_peak_rss_mib": 0,
+        "tree_peak_rss_mib": 95.375
+      },
+      "samples": [
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.559113458963111,
+          "max_rss_bytes": 107462656,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818050,
+          "root_peak_rss_bytes": 107184128,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 107184128,
+          "tree_samples": 8,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.6826040840242058,
+          "max_rss_bytes": 98533376,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818050,
+          "root_peak_rss_bytes": 94420992,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 94420992,
+          "tree_samples": 9,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.3476099580293521,
+          "max_rss_bytes": 100007936,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818050,
+          "root_peak_rss_bytes": 100007936,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 100007936,
+          "tree_samples": 7,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "grid",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 1.496,
+        "root_peak_rss_mib": 56.672,
+        "children_peak_rss_mib": 0,
+        "tree_peak_rss_mib": 56.672
+      },
+      "samples": [
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.4958952920278534,
+          "max_rss_bytes": 59228160,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 965176,
+          "root_peak_rss_bytes": 59228160,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 59228160,
+          "tree_samples": 7,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.5170439169742167,
+          "max_rss_bytes": 60047360,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 965176,
+          "root_peak_rss_bytes": 59785216,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 59785216,
+          "tree_samples": 7,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.4873051670147106,
+          "max_rss_bytes": 59883520,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 965176,
+          "root_peak_rss_bytes": 59424768,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 59424768,
+          "tree_samples": 7,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "mysql",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 2.178,
+        "root_peak_rss_mib": 105.969,
+        "children_peak_rss_mib": 0,
+        "tree_peak_rss_mib": 105.969
+      },
+      "samples": [
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.061255499953404,
+          "max_rss_bytes": 105660416,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 753347,
+          "root_peak_rss_bytes": 105660416,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 105660416,
+          "tree_samples": 10,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.178162791999057,
+          "max_rss_bytes": 112885760,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 753347,
+          "root_peak_rss_bytes": 111394816,
+          "children_peak_rss_bytes": 8224768,
+          "tree_peak_rss_bytes": 111394816,
+          "tree_samples": 10,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.3033597500179894,
+          "max_rss_bytes": 111149056,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 753347,
+          "root_peak_rss_bytes": 111116288,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 111116288,
+          "tree_samples": 12,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "gui",
+      "count": 5,
+      "median": {
+        "elapsed_s": 7.673,
+        "root_peak_rss_mib": 66.953,
+        "children_peak_rss_mib": 449.656,
+        "tree_peak_rss_mib": 516.359
+      },
+      "samples": [
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 9.970338999992236,
+          "max_rss_bytes": 121700352,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 69173248,
+          "children_peak_rss_bytes": 440647680,
+          "tree_peak_rss_bytes": 509362176,
+          "tree_samples": 47,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.52524608297972,
+          "max_rss_bytes": 149667840,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 70205440,
+          "children_peak_rss_bytes": 471498752,
+          "tree_peak_rss_bytes": 541442048,
+          "tree_samples": 36,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.672602666949388,
+          "max_rss_bytes": 149749760,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 70598656,
+          "children_peak_rss_bytes": 471531520,
+          "tree_peak_rss_bytes": 541556736,
+          "tree_samples": 37,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "4.2.0",
+      "phase": "release",
+      "case": "text",
+      "count": 20,
+      "median": {
+        "elapsed_s": 1.29,
+        "root_peak_rss_mib": 47.453,
+        "children_peak_rss_mib": 0,
+        "tree_peak_rss_mib": 47.453
+      },
+      "samples": [
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.3531669169897214,
+          "max_rss_bytes": 50855936,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 63982,
+          "root_peak_rss_bytes": 50577408,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 50577408,
+          "tree_samples": 7,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.2895046250196174,
+          "max_rss_bytes": 50380800,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 63982,
+          "root_peak_rss_bytes": 48939008,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 48939008,
+          "tree_samples": 6,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 0.7814789999974892,
+          "max_rss_bytes": 50413568,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 63982,
+          "root_peak_rss_bytes": 49758208,
+          "children_peak_rss_bytes": 0,
+          "tree_peak_rss_bytes": 49758208,
+          "tree_samples": 4,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "text",
+      "count": 1,
+      "median": {
+        "elapsed_s": 1.648,
+        "root_peak_rss_mib": 72.25,
+        "children_peak_rss_mib": 265.203,
+        "tree_peak_rss_mib": 337.563
+      },
+      "samples": [
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.6483889580122195,
+          "max_rss_bytes": 134250496,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 5031,
+          "root_peak_rss_bytes": 75759616,
+          "children_peak_rss_bytes": 278216704,
+          "tree_peak_rss_bytes": 353959936,
+          "tree_samples": 11,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.626473458018154,
+          "max_rss_bytes": 133955584,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 5031,
+          "root_peak_rss_bytes": 75644928,
+          "children_peak_rss_bytes": 278020096,
+          "tree_peak_rss_bytes": 353665024,
+          "tree_samples": 9,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 1,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.7019183749798685,
+          "max_rss_bytes": 133988352,
+          "pngs": 1,
+          "expected_pngs": 1,
+          "output_bytes": 5031,
+          "root_peak_rss_bytes": 76038144,
+          "children_peak_rss_bytes": 278085632,
+          "tree_peak_rss_bytes": 354123776,
+          "tree_samples": 9,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "log",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 2.952,
+        "root_peak_rss_mib": 122.75,
+        "children_peak_rss_mib": 538.844,
+        "tree_peak_rss_mib": 653.063
+      },
+      "samples": [
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.832668916962575,
+          "max_rss_bytes": 216858624,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 976189,
+          "root_peak_rss_bytes": 128712704,
+          "children_peak_rss_bytes": 568999936,
+          "tree_peak_rss_bytes": 691716096,
+          "tree_samples": 14,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 3.1890783330309205,
+          "max_rss_bytes": 219021312,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 976189,
+          "root_peak_rss_bytes": 128958464,
+          "children_peak_rss_bytes": 565018624,
+          "tree_peak_rss_bytes": 684785664,
+          "tree_samples": 16,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "log",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.9519777499954216,
+          "max_rss_bytes": 222904320,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 976189,
+          "root_peak_rss_bytes": 127483904,
+          "children_peak_rss_bytes": 555286528,
+          "tree_peak_rss_bytes": 671268864,
+          "tree_samples": 15,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "before_grid_optimization",
+      "case": "grid",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 7.498,
+        "root_peak_rss_mib": 116.359,
+        "children_peak_rss_mib": 450.438,
+        "tree_peak_rss_mib": 564.766
+      },
+      "samples": [
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.757259582984261,
+          "max_rss_bytes": 145997824,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 122011648,
+          "children_peak_rss_bytes": 469745664,
+          "tree_peak_rss_bytes": 588840960,
+          "tree_samples": 39,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.016996624995954,
+          "max_rss_bytes": 146358272,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 119898112,
+          "children_peak_rss_bytes": 472317952,
+          "tree_peak_rss_bytes": 592199680,
+          "tree_samples": 37,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.498459332971834,
+          "max_rss_bytes": 146817024,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 124878848,
+          "children_peak_rss_bytes": 486653952,
+          "tree_peak_rss_bytes": 609910784,
+          "tree_samples": 39,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "mysql",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 2.805,
+        "root_peak_rss_mib": 131.875,
+        "children_peak_rss_mib": 502.484,
+        "tree_peak_rss_mib": 631.797
+      },
+      "samples": [
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.8050325000076555,
+          "max_rss_bytes": 220463104,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818627,
+          "root_peak_rss_bytes": 139411456,
+          "children_peak_rss_bytes": 526893056,
+          "tree_peak_rss_bytes": 662487040,
+          "tree_samples": 14,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.751957707980182,
+          "max_rss_bytes": 218415104,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818627,
+          "root_peak_rss_bytes": 138280960,
+          "children_peak_rss_bytes": 525811712,
+          "tree_peak_rss_bytes": 659128320,
+          "tree_samples": 15,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "mysql",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 2.8936773329623975,
+          "max_rss_bytes": 219906048,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 818627,
+          "root_peak_rss_bytes": 137199616,
+          "children_peak_rss_bytes": 528351232,
+          "tree_peak_rss_bytes": 665419776,
+          "tree_samples": 15,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "gui",
+      "count": 5,
+      "median": {
+        "elapsed_s": 7.235,
+        "root_peak_rss_mib": 67.438,
+        "children_peak_rss_mib": 449.125,
+        "tree_peak_rss_mib": 516.641
+      },
+      "samples": [
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 6.777621165965684,
+          "max_rss_bytes": 149094400,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 70909952,
+          "children_peak_rss_bytes": 470941696,
+          "tree_peak_rss_bytes": 541851648,
+          "tree_samples": 33,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.234675250016153,
+          "max_rss_bytes": 148897792,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 70713344,
+          "children_peak_rss_bytes": 470941696,
+          "tree_peak_rss_bytes": 541065216,
+          "tree_samples": 37,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "gui",
+          "count": 5,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 7.349012332968414,
+          "max_rss_bytes": 149946368,
+          "pngs": 5,
+          "expected_pngs": 5,
+          "output_bytes": 15397,
+          "root_peak_rss_bytes": 70156288,
+          "children_peak_rss_bytes": 471891968,
+          "tree_peak_rss_bytes": 541736960,
+          "tree_samples": 38,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "text",
+      "count": 20,
+      "median": {
+        "elapsed_s": 1.942,
+        "root_peak_rss_mib": 74.719,
+        "children_peak_rss_mib": 403.688,
+        "tree_peak_rss_mib": 475.828
+      },
+      "samples": [
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.743385334033519,
+          "max_rss_bytes": 134250496,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 104500,
+          "root_peak_rss_bytes": 78348288,
+          "children_peak_rss_bytes": 426835968,
+          "tree_peak_rss_bytes": 504823808,
+          "tree_samples": 11,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.9423219169839285,
+          "max_rss_bytes": 134070272,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 104500,
+          "root_peak_rss_bytes": 78725120,
+          "children_peak_rss_bytes": 385318912,
+          "tree_peak_rss_bytes": 459112448,
+          "tree_samples": 10,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "text",
+          "count": 20,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 1.9754490409977734,
+          "max_rss_bytes": 134234112,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 104500,
+          "root_peak_rss_bytes": 77086720,
+          "children_peak_rss_bytes": 423297024,
+          "tree_peak_rss_bytes": 498941952,
+          "tree_samples": 10,
+          "tree_access_denied": 0
+        }
+      ]
+    },
+    {
+      "version": "5.5.0",
+      "phase": "release",
+      "case": "grid",
+      "count": 1000,
+      "median": {
+        "elapsed_s": 3.196,
+        "root_peak_rss_mib": 119.016,
+        "children_peak_rss_mib": 502.781,
+        "tree_peak_rss_mib": 621.438
+      },
+      "samples": [
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 3.25882108398946,
+          "max_rss_bytes": 216760320,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 124289024,
+          "children_peak_rss_bytes": 555646976,
+          "tree_peak_rss_bytes": 679870464,
+          "tree_samples": 17,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 3.195958000025712,
+          "max_rss_bytes": 201588736,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 124796928,
+          "children_peak_rss_bytes": 521846784,
+          "tree_peak_rss_bytes": 646414336,
+          "tree_samples": 16,
+          "tree_access_denied": 0
+        },
+        {
+          "case": "grid",
+          "count": 1000,
+          "returncode": 0,
+          "ok": true,
+          "elapsed_s": 3.1325332089909352,
+          "max_rss_bytes": 191725568,
+          "pngs": 20,
+          "expected_pngs": 20,
+          "output_bytes": 1332200,
+          "root_peak_rss_bytes": 126025728,
+          "children_peak_rss_bytes": 527204352,
+          "tree_peak_rss_bytes": 651624448,
+          "tree_samples": 16,
+          "tree_access_denied": 0
+        }
+      ]
+    }
+  ]
+}

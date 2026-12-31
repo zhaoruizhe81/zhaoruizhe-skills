@@ -83,28 +83,17 @@
       ad: "cut paste | delete properties refresh export | help actions | user group ou filter find group",
       gpo: "paste | delete properties refresh | help actions",
     };
-    for (const key of `back next | up console | ${extra[view]}`.split(" ")) {
-      if (key === "|") {
-        ws(bar, "mmc-separator");
-        continue;
-      }
-      const button = ws(bar, "mmc-tool");
+    SnippetUI.toolbar(bar, "mmc", `back next | up console | ${extra[view]}`, (button, key) => {
       if (key === "console" || (key === "actions" && actions)) button.classList.add("pressed");
       if (key === "next" || key === "paste") button.classList.add("muted");
       icon(button, key, ["user", "group", "ou"].includes(key) ? "new" : "");
-    }
+    });
   }
 
   function treeBuilder(tree) {
     return (level, label, kind, open = null, current = false, badge = "") => {
       if (!tree) return;
-      const row = ws(tree, "mmc-node");
-      if (level >= 0) {
-        row.style.paddingLeft = `calc(${level} * var(--mmc-step))`;
-        const toggle = ws(row, "mmc-toggle");
-        if (open !== null) toggle.classList.add(open ? "open" : "closed");
-      }
-      const entry = ws(row, current ? "mmc-entry mmc-current" : "mmc-entry");
+      const entry = SnippetUI.treeEntry(tree, "mmc", level, open, current && "mmc-current");
       icon(entry, kind, badge);
       ws(entry, "mmc-label", label);
     };
@@ -237,10 +226,8 @@
 
   function policyPanel(result, c, t, selected, count) {
     ws(result, "gpo-name", c.ou || c.domain);
-    const tabs = ws(result, "gpo-tabs");
-    ws(tabs, "gpo-tab active", t("链接的组策略对象", "Linked Group Policy Objects"));
-    ws(tabs, "gpo-tab", t("组策略继承", "Group Policy Inheritance"));
-    ws(tabs, "gpo-tab", t("委派", "Delegation"));
+    SnippetUI.tabs(result, "gpo", [t("链接的组策略对象", "Linked Group Policy Objects"),
+      t("组策略继承", "Group Policy Inheritance"), t("委派", "Delegation")]);
     const page = ws(result, "gpo-page");
     const arrows = ws(page, "gpo-order");
     for (const direction of ["first", "up", "down", "last"]) {
@@ -257,18 +244,12 @@
     const value = String(c.selected ?? "");
     const selected = !value ? -1 : rows.findIndex(({key}) => String(key) === value);
     const parent = policy ? policyPanel(result, c, t, selected, rows.length) : result;
-    const table = ws(parent, `mmc-table mmc-${layout}-list`);
-    const head = ws(table, "mmc-head");
-    for (const text of headers) ws(head, "mmc-column", text);
-    rows.forEach(({kind, badge, cells, type}, index) => {
-      const row = ws(table, index === selected ? "mmc-row selected" : "mmc-row");
-      cells.forEach((text, i) => {
-        const cell = ws(row, "mmc-cell");
+    const table = SnippetUI.report(parent, "mmc", `mmc-${layout}-list`, headers, rows,
+      (cell, text, i, {kind, badge, type}) => {
         if (i === (policy ? 1 : 0)) icon(cell, kind, badge);
         ws(cell, "mmc-text", text);
         if (i === 1 && type) ws(cell, "mmc-type", type);
-      });
-    });
+      }, (_, index) => index === selected);
     if (!rows.length) ws(table, "mmc-empty", t("此视图中没有可显示的项目。", "There are no items to show in this view."));
     return selected !== -1;
   }
@@ -280,7 +261,7 @@
   }
 
   window.buildMmc = (host, c) => {
-    const t = (zh, en) => c.locale === "en-US" ? en : zh;
+    const t = SnippetUI.translator(c);
     const framed = c.frame !== "none";
     const actions = framed && c.view === "dhcp" && c.width >= 1030;
     const root = ws(host, `mmc mmc-${c.view}${framed ? "" : " mmc-bare"}`);

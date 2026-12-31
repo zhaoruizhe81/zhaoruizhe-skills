@@ -3,12 +3,7 @@
 
   // Visual references: Microsoft Support (Relationships window, Edit Relationships,
   // parameter prompts) and Quackit (Access 2016 Query Designer and SQL View).
-  function svg(parent, tag, attrs) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-    parent.append(node);
-    return node;
-  }
+  const {svg} = SnippetUI;
 
   function scrollbars(host, horizontal = true) {
     ae(host, 'aq-track aq-vertical');
@@ -16,9 +11,7 @@
   }
 
   function check(parent, checked, label) {
-    const box = ae(parent, 'aq-check');
-    box.setAttribute('role', 'checkbox');
-    box.setAttribute('aria-checked', String(!!checked));
+    const box = SnippetUI.mark(parent, 'aq-check', checked);
     if (checked) accessIcon(box, 'check', 12);
     if (label) ae(parent, 'aq-option-text', label);
   }

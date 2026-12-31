@@ -31,7 +31,7 @@
 | `devcpp`、`keil` | 分别为 `run`、`build` | 运行输出或编译输出。 |
 | `cmd`、`powershell`、`ubuntu`、`mysql` | `terminal` | 普通终端文字。`mysql` 显式终端只接收数据库会话或 `--mysql-table`。 |
 | `python-idle` | `editor`、`terminal` | Python 源码或已有交互记录。 |
-| `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息可单独用 Pillow 出图。 |
+| `navicat`、`navicat-dark` | `editor`、`result`、`structure`、`messages`、`query`、`terminal` | `query` 画查询界面，`terminal` 画命令列。结果、表结构和消息也能单独出图。 |
 | `xshell` | `terminal` | Windows 会话区，支持 xterm.js 光标重放。 |
 | `vmware`、`vm` | `console`、`summary`、`settings` | VMware Workstation 默认显示客户机控制台，也可单独显示虚拟机摘要或硬件设置。 |
 | `access`、`msaccess` | `explorer`、`datasheet`、`designer`、`relationships`、`query`、`form`、`report` | [Microsoft Access 2019](#microsoft-access-2019)，默认中文数据表。 |
@@ -44,11 +44,18 @@
 | `hadoop` | `namenode`、`datanodes`、`datanode`、`yarn` | 默认 NameNode 概览。节点列表含用量直方图，单节点显示块池和磁盘卷，YARN 显示集群资源及应用。 |
 | `spark` | `jobs`、`job`、`stages`、`stage`、`executors`、`sql` | 默认 Jobs。按 ID 选择作业、阶段或 SQL 查询，复用同一份应用快照。 |
 
-`--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认用 Pillow 画源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
+`--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认只显示源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
 
 Windows 界面由离线 Chromium 排版。宽度用 `--width`，上限 8192 CSS 像素。SSMS 的 `explorer` 最小宽度为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询最小宽度为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360，独立项目树及其余窗口为 240。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 最小宽度为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。GUI 自行换行，省略 `--max-columns` 和 `--split-lines`。GUI 中仅 SSMS 查询可用 `--line-numbers`。`--lexer` 只指定源码语言。
 
 ### 局部截图和标注
+
+普通文档与软件窗口都能按区域裁切和标注。文档中的 `workspace` 表示整页，`text` 是正文，`grid` 是表格，`messages` 是执行消息。SQL 组合图用 `query` 选择上半区，按下半区内容选择 `grid` 或 `messages`。`line-N` 以折行后的当前页为准，从 1 开始，组合图中指上方查询。若按页输出，指定的行须在每一页上可见。
+
+```sh
+python3 scripts/render_snippet.py --input run.log --annotations '[{"target":"line-2","label":"耗时"}]' --output log.png
+python3 scripts/render_snippet.py --input query.sql --layout query-result --result result.csv --region grid --output grid.png
+```
 
 先用 `python3 scripts/doctor.py --preset vm` 查看可用名称。`--view` 选择构图，`--frame` 选择要显示的外围控件，`--region` 从排版完成的图里截取一个可见区域。区域名与标注目标都按软件登记。下例保留摘要，箭头指向启动按钮，红框圈出设备列表。
 
@@ -63,7 +70,7 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
 - `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`，其他模板为 `default`。Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可在 `zh-CN` 和 `en-US` 间切换，其他模板仅支持自身登记的语言。不会翻译正文或伪造其他软件版本。
-- 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文字图省略这些字段。
+- 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文档省略 `ui_version`、`ui_scale` 和 `locale`。
 
 ### Microsoft Access 2019
 

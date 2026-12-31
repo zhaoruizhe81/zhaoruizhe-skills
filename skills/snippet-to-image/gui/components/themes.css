@@ -1,0 +1,49 @@
+/* Only opted-in workspaces inherit these tokens. Keep platform font order exact. */
+[data-ui-theme] {
+  --ui-font: "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ui-mono: Consolas, "Sarasa Mono SC", monospace;
+  --ui-surface: #fff;
+  --ui-face: #f0f0f0;
+  --ui-focus: #0078d7;
+  --ui-accent: var(--ui-focus);
+  --ui-control: #e1e1e1;
+  --ui-control-edge: #adadad;
+  --ui-rule: #d9d9d9;
+  --ui-selection: #cce8ff;
+  --ui-pane-edge: #828790;
+}
+
+[data-ui-theme="access"] {
+  --ui-accent: #a4373a;
+  --ac-paper: #f3f2f1;
+  --ac-rule: #d3d2d1;
+  --ac-grid: #cdd7e9;
+  --ac-heading: #dee3e9;
+  --ac-divider: #adb3b8;
+  --ac-active: linear-gradient(#ffdb53, #fff17d);
+  --ac-focus: #ff9ca5;
+  --ac-faint: #f1f4fa;
+}
+
+/* Visual Studio blue shell around the SSMS 18/19 document surfaces. */
+[data-ui-theme="ssms"] {
+  --ui-accent: #293955;
+  --ssms-chrome: #d6dbe9;
+  --ssms-pane: #506484;
+  --ssms-tab: #fff29d;
+  --ssms-bar: #cfd6e6;
+  --ssms-edge: #8693ad;
+}
+
+[data-ui-theme="windows-client"], [data-ui-theme="windows-server"] {
+  --ui-font: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  --ui-tree-step: 19px;
+}
+[data-ui-theme="windows-client"] { --ui-accent: #0078d4; }
+[data-ui-theme="windows-client"][data-version="11"] { --ui-accent: #0067c0; }
+[data-ui-theme="windows-server"] {
+  --ui-accent: #0072bc;
+  --sm-green: #00bc00;
+  --sm-red: #c00000;
+  --sm-orange: #f26522;
+}

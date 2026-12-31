@@ -2,14 +2,12 @@
 
 (() => {
   function button(parent, text, state = "") {
-    const control = ws(parent, state ? `cd-button ${state}` : "cd-button");
-    if (state === "cd-admin") wi(control, "shield");
-    ws(control, "", text, "span");
+    const icon = state === "cd-admin" ? control => wi(control, "shield") : null;
+    return SnippetUI.button(parent, `cd-button ${state}`, text, icon);
   }
 
   function tabs(parent, labels) {
-    const strip = ws(parent, "cd-tabs");
-    for (const label of labels) ws(strip, "cd-tab", label);
+    return SnippetUI.tabs(parent, "cd", labels);
   }
 
   function fullName(c) {
@@ -53,7 +51,7 @@
 
   function membership(group, label, value, selected) {
     const row = ws(group, "cd-option");
-    ws(row, selected ? "cd-radio cd-checked" : "cd-radio");
+    SnippetUI.mark(row, "cd-radio", selected, {radio: true, checkedClass: "cd-checked"});
     ws(row, "", label);
     ws(row, selected ? "cd-edit" : "cd-edit cd-disabled", value);
   }
@@ -151,7 +149,7 @@
   }
 
   window.buildClientDialogs = (host, c) => {
-    const t = (zh, en) => c.locale === "en-US" ? en : zh;
+    const t = SnippetUI.translator(c);
     let panel;
     if (c.view === "domain") {
       panel = c.panel === "welcome" ? welcome : c.panel === "join" ? join : computerName;

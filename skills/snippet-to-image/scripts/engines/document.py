@@ -1,21 +1,18 @@
-"""Measure each document once, keeping the query image alive only across its own pages."""
-from contextlib import ExitStack
-from functools import partial
+"""Prepare serializable document blocks, consuming long transcripts one page at a time."""
 
 from pygments.lexers import TextLexer
 
 from ..console_styles import iter_console
 from ..content.source import read_source_text
 from ..core.limits import scaled_font_size
-from ..core.output import Page
 from ..fonts import FontSet, has_wide
 from ..grid import GRIDS, Grid, grid_fonts
 from ..grid_data import parse_grid, selected_cell
 from ..pages import pages, wrap_line
 from ..parsers import iter_lines, parse_lines
 from ..presets import font_candidates
-from ..renderer import text_image
-from ..sql_output import compose, message_lines
+from ..renderer import text_block
+from ..sql_output import query_result, message_lines
 from ..sql_tables import MySQLPages, parse_structure
 
 
@@ -91,12 +88,6 @@ def _paged_log(plan):
     return _wrapped(_text_rows(plan), req), fonts, digits
 
 
-def _combined(draw, query, plan, grid):
-    with draw() as result:
-        return compose(query, result, plan.theme, scale=plan.request.scale, grid=grid,
-                       rule=GRIDS[plan.preset].rule)
-
-
 def _mysql_pages(plan, layout):
     req = plan.request
     suffix = req.input.suffix if req.input else ''
@@ -107,48 +98,48 @@ def _mysql_pages(plan, layout):
     start = 1
     for number, table in enumerate(tables, 1):
         rows = parse_lines(table, plan.theme)
-        draw = partial(text_image, rows, fonts, plan.theme, **layout, start_line=start,
-                       line_numbers=req.line_numbers, number_digits=digits)
-        yield Page(number if req.split_lines else None, draw)
+        block = text_block(rows, fonts, plan.theme, **layout, start_line=start,
+                           line_numbers=req.line_numbers, number_digits=digits)
+        yield (number if req.split_lines else None), block
         start += len(rows)
 
 
-def layout_pages(plan):
+def layout_pages(plan, measure_grid=None):
     req, theme = plan.request, plan.theme
     layout = dict(tab_size=req.tab_size, scale=req.scale, line_gap=plan.line_gap)
     if req.mysql_table:
         yield from _mysql_pages(plan, layout)
         return
-    with ExitStack() as stack:
-        query = None
-        result = plan.results[0] if plan.results else None
-        if result:
-            lines, fonts = _layout(list(_text_rows(plan)), plan)
-            query = stack.enter_context(text_image(lines, fonts, theme, line_numbers=req.line_numbers, **layout))
-        raw = read_source_text(result) if result else plan.raw
-        path = result or req.input
-        suffix = path.suffix if path else ''
-        grid = digits = None
-        if plan.spec.view == 'messages':
-            lines, fonts = _layout(message_lines(raw, suffix, theme), plan)
-        elif plan.spec.view in ('result', 'structure'):
-            grid = _grid(plan, raw, suffix)
-            if query is not None:
-                grid.fit_width(query.width)
-            lines = grid.rows
-        elif req.split_lines and (plan.source.lexer is None or isinstance(plan.source.lexer, TextLexer)):
-            lines, fonts, digits = _paged_log(plan)
-        else:
-            lines, fonts = _layout(list(_text_rows(plan)), plan)
+    query = grid = digits = widths = None
+    result = plan.results[0] if plan.results else None
+    if result:
+        lines, fonts = _layout(list(_text_rows(plan)), plan)
+        query = text_block(lines, fonts, theme, line_numbers=req.line_numbers, **layout)
+    raw = read_source_text(result) if result else plan.raw
+    path = result or req.input
+    suffix = path.suffix if path else ''
+    if plan.spec.view == 'messages':
+        lines, fonts = _layout(message_lines(raw, suffix, theme), plan)
+    elif plan.spec.view in ('result', 'structure'):
+        grid = _grid(plan, raw, suffix)
+        lines = grid.rows
+        if measure_grid and req.split_lines and len(lines) > req.split_lines:
+            widths = measure_grid(grid.measure_block())
+    elif req.split_lines and (plan.source.lexer is None or isinstance(plan.source.lexer, TextLexer)):
+        lines, fonts, digits = _paged_log(plan)
+    else:
+        lines, fonts = _layout(list(_text_rows(plan)), plan)
 
-        if req.line_numbers and query is None and digits is None:
-            digits = len(str(len(lines)))
-        for start, number, rows in pages(lines, req.split_lines):
-            if grid is not None:
-                draw = partial(grid.image, rows, start)
-            else:
-                draw = partial(text_image, rows, fonts, theme, **layout, start_line=start,
+    if req.line_numbers and query is None and digits is None:
+        digits = len(str(len(lines)))
+    for start, number, rows in pages(lines, req.split_lines):
+        if grid is not None:
+            block = grid.block(rows, start, widths=widths)
+        else:
+            block = text_block(rows, fonts, theme, **layout, start_line=start,
                                line_numbers=req.line_numbers and query is None, number_digits=digits)
-            if query is not None:
-                draw = partial(_combined, draw, query, plan, grid is not None)
-            yield Page(number, draw)
+            if plan.spec.view == 'messages':
+                block['role'] = 'messages'
+        if query is not None:
+            block = query_result(query, block, req.scale, GRIDS[plan.preset].rule)
+        yield number, block

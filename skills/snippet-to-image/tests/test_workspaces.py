@@ -44,7 +44,8 @@ class Workspaces(unittest.TestCase):
             for frame in ('none', 'session', 'workspace'):
                 with self.subTest(preset=preset, frame=frame):
                     plan = next(make_plans(self.request(*args, '--frame', frame)))
-                    self.assertEqual(plan.spec.engine, 'pillow' if frame == 'none' else 'browser')
+                    self.assertEqual(plan.spec.engine, 'browser')
+                    self.assertEqual(plan.spec.template is None, frame == 'none')
                     if frame == 'none':
                         continue
                     config = plan.spec.template.configure(plan)

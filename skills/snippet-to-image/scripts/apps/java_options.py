@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..content.project import ProjectEntry, project_entries
-from ..core.options import option, positions, strings
+from scripts.content.project import ProjectEntry, project_entries
+from scripts.core.options import option, positions, strings
 
 
 @dataclass(frozen=True, kw_only=True)

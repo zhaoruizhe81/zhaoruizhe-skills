@@ -7,7 +7,7 @@ from wcwidth import wcswidth
 
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
-from scripts.engines import pillow
+from scripts.engines import document
 from scripts.grid_data import parse_grid
 from scripts.sql_tables import mysql_table, parse_structure
 
@@ -60,16 +60,16 @@ class MysqlTableTests(unittest.TestCase):
     def test_first_page_measures_all_columns_but_formats_and_parses_only_its_records(self):
         req = Request(text='name\nAnn\nB\nCharlie\nD', mysql_table=True, split_lines=1,
                       line_numbers=True, output=Path('unused.png'))
-        with patch.object(pillow, '_fonts'), patch.object(pillow, 'parse_lines', wraps=pillow.parse_lines) as parse, \
+        with patch.object(document, 'parse_lines', wraps=document.parse_lines) as parse, \
                 patch('scripts.sql_tables.zip_longest', wraps=zip_longest) as format_rows:
-            pages = pillow.layout_pages(next(make_plans(req)))
+            pages = document.layout_pages(next(make_plans(req)))
             self.addCleanup(pages.close)
-            self.assertEqual(next(pages).number, 1)
+            self.assertEqual(next(pages)[0], 1)
             # Transposing wrapped cells into printable rows is only needed for the header and Ann.
             self.assertEqual([call.args for call in format_rows.call_args_list], [(['name'],), (['Ann'],)])
             self.assertEqual(parse.call_count, 1)
             self.assertIn('| Ann     |', parse.call_args.args[0])
-            self.assertEqual(next(pages).number, 2)
+            self.assertEqual(next(pages)[0], 2)
             self.assertEqual(format_rows.call_args.args, (['B'],))
             self.assertEqual(parse.call_count, 2)
 
@@ -78,19 +78,19 @@ class MysqlTableTests(unittest.TestCase):
                  ('n\n1', None, [(None, 1, 6)]), ('n\n1\n2\n3\n4\n5', 5, [(1, 1, 10)]),
                  ('name\n"ABCD\nX"\nZ\nY', 2, [(1, 1, 9), (2, 10, 7)])]
         for raw, split, expected in cases:
-            with self.subTest(raw=raw, split=split), patch.object(pillow, '_fonts'), \
-                    patch.object(pillow, 'text_image') as draw:
+            with self.subTest(raw=raw, split=split), patch.object(document, '_fonts'), \
+                    patch.object(document, 'text_block') as draw:
                 req = Request(text=raw, mysql_table=True, split_lines=split, max_columns=2,
                               line_numbers=True, output=Path('unused.png'))
                 reference = mysql_table(*parse_grid(raw), split_lines=split, max_columns=2)
                 self.assertIsInstance(reference, list)
                 actual = []
-                for page in pillow.layout_pages(next(make_plans(req))):
-                    page.draw()
+                for number, block in document.layout_pages(next(make_plans(req))):
+                    self.assertIs(block, draw.return_value)
                     lines, options = draw.call_args.args[0], draw.call_args.kwargs
                     text = '\n'.join(''.join(span.text for span in row) for row in lines)
                     self.assertEqual(text, reference[len(actual)])
-                    actual.append((page.number, options['start_line'], len(lines)))
+                    actual.append((number, options['start_line'], len(lines)))
                     self.assertEqual(options['number_digits'], len(str(sum(height for _, _, height in expected))))
                 self.assertEqual(actual, expected)
 

@@ -1,8 +1,6 @@
-"""Style database messages and compose two measured images."""
-from PIL import Image, ImageDraw
+"""Style database messages and describe a query with its matching result."""
 
 from .content.messages import messages
-from .core.limits import check_canvas
 from .parsers import Span
 
 
@@ -13,17 +11,6 @@ def message_lines(text, suffix, theme):
     return [[Span(line, colors.get(status, theme.foreground))] for line, status in messages(text, suffix)]
 
 
-def compose(query, result, theme, *, scale, grid, rule):
-    gap = max(2, round(8 * scale))
-    thickness = max(1, round(scale))
-    width = max(query.width, result.width)
-    y = query.height + gap
-    offset = y if grid else y + thickness + gap
-    height = offset + result.height
-    check_canvas(width, height)
-    image = Image.new('RGB', (width, height), theme.background)
-    image.paste(query, (0, 0))
-    if not grid:
-        ImageDraw.Draw(image).rectangle((0, y, width - 1, y + thickness - 1), fill=rule)
-    image.paste(result, (0, offset))
-    return image
+def query_result(query, result, scale, rule):
+    return dict(kind='query-result', background=query['background'], query=query, result=result,
+                gap=max(2, round(8 * scale)), thickness=max(1, round(scale)), rule=rule)

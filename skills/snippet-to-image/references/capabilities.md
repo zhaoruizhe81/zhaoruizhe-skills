@@ -1,6 +1,6 @@
 # 软件、视图和截图区域
 
-版本 4.2.0。共 130 种软件与视图组合，另有 2 种带框变体，29 套 GUI 模板，87 个公开参数。
+版本 5.5.0。共 130 种软件与视图组合，另有 2 种带框变体，29 套 GUI 模板，87 个公开参数。
 
 本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。
 
@@ -66,10 +66,10 @@
 
 通用行适用于未选预设的内容。窗口模式按 `--frame` 列出。默认模式有两项时，第二项用于同时提供源代码和日志的窗口。专属字段使用清单中的拼写。
 
-| 应用 | `--view` | 模板或引擎 | 窗口模式 | 默认模式 | 专属字段 |
+| 应用 | `--view` | 模板或文档 | 窗口模式 | 默认模式 | 专属字段 |
 |---|---|---|---|---|---|
-| 通用 | `editor` | pillow | `none` | `none` | — |
-| 通用 | `terminal` | pillow | `none` | `none` | — |
+| 通用 | `editor` | 文档 | `none` | `none` | — |
+| 通用 | `terminal` | 文档 | `none` | `none` | — |
 | access | `datasheet` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab` |
 | access | `designer` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab`、`panel` |
 | access | `explorer` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node` |
@@ -78,12 +78,12 @@
 | access | `relationships` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab`、`panel` |
 | access | `report` | access | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`database`、`node`、`tabs`、`active_tab`、`panel` |
 | bailian | `workflow` | bailian | `workspace`、`session`、`none` | `workspace` | `width` |
-| cmd | `terminal` | pillow | `none` | `none` | — |
+| cmd | `terminal` | 文档 | `none` | `none` | — |
 | coze | `agent` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | coze | `chat` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | coze | `workflow` | coze | `workspace`、`session`、`none` | `workspace` | `width` |
 | deepseek | `chat` | deepseek | `workspace`、`session`、`none` | `workspace` | `width` |
-| devcpp | `run` | pillow | `none` | `none` | — |
+| devcpp | `run` | 文档 | `none` | `none` | — |
 | doubao | `chat` | doubao | `workspace`、`session`、`none` | `workspace` | `width` |
 | eclipse | `debug` | eclipse | `workspace`、`session`、`none` | `session`、`workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name`、`variable` |
 | eclipse | `editor` | eclipse | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
@@ -101,25 +101,25 @@
 | haimian | `agent` | haimian | `workspace`、`session`、`none` | `workspace` | `width` |
 | haimian | `custom` | haimian | `workspace`、`session`、`none` | `workspace` | `width` |
 | idea | `debug` | idea | `session`、`workspace`、`none` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name` |
-| idea | `editor` | pillow | `none` | `none` | — |
+| idea | `editor` | 文档 | `none` | `none` | — |
 | idea | `editor` | idea | `session`、`workspace` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
 | idea | `project` | idea | `none` | `none` | `width`、`project`、`project_tree` |
 | idea | `run` | idea | `session`、`workspace`、`none` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name` |
-| idea | `terminal` | pillow | `none` | `none` | — |
+| idea | `terminal` | 文档 | `none` | `none` | — |
 | jimeng | `image` | jimeng | `workspace`、`session`、`none` | `workspace` | `width` |
 | jimeng | `video` | jimeng | `workspace`、`session`、`none` | `workspace` | `width` |
 | jupyter | `notebook` | jupyter | `workspace`、`session`、`none` | `workspace` | `width`、`cells`、`active_cell`、`split_cells`、`notebook_name`、`execution_count`、`cell_output` |
-| keil | `build` | pillow | `none` | `none` | — |
+| keil | `build` | 文档 | `none` | `none` | — |
 | kimi | `chat` | kimi | `workspace`、`session`、`none` | `workspace` | `width` |
 | kling | `image` | kling | `workspace`、`session`、`none` | `workspace` | `width` |
 | kling | `video` | kling | `workspace`、`session`、`none` | `workspace` | `width` |
-| mysql | `terminal` | pillow | `none` | `none` | — |
-| navicat | `editor` | pillow | `none` | `none` | — |
+| mysql | `terminal` | 文档 | `none` | `none` | — |
+| navicat | `editor` | 文档 | `none` | `none` | — |
 | navicat | `editor` | navicat/query | `session`、`workspace` | `session` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables` |
-| navicat | `messages` | pillow | `none` | `none` | — |
+| navicat | `messages` | 文档 | `none` | `none` | — |
 | navicat | `query` | navicat/query | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables`、`active_result` |
-| navicat | `result` | pillow | `none` | `none` | — |
-| navicat | `structure` | pillow | `none` | `none` | — |
+| navicat | `result` | 文档 | `none` | `none` | — |
+| navicat | `structure` | 文档 | `none` | `none` | — |
 | navicat | `terminal` | navicat | `none`、`session` | `none` | `width` |
 | packet-tracer | `browser` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width` |
 | packet-tracer | `config` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`node` |
@@ -128,12 +128,12 @@
 | packet-tracer | `setup` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`node` |
 | packet-tracer | `terminal` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`rows`、`box` |
 | packet-tracer | `topology` | packet-tracer | `workspace`、`session`、`none` | `workspace` | `width`、`node`、`show_ports` |
-| powershell | `terminal` | pillow | `none` | `none` | — |
-| pycharm | `editor` | pillow | `none` | `none` | — |
-| pycharm | `run` | pillow | `none` | `none` | — |
-| pycharm | `terminal` | pillow | `none` | `none` | — |
-| python-idle | `editor` | pillow | `none` | `none` | — |
-| python-idle | `terminal` | pillow | `none` | `none` | — |
+| powershell | `terminal` | 文档 | `none` | `none` | — |
+| pycharm | `editor` | 文档 | `none` | `none` | — |
+| pycharm | `run` | 文档 | `none` | `none` | — |
+| pycharm | `terminal` | 文档 | `none` | `none` | — |
+| python-idle | `editor` | 文档 | `none` | `none` | — |
+| python-idle | `terminal` | 文档 | `none` | `none` | — |
 | qwen | `chat` | qwen | `workspace`、`session`、`none` | `workspace` | `width` |
 | spark | `executors` | spark | `workspace`、`session`、`none` | `workspace` | `width` |
 | spark | `job` | spark | `workspace`、`session`、`none` | `workspace` | `width`、`job_id` |
@@ -154,12 +154,12 @@
 | ssms | `restore` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database` |
 | ssms | `result` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database`、`tables`、`tabs`、`active_tab`、`active_result` |
 | ssms | `security` | ssms | `workspace`、`session`、`none` | `workspace` | `width`、`catalog_file`、`connection`、`database`、`panel` |
-| ubuntu | `terminal` | pillow | `none` | `none` | — |
+| ubuntu | `terminal` | 文档 | `none` | `none` | — |
 | vmware | `console` | vmware | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`vm_name`、`rows`、`box` |
 | vmware | `settings` | vmware | `session`、`none`、`workspace` | `session` | `width`、`vm_device` |
 | vmware | `summary` | vmware | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`vm_name` |
-| vscode | `editor` | pillow | `none` | `none` | — |
-| vscode | `terminal` | pillow | `none` | `none` | — |
+| vscode | `editor` | 文档 | `none` | `none` | — |
+| vscode | `terminal` | 文档 | `none` | `none` | — |
 | wanxiang | `image` | wanxiang | `workspace`、`session`、`none` | `workspace` | `width` |
 | wanxiang | `video` | wanxiang | `workspace`、`session`、`none` | `workspace` | `width` |
 | wenxin | `agent` | wenxin | `workspace`、`session`、`none` | `workspace` | `width` |
@@ -204,6 +204,8 @@
 ## 模板与截图区域
 
 各行列出该模板全部视图的区域。`--region` 只接受当前画面中可见的区域。
+
+文档按内容支持 `workspace`、`text`、`query`、`grid`、`messages`、`line-N`。`line-N` 从本页第 1 个显示行算起，组合图中指查询行。
 
 | 模板 | 界面版本 | 语言 | 区域名 |
 |---|---|---|---|

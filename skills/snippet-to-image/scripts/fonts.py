@@ -3,16 +3,18 @@
 import subprocess
 import unicodedata
 import warnings
+from dataclasses import dataclass
 from functools import lru_cache
+from math import ceil
 from pathlib import Path
 
 from fontTools.ttLib import TTFont, TTLibError
-from PIL import ImageFont
 
 _CJK = ("Sarasa Mono SC", "Noto Sans Mono CJK SC", "Source Han Mono SC",
         "LXGW WenKai Mono", "Hiragino Sans GB", "PingFang SC")
 _LATIN = ("Menlo", "Monaco", "SF Mono", "DejaVu Sans Mono")
 _FORMAT = "%{file}\t%{index}\t%{family}\n"
+_IDEA_MONO = Path('/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home/lib/fonts/JetBrainsMono-Regular.ttf')
 
 
 @lru_cache(maxsize=128)
@@ -30,17 +32,47 @@ def _faces(pattern: str, *, exact: bool = False, listing: bool = False):
             continue
         faces.append((path, int(index), families))
     if exact and not faces and pattern.casefold() == 'jetbrains mono':
-        bundled = Path('/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home/lib/fonts/JetBrainsMono-Regular.ttf')
-        if bundled.is_file():
-            faces.append((str(bundled), 0, ['jetbrains mono']))
+        if _IDEA_MONO.is_file():
+            faces.append((str(_IDEA_MONO), 0, ['jetbrains mono']))
     return faces
 
 
-@lru_cache(maxsize=32)
-def _coverage(path: str, index: int) -> frozenset[int]:
+def application_font(family):
+    """Only the IDE's private fallback needs to be registered with Chromium."""
+    if family == 'JetBrains Mono' and any(path == str(_IDEA_MONO) for path, _, _ in _faces(family, exact=True)):
+        return _IDEA_MONO
+
+
+@lru_cache(maxsize=16)
+def _metrics(path, index):
     # FreeType encodes a variable font's named instance in the upper bits.
     with TTFont(path, fontNumber=index & 0xFFFF, lazy=True) as font:
-        return frozenset(font.getBestCmap() or ())
+        cmap = font.getBestCmap() or {}
+        hhea, names = font['hhea'], font['name']
+        family = names.getBestFamilyName() or names.getDebugName(1)
+        style = names.getBestSubFamilyName() or 'Regular'
+        advances = font['hmtx'].metrics
+        widths = {code: advances[glyph][0] for code, glyph in cmap.items()}
+        return (family, style), font['head'].unitsPerEm, hhea.ascent, abs(hhea.descent), widths
+
+
+@dataclass(frozen=True)
+class FontFace:
+    """OpenType metrics for the fixed cell model. Chromium shapes and paints the text."""
+    path: str
+    index: int
+    size: int
+
+    def getname(self):
+        return _metrics(self.path, self.index)[0]
+
+    def getmetrics(self):
+        _, em, up, down, _ = _metrics(self.path, self.index)
+        return ceil(up * self.size / em), ceil(down * self.size / em)
+
+    def getlength(self, text):
+        _, em, _, _, widths = _metrics(self.path, self.index)
+        return sum(widths.get(ord(c), em / 2) for c in text) * self.size / em
 
 
 def has_wide(text: str) -> bool:
@@ -62,7 +94,7 @@ class FontSet:
             primary = self._find(self._candidates())
             if primary is None:
                 raise ValueError("No usable font found")
-        self.primary: ImageFont.FreeTypeFont = primary
+        self.primary = primary
 
     def _candidates(self, code=None):
         available = _faces(f":charset={code:x}", listing=True) if code is not None else None
@@ -74,40 +106,31 @@ class FontSet:
             return
         yield from _faces("monospace")
 
-    def _find(self, faces, codes=(), *, color=False, glyph=None):
+    def _find(self, faces, codes=(), *, color=False):
         for path, index, families in faces:
-            # Bitmap emoji fonts expose discrete strikes. Some sizes open but
-            # produce empty masks, so verify the actual glyph before using one.
-            sizes = (max(self._size, 64), 64, 109, 160, 32, self._size) if color else (self._size,)
-            for size in dict.fromkeys(sizes):
-                font = self._load(path, index, families, size, codes)
-                if font is None:
-                    continue
-                if color:
-                    self._colors.add(font)
-                    try:
-                        if not font.getmask(glyph, mode='RGBA').getbbox():
-                            continue
-                    except (OSError, ValueError):
-                        continue
-                return font
+            font = self._load(path, index, families, self._size, codes)
+            if font is None:
+                continue
+            if color:
+                self._colors.add(font)
+            return font
         return None
 
     def _load(self, path, index, families, size, codes):
         key = path, index, size
         if key not in self._loaded:
             try:
-                coverage = _coverage(path, index)
-                if not coverage or not coverage.issuperset(codes):
+                coverage = _metrics(path, index)[-1].keys()
+                if not coverage or not all(code in coverage for code in codes):
                     return None
-                font = ImageFont.truetype(path, size, index=index)
-                if font.getname()[0].casefold() not in families:
+                font = FontFace(path, index, size)
+                if (font.getname()[0] or '').casefold() not in families:
                     return None
                 self._loaded[key] = font, coverage
-            except (OSError, TTLibError):
+            except (OSError, TTLibError, KeyError):
                 return None
         font, coverage = self._loaded[key]
-        return font if coverage.issuperset(codes) else None
+        return font if all(code in coverage for code in codes) else None
 
     def is_color(self, font):
         return font in self._colors
@@ -130,11 +153,11 @@ class FontSet:
                 (0x2300 <= c <= 0x2bff and unicodedata.east_asian_width(chr(c)) == 'W')
                 for c in codes))
         if emoji:
-            face = self._find(_faces(':color=true', listing=True), codes, color=True, glyph=glyph)
+            face = self._find(_faces(':color=true', listing=True), codes, color=True)
             if face:
                 return face
         for font, cmap in self._loaded.values():
-            if font.size == self._size and font not in self._colors and cmap.issuperset(codes):
+            if font not in self._colors and all(code in cmap for code in codes):
                 return font
         if codes:
             face = self._find(self._candidates(codes[-1]), codes)
@@ -144,7 +167,7 @@ class FontSet:
         warnings.warn(f'Missing glyph for {missing}', stacklevel=2)
         return self.primary
 
-    def for_char(self, char: str) -> ImageFont.FreeTypeFont:
+    def for_char(self, char: str) -> FontFace:
         if len(char) != 1:
             raise ValueError("Expected a single Unicode code point")
         return self.for_cluster(char)

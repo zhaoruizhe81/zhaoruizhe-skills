@@ -42,8 +42,9 @@ class RequestTests(unittest.TestCase):
                        dict(ui_scale=3.01), dict(ui_scale=2, width=300)):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 next(make_plans(Request(text='OK', preset='xshell', output=Path('unused.png'), **values)))
-        with self.assertRaisesRegex(ValueError, 'GUI view'):
-            plan('--text', 'x', '--region', 'workspace')
+        self.assertEqual(plan('--text', 'x', '--region', 'workspace').request.region, 'workspace')
+        with self.assertRaisesRegex(ValueError, 'GUI'):
+            plan('--text', 'x', '--region', 'line-0')
 
     def test_real_cli_archives_only_on_success_and_preserves_image_on_bad_dpi(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_CACHE_HOME=temp), \
@@ -77,7 +78,7 @@ class CaptureTests(unittest.TestCase):
         try:
             cls.gui._launch()
         except ValueError as exc:
-            if 'requirements-gui.txt' in str(exc) or "Executable doesn't exist" in str(exc):
+            if 'requirements.txt' in str(exc) or "Executable doesn't exist" in str(exc):
                 raise unittest.SkipTest(str(exc).splitlines()[0]) from exc
             raise
 

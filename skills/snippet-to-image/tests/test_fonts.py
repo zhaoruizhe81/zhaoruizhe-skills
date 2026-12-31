@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fontTools.ttLib import TTFont
 from PIL import ImageFont
 
-from scripts.fonts import FontSet
+from scripts.fonts import FontFace, FontSet
 
 
 class FontTests(unittest.TestCase):
@@ -21,7 +21,8 @@ class FontTests(unittest.TestCase):
         for text in ("print(42)", "|中文|"):
             with self.subTest(text=text):
                 fonts = FontSet(text, None, 24)
-                self.assertIsInstance(fonts.primary, ImageFont.FreeTypeFont)
+                self.assertIsInstance(fonts.primary, FontFace)
+                self.assertGreater(sum(fonts.primary.getmetrics()), 0)
                 self.assertEqual(fonts.primary.size, 24)
                 self.assertIs(fonts.for_char("A"), fonts.primary)
 

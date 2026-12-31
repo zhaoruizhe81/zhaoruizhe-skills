@@ -1,16 +1,37 @@
-"""One lazy Chromium process per render session, a fresh offline page per screenshot."""
+"""Offline Chromium session. Isolate software windows and reuse the document surface."""
+import base64
 import io
+import json
 import sys
 from contextlib import ExitStack
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from ..core.limits import MAX_GUI_SIDE, check_canvas
+from ..core.limits import MAX_GUI_SIDE, MAX_PIXELS, check_canvas
+from ..fonts import application_font
+
+if TYPE_CHECKING:
+    from ..apps.registry import Template
+    from ..core.request import Request
 
 GUI_ROOT = Path(__file__).resolve().parents[2] / 'gui'
+
+
+@dataclass(frozen=True)
+class RenderPage:
+    number: int | None
+    template: 'Template | None'
+    config: dict
+    request: 'Request'
+
+
+def _document_data(value):
+    # Avoid a separate Playwright protocol wrapper around every run and cell.
+    return json.dumps(value, separators=(',', ':'), allow_nan=False)
 
 
 @lru_cache(maxsize=1)
@@ -18,24 +39,28 @@ def _capture_script():
     return (GUI_ROOT / 'components' / 'capture.js').read_text(encoding='utf-8')
 
 
-def _capture_area(page, template, request):
+def _capture_area(page, template, request, targets=None):
     if request and (request.region or request.annotations):
-        from ..apps.surfaces import SURFACES
-        page.evaluate(_capture_script(), dict(targets=SURFACES[template.folder].targets,
-                                               region=request.region or 'workspace',
-                                               marks=[asdict(mark) for mark in request.annotations]))
+        if template:
+            from ..apps.surfaces import SURFACES
+            targets = SURFACES[template.folder].targets
+        page.evaluate(_capture_script(), dict(targets=targets, region=request.region or 'workspace',
+                                              scale=1 if template else request.scale,
+                                              marks=[asdict(mark) for mark in request.annotations]))
         return page.locator('#snippet-capture')
-    return page.locator(template.selector)
+    return page.locator(template.selector if template else '#workspace')
 
 
 class Browser(ExitStack):
     browser = None
+    _document = None
+    _query = None
 
     def _launch(self):
         try:
             from playwright.sync_api import Error, sync_playwright
         except ImportError:
-            raise ValueError('GUI rendering needs python3 -m pip install -r requirements-gui.txt '
+            raise ValueError('Rendering needs python3 -m pip install -r requirements.txt '
                              'and python3 -m playwright install chromium') from None
         self.error = Error
         try:
@@ -43,7 +68,105 @@ class Browser(ExitStack):
             self.browser = engine.chromium.launch()
             self.callback(self.browser.close)
         except Error as exc:
-            raise ValueError(f'GUI rendering needs Chromium (python3 -m playwright install chromium): {exc}') from None
+            raise ValueError(f'Rendering needs Chromium (python3 -m playwright install chromium): {exc}') from None
+
+    def render(self, page):
+        if page.template:
+            return self.image(page.template, page.config, page.request.scale, request=page.request)
+        return self.block_image(page.config, crop=True, request=page.request)
+
+    def _document_page(self):
+        if self._document is None:
+            page = self.browser.new_page(offline=True, service_workers='block', device_scale_factor=1)
+            self.callback(page.close)
+            page.goto((GUI_ROOT / 'components' / 'document.html').as_uri())
+            # Inline the local stylesheet once so detached grid images can share it.
+            page.evaluate("css => document.getElementById('grid-style').textContent = css",
+                          (GUI_ROOT / 'components' / 'datagrid.css').read_text(encoding='utf-8'))
+            self._cdp = page.context.new_cdp_session(page)
+            self._fonts = set()
+            self._document = page
+        return self._document
+
+    def _prepare_document(self, block):
+        page = self._document_page()
+        parts = (block['query'], block['result']) if block['kind'] == 'query-result' else (block,)
+        for part in parts:
+            family = part['font']
+            if family in self._fonts:
+                continue
+            font = application_font(family)
+            if font:
+                data = base64.b64encode(font.read_bytes()).decode('ascii')
+                page.evaluate('''async ([family, data]) => {
+                    const face = new FontFace(family, `url(data:font/ttf;base64,${data})`);
+                    document.fonts.add(await face.load());
+                }''', [family, data])
+            self._fonts.add(family)
+        return page
+
+    def measure_grid(self, block):
+        if not self.browser:
+            self._launch()
+        try:
+            return self._prepare_document(block).evaluate('s => window.measureDataGrid(JSON.parse(s))',
+                                                          _document_data(block))
+        except self.error as exc:
+            raise ValueError(f'grid: {str(exc).splitlines()[0]}') from None
+
+    def _tiles(self, x, y, width, height):
+        # CDP captures beyond the viewport without scrolling or rounding a CSS scale.
+        image = None
+        # Keep each uncompressed tile at or below 64 MiB, including alpha.
+        side = min(MAX_GUI_SIDE, 4096)
+        for top in range(0, height, side):
+            for left in range(0, width, side):
+                w, h = min(side, width - left), min(side, height - top)
+                clip = dict(x=x + left, y=y + top, width=w, height=h, scale=1)
+                png = self._cdp.send('Page.captureScreenshot', dict(clip=clip, captureBeyondViewport=True,
+                                                                    optimizeForSpeed=True))
+                with Image.open(io.BytesIO(base64.b64decode(png['data']))) as tile:
+                    if tile.size != (w, h):
+                        raise ValueError('Chromium returned an incomplete screenshot')
+                    if tile.size == (width, height):
+                        return tile.convert('RGB')
+                    if image is None:
+                        image = Image.new('RGB', (width, height))
+                    image.paste(tile, (left, top))
+        return image
+
+    def block_image(self, block, *, crop=False, request=None):
+        if not self.browser:
+            self._launch()
+        try:
+            page = self._prepare_document(block)
+            names = set()
+            if request:
+                names.update(mark.target for mark in request.annotations)
+                if request.region:
+                    names.add(request.region)
+            query = block.get('query')
+            reuse = query is not None and query is self._query and self._query_crop == crop
+            self._query = None
+            data = dict(block=dict(block, query=None) if reuse else block, crop=crop, names=sorted(names),
+                        reuse=reuse, maxPixels=MAX_PIXELS, maxSide=MAX_GUI_SIDE)
+            result = page.evaluate('s => window.buildDocument(JSON.parse(s))', _document_data(data))
+            self._query = query
+            self._query_crop = crop
+            if 'png' in result:
+                with Image.open(io.BytesIO(base64.b64decode(result['png']))) as image:
+                    check_canvas(*image.size)
+                    return image.convert('RGB')
+            if names:
+                bounds = _capture_area(page, None, request, result['targets']).bounding_box()
+            else:
+                bounds = result['bounds']
+            if not bounds:
+                raise ValueError('document has no visible workspace')
+            check_canvas(bounds['width'], bounds['height'])
+            return self._tiles(**{key: round(value) for key, value in bounds.items()})
+        except self.error as exc:
+            raise ValueError(f'document: {str(exc).splitlines()[0]}') from None
 
     def screenshot(self, template, config, scale, *, request=None):
         path = GUI_ROOT / template.folder / 'index.html'

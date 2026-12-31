@@ -67,7 +67,7 @@ class ViewSpec:
 
     @property
     def engine(self):
-        return 'browser' if self.template else 'pillow'
+        return 'browser'
 
     @property
     def platforms(self):

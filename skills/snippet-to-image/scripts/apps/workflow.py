@@ -1,7 +1,7 @@
 """Validate Coze and Bailian diagrams and arrange parallel paths in topological columns."""
 from graphlib import CycleError, TopologicalSorter
 
-from ..content.scene import fields, strings
+from scripts.content.scene import fields, strings
 
 
 NODE_TYPES = {'start': '开始', 'end': '结束', 'llm': '大模型', 'code': '代码', 'plugin': '插件',

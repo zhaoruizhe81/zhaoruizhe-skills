@@ -443,7 +443,7 @@
   }
 
   window.buildClientSystem = (host,c) => {
-    const t = (zh,en) => c.locale === 'zh-CN' ? zh : en;
+    const t = SnippetUI.translator(c);
     const modern = c.version === '11';
     const root = ws(host,'wc-system' + (modern ? ' cs-modern' : ''));
     if (c.view === 'tasks') tasks(root,c,t,modern);

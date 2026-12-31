@@ -1,9 +1,7 @@
 .access-icon { flex: none; vertical-align: middle; }
 .access-ribbon, .access-nav, .access-tabs, .access-status {
-  --ac-red: #a4373a;
-  --ac-paper: #f3f2f1;
-  --ac-rule: #d3d2d1;
-  font: 12px/1.25 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --ac-red: var(--ui-accent);
+  font: 12px/1.25 var(--ui-font);
   -webkit-font-smoothing: antialiased;
   white-space: nowrap;
   color: #272627;

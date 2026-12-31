@@ -1,22 +1,21 @@
 .property-sheet {
-  --prop-border: #d9d9d9;
-  --prop-focus: #0078d7;
-  --prop-button-width: 7.15em;
-  --prop-button-height: 2.33em;
+  --prop-border: var(--ui-rule);
+  --prop-focus: var(--ui-focus);
+  --ui-button-width: 7.15em;
   --prop-gap: 10px;
   container-type: inline-size;
   -webkit-font-smoothing: antialiased;
-  background: #f0f0f0;
+  background: var(--ui-face);
   color: #000;
   overflow-wrap: anywhere;
 }
 .property-sheet:lang(en) {
-  --prop-button-width: 6.1em;
-  --prop-button-height: 1.75em;
+  --ui-button-width: 6.1em;
+  --ui-button-height: 1.75em;
   --prop-gap: 7px;
   line-height: calc(1lh - .15em);
 }
-.property-tabs, .property-footer, .property-button, .property-actions, .ip-choice, .share-info,
+.property-footer, .property-actions, .ip-choice, .share-info,
 .security-object, .principal { display: flex; align-items: center; }
 .property-tabs { align-items: flex-start; flex-wrap: wrap-reverse; padding-left: 2px; }
 .property-tab {
@@ -35,21 +34,10 @@
 }
 .property-body { background: #fff; border: 1px solid var(--prop-border); padding: calc(5px + var(--prop-gap)); }
 .property-footer { flex-wrap: wrap; justify-content: flex-end; gap: var(--prop-gap); padding-block: var(--prop-gap); }
-.property-button {
-  justify-content: center;
-  gap: 2px;
-  width: fit-content;
-  min-width: min(100%, var(--prop-button-width));
-  max-width: 100%;
-  min-height: var(--prop-button-height);
-  padding: 1px 7px;
-  border: 1px solid #adadad;
-  background: #e1e1e1;
-}
 .property-button.default { border-color: var(--prop-focus); box-shadow: inset 0 0 0 1px var(--prop-focus); }
 .property-button.disabled { border-color: #bfbfbf; background: #ccc; color: #838383; }
 .property-actions { justify-content: space-between; align-items: flex-start; gap: var(--prop-gap); }
-.property-actions .property-button { min-width: min(100%, 1.2 * var(--prop-button-width)); }
+.property-actions .property-button { min-width: min(100%, 1.2 * var(--ui-button-width)); }
 .property-box { border: 1px solid #dcdcdc; margin: 0; padding: var(--prop-gap) 12px; min-width: 0; }
 .property-box legend { margin-left: -5px; padding: 0 3px; }
 
@@ -116,7 +104,7 @@
 }
 .share-path { margin: 3px 0 var(--prop-gap); }
 .share-note { min-height: 2lh; margin-bottom: 1.25em; }
-.folder-sharing .property-box:nth-child(2) .property-button { min-width: min(100%, 1.92 * var(--prop-button-width)); }
+.folder-sharing .property-box:nth-child(2) .property-button { min-width: min(100%, 1.92 * var(--ui-button-width)); }
 .folder-sharing .property-box:last-child { padding-block: calc(2 * var(--prop-gap) - 3px) calc(3 * var(--prop-gap) - 4px); }
 .share-link { color: #0066cc; text-decoration: underline; }
 

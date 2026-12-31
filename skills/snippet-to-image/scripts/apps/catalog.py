@@ -1,32 +1,20 @@
-"""Compose software registrations once. Neither engine starts at import time."""
-from . import (access, bigdata, creative, ensp, java_workspace, jupyter, navicat, packet_tracer,
-               ssms, vmware, windows_client, windows_server, wireshark, xshell)
-from .navicat import DATABASE_VIEWS
-from .registry import CODE, LOG, Registry, ViewSpec
+"""Compose software registrations once without launching Chromium."""
+from scripts.apps._plugins import documents, plugins
+from scripts.apps.document import register_document
+from scripts.apps.registry import Registry, ViewSpec
 
 
-def _idle_rules(view, values):
-    yield ('mysql_table',), 'requires a plain text terminal'
+_PROVIDERS = dict(plugins())
+navicat = _PROVIDERS['navicat']
+DATABASE_VIEWS = navicat.DATABASE_VIEWS
 
 
 def _build():
     registry = Registry()
-    content = {
-        None: ('editor', 'terminal'), 'vscode': ('editor', 'terminal'), 'idea': ('editor', 'terminal'),
-        'pycharm': ('editor', 'terminal', 'run'), 'devcpp': ('run',), 'keil': ('build',),
-        'python-idle': ('editor', 'terminal'), 'cmd': ('terminal',), 'powershell': ('terminal',),
-        'ubuntu': ('terminal',), 'mysql': ('terminal',),
-    }
-    for app, views in content.items():
-        for view in views:
-            modes = CODE if view == 'editor' else LOG
-            if view == 'terminal' and app != 'python-idle':
-                modes += ('mysql_table',)
-            registry.add(ViewSpec(app, view, modes=modes, prompt=view == 'terminal' and app not in ('mysql', 'python-idle'),
-                                  rules=_idle_rules if app == 'python-idle' else None))
-    registry.application('vscode', aliases=('vscode-dark', 'vscode-light'))
-    for provider in (xshell, navicat, vmware, wireshark, creative, java_workspace, jupyter, bigdata,
-                     ensp, packet_tracer, windows_server, windows_client, ssms, access):
+    register_document(registry, None, ('editor', 'terminal'))
+    for _, provider in documents(views=True):
+        provider.register(registry)
+    for provider in _PROVIDERS.values():
         provider.register(registry)
     return registry
 
@@ -35,7 +23,7 @@ REGISTRY = _build()
 VIEWS = REGISTRY.views
 ALIASES = REGISTRY.aliases
 DEFAULT_VIEWS = REGISTRY.defaults
-XSHELL_OPTIONS = xshell.OPTIONS
+XSHELL_OPTIONS = _PROVIDERS['xshell'].OPTIONS
 ALL_SPECS = (*VIEWS.values(), *REGISTRY.framed.values())
 VIEW_OPTIONS = frozenset(key for spec in ALL_SPECS for key in spec.options)
 VIEW_NAMES = tuple(dict.fromkeys(view for _, view in VIEWS))

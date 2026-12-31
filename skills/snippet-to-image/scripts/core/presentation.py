@@ -38,13 +38,22 @@ def parse_annotations(value):
     return tuple(parsed)
 
 
+DOCUMENT_TARGETS = ('workspace', 'text', 'query', 'grid', 'messages')
+
+
+def document_target(name):
+    return name in DOCUMENT_TARGETS or bool(re.fullmatch(r'line-[1-9][0-9]{0,8}', name))
+
+
 def validate_presentation(req, spec):
     if not math.isfinite(req.ui_scale) or not 0.5 <= req.ui_scale <= 3:
         raise ValueError('--ui-scale must be in 0.5..3')
     if not spec.template:
-        if (req.ui_scale != 1 or req.annotations or
-                any(x is not None for x in (req.locale, req.ui_version, req.region))):
-            raise ValueError('--region, --annotations, --ui-scale, --ui-version and --locale require a GUI view')
+        if req.ui_scale != 1 or req.locale is not None or req.ui_version is not None:
+            raise ValueError('--ui-scale, --ui-version and --locale require a GUI view')
+        for key in [req.region, *(mark.target for mark in req.annotations)]:
+            if key is not None and not document_target(key):
+                raise ValueError(f'unknown document target {key!r}')
         return
     if req.locale is None and req.ui_version is None and req.region is None and not req.annotations:
         return

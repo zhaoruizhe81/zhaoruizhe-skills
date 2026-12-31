@@ -3,8 +3,8 @@ from contextlib import ExitStack, closing
 from datetime import datetime
 from functools import partial
 
-from ..engines import pillow
-from ..engines.browser import Browser
+from ..engines.document import layout_pages
+from ..engines.browser import Browser, RenderPage
 from .output import Output, Page
 from .plan import make_plans
 
@@ -28,13 +28,13 @@ class RenderSession(ExitStack):
 
     def _pages(self, plan):
         template = plan.spec.template
-        if not template:
-            yield from pillow.layout_pages(plan)
-            return
-        config = template.configure(plan, clock=self.clock)
-        pages = template.paginate(plan, config) if template.paginate else ((None, config),)
+        if template:
+            config = template.configure(plan, clock=self.clock)
+            pages = template.paginate(plan, config) if template.paginate else ((None, config),)
+        else:
+            pages = layout_pages(plan, self.gui.measure_grid)
         for number, content in pages:
-            yield Page(number, partial(self.gui.image, template, content, plan.request.scale, request=plan.request))
+            yield RenderPage(number, template, content, plan.request)
 
     def render(self, request):
         statement = number = None
@@ -45,7 +45,7 @@ class RenderSession(ExitStack):
                 with closing(self._pages(plan)) as pages:
                     for page in pages:
                         number = page.number
-                        self.output.save(plan, page)
+                        self.output.save(plan, Page(number, partial(self.gui.render, page)))
                         number = None
                 statement = None
             self.output.finish_request(request)

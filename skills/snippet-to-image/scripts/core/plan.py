@@ -49,7 +49,7 @@ def _route(req):
     if req.ui_scale == 1 and not req.origin('ui_scale'):
         values.pop('ui_scale')
     preset, spec = Validation(values).resolve()
-    # Auto mode chooses the final Pillow view after classifying the input.
+    # Auto mode chooses the document view after classifying the input.
     spec = spec or lookup(None, 'editor')
     if not spec.allow_empty and not any(getattr(req, k) for k in spec.alternate_inputs) and all(
             value is None for value in (req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):

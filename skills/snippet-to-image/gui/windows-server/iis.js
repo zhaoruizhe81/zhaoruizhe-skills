@@ -153,7 +153,7 @@
   }
 
   window.buildIis = (host,c) => {
-    const t = (zh,en) => c.locale === 'zh-CN' ? zh : en;
+    const t = SnippetUI.translator(c);
     const selected = c.sites.find(s=>s.name===c.selected);
     const current = c.panel === 'sites' ? null : selected;
     if (c.frame === 'workspace') header(host,c,current,t);

@@ -1,11 +1,11 @@
-"""Shared cell layout and PNG rendering for all input formats."""
-from functools import lru_cache
+"""Terminal cells, browser text blocks and bounded post-capture cropping."""
 from math import ceil
+from unicodedata import bidirectional
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops
 from wcwidth import iter_graphemes, wcswidth
 
-from .core.limits import GLYPH_CACHE_PIXELS, check_canvas
+from .core import limits
 
 
 def crop_to_content(image, background):
@@ -49,122 +49,96 @@ def _styled_cells(line, tab_size):
         column += width
 
 
-def raster_glyph(fonts, glyph, width, bold=False, italic=False):
-    face = fonts.for_cluster(glyph)
-    color = fonts.is_color(face)
-    size = fonts.primary.size
-    stroke = max(1, round(size / 32)) if bold and not color else 0
-    x0, y0, x1, y1 = face.getbbox(glyph, anchor='ls', stroke_width=stroke)
-    bounds = max(1, x1 - x0), max(1, y1 - y0)
-    check_canvas(*bounds)
-    bitmap = Image.new('RGBA' if color else 'L', bounds)
-    ImageDraw.Draw(bitmap).text((-x0, -y0), glyph, font=face, anchor='ls',
-                                fill='white', stroke_width=stroke, embedded_color=color)
-    if color:
-        # Fit a fixed bitmap strike (or an unshaped sequence) to its cells.
-        ratio = min(width / bitmap.width, size / bitmap.height)
-        target = max(1, round(bitmap.width * ratio)), max(1, round(bitmap.height * ratio))
-        check_canvas(*target)
-        bitmap = bitmap.resize(target, Image.Resampling.LANCZOS)
-        return bitmap, round((width - bitmap.width) / 2), -round(bitmap.height * .85)
-    advance = face.getlength(glyph)
-    # Without shaping support, a joined sequence can become several separate
-    # glyphs. Keep those inside the cluster rather than covering the next cell.
-    if len(glyph) > 1 and advance > width * 1.5:
-        target = max(1, round(width)), bitmap.height
-        check_canvas(*target)
-        bitmap = bitmap.resize(target, Image.Resampling.LANCZOS)
-        offset = 0
-    else:
-        offset = x0 + round((width - advance) / 2)
-    if italic:
-        shift = ceil(bitmap.height * .22)
-        check_canvas(bitmap.width + shift, bitmap.height)
-        bitmap = bitmap.transform((bitmap.width + shift, bitmap.height), Image.Transform.AFFINE,
-                                  (1, .22, -shift, 0, 1, 0), Image.Resampling.BICUBIC)
-        offset -= round(y1 * .22)
-    return bitmap, offset, y0
+def _runs(line, tab_size):
+    """Pack uniform cells and keep adjacent right-to-left letters together for shaping."""
+    if all(span.text.isascii() and span.text.isprintable() for span in line):
+        column = 0
+        for span in line:
+            end = column + len(span.text)
+            yield column, end, span.text, span
+            column = end
+        return
+
+    chunk = []
+    previous = owner = None
+    start = end = 0
+    for column, width, glyph, span in _styled_cells(line, tab_size):
+        if width == 1 and glyph.isascii():
+            group = 'ascii'
+        elif width == 2 and len(glyph) == 1 and glyph.isalpha() and ord(glyph) <= 0xffff:
+            group = 'wide'
+        elif bidirectional(glyph[0]) in ('R', 'AL'):
+            group = 'rtl'
+        else:
+            group = None
+        if chunk and (group != previous or span is not owner or len(chunk) == 2048):
+            yield start, column, ''.join(chunk), owner
+            chunk.clear()
+        end = column + width
+        if group:
+            if not chunk:
+                start, owner, previous = column, span, group
+            chunk.append(glyph)
+        else:
+            yield column, end, glyph, span
+    if chunk:
+        yield start, end, ''.join(chunk), owner
 
 
-def paste_glyph(image, ink, x, baseline, color):
-    bitmap, dx, dy = ink
-    pos = x + dx, baseline + dy
-    if bitmap.mode == 'L':
-        image.paste(color, (*pos, pos[0] + bitmap.width, pos[1] + bitmap.height), bitmap)
-    else:
-        image.paste(bitmap, pos, bitmap)
+def _hex(rgb):
+    return '#' + bytes(rgb).hex()
 
 
-def draw_canvas(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
-                line_gap=4, start_line=1, number_digits=None):
+def _check_width(width, height):
+    limits.check_canvas(width, height)
+    # The host tiles vertically. Even one row must fit a Chromium canvas.
+    if width > 32_767:
+        raise ValueError('image too wide. Reduce --scale or wrap with --max-columns')
+
+
+def text_block(lines, fonts, theme, *, tab_size=4, line_numbers=False, scale=1,
+               line_gap=4, start_line=1, number_digits=None):
+    """Describe one physical-pixel canvas. Each row can be rendered independently."""
     primary = fonts.primary
+    pad = primary.size
     cell = max(1, primary.getlength('0'))
     ascent, descent = primary.getmetrics()
+    thickness = max(1, round(pad / 16))
+    line_height = ceil(ascent) + max(ceil(descent), 2 * thickness) + round(line_gap * scale)
     digits = max(number_digits or 0, len(str(start_line + len(lines) - 1)))
     gutter = round(digits * cell + 16 * scale) if line_numbers else 0
-    pad, gap = primary.size, round(line_gap * scale)
-    # Reject impossible page heights before rasterizing any fallback glyphs.
-    check_canvas(2 * pad + gutter, 2 * pad + len(lines) * (ascent + descent + gap))
+    height = 2 * pad + len(lines) * line_height
+    width = 2 * pad + gutter
+    _check_width(width, height)
+    if lines and 2 * pad + line_height > 32_767:
+        raise ValueError('line too tall. Reduce --line-gap or --scale')
 
-    thickness = max(1, round(primary.size / 16))
+    styles, style_ids, rows = [], {}, []
+    for number, line in enumerate(lines, start_line):
+        runs = []
+        for column, end, text, span in _runs(line, tab_size):
+            # Undecorated blanks only affect the position of subsequent text.
+            if span.bg is None and not (span.underline or span.strike):
+                text = text.rstrip(' ')
+                if not text:
+                    continue
+                if text.isascii():
+                    end = column + len(text)
+            right = 2 * pad + gutter + ceil(end * cell)
+            if right > width:
+                width = right
+                _check_width(width, height)
+            key = span.fg, span.bg, span.bold, span.italic, span.underline, span.strike
+            if key not in style_ids:
+                style_ids[key] = len(styles)
+                styles.append(dict(fg=_hex(span.fg), bg=_hex(span.bg) if span.bg else None,
+                                   bold=span.bold, italic=span.italic,
+                                   underline=span.underline, strike=span.strike))
+            runs.append([column, end, style_ids[key], text])
+        rows.append(dict(number=str(number).rjust(digits) if line_numbers else '', runs=runs))
 
-    @lru_cache(maxsize=max(1, min(4096, GLYPH_CACHE_PIXELS // primary.size ** 2)))
-    def raster(glyph, width, bold, italic):
-        return raster_glyph(fonts, glyph, width * cell, bold, italic)
-
-    def layout(line):
-        for col, width, glyph, span in _styled_cells(line, tab_size):
-            if glyph == ' ' and span.bg is None and not (span.underline or span.strike):
-                continue
-            x = gutter + round(col * cell)
-            end = gutter + round((col + width) * cell)
-            ink = None if glyph == ' ' else raster(glyph, width, span.bold, span.italic)
-            yield x, end, span, ink
-
-    # Measure actual ink including fallback faces and negative bearings before drawing.
-    left = right = 0
-    for line in lines:
-        for x, end, span, ink in layout(line):
-            if span.bg is not None or span.underline or span.strike:
-                right = max(right, end)
-            if span.underline:
-                descent = max(descent, 2 * thickness)
-            if ink:
-                bitmap, dx, dy = ink
-                left = min(left, x + dx)
-                right = max(right, x + dx + bitmap.width)
-                ascent = max(ascent, -dy)
-                descent = max(descent, dy + bitmap.height)
-
-    height = ascent + descent + gap
-    offset = pad - left
-    size = offset + max(gutter, right) + pad, 2 * pad + len(lines) * height
-    check_canvas(*size)
-    image = Image.new('RGB', size, theme.background)
-    draw = ImageDraw.Draw(image)
-    for i, line in enumerate(lines):
-        top = pad + i * height
-        baseline = top + ascent
-        if line_numbers:
-            draw.text((offset, baseline), str(i + start_line).rjust(digits),
-                      fill=theme.line_number, font=primary, anchor='ls')
-        # Paint every background first so a following cell can't erase overhangs.
-        if any(span.bg is not None for span in line):
-            for x, end, span, _ in layout(line):
-                if span.bg is not None:
-                    draw.rectangle((offset + x, top, offset + end - 1, top + height - 1), span.bg)
-        for x, end, span, ink in layout(line):
-            if ink:
-                paste_glyph(image, ink, offset + x, baseline, span.fg)
-            if span.underline:
-                y = baseline + thickness
-                draw.rectangle((offset + x, y, offset + end - 1, y + thickness - 1), span.fg)
-            if span.strike:
-                y = baseline - round(primary.size * .3)
-                draw.rectangle((offset + x, y, offset + end - 1, y + thickness - 1), span.fg)
-    return image
-
-
-def text_image(lines, fonts, theme, **layout):
-    with draw_canvas(lines, fonts, theme, **layout) as canvas:
-        return crop_to_content(canvas, theme.background)
+    return dict(kind='text', background=_hex(theme.background), width=width, height=height,
+                font=primary.getname()[0], fontSize=pad, cellWidth=cell, lineHeight=line_height,
+                padding=pad, ascent=ceil(ascent), thickness=thickness, gutter=gutter,
+                lineColor=_hex(theme.line_number), rows=rows, styles=styles,
+                maxPixels=limits.MAX_PIXELS)

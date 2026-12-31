@@ -1,5 +1,5 @@
 """Shared data for local editor templates. Source text never becomes HTML."""
-from ..parsers import parse_lines
+from scripts.parsers import parse_lines
 
 
 def label(value, option):

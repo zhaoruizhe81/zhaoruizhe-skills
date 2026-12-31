@@ -5,7 +5,7 @@ description: 离线渲染无标题栏、零外边距 PNG。支持 Microsoft Acce
 
 # 文本转图片
 
-在技能目录运行 `python3 scripts/render_snippet.py`。首次使用需 Python 3.10+、Fontconfig（`fc-match`、`fc-list`）和 `python3 -m pip install -r requirements.txt`。中文表格建议安装 Sarasa Mono SC。
+在技能目录运行 `python3 scripts/render_snippet.py`。5.5 版所有图片都在本机离线 Chromium 中绘制。首次使用或从 4.x 升级时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
 用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
@@ -28,12 +28,13 @@ python3 scripts/render_snippet.py --grid --input result.csv --preset navicat --s
 - IntelliJ IDEA 深色终端用 `--preset idea --ansi`，采用经典 Darcula 配色，优先使用 JetBrains Mono。普通日志保留原色，彩色输出需带 ANSI 色码。
 - `--font`、`--font-size`、`--line-gap` 可覆盖预设。默认字号 18、额外行距 4 像素、`--tab-size 4`。报告建议 `--scale 2`，`--dpi` 默认 300，仅写入元数据。
 - 长日志用 `--max-columns 100 --split-lines 35 --line-numbers` 按显示列折行，每 35 个显示行输出一张 `名称-001.png`、`名称-002.png`，行号跨图连续。按需单独使用任一参数。
-- 多图用 `python3 scripts/render_snippet.py --batch manifest.json`。混合不同软件或使用 `view`、`ui_os` 时在清单顶层写 `"version": 2`，见[批量示例](references/renderer-selection.md#批量)。
+- 多图用 `python3 scripts/render_snippet.py --batch manifest.json`，整批只启动一次浏览器。混合软件或使用 `view`、`ui_os`、`region`、`annotations` 时在清单顶层写 `"version": 2`，见[批量示例](references/renderer-selection.md#批量)。
+- 用 `--region line-2` 单独截取本页第 2 个显示行。给代码或日志加框可用 `--annotations '[{"target":"line-2"}]'`。SQL 组合图可截 `query`、`grid` 或 `messages`，行号指上方查询。
 - 输出路径与输入和素材分开。同名输出会在单页写完后替换。分页变少时，确认由本工具生成且未被改动的多余页会在整批成功后移入输出旁的 `.snippet-to-image-archive/`。[输出和恢复](references/renderer-selection.md#输出和恢复)说明了旧页仍在原处时如何处理。
 
 ## Windows 软件界面
 
-`--preset` 选软件，`--view` 选区域，`--frame` 控制标签、工具栏和侧边栏。GUI 只模拟 Windows 外观，可省略 `--ui-os windows`。首次使用需 `python3 -m pip install -r requirements-gui.txt` 和 `python3 -m playwright install chromium`。出图时离线运行，源码、日志和导出结果均由调用方提供。省略 `--view` 保留原来的自动识别。普通文字、SQL 和结果图只需基础依赖。
+`--preset` 选软件，`--view` 选视图，`--frame` 控制标签、工具栏和侧边栏。GUI 只模拟 Windows 外观，可省略 `--ui-os windows`。源码、日志和导出结果均由调用方提供。省略 `--view` 保留原来的自动识别。旧安装命令中的 `requirements-gui.txt` 仍然可用。
 
 用 `--region` 截取可见控件，`--annotations` 加框、箭头和短标签。例子见[局部截图和标注](references/renderer-selection.md#局部截图和标注)。`--ui-scale 1.25` 在同一窗口宽度内放大界面并重新排版，`--scale 2` 提高导出分辨率。只在已支持的模板上指定 `--ui-version` 和 `--locale`。
 

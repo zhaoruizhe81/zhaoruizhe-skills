@@ -3,3 +3,5 @@ Pygments>=2.15
 rich>=13
 fonttools>=4
 wcwidth>=0.9.5
+playwright>=1.45,<2
+markdown-it-py>=3,<5

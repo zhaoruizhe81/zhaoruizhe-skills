@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..core.options import names, option
+from scripts.core.options import names, option
 
 
 def cell(value, strict):

@@ -1,7 +1,6 @@
-*, *::before, *::after { box-sizing: border-box; }
+*::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
 #workspace {
-  font: 13px/1.35 "Segoe UI", "Microsoft YaHei", sans-serif;
+  font: 13px/1.35 var(--ui-font);
   color: #222;
-  overflow: hidden;
 }

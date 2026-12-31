@@ -1,3 +1,3 @@
 """Local snippet-to-image package for both direct CLI and module invocation."""
 
-__version__ = '4.2.0'
+__version__ = '5.5.0'

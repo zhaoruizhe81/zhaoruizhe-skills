@@ -1,11 +1,11 @@
 .client-dialog {
-  --cd-face: #f0f0f0;
-  --cd-page: #fff;
-  --cd-rule: #d9d9d9;
-  --cd-focus: #0078d7;
+  --cd-face: var(--ui-face);
+  --cd-page: var(--ui-surface);
+  --cd-rule: var(--ui-rule);
+  --cd-focus: var(--ui-focus);
   --cd-gap: 10px;
-  --cd-width: 7.16em;
-  --cd-height: 2.33em;
+  --ui-button-width: 7.16em;
+  --ui-button-height: 2.33em;
   background: var(--cd-face);
   color: #000;
   -webkit-font-smoothing: antialiased;
@@ -14,20 +14,20 @@
 }
 .client-dialog:lang(en) {
   --cd-gap: 8px;
-  --cd-width: 6.1em;
-  --cd-height: 1.75em;
+  --ui-button-width: 6.1em;
+  --ui-button-height: 1.75em;
   line-height: calc(1lh - .14em);
 }
 .client-dialog.cd-win11 {
   --cd-page: #f9f9f9;
   --cd-rule: #e4e4e4;
-  --cd-focus: #0067c0;
+  --cd-focus: var(--ui-accent);
 }
-.client-dialog :is(.cd-tabs, .cd-button, .cd-footer, .cd-tools, .cd-heading, .cd-intro, .domain-welcome) {
+.client-dialog :is(.cd-footer, .cd-tools, .cd-heading, .cd-intro, .domain-welcome) {
   display: flex;
   align-items: center;
 }
-.client-dialog .cd-tabs { align-items: flex-end; flex-wrap: wrap-reverse; padding-left: 1px; }
+.client-dialog .cd-tabs { flex-wrap: wrap-reverse; padding-left: 1px; }
 .client-dialog .cd-tab {
   min-width: 4em;
   margin: 2px 0 0 -1px;
@@ -36,7 +36,7 @@
   border: 1px solid var(--cd-rule);
   border-bottom: 0;
 }
-.client-dialog .cd-tab:first-child {
+.client-dialog .cd-tab.active {
   background: var(--cd-page);
   padding: 3px 8px 3px;
   margin: 0 -1px -1px;
@@ -46,22 +46,11 @@
 .client-dialog .cd-page { background: var(--cd-page); border: 1px solid var(--cd-rule); padding: 1.25em; }
 .client-dialog .cd-footer, .client-dialog .cd-tools { flex-wrap: wrap; gap: var(--cd-gap); }
 .client-dialog .cd-footer { justify-content: flex-end; padding-block: var(--cd-gap); }
-.client-dialog .cd-button {
-  width: fit-content;
-  min-width: min(100%, var(--cd-width));
-  max-width: 100%;
-  min-height: var(--cd-height);
-  padding: 1px 6px;
-  justify-content: center;
-  text-align: center;
-  gap: 2px;
-  background: #e1e1e1;
-  border: 1px solid #adadad;
-}
+.client-dialog .cd-button { padding-inline: 6px; text-align: center; }
 .client-dialog .cd-button.cd-disabled { color: #838383; background: #ccc; border-color: #bfbfbf; }
 .client-dialog .cd-default { border-color: var(--cd-focus); box-shadow: inset 0 0 0 1px var(--cd-focus); }
 .client-dialog .cd-edit {
-  min-height: calc(var(--cd-height) + 1px);
+  min-height: calc(var(--ui-button-height) + 1px);
   padding: 1px 3px;
   align-content: center;
   background: #fff;
@@ -105,7 +94,7 @@
 }
 .client-dialog .cd-pair { display: grid; grid-template-columns: 34% 1fr; gap: 4px; margin-top: .8em; }
 .client-dialog:lang(en) .cd-pair { grid-template-columns: clamp(11em, 34%, 45%) 1fr; }
-.client-dialog .cd-intro + .cd-pair > :first-child { padding-top: calc((var(--cd-height) - 1lh) / 2); }
+.client-dialog .cd-intro + .cd-pair > :first-child { padding-top: calc((var(--ui-button-height) - 1lh) / 2); }
 .client-dialog .cd-example { margin-top: .5em; }
 .client-dialog .cd-action {
   display: grid;

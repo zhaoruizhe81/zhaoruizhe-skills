@@ -11,11 +11,10 @@ from scripts.content.source import read_source_text
 from scripts.core import limits
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
-from scripts.engines.pillow import layout_pages
+from scripts.engines.document import layout_pages
 from scripts.grid import GRIDS, Grid
 from scripts.parsers import Span, THEMES
-from scripts.renderer import draw_canvas, raster_glyph
-from scripts.sql_output import compose
+from scripts.renderer import text_block
 
 
 class ResourceLimits(unittest.TestCase):
@@ -40,7 +39,7 @@ class ResourceLimits(unittest.TestCase):
 
     def test_scaled_default_rejected_before_font_loading(self):
         req = Request(text='x', scale=1000, output=Path('unused.png'))
-        with patch('scripts.engines.pillow.FontSet', side_effect=AssertionError), \
+        with patch('scripts.engines.document.FontSet', side_effect=AssertionError), \
                 self.assertRaisesRegex(ValueError, '--scale'):
             next(layout_pages(next(make_plans(req))))
 
@@ -51,26 +50,20 @@ class ResourceLimits(unittest.TestCase):
         fonts.primary.getmetrics.return_value = (17, 7)
         fonts.primary.getlength.return_value = 10
         fonts.for_cluster.return_value = fonts.primary
-        fonts.primary.getbbox.return_value = (0, 0, 8000, 8001)
+        fonts.primary.getname.return_value = ('Arial', 'Regular')
         fonts.is_color.return_value = False
         theme = THEMES['light']
         # One styled tab measures 100 columns without allocating glyphs for the 3000 lines.
         lines = [[Span('\t', theme.foreground, theme.foreground)]] * 3000
         with self.assertRaisesRegex(ValueError, 'image too large'):
-            draw_canvas(lines, fonts, theme, tab_size=100)
+            text_block(lines, fonts, theme, tab_size=100)
         with self.assertRaisesRegex(ValueError, 'image too large'):
-            draw_canvas([[Span('x', theme.foreground)]], fonts, theme, line_gap=2_000_000)
+            text_block([[Span('x', theme.foreground)]], fonts, theme, line_gap=2_000_000)
         fonts.for_cluster.assert_not_called()
+        grid = Grid(['x'], [['1']], [True], fonts, GRIDS['navicat'], scale=1,
+                    line_gap=1_000_000, tab_size=4, max_columns=None, selected=None)
         with self.assertRaisesRegex(ValueError, 'image too large'):
-            raster_glyph(fonts, 'x', 10)
-        with patch('scripts.grid.raster_glyph', return_value=None):
-            grid = Grid(['x'], [['1']], [True], fonts, GRIDS['navicat'], scale=1,
-                        line_gap=1_000_000, tab_size=4, max_columns=None, selected=None)
-        with self.assertRaisesRegex(ValueError, 'image too large'):
-            grid.image(grid.rows, 1)
-        panel = SimpleNamespace(width=8000, height=4000)
-        with self.assertRaisesRegex(ValueError, 'image too large'):
-            compose(panel, panel, theme, scale=1, grid=True, rule='black')
+            grid.block(grid.rows, 1)
         allocate.assert_not_called()
 
     def test_text_budget_applies_to_each_page(self):
@@ -78,10 +71,10 @@ class ResourceLimits(unittest.TestCase):
         with patch.object(limits, 'MAX_PIXELS', 20_000):
             pages = layout_pages(next(make_plans(req)))
             for n in (1, 2):
-                page = next(pages)
-                self.assertEqual(page.number, n)
-                with page.draw() as image:
-                    self.assertGreater(image.height, 1)
+                number, block = next(pages)
+                self.assertEqual(number, n)
+                self.assertEqual(len(block['rows']), 2)
+                self.assertLessEqual(block['width'] * block['height'], limits.MAX_PIXELS)
             pages.close()
 
     def test_first_log_page_does_not_decode_the_next_page(self):
@@ -97,18 +90,17 @@ class ResourceLimits(unittest.TestCase):
 
             text = ('\x1b[31m' if ansi else '') + 'log\n' * 1000
             req = Request(text=text, ansi=ansi, split_lines=3, output=Path('unused.png'))
-            with self.subTest(ansi=ansi), patch('scripts.engines.pillow.iter_lines', tracked):
+            with self.subTest(ansi=ansi), patch('scripts.engines.document.iter_lines', tracked):
                 pages = layout_pages(next(make_plans(req)))
-                self.assertEqual(next(pages).number, 1)
+                self.assertEqual(next(pages)[0], 1)
                 self.assertEqual(len(consumed), 3)
-                self.assertEqual(next(pages).number, 2)
+                self.assertEqual(next(pages)[0], 2)
                 self.assertEqual(len(consumed), 6)
                 self.assertEqual(consumed[0], consumed[-1])
                 pages.close()
 
     def test_paginated_logs_match_whole_document_layout(self):
-        from scripts.engines.pillow import _layout, _text_rows
-        from scripts.renderer import text_image
+        from scripts.engines.document import _layout, _text_rows
 
         for flags, text in [({'ansi': True}, '中文\r\x1b[2K\x1b[32mok\n' + 'batch\t9\n' * 6),
                             ({'plain_text': True}, 'short\n' * 9 + '中文\r\n\n'),
@@ -119,14 +111,14 @@ class ResourceLimits(unittest.TestCase):
             rows, fonts = _layout(list(_text_rows(plan)), plan)
             rendered = list(layout_pages(plan))
             self.assertEqual(len(rendered), (len(rows) + 2) // 3)
-            for index, page in enumerate(rendered):
+            for index, (number, block) in enumerate(rendered):
                 start = index * 3
-                with self.subTest(flags=flags, page=index + 1), page.draw() as image, \
-                        text_image(rows[start:start + 3], fonts, plan.theme, start_line=start + 1,
-                                   line_numbers=True, number_digits=len(str(len(rows))),
-                                   line_gap=plan.line_gap) as expected:
-                    self.assertEqual(image.size, expected.size)
-                    self.assertEqual(image.tobytes(), expected.tobytes())
+                with self.subTest(flags=flags, page=index + 1):
+                    expected = text_block(rows[start:start + 3], fonts, plan.theme, start_line=start + 1,
+                                          line_numbers=True, number_digits=len(str(len(rows))),
+                                          line_gap=plan.line_gap)
+                    self.assertEqual(number, index + 1)
+                    self.assertEqual(block, expected)
 
     def test_bounded_read_before_loading_or_decoding(self):
         with tempfile.TemporaryDirectory() as root, patch.object(limits, 'MAX_INPUT_BYTES', 4):

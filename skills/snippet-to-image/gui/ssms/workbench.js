@@ -87,7 +87,7 @@
   }
 
   function objectNodes(c) {
-    const t = (zh, en) => tr(c, zh, en);
+    const t = SnippetUI.translator(c);
     const norm = name => String(name || '').toLowerCase();
     const expanded = new Set((c.expanded || []).map(norm));
     const is = name => !!c.selected && name === c.selected;

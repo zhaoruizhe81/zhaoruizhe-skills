@@ -1,7 +1,7 @@
 .ssms-dialog {
-  --face:#f0f0f0;
+  --face:var(--ui-face);
   --edge:#acacac;
-  --focus:#0078d7;
+  --focus:var(--ui-focus);
   --disabled:#979797;
   --rule:#acb1b9;
   background:var(--face);
@@ -26,7 +26,7 @@
   display:grid;
   place-items:center;
   white-space:nowrap;
-  background:#e1e1e1;
+  background:var(--ui-control);
   border:1px solid var(--edge);
 }
 .sd-button.sd-default { border:2px solid var(--focus) }
@@ -48,7 +48,7 @@
   background:white;
   border:1px solid #878787;
 }
-.sd-field.sd-combo { border-color:var(--edge); background:#e1e1e1 }
+.sd-field.sd-combo { border-color:var(--edge); background:var(--ui-control) }
 .sd-combo::after,.sd-drop::after {
   content:'';
   margin:0 3px 3px auto;
@@ -210,7 +210,7 @@
 .sd-permissions .sd-button { min-width:136px }
 .sd-objects { flex:1; min-height:190px; --columns:21px 28% 1fr 27%; margin-bottom:4px }
 .sd-objects .sd-row:not(.sd-head) > :first-child { outline:1px dotted #333; outline-offset:-1px }
-.sd-tabs { display:flex; align-items:end; margin:1px 0 0 3px }
+.sd-tabs { margin:1px 0 0 3px }
 .sd-tab { position:relative; padding:1px 6px; background:#ececec; line-height:17px; border:1px solid var(--edge); border-bottom:0 }
 .sd-tab.sd-active { background:white; padding-top:3px; margin-bottom:-1px; padding-bottom:2px }
 .sd-tab-body { background:white; border:1px solid var(--edge); padding:3px }

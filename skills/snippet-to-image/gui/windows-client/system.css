@@ -4,9 +4,8 @@
   background:#fff;
   line-height:1.38;
   overflow-wrap:anywhere;
-  --accent:#0078d4;
+  --accent:var(--ui-accent);
 }
-.wc-system.cs-modern { --accent:#0067c0; }
 .wc-system div { min-width:0; }
 .wc-system svg { flex:none; display:block; }
 .wc-system .cs-between { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }

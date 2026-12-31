@@ -1,5 +1,5 @@
 """Resource budgets shared by request validation, input readers and renderers."""
-from math import ceil, isfinite, isqrt
+from math import ceil, isfinite
 
 
 MAX_PIXELS = 64_000_000
@@ -9,8 +9,7 @@ MAX_INPUT_BYTES = 64 * 1024 * 1024
 # PNG pHYs stores unsigned 32-bit pixels per metre. One inch is 127/5000 metres.
 MAX_DPI = (2**32 - 1) * 127 // 5000
 MAX_TAB_SIZE = 1024  # A single stop can materialize this many spaces or terminal cells.
-GLYPH_CACHE_PIXELS = 4_000_000
-MAX_FONT_SIZE = isqrt(GLYPH_CACHE_PIXELS)  # One square em must fit the glyph cache.
+MAX_FONT_SIZE = 2000
 
 
 def check_canvas(width, height, *, gui=False):
@@ -47,7 +46,7 @@ def validate_numbers(req):
         raise ValueError(f'--dpi must be at most {MAX_DPI} for PNG')
     if req.tab_size > MAX_TAB_SIZE:
         raise ValueError(f'--tab-size must be at most {MAX_TAB_SIZE}')
-    # Resolve the exact preset size in Pillow. Every positive integer size is at least 1.
+    # The plan resolves the exact preset size. Every positive integer size is at least 1.
     scaled_font_size(req.font_size or 1, req.scale)
     if req.line_gap and (req.line_gap > MAX_PIXELS or req.line_gap * req.scale > MAX_PIXELS):
         raise ValueError('image too large. Reduce --line-gap or --scale')

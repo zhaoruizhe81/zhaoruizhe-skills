@@ -22,7 +22,7 @@ class WindowsConsole(unittest.TestCase):
         try:
             cls.gui._launch()
         except ValueError as exc:
-            if 'requirements-gui.txt' in str(exc) or "Executable doesn't exist" in str(exc):
+            if 'requirements.txt' in str(exc) or "Executable doesn't exist" in str(exc):
                 raise unittest.SkipTest(str(exc).splitlines()[0]) from exc
             raise
 
@@ -96,10 +96,12 @@ class WindowsConsole(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
                 patch.object(self.gui, '_launch', side_effect=AssertionError), \
                 patch.object(self.gui.browser, 'new_page', wraps=self.gui.browser.new_page) as open_page:
+            documents = 0
             for request in requests:
                 self.session.render(replace(request, output=Path(tmp) / request.output.name))
-                self.assertFalse(self.gui.browser.contexts)
-            self.assertEqual(open_page.call_count, 4)
+                documents += int(next(make_plans(request)).spec.template is None)
+                self.assertEqual(len(self.gui.browser.contexts), min(1, documents))
+            self.assertEqual(open_page.call_count, 5)
             self.assertEqual(len(list(Path(tmp).glob('*.png'))), 5)
             with Image.open(Path(tmp) / 'navicat-session.png') as image:
                 self.assertAlmostEqual(image.info['dpi'][0], 300, delta=.02)

@@ -1,15 +1,9 @@
 "use strict";
 
-function ws(parent, className, text=null, tag='div') {
-  const el = document.createElement(tag);
-  el.className = className;
-  if (text !== null) el.textContent = text;
-  parent.append(el);
-  return el;
-}
+const ws = SnippetUI.element;
 
 function eventTile(host,c) {
-  const t = (zh,en) => c.locale === 'zh-CN' ? zh : en;
+  const t = SnippetUI.translator(c);
   const tile = ws(host,'event-tile');
   if (c.frame === 'workspace') {
     const title = ws(tile,'event-title');
@@ -41,7 +35,7 @@ function eventTile(host,c) {
 }
 
 function connections(host, c) {
-  const t = (zh,en) => c.locale === 'zh-CN' ? zh : en;
+  const t = SnippetUI.translator(c);
   if (c.frame === 'workspace') {
     const path = ws(host,'net-path');
     ws(path,'net-back','←　→　↑');
@@ -73,14 +67,8 @@ function connections(host, c) {
 }
 
 window.renderWindowsServer = async c => {
-  const host = document.getElementById('workspace');
-  document.documentElement.lang = c.locale;
-  host.style.width = `${c.width}px`;
-  host.style.fontFamily = await sessionFont(c.font, '"Segoe UI", "Microsoft YaHei", Arial, sans-serif', 'Windows Server');
-  host.style.fontSize = `${c.fontSize}px`;
-  host.style.lineHeight = `calc(1.35em + ${c.lineGap}px)`;
-  host.dataset.frame = c.frame;
-  host.dataset.view = c.view;
+  const host = SnippetUI.workspace(c, 'windows-server');
+  await SnippetUI.typography(host, c, 'Windows Server');
   if (c.panel === 'events') eventTile(host,c);
   else if (['dashboard','roles'].includes(c.view)) buildManager(host,c);
   else if (['dns','dhcp','ad','gpo'].includes(c.view)) buildMmc(host,c);

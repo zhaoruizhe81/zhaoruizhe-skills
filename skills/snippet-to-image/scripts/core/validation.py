@@ -1,5 +1,6 @@
 """Resolve both entry points with the same per-view rules. Only V2 can prune defaults."""
 from ..apps import catalog
+from .presentation import document_target
 from .manifest import DATABASE, EDITOR, EXPLICIT_CLEAR, GUI_PRESENTATION, MODES, SOURCES, TAB_NAMES, is_grid
 
 
@@ -87,7 +88,11 @@ class Validation:
                 blocked.add('line_numbers')
             self.exclude(blocked, 'is unsupported by this GUI')
         else:
-            self.exclude(GUI_PRESENTATION, 'requires a GUI view')
+            self.exclude(GUI_PRESENTATION - {'region', 'annotations'}, 'requires a GUI view')
+            if 'region' in values and not document_target(values['region']):
+                self.exclude({'region'}, 'requires a GUI target or a document region')
+            if any(not document_target(mark.target) for mark in values.get('annotations', ())):
+                self.exclude({'annotations'}, 'requires a GUI target or a document region')
         if spec:
             version = catalog.REGISTRY.versions.get(self.preset)
             if version and values.get('ui_version', version) != version:

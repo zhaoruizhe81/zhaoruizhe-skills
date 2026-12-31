@@ -1,12 +1,7 @@
 "use strict";
 
 (() => {
-  function svg(parent, tag, attrs) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    parent.append(node);
-    return node;
-  }
+  const {svg} = SnippetUI;
 
   // Keep linework and HTML labels in one coordinate system. Only the viewport
   // participates in document sizing, even for very large manual coordinates.
@@ -69,9 +64,7 @@
       }
       se(row, 'diagram-name', column.name);
       se(row, 'diagram-type', column.type);
-      const check = se(se(row, 'diagram-null'), column.nullable ? 'checked' : '', null, 'span');
-      check.setAttribute('role', 'checkbox');
-      check.setAttribute('aria-checked', String(column.nullable));
+      SnippetUI.mark(se(row, 'diagram-null'), '', column.nullable, {tag: 'span'});
       rows.set(column.name, row);
     }
     return {node, rows, x: table.x, y: table.y, neighbors: new Set(), ports: []};

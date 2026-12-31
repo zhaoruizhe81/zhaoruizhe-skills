@@ -61,7 +61,7 @@ class XshellOptions(unittest.TestCase):
             self.assertEqual(panes[0]['tabs'], ['n1', 'n2'])
             self.assertEqual(panes[1]['text'], '星期四\n12:15')
             self.assertIsNone(plain.width)
-            self.assertEqual(next(make_plans(plain)).spec.engine, 'pillow')
+            self.assertIsNone(next(make_plans(plain)).spec.template)
 
     def test_invalid_options_before_browser_start(self):
         with patch.object(Browser, '_launch', side_effect=AssertionError), \
@@ -76,13 +76,16 @@ class XshellOptions(unittest.TestCase):
                 with self.subTest(options=options), self.assertRaises(SystemExit):
                     main(['--preset', 'xshell', '--text', 'test', '--output', 'unused.png', *options])
 
-    def test_pillow_works_without_playwright(self):
+    def test_missing_playwright_diagnosed_for_both_page_types(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict('sys.modules', {'playwright.sync_api': None}), \
                 contextlib.redirect_stdout(io.StringIO()):
             path = Path(tmp) / 'plain.png'
-            main(['--text', 'OK', '--preset', 'cmd', '--output', str(path)])
-            self.assertTrue(path.exists())
-            with Browser() as gui, self.assertRaisesRegex(ValueError, 'requirements-gui.txt'):
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+                main(['--text', 'OK', '--preset', 'cmd', '--output', str(path)])
+            self.assertIn('requirements.txt', err.getvalue())
+            self.assertIn('install chromium', err.getvalue())
+            self.assertFalse(path.exists())
+            with Browser() as gui, self.assertRaisesRegex(ValueError, 'requirements.txt'):
                 gui.screenshot(TEMPLATE, configuration('--text', 'OK'), 1)
 
 
@@ -95,7 +98,7 @@ class XshellBrowser(unittest.TestCase):
         try:
             cls.gui._launch()
         except ValueError as exc:
-            if 'requirements-gui.txt' in str(exc) or "Executable doesn't exist" in str(exc):
+            if 'requirements.txt' in str(exc) or "Executable doesn't exist" in str(exc):
                 raise unittest.SkipTest(str(exc).splitlines()[0]) from exc
             raise
 

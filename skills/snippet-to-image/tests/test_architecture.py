@@ -140,14 +140,15 @@ class Plans(unittest.TestCase):
         self.assertTrue(self.plan(*color, '--view', 'terminal').source.ansi)
         for flags in [('--preset', 'cmd', '--lexer', 'python'), ('--preset', 'navicat', '--ansi'),
                       ('--preset', 'cmd', '--mysql-table'), ('--theme', 'dark', '--mysql-table')]:
-            self.assertEqual(self.plan('--text', 'n\n1', *flags).spec.engine, 'pillow')
+            self.assertIsNone(self.plan('--text', 'n\n1', *flags).spec.template)
 
     def test_legacy_and_explicit_views_render_the_same_pixels(self):
         pairs = [(('--grid',), 'result', 'x,y\n1,2'), (('--structure',), 'structure', 'Field,Type\nid,int'),
                  (('--messages',), 'messages', 'Query OK'), (('--preset', 'navicat'), 'editor', 'SELECT 1;'),
                  (('--preset', 'pycharm'), 'run', 'ValueError: oops'),
                  (('--preset', 'keil'), 'build', 'test.c: error: #65')]
-        with contextlib.redirect_stdout(io.StringIO()), patch.object(Browser, '_launch', side_effect=AssertionError):
+        with contextlib.redirect_stdout(io.StringIO()), RenderSession() as session, \
+                patch.object(Browser, 'screenshot', side_effect=AssertionError('unexpected window template')):
             for legacy, view, content in pairs:
                 for layout in (False, True) if view in ('result', 'structure', 'messages') else (False,):
                     opts = ['--text', content]
@@ -155,11 +156,14 @@ class Plans(unittest.TestCase):
                         path = self.root / 'data.csv'
                         path.write_text(content, encoding='utf-8')
                         opts = ['--text', 'SELECT 1', '--layout', 'query-result', '--result', str(path)]
-                    old, new = (self.root / name for name in ('old.png', 'new.png'))
-                    main([*opts, *legacy, '--output', str(old)])
+                    suffix = f'{view}-{layout}.png'
+                    old, new = (self.root / (prefix + suffix) for prefix in ('old-', 'new-'))
                     style = legacy if legacy[0] == '--preset' else ()
-                    main([*opts, *style, '--view', view, '--frame', 'none', '--output', str(new)])
+                    for args, target in [(legacy, old), ((*style, '--view', view, '--frame', 'none'), new)]:
+                        request, = read_requests([*opts, *args, '--output', str(target)], self.parser)
+                        session.render(request)
                     self.assertEqual(old.read_bytes(), new.read_bytes(), (view, layout))
+            self.assertEqual(len(session.gui.browser.contexts), 1)
 
     def test_incompatible_fields_rejected_before_launch(self):
         nav = ('--preset', 'navicat', '--view', 'terminal')
@@ -175,10 +179,10 @@ class Plans(unittest.TestCase):
                     session.render(request)
             self.assertFalse(session.output.written)
 
-    def test_cross_engine_duplicate_stops_before_browser(self):
+    def test_mixed_duplicate_stops_before_second_render(self):
         batch = self.manifest([{'output': 'a.png'}, {'preset': 'xshell', 'output': 'dir/../a.png'},
                                {'output': 'c.png'}], {'text': 'OK'})
-        with patch.object(Browser, '_launch', side_effect=AssertionError), contextlib.redirect_stdout(io.StringIO()) as out, \
+        with patch.object(Browser, 'screenshot', side_effect=AssertionError), contextlib.redirect_stdout(io.StringIO()) as out, \
                 contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as failure:
             main([batch])
         self.assertEqual(failure.exception.code, 2)

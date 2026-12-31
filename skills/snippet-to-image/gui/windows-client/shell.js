@@ -397,7 +397,7 @@
   }
 
   window.buildClientShell = (host,c) => {
-    const t = (zh,en) => c.locale === 'zh-CN' ? zh : en;
+    const t = SnippetUI.translator(c);
     const modern = c.version === '11';
     const cls = c.view === 'desktop' ? 'win-desktop' : c.view === 'login' ? 'sign-in' : 'explorer';
     const root = ws(host,`client-shell ${cls} ${modern ? 'sh-modern' : 'sh-classic'}`);

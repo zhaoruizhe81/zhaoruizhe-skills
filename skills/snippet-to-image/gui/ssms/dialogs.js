@@ -7,9 +7,7 @@
 
   function choice(parent, label, checked, style = '') {
     const row = se(parent, `sd-choice ${style}`);
-    const mark = se(row, checked ? 'sd-mark sd-checked' : 'sd-mark');
-    mark.setAttribute('role', row.classList.contains('sd-radio') ? 'radio' : 'checkbox');
-    mark.setAttribute('aria-checked', checked ? 'true' : 'false');
+    SnippetUI.mark(row, 'sd-mark', checked, {radio: row.classList.contains('sd-radio'), checkedClass: 'sd-checked'});
     if (label) se(row, 'sd-text', label);
     return row;
   }
@@ -297,9 +295,7 @@
     const actions = se(body, 'sd-split');
     se(actions, 'sd-text', object ? t(`${object} 的权限:`, `Permissions for ${object}:`) : t('权限:', 'Permissions:'));
     button(actions, t('列权限(C)...', 'Column Permissions...'), 'sd-disabled');
-    const tabs = se(body, 'sd-tabs');
-    se(tabs, 'sd-tab sd-active', t('显式', 'Explicit'));
-    se(tabs, 'sd-tab', t('有效', 'Effective'));
+    SnippetUI.tabs(body, 'sd', [t('显式', 'Explicit'), t('有效', 'Effective')], 0, 'sd-active');
     const box = se(body, 'sd-tab-body');
     const list = grid(box, 'permissions', [t('权限', 'Permission'), t('授予者', 'Grantor'),
       t('授予', 'Grant'), t('具有授予权限', 'With Grant'), t('拒绝', 'Deny')]);
@@ -387,7 +383,7 @@
   }
 
   window.buildSsmsDialogs = (host, c) => {
-    const t = (zh, en) => tr(c, zh, en);
+    const t = SnippetUI.translator(c);
     const root = se(host, 'ssms-dialog');
     const framed = c.frame !== 'none';
     if (!framed) root.classList.add('sd-bare');

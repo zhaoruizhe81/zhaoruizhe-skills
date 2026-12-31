@@ -1,0 +1,26 @@
+.datagrid {
+  display: grid;
+  width: max-content;
+  background: var(--grid-rule);
+  color: var(--grid-text);
+  text-align: left;
+  white-space: pre;
+  -webkit-font-smoothing: antialiased;
+}
+
+.datagrid > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: content-box;
+  padding: var(--grid-padding);
+  overflow: hidden;
+  background: var(--grid-body);
+}
+
+.datagrid > div, .datagrid > div > span { min-height: 1lh; }
+.datagrid > .header { background: var(--grid-header); }
+.datagrid > .gutter { background: var(--grid-gutter); }
+.datagrid > .gutter, .datagrid > .numeric { text-align: right; }
+.datagrid > .gutter, .datagrid > .null { color: var(--grid-muted); }
+.datagrid > .selected { background: var(--grid-selection); color: #fff; }

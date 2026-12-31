@@ -46,7 +46,7 @@ class DoctorTests(unittest.TestCase):
         self.assertNotIn('Traceback', run.stderr)
         result = json.loads(run.stdout)
         self.assertFalse(result['ok'])
-        self.assertIn('requirements-gui.txt', result['install'])
+        self.assertIn('requirements.txt', result['install'])
         self.assertIn('install chromium', result['browser_install'])
         self.assertTrue(any('Pillow' in message for message in result['errors']))
 
@@ -57,7 +57,10 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(set(result['templates']), set(SURFACES))
         editors = {(r['engine'], r['default_frame']) for r in doctor.capabilities('idea')['views']
                    if r['view'] == 'editor'}
-        self.assertEqual(editors, {('pillow', 'none'), ('browser', 'session')})
+        self.assertEqual(editors, {('browser', 'none'), ('browser', 'session')})
+        self.assertEqual({spec.engine for spec in ALL_SPECS}, {'browser'})
+        self.assertIn('line-N', doctor.capabilities('cmd')['document_targets'])
+        self.assertFalse(doctor.capabilities('vm')['document_targets'])
 
     def test_alias_query_and_unknown_preset_do_not_start_chromium(self):
         with patch.object(doctor, '_gui', side_effect=AssertionError), \

@@ -1,7 +1,7 @@
 """Windows and network workspace selection."""
 from dataclasses import dataclass
 
-from ..core.options import option
+from scripts.core.options import option
 
 
 @dataclass(frozen=True, kw_only=True)

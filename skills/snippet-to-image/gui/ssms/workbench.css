@@ -1,13 +1,3 @@
-/* SSMS 18/19 use the Visual Studio blue shell around white document surfaces. */
-.ssms-menu, .ssms-tools, .ssms-dock, .object-explorer, .ssms-status {
-  --ssms-chrome: #d6dbe9;
-  --ssms-shell: #293955;
-  --ssms-pane: #506484;
-  --ssms-tab: #fff29d;
-  --ssms-bar: #cfd6e6;
-  --ssms-edge: #8693ad;
-}
-
 .ssms-menu, .ssms-tool-row, .ssms-extra-tools, .object-header, .object-tools,
 .ssms-tool, .ssms-combo, .object-node, .document-tabs, .document-list, .document-tab,
 .ssms-status, .ssms-caret {
@@ -75,7 +65,7 @@
   display: flex;
   gap: 6px;
   padding: 6px;
-  background: var(--ssms-shell);
+  background: var(--ui-accent);
 }
 .ssms-dock.session { padding: 0; }
 .ssms-document, .ssms-main { min-width: 0; display: flex; flex-direction: column; }

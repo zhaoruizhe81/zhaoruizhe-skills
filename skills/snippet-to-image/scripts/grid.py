@@ -1,15 +1,10 @@
-"""Render a Navicat-style result set with fixed column widths across pages."""
-from dataclasses import dataclass
-from functools import lru_cache
+"""Prepare Navicat result pages for measurement and layout in Chromium."""
+from dataclasses import asdict, dataclass
 from itertools import chain
 from math import ceil
 
-from PIL import Image, ImageDraw
-from wcwidth import iter_graphemes
-
 from .content.display import cell_lines
-from .core.limits import GLYPH_CACHE_PIXELS, check_canvas
-from .renderer import paste_glyph, raster_glyph
+from .core import limits
 
 
 @dataclass(frozen=True)
@@ -39,92 +34,62 @@ class Grid:
                  tab_size, max_columns, selected):
         self.colors, self.numeric, self.selected = colors, numeric, selected
         self.rule = max(1, round(scale))
-        size = fonts.primary.size
+        self.font = fonts.primary
+        size = self.font.size
         self.pad = max(2, round(size * .55))
         self.vpad = max(1, round(size * .23))
         self.gap = round(line_gap * scale)
-        self.ascent, self.descent = fonts.primary.getmetrics()
-
-        @lru_cache(maxsize=max(1, min(4096, GLYPH_CACHE_PIXELS // size ** 2)))
-        def glyph_info(glyph):
-            face = fonts.for_cluster(glyph)
-            advance = size if fonts.is_color(face) else face.getlength(glyph)
-            ink = raster_glyph(fonts, glyph, advance) if advance and glyph != ' ' else None
-            return advance, ink
-
-        self.glyph_info = glyph_info
+        self.min_width = 0
 
         def convert(row):
             return [cell_lines(value, tab_size, max_columns) for value in row]
 
         self.header = convert(headers)
-        self.rows = [convert(row) for row in rows]
-        self.nulls = {(r, c) for r, row in enumerate(rows, 1)
-                      for c, value in enumerate(row, 1) if value is None}
-        widths = [3 * size] * len(headers)
-        for row in chain([self.header], self.rows):
-            for col, cell in enumerate(row):
-                for line in cell:
-                    widths[col] = max(widths[col], self.measure(line))
-        digit_width = max(self.measure(digit) for digit in '0123456789')
-        gutter = max(2 * size, digit_width * len(str(len(rows))) + 2 * self.pad)
-        self.edges = [0, gutter + self.rule]
-        for width in widths:
-            self.edges.append(self.edges[-1] + width + 2 * self.pad + self.rule)
-
-    def measure(self, text):
-        width = 0
-        for glyph in iter_graphemes(text):
-            advance, ink = self.glyph_info(glyph)
-            width += advance
-            if ink:
-                bitmap, _, dy = ink
-                self.ascent = max(self.ascent, -dy)
-                self.descent = max(self.descent, dy + bitmap.height)
-        return ceil(width)
+        self.rows = []
+        self.nulls = set()
+        for number, row in enumerate(rows, 1):
+            self.rows.append(convert(row))
+            self.nulls.update((number, c) for c, value in enumerate(row, 1) if value is None)
 
     def fit_width(self, width):
-        extra = width - self.edges[-1] - self.rule
-        if extra > 0:
-            columns = len(self.header)
-            for index in range(1, columns + 1):
-                self.edges[index + 1] += extra * index // columns
+        self.min_width = max(self.min_width, ceil(width))
 
-    def image(self, rows, start):
-        colors, rule = self.colors, self.rule
-        line_height = self.ascent + self.descent + self.gap
-        page = [self.header, *rows]
-        heights = [max(map(len, row)) * line_height + 2 * self.vpad + rule for row in page]
-        width, height = self.edges[-1] + rule, sum(heights) + rule
-        check_canvas(width, height)
-        image = Image.new('RGB', (width, height), colors.rule)
-        self._paint(image, page, heights, line_height, start)
-        return image
+    def _metrics(self):
+        return dict(kind='grid', font=self.font.getname()[0], size=self.font.size,
+                    pad=self.pad, total=len(self.rows))
 
-    def _paint(self, image, page, heights, line_height, start):
-        colors, rule = self.colors, self.rule
-        draw = ImageDraw.Draw(image)
-        top = 0
-        for index, (row, height) in enumerate(zip(page, heights)):
-            number = start + index - 1 if index else 0
-            gutter = [str(number)] if number else ['']
-            for col, lines in enumerate([gutter, *row]):
-                left, right = self.edges[col:col + 2]
-                bg = colors.header if not number else (colors.gutter if not col else colors.body)
-                fg = colors.muted if not col or (number, col) in self.nulls else colors.text
-                if self.selected == (number, col):
-                    bg, fg = colors.selection, '#ffffff'
-                draw.rectangle((left + rule, top + rule, right - 1, top + height - 1), bg)
-                baseline = top + rule + (height - rule - len(lines) * line_height) // 2
-                baseline += self.ascent + self.gap // 2
+    def measure_block(self):
+        """Send distinct display lines once, including lines on later pages."""
+        samples = [dict.fromkeys(cell) for cell in self.header]
+        for row in self.rows:
+            for column, lines in zip(samples, row):
                 for line in lines:
-                    x = left + rule + self.pad
-                    if not col or (number and self.numeric[col - 1]):
-                        x = right - self.pad - self.measure(line)
-                    for glyph in iter_graphemes(line):
-                        advance, ink = self.glyph_info(glyph)
-                        if ink:
-                            paste_glyph(image, ink, round(x), baseline, fg)
-                        x += advance
-                    baseline += line_height
-            top += height
+                    column[line] = None
+        return dict(**self._metrics(), samples=list(map(list, samples)))
+
+    def block(self, rows, start, *, widths=None):
+        """Widths include the gutter and cell padding, but exclude all rules."""
+        size, columns = self.font.size, len(self.header)
+        if widths is None:
+            # A lower bound until Chromium measures the text in the actual font.
+            content_width = 2 * size + columns * (3 * size + 2 * self.pad)
+        else:
+            if len(widths) != columns + 1 or any(type(w) is not int or w <= 0 for w in widths):
+                raise ValueError('Expected one positive pixel width per grid column including the gutter')
+            content_width = sum(widths)
+        width = max(self.min_width, content_width + (columns + 2) * self.rule)
+        ascent, descent = self.font.getmetrics()
+        line_height = ascent + descent + self.gap
+        lines = sum(max(map(len, row)) for row in chain([self.header], rows))
+        height = lines * line_height + (len(rows) + 1) * (2 * self.vpad + self.rule) + self.rule
+        limits.check_canvas(width, height)
+
+        # A standalone partial page can still be drawn without a separate measurement pass.
+        data = self.measure_block() if widths is None and len(rows) < len(self.rows) else self._metrics()
+        if self.nulls:
+            rows = [[None if (r, c) in self.nulls else lines for c, lines in enumerate(row, 1)]
+                    for r, row in enumerate(rows, start)]
+        return dict(**data, header=self.header, rows=rows, start=start, numeric=self.numeric,
+                    selected=self.selected, colors=asdict(self.colors), widths=widths,
+                    minWidth=self.min_width, rule=self.rule, vpad=self.vpad, gap=self.gap,
+                    lineHeight=line_height, ascent=ascent, height=height, maxPixels=limits.MAX_PIXELS)

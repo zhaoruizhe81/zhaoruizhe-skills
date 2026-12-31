@@ -89,24 +89,16 @@
       if (!item || item.state !== "running") inactive.add("pause");
     }
     const bar = ws(root, "admin-tools");
-    for (const key of `back next | ${toolsets[c.view]}`.split(" ")) {
-      if (key === "|") {
-        ws(bar, "admin-separator");
-        continue;
-      }
-      const button = ws(bar, "admin-tool");
+    SnippetUI.toolbar(bar, "admin", `back next | ${toolsets[c.view]}`, (button, key) => {
       if (inactive.has(key)) button.classList.add("muted");
       if ((key === "console" && !["devices", "disks"].includes(c.view)) ||
           (key === "actions" && c.view === "events" && c.width >= 890)) button.classList.add("pressed");
       icon(button, key);
-    }
+    });
   }
 
   function treeNode(tree, depth, label, kind, open, current = false, status = "") {
-    const row = ws(tree, "admin-node");
-    row.style.setProperty("--depth", depth);
-    if (depth >= 0) ws(row, "admin-toggle" + (open == null ? "" : open ? " open" : " closed"));
-    const entry = ws(row, current ? "admin-entry current" : "admin-entry");
+    const entry = SnippetUI.treeEntry(tree, "admin", depth, open, current && "current");
     icon(entry, kind, 16, status);
     ws(entry, "admin-text", label);
     return entry;
@@ -114,24 +106,16 @@
 
   function report(parent, className, headers, rows, t) {
     const pane = ws(parent, "admin-report");
-    const table = ws(pane, `admin-table ${className}`);
-    const head = ws(table, "admin-head");
-    for (const title of headers) ws(head, "admin-column", title);
-    for (const {kind, cells, selected} of rows) {
-      const row = ws(table, selected ? "admin-row selected" : "admin-row");
-      cells.forEach((value, i) => {
-        const cell = ws(row, "admin-cell");
-        if (i === 0 && kind) icon(cell, kind);
-        ws(cell, "admin-text", value ?? "");
-      });
-    }
+    SnippetUI.report(pane, "admin", className, headers, rows, (cell, value, i, {kind}) => {
+      if (i === 0 && kind) icon(cell, kind);
+      ws(cell, "admin-text", value ?? "");
+    });
     if (!rows.length) ws(pane, "admin-empty", t("此视图中没有可显示的项目。", "There are no items to show in this view."));
     return pane;
   }
 
   function tabs(parent, labels) {
-    const bar = ws(parent, "admin-tabs");
-    labels.forEach((label, i) => ws(bar, i ? "admin-tab" : "admin-tab active", label));
+    return SnippetUI.tabs(parent, "admin", labels);
   }
 
   function deviceIcon(category) {
@@ -331,7 +315,7 @@
       const computer = t("计算机", "Computer");
       const parts = c.key.split("\\").filter(Boolean);
       const prefix = /^(computer|计算机)$/i.test(parts[0]) ? parts.shift() : computer;
-      const path = ws(body.parentElement, "admin-tools registry-path");
+      const path = ws(body.parentElement, "admin-tools ui-toolbar registry-path");
       ws(path, "admin-text", [prefix, ...parts.slice(0, -1)].join("\\"));
       if (parts.length) ws(path, "admin-text", `\\${parts.at(-1)}`);
       body.before(path);
@@ -512,7 +496,7 @@
   }
 
   window.buildClientAdmin = (host, c) => {
-    const t = (zh, en) => c.locale === "en-US" ? en : zh;
+    const t = SnippetUI.translator(c);
     const titles = {
       devices: t("设备管理器", "Device Manager"), disks: t("磁盘管理", "Disk Management"),
       services: t("服务", "Services"), registry: t("注册表编辑器", "Registry Editor"),

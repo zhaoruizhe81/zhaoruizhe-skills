@@ -65,14 +65,11 @@
 
   function checkbox(box, value, design) {
     box.classList.add('af-boolean');
-    const mark = ae(box, 'af-check', null, 'span');
-    if (design) return;
+    if (design) return ae(box, 'af-check', null, 'span');
     const text = String(value ?? '').trim();
     const checked = /^(true|yes|是|-?1)$/i.test(text);
     const unchecked = /^(false|no|否|0)$/i.test(text);
-    if (checked) mark.classList.add('checked');
-    mark.setAttribute('role', 'checkbox');
-    mark.setAttribute('aria-checked', checked || unchecked ? String(checked) : 'mixed');
+    SnippetUI.mark(box, 'af-check', checked || unchecked ? checked : 'mixed', {tag: 'span'});
   }
 
   function fields(parent, c, field) {
@@ -256,7 +253,7 @@
   }
 
   function propertySheet(root, c, field) {
-    const t = (zh, en) => at(c, zh, en);
+    const t = SnippetUI.translator(c);
     const sheet = ae(root, 'property-sheet');
     const check = c.view === 'form' && checkField(c.fields?.[field]);
     const type = check ? t('复选框', 'Check Box') : field >= 0 ? t('文本框', 'Text Box') :
@@ -265,10 +262,8 @@
     ae(title, 'af-close', '×');
     ae(sheet, 'af-prop-type', t('选择类型:  ', 'Selection type:  ') + type);
     ae(sheet, 'af-prop-name', field >= 0 ? c.headers[field] : type);
-    const tabs = ae(sheet, 'af-tabs');
-    for (const name of t(['格式', '数据', '事件', '其他', '全部'], ['Format', 'Data', 'Event', 'Other', 'All'])) {
-      ae(tabs, 'af-tab', name);
-    }
+    const labels = t(['格式', '数据', '事件', '其他', '全部'], ['Format', 'Data', 'Event', 'Other', 'All']);
+    SnippetUI.tabs(sheet, 'af', labels, labels.length - 1);
     const list = ae(sheet, 'af-props');
     const item = (zh, en, value, action = false) => {
       const row = ae(list, 'af-prop');

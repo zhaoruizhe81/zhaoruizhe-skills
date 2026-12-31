@@ -62,14 +62,15 @@ def markdown(data):
         lines.append(f"| `{name}` | `{info['app']}` | `{info['default_view']}` | {info.get('ui_version', '—')} |")
     lines += ['', '## 视图', '', '通用行适用于未选预设的内容。窗口模式按 `--frame` 列出。'
               '默认模式有两项时，第二项用于同时提供源代码和日志的窗口。专属字段使用清单中的拼写。', '',
-              '| 应用 | `--view` | 模板或引擎 | 窗口模式 | 默认模式 | 专属字段 |', '|---|---|---|---|---|---|']
+              '| 应用 | `--view` | 模板或文档 | 窗口模式 | 默认模式 | 专属字段 |', '|---|---|---|---|---|---|']
     for row in sorted(views, key=lambda v: (v['app'] or '', v['view'])):
         defaults = [row['default_frame']]
         if 'with_editor' in row and row['with_editor'] not in defaults:
             defaults.append(row['with_editor'])
-        lines.append(f"| {row['app'] or '通用'} | `{row['view']}` | {row.get('template', row['engine'])} | "
+        lines.append(f"| {row['app'] or '通用'} | `{row['view']}` | {row.get('template', '文档')} | "
                      f"{_codes(row['frames'])} | {_codes(defaults)} | {_codes(row['options'])} |")
     lines += ['', '## 模板与截图区域', '', '各行列出该模板全部视图的区域。`--region` 只接受当前画面中可见的区域。', '',
+              f"文档按内容支持 {_codes(data['document_targets'])}。`line-N` 从本页第 1 个显示行算起，组合图中指查询行。", '',
               '| 模板 | 界面版本 | 语言 | 区域名 |', '|---|---|---|---|']
     for name, item in sorted(data['templates'].items()):
         versions = item.get('ui_versions', [item['ui_version']])

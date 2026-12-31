@@ -37,7 +37,7 @@
       const bar = ws(host,'wt-bar');
       const tab = ws(bar,'wt-tab');
       ws(tab, ps ? 'wt-ps' : 'wt-cmd', '>_');
-      ws(tab,'wt-name', ps ? 'Windows PowerShell' : c.locale === 'en-US' ? 'Command Prompt' : '命令提示符');
+      ws(tab,'wt-name', ps ? 'Windows PowerShell' : SnippetUI.localize(c, '命令提示符', 'Command Prompt'));
       glyph(tab,'close',13);
       glyph(bar,'plus',17);
       ws(bar,'wt-separator');
@@ -69,7 +69,7 @@
     for (const key of ['back','forward','refresh','home']) glyph(tools,key);
     const address = ws(tools,'edge-address');
     glyph(address, /^https:\/\//i.test(page.url) ? 'lock' : 'info',16);
-    if (/^http:\/\//i.test(page.url)) ws(address,'edge-insecure',c.locale === 'en-US' ? 'Not secure' : '不安全');
+    if (/^http:\/\//i.test(page.url)) ws(address,'edge-insecure',SnippetUI.localize(c, '不安全', 'Not secure'));
     ws(address,'edge-url',page.url);
     glyph(address,'star',18);
     glyph(tools,'sidebar');
@@ -98,14 +98,8 @@
   }
 
   window.renderWindowsClient = async c => {
-    const host = document.getElementById('workspace');
-    document.documentElement.lang = c.locale;
-    host.style.width = `${c.width}px`;
-    host.style.fontFamily = await sessionFont(c.view === 'terminal' ? null : c.font,
-        '"Segoe UI", "Microsoft YaHei", Arial, sans-serif', 'Windows');
-    host.style.fontSize = `${c.fontSize}px`;
-    host.style.lineHeight = `calc(1.35em + ${c.lineGap}px)`;
-    Object.assign(host.dataset, {view:c.view, version:c.version, frame:c.frame, panel:c.panel || ''});
+    const host = SnippetUI.workspace(c, 'windows-client');
+    await SnippetUI.typography(host, c, 'Windows', {font: c.view === 'terminal' ? null : c.font});
     if (c.view === 'terminal') return terminal(host,c);
     if (c.view === 'browser') await browser(host,c);
     else if (['desktop','login','explorer'].includes(c.view)) buildClientShell(host,c);

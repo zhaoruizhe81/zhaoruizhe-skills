@@ -20,6 +20,7 @@ from scripts import __version__
 def capabilities(preset=None):
     from scripts.apps.catalog import ALL_SPECS, DEFAULT_VIEWS, REGISTRY, app_name
     from scripts.apps.surfaces import SURFACES
+    from scripts.core.presentation import DOCUMENT_TARGETS
     from scripts.presets import PRESETS
 
     names = sorted(set(PRESETS) | set(DEFAULT_VIEWS))
@@ -49,6 +50,8 @@ def capabilities(preset=None):
             row['template'] = spec.template.folder
             row['min_width'] = spec.template.min_width
             row['line_numbers'] = spec.line_numbers
+        else:
+            row['document'] = True
         views.append(row)
     templates = {row['template'] for row in views if 'template' in row}
     surfaces = {key: dict(ui_version=s.version, locales=s.locales, targets=list(s.targets))
@@ -63,6 +66,7 @@ def capabilities(preset=None):
     for name in presets.keys() & REGISTRY.versions.keys():
         presets[name]['ui_version'] = REGISTRY.versions[name]
     return dict(presets=presets, views=views, templates=surfaces,
+                document_targets=[*DOCUMENT_TARGETS, 'line-N'] if any('document' in v for v in views) else [],
                 suffixes={k: v for k, v in REGISTRY.suffixes.items() if v in apps},
                 implicit_views={k: v for k, v in REGISTRY.implicit.items() if v in apps})
 
@@ -79,7 +83,8 @@ def _gui():
     from scripts.apps.surfaces import SURFACES
     from scripts.core.plan import make_plans
     from scripts.core.request import Request
-    from scripts.engines.browser import Browser, GUI_ROOT
+    from scripts.engines.browser import Browser, GUI_ROOT, RenderPage
+    from scripts.engines.document import layout_pages
 
     missing = [name for name in SURFACES if not (GUI_ROOT / name / 'index.html').is_file()]
     if missing:
@@ -87,9 +92,18 @@ def _gui():
     req = Request(preset='xshell', text='中文 OK', width=600, region='left-terminal', output=Path('unused.png'))
     plan = next(make_plans(req))
     template = plan.spec.template
-    with Browser() as gui, gui.image(template, template.configure(plan, clock=datetime.now), 1, request=req) as image:
-        image.load()
-        return dict(chromium=gui.browser.version, templates=len(SURFACES), test_image=image.size)
+    with Browser() as gui:
+        with gui.render(RenderPage(None, template, template.configure(plan, clock=datetime.now), req)) as image:
+            image.load()
+            report = dict(chromium=gui.browser.version, templates=len(SURFACES), test_image=image.size)
+        for name, data in [('text', dict(text='中文 OK')), ('grid', dict(text='id,name\n1,中文', grid=True))]:
+            req = Request(output=Path('unused.png'), **data)
+            number, block = next(layout_pages(next(make_plans(req))))
+            with gui.render(RenderPage(number, None, block, req)) as image:
+                if min(image.size) <= 1:
+                    raise ValueError(f'{name} 渲染结果为空')
+                report[name] = image.size
+        return report
 
 
 def inspect(gui=False):
@@ -97,9 +111,7 @@ def inspect(gui=False):
     result = dict(python=platform.python_version(), platform=platform.system(), packages={}, errors=errors)
     if sys.version_info < (3, 10):
         errors.append('需要 Python 3.10 或更高版本')
-    packages = ['Pillow', 'Pygments', 'rich', 'fonttools', 'wcwidth']
-    if gui:
-        packages.extend(['playwright', 'markdown-it-py'])
+    packages = ['Pillow', 'Pygments', 'rich', 'fonttools', 'wcwidth', 'playwright', 'markdown-it-py']
     for package in packages:
         try:
             result['packages'][package] = importlib.metadata.version(package)
@@ -118,9 +130,8 @@ def inspect(gui=False):
         except (ImportError, OSError, RuntimeError, ValueError, UserWarning) as exc:
             errors.append(str(exc).splitlines()[0])
     if errors:
-        result['install'] = 'python3 -m pip install -r requirements' + ('-gui' if gui else '') + '.txt'
-        if gui:
-            result['browser_install'] = 'python3 -m playwright install chromium'
+        result['install'] = 'python3 -m pip install -r requirements.txt'
+        result['browser_install'] = 'python3 -m playwright install chromium'
     return result
 
 
@@ -131,7 +142,7 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--list', action='store_true', help='List available presets and views')
-    mode.add_argument('--preset', help='Describe one preset and its named GUI targets')
+    mode.add_argument('--preset', help='Describe one preset and its named capture targets')
     args = parser.parse_args(argv)
     result = dict(version=__version__, **inspect(args.gui))
     if (args.list or args.preset) and not result['errors']:
@@ -151,6 +162,8 @@ def main(argv=None):
             views = [f"{v['view']}({','.join(v['frames'])})" for v in result['views'] if v['app'] == info['app']]
             print(f"{name}  默认 {info['default_view']}  {' '.join(views)}")
         if args.preset:
+            if result.get('document_targets'):
+                print('文档区域  ' + ', '.join(result['document_targets']))
             for key, surface in result.get('templates', {}).items():
                 versions = surface.get('ui_versions', [surface['ui_version']])
                 print(f"{key}  {' / '.join(versions)}  {', '.join(surface['locales'])}")

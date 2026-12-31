@@ -2,13 +2,11 @@
 
 (() => {
   function button(parent, text, state = "", shield = false) {
-    const control = ws(parent, state ? `property-button ${state}` : "property-button");
-    if (shield) wi(control, "shield");
-    ws(control, "", text, "span");
+    const icon = shield ? control => wi(control, "shield") : null;
+    return SnippetUI.button(parent, `property-button ${state}`, text, icon);
   }
 
   function tabs(parent, c, t) {
-    const bar = ws(parent, "property-tabs");
     const labels = [t("常规", "General")];
     let active = 0;
     if (c.view === "ipv4") {
@@ -18,12 +16,12 @@
                   t("自定义", "Customize"));
       active = c.panel === "security" ? 2 : 1;
     }
-    labels.forEach((label, i) => ws(bar, i === active ? "property-tab active" : "property-tab", label));
+    SnippetUI.tabs(parent, "property", labels, active);
   }
 
   function radio(parent, label, selected, disabled = false) {
     const row = ws(parent, disabled ? "ip-choice disabled" : "ip-choice");
-    ws(row, selected ? "ip-radio checked" : "ip-radio");
+    SnippetUI.mark(row, "ip-radio", selected, {radio: true});
     ws(row, "", label);
   }
 
@@ -61,7 +59,7 @@
     ], !a.automatic && !a.dnsAuto);
     const actions = ws(body, "property-actions ip-actions");
     const validate = ws(actions, a.automatic && a.dnsAuto ? "ip-choice disabled" : "ip-choice");
-    ws(validate, a.validate ? "ip-checkbox checked" : "ip-checkbox");
+    SnippetUI.mark(validate, "ip-checkbox", a.validate);
     ws(validate, "", t("退出时验证设置(L)", "Validate settings upon exit"));
     button(actions, t("高级(V)...", "Advanced..."));
   }
@@ -137,7 +135,7 @@
   }
 
   window.buildProperties = (host, c) => {
-    const t = (zh, en) => c.locale === "en-US" ? en : zh;
+    const t = SnippetUI.translator(c);
     const sheet = ws(host, "property-sheet");
     sheet.lang = c.locale || "zh-CN";
     if (c.frame !== "none") tabs(sheet, c, t);

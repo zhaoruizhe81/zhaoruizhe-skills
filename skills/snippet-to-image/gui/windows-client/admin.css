@@ -1,33 +1,21 @@
 .client-admin {
-  --face: #f0f0f0;
-  --edge: #828790;
-  --step: 19px;
-  --highlight: #0078d7;
+  --face: var(--ui-face);
   color: #000;
   background: #fff;
   white-space: nowrap;
   container: admin / inline-size;
   -webkit-font-smoothing: antialiased;
 }
-.client-admin :is(.admin-menu, .admin-tools, .admin-tool, .admin-status, .admin-node, .admin-entry,
-  .admin-cell, .admin-column, .admin-band, .device-name, .device-buttons, .disk-name, .disk-legend,
+.client-admin :is(.admin-menu, .admin-status, .admin-band, .device-name, .device-buttons, .disk-name, .disk-legend,
   .event-band, .admin-action) { display: flex; align-items: center; }
 .client-admin .admin-icon { display: inline-block; position: relative; width: 16px; height: 16px; flex: none; }
 .client-admin .admin-icon > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .client-admin .admin-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .client-admin .admin-menu { min-height: 23px; gap: 2px; padding: 0 3px; border-bottom: 1px solid #aeb4bc; }
 .client-admin .admin-command { padding: 0 7px; }
-.client-admin .admin-tools {
-  height: 29px;
-  padding-left: 2px;
-  border-bottom: 6px solid var(--face);
-  box-shadow: inset 0 -1px #dadada;
-  overflow: hidden;
-}
-.client-admin .admin-separator { height: 18px; border-left: 1px solid #aaa; margin: 0 2px; }
-.client-admin .admin-tool { width: 23px; height: 22px; justify-content: center; }
-.client-admin .admin-tool.muted { filter: grayscale(1); opacity: .8; }
-.client-admin .admin-tool.pressed { border: 1px solid #9cbdea; background: #daedff; }
+.client-admin .admin-tools { box-shadow: inset 0 -1px #dadada; }
+.client-admin .admin-separator { height: 18px; }
+.client-admin .admin-tool.muted { opacity: .8; }
 .client-admin .admin-status { background: var(--face); border-top: 1px solid #ddd; min-height: 23px; padding: 2px; }
 .client-admin .admin-status > div { align-self: stretch; width: 86px; border-right: 1px solid #d6d6d6; }
 .client-admin .admin-status > :first-child { flex: 1; }
@@ -38,41 +26,24 @@
   min-width: 0;
   overflow: hidden;
   background: white;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--ui-pane-edge);
 }
 .client-admin .admin-tree { flex: 0 0 clamp(150px, 23%, 300px); padding: 1px 0 2px 2px; container-type: inline-size; }
 .client-admin .admin-result { flex: 1; display: flex; flex-direction: column; container: result / inline-size; }
 .client-admin[data-frame=none] .admin-body { min-height: 0; }
 .client-admin[data-frame=none] .admin-result { border: 0; }
-.client-admin .admin-node { padding-left: clamp(0px, var(--depth) * var(--step), 50cqw); min-height: 18px; }
-.client-admin .admin-entry { gap: 3px; min-width: 0; padding: 0 3px 0 2px; min-height: 18px; }
-.client-admin .admin-entry.current { background: #cce8ff; }
-.client-admin .admin-body:has(.admin-table .selected) .current { background: #d9d9d9; }
-.client-admin .admin-toggle { width: var(--step); height: 16px; position: relative; flex: none; }
-.client-admin .admin-toggle:is(.open, .closed)::before {
-  content: "";
-  position: absolute;
-  width: 4.5px;
-  height: 4.5px;
-  left: 50%;
-  top: 50%;
-  border: solid #aaa;
-  border-width: 0 2px 2px 0;
-  transform: translate(-65%, -50%) rotate(-45deg);
-}
-.client-admin .admin-toggle.open::before { border-color: #444; transform: translate(-50%, -72%) rotate(45deg); }
+.client-admin .admin-node { padding-left: clamp(0px, var(--depth) * var(--ui-tree-step), 50cqw); }
+.client-admin .admin-entry { min-width: 0; }
+.client-admin .admin-entry.current { background: var(--ui-selection); }
+.client-admin .admin-body:has(.admin-table .selected) .current { background: var(--ui-rule); }
 
 .client-admin .admin-report { min-width: 0; flex: 1; container: report / inline-size; overflow: hidden; }
-.client-admin .admin-table { width: 100%; }
-.client-admin .admin-head, .client-admin .admin-table .admin-row { display: grid; grid-template-columns: var(--columns); }
-.client-admin .admin-column { min-width: 0; min-height: 25px; padding: 1px 5px 1px 6px; border-right: 1px solid #e5e5e5; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
-.client-admin .admin-column:last-child { border-right: none; }
-.client-admin .admin-cell { min-width: 0; min-height: 19px; padding: 0 4px 0 6px; gap: 2px; }
+.client-admin .admin-column { padding-right: 5px; white-space: normal; overflow-wrap: anywhere; }
+.client-admin .admin-cell { min-height: 19px; }
 .client-admin .admin-cell:first-child { padding-left: 4px; }
-.client-admin .admin-table .selected { background: var(--highlight); color: white; }
 .client-admin .admin-table .selected .admin-icon { background: white; box-shadow: -5px 0 0 3px white, 0 0 0 2px white; clip-path: inset(-2px -1px -2px -4px); }
 .client-admin .admin-empty { padding: 9px 2px; text-align: center; white-space: normal; color: #444; }
-.client-admin .admin-tabs { display: flex; align-items: end; margin-bottom: -1px; position: relative; }
+.client-admin .admin-tabs { margin-bottom: -1px; position: relative; }
 .client-admin .admin-tab { background: var(--face); padding: 1px 6px; border: 1px solid #d8d8d8; }
 .client-admin .admin-tab + .admin-tab { margin-left: -1px; }
 .client-admin .admin-tab.active { background: white; padding: 3px 7px 2px; border-bottom-color: white; z-index: 1; }
@@ -128,7 +99,7 @@
 .admin-disks .volume-table { --columns: 20% 8% 7% 10% 28% 10% 10% 7%; }
 .admin-disks .admin-column { min-height: 21px; background: var(--face); border: 1px solid; border-color: white #808080 #808080 white; }
 .admin-disks .admin-table .selected { background: white; color: black; }
-.admin-disks .selected .admin-cell:first-child .admin-text { background: var(--highlight); color: white; padding: 0 2px; }
+.admin-disks .selected .admin-cell:first-child .admin-text { background: var(--ui-focus); color: white; padding: 0 2px; }
 .admin-disks .disk-map { display: flex; flex-direction: column; margin-top: 4px; border-top: 1px solid #777; flex: 1.15; }
 .admin-disks .disk-line { display: flex; min-height: 107px; }
 .admin-disks .disk-info { width: 111px; border: 1px solid; border-color: white #adadad #adadad white; padding: 8px 3px 7px 11px; }
@@ -192,7 +163,7 @@
 .admin-registry .registry-path > :nth-child(2) { flex: none; max-width: 62%; }
 .admin-registry .admin-tree { flex-basis: clamp(148px, 28%, 352px); }
 .admin-registry .registry-table { --columns: 32% 22% 46%; }
-.admin-registry .admin-table .selected { color: black; background: #cce8ff; box-shadow: inset 0 0 0 1px #99d1ff; }
+.admin-registry .admin-table .selected { color: black; background: var(--ui-selection); box-shadow: inset 0 0 0 1px #99d1ff; }
 
 .admin-events .admin-tree { flex-basis: clamp(132px, 20%, 265px); }
 .admin-events .admin-result { background: var(--face); border-style: solid; border-color: #808080 white white #808080; }
@@ -225,14 +196,14 @@
 
 /* Narrow panes keep whole columns. The detail area can use a second line of panes. */
 @container admin (width < 830px) {
-  .client-admin .admin-tree { --step: 14px; }
+  .client-admin .admin-tree { --ui-tree-step: 14px; }
   .admin-devices .device-properties { margin-right: 10px; }
   .admin-disks .admin-report { min-height: 145px; }
   .admin-disks .disk-info { width: 92px; padding-left: 7px; }
   .admin-disks .disk-line { min-height: 96px; }
 }
 @container admin (width < 660px) {
-  .client-admin .admin-tree { --step: 11px; }
+  .client-admin .admin-tree { --ui-tree-step: 11px; }
   .client-admin .admin-menu { flex-wrap: wrap; }
   .admin-devices .admin-result { flex-direction: column; }
   .admin-devices .device-properties { margin: 10px auto; max-width: 96%; }

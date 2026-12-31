@@ -3,7 +3,7 @@
 
   // Layout references: Access 2019 (devpress.csdn.net/v1/article/detail/102741793),
   // Microsoft Support /access/use-the-navigation-pane and CustomGuide /course/access.
-  const tr = c => (zh, en) => at(c, zh, en);
+  const tr = SnippetUI.translator;
   const icon = (...args) => accessIcon(...args);
 
   function mode(c) {

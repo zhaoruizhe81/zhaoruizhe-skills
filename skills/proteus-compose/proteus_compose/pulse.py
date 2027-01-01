@@ -6,7 +6,8 @@ from math import ceil, floor
 from operator import itemgetter
 from sys import float_info
 
-from .manifest import _choice, _fields
+from .validation import choice as _choice, fields as _fields
+
 
 
 _TIME = itemgetter(0)

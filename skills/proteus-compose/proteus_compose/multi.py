@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from hashlib import sha256
 from pathlib import Path
-import shutil
 
+from .evidence_io import digest, fingerprint
 from . import pipeline as p
 from .arm_image import load_arm_image
-from .multi_manifest import connections, is_v3, load_manifest, validate_v3
+from .multi_manifest import connections, is_v3 as is_v3, load_manifest, validate_v3 as validate_v3
 from .profiles import profile_for
+from .project_io import copy_files, read_project
 from .stm32 import add_system, oscillator
 
 
@@ -49,14 +50,9 @@ def firmware(data, directory, *, adjacent=False):
 
 
 def _copy(data, src, dest, *, adjacent=False):
-    copied = set()
-    for node in data['nodes']:
-        name = _program(node)
-        if name not in copied:
-            source = src / (name if adjacent else node['firmware'])
-            with source.open('rb') as original, (dest / name).open('xb') as target:
-                shutil.copyfileobj(original, target)
-            copied.add(name)
+    sources = {src / (_program(node) if adjacent else node['firmware']): node['firmwareSha256']
+               for node in data['nodes']}
+    copy_files(sources, dest)
     return firmware(data, dest, adjacent=True)
 
 
@@ -81,14 +77,13 @@ def _check_parts(data, by_ref):
 
 def check_sdf_bindings(data, sdf):
     """Check per-node program names even when all networks match."""
-    from .instruments import _parse_sdf
+    from .net_targets import parse_sdf as _parse_sdf
     _check_parts(data, _parse_sdf(sdf)[1])
 
 
 def check_bindings(data, project):
     """Read both DSN and CDB before accepting a project for measurement."""
-    from .injection import _read
-    extracted, _ = _read(project, p.digest(project))
+    extracted, _ = read_project(project, digest(project))
     by_ref = {part['ref']: (part['device'], part['properties']) for part in extracted['components']}
     if len(by_ref) != len(extracted['components']):
         raise ValueError('工程存在重复位号')
@@ -107,7 +102,7 @@ def preflight(args, report):
     data = p.check(report, 'syntax', lambda: load_manifest(source))
     project = args.project.absolute()
     result = p.check(report, 'binding', lambda: check_bindings(data, project))
-    report['nodeBindings'] = dict(manifestSha256=p.digest(source), projectSha256=result['source']['sha256'],
+    report['nodeBindings'] = dict(manifestSha256=digest(source), projectSha256=result['source']['sha256'],
                                   nodes=_bindings(data))
 
 
@@ -155,8 +150,8 @@ def electrical(data, sch):
         except (KeyError, ValueError) as exc:
             raise ValueError(f'/nodes/{i} ({ref}) 快照核对失败，{exc}') from exc
     fields = {k: raw[k] for k in ('name', 'libraries', 'components', 'nets')}
-    fields.update(manifest=data, inputs=dict(raw['inputs'], manifest=s.fingerprint(data)))
-    return s.seal('electrical', designId=s.fingerprint(fields), **fields)
+    fields.update(manifest=data, inputs=dict(raw['inputs'], manifest=fingerprint(data)))
+    return s.seal('electrical', designId=fingerprint(fields), **fields)
 
 
 def _verify(args, data, sch, run, report):
@@ -168,9 +163,7 @@ def _verify(args, data, sch, run, report):
     originals.update({_program(n): n['firmwareSha256'] for n in data['nodes']})
     try:
         p.check(report, 'firmwareCopy', lambda: _copy(data, project.parent, run, adjacent=True))
-        shutil.copyfile(project, copy)
-        if p.digest(copy) != originals[project.name]:
-            raise ValueError('验证副本与工程摘要不符')
+        copy_files({project: originals[project.name]}, run)
         report['readback'] = p.check(report, 'readback', lambda: p.readback(copy, sch))
         extracted = p.check(report, 'binding', lambda: check_bindings(data, copy))
         verify.desktop(copy, sch, report, frames=args.frames)
@@ -181,7 +174,7 @@ def _verify(args, data, sch, run, report):
         p.check(report, 'firmwareAfter', lambda: firmware(data, run, adjacent=True))
     finally:
         report['originalsUnchanged'] = all((project.parent / name).is_file() and
-                                           p.digest(project.parent / name) == sha for name, sha in originals.items())
+                                           digest(project.parent / name) == sha for name, sha in originals.items())
         if not report['originalsUnchanged']:
             raise ValueError('验证期间工程或固件原件发生变化')
 
@@ -189,7 +182,7 @@ def _verify(args, data, sch, run, report):
 def execute(args, report, run):
     source = args.manifest.resolve()
     data = p.check(report, 'syntax', lambda: load_manifest(source))
-    report['inputs']['manifest'] = p.digest(source)
+    report['inputs']['manifest'] = digest(source)
     report['nodes'] = _bindings(data)
     if getattr(args, 'syntax_only', False):
         return

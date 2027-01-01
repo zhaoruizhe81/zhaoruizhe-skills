@@ -2,12 +2,14 @@
 
 from pathlib import Path
 
+from .command_registry import add_command
+from .evidence_io import digest
+from .validation import read_snapshot_json
 from . import snapshots
-from .pipeline import digest
 
 
 def register(sub):
-    parser = sub.add_parser('placement', help='检查布局约束、局部布线或审计副本')
+    parser = add_command(sub, 'placement')
     commands = parser.add_subparsers(dest='operation', required=True)
     check = commands.add_parser('check', help='检查工程或场景快照，预检待插入器件')
     compare = commands.add_parser('compare', help='分别比较两份工程的电气连接与可读性')
@@ -34,7 +36,7 @@ def execute(args, report):
     plan = {'schemaVersion': 1}
     if getattr(args, 'plan', None):
         inputs['plan'] = digest(args.plan)
-        plan = snapshots.read_json(args.plan)
+        plan = read_snapshot_json(args.plan)
         if not isinstance(plan, dict) or digest(args.plan) != inputs['plan']:
             raise ValueError('布局约束格式错误或读取时发生变化')
     report['stage'] = 'readback'

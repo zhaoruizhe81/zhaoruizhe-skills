@@ -8,8 +8,11 @@ from threading import RLock
 import time
 from uuid import uuid4
 
-from .instruments import read_json, require
-from .pipeline import EvidenceMissing, digest, evidence_file
+from .evidence_io import EvidenceMissing, digest, evidence_file
+from .validation import read_json, require
+from . import capture_review
+from .capture_io import CSV_HEADER, CaptureFiles, analog_groups, raw_number, run_segment as _run_segment, validate_settings
+from .runtime import ANALOG_MODEL, RUN_SHA256, WAVE_MODEL, WAVE_SHA256
 
 
 _local = RLock()
@@ -174,35 +177,15 @@ class Journal:
                   retry='new-trial' if self.side_effects else 'manual', missing=missing)
 
 
-def analog_groups(records):
-    """The two recorders use independent group numbers even in the same process."""
-    require(isinstance(records, list) and records, '缺少模拟采集分组')
-    groups, seen = [], set()
-    for kind, prefix, limit in [('spiceRecorder', 'analog', 16), ('digitalRecorder', 'group', 64)]:
-        rows = [r for r in records if r['kind'] == kind]
-        require(len(rows) <= limit and (rows or prefix == 'group'), '记录器组数不符')
-        for i, record in enumerate(rows):
-            names = record['channels']
-            require(isinstance(names, list) and 1 <= len(names) <= 4 and (i == len(rows)-1 or len(names) == 4)
-                    and all(isinstance(n, str) and n and n.isprintable() for n in names)
-                    and len(set(names)) == len(names) and not seen.intersection(names), '采集通道重复或格式不符')
-            seen.update(names)
-            groups.append((f'{prefix}-{i:02d}.raw', record))
-    require([r for _, r in groups] == records, '记录器类型或顺序不符')
-    return groups
-
-
 _ANALOG_HEADER = re.compile(rb'PRQA1 ([a-f0-9]{32}) (\d|1[0-5]) ([1-4]) ([1-9]\d{0,15}) ([1-9]\d{0,15}) s V\n')
 
 
 def _analog_frame(line, width):
-    from .analog import _raw_number
-
     fields = line.split()
     if len(fields) != width + 2 or not re.fullmatch(rb'0|[1-9]\d{0,5}', fields[0]):
         return None
     try:
-        seconds, *_ = (_raw_number(field.decode('ascii')) for field in fields[1:])
+        seconds, *_ = (raw_number(field.decode('ascii')) for field in fields[1:])
     except ValueError:
         return None
     if 0 <= seconds <= 7200:
@@ -392,36 +375,6 @@ def read_journal(path):
     return rows
 
 
-def _run_segment(path, segment, signature, receipt):
-    last = tick = None
-    complete = False
-    frames = inputs = 0
-    with path.open('rb') as stream:
-        for line in stream:
-            require(not complete, f'{path.name} END 之后仍有记录')
-            if not line.endswith(b'\n'):
-                break
-            if line.startswith(b'T '):
-                ps = int(line[2:])
-                if last is not None and tick is None:
-                    tick = ps - last
-                require(ps == 0 if last is None else tick > 0 and ps == last + tick, f'{path.name} 时间步长或原点不符')
-                last = segment['lastPs'] = ps
-            elif line.startswith(b'END '):
-                require(last is not None and int(line[4:]) == last == receipt['endPs'], f'{path.name} 结束时刻不符')
-                complete = True
-            elif line.startswith((b'OVERFLOW', b'ERROR ')):
-                raise EvidenceMissing(f'{path.name} 模型报告溢出或错误')
-            else:
-                require(line.startswith((b'D ', b'I ', b'V ')), f'{path.name} 记录类型不符')
-                frames += line.startswith(b'D ')
-                inputs += line.startswith(b'I ')
-    if not complete:
-        raise EvidenceMissing(f'{path.name} 缺失 END')
-    require(frames == receipt['frames'] and inputs == receipt['inputs'], f'{path.name} 回调帧数或输入次数不符')
-    require(digest(path) == signature, f'{path.name} 摘要不符')
-
-
 def _wave_segment(root, segment, signatures, names, start, end):
     from .digital_wave import to_vcd
     from .wave_raw import parse_group
@@ -458,12 +411,79 @@ def _firmware(folder, binding, *, archived=False):
     return 'pass' if files and len(files) == checked else 'untested'
 
 
-def _run_windows(folder, data, journals):
-    from .scenario_run import verify_windows, _sdf_name, SHA
+def sdf_name(i):
+    return 'project.SDF' if i == 0 else f'window-{i}.SDF'
 
+
+def verify_windows(folder, sessions, transitions, images, binding):
+    windows = binding.get('windows')
+    pauses = {}
+    if 'windows' not in binding:
+        require('reopen' not in transitions, '缺少关闭重开的原生进程记录')
+        return pauses
+    require(isinstance(windows, list) and len(sessions) == len(transitions) and
+            len(windows) == 1 + transitions.count('reopen'), '原生窗口数量不符')
+    index = 0
+    previous_pid = None
+    for i, window in enumerate(windows):
+        require(isinstance(window, dict) and isinstance(window.get('file'), str)
+                and re.fullmatch(r'desktop-[a-f0-9]{32}\.jsonl', window['file'])
+                and isinstance(window.get('sha256'), str), '窗口证据路径或摘要无效')
+        rows = read_journal(evidence_file(folder, window['file'], window['sha256']))
+        cleanup = rows[-1]
+        pid, hwnd = cleanup.get('pid'), cleanup.get('hwnd')
+        require(len(rows) >= 4 and type(pid) is int and pid > 0 and pid != previous_pid and type(hwnd) is int and hwnd > 0
+                and cleanup.get('exited') is True and cleanup.get('forced') is False and cleanup.get('exitCode') == 0
+                and rows[0].get('projectSha256') == binding['project'] and rows[0]['stage'] == 'queued'
+                and rows[0]['kind'] == 'run' and rows[2].get('pid') == pid
+                and all(r.get('pid') == pid and r.get('hwnd') == hwnd for r in rows[3:]), '窗口归属、工程摘要或退出状态异常')
+        previous_pid = pid
+        sdf = sdf_name(i)
+        require([r.get('sha256') for r in rows if r['stage'] == 'sdf' and r.get('file') == sdf] ==
+                [digest(evidence_file(folder / 'raw', sdf))], '窗口与 SDF 不匹配')
+        expected = ['queued', 'launch', 'launched', 'open', 'export', 'sdf']
+        first = index
+        while index < len(sessions):
+            expected.extend(['run', 'firstCallback', 'end', 'stop'])
+            transition = transitions[index]
+            index += 1
+            if transition != 'restart':
+                break
+        expected.extend(['identity', 'close', 'cleanup'])
+        require([r['stage'] for r in rows if r['stage'] not in ('resume', 'dispatch', 'pause', 'screenshot')] == expected,
+                '原生会话动作顺序不符')
+        require([r.get('index') for r in rows if r['stage'] == 'end'] == list(range(first, index)),
+                '原生窗口内会话编号错位')
+        identity = rows[-3]
+        require(identity.get('projectSha256') == binding['project'] and identity.get('firmware') == binding['firmware'],
+                '窗口结束时的工程或固件不符')
+        expected_segment = -1
+        for r in rows:
+            if r['stage'] == 'run':
+                expected_segment += 1
+            require(r['segment'] == expected_segment, '窗口内会话编号不连续')
+            if r['stage'] == 'firstCallback':
+                require(r['simPs'] == 0, '会话未从零开始')
+            if r['stage'] == 'end':
+                j = r.get('index')
+                require(type(j) is int and 0 <= j < len(sessions) and r['simPs'] == sessions[j]['endPs']
+                        and r.get('transition') == transitions[j], '分段时刻或重启方式与原始记录不符')
+            if r['stage'] == 'screenshot':
+                image = r.get('image')
+                require(image in images and image not in pauses and images[image]['clockSha256'] == r.get('clockSha256')
+                        and images[image]['session'] == first + expected_segment
+                        and images[image]['requestedPs'] == r.get('requestedPs') == r['simPs'] and type(r.get('pausedPs')) is int
+                        and r.get('resolutionPs') in (1000, 10**6) and r['pausedPs'] + r['resolutionPs'] > r['requestedPs'],
+                        '暂停原图与截图请求不符')
+                pauses[image] = {key: r[key] for key in ('requestedPs', 'pausedPs', 'resolutionPs')}
+    require(index == len(sessions) and pauses.keys() == images.keys(), '会话或截图时刻记录缺失')
+    return pauses
+
+
+def _run_windows(folder, data, journals):
     binding, result, files = data['binding'], data['result'], data['files']
     sessions, images = result['sessions'], result['screenshots']
-    require(binding.get('model') == SHA and not (folder / 'project').is_symlink(), '原生模型或工程目录不符')
+    require(binding.get('model') == RUN_SHA256 and not (folder / 'project').is_symlink(), '原生模型或工程目录不符')
     copies = list((folder / 'project').glob('*.pdsprj'))
     if not copies:
         raise EvidenceMissing('缺少采集工程副本')
@@ -485,7 +505,7 @@ def _run_windows(folder, data, journals):
     require(isinstance(windows, list), '窗口记录格式不符')
     expected = {f'raw/{i}.raw' for i in range(len(sessions))}
     for i in range(max(1, len(windows))):
-        name = 'raw/' + _sdf_name(i)
+        name = 'raw/' + sdf_name(i)
         expected.add(name)
         evidence_file(folder, name, files.get(name) or '')
     for image, meta in images.items():
@@ -533,9 +553,6 @@ def _analog_journal(folder, journals, receipt, project, streams):
 
 def _analog_review(folder, receipt, report, check, issues):
     from hashlib import sha256
-    from . import analog, wave
-    from .digital_wave import summarize, to_vcd
-    from .wave_raw import parse_group
 
     require(receipt.get('command') == 'analog' and receipt.get('source') == 'vsm'
             and receipt.get('protocolVersion') == 1, '需要原始模拟采集报告')
@@ -543,14 +560,18 @@ def _analog_review(folder, receipt, report, check, issues):
     report['checks']['analogFirstCallback'] = 'untested'
     native = receipt.get('result', {})
     complete = receipt.get('stage') == 'complete'
-    groups = analog_groups(native['instruments']) if complete or native.get('instruments') else []
+    if complete:
+        reader = capture_review.AnalogReview(CaptureFiles(folder), receipt)
+        groups = reader.groups
+    else:
+        groups = analog_groups(native['instruments']) if native.get('instruments') else []
     names = {name for name, _ in groups}
     streams = {s['file']: s for s in stream_tails(folder, 'analog')}
     for name in names - streams.keys():
         streams[name] = dict(file=name, lastPs=None, end=False, issue='SESSION.FIRST_FRAME')
     result['streams'] = [streams[k] for k in sorted(streams)]
     if not complete:
-        # A timeout inside wave._capture happens before analog creates the binding and CSV.
+        # A recorder timeout happens before analog creates the binding and CSV.
         target = next((s['targetPs'] for s in streams.values() if 'targetPs' in s), None)
         if groups and 'PRQSTOP' in groups[0][1].get('properties', {}):
             target = int(groups[0][1]['properties']['PRQSTOP'])
@@ -569,31 +590,13 @@ def _analog_review(folder, receipt, report, check, issues):
         return
 
     binding, evaluation = receipt['binding'], receipt['evaluation']
-    session, files = binding['session'], binding['files']
-    start, end, step = evaluation['startPs'], evaluation['endPs'], evaluation['maxStepPs']
-    require(all(type(n) is int for n in (start, end, step)) and 0 <= start < end <= 3600 * 10**12
-            and 0 < step <= end and step == native['requestedMaxStepPs'] and re.fullmatch('[a-f0-9]{32}', session),
-            '模拟时窗、步长或会话号不符')
-    expected = names | {name[:-4] + '.in' for name in names if name.startswith('analog-')}
-    require(set(files) == expected and set(streams) == names and
-            all(p.name in expected for p in folder.glob('analog-*.in')), '模拟采集文件集合不符')
-    require(all(receipt['checks'].get(key) == 'pass' for key in
-                ('readback', 'nativeSdf', 'sdfComparison', 'execution', 'capture', 'waveform'))
-            and native.get('originalsUnchanged') is True and native.get('sdfBound') is True
-            and native.get('sdfStatus') == 'pass' and native.get('sampler') == 'SPICE.accept'
-            and native.get('sourceSha256') == receipt['inputs']['project']
-            and native.get('planSha256') == receipt['inputs']['plan']
-            and native['projectSha256'] == binding['projectSha256'], '模拟采集报告的原件或网表绑定不符')
-    digital = any(name.startswith('group-') for name in names)
-    require(digital == ('digital' in native) == ('digitalModelSha256' in binding) == ('vcdSha256' in binding),
-            '数模同窗记录器声明不符')
-    models = [(analog, 'modelSha256')]
-    if digital:
-        models.append((wave, 'digitalModelSha256'))
-    for module, field in models:
-        require(binding[field] == module.MODEL_SHA256, f'{module.MODEL.name} 模型摘要不符')
-        if os.path.lexists(folder / module.MODEL.name):
-            evidence_file(folder, module.MODEL.name, binding[field])
+    require(set(streams) == names, '模拟采集文件集合不符')
+    models = [(ANALOG_MODEL, 'modelSha256')]
+    if reader.mixed:
+        models.append((WAVE_MODEL, 'digitalModelSha256'))
+    for model, field in models:
+        if os.path.lexists(folder / model.name):
+            evidence_file(folder, model.name, binding[field])
     copies = list(folder.glob('*.pdsprj'))
     if not copies:
         raise EvidenceMissing('缺少模拟采集工程副本')
@@ -602,56 +605,21 @@ def _analog_review(folder, receipt, report, check, issues):
     evidence_file(folder, project.with_suffix('.SDF').name, binding['sdfSha256'])
     require({r['program']: r['sha256'] for r in native['firmware']} == binding['firmware'], '采集固件清单不符')
     report['checks']['firmwareCopy'] = _firmware(folder, binding)
-    signals = {}
     # Stream the canonical CSV into the digest without keeping all groups' voltages in memory.
-    csv = sha256(b'group,sequence,seconds,ps,channel,reference,unit,value,valid\n')
+    csv = sha256(CSV_HEADER)
 
     def verify(item):
         name = item['name']
-        _, record = groups[item['index']]
         tail = streams[name]
         item.update(lastPs=tail['lastPs'], end=tail['end'], firstPs=tail.get('firstPs'))
         if tail.get('issue') == 'SESSION.FIRST_FRAME':
             raise EvidenceMissing(f'SESSION.FIRST_FRAME {name} 缺少完整首帧')
-        path = evidence_file(folder, name)
-        group = int(path.stem.split('-')[1])
-        channels = record['channels']
-        props = record['properties']
-        require(props['PRQGROUP'] == str(group) and props['PRQSTOP'] == str(end), f'{name} 组号或目标时刻不符')
-        if record['kind'] == 'digitalRecorder':
-            require(props['MODDLL'] == wave.MODEL.name, f'{name} 数字模型不符')
-            part, stats = parse_group(path, group, channels, start, end)
-            signals.update(part)
-            item.update(frames=stats['rawCount'], firstPs=0)
-        else:
-            require(props['MODDLL'] == analog.MODEL.name and props['PRQSTEP'] == str(step) and
-                    props['PRQCOUNT'] == str(len(channels)) and props['PRQSOURCE'] == str(record['sourcePin']),
-                    f'{name} 模拟模型或采样参数不符')
-            config = path.with_suffix('.in').name
-            expected_input = analog.config_text(record, {'source': native['sourceModel']}, session)
-            require(evidence_file(folder, config, files[config]).read_bytes() == expected_input.encode('ascii'),
-                    f'{config} 与采集会话或激励不符')
-            rows = analog.parse(path, session, group, channels, evaluation)
-            item.update(frames=len(rows), lastPs=rows[-1][1], firstPs=rows[0][1])
-            summary = native['groups'][group]
-            gaps = [rows[i][1] - rows[i-1][1] for i in range(1, len(rows))]
-            require(summary == dict(channels=channels, frames=len(rows), startPs=rows[0][1], endPs=rows[-1][1],
-                                    maxGapPs=max(gaps), sameTime=gaps.count(0)), f'{name} 采样统计与原报告不符')
-            for seq, (seconds, ps, values) in enumerate(rows):
-                for channel, v in zip(channels, values):
-                    csv.update(f'{group},{seq},{seconds:.17g},{ps},{channel},GND,V,{v:.17g},1\n'.encode('ascii'))
-        require(digest(path) == files[name], f'{name} 原始帧摘要不符')
+        item.update(reader.read_group(item['index'], csv.update))
 
     for i, (name, _) in enumerate(groups):
-        check(i, name, end, verify)
+        check(i, name, reader.end, verify)
     if all(s['status'] == 'pass' for s in result['segments']):
-        require(len(native['groups']) == len(expected) - len(names), '模拟采样组数不符')
-        evidence_file(folder, 'analog.csv', receipt['traceSha256'])
-        require(csv.hexdigest() == receipt['traceSha256'], '原始回调与模拟 CSV 不匹配')
-        if digital:
-            vcd = evidence_file(folder, 'wave.vcd', binding['vcdSha256'])
-            require(vcd.read_bytes() == to_vcd(signals, start, end).encode() and
-                    native['digital'] == summarize(signals, start, end), '同窗数字回调与 VCD 或统计不匹配')
+        reader.verify_exports(csv.hexdigest())
         report['checks']['analogFirstCallback'] = _analog_journal(folder, result['processes'], receipt,
                                                                  project, result['streams'])
     rc = receipt['exitCode']
@@ -712,10 +680,9 @@ def review(folder, report):
 
     if (folder / 'session.json').is_file():
         data = read_json(evidence_file(folder, 'session.json'))
-        from .wave import _settings, MODEL_SHA256
-        start, end, channels = _settings(evidence_file(folder, 'wave.json'))
+        start, end, channels = validate_settings(read_json(evidence_file(folder, 'wave.json')))
         capture = folder / 'capture'
-        require(not capture.is_symlink() and data.get('recorder') == MODEL_SHA256
+        require(not capture.is_symlink() and data.get('recorder') == WAVE_SHA256
                 and not os.path.lexists(folder / 'active.txt') and not any(capture.glob('group-*.raw')),
                 '记录器版本不符或含未归档的活动会话')
         for pattern, field in [('*.pdsprj', 'project'), ('*.hex', 'firmware')]:
@@ -745,15 +712,8 @@ def review(folder, report):
     elif (folder / 'replay.json').is_file():
         data = read_json(evidence_file(folder, 'replay.json'))
         source = read_json(evidence_file(folder, 'report.json'))
-        require(source.get('command') == 'run' and source.get('result') == data.get('result')
-                and source.get('protocolVersion') == 1 and data['result']['verdict'] == source.get('status')
-                and source.get('exitCode') == {'pass': 0, 'fail': 1, 'untested': 3}.get(source.get('status'))
-                and isinstance(data.get('binding'), dict) and data['binding'].get('inputs') == source.get('inputs')
-                and isinstance(data.get('files'), dict) and not (folder / 'raw').is_symlink(), '会话与原报告不匹配')
-        runs = data['result']['sessions']
-        require(isinstance(runs, list) and runs, '缺少会话记录')
+        runs = capture_review.run_sessions(folder, data, source)
         for i, row in enumerate(runs):
-            require(row['index'] == i, '会话编号不符')
             name = f'raw/{i}.raw'
             check(i, name, row['endPs'], lambda item: _run_segment(evidence_file(folder, name), item,
                                                                     data['files'].get(name), row))
@@ -776,12 +736,11 @@ def review(folder, report):
     elif (folder / 'wave.report.json').is_file():
         receipt = read_json(evidence_file(folder, 'wave.report.json'))
         if receipt.get('exitCode') == 0:
-            from .wave import MODEL_SHA256
             require(receipt.get('command') == 'wave' and receipt.get('source') == 'vsm'
                     and receipt.get('status') == 'pass' and receipt.get('checks', {}).get('execution') == 'pass',
                     '缺少原生采集报告')
             binding = receipt['binding']
-            require(binding.get('modelSha256') == MODEL_SHA256, '原生模型版本不符')
+            require(binding.get('modelSha256') == WAVE_SHA256, '原生模型版本不符')
             copies = list(folder.glob('*.pdsprj'))
             if not copies:
                 raise EvidenceMissing('缺少波形采集工程副本')

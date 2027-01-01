@@ -1,8 +1,8 @@
 """Build a typed, package-checked STM32 stimulus plan. No emulator imports."""
+from .validation import choice as _choice, fields as _fields
 from . import peripherals, keypad
 from .arm_backend import ArmPlan, SRAM
 from .arm_gpio import label
-from .manifest import _fields, _choice
 from .signals import CircuitMap
 
 

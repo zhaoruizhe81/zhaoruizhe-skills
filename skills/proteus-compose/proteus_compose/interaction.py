@@ -2,9 +2,10 @@
 
 from bisect import bisect_right
 
+from .validation import keys, require
 from .decode_edges import Quadrature
-from .instruments import endpoint, keys, require
-from .stimulus import MS, pot_mv
+from .instruments import endpoint
+from .stimulus import MS, pot_mv, step_difference
 
 _CAPABILITIES = {
     "button": ("press", "hold", "release", "read"),
@@ -14,6 +15,10 @@ _CAPABILITIES = {
     "matrix": ("press", "read"),
     "probe": ("read",),
 }
+
+
+def capabilities():
+    return _CAPABILITIES.copy()
 
 
 class Interactions:
@@ -326,9 +331,7 @@ def _rotation(step, pins, channels, dispatched, now, evidence):
 def difference(last, channels):
     evidence = last["evidence"]
     if evidence.get("firstDifference"):
-        from .scenario_run import _step_difference
-
-        return _step_difference(dict(last, step=evidence["command"]), channels)
+        return step_difference(dict(last, step=evidence["command"]), channels)
     sample = evidence.get("rotation", evidence["state"])
     diff = {
         "session": last["session"],

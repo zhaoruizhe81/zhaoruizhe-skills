@@ -4,14 +4,13 @@ from pathlib import Path
 import re
 import shutil
 
+from .evidence_io import EvidenceMissing, digest, evidence_file, save, sha
+from .validation import choice as _choice, fields as _fields, read_snapshot_json as read_json
 from .arm_backend import flash_data
 from .arm_image import load_arm_image
-from .engine import save, sha
-from .injection import _read
-from .manifest import _choice, _fields
 from .native import clock_us
-from .pipeline import EvidenceMissing, digest, evidence_file
-from .snapshots import read_json
+from .project_io import copy_files, read_project
+from .project_transaction import staged_project
 from .watch import _integer
 from . import watch_desktop as desktop, watch_pixels as pixels
 
@@ -33,9 +32,11 @@ def _filename(name, extensions):
           f'需要同目录下独立文件名 {name!r}')
 
 
-def _bind(project, project_sha):
+def bind_project(project, project_sha):
+    """按原生观察后端的型号、程序与镜像约束校验工程，返回按位号索引的绑定。"""
+    project = Path(project)
     _filename(project.name, ('.pdsprj',))
-    parts = _read(project, project_sha)[0]['components']
+    parts = read_project(project, project_sha)[0]['components']
     nodes = {}
     for part in parts:
         props = part['properties']
@@ -56,6 +57,9 @@ def _bind(project, project_sha):
     names = [n['program'] for n in nodes.values()]
     _same(len(set(names)) == len({n.casefold() for n in names}), 'PROGRAM 文件名称大小写冲突')
     return nodes
+
+
+_bind = bind_project
 
 
 def validate(plan, nodes):
@@ -107,14 +111,11 @@ def validate(plan, nodes):
 
 def _capture(out, project, paths, inputs, nodes, plan):
     work = out/'project'
-    work.mkdir()
     raw = dict(command='watch', version=2, inputs=inputs, nodes=nodes, copySha256=inputs['project'],
                complete=False, stage='prepare')
     try:
-        for key, path in paths.items():
-            if key != 'plan':
-                shutil.copyfile(path, work/path.name)
-                _same(digest(work/path.name) == inputs[key], f'副本摘要不符 {key}')
+        with staged_project(work) as stage:
+            copy_files({path: inputs[key] for key, path in paths.items() if key != 'plan'}, stage)
         desktop.collect(work/project.name, out, raw, dual=len(nodes) == 2, bp=plan.get('breakpoint'))
         raw.update(stage='review', complete=True)
     finally:
@@ -133,7 +134,7 @@ def execute(args, report):
     paths = dict(project=project, plan=args.plan)
     inputs = report['inputs']
     inputs.update({k: digest(p) for k,p in paths.items()})
-    nodes = report['binding'] = _bind(project, inputs['project'])
+    nodes = report['binding'] = bind_project(project, inputs['project'])
     plan = read_json(args.plan)
     validate(plan, nodes)
     for ref, node in nodes.items():

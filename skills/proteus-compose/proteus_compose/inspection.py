@@ -2,17 +2,21 @@
 
 from collections import defaultdict
 from pathlib import Path, PureWindowsPath
+import re
 import struct
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 import zlib
 
-from .pipeline import digest, ensure_bundled_core
+from .command_registry import add_command
+from .evidence_io import digest
+from .runtime import ensure_bundled_core
+
 
 
 def register(sub):
-    for command, help_text in [('inspect', '只读工程摘要和解析范围'), ('extract', '导出工程可读结构，非重建清单')]:
-        parser = sub.add_parser(command, help=help_text)
+    for command in ('inspect', 'extract'):
+        parser = add_command(sub, command)
         parser.add_argument('project', type=Path, metavar='PROJECT', help='已有 .pdsprj 文件')
         parser.add_argument('-o', '--output', required=command == 'extract', type=Path, help='新的 JSON 报告')
 
@@ -23,7 +27,8 @@ def _engine():
     return project_inspector
 
 
-def _archive(path):
+def read_archive(path, *, full=False):
+    """核对整个容器，默认只保留根图及其元数据，写副本时保留全部成员。"""
     try:
         with ZipFile(path) as z:
             names = z.namelist()
@@ -35,15 +40,19 @@ def _archive(path):
             wanted = {'ROOT.DSN', 'ROOT.CDB', 'PROJECT.XML', 'SCRIPTS/PWRRAILS.DAT'}
             if sum(z.getinfo(k).file_size for k in wanted.intersection(names)) > 64 * 1024**2:
                 raise ValueError('根图及元数据合计超过 64 MiB')
-            bad = z.testzip()
-            if bad is not None:
-                raise ValueError(f'ZIP 校验失败: {bad}')
-            files = {key: z.read(key) for key in names if key in wanted}
+            if not full:
+                bad = z.testzip()
+                if bad is not None:
+                    raise ValueError(f'ZIP 校验失败: {bad}')
+            files = {key: z.read(key) for key in names if full or key in wanted}
     except (BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise ValueError(f'ZIP 工程读取失败: {exc}') from exc
     if not files['ROOT.DSN'].startswith(b'ISIS SCHEMATIC FILE'):
         raise ValueError('ROOT.DSN 不是 ISIS 原理图')
     return files, names
+
+
+_archive = read_archive
 
 
 def _power(data):
@@ -151,12 +160,19 @@ def _nets(rows, roots, bindings):
     return list(groups.values())
 
 
+def is_firmware_name(name):
+    """PROGRAM 只解析同目录下可移植到 Windows 的普通固件文件名。"""
+    return (isinstance(name, str) and bool(name) and PureWindowsPath(name).name == name
+            and not re.search(r'[<>:"|?*\x00-\x1f]', name)
+            and not re.match(r'^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\.', name, re.I)
+            and Path(name).suffix.lower() in ('.hex', '.elf', '.axf'))
+
+
 def _firmware(project, obj):
     program = obj['properties']['PROGRAM']
     item = dict(ref=obj['ref'], program=program, status='external' if program else 'unset')
     # PROGRAM 是输入文件中的数据。只核对相邻的普通固件文件，不跟随绝对路径、目录或链接。
-    if (program and PureWindowsPath(program).name == program and ':' not in program and '\0' not in program
-            and Path(program).suffix.lower() in ('.hex', '.elf', '.axf')):
+    if is_firmware_name(program):
         path = project.parent / program
         if not path.is_symlink():
             item['status'] = 'missing'
@@ -194,7 +210,7 @@ def _inspect(path, files, members, *, detailed):
             omit('POWER_SCRIPT', 'PROJECT.XML', '未确认工程加载了 PWRRAILS.DAT')
     except (ET.ParseError, ValueError, LookupError) as exc:
         omit('METADATA', 'PROJECT.XML', exc)
-    other = [m for m in members if m.upper().endswith(('.DSN', '.CDB')) and m not in files]
+    other = [m for m in members if m.upper().endswith(('.DSN', '.CDB')) and m not in ('ROOT.DSN', 'ROOT.CDB')]
     if other:
         omit('EXTRA_SHEETS', 'ZIP', f'未读取其他图纸或数据库 {other}')
 
@@ -278,18 +294,37 @@ def _inspect(path, files, members, *, detailed):
     return result
 
 
-def execute(args, report):
-    report['stage'] = 'input'
-    path = args.project.absolute()
+def inspect_members(path, files, members=None, *, detailed=True, expected=None):
+    """解析内存中的根图。只有绑定源文件摘要时才签发 source 记录。"""
+    members = list(files) if members is None else members
+    result = _inspect(path, files, members, detailed=detailed)
+    if expected is not None:
+        if digest(path) != expected:
+            raise ValueError(f'读取期间工程摘要变化 {path}')
+        result['source'] = dict(path=str(path), sha256=expected, unchanged=True, members=members)
+    return result
+
+
+def _load(path, detailed, report=None):
+    path = Path(path).absolute()
     if path.suffix.lower() != '.pdsprj':
         raise ValueError('需要 .pdsprj 工程文件')
     before = digest(path)
-    report.setdefault('inputs', {})['project'] = before
-    files, members = _archive(path)
-    report['stage'] = 'readback'
-    result = _inspect(path, files, members, detailed=args.command == 'extract')
-    if digest(path) != before:
-        raise ValueError('读取过程中工程摘要发生变化')
-    result['source'] = dict(path=str(path), sha256=before, unchanged=True, members=members)
-    report['result'] = result
+    if report is not None:
+        report.setdefault('inputs', {})['project'] = before
+    files, members = read_archive(path)
+    if report is not None:
+        report['stage'] = 'readback'
+    return inspect_members(path, files, members, detailed=detailed, expected=before)
+
+
+def inspect_project(path, *, detailed=False, report=None):
+    """只读检查，允许按 complete、omissions 判断尚未覆盖的部分。"""
+    if report is not None:
+        report['stage'] = 'input'
+    return _load(path, detailed, report)
+
+
+def execute(args, report):
+    result = report['result'] = inspect_project(args.project, detailed=args.command == 'extract', report=report)
     return 0 if result['complete'] else 3

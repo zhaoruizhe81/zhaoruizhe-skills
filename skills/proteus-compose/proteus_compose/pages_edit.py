@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
+from .evidence_io import EvidenceMissing, digest
 from .pages_binary import read_database, read_directory, read_objects
-from .pipeline import digest, EvidenceMissing
 
 
 MEMBERS = {'ROOT.DSN', 'ROOT.CDB', 'SCRIPTS/PWRRAILS.DAT', 'GRAPHS.DAT', 'PROJECT.XML'}

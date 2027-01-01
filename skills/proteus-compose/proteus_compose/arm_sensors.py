@@ -6,9 +6,9 @@
 
 from collections import deque
 
+from .validation import choice as _choice, fields as _fields
 from .arm_gpio import F103_PINS, F401_PINS
 from .engine import require
-from .manifest import _choice, _fields
 
 
 _ADC, _F401_ADC = 0x40012400, 0x40012000

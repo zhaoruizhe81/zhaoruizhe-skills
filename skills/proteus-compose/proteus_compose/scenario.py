@@ -4,9 +4,10 @@ import json
 import re
 from pathlib import Path
 
+from .validation import choice as _choice, fields as _fields, unpack as _unpack
 from . import snapshots
 from .circuit import _ohms
-from .manifest import _choice, _fields, _modules, _unpack
+from .manifest import _modules
 from .signals import CircuitMap
 from . import keypad, peripherals
 

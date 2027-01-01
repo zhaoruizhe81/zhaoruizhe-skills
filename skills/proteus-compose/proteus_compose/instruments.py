@@ -1,11 +1,14 @@
 """Declarative Proteus instruments and strict logical SDF comparison."""
 
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import json
-from pathlib import Path
-import re
 
+from .net_targets import (
+    FIELD as FIELD, MARKERS, PIN_TYPES as PIN_TYPES, _count as _count, parse_sdf as _parse_sdf,
+    sdf_fields as _fields, sdf_name as _sdf_name, sdf_unquote as _unquote,  # noqa: F401
+)  # noqa: F401 - legacy SDF API
+from .validation import keys, read_json, require
 
 DC_MODELS = {'dcVoltmeter': 'DCVMETER', 'dcAmmeter': 'DCIMETER'}
 LOGIC_INPUTS = {f'A{i}': 'IP' for i in range(16)}
@@ -19,8 +22,6 @@ DEVICES = {
     'dcAmmeter': ('$IDC AMMETER', 'READOUT', {'+': 'PS', '-': 'PS'}),
     'logicAnalyser': ('$ILOGIC ANALYSER', 'DLA', LOGIC_INPUTS | LOGIC_BUSES),
 }
-MARKERS = {'PR', 'PT', 'GT', 'IT', 'OT'}
-PIN_TYPES = {'IO', 'BI', 'IP', 'OP', 'PP', 'PS', 'TS', 'OC', 'OE', 'NC'}
 RAILS = {'+3.3V': '3V3', 'VCC/VDD': '3V3', 'VDD': '3V3', '+5V': '5V',
          'VCC': '5V', 'GND': 'GND', 'VSS': 'GND'}
 TERMINAL_SETTINGS = {
@@ -33,7 +34,6 @@ SCOPE_SETTINGS = {
 } | {f'CH{ch}{setting}' for ch in 'ABCD' for setting in ('VAL', 'POS', 'ACDC', 'INV')}
 SCOPE_FLAGS = {'TRIGAUTO', 'TRIGCURSORS', 'CHASUM', 'CHCSUM'} | {f'CH{ch}INV' for ch in 'ABCD'}
 SCOPE_POSITIVE = {'HORIZVAL'} | {f'CH{ch}VAL' for ch in 'ABCD'}
-FIELD = re.compile(r'(?:[^",]|"(?:[^"]|"")*")*')
 
 
 @dataclass(frozen=True)
@@ -73,25 +73,6 @@ class JointStimulus(Instrument):
 class InstrumentPlan:
     instruments: tuple[Instrument, ...]
     base: tuple[set, set] | None
-
-
-def require(test, message):
-    if not test:
-        raise ValueError(message)
-
-
-def keys(data, required, optional, where):
-    require(isinstance(data, dict), f'{where}: expected an object')
-    require(required <= data.keys() <= required | optional, f'{where}: missing or unknown fields')
-
-
-def read_json(path):
-    def unique(items):
-        obj = dict(items)
-        require(len(obj) == len(items), 'duplicate JSON key')
-        return obj
-
-    return json.loads(Path(path).read_text(encoding='utf-8'), object_pairs_hook=unique)
 
 
 def endpoint(text):
@@ -149,14 +130,6 @@ def _settings(kind, settings):
             number = decimal_value(value)
             require(name not in SCOPE_POSITIVE or number > 0, f'config.{name} must be positive')
     return settings
-
-
-def _sdf_name(text):
-    name = text.strip().upper()
-    if name.startswith('$II2C'):
-        device, marker, suffix = name.partition('#')
-        return ' '.join(device.split()) + marker + suffix.strip()
-    return name
 
 
 def _read_plan(path):
@@ -277,78 +250,6 @@ def extend_expected_networks(parts, nets, plan):
         parts.add(inst.ref)
     extended.extend(local.values())
     return parts, {frozenset(net) for net in extended}
-
-
-def _fields(line):
-    # SDF also quotes property values after KEY=, which csv.reader treats as plain text.
-    data = []
-    pos = 0
-    while True:
-        field = FIELD.match(line, pos)
-        pos = field.end()
-        data.append(field[0].strip())
-        if pos == len(line):
-            return data
-        require(line[pos] == ',', f'invalid SDF field {line!r}')
-        pos += 1
-
-
-def _unquote(text):
-    return text[1:-1].replace('""', '"') if text.startswith('"') and text.endswith('"') else text
-
-
-def _count(text):
-    require(re.fullmatch(r'[0-9]+', text), f'invalid SDF count {text!r}')
-    return int(text)
-
-
-def _parse_sdf(path):
-    lines = Path(path).read_text(encoding='latin1').splitlines()
-    require(lines and lines[0].startswith('ISIS SCHEMATIC DESCRIPTION FORMAT '), 'invalid SDF header')
-    designs = [row.partition(':')[2].strip() for row in lines[:12] if row.startswith('Design:')]
-    require(len(designs) == 1 and designs[0].lower().endswith('.pdsprj'), 'invalid SDF Design')
-    sections = {}
-    rows = None
-    for line in lines[1:]:
-        line = line.strip()
-        if line.startswith('*'):
-            label, sep, count = line.partition(',')
-            rows = []
-            if label in {'*PARTLIST', '*NETLIST'}:
-                require(sep and label not in sections, f'invalid or duplicate {label}')
-                sections[label] = (_count(count.strip()), rows)
-        elif rows is not None and line:
-            rows.append(_fields(line))
-    require({'*PARTLIST', '*NETLIST'} <= sections.keys(), 'SDF requires PARTLIST and NETLIST')
-    part_count, rows = sections['*PARTLIST']
-    require(part_count == len(rows), 'SDF PARTLIST count mismatch')
-    parts = {}
-    for row in rows:
-        require(len(row) >= 3 and all(row[:2]), f'invalid SDF part {row}')
-        ref, device = (_sdf_name(_unquote(x)) for x in row[:2])
-        pairs = [col.partition('=') for col in row[3:] if '=' in col]
-        properties = {key.strip().upper(): _unquote(value.strip()) for key, _, value in pairs}
-        require(ref not in parts and len(pairs) == len(properties), f'duplicate SDF part or property {ref}')
-        parts[ref] = (device, properties)
-    net_count, rows = sections['*NETLIST']
-    nets = {}
-    remaining = 0
-    for index, row in enumerate(rows):
-        if remaining:
-            require(len(row) in (2, 3), f'invalid SDF endpoint {row}')
-            ref, kind, *pin = (_sdf_name(_unquote(x)) for x in row)
-            require(ref and (kind in MARKERS if not pin else pin[0] and kind in PIN_TYPES),
-                    f'invalid SDF endpoint {row}')
-            nets[name].append((ref, kind, pin[0] if pin else ''))
-            remaining -= 1
-            continue
-        require(len(row) >= 2 and row[0], f'invalid SDF network {row}')
-        name = _unquote(row[0]).upper()
-        remaining = _count(row[1])
-        require(name not in nets and remaining and index + remaining < len(rows), f'invalid SDF network {row}')
-        nets[name] = []
-    require(net_count == len(nets), 'SDF NETLIST count mismatch')
-    return designs[0], parts, nets
 
 
 def _bindings(plan, parts, errors, *, sdf=False):

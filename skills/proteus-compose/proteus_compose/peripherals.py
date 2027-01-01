@@ -3,7 +3,8 @@ import re
 from bisect import bisect_left, bisect_right
 from operator import itemgetter
 
-from .manifest import _choice, _fields
+from .validation import choice as _choice, fields as _fields
+
 
 
 def _decoder(kind):

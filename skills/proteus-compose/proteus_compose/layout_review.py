@@ -7,7 +7,7 @@ from itertools import chain, combinations, pairwise
 import math
 from xml.etree import ElementTree as ET
 
-from .snapshots import fingerprint
+from .evidence_io import fingerprint
 from .svg import render
 from .svg_geometry import GRID, STROKE, add, bounds, line, point, text_width
 

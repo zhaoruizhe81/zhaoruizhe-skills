@@ -6,7 +6,8 @@ import shutil
 import subprocess
 import time
 
-from .pipeline import EvidenceMissing, check, digest, readback
+from .evidence_io import EvidenceMissing, digest
+from .pipeline import check, readback
 
 
 def parse_erc(text):

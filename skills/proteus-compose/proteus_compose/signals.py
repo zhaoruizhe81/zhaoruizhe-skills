@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .evidence_io import fingerprint
 from .profiles import canonical_pin, profile_for
-from .snapshots import fingerprint
 from .stm32 import is_arm, oscillator, supply_pins
 
 

@@ -8,6 +8,8 @@ from pathlib import Path
 import tempfile
 from xml.etree import ElementTree
 
+from .evidence_io import digest, fingerprint
+from .validation import read_snapshot_json
 from . import pipeline as p, snapshots as s
 from .manifest import load_manifest
 
@@ -24,7 +26,7 @@ def export(args, report, sch, elec):
         stage.mkdir()
         paths = s.write_pair(stage / (sch.name + '.pdsprj'),
                              elec, sch, electrical_only=args.electrical_only)
-        report['artifacts'] = {file.name: p.digest(file) for file in paths}
+        report['artifacts'] = {file.name: digest(file) for file in paths}
         p.check(report, 'publish', lambda: stage.rename(dest))
     report['published'] = [str(dest / path.name) for path in paths]
 
@@ -43,7 +45,7 @@ def _write(path, content, report):
                 raise
     except FileExistsError:
         raise ValueError(f'目标已存在，请另选文件 {path}') from None
-    report['artifacts'] = {path.name: p.digest(path)}
+    report['artifacts'] = {path.name: digest(path)}
     report['published'] = [str(path)]
 
 
@@ -58,12 +60,12 @@ def consume(args, report):
         from .erc import check
         if args.output and not args.output.name.lower().endswith('.erc.json'):
             raise ValueError('离线 ERC 输出文件名应以 .erc.json 结尾')
-        waivers = s.read_json(args.waivers) if args.waivers else []
+        waivers = read_snapshot_json(args.waivers) if args.waivers else []
         if not isinstance(waivers, list):
             raise ValueError('豁免文件应为数组')
         result = check(doc, waivers)
         erc = s.seal('erc', designId=doc['designId'], electricalDigest=doc['digest'],
-                     waiversDigest=s.fingerprint(waivers), **result)
+                     waiversDigest=fingerprint(waivers), **result)
         report['offlineErc'] = erc
         counts = Counter(i['severity'] for i in erc['issues'] if not i['waived'])
         report['checks']['offlineErc'] = dict(status=erc['status'], active=dict(counts),

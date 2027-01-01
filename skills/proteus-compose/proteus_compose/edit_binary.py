@@ -3,9 +3,9 @@
 import re
 import struct
 
+from .evidence_io import EvidenceMissing
+from .validation import require
 from . import injection_binary as binary
-from .instruments import require
-from .pipeline import EvidenceMissing
 
 
 def _text(text):

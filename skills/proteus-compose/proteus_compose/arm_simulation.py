@@ -1,14 +1,15 @@
 """STM32 CLI adapter. Replays bind the original board, image, model and case."""
 import json
 
-from .arm_backend import ArmEngine
+from .evidence_io import fingerprint, save, sha
+from .validation import read_snapshot_json as read_json
 from .arm_image import load_arm_image
 from .arm_review import review
 from .arm_scenario import compile_plan
-from .engine import Incomplete, require, save, sha
+from .engine import Incomplete, require
 from .peripheral_model import VERSION, modeled_buses
 from .profiles import profile_for
-from .snapshots import fingerprint, load, read_json
+from .snapshots import load
 
 
 def _replay(folder, report):
@@ -27,7 +28,6 @@ def simulate_arm(args, manifest, engine, report):
     stage = 'input'
     try:
         profile = profile_for(manifest)
-        engine = engine or ArmEngine(profile)
         path = args.hex or args.manifest.parent/manifest['mcu']['firmware']
         raw = path.read_bytes()
         image = load_arm_image(raw, path.suffix, profile)

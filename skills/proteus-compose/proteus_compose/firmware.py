@@ -4,8 +4,9 @@ import platform
 import re
 import subprocess
 
+from .evidence_io import save, sha
 from .program import load_program
-from .ucsim import Incomplete, calibrate, identify, ports, require, run, save, sha
+from .ucsim import Incomplete, calibrate, identify, ports, require, run
 
 
 STARTUP = 'FF FE FD FB F7 EF DF BF 7F FF'.split()
@@ -43,7 +44,7 @@ def _rom(log, image):
 def _verify(data, log, image, starts, deadline, detail, *, boundaries=(), signals=SIGNALS, drive_count=0):
     detail['romSha256'] = _rom(log, image)
     times = data['stopUs']
-    start, end = times[0], times[-1]
+    start = times[0]
     first = data['pc'][0]
     require(start == 0 and int(first, 16) == 0, 'CPU 未从复位向量冷启动')
     planned = [0, *boundaries, deadline]

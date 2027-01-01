@@ -1,18 +1,18 @@
 """check-project：从成品重建电气视图，独立列示旧快照、条件判定和历史记录。"""
 from collections import Counter, defaultdict
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest, evidence_file, fingerprint
+from .validation import read_snapshot_json
 from . import diagnostics, erc, inspection, snapshots
 from .erc_loads import estimate
-from .pipeline import digest, evidence_file, EvidenceMissing
 from .project_erc_model import Circuit
 from .project_erc_rules import SOURCES, phases, supplies
 
 
 def register(sub):
-    cmd = sub.add_parser('check-project', help='只读检查成品接线、最小系统和分阶段驱动条件')
+    cmd = add_command(sub, 'check-project')
     cmd.add_argument('project', type=Path, help='已有 .pdsprj 工程')
     cmd.add_argument('--manifest', type=Path, help='同版 v1、v2 或多节点 v3 清单')
     cmd.add_argument('--electrical', type=Path, help='真库电气快照，核对同版属性、脚型和网络')
@@ -29,7 +29,7 @@ def register(sub):
 
 def _review(c, binding, waivers):
     for item in c.issues:
-        item['fingerprint'] = snapshots.fingerprint([binding, item['fingerprint'], item['origin']])
+        item['fingerprint'] = fingerprint([binding, item['fingerprint'], item['origin']])
     # 仅允许明确的告警豁免。输入矛盾、接线错误、未测项和旧 check 的豁免不可放行。
     eligible = [i if i['severity'] == 'warning' else dict(i, severity='untested') for i in c.issues]
     return erc._apply_waivers(eligible, waivers if waivers is not None else [])
@@ -94,7 +94,7 @@ def _reference(c, electrical):
 
 def check_project(extracted, *, manifest=None, electrical=None, conditions=None, waivers=None,
                   dynamic=None, capture=None):
-    """输入为 inspection.execute 的完整 result，清单和快照由调用者按对应版本校验。"""
+    """输入为工程详细回读结果，清单和快照由调用者按对应版本校验。"""
     if not extracted.get('complete') or extracted.get('omissions') or not extracted.get('nets'):
         raise EvidenceMissing('需要完整的根图、器件库记录、网络和供电绑定')
     if electrical is not None:
@@ -116,7 +116,7 @@ def check_project(extracted, *, manifest=None, electrical=None, conditions=None,
     if dynamic is not None:
         from .dynamic_erc import evaluate
         extra['dynamic'] = evaluate(c, extracted['source']['sha256'], dynamic, capture)
-        binding = snapshots.fingerprint([binding, dynamic, extra['dynamic']['captureSha256']])
+        binding = fingerprint([binding, dynamic, extra['dynamic']['captureSha256']])
     reviewed = _review(c, binding, waivers)
     order = {'error': 0, 'untested': 1, 'warning': 2, 'info': 3}
     issues = sorted(c.issues, key=lambda i: (order[i['severity']], i['evidence'].get('startPs', -1),
@@ -148,7 +148,7 @@ def check_project(extracted, *, manifest=None, electrical=None, conditions=None,
 
 def _native(path, sha):
     from .verify import parse_erc
-    row = snapshots.read_json(path)
+    row = read_snapshot_json(path)
     if row['command'] != 'verify' or row['inputs']['project'] != sha or row.get('originalsUnchanged') is False:
         raise ValueError('原生 ERC 回执与工程摘要不符或原件已变更')
     entry = row.get('erc', {})
@@ -171,7 +171,7 @@ def _native(path, sha):
     text_sha = digest(text)
     archived = None
     if 'reviewSha256' in entry:
-        review = snapshots.read_json(evidence_file(path.parent, 'erc-review.json', entry['reviewSha256']))
+        review = read_snapshot_json(evidence_file(path.parent, 'erc-review.json', entry['reviewSha256']))
         if (review['textSha256'] != text_sha or review['status'] != status or review.get('errors') != count or
                 entry.get('numericCount') != review.get('numericCount')):
             raise ValueError('原生 ERC 复核记录与 OCR 原文不一致')
@@ -190,98 +190,55 @@ def _channels(records, kind):
                 yield name, {'net': target['sourceNet'], 'endpoint': target['endpoint']}
 
 
+def _observations(reviewed, path):
+    trace, doc = reviewed.capture, reviewed.receipt
+    result = doc['result']
+    digital = dict(_channels(result['instruments'], 'digitalRecorder'))
+    voltage = dict(_channels(result['instruments'], 'spiceRecorder'))
+    for file, names in trace.groups.items():
+        for name in names:
+            if name in voltage:
+                voltage[name].update(file=file, rows=trace.analog[name])
+            else:
+                digital[name].update(file=file, rows=trace.digital[name])
+    return dict(startPs=trace.start_ps, endPs=trace.end_ps, digital=digital, analog=voltage, reportSha256=digest(path),
+                projectSha256=doc['inputs']['project'], firmware=result['firmware'])
+
+
 def _wave(path, plan, data, project, capture=None):
-    from .digital_wave import summarize, to_vcd
-    from .wave import _settings, _replay
-    from .injection import _compare_sdf
-    from .wave_raw import parse_group
-    doc = snapshots.read_json(path)
-    start, end, channels = _settings(plan)
-    binding, result = doc['binding'], doc['result']
-    raw = binding['raw']
-    inputs = dict(project=data['source']['sha256'], plan=digest(plan))
+    from . import wave
+
     if any(item['status'] != 'present' for item in data['firmware']):
         raise EvidenceMissing('复判数字采集需要原工程的相邻固件')
+    reviewed = wave.review(path.parent, project, plan, receipt_path=path)
+    doc = reviewed.receipt
+    binding, result = doc['binding'], doc['result']
     firmware = {item['program']: item['sha256'] for item in data['firmware']}
-    if (doc['inputs'] != inputs or binding['firmware'] != firmware or
-            list(channels.items()) != list(result['channels'].items())):
+    if doc['inputs']['project'] != data['source']['sha256'] or binding['firmware'] != firmware:
         raise ValueError('数字采集回执、工程、固件或通道清单不匹配')
-    for sha in [binding['projectSha256'], binding['sdfSha256'], doc['traceSha256'], *raw.values()]:
-        if not isinstance(sha, str) or len(sha) != 64:
-            raise ValueError('数字采集缺少有效的文件摘要')
-    signals, groups = {}, []
-    for i in range((len(channels) + 3) // 4):
-        file = f'group-{i:02d}.raw'
-        names = list(channels)[4*i:4*i+4]
-        values, stats = parse_group(evidence_file(path.parent, file, raw[file]), i, names, start, end)
-        signals.update(values)
-        groups.append(dict(stats, file=file, channels=names))
-    summary = summarize(signals, start, end)
-    if len(raw) != len(groups) or groups != result['groups'] or summary != result['summary']:
-        raise ValueError('原始帧复算与数字采集报告不符')
-    # 复用 wave 的只读重放，检验接表副本、记录器和实际通道，避免只相信报告的通道名。
-    folder = path.parent
-    copy, taps, after, receipt = _replay(SimpleNamespace(project=project), {'inputs': inputs}, folder, channels, end)
-    if receipt != doc or {p.name for p in folder.glob('group-*.raw')} != raw.keys():
-        raise ValueError('采集目录与指定回执或分组不符')
-    sdf = evidence_file(folder, copy.with_suffix('.SDF').name, binding['sdfSha256'])
-    _compare_sdf(sdf, copy.name, after, taps)
-    for name, sha in firmware.items():
-        evidence_file(folder, name, sha)
-    vcd = evidence_file(folder, 'wave.vcd', doc['traceSha256'])
-    if vcd.read_bytes() != to_vcd(signals, start, end).encode('utf-8'):
-        raise ValueError('原始帧复算与 VCD 不符')
     if capture is not None:
-        digital = dict(_channels(result['instruments'], 'digitalRecorder'))
-        for group in groups:
-            for name in group['channels']:
-                digital[name].update(rows=signals[name], file=group['file'])
-        capture.update(startPs=start, endPs=end, digital=digital, analog={}, reportSha256=digest(path),
-                       projectSha256=inputs['project'], firmware=result['firmware'])
-    return dict(source='wave.raw', channels=channels, raw=raw, summary=summary, groups=groups,
+        capture.update(_observations(reviewed, path))
+    return dict(source='wave.raw', channels=reviewed.plan['channels'], raw=binding['raw'],
+                summary=result['summary'], groups=result['groups'],
                 binding=binding, traceSha256=doc['traceSha256'],
                 currentRun='untested', scope='仅数字网电平，未识别驱动主体、模拟幅值或输出类型')
 
 
 def _analog(path, plan, project, capture):
     from . import analog
-    from .wave_raw import parse_group
 
     if path.name != 'analog.report.json':
         raise ValueError('--analog-report 须指定原始 analog.report.json')
-    # 复用完整模拟复判链，临时导出的 CSV 和 VCD 不参与判据，也不写入证据目录。
-    report = {'checks': {}}
-    with TemporaryDirectory(prefix='prq-erc-') as tmp:
-        args = SimpleNamespace(project=project, plan=plan, replay=path.parent, out=Path(tmp) / 'review', timeout=45)
-        analog.execute(args, report)
-    doc = snapshots.read_json(path)
-    data = analog.settings(snapshots.read_json(plan))
-    start, end = data.get('startPs', 0), data['endPs']
-    binding, result = report['binding'], report['result']
+    reviewed = analog.review(path.parent, project, plan)
+    doc, data = reviewed.receipt, reviewed.plan
+    binding, result = doc['binding'], doc['result']
     if result['firmware'] and doc['checks'].get('firmwareCopy') != 'pass':
         raise ValueError('模拟采集缺少固件副本校验')
-    digital = dict(_channels(result['instruments'], 'digitalRecorder'))
-    voltage = dict(_channels(result['instruments'], 'spiceRecorder'))
-    # 必须保留同一皮秒的每个接受点。模拟统计的去重序列会漏掉此前的极值。
-    for prefix, table in [('analog', voltage), ('group', digital)]:
-        for i in range((len(table) + 3) // 4):
-            names = list(table)[4*i:4*i+4]
-            file = f'{prefix}-{i:02d}.raw'
-            raw = evidence_file(path.parent, file, binding['files'][file])
-            if prefix == 'analog':
-                frames = analog.parse(raw, binding['session'], i, names, data)
-                for j, name in enumerate(names):
-                    table[name].update(file=file, rows=[(ps, values[j]) for _, ps, values in frames])
-            else:
-                signals, _ = parse_group(raw, i, names, start, end)
-                for name in names:
-                    table[name].update(file=file, rows=signals[name])
-            evidence_file(path.parent, file, binding['files'][file])
+    observed = _observations(reviewed, path)
     source = data.get('source')
-    capture.update(startPs=start, endPs=end, digital=digital, analog=voltage, reportSha256=digest(path),
-                   projectSha256=report['inputs']['project'], firmware=result['firmware'],
-                   maxStepPs=data['maxStepPs'], sourceNet=voltage[source['channel']]['net'] if source else None)
-    return {'source': 'analog.raw', 'currentRun': 'untested', 'binding': binding, 'traceSha256': report['traceSha256'],
+    capture.update(observed, maxStepPs=data['maxStepPs'],
+                   sourceNet=observed['analog'][source['channel']]['net'] if source else None)
+    return {'source': 'analog.raw', 'currentRun': 'untested', 'binding': binding, 'traceSha256': doc['traceSha256'],
             'sampler': result['sampler'], 'reference': result['reference'], 'unit': result['unit'],
             'sourceModel': source, 'channels': data['channels'], 'digital': data.get('digital', {}),
             'groups': result['groups'], 'planStatus': doc['status'],
@@ -290,7 +247,7 @@ def _analog(path, plan, project, capture):
 
 def _load_manifest(path):
     from .manifest import load_manifest
-    from .multi import is_v3, load_manifest as load_v3
+    from .multi_manifest import is_v3, load_manifest as load_v3
     return load_v3(path) if is_v3(path) else load_manifest(path)
 
 
@@ -304,11 +261,11 @@ def execute(args, report):
         raise ValueError('--analog-plan 与 --analog-report 需要一起提供')
     if analog_report and (not dynamic_path or args.wave_report):
         raise ValueError('--analog-report 需配合 --dynamic，同窗数字通道须来自同一场 analog 采集')
-    code = inspection.execute(SimpleNamespace(project=args.project, command='extract'), report)
-    data = report.pop('result')
+    report['stage'] = 'input'
+    data = inspection.inspect_project(args.project, detailed=True, report=report)
     report['source'] = dict(data['source'], release=data.get('release'), fileVersion=data.get('fileVersion'))
-    report['checks']['readback'] = 'untested' if code else 'pass'
-    if code:
+    report['checks']['readback'] = 'pass' if data['complete'] else 'untested'
+    if not data['complete']:
         report.update(reason=data['reason'], result=dict(omissions=data['omissions'], coverage=data['coverage']))
         diagnostics.finish(report, 3)
         report['diagnostics'] = [dict(code='PROJECT.' + gap['code'], stage='readback', severity='untested',
@@ -323,11 +280,11 @@ def execute(args, report):
             report['inputs'][k] = digest(v)
     manifest = _load_manifest(args.manifest) if args.manifest else None
     electrical = snapshots.load(args.electrical, 'electrical', manifest) if args.electrical else None
-    conditions = snapshots.read_json(args.conditions) if args.conditions else None
-    dynamic = snapshots.read_json(dynamic_path) if dynamic_path else None
+    conditions = read_snapshot_json(args.conditions) if args.conditions else None
+    dynamic = read_snapshot_json(dynamic_path) if dynamic_path else None
     if dynamic_path and not isinstance(dynamic, dict):
         raise ValueError('--dynamic 需要运行工况对象')
-    waivers = snapshots.read_json(args.waivers) if args.waivers else None
+    waivers = read_snapshot_json(args.waivers) if args.waivers else None
     if (args.conditions and conditions is None) or (args.waivers and waivers is None):
         raise ValueError('条件或豁免文件不可为 null')
     history = report['history'] = {}

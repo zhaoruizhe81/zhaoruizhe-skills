@@ -5,10 +5,10 @@ from bisect import bisect_left
 from itertools import pairwise
 from operator import itemgetter
 
+from .validation import keys, require
 from .analog_stats import _hit
 from .decode_assert import _matches, _selector
 from .digital_wave import _validate
-from .instruments import keys, require
 from .run_decode import Decoder
 
 _PLACES = {'ps': 0, 'ns': 3, 'us': 6, 'µs': 6, 'ms': 9, 's': 12}

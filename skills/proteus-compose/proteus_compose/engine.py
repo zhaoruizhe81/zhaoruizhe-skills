@@ -1,9 +1,9 @@
 """数字仿真的采集边界。场景、断言、复判均不依赖后端命令语法。"""
-import hashlib
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, TypeVar
+
+from .evidence_io import save as save, sha as sha
 
 
 class Incomplete(Exception):
@@ -13,14 +13,6 @@ class Incomplete(Exception):
 def require(condition, message):
     if not condition:
         raise Incomplete(message)
-
-
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def save(path, obj):
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
 @dataclass(frozen=True)

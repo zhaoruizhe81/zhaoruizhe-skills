@@ -2,21 +2,28 @@
 from pathlib import Path
 import subprocess
 
-from .arm_backend import ArmEngine, SRAM
-from .arm_image import load_arm_image
-from .arm_scenario import compile_plan
-from .engine import Incomplete, require, save
-from .manifest import _choice, _fields, load_manifest
-from .pipeline import digest, evidence_file
+from .command_registry import add_command
+from .evidence_io import digest, evidence_file, fingerprint, save
+from .validation import choice as _choice, fields as _fields, read_snapshot_json as read_json
+from . import backend_registry as registry
+from .engine import Incomplete, require
+from .manifest import load_manifest
 from .profiles import profile_for
-from .program import load_program
-from .scenario import groups, load_scenario
-from .snapshots import fingerprint, read_json
-from .ucsim_backend import UcsimEngine
+
+
+def __getattr__(name):
+    # Keep the historical class exports without importing both engines for --help.
+    if name == 'UcsimEngine':
+        from .ucsim_backend import UcsimEngine
+        return UcsimEngine
+    if name == 'ArmEngine':
+        from .arm_backend import ArmEngine
+        return ArmEngine
+    raise AttributeError(name)
 
 
 def register(sub):
-    p = sub.add_parser('watch', help='离线读 CPU 和存储器，或用 Proteus 原生窗口观测断点、寄存器与 SRAM')
+    p = add_command(sub, 'watch')
     p.add_argument('manifest', type=Path, metavar='INPUT', help='离线清单或 --native 的 .pdsprj 工程')
     backend = p.add_mutually_exclusive_group(required=True)
     backend.add_argument('--scenario', type=Path, help='与 simulate 相同的离线场景，提供时长和激励')
@@ -41,7 +48,11 @@ def validate(doc, profile, duration_us):
     if not isinstance(points, list) or not 1 <= len(points) <= 64:
         raise ValueError('需要 1..64 个观察点')
     c51 = profile['architecture'] == 'mcs51'
-    spaces = {'iram': (0, 128), 'rom': (0, 4096)} if c51 else {'sram': (SRAM, SRAM+profile['sramBytes'])}
+    if c51:
+        spaces = {'iram': (0, 128), 'rom': (0, 4096)}
+    else:
+        from .arm_backend import SRAM
+        spaces = {'sram': (SRAM, SRAM+profile['sramBytes'])}
     registers = ['PC', 'SP', *(f'R{i}' for i in range(8 if c51 else 13))]
     registers += ['ACC', 'B', 'PSW', 'DPTR'] if c51 else ['LR']
     seen = set()
@@ -112,24 +123,27 @@ def _work(args, report):
     c51 = profile['architecture'] == 'mcs51'
     if c51:
         from . import watch_51 as backend
+        from .program import load_program
+        from .scenario import groups, load_scenario
         spec = load_scenario(args.scenario, manifest)
         require(mcu['clockHz'] == 12000000 and not groups(spec, manifest),
                 '8051 内部观测已核定 12 MHz、无外部驱动的单步定时场景')
         from .signals import CircuitMap
         require(not CircuitMap(manifest).fixed, '8051 固定端口接线需联合仿真')
         program = load_program(args.manifest, args.firmware, out, report, manifest)
-        engine = UcsimEngine()
     else:
         from . import watch_arm as backend
+        from .arm_image import load_arm_image
+        from .arm_scenario import compile_plan
         spec = read_json(args.scenario)
         blob = fw.read_bytes()
         image = load_arm_image(blob, fw.suffix, profile)
         _, program = compile_plan(manifest, spec, image)
         # A scenario supplies stimuli only. The A/B runs share no legacy RAM probes.
         program.watch = []
-        engine = ArmEngine(profile)
         (out/('input'+fw.suffix.lower())).write_bytes(blob)
         save(out/'manifest.json', manifest)
+    engine = registry.engine_for(profile, 'watch').load(profile)
     points = validate(doc, profile, spec['durationMs']*1000)
     checks['structure'] = 'pass'
     save(out/'plan.json', doc)

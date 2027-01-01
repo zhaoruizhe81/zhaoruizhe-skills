@@ -3,19 +3,19 @@
 import math
 import re
 from bisect import bisect_right
-from pathlib import Path
 
-from . import injection, wave
-from .instruments import InstrumentPlan, RunFixture, keys, require
+from .evidence_io import EvidenceMissing
+from .validation import keys, require
+from . import capture_io, injection
+from .instruments import InstrumentPlan, RunFixture
 from .interaction import Interactions
 from .net_targets import Targets
-from .pipeline import EvidenceMissing
+from .runtime import RUN_MODEL, RUN_SHA256
 from .stimulus import LIMIT, MAX_PS, compile_batch, pin_sample, pot_mv, pot_steps
 from .wave_raw import _LEVEL
 
 MS = 10**9
-MODEL = Path(__file__).resolve().parent / "resources/vsm" / RunFixture.dll
-SHA = "ce475ca6a774b5af626f9c0e25d81bed009ab6f0e26f37455a43a89260eb4fbf"
+MODEL, SHA = RUN_MODEL, RUN_SHA256
 
 
 def integer(n, lo, hi):
@@ -60,7 +60,7 @@ class Wiring:
         self.tick = plan.get("tickMs", 5)
         require(integer(self.tick, 1, 100), "tickMs 须为 1–100 的整数")
         self.channels = plan["channels"]
-        wave._validate_settings(
+        capture_io.validate_settings(
             {"schemaVersion": 1, "channels": self.channels, "endPs": 1}
         )
         self.digital = {}

@@ -8,7 +8,8 @@ from itertools import groupby
 from operator import itemgetter
 from sys import float_info
 
-from .manifest import _choice, _fields
+from .validation import choice as _choice, fields as _fields
+
 
 
 # 低位到高位依次为 abcdefg，B、D 使用七段字形 b、d。最高位为小数点。

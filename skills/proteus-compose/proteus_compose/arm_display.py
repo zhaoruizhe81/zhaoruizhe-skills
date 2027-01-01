@@ -3,8 +3,8 @@
 SSD1306 检查首个数据字节的页列和窗口内的最终像素，窗口外只记录写入。
 LCD1602 以 3.3 V 上电时刻为零点，R/W 接地，仅判读自增、无移屏的 ASCII 文本。
 """
+from .validation import choice as _choice, fields as _fields
 
-from .manifest import _choice, _fields
 
 
 _PINS = {f'P{port}{i}' for port in 'AB' for i in range(16)} | {'PC13', 'PC14', 'PC15', 'PD0', 'PD1'}

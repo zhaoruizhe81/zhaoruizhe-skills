@@ -3,12 +3,22 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
-from .pipeline import digest
+from . import __version__
+from .command_registry import add_command
+from .evidence_io import digest
 
 
 class ArgumentError(ValueError):
     pass
+
+
+def new_report(command):
+    return dict(runId=uuid4().hex, version=__version__, command=command, inputs={}, published=[],
+                checks={k: dict(status='untested', reason='未执行') for k in
+                        ('syntax', 'firmware', 'library', 'expand', 'route', 'generate', 'readback',
+                         'publish', 'open', 'sdf', 'erc', 'execution', 'function')})
 
 
 def _stage(report, code):
@@ -102,13 +112,13 @@ def write_new(path, report):
 
 
 def register(sub):
-    cmd = sub.add_parser('diagnose', help='将既有执行报告转为当前结果协议，不重跑实验')
+    cmd = add_command(sub, 'diagnose')
     cmd.add_argument('report', type=Path)
     cmd.add_argument('-o', '--output', type=Path)
 
 
 def execute(args, report):
-    from .instruments import read_json
+    from .validation import read_json
     before = digest(args.report)
     source = read_json(args.report)
     if (isinstance(source, dict) and 'command' not in source and 'planSha256' in source

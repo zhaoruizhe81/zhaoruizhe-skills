@@ -9,19 +9,23 @@ import time
 from argparse import Namespace
 from pathlib import Path
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest, evidence_file
+from .validation import keys, read_json, require
 from . import injection
-from .instrument_cli import desktop_path
+from .backend_registry import desktop_path
+from .project_io import read_project
 from .digital_wave import to_vcd
-from .health_session import desktop_lock, paused_clock, read_journal
-from .instruments import keys, read_json, require
-from .pipeline import EvidenceMissing, digest, evidence_file
+from .health_session import desktop_lock, paused_clock, sdf_name as _sdf_name, verify_windows
 from .run_decode import Decoder
-from .run_io import MODEL, MS, SHA, Stream, Wiring, integer, reply
+from .run_io import MS, Stream, Wiring, integer, reply
+from .runtime import RUN_MODEL as MODEL, RUN_SHA256 as SHA
 from .run_steps import Engine
+from .stimulus import step_difference
 
 
 def register(sub):
-    p = sub.add_parser("run", help="按仿真时间闭环操作并验收工程，或离线复判")
+    p = add_command(sub, 'run')
     p.add_argument("project", type=Path)
     p.add_argument("--scenario", required=True, type=Path)
     p.add_argument("--manifest", type=Path, help="核对 v3 节点与工程绑定")
@@ -405,7 +409,7 @@ def restore(src, out, project, binding):
     # exact archived copy and compare every extracted member to today's build.
     original = evidence_file(src / "project", project.name, recorded["project"] or "")
     require(
-        injection._read(original)[1] == injection._read(project)[1],
+        read_project(original)[1] == read_project(project)[1],
         "采集工程内容与重建接线不符",
     )
     shutil.copyfile(original, project)
@@ -431,75 +435,6 @@ def restore(src, out, project, binding):
         )
         shutil.copyfile(evidence_file(src, name, sha), out / name)
     return saved
-
-
-def _sdf_name(i):
-    return 'project.SDF' if i == 0 else f'window-{i}.SDF'
-
-
-def verify_windows(folder, sessions, transitions, images, binding):
-    windows = binding.get('windows')
-    pauses = {}
-    if 'windows' not in binding:
-        require('reopen' not in transitions, '缺少关闭重开的原生进程记录')
-        return pauses
-    require(isinstance(windows, list) and len(sessions) == len(transitions) and
-            len(windows) == 1 + transitions.count('reopen'), '原生窗口数量不符')
-    index = 0
-    previous_pid = None
-    for i, window in enumerate(windows):
-        require(isinstance(window, dict) and isinstance(window.get('file'), str)
-                and re.fullmatch(r'desktop-[a-f0-9]{32}\.jsonl', window['file'])
-                and isinstance(window.get('sha256'), str), '窗口证据路径或摘要无效')
-        rows = read_journal(evidence_file(folder, window['file'], window['sha256']))
-        cleanup = rows[-1]
-        pid, hwnd = cleanup.get('pid'), cleanup.get('hwnd')
-        require(len(rows) >= 4 and type(pid) is int and pid > 0 and pid != previous_pid and type(hwnd) is int and hwnd > 0
-                and cleanup.get('exited') is True and cleanup.get('forced') is False and cleanup.get('exitCode') == 0
-                and rows[0].get('projectSha256') == binding['project'] and rows[0]['stage'] == 'queued'
-                and rows[0]['kind'] == 'run' and rows[2].get('pid') == pid
-                and all(r.get('pid') == pid and r.get('hwnd') == hwnd for r in rows[3:]), '窗口归属、工程摘要或退出状态异常')
-        previous_pid = pid
-        sdf = _sdf_name(i)
-        require([r.get('sha256') for r in rows if r['stage'] == 'sdf' and r.get('file') == sdf] ==
-                [digest(evidence_file(folder / 'raw', sdf))], '窗口与 SDF 不匹配')
-        expected = ['queued', 'launch', 'launched', 'open', 'export', 'sdf']
-        first = index
-        while index < len(sessions):
-            expected.extend(['run', 'firstCallback', 'end', 'stop'])
-            transition = transitions[index]
-            index += 1
-            if transition != 'restart':
-                break
-        expected.extend(['identity', 'close', 'cleanup'])
-        require([r['stage'] for r in rows if r['stage'] not in ('resume', 'dispatch', 'pause', 'screenshot')] == expected,
-                '原生会话动作顺序不符')
-        require([r.get('index') for r in rows if r['stage'] == 'end'] == list(range(first, index)),
-                '原生窗口内会话编号错位')
-        identity = rows[-3]
-        require(identity.get('projectSha256') == binding['project'] and identity.get('firmware') == binding['firmware'],
-                '窗口结束时的工程或固件不符')
-        expected_segment = -1
-        for r in rows:
-            if r['stage'] == 'run':
-                expected_segment += 1
-            require(r['segment'] == expected_segment, '窗口内会话编号不连续')
-            if r['stage'] == 'firstCallback':
-                require(r['simPs'] == 0, '会话未从零开始')
-            if r['stage'] == 'end':
-                j = r.get('index')
-                require(type(j) is int and 0 <= j < len(sessions) and r['simPs'] == sessions[j]['endPs']
-                        and r.get('transition') == transitions[j], '分段时刻或重启方式与原始记录不符')
-            if r['stage'] == 'screenshot':
-                image = r.get('image')
-                require(image in images and image not in pauses and images[image]['clockSha256'] == r.get('clockSha256')
-                        and images[image]['session'] == first + expected_segment
-                        and images[image]['requestedPs'] == r.get('requestedPs') == r['simPs'] and type(r.get('pausedPs')) is int
-                        and r.get('resolutionPs') in (1000, 10**6) and r['pausedPs'] + r['resolutionPs'] > r['requestedPs'],
-                        '暂停原图与截图请求不符')
-                pauses[image] = {key: r[key] for key in ('requestedPs', 'pausedPs', 'resolutionPs')}
-    require(index == len(sessions) and pauses.keys() == images.keys(), '会话或截图时刻记录缺失')
-    return pauses
 
 
 def _capture(desk, project, raw, ctrl, binding, after, taps, unchanged, report, timeout):
@@ -536,36 +471,7 @@ def _step_difference(last, channels):
     if 'interact' in last['step']:
         from .interaction import difference
         return difference(last, channels)
-    signal = f"steps[{last['index']}]"
-    evidence = last.get('evidence')
-    common = dict(session=last['session'], ps=last['endPs'])
-    if 'stimulus' not in last['step'] or not isinstance(evidence, dict) or not evidence.get('firstDifference'):
-        return dict(common, signal=signal, expected=last['step'], actual=evidence, reason='仿真等待超时')
-
-    event = evidence['firstDifference']
-    uncertain = last['status'] == 'untested'
-    common.update(step=last['index'], stage=evidence['stage'], event=event)
-    if evidence['stage'] == 'response':
-        response = event['response']
-        reason = response.get('reason') or ('响应缺少有效观测' if uncertain else '未在指定时间内观察到响应')
-        common['ps'] = response.get('responsePs') or min(last['endPs'], response.get('deadlinePs', last['endPs']))
-        return dict(common, signal=','.join(response['expected']), expected=response['expected'], actual=response.get('actual'),
-                    reason=reason)
-    if 'row' in event:
-        # Locate a late deselection without changing the historical replay receipt.
-        trace = channels.get(event['row'], [])
-        start = event['scheduledPs']
-        level = next((v for t, v in reversed(trace) if t <= start), None)
-        if level is None or event['rowLevels'] != ['0']:
-            common['ps'] = start
-            if level == '0':
-                common['ps'] = next(t for t, v in trace if t > start and v != '0')
-            return dict(common, signal=event['row'], expected=['0'], actual=event['rowLevels'] if level is not None else None,
-                        reason='行选通证据不足' if uncertain else '矩阵行未在整个驱动窗口内选通')
-    common['ps'] = event.get('violationPs', event['samplePs'])
-    return dict(common, signal=event['pin'], expected=event['expected'],
-                actual=event.get('violationLevel', event['observed']),
-                reason='输入电平缺少有效观测' if uncertain else '输入回读与驱动不符')
+    return step_difference(last, channels)
 
 
 def execute(args, report):

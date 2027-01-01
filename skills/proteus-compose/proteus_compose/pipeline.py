@@ -1,46 +1,17 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
-from uuid import uuid4
+from pathlib import Path
 
-from . import __version__
+from .diagnostics import new_report as new_report
+from .evidence_io import ROOT as ROOT, EvidenceMissing, digest, dump
+from .evidence_io import evidence_file as evidence_file  # noqa: PLC0414 - legacy script imports
 from .ihex import parse_hex
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-class EvidenceMissing(RuntimeError):
-    pass
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def evidence_file(folder, name, expected=None):
-    """Check a captured file before reading it or copying it into a replay."""
-    path = folder / name
-    if path.is_symlink() or not path.is_file():
-        raise EvidenceMissing(f'缺少采集证据 {name}')
-    if expected is not None and digest(path) != expected:
-        raise ValueError(f'{name} 摘要不符')
-    return path
-
-
-def dump(path, obj):
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
-
-
-def new_report(command):
-    return dict(runId=uuid4().hex, version=__version__, command=command, inputs={}, published=[],
-                checks={k: dict(status='untested', reason='未执行') for k in
-                        ('syntax', 'firmware', 'library', 'expand', 'route', 'generate', 'readback',
-                         'publish', 'open', 'sdf', 'erc', 'execution', 'function')})
+from .runtime import ensure_bundled_core
+from .snapshots import resolved as resolved
 
 
 def check(report, name, action):
@@ -78,23 +49,6 @@ def firmware(source, manifest):
     return path
 
 
-def ensure_bundled_core():
-    """只在需要引擎时定位 core，后续绝对导入沿用该包的搜索路径。"""
-    engine = ROOT / 'vendor' / 'proteus-auto'
-    expected = engine / 'core' / '__init__.py'
-    if not expected.is_file():
-        raise ImportError(f'缺少随附引擎 {expected}')
-    sys.path.insert(0, str(engine))
-    try:
-        import core
-    finally:
-        sys.path.pop(0)
-    # 已导入的同名包优先于 sys.path，混用两份引擎会导致类型和接线规则不一致。
-    loaded = getattr(core, '__file__', None)
-    if not loaded or Path(loaded).resolve() != expected.resolve():
-        raise ImportError(f'已加载其他 core 引擎 {loaded}，本工具需要 {expected}')
-
-
 def environment(report, need_template, *, with_firmware=True):
     ensure_bundled_core()
     from core import lib_scanner
@@ -121,37 +75,6 @@ def environment(report, need_template, *, with_firmware=True):
         raise OSError(f'缺少器件库 {lib}，请在启动前设置 PROTEUS_HOME')
     if need_template and not template.is_file():
         raise OSError(f'缺少模板 {template}')
-
-
-def resolved(manifest, sch, origins):
-    components = {}
-    v2 = manifest['schemaVersion'] == 2
-    for ref, part in sorted(sch.components.items()):
-        pointer = origins[ref]
-        module = 'mcu' if pointer == '/mcu' else ref
-        if pointer.startswith('/modules/'):
-            module = manifest['modules'][int(pointer.split('/')[2])]['id']
-        for key, val in part.properties.items():
-            try:
-                val.encode('latin1')
-            except UnicodeEncodeError:
-                raise ValueError(f'{pointer} {ref}.{key} 无法无损编码') from None
-        components[ref] = dict(device=part.device, kind=part.footprint.kind, part=part.part,
-                               properties=part.properties, origin=pointer, module=module,
-                               at=part.pos, rotation=part.rotation, layerHint=part.layer_hint)
-    nets = []
-    for net in sch.nets:
-        row = dict(supply=sch.rail(net) if hasattr(sch, 'rail') else (
-                       'VCC' if net.is_power else 'GND' if net.is_ground else None),
-                   pins=sorted(map(str, net.pins)))
-        if v2:
-            row['name'] = net.name
-        nets.append(row)
-    result = dict(name=sch.name, components=components, nets=sorted(nets, key=lambda n: n['pins']))
-    if v2 and 'mcu' in manifest:
-        from .signals import CircuitMap
-        result['signals'] = CircuitMap(manifest).describe()
-    return result
 
 
 def readback(project, sch):

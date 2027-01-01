@@ -3,7 +3,8 @@
 from bisect import bisect_left, bisect_right
 from operator import itemgetter
 
-from .instruments import keys, require
+from .validation import keys, require
+
 
 
 _KINDS = {

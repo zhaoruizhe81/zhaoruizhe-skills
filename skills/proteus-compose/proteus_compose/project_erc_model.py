@@ -2,7 +2,8 @@
 from collections import Counter, defaultdict
 from copy import copy
 
-from . import erc, snapshots
+from .evidence_io import fingerprint
+from . import erc
 from .erc_loads import quantity
 from .erc_stm32 import check_stm32
 from .profiles import canonical_pin, profile_for
@@ -340,7 +341,7 @@ class Circuit(erc._Circuit):
         parts = {ref: [p['device'], p['part'], p['properties'],
                        {k: [v['type'], v['hidden'], v['pads']] for k, v in p['pins'].items()}]
                  for ref, p in self.parts.items()}
-        return snapshots.fingerprint(['project-erc/1', self.manifest, parts, nets, self.power, self.firmware, conditions])
+        return fingerprint(['project-erc/1', self.manifest, parts, nets, self.power, self.firmware, conditions])
 
 
 def status(rows):

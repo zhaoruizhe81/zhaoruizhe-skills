@@ -3,9 +3,8 @@
 import re
 from sys import float_info
 
-from .manifest import (
-    _CONTROL, _MCU_FIELDS, _child, _choice, _fields, _filename, _firmware, _layout, _mcu_settings, _modules,
-)
+from .validation import child as _child, choice as _choice, fields as _fields
+from .manifest import _CONTROL, _MCU_FIELDS, _filename, _firmware, _layout, _mcu_settings, _modules
 from .profiles import canonical_pin, profile_for
 from .stm32 import is_arm
 

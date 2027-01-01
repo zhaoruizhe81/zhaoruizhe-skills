@@ -1,18 +1,17 @@
 """Review a native instrument capture or undo a single verified injection batch."""
 
-import os
-import shutil
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
+from .command_registry import add_command
+from .evidence_io import digest
+from .validation import read_json, require
 from . import diagnostics, injection
-from .engine import sha
-from .instruments import read_json, require
-from .pipeline import digest
+from .project_io import copy_files, firmware_sources, member_receipt, read_project, verify_firmware
+from .project_transaction import staged_project
 
 
 def register(sub):
-    root = sub.add_parser('meters', help='复读原生仪表位图或按注入回执撤表')
+    root = add_command(sub, 'meters')
     modes = root.add_subparsers(dest='operation', required=True)
     read = modes.add_parser('read', help='依据原始 PAUSED 状态、位图和 SDF 复判读数')
     read.add_argument('--capture', type=Path, required=True)
@@ -50,8 +49,8 @@ def bind(project, base, plan, receipt):
     inputs = doc.get('inputs')
     require(isinstance(inputs, dict) and inputs.get('project') == result['sourceSha256']
             and inputs.get('plan') == result['planSha256'], '回执输入摘要冲突')
-    before, original = injection._read(base, result['sourceSha256'])
-    after, modified = injection._read(project, result['projectSha256'])
+    before, original = read_project(base, result['sourceSha256'])
+    after, modified = read_project(project, result['projectSha256'])
     planner = injection._plan
     if 'meterReference' in result:
         from .meters_reference import REFERENCE, planner
@@ -59,8 +58,7 @@ def bind(project, base, plan, receipt):
     description, positions, records = planner(plan, before)
     expected = inject(original, list(description.instruments), injection._router(before, positions, records))
     require(list(modified) == list(original) and modified == expected, '接表副本存在额外变更')
-    members = {name: {'changed': data != modified[name], 'sourceSha256': sha(data), 'projectSha256': sha(modified[name])}
-               for name, data in original.items()}
+    members = member_receipt(original, modified)
     require(members == result.get('members') and before['counts'] == result.get('before') and
             after['counts'] == result.get('after') and after['firmware'] == result.get('firmware'),
             '成员、固件或器件计数与回执不符')
@@ -72,21 +70,15 @@ def bind(project, base, plan, receipt):
 
 def restore(project, base, before, out):
     """Recover original geometry, UID gaps and wire styles, not only logical connectivity."""
-    require(not os.path.lexists(out), f'撤表输出目录已存在 {out}')
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out.parent) as tmp:
-        staged = Path(tmp) / 'restore'
-        staged.mkdir()
+    with staged_project(out) as staged:
         copy = staged / base.name
-        shutil.copyfile(base, copy)
-        injection._copy_firmware(base, staged, before['firmware'])
-        restored, _ = injection._read(copy)
+        copy_files({base: before['source']['sha256'], **firmware_sources(base, before['firmware'])}, staged)
+        restored, _ = read_project(copy)
         require(restored['source']['sha256'] == before['source']['sha256'] == digest(base) and
                 all(restored[k] == before[k] for k in ('components', 'terminals', 'generators', 'nets',
                                                        'power', 'firmware', 'wires')),
                 '撤表副本与原工程不一致')
-        require(not os.path.lexists(out), f'撤表输出目录已存在 {out}')
-        staged.rename(out)
+        verify_firmware(base, before['firmware'])
     return {'mode': 'restoreBatch', 'project': str(out / base.name), 'projectSha256': restored['source']['sha256'],
             'measuredSha256': digest(project), 'counts': restored['counts'], 'byteIdentical': True}
 

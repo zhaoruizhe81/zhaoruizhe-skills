@@ -1,24 +1,27 @@
 """只读查询、语义差异与基于源摘要的单根图副本编辑。"""
 
-from pathlib import Path, PureWindowsPath
-from tempfile import TemporaryDirectory
+from pathlib import Path
 import json
 import os
 import re
 import xml.etree.ElementTree as ET
-from zipfile import ZipFile
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest
+from .validation import keys, read_json, require
 from . import inspection
 from .edit_compare import component, diff, query, summary
-from .engine import sha
-from .instruments import keys, read_json, require
-from .pipeline import EvidenceMissing, digest
+from .project_io import copy_files, member_receipt, read_project, validate_firmware, write_archive
+from .project_transaction import staged_project
+
+
+_firmware = validate_firmware
 
 
 def register(sub):
-    lookup = sub.add_parser('query', help='按位号、引脚或网络查询相邻端点与供电')
-    compare = sub.add_parser('diff', help='比较两张根图的器件、属性、端点、几何和固件')
-    edit = sub.add_parser('edit', help='在新目录预览或执行受约束的单张根图编辑')
+    lookup = add_command(sub, 'query')
+    compare = add_command(sub, 'diff')
+    edit = add_command(sub, 'edit')
     for cmd in (lookup, compare, edit):
         cmd.add_argument('project', type=Path)
     for cmd in (lookup, compare):
@@ -41,14 +44,11 @@ def register(sub):
     edit.add_argument('--pds', type=Path, help='Windows PDS.EXE')
 
 
-def _read(path, report, key):
+def _read(path, report, key, *, full=False):
     require(path.suffix.lower() == '.pdsprj', f'需要 .pdsprj 工程 {path}')
     before = report['inputs'][key] = digest(path)
-    files, members = inspection._archive(path)
-    data = inspection._inspect(path, files, members, detailed=True)
-    require(digest(path) == before, f'读取期间工程变化 {path}')
-    data['source'] = dict(path=str(path), sha256=before, unchanged=True, members=members)
-    return data, files
+    files, members = inspection.read_archive(path, full=full)
+    return inspection.inspect_members(path, files, members, expected=before), files
 
 
 def _check(report, target, expected, actual):
@@ -76,65 +76,6 @@ def _plan(args, report):
     _check(report, 'sourceSha256', expected.lower(), report['inputs']['project'])
     require(isinstance(ops, list) and 1 <= len(ops) <= 128, '需要 1–128 项 operations')
     return ops
-
-
-def _profile(row):
-    from .profiles import is_f401, profile_for
-    model, props = row['device'], row['properties']
-    profile = {'AT89C51': 'at89c51', 'STM32F103C8': 'stm32f103c8t6', 'BLUEPILL': 'bluepill'}.get(model)
-    if is_f401(model):
-        profile = model.lower() + ('u6' if model[-2] == 'C' else 't6')
-    if not profile:
-        raise EvidenceMissing(f"{row['ref']}.PROGRAM 未验证型号 {model}")
-    doc = profile_for({'mcu': dict(profile=profile, device=model)})
-    expected = 'DIL40' if model == 'AT89C51' else doc['package']
-    require(props.get('PACKAGE', '') == expected, f"{row['ref']}.PROGRAM 封装应为 {expected!r}")
-    if model == 'AT89C51':
-        require(props.get('ROM') == '4096', f"{row['ref']} ROM 应为 4096 字节")
-    return doc
-
-
-def _firmware(project, data, override=None):
-    from .arm_image import load_arm_image
-    from .ihex import parse_hex
-    sources, images = {}, {}
-    for item in data['firmware']:
-        name, ref = item['program'], item['ref']
-        label = f'{ref}.PROGRAM {name!r}'
-        path = project.parent / name
-        require(name and PureWindowsPath(name).name == name and not re.search(r'[<>:"|?*\x00-\x1f]', name)
-                and not re.match(r'^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) *\.', name, re.I)
-                and path.suffix.lower() in ('.hex', '.elf', '.axf'),
-                f'{label} 须为同目录固件')
-        require(not path.is_symlink(), f'{label} 固件路径为链接')
-        if override and ref == override[0]:
-            src = override[1]
-            require(name == src.name and not src.is_symlink(), f'{label} 新固件文件名或路径不符')
-            if not src.is_file():
-                raise FileNotFoundError(f'{label} 缺少文件 {src}')
-            require(not path.exists() or digest(path) == digest(src), f'{label} 同名异内容')
-            if not path.exists():
-                path = src
-        if not path.is_file():
-            raise FileNotFoundError(f'{label} 缺少文件 {path}')
-        raw = path.read_bytes()
-        signature = sha(raw)
-        if item.get('sha256'):
-            require(item['sha256'] == signature, f'{label} 固件摘要变化')
-        item.update(status='present', sha256=signature)
-        require(images.setdefault(name.casefold(), (name, signature)) == (name, signature), f'{label} 同名冲突')
-        row = component(data, ref)
-        profile = _profile(row)
-        try:
-            if row['device'] == 'AT89C51':
-                require(path.suffix.lower() == '.hex', 'AT89C51 仅支持 Intel HEX')
-                parse_hex(raw)
-            else:
-                load_arm_image(raw, path.suffix, profile)
-        except ValueError as exc:
-            raise ValueError(f'{label} {exc}') from exc
-        sources[path] = signature
-    return sources
 
 
 def _preview(args, report, before, files, ops):
@@ -168,7 +109,7 @@ def _preview(args, report, before, files, ops):
             from .edit_route import apply
             expected_nets = apply(root, data, op, step)
         files = root.save()
-        actual = inspection._inspect(args.project, files, list(files), detailed=True)
+        actual = inspection.inspect_members(args.project, files)
         require(actual['complete'], f"{where} 修改后回读不完整 {actual['omissions']}")
         if op['op'] == 'set':
             expected = [dict(ref=row['ref'], field=k, before=row['properties'][k], after=v) for k, v in sorted(patch.items())]
@@ -184,7 +125,7 @@ def _preview(args, report, before, files, ops):
         data = actual
     require(not args.firmware or override, '--firmware 只用于替换 PROGRAM')
     report['stage'] = 'firmware'
-    firmware = _firmware(args.project, data, override)
+    firmware = validate_firmware(args.project, data, override)
     result['preview'] = diff(before, data)
     result['firmware'] = data['firmware']
     result['after'] = data['counts']
@@ -192,20 +133,12 @@ def _preview(args, report, before, files, ops):
 
 
 def _write(path, source, files, firmware):
-    from shutil import copyfile
-    with ZipFile(source) as src, ZipFile(path, 'x') as dest:
-        dest.comment = src.comment
-        for name in src.namelist():
-            dest.writestr(src.getinfo(name), files[name])
-    for src, signature in firmware.items():
-        copy = path.parent / src.name
-        copyfile(src, copy)
-        require(digest(copy) == signature, f'固件复制摘要不符 {copy.name}')
+    write_archive(source, path, files)
+    copy_files(firmware, path.parent)
 
 
 def _edit(args, report, before, original):
-    from .injection import _read as strict_read
-    from .instrument_cli import desktop_path
+    from .backend_registry import desktop_path
     source, out = args.project, args.out
     checks = report['checks']
     checks.update(dict.fromkeys(('preview', 'firmware', 'readback', 'publish', 'nativeSave', 'nativeReopen',
@@ -232,20 +165,15 @@ def _edit(args, report, before, original):
     if args.sdf:
         sources[args.sdf] = report['inputs']['sdf'] = digest(args.sdf)
     report['stage'] = 'firmware'
-    sources.update(_firmware(source, before))
+    sources.update(validate_firmware(source, before))
     report['stage'] = 'preview'
     modified, after, firmware = _preview(args, report, before, original, ops)
     for path, signature in firmware.items():
         _check(report, str(path), sources.setdefault(path, signature), signature)
     if firmware:
         checks['firmware'] = 'pass'
-    with ZipFile(source) as src:
-        for name in names:
-            if name not in original:
-                original[name] = modified[name] = src.read(name)
-    result['members'] = {k: dict(changed=original[k] != modified[k], sourceSha256=sha(original[k]),
-                                 projectSha256=sha(modified[k])) for k in names}
-    changed = [k for k in names if original[k] != modified[k]]
+    result['members'] = member_receipt(original, modified)
+    changed = [name for name, item in result['members'].items() if item['changed']]
     require(set(changed) <= {'ROOT.DSN', 'ROOT.CDB'}, f'变更成员异常 {changed}')
     result['changedMembers'] = changed
     checks['preview'] = 'pass'
@@ -267,10 +195,11 @@ def _edit(args, report, before, original):
         unchanged()
         return
     report['stage'] = 'readback'
-    with TemporaryDirectory(dir=out) as temp:
-        staged = Path(temp) / source.name
+    project = out / source.name
+    with staged_project(out, publish=[*(path.name for path in firmware), source.name]) as stage:
+        staged = stage / source.name
         _write(staged, source, modified, firmware)
-        observed, saved = strict_read(staged)
+        observed, saved = read_project(staged)
         require(list(saved) == names and saved == modified, '工程副本成员或字节与预览不符')
         _check(report, 'firmware', after['firmware'], observed['firmware'])
         result['readback'] = diff(before, observed)
@@ -283,12 +212,7 @@ def _edit(args, report, before, original):
             checks['sdfComparison'] = 'pass'
         unchanged()
         report['stage'] = 'publish'
-        project = out / source.name
-        # 全部复核后最后发布工程文件。硬链接不会覆盖并发创建的同名文件。
-        for src in firmware:
-            os.link(staged.parent / src.name, out / src.name)
-        os.link(staged, project)
-        result.update(project=str(project), projectSha256=observed['source']['sha256'])
+    result.update(project=str(project), projectSha256=observed['source']['sha256'])
     checks['publish'] = 'pass'
     report['published'] = [str(project), *(str(out / p.name) for p in firmware)]
     if args.verify:
@@ -311,7 +235,7 @@ def execute(args, report):
         require(not os.path.lexists(args.out), f'输出目录已存在 {args.out}')
         args.out.mkdir(parents=True, exist_ok=False)
         report['reportPath'] = str(args.out / 'edit.report.json')
-    before, files = _read(args.project, report, 'project')
+    before, files = _read(args.project, report, 'project', full=args.command == 'edit')
     report['checks']['structure'] = 'pass' if before['complete'] else 'untested'
     report['stage'] = args.command
     if args.command == 'query':

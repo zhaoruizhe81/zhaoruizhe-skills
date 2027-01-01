@@ -1,7 +1,8 @@
 """复判高有效舵机脉冲、STEP/DIR 和 PWM/DIR 命令，不推算机械运动。"""
 
+from .validation import choice as _choice, fields as _fields
 from . import pulse
-from .manifest import _choice, _fields, _positive
+from .manifest import _positive
 
 
 _DRIVE = {'servo': 'pin', 'stepper': 'stepPin', 'dc_motor': 'pwmPin'}

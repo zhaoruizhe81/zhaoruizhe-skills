@@ -1,5 +1,6 @@
 """Read the firmware once, bind the source and prepare a checked 8051 program image."""
-from .engine import require, save, sha
+from .evidence_io import save, sha
+from .engine import require
 from .ihex import encode_hex, parse_hex
 from .manifest import load_manifest
 from .mcs51 import check_code

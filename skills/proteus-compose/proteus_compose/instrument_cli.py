@@ -1,29 +1,14 @@
 """Place, study, and independently compare Proteus instruments."""
-import os
 from pathlib import Path
 
+from .backend_registry import desktop_path
+from .command_registry import add_command, desktop_arg
+from .evidence_io import digest
 from .instruments import load_plan, verify_instrument_sdf
-from .pipeline import digest
-
-
-def desktop_arg(cmd):
-    cmd.add_argument('--pds', type=Path, help='PDS.EXE，默认使用 PROTEUS_HOME/BIN/PDS.EXE')
-
-
-def desktop_path(path):
-    if os.name != 'nt':
-        raise OSError('采集或重开工程需要 Windows 交互桌面')
-    if path is None:
-        if not os.getenv('PROTEUS_HOME'):
-            raise OSError('需提供 --pds 或设置 PROTEUS_HOME')
-        path = Path(os.environ['PROTEUS_HOME']) / 'BIN/PDS.EXE'
-    if not path.is_file() or path.name.casefold() != 'pds.exe':
-        raise OSError(f'未找到 PDS.EXE {path}')
-    return path.resolve()
 
 
 def register(sub):
-    root = sub.add_parser('instrument', help='研究、生成原生仪表，复核保存后的完整网表')
+    root = add_command(sub, 'instrument')
     modes = root.add_subparsers(dest='operation', required=True)
     study = modes.add_parser('study', help='比较基准工程与已放置仪表的工程')
     study.add_argument('base', type=Path)

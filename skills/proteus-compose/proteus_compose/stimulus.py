@@ -6,7 +6,8 @@ from itertools import pairwise
 from math import isfinite
 from random import Random
 
-from .instruments import keys, require
+from .validation import keys, require
+
 
 MS = 10**9
 LIMIT = 65536
@@ -335,6 +336,39 @@ def assess(edges, inputs, channels, dispatch, end):
                 "stage": "response",
             }
     return "pass", {"events": records}
+
+
+def step_difference(last, channels):
+    signal = f"steps[{last['index']}]"
+    evidence = last.get('evidence')
+    common = dict(session=last['session'], ps=last['endPs'])
+    if 'stimulus' not in last['step'] or not isinstance(evidence, dict) or not evidence.get('firstDifference'):
+        return dict(common, signal=signal, expected=last['step'], actual=evidence, reason='仿真等待超时')
+
+    event = evidence['firstDifference']
+    uncertain = last['status'] == 'untested'
+    common.update(step=last['index'], stage=evidence['stage'], event=event)
+    if evidence['stage'] == 'response':
+        response = event['response']
+        reason = response.get('reason') or ('响应缺少有效观测' if uncertain else '未在指定时间内观察到响应')
+        common['ps'] = response.get('responsePs') or min(last['endPs'], response.get('deadlinePs', last['endPs']))
+        return dict(common, signal=','.join(response['expected']), expected=response['expected'], actual=response.get('actual'),
+                    reason=reason)
+    if 'row' in event:
+        # Locate a late deselection without changing the historical replay receipt.
+        trace = channels.get(event['row'], [])
+        start = event['scheduledPs']
+        level = next((v for t, v in reversed(trace) if t <= start), None)
+        if level is None or event['rowLevels'] != ['0']:
+            common['ps'] = start
+            if level == '0':
+                common['ps'] = next(t for t, v in trace if t > start and v != '0')
+            return dict(common, signal=event['row'], expected=['0'], actual=event['rowLevels'] if level is not None else None,
+                        reason='行选通证据不足' if uncertain else '矩阵行未在整个驱动窗口内选通')
+    common['ps'] = event.get('violationPs', event['samplePs'])
+    return dict(common, signal=event['pin'], expected=event['expected'],
+                actual=event.get('violationLevel', event['observed']),
+                reason='输入电平缺少有效观测' if uncertain else '输入回读与驱动不符')
 
 
 def pot_mv(config, percent):

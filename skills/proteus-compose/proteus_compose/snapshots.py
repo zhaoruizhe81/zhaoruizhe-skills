@@ -1,14 +1,14 @@
 """Free-standing circuit data. Consumers do not import the Proteus engine."""
 from __future__ import annotations
 
-from copy import deepcopy
-from hashlib import sha256
-import json
 import math
+from copy import deepcopy
 
 from . import __version__
-from .pipeline import digest, dump, resolved
+from .evidence_io import digest, dump, fingerprint
 from .stm32 import is_arm
+from .validation import _snapshot_object as _unique  # noqa: F401 - legacy snapshot hook
+from .validation import read_snapshot_json as read_json
 
 # The v1 board has exactly one 5 V rail. These aliases do not generalize to multi-supply designs.
 SUPPLY_ALIASES = {'VCC': ['VCC', 'VDD', '+5V', 'VCC/VDD'], 'GND': ['GND', 'VSS', '0V', 'GROUND']}
@@ -17,9 +17,35 @@ ARM_ALIASES = {'3V3': ['3V3', '+3.3V', 'VDD', 'VDDA', 'VCC/VDD'],
 VOLTAGE = {'3V3': 3.3, '5V': 5.0, 'GND': 0.0}
 
 
-def fingerprint(value):
-    raw = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
-    return sha256(raw.encode('utf-8')).hexdigest()
+def resolved(manifest, sch, origins):
+    components = {}
+    v2 = manifest['schemaVersion'] == 2
+    for ref, part in sorted(sch.components.items()):
+        pointer = origins[ref]
+        module = 'mcu' if pointer == '/mcu' else ref
+        if pointer.startswith('/modules/'):
+            module = manifest['modules'][int(pointer.split('/')[2])]['id']
+        for key, val in part.properties.items():
+            try:
+                val.encode('latin1')
+            except UnicodeEncodeError:
+                raise ValueError(f'{pointer} {ref}.{key} 无法无损编码') from None
+        components[ref] = dict(device=part.device, kind=part.footprint.kind, part=part.part,
+                               properties=part.properties, origin=pointer, module=module,
+                               at=part.pos, rotation=part.rotation, layerHint=part.layer_hint)
+    nets = []
+    for net in sch.nets:
+        row = dict(supply=sch.rail(net) if hasattr(sch, 'rail') else (
+                       'VCC' if net.is_power else 'GND' if net.is_ground else None),
+                   pins=sorted(map(str, net.pins)))
+        if v2:
+            row['name'] = net.name
+        nets.append(row)
+    result = dict(name=sch.name, components=components, nets=sorted(nets, key=lambda n: n['pins']))
+    if v2 and 'mcu' in manifest:
+        from .signals import CircuitMap
+        result['signals'] = CircuitMap(manifest).describe()
+    return result
 
 
 def seal(kind, **fields):
@@ -243,17 +269,6 @@ def _validate_model(doc):
         if original['digest'] != doc['electricalDigest']:
             raise ValueError('场景与电气快照摘要不符')
         _geometry(doc, pins, routed)
-
-
-def _unique(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError('重复的 JSON 字段')
-    return obj
-
-
-def read_json(path):
-    return json.loads(path.read_text(encoding='utf-8-sig'), object_pairs_hook=_unique)
 
 
 def load(path, kind, manifest=None):

@@ -2,10 +2,11 @@
 from collections import defaultdict
 import struct
 
+from .evidence_io import sha
 from . import arm_bus, arm_display, arm_motors, arm_sensors, peripherals
 from .arm_backend import flash_data, touches_word
 from .arm_gpio import label
-from .engine import require, sha
+from .engine import require
 
 
 def validate(events, plan, *, require_activity=True):

@@ -3,36 +3,21 @@
 from collections import Counter, defaultdict
 from dataclasses import replace
 import os
-from pathlib import Path
 import re
-import shutil
-from tempfile import TemporaryDirectory
-from zipfile import ZipFile
 
-from . import inspection
-from .engine import sha
-from .instruments import (DC_MODELS, DEVICES, LOGIC_BUSES, LOGIC_SDF, RAILS, SCOPE_FLAGS, SCOPE_SETTINGS, InstrumentPlan, _bindings,
-                          _fields, _instruments, _parse_sdf, _read_plan, _sdf_name, _unquote,
-                          decimal_value, endpoint, keys, require)
-from .net_targets import Targets, check_sdf
-from .pipeline import EvidenceMissing, digest
+from .evidence_io import digest
+from .validation import keys, require
+from .instruments import (
+    DC_MODELS, DEVICES, LOGIC_BUSES, LOGIC_SDF, RAILS, SCOPE_FLAGS, SCOPE_SETTINGS, InstrumentPlan, _bindings,
+    _instruments, _read_plan, decimal_value, endpoint,
+)
+from .net_targets import Targets, check_sdf, parse_sdf as _parse_sdf
+from .project_io import copy_firmware, member_receipt, read_project, sdf_part_values, verify_firmware, write_archive
+from .project_transaction import staged_project
 
 
-def _read(path, expected=None):
-    before = expected or digest(path)
-    files, members = inspection._archive(path)
-    # _inspect 依赖 _archive 的子集来识别额外图纸，核对完整性后再补齐其他成员。
-    data = inspection._inspect(path, files, members, detailed=True)
-    if not data['complete']:
-        reason = f'工程回读不完整 {path.name}：{data["reason"]}'
-        if expected is not None:
-            raise EvidenceMissing(reason)
-        raise ValueError(reason)
-    with ZipFile(path) as archive:
-        files = {name: files[name] if name in files else archive.read(name) for name in members}
-    require(digest(path) == before, f'读取期间工程摘要变化 {path}')
-    data['source'] = dict(path=str(path), sha256=before, members=members, unchanged=True)
-    return data, files
+_read = read_project
+_copy_firmware = copy_firmware
 
 
 def _check_base(base, source):
@@ -234,16 +219,7 @@ def _readback(before, after, plan, positions, records):
 
 
 def _meter_baseline(path, after, parts):
-    # Passive master values live in PARTLIST's third column, outside the KEY=VALUE property map.
-    values = {}
-    active = False
-    for line in Path(path).read_text(encoding='latin1').splitlines():
-        line = line.strip()
-        if line.startswith('*'):
-            active = line.startswith('*PARTLIST,')
-        elif active and line:
-            fields = _fields(line)
-            values[_sdf_name(_unquote(fields[0]))] = _unquote(fields[2])
+    values = sdf_part_values(path)
     for row in after['components']:
         if row['kind'] == 'instrument':
             continue
@@ -322,21 +298,6 @@ def _compare_sdf(path, design, after, plan):
                 require(pin_types[ref].get(pin) == kind, f'SDF {ref}.{pin} 引脚类型不符 {kind}')
 
 
-def _copy_firmware(source, stage, firmware):
-    copied = {}
-    for item in firmware:
-        if item['status'] != 'present':
-            continue
-        name = item['program']
-        src, dest = source.parent / name, stage / name
-        if name not in copied:
-            require(not src.is_symlink() and not dest.exists(), f'相邻固件路径冲突 {name}')
-            shutil.copyfile(src, dest)
-            copied[name] = digest(dest)
-        require(copied[name] == item['sha256'], f'相邻固件摘要不符 {name}')
-    return copied
-
-
 def _review(report, project, plan, after, exe, sdf):
     result = report['result']
     if exe is not None:
@@ -352,10 +313,7 @@ def _review(report, project, plan, after, exe, sdf):
     _compare_sdf(sdf, project.name, after, plan)
     require(digest(sdf) == result['sdfSha256'], '比对期间 SDF 摘要变化')
     require(digest(project) == result['projectSha256'], '导出或比对期间工程副本摘要变化')
-    for item in after['firmware']:
-        if item['status'] == 'present':
-            path = project.parent / item['program']
-            require(not path.is_symlink() and digest(path) == item['sha256'], f'副本固件摘要变化 {path.name}')
+    verify_firmware(project, after['firmware'])
 
 
 def _prepare(args, report, sources, planner):
@@ -369,13 +327,13 @@ def _prepare(args, report, sources, planner):
     require(source.suffix.lower() == '.pdsprj', '需要 .pdsprj 工程文件')
     require(not os.path.lexists(out), f'请指定全新输出目录 {out}')
     inputs = report['inputs']
-    before, original = _read(source, inputs['project'])
+    before, original = read_project(source, inputs['project'])
     report['stage'] = 'plan'
     plan, positions, records = planner(args.plan, before)
     report['stage'] = 'inject'
     modified = inject(original.copy(), list(plan.instruments), _router(before, positions, records))
-    require(modified.keys() == original.keys(), '注入后 ZIP 成员集合变化')
-    changed = {name for name in original if modified[name] != original[name]}
+    members = member_receipt(original, modified)
+    changed = {name for name, item in members.items() if item['changed']}
     require(changed == {'ROOT.DSN', 'ROOT.CDB'}, f'注入后 ZIP 成员变化异常 {sorted(changed)}')
 
     def originals_unchanged():
@@ -385,24 +343,18 @@ def _prepare(args, report, sources, planner):
                 return False
         return all(path.is_file() and digest(path) == inputs[key] for key, path in sources.items())
 
-    out.parent.mkdir(parents=True, exist_ok=True)
     project = out / source.name
     report['stage'] = 'readback'
-    with TemporaryDirectory(dir=out.parent) as tmp:
-        stage = Path(tmp) / 'stage'
-        stage.mkdir()
+    with staged_project(out) as stage:
         copy = stage / project.name
-        with ZipFile(source) as src, ZipFile(copy, 'x') as dest:
-            dest.comment = src.comment
-            for name in original:
-                dest.writestr(src.getinfo(name), modified[name])
+        write_archive(source, copy, modified)
         try:
-            copied = _copy_firmware(source, stage, before['firmware'])
+            copied = copy_firmware(source, stage, before['firmware'])
         except ValueError:
             checks['firmwareCopy'] = 'fail'
             raise
         try:
-            after, saved = _read(copy)
+            after, saved = read_project(copy)
             require(list(saved) == list(original) and saved == modified, '副本 ZIP 成员或内容不符')
             comparison = _readback(before, after, plan, positions, records)
         except ValueError:
@@ -410,8 +362,6 @@ def _prepare(args, report, sources, planner):
             raise
         require(originals_unchanged(), '注入期间输入或原固件摘要变化')
         report['stage'] = 'publish'
-        require(not os.path.lexists(out), f'输出目录已存在 {out}')
-        stage.rename(out)
 
     after['source']['path'] = str(project)
     report['reportPath'] = str(out / (report['command'] + '.report.json'))
@@ -424,9 +374,7 @@ def _prepare(args, report, sources, planner):
         mode='inject', project=str(project), projectSha256=after['source']['sha256'], source=str(source),
         sourceSha256=inputs['project'], planSha256=inputs['plan'], originalsUnchanged=True, firmware=after['firmware'],
         warnings=warnings, instruments=records, comparison=comparison, before=before['counts'], after=after['counts'],
-        sdfStatus='untested', sdfBound=False,
-        members={k: dict(changed=k in changed, sourceSha256=sha(v), projectSha256=sha(saved[k]))
-                 for k, v in original.items()})
+        sdfStatus='untested', sdfBound=False, members=members)
     return project, plan, after, originals_unchanged
 
 

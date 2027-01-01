@@ -12,9 +12,9 @@ from fractions import Fraction
 import json
 from math import ceil
 
+from .validation import choice as _choice, fields as _fields
 from .arm_gpio import F103_PINS, F401_PINS
 from .engine import require
-from .manifest import _choice, _fields
 from .peripheral_model import RegisterModel, modeled_buses, number as _number, validate_expect
 
 

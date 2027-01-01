@@ -7,9 +7,10 @@ import re
 import shutil
 from uuid import uuid4
 
+from .evidence_io import EvidenceMissing, digest, evidence_file
+from .validation import require
 from . import analog, injection
-from .instruments import InstrumentPlan, require
-from .pipeline import EvidenceMissing, digest, evidence_file
+from .instruments import InstrumentPlan
 
 
 REFERENCE = 'spiceMidpointV1'

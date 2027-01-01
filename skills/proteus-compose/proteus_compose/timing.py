@@ -4,14 +4,15 @@ from bisect import bisect_left, bisect_right
 from operator import itemgetter
 from pathlib import Path
 
-from .instruments import keys, read_json, require
-from .pipeline import digest
+from .command_registry import add_command
+from .evidence_io import digest
+from .validation import keys, read_json, require
 from .timing_capture import check_decoded, load
 from .timing_events import Timeline, bounds, ps, validate_decoders, validate_selector
 
 
 def register(sub):
-    cmd = sub.add_parser('timing', help='从单次采集重算跨信号延迟、保持、禁止窗和先后次序')
+    cmd = add_command(sub, 'timing')
     cmd.add_argument('capture', type=Path, help='run、analog 或 wave 目录，单个 VCD 或 PRQ1 文件')
     cmd.add_argument('--plan', required=True, type=Path, help='解码器与时序断言 JSON')
     cmd.add_argument('--session', type=int, help='run 会话编号，从 0 开始，多段必选')

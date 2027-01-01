@@ -4,8 +4,9 @@ import re
 import subprocess
 import time
 
+from .evidence_io import save, sha
 from .calibration import make_hex
-from .engine import Incomplete, require, save, sha
+from .engine import Incomplete, require
 
 
 ARGS = ['-q', '-R', '1', '-t', 'C51', '-X', '12000000', 'input.hex']

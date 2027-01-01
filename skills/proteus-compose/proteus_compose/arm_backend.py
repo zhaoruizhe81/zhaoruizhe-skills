@@ -3,9 +3,10 @@ from dataclasses import dataclass
 import struct
 from time import monotonic
 
+from .evidence_io import sha
 from .arm_clocks import Clocks, RCC, US, TIM
 from .arm_gpio import Pads, BASE, EXTI
-from .engine import Incomplete, require, sha
+from .engine import Incomplete, require
 
 FLASH, SRAM = 0x08000000, 0x20000000
 NVIC = 0xE000E100
@@ -85,7 +86,7 @@ class ArmEngine:
             return machine.run(detail)
         except (u.UcError, Incomplete) as exc:
             if out is not None:
-                from .engine import save
+                from .evidence_io import save
                 save(out/'partial.json', machine.events)
             if isinstance(exc, Incomplete):
                 raise

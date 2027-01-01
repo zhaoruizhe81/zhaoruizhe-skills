@@ -1,7 +1,6 @@
 """Calibrated Proteus 8.17 CM3 debug panes. No firmware or expected values here."""
-from .engine import sha
+from .evidence_io import EvidenceMissing, sha
 from .native import _DIGITS
-from .pipeline import EvidenceMissing
 
 
 def _clock(bar):

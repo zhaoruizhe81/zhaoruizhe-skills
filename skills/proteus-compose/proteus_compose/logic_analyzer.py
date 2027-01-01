@@ -6,9 +6,9 @@ from heapq import merge
 from itertools import groupby
 from operator import itemgetter
 
-from .decode import load_capture
-from .instruments import keys, read_json, require
-from .pipeline import EvidenceMissing, digest
+from .evidence_io import EvidenceMissing, digest
+from .validation import keys, read_json, require
+from .capture_review import read_digital
 from .run_decode import Decoder
 
 
@@ -185,7 +185,7 @@ def execute(args, report):
     plan = read_json(args.plan)
     pins, buses = _plan(plan)
     report['stage'] = 'binding'
-    channels, start, end, complete, inputs = load_capture(args.capture, args.pins)
+    channels, start, end, complete, inputs = read_digital(args.capture, args.pins).digital_tuple()
     report['inputs']['capture'] = inputs
     require(report['inputs']['plan'] == digest(args.plan), '读取期间清单有变更')
     if missing := set(pins) - channels.keys():

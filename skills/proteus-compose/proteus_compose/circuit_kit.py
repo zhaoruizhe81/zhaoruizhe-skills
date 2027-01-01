@@ -283,7 +283,7 @@ def save(sch, path, auto_route=False):
     """
     # 旧示例可通过 PROTEUS_AUTO_HOME 选择引擎，写出时沿用构造原理图的版本。
     if 'core.schematic' not in sys.modules:
-        from .pipeline import ensure_bundled_core
+        from .runtime import ensure_bundled_core
         ensure_bundled_core()
     from core.dsn_builder import DsnBuilder
     if auto_route:

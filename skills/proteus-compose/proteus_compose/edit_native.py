@@ -3,16 +3,15 @@
 from pathlib import Path
 import json
 import re
-import shutil
 import time
 
+from .evidence_io import EvidenceMissing, digest, evidence_file, sha
+from .validation import read_json, require
 from .edit import _check
 from .edit_compare import diff
-from .engine import sha
-from .injection import _read
-from .instruments import _fields, _parse_sdf, _sdf_name, _unquote, read_json, require
-from .net_targets import check_sdf
-from .pipeline import EvidenceMissing, digest, evidence_file
+from .net_targets import check_sdf, parse_sdf as _parse_sdf
+from .project_io import copy_files, firmware_sources, read_project, sdf_part_values
+from .project_transaction import staged_project
 
 
 def verify_sdf(path, name, data, report):
@@ -36,16 +35,7 @@ def verify_sdf(path, name, data, report):
                 report['evaluation'] = dict(firstDifference=dict(signal=endpoint, expected=groups[0], actual=groups[1],
                                                                   reason=str(exc), file=str(path)))
         raise
-    # 公共 SDF 解析器只返回 KEY=VALUE 属性。被动件主值位于 PARTLIST 第三列。
-    values = {}
-    active = False
-    for line in path.read_text(encoding='latin1').splitlines():
-        line = line.strip()
-        if line.startswith('*'):
-            active = line.startswith('*PARTLIST,')
-        elif active and line:
-            fields = _fields(line)
-            values[_sdf_name(_unquote(fields[0]))] = _unquote(fields[2])
+    values = sdf_part_values(path)
     for row in data['components']:
         ref = row['ref']
         props = parts[ref][1]
@@ -116,7 +106,7 @@ def _save_as(desktop, hwnd, pid, target):
 
 
 def _compare(saved, original, files, report):
-    data, actual = _read(saved)
+    data, actual = read_project(saved)
     native = report['result']['native']
     native['savedSha256'] = data['source']['sha256']
     native['formatChanges'] = {name: dict(before=sha(files[name]) if name in files else None,
@@ -157,14 +147,13 @@ def verify(exe, project, data, files, report):
     from .desktop import Desktop
     desk = Desktop(exe)
     folder = project.parent / 'native'
-    folder.mkdir()
     copy = folder / project.name
     saved = folder / ('resaved.pdsprj' if project.name.casefold() != 'resaved.pdsprj' else 'reopened.pdsprj')
     first, second = folder / 'before.SDF', folder / 'reopened.SDF'
     native = report['result']['native'] = dict(saved=saved.name, backend=str(exe), backendSha256=digest(exe))
-    for name in dict.fromkeys([project.name, *(f['program'] for f in data['firmware'])]):
-        shutil.copyfile(project.parent / name, folder / name)
-        _check(report, name, digest(project.parent / name), digest(folder / name))
+    sources = {project: data['source']['sha256'], **firmware_sources(project, data['firmware'])}
+    with staged_project(folder) as stage:
+        copy_files(sources, stage)
     checks = report['checks']
     report['stage'] = 'nativeSave'
     with desk.open(copy) as (hwnd, pid):
@@ -183,7 +172,7 @@ def verify(exe, project, data, files, report):
     _check(report, str(saved), native['savedSha256'], digest(saved))
     native['secondSession'] = _journal(desk.journal.path, saved, native['secondPid'], second)
     _check(report, str(first), native['beforeSha256'], digest(first))
-    _check(report, 'reopened.firmware', data['firmware'], _read(saved)[0]['firmware'])
+    _check(report, 'reopened.firmware', data['firmware'], read_project(saved)[0]['firmware'])
     checks['nativeReopen'] = 'pass'
     report['stage'] = 'sdfComparison'
     native['reopenedSha256'] = verify_sdf(second, saved.name, after, report)
@@ -247,8 +236,8 @@ def _review(raw, folder, files, data, report):
         _check(report, key, preview, raw['result'][key])
     name = Path(result['before']['source']['path']).name
     project = evidence_file(folder, name, raw['result']['projectSha256'])
-    before, generated = _read(project)
-    require(generated == files, '重算的归档成员与原记录不符')
+    before, generated = read_project(project)
+    require(list(generated) == list(files) and generated == files, '重算的归档成员与原记录不符')
     recorded = raw['result']['native']
     require(recorded['saved'] in ('resaved.pdsprj', 'reopened.pdsprj'), '另存路径异常')
     native = folder / 'native'

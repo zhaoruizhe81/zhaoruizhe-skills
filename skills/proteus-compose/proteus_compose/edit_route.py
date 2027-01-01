@@ -4,14 +4,14 @@ from collections import Counter
 from dataclasses import replace
 import re
 
+from .evidence_io import EvidenceMissing
+from .validation import keys, require
 from . import injection_route as route
 from . import instrument_data as native
 from .edit_binary import _body, changes
 from .edit_compare import component, diff, network_counts, rows
 from .inspection import _engine
-from .instruments import keys, require
 from .net_targets import Targets
-from .pipeline import EvidenceMissing
 from .placement_route import change_scope, route_path, RouteBlocked
 
 

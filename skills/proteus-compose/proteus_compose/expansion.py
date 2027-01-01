@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from .runtime import ensure_bundled_core
 from . import circuit_kit as kit
-from .pipeline import ensure_bundled_core
 from .profiles import canonical_pin
 from .stm32 import is_arm, power_script
 

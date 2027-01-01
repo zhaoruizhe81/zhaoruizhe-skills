@@ -3,13 +3,16 @@ import json
 import platform
 import subprocess
 
+from .evidence_io import fingerprint, save, sha
+from .validation import read_snapshot_json as read_json
 from .assertions import _byte, evaluate
-from .engine import Engine, Incomplete, RunPlan, require, save, sha
+from . import backend_registry as registry
+from .engine import Engine, Incomplete, RunPlan, require
 from .manifest import load_manifest
+from .profiles import profile_for
 from .program import load_program
 from .scenario import groups, load_scenario
 from .signals import CircuitMap
-from .snapshots import fingerprint, read_json
 from . import keypad, peripherals
 
 
@@ -134,18 +137,16 @@ def simulate(args, *, engine: Engine | None = None):
     try:
         manifest = load_manifest(args.manifest)
         require('mcu' in manifest, '纯逻辑工程不适用固件仿真')
-        from .stm32 import is_arm
-        if is_arm(manifest):
-            from .profiles import profile_for
-            arch = profile_for(manifest)['architecture']
-            require(engine is None or getattr(engine, 'capabilities', {}).get('architecture') == arch,
+        profile = profile_for(manifest)
+        backend = registry.engine_for(profile, 'simulate')
+        if engine is None:
+            engine = backend.load(profile)
+        arch = profile['architecture']
+        if arch != 'mcs51':
+            require(getattr(engine, 'capabilities', {}).get('architecture') == arch,
                     f'引擎未声明 Cortex-{arch[-2:].upper()} 支持')
             from .arm_simulation import simulate_arm
             return simulate_arm(args, manifest, engine, report)
-        require(manifest['mcu']['device'] == 'AT89C51', '当前后端无对应架构')
-        if engine is None:
-            from .ucsim_backend import UcsimEngine
-            engine = UcsimEngine()
         mapping = CircuitMap(manifest)
         electrical_digest = sha(args.electrical.read_bytes()) if args.electrical else None
         spec = load_scenario(args.scenario, manifest, args.electrical)

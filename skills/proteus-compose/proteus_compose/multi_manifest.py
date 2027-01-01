@@ -6,8 +6,9 @@ import json
 from pathlib import Path
 import re
 
+from .validation import child as _child, fields as _fields
 from . import manifest_v2 as v2
-from .manifest import _child, _fields, _filename, _layout, load_manifest as _load_any
+from .manifest import _filename, _layout, load_manifest as _load_any
 from .profiles import canonical_pin, is_f401
 from .stm32 import arm_device
 

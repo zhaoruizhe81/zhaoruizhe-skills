@@ -3,7 +3,8 @@
 from pathlib import Path
 import re
 
-from .pipeline import EvidenceMissing
+from .evidence_io import EvidenceMissing
+
 
 
 _MAX_END = 3_600_000_000_000_000

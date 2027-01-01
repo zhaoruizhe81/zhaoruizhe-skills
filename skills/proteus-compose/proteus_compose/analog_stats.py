@@ -5,7 +5,8 @@ from itertools import pairwise
 import math
 from operator import itemgetter
 
-from .instruments import keys, require
+from .validation import keys, require
+
 
 
 _TIME = itemgetter(0)

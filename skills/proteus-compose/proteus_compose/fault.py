@@ -5,16 +5,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from zipfile import BadZipFile
 
-from . import diagnostics, edit, injection
+from .command_registry import add_command
+from .diagnostics import new_report
+from .evidence_io import EvidenceMissing, digest, evidence_file, sha
+from .validation import keys, read_json, require
+from . import diagnostics, edit
 from .edit_compare import component, diff, network_counts
-from .engine import sha
-from .instruments import keys, read_json, require
 from .net_targets import Targets
-from .pipeline import EvidenceMissing, digest, evidence_file, new_report
+from .project_io import copy_files, read_project, validate_firmware
+from .project_transaction import staged_project
 
 
 def register(sub):
-    cmd = sub.add_parser('fault', help='在副本上注入单一故障，恢复并核对完整端点和固件')
+    cmd = add_command(sub, 'fault')
     cmd.add_argument('project', type=Path, help='未注入的基线工程')
     cmd.add_argument('--plan', type=Path, required=True, help='锁定工程、固件和故障端点的 JSON')
     cmd.add_argument('-o', '--out', '--output', dest='out', type=Path, required=True, help='全新目录')
@@ -128,15 +131,8 @@ def _edit(out, project, signature, operation, preview, report):
 
 
 def _copy(project, folder, hashes):
-    folder.mkdir()
-    # 不与源工程或其他阶段共享可写的工程、固件 inode。
-    for name, expected in hashes.items():
-        path = project.parent / name
-        require(not path.is_symlink(), f'输入为链接 {path}')
-        raw = path.read_bytes()
-        require(sha(raw) == expected, f'复制前摘要变化 {path}')
-        with (folder / name).open('xb') as stream:
-            stream.write(raw)
+    with staged_project(folder) as stage:
+        copy_files({project.parent / name: expected for name, expected in hashes.items()}, stage)
 
 
 def _read_copy(folder, name, hashes, tracked):
@@ -145,13 +141,12 @@ def _read_copy(folder, name, hashes, tracked):
         path = evidence_file(folder, filename, expected)
         tracked[path] = expected
     project = folder / name
-    data, files = injection._read(project, hashes[name])
-    return data, files
+    return read_project(project, hashes[name])
 
 
 def _native(args, report, phases):
     from . import edit_native
-    from .instrument_cli import desktop_path
+    from .backend_registry import desktop_path
 
     checks = report['checks']
     if args.sdf:
@@ -196,8 +191,8 @@ def _run(args, report, tracked):
     keys(plan, {'schemaVersion', 'sourceSha256', 'firmwareSha256', 'fault'}, set(), 'plan')
     require(type(plan['schemaVersion']) is int and plan['schemaVersion'] == 1, '需要 schemaVersion 1')
     edit._check(report, 'sourceSha256', plan['sourceSha256'], inputs['project'])
-    before, _ = injection._read(project, inputs['project'])
-    firmware = edit._firmware(project, before)
+    before, _ = read_project(project, inputs['project'])
+    firmware = validate_firmware(project, before)
     tracked.update(firmware)
     inputs['firmware'] = {p.name: v for p, v in firmware.items()}
     edit._check(report, 'firmwareSha256', plan['firmwareSha256'], inputs['firmware'])

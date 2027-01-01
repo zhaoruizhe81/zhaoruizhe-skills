@@ -1,7 +1,8 @@
 """Activate only the current Proteus process on a calibrated desktop."""
 import time
 
-from .pipeline import EvidenceMissing
+from .evidence_io import EvidenceMissing
+
 
 
 def _check_window(desktop, hwnd, pid):

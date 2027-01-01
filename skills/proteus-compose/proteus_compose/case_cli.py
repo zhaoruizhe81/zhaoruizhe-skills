@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
-from .instruments import read_json, require
-from .pipeline import digest
+from .command_registry import add_command
+from .validation import read_json, require
+from .evidence_io import digest
 
 ROOT = Path(__file__).resolve().parents[1]
 OPERATIONS = {
@@ -17,7 +18,7 @@ GROUPS = ('tags', 'devices', 'capabilities', 'modules')
 
 
 def register(sub):
-    parent = sub.add_parser('case', help='查询、安装和复判可选案例')
+    parent = add_command(sub, 'case')
     operations = parent.add_subparsers(dest='operation', required=True)
     for name, help_text in OPERATIONS.items():
         cmd = operations.add_parser(name, help=help_text, description=help_text)

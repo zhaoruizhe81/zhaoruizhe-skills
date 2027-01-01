@@ -137,6 +137,11 @@ def profile_for(manifest):
     return profile
 
 
+def registered_profiles():
+    """Return independent, expanded descriptions in registration order."""
+    return {key: deepcopy(_load(key)[0]) for key in _FILES}
+
+
 def canonical_pin(manifest, ep, *, strict=False):
     """Resolve GPIO labels and package numbers, preserving non-MCU endpoints."""
     ref, _, pin = ep.partition('.')

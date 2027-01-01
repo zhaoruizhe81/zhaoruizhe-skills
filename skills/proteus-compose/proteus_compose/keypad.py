@@ -2,8 +2,8 @@
 from bisect import bisect_right
 from operator import itemgetter
 
+from .validation import fields as _fields
 from .assertions import _wave
-from .manifest import _fields
 
 
 def validate_device(d, path):

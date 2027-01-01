@@ -1,7 +1,8 @@
 """Stateful byte registers shared by the GPIO I²C and SPI slaves."""
 from collections import deque
 
-from .manifest import _choice, _fields
+from .validation import choice as _choice, fields as _fields
+
 
 
 VERSION = 1

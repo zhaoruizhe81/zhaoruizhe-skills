@@ -1,11 +1,10 @@
 """uCsim 0.9.12. One timed step per cold launch, with a separate uninstrumented run."""
 import re
 
+from .evidence_io import digest, evidence_file, fingerprint
 from . import ucsim
 from .engine import require
 from .firmware import _verify
-from .pipeline import digest, evidence_file
-from .snapshots import fingerprint
 
 PINS = tuple(f'port{i}_value' for i in range(4))
 FILES = ('run.sim', 'input.hex', 'console.log', 'pins.vcd')

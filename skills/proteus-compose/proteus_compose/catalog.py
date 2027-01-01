@@ -12,7 +12,10 @@ import re
 import stat
 import struct
 
-from .pipeline import EvidenceMissing, digest, ensure_bundled_core
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest
+from .runtime import ensure_bundled_core
+
 
 
 _PAGE = 25
@@ -22,11 +25,11 @@ _MODEL_KEYS = {'ACTIVE', 'MODEL', 'MODFILE', 'MODDLL', 'DLL', 'ITFMOD', 'PRIMITI
 
 
 def register(sub):
-    search = sub.add_parser('search', help='按型号检索本地器件库，保留跨库同名项')
+    search = add_command(sub, 'search')
     search.add_argument('query', metavar='QUERY', help='忽略大小写的型号子串，* 列出全部')
     search.add_argument('--limit', type=int, default=_PAGE, help=f'每页 1–{_MAX_PAGE} 项，默认 {_PAGE}')
     search.add_argument('--offset', type=int, default=0, help='跳过的条目数，默认 0')
-    device = sub.add_parser('device', help='精确查询器件的引脚、封装、属性和模型声明')
+    device = add_command(sub, 'device')
     device.add_argument('name', metavar='NAME', help='完整型号，忽略大小写')
     device.add_argument('--package', help='选择库内的 *PINOUT 封装表')
     for parser in (search, device):
@@ -98,6 +101,12 @@ def _libraries(path, limits=None):
             raise EvidenceMissing(f'{path} 未读到 DEVICE LIBRARY 索引')
         raise OSError(f'{path} 下缺少 .LIB 器件库')
     return devices
+
+
+def library_summary(library):
+    """Resolve and validate the same device libraries used for live queries."""
+    path = _path(library, _engine())
+    return path, len(_libraries(path))
 
 
 def _device_slots(path, limits):
@@ -386,7 +395,7 @@ def _signature(index):
 
 def export_index(args, report):
     """Export the exact names requested, including every library and embedded pinout."""
-    from .instruments import require
+    from .validation import require
 
     report['stage'] = 'library'
     engine = _engine()
@@ -440,10 +449,9 @@ def export_index(args, report):
     report['checks'].update(library='pass', execution='untested', calibration='untested')
 
 
-def _indexed(args, report, query, requested, exact):
-    from .instruments import read_json, require
+def _read_index(path, report, library, selected):
+    from .validation import read_json, require
 
-    path = args.index
     inputs = report.setdefault('inputs', {})
     inputs.update(indexSha256=digest(path), index=str(path))
     data = read_json(path)
@@ -454,9 +462,8 @@ def _indexed(args, report, query, requested, exact):
             and digest(path) == inputs['indexSha256'], '器件索引版本或摘要不符')
     stamps = index.get('libraries')
     require(isinstance(stamps, dict) and isinstance(index.get('devices'), list), '索引缺少源库或器件')
-    if args.library:
-        require(_fingerprints(_libraries(args.library.resolve())) == stamps, '源库集合或摘要已变化，请重新导出索引')
-    selected = getattr(args, 'index_library', None)
+    if library:
+        require(_fingerprints(_libraries(library.resolve())) == stamps, '源库集合或摘要已变化，请重新导出索引')
     if selected:
         require(selected in stamps, '索引中没有指定的库文件')
     limits = index.get('limits', [])
@@ -465,7 +472,7 @@ def _indexed(args, report, query, requested, exact):
     inputs.update(generatedUtc=index.get('generatedUtc'), scope=index.get('scope'), libraryCount=len(stamps),
                   libraryLimits=limits, coverage=_coverage(limits, selected))
     report['source'] = 'index'
-    report.setdefault('checks', {}).update(index='pass', sourceLibrary='pass' if args.library else 'untested',
+    report.setdefault('checks', {}).update(index='pass', sourceLibrary='pass' if library else 'untested',
                                            localModel='untested', execution='untested', calibration='untested')
     report['stage'] = 'lookup'
     records = {}
@@ -477,14 +484,28 @@ def _indexed(args, report, query, requested, exact):
                 and key not in records, '源库、型号或偏移冲突')
         if not selected or key[1] == selected:
             records[key] = device
+    return records, stamps
+
+
+def index_summary(path, library=None):
+    report = {}
+    _read_index(path, report, library, None)
+    return report['inputs'], report['checks']
+
+
+def _indexed(report, query, requested, exact, *, index, library, selected, offset, limit):
+    from .validation import require
+
+    records, stamps = _read_index(index, report, library, selected)
+    inputs = report['inputs']
     matches = _select(records, query, exact)
     if not matches and inputs['coverage']['gaps'] and selected:
         raise EvidenceMissing(f'{selected} 的器件槽未覆盖，请核对源库格式')
     if not exact:
-        rows = [records[k]['match'] for k in matches[args.offset:args.offset + args.limit]]
-        end = args.offset + len(rows)
+        rows = [records[k]['match'] for k in matches[offset:offset + limit]]
+        end = offset + len(rows)
         report['result'] = dict(query=query, total=len(matches), count=len(rows), matches=rows,
-                                offset=args.offset, limit=args.limit, nextOffset=end if end < len(matches) else None)
+                                offset=offset, limit=limit, nextOffset=end if end < len(matches) else None)
         return
     if len(matches) != 1:
         report['result'] = dict(name=query, total=len(matches), candidates=[records[k]['match'] for k in matches[:_PAGE]])
@@ -506,29 +527,31 @@ def _indexed(args, report, query, requested, exact):
     report['result'] = value
 
 
-def execute(args, report):
+def lookup(query, report, *, exact=True, package=None, library=None, index=None, index_library=None,
+           offset=0, limit=_PAGE):
+    """Query a local library or index, retaining provenance and ambiguous candidates."""
     report['stage'] = 'arguments'
-    exact = args.command == 'device'
-    query = (args.name if exact else args.query).strip()
-    requested = args.package.strip().upper() if exact and args.package is not None else None
+    query = query.strip()
+    requested = package.strip().upper() if exact and package is not None else None
     if not query or requested == '':
         raise ValueError('型号、检索词或 --package 不能为空')
-    if not exact and (not 1 <= args.limit <= _MAX_PAGE or args.offset < 0):
+    if not exact and (not 1 <= limit <= _MAX_PAGE or offset < 0):
         raise ValueError(f'--limit 须在 1–{_MAX_PAGE} 之间，--offset 须为非负数')
 
     report['stage'] = 'library'
-    if getattr(args, 'index', None):
-        return _indexed(args, report, query, requested, exact)
-    if getattr(args, 'index_library', None):
+    if index:
+        return _indexed(report, query, requested, exact, index=index, library=library,
+                        selected=index_library, offset=offset, limit=limit)
+    if index_library:
         raise ValueError('--index-library 需要同时指定 --index')
     engine = _engine()
-    path = _path(args.library, engine)
+    path = _path(library, engine)
     inputs = report.setdefault('inputs', {})
     inputs.update(library=str(path), scanner=str(Path(engine.__file__).resolve()))
     if exact:
         inputs.update(name=query, package=requested)
     else:
-        inputs.update(query=query, limit=args.limit, offset=args.offset)
+        inputs.update(query=query, limit=limit, offset=offset)
     limits = []
     files = _libraries(path, limits)
     inputs['libraryCount'] = len(files)
@@ -541,10 +564,10 @@ def execute(args, report):
     if not matches and inputs.get('coverage', {}).get('gaps') and (exact or path.is_file()):
         raise EvidenceMissing(f'可读槽中未找到型号 {query!r}，另有未覆盖的库，见 inputs.coverage.gaps')
     if not exact:
-        rows = _page(scanner, matches, args.offset, args.limit)
-        end = args.offset + len(rows)
+        rows = _page(scanner, matches, offset, limit)
+        end = offset + len(rows)
         report['result'] = dict(query=query, total=len(matches), count=len(rows), matches=rows,
-                                offset=args.offset, limit=args.limit, nextOffset=end if end < len(matches) else None)
+                                offset=offset, limit=limit, nextOffset=end if end < len(matches) else None)
         return
 
     candidates = _page(scanner, matches, 0, _PAGE)
@@ -558,3 +581,11 @@ def execute(args, report):
         raise ValueError(f'{query!r} 有 {len(matches)} 个同名候选 {names}，请用 --library 指定单个 .LIB')
     report['stage'] = 'device'
     report['result'] = _details(scanner, engine, candidates[0], requested, inputs)
+
+
+def execute(args, report):
+    sources = dict(library=args.library, index=getattr(args, 'index', None),
+                   index_library=getattr(args, 'index_library', None))
+    if args.command == 'device':
+        return lookup(args.name, report, package=args.package, **sources)
+    return lookup(args.query, report, exact=False, offset=args.offset, limit=args.limit, **sources)

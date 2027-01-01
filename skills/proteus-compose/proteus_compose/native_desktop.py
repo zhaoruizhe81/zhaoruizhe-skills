@@ -6,8 +6,9 @@ import subprocess
 import sys
 import time
 
+from .evidence_io import EvidenceMissing, digest
+from .runtime import ensure_bundled_core
 from .native import clock_us, terminal_text
-from .pipeline import EvidenceMissing, digest, ensure_bundled_core
 from .verify import capture
 
 

@@ -7,9 +7,10 @@ from heapq import heappop, heappush
 from pathlib import Path
 import struct
 
+from .evidence_io import digest
+from .validation import require
 from . import inspection, instrument_data as native
-from .instruments import DEVICES, require
-from .pipeline import digest
+from .instruments import DEVICES
 
 
 _DIR = {'L': (-1, 0), 'R': (1, 0), 'D': (0, -1), 'U': (0, 1)}

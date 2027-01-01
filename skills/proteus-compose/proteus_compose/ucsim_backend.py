@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 import shutil
 
-from .engine import RunPlan, require, sha
+from .evidence_io import sha
+from .engine import RunPlan, require
 from .firmware import _verify
 from .mcs51 import port_write_sites
 from .ucsim import calibrate, identify, ports, run

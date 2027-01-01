@@ -2,23 +2,15 @@
 
 from dataclasses import dataclass
 import hashlib
-import json
 import math
 from pathlib import Path
 import re
 from xml.etree import ElementTree as ET
 
-from . import edit_compare, injection
-from .instruments import keys, read_json, require
-from .pipeline import EvidenceMissing, digest
-
-
-def canonical(value):
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-
-
-def fingerprint(value):
-    return hashlib.sha256(canonical(value).encode()).hexdigest()
+from .validation import keys, read_json, require
+from . import edit_compare
+from .evidence_io import EvidenceMissing, canonical, digest, fingerprint
+from .project_io import read_project
 
 
 def tree(root):
@@ -182,7 +174,7 @@ class Snapshot:
 def snapshot(folder, row):
     path = (folder / row['project']).resolve()
     require(path.suffix.lower() == '.pdsprj', f'需要 .pdsprj 工程 {path}')
-    sheet, members = injection._read(path, digest(path))
+    sheet, members = read_project(path, digest(path))
     fields, fixed = _project(sheet, members)
     sources = {'project/' + path.name: path}
     inputs = {'project/' + path.name: sheet['source']['sha256']}

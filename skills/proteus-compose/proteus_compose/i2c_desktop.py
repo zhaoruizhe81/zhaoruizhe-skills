@@ -7,7 +7,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from .pipeline import EvidenceMissing
+from .evidence_io import EvidenceMissing
+
 
 # The 8.17 tree exposes the item names through MSAA but not the UIA tree walker.
 # Pass only numeric HWND/PID to the helper, never project text or user commands.

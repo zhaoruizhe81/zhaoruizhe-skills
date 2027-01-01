@@ -3,9 +3,10 @@
 from collections.abc import Callable
 import struct
 
+from .validation import require
 from .inspection import _engine
 from .instrument_data import _Object, IncompleteInspection, ProteusProjectInspector
-from .instruments import DEVICES, Instrument, require
+from .instruments import DEVICES, Instrument
 
 
 def _read(dsn, cdb):

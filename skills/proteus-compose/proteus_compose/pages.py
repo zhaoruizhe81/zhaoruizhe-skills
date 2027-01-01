@@ -7,15 +7,16 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 import zlib
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest
+from .net_targets import MARKERS, PIN_TYPES, sdf_fields as _fields, sdf_unquote as _unquote
 from . import pages_binary as binary
 from .pages_edit import write_copy
-from .instruments import _fields, _unquote, MARKERS, PIN_TYPES
 from .pages_net import expand
-from .pipeline import digest, EvidenceMissing
 
 
 def register(sub):
-    cmd = sub.add_parser('pages', help='读图页、子图实例和端口，核对展开逻辑 SDF')
+    cmd = add_command(sub, 'pages')
     cmd.add_argument('project', type=Path)
     cmd.add_argument('--sdf', type=Path, help='同一工程的 Whole Design / Flatten / Logical SDF')
     cmd.add_argument('--instance', help='查询实例路径，例如 /ROOT/SR1/FF0')

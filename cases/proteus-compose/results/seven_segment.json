@@ -30,7 +30,7 @@
     "解码显示": "1.2",
     "首次偏差微秒": 2436
   },
-  "coreManifestSha256": "6bc3af9d16b8da0e0f2315b18b7faf6b0819dae447438bb98f933b850394bf2a",
+  "coreManifestSha256": "e537c6b0426998e30a4ea4afd81263127c2924872fc5eba926d6da15073572c0",
   "source": "replay",
   "status": "pass"
 }

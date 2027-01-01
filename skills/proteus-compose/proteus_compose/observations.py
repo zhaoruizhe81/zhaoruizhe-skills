@@ -4,10 +4,11 @@ import re
 from zipfile import BadZipFile
 import zlib
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest
+from .validation import keys, read_snapshot_json as read_json, require
 from . import native
-from .instruments import decimal_value, keys, load_plan, require, verify_instrument_sdf
-from .pipeline import EvidenceMissing, digest
-from .snapshots import read_json
+from .instruments import decimal_value, load_plan, verify_instrument_sdf
 
 
 _RESOURCES = Path(__file__).resolve().parent / 'resources'
@@ -29,7 +30,7 @@ _ARCHIVE_PAIRS = [
 
 
 def register(sub):
-    parser = sub.add_parser('trace', help='从原生截图复判 GPIO、终端字段或示波器 PWM 估读值')
+    parser = add_command(sub, 'trace')
     parser.add_argument('record', type=Path, help='记录目录、native.trace.json 或 scope.trace.json')
     parser.add_argument('--project', type=Path, help='采集时的 .pdsprj，固件与工程同目录')
     parser.add_argument('--scenario', type=Path, help='native 场景 JSON，留存样例可按摘要匹配')

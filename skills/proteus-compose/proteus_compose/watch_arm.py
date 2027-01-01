@@ -1,8 +1,8 @@
 """Instruction-boundary snapshots separated from the original simulate trace."""
+from .evidence_io import fingerprint
 from .arm_backend import FLASH, SRAM
 from .arm_review import validate
 from .engine import require
-from .snapshots import fingerprint
 
 
 def _locations(points):

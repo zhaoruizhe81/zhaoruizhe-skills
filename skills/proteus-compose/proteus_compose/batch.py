@@ -6,15 +6,16 @@ from pathlib import Path
 from random import Random
 from uuid import uuid4
 
+from .command_registry import add_command
+from .evidence_io import EvidenceMissing, digest, fingerprint
+from .validation import read_json, require
 from . import diagnostics
-from .batch_plan import compare, expand, fingerprint, number, snapshot
+from .batch_plan import compare, expand, number, snapshot
 from .batch_run import problem, run_trial, runtime
-from .instruments import read_json, require
-from .pipeline import EvidenceMissing, digest
 
 
 def register(sub):
-    cmd = sub.add_parser('batch', help='预览、执行或续跑参数实验，逐组核对实际差异')
+    cmd = add_command(sub, 'batch')
     cmd.add_argument('plan', type=Path, help='批次 JSON，路径相对该文件')
     mode = cmd.add_mutually_exclusive_group(required=True)
     mode.add_argument('--preview', action='store_true', help='只读核对输入和预算')
@@ -33,7 +34,7 @@ def _prepare(plan, rows, args, result):
     engine = runtime(plan['command'])
     engine['backend'] = plan['backend']
     if plan['backend'] == 'desktop':
-        from .instrument_cli import desktop_path
+        from .backend_registry import desktop_path
         try:
             engine['desktopSha256'] = digest(desktop_path(None))
         except OSError:

@@ -6,7 +6,8 @@ import shutil
 from zipfile import BadZipFile, ZipFile
 import zlib
 
-from .pipeline import EvidenceMissing, digest, dump
+from .evidence_io import EvidenceMissing, digest, dump
+
 
 # Measured 100% DPI ANIMATING glyphs. Refuse a different theme/font rather
 # than interpolating missing digits or substituting elapsed desktop time.

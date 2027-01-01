@@ -4,6 +4,10 @@ import json
 import re
 from pathlib import Path
 
+from .validation import child as _child  # noqa: F401 - historical import
+from .validation import choice as _choice
+from .validation import fields as _fields
+from .validation import unpack as _unpack
 
 _RESISTANCE = {"keys": "pullOhm", "led_bar": "resistanceOhm"}
 _COMMON = ("id", "type", "target", "port", "start", "count", "active")
@@ -11,41 +15,6 @@ _MCU_FIELDS = ("ref", "device", "clockHz", "minimalSystem", "firmware")
 _CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]')
 _UNSAFE = re.compile(r'[<>:"/\\|?*{}]')
 _DEVICE = re.compile(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]")
-
-
-def _child(path, key):
-    return path + "/" + key.replace("~", "~0").replace("/", "~1")
-
-
-def _unpack(value, path=""):
-    # object_pairs_hook keeps objects distinct from arrays until their paths are known.
-    if isinstance(value, tuple):
-        result = {}
-        for key, item in value:
-            field = _child(path, key)
-            if key in result:
-                raise ValueError(f"{field}: 重复 JSON 键")
-            result[key] = _unpack(item, field)
-        return result
-    if isinstance(value, list):
-        return [_unpack(item, f"{path}/{i}") for i, item in enumerate(value)]
-    return value
-
-
-def _fields(obj, path, required, optional=()):
-    if not isinstance(obj, dict):
-        raise ValueError(f"{path or '/'}: 必须是对象")
-    for key in obj:
-        if key not in required and key not in optional:
-            raise ValueError(f"{_child(path, key)}: 未知字段")
-    for key in required:
-        if key not in obj:
-            raise ValueError(f"{path}/{key}: 缺少必填字段")
-
-
-def _choice(value, path, options):
-    if not isinstance(value, str) or value not in options:
-        raise ValueError(f"{path}: 仅支持 {', '.join(options)}")
 
 
 def _positive(value, path):
@@ -150,7 +119,7 @@ def load_manifest(path: Path) -> dict:
         raise ValueError("/: 必须是对象")
     version = data.get("schemaVersion")
     if type(version) is int and version == 3:
-        from .multi import validate_v3
+        from .multi_manifest import validate_v3
         validate_v3(data, path.parent)
         return data
     if type(version) is not int or version not in (1, 2):

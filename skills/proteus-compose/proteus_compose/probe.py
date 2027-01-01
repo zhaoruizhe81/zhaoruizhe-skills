@@ -3,14 +3,16 @@ import re
 import shutil
 from pathlib import Path
 
-from .instrument_cli import desktop_arg, desktop_path
-from .instruments import load_plan, read_json, require, verify_instrument_sdf
+from .evidence_io import EvidenceMissing, digest, dump
+from .validation import read_json, require
+from .backend_registry import desktop_path
+from .command_registry import add_command, desktop_arg
+from .instruments import load_plan, verify_instrument_sdf
 from .native import program_file
-from .pipeline import EvidenceMissing, digest, dump
 
 
 def register(sub):
-    p = sub.add_parser('probe', help='在工程副本监听一次 I²C 事务，或离线复判原生树记录')
+    p = add_command(sub, 'probe')
     p.add_argument('project', type=Path)
     p.add_argument('--plan', required=True, type=Path, help='含一个被动 i2cDebugger 和完整基准网络的清单')
     p.add_argument('-o', '--out', '--output', type=Path, required=True, help='新建记录目录')

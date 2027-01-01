@@ -2,19 +2,9 @@
 
 from collections import Counter
 
-from .instruments import require
+from .validation import require
 from .net_targets import Targets
-
-
-def rows(data):
-    return data['components'] + data['generators'] + data['terminals']
-
-
-def component(data, ref):
-    require(isinstance(ref, str) and ref, '位号必须是字符串')
-    found = [r for r in rows(data) if r['ref'].casefold() == ref.casefold()]
-    require(len(found) == 1, f'位号 {ref!r} 期望 1 个匹配，实际 {len(found)}')
-    return found[0]
+from .project_io import component, rows
 
 
 def summary(data):

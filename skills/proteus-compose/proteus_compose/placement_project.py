@@ -4,18 +4,17 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from pathlib import Path
 import struct
-from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
-from zipfile import ZipFile
 
-from . import injection, injection_binary as binary, inspection
+from .evidence_io import EvidenceMissing, digest
+from .validation import require
+from . import injection_binary as binary, inspection, project_io
 from .edit_compare import diff
-from .instruments import require
 from .layout_review import _grow, _object
-from .pipeline import EvidenceMissing, digest
 from .placement_constraints import _conflict, _limits, auto_refs, candidates, prepare
 from .placement_geometry import UNIT, Layout, Shape, convert, grid, labels, metrics, native_layout, route_cost, transform
 from .placement_route import RouteBlocked, change_scope, route_path
+from .project_transaction import staged_project
 from .svg_geometry import bounds
 
 
@@ -41,7 +40,7 @@ def _project(path, data, files):
 def read_project(path):
     path = Path(path).absolute()
     require(path.suffix.lower() == '.pdsprj', '需要 .pdsprj 工程')
-    data, files = injection._read(path, digest(path))
+    data, files = project_io.read_project(path, digest(path))
     return _project(path, data, files)
 
 
@@ -243,10 +242,7 @@ def audit_scope(before, after, target, selected, moves):
 
 def _check_source(before):
     require(digest(before.path) == before.data['source']['sha256'], '源工程摘要已变化')
-    for entry in before.data['firmware']:
-        if entry['status'] == 'present':
-            path = before.path.parent / entry['program']
-            require(not path.is_symlink() and digest(path) == entry['sha256'], f'源固件已变化 {path.name}')
+    project_io.verify_firmware(before.path, before.data['firmware'])
 
 
 def _conflicts(project, geometry):
@@ -263,23 +259,15 @@ def _conflicts(project, geometry):
 
 
 def _publish(before, files, out):
-    require(not out.exists() and not out.is_symlink(), f'副本目录已存在 {out}')
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out.parent) as tmp:
-        stage = Path(tmp) / 'project'
-        stage.mkdir()
+    with staged_project(out) as stage:
         path = stage / before.path.name
-        with ZipFile(before.path) as src, ZipFile(path, 'x') as dst:
-            dst.comment = src.comment
-            for info in src.infolist():
-                dst.writestr(info, files[info.filename])
-        injection._copy_firmware(before.path, stage, before.data['firmware'])
+        project_io.write_archive(before.path, path, files)
+        project_io.copy_firmware(before.path, stage, before.data['firmware'])
         saved = read_project(path)
-        require(saved.files == files and compare(before, saved)['equivalent'] is True, '副本落盘回读不符')
+        require(list(saved.files) == list(files) and saved.files == files and compare(before, saved)['equivalent'] is True,
+                '副本落盘回读不符')
         _check_source(before)
-        require(not out.exists() and not out.is_symlink(), f'副本目录已占用 {out}')
-        stage.rename(out)
-        return dict(path=str(out / path.name), sha256=saved.data['source']['sha256'], readback='pass')
+    return dict(path=str(out / path.name), sha256=saved.data['source']['sha256'], readback='pass')
 
 
 def _solve(source, plan, selected, result):
@@ -363,7 +351,7 @@ def route(project, plan, result, copy_dir=None):
         raise
     checks = result['constraints']
     files = _encode(project, target, selected, checks['moves'])
-    observed = inspection._inspect(project.path, files, list(files), detailed=True)
+    observed = inspection.inspect_members(project.path, files)
     require(observed['complete'], observed.get('reason', '副本根图不完整'))
     after = _project(project.path, observed, files)
     result['audit'] = audit_scope(project, after, target, selected, checks['moves'])

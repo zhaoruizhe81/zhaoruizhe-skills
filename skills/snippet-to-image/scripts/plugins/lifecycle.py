@@ -78,9 +78,13 @@ class PluginRegistry:
                 return next_state.snapshot
 
     def run(self, argv):
+        from scripts.arguments import HelpExit
         from scripts.snip import main
         with self._state.bind():
-            return main(argv)
+            try:
+                return main(argv)
+            except HelpExit as exc:
+                return exc.code
 
 
 default_registry = PluginRegistry()

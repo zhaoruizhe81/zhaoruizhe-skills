@@ -122,8 +122,12 @@ def _convert(key, value, action, meta, base, strict):
     if action.type is Path:
         repeated = meta['arg'].get('action') == 'append'
         paths = value if repeated and isinstance(value, list) else [value]
-        if not paths or not all(isinstance(p, str) and p for p in paths):
+        if not paths:
             raise ValueError('requires a nonempty path or result path list')
+        for index, path in enumerate(paths, 1):
+            if not limits.valid_path_string(path):
+                label = f'path {index} ' if repeated else ''
+                raise ValueError(f'{label}requires a nonempty path without NUL or surrogate characters')
         paths = [base / Path(p).expanduser() for p in paths]
         return paths if repeated else paths[0]
     if action.type in (float, int):
@@ -178,7 +182,8 @@ def legacy_item(defaults, item, actions, base):
     mode = _expand_mode(fields, False, options.FLAGS)
     if mode and 'mode' in item:
         explicit.add(mode)
-    if fields.get('preset') not in catalog.LEGACY_FRAME:
+    preset = fields.get('preset')
+    if not isinstance(preset, str) or preset not in catalog.LEGACY_FRAME:
         for key in (*catalog.LEGACY_OPTIONS, 'frame'):
             if key not in item:
                 fields.pop(key, None)

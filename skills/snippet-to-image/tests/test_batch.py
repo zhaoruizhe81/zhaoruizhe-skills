@@ -112,6 +112,26 @@ class BatchItems(unittest.TestCase):
             with self.subTest(retained=retained):
                 self.assertIn(retained, self.one(defaults, item, legacy=True))
 
+    def test_invalid_preset_is_checked_after_legacy_overrides(self):
+        defaults = {'preset': ['jy']}
+        self.assertEqual(self.one(defaults, {'preset': 'cmd'}, legacy=True), {'preset': 'cmd'})
+        self.assertEqual(self.one(defaults, {'theme': 'light'}, legacy=True), {'theme': 'light'})
+        with self.assertRaisesRegex(ValueError, 'item 1: preset requires a string'):
+            self.one(defaults, {}, legacy=True)
+        with self.assertRaisesRegex(ValueError, 'item 1: defaults.preset requires a string'):
+            self.one(defaults, {'preset': 'cmd'})
+
+    def test_path_errors_identify_job_and_list_position(self):
+        for legacy in (False, True):
+            for bad in ('nul\0.csv', 'bad\ud800.csv', 'bad\udc80.csv'):
+                with self.subTest(legacy=legacy, bad=bad):
+                    jobs = self.jobs({}, {'input': ' \U0001f4c4.txt'}, {'result': ['a.csv', bad]}, legacy=legacy)
+                    self.assertEqual(next(jobs)[1]['input'], self.root / ' \U0001f4c4.txt')
+                    with self.assertRaisesRegex(ValueError, r'item 2: (item\.)?result path 2'):
+                        next(jobs)
+                    with self.assertRaisesRegex(ValueError, r'item 1: (item\.)?input'):
+                        self.one({}, {'input': bad}, legacy=legacy)
+
     def test_paths_lists_and_origins(self):
         absolute = self.root / 'second.csv'
         for legacy in (False, True):

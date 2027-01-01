@@ -64,7 +64,9 @@ def _images(base):
     def image(row, field):
         nonlocal budget
         key = field.rsplit('.', 1)[-1]
-        name = _string(row.get(key, ''), key)
+        name = row.get(key, '')
+        if not isinstance(name, Path):
+            name = _string(name, key)
         if not name:
             return ''
         if base is None:
@@ -78,14 +80,13 @@ def _images(base):
     return image
 
 
-def _read(plan, image):
+def _read(plan, path, image):
     req = plan.request
-    path = req.input
     if path is None and req.text is None:
         folder = Path(__file__).parent
         return json.loads((folder / 'demo.json').read_text(encoding='utf-8')), folder / 'stills'
     if image:
-        return dict(project=path.stem, media=[dict(id='still', name=path.name, kind='image', image=path.name)],
+        return dict(project=path.stem, media=[dict(id='still', name=path.name, kind='image', image=path)],
                     tracks=[dict(kind='video', clips=[dict(media='still', start=0, duration=5)])]), path.parent
     raw = plan.raw.lstrip('\ufeff')
     suffix = path.suffix.lower() if path else ''
@@ -190,7 +191,8 @@ def _drafts(data, image):
 
 def load_scene(plan, *, image=False):
     req = plan.request
-    data, base = _read(plan, image)
+    path = req.input.expanduser() if req.input else None
+    data, base = _read(plan, path, image)
     project = _string(req.project or data.get('project', '未命名草稿'), 'project')
     panel = _string(req.panel or data.get('panel', 'media'), 'panel')
     if panel not in PANELS:
@@ -198,7 +200,7 @@ def load_scene(plan, *, image=False):
     fps = _number(data.get('fps', 30), 'fps', 240, 1)
     picture = _images(base)
     media = _media(data, picture)
-    ratio = _still_ratio(req.input) if image else _ratio(data.get('ratio', '16:9'))
+    ratio = _still_ratio(path) if image else _ratio(data.get('ratio', '16:9'))
     tracks, captions, clips, duration = _timeline(data, media, picture)
     selected = _string(req.node or data.get('selected', ''), 'selected')
     if selected and selected not in clips:

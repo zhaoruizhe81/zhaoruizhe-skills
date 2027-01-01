@@ -8,7 +8,7 @@ if not __package__:
 
 from scripts import __version__
 from scripts.arguments import SnipParser
-from scripts.commands.streams import write_json
+from scripts.commands.streams import COMMAND_ERRORS, command_error, write_json
 
 
 HELP = '''snip  离线生成代码、终端和软件界面 PNG
@@ -84,12 +84,8 @@ def main(argv=None):
         from scripts.plugins.lifecycle import generation
         with generation().bind():
             return _dispatch(argv[0], argv[1:])
-    except (OSError, RuntimeError, ValueError, ImportError) as exc:
-        if '--json' in (argv[:argv.index('--')] if '--' in argv else argv):
-            write_json(dict(ok=False, command=argv[0], error=str(exc)))
-        else:
-            print(f'snip {argv[0]}  {exc}', file=sys.stderr)
-        return 2
+    except COMMAND_ERRORS as exc:
+        return command_error(argv[0], argv, exc)
 
 
 if __name__ == '__main__':

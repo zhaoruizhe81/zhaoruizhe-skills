@@ -6,6 +6,7 @@ from functools import cache
 from pathlib import Path
 
 from ..content.source import read_source_text
+from ..core.limits import valid_path_string
 
 
 IMAGE_MIMES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
@@ -16,13 +17,22 @@ def binary_input(spec, path):
     return bool(spec.binary and spec.binary(path))
 
 
-def image_path(name, base):
-    if '://' in name or name.startswith(('//', '\\\\')) or '\0' in name or Path(name).suffix.lower() not in IMAGE_MIMES:
-        raise ValueError('expected a local PNG or JPEG')
+def _expanded(path):
     try:
-        return base / Path(name).expanduser()
+        return path.expanduser()
     except RuntimeError as exc:
         raise ValueError(str(exc)) from None
+
+
+def image_path(name: str | Path, base: Path) -> Path:
+    """A request Path is complete. Only scene strings are relative to the scene directory."""
+    direct = isinstance(name, Path)
+    text = str(name)
+    path = name if direct else Path(name)
+    if (not valid_path_string(text) or '://' in text or text.startswith(('//', '\\\\'))
+            or path.suffix.lower() not in IMAGE_MIMES):
+        raise ValueError('expected a local PNG or JPEG')
+    return path if direct else base / _expanded(path)
 
 
 def _values(node, keys):
@@ -50,6 +60,7 @@ def _references(scene, base, assets):
 
 def scene_images(path, assets):
     try:
+        path = _expanded(path)
         if not path.is_file():
             return
         scene = json.loads(read_source_text(path))
@@ -71,7 +82,7 @@ def _scene_check(plan):
     @cache
     def declared():
         scene = json.loads(plan.raw)
-        base = plan.request.input.expanduser().parent
+        base = _expanded(plan.request.input).parent
         return {(key, path.absolute()) for key, path in _references(scene, base, spec.assets)}
 
     def check(field, path):
@@ -81,13 +92,26 @@ def _scene_check(plan):
     return check
 
 
+def _direct_check(plan):
+    source = _expanded(plan.request.input).absolute()
+
+    def check(field, path):
+        if path.absolute() != source:
+            raise ValueError(f'{plan.spec.app}/{plan.spec.view}: {field} ({path}) does not match input image {source}')
+    return check
+
+
 def scene_call(callback, plan, *args, paginate=False, **kwargs):
     """Check reads inside a hook, including reads deferred until the next page."""
     path = plan.request.input
-    if not path or path.suffix.lower() != '.json':
+    if path and path.suffix.lower() == '.json':
+        check = _scene_check(plan)
+    elif path and path.suffix.lower() in IMAGE_MIMES and plan.spec.binary:
+        check = _direct_check(plan)
+    else:
         return callback(plan, *args, **kwargs)
     context = copy_context()
-    context.run(_check_read.set, _scene_check(plan))
+    context.run(_check_read.set, check)
     result = context.run(callback, plan, *args, **kwargs)
     if not paginate or isinstance(result, (dict, str, bytes)):
         return result

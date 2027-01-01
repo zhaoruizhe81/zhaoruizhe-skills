@@ -4,12 +4,12 @@ from pathlib import Path
 
 from .core.inheritance import inherit
 from .core.manifest import layer, legacy_item, read_manifest, unpack
-from .core.resources import recover_inputs, recover_layer
+from .core.resources import dependencies, recover_inputs, recover_layer
 from .core.validation import Validation
 
 
 def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, indexing=False):
-    """Keep render order even when pre-indexing the paths of later items."""
+    """Yield render jobs, or just their input resources during the preflight pass."""
     manifest = manifest.expanduser()
     strict, defaults, items = unpack(read_manifest(manifest) if data is None else data)
     actions = parser.option_specs
@@ -35,6 +35,11 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
                         raise
                     item = recover_layer(raw, actions, manifest.parent, legacy_app=legacy_default,
                                          inherited=defaults.get('preset'))
+                    if isinstance(item.get('input'), list):
+                        # Routing expects one suffix. Index each usable filename without
+                        # passing a malformed array through the normal request pipeline.
+                        yield from recover_inputs(defaults, item, manifest.parent, strict=True)
+                        continue
                 modern = 'preset' not in raw and ('preset' in item or app_default)
                 values = inherit(defaults, item, mode_given='mode' in raw, app=modern)
                 Validation(values, item, app=modern).resolve(defaults)
@@ -46,10 +51,12 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
                 raise ValueError(f'item {index}: {exc}') from None
             if values is not None:
                 # Validation may fail after the merge has already removed stale inputs.
-                yield index, values, {}
+                yield from dependencies(values)
             elif isinstance(raw, dict):
-                for inputs in recover_inputs(defaults, item, manifest.parent, strict=strict):
-                    yield index, inputs, {}
+                yield from recover_inputs(defaults, item, manifest.parent, strict=strict)
+            continue
+        if indexing:
+            yield from dependencies(values)
             continue
         origins = {k: 'item' if k in explicit else 'defaults' for k in values}
         yield index, {k: v.copy() if isinstance(v, list) else v for k, v in values.items()}, origins

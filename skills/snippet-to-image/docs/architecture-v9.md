@@ -25,10 +25,16 @@
 | 9.1 | [批量预检](../scripts/batch.py)与[素材索引](../scripts/core/resources.py) | 后项从 CMD 切换到剪映时，即使有无效参数，也会保留可识别的预览图和字幕图片，避免前项覆盖它们。 |
 | 9.2 | [命令输出](../scripts/commands/streams.py)与[会话快照](../scripts/plugins/lifecycle.py) | 并发命令逐份写出完整 JSON。进入会话时固定声明，首次查询的时机不再改变结果。 |
 | 9.3 | [图片读取检查](../scripts/capabilities/media.py) | 配置和分页阶段通过 `local_image` 读取 JSON 场景图片时，核对字段、路径和声明，命中缓存也要核对。 |
+| 9.4 | [输入依赖索引](../scripts/core/dependency_index.py) | 按注册表快照索引可读清单，保护已禁用或隔离插件的输入。异常项中能识别的多个文件名分别参与预检。 |
+| 9.5 | [直接图片路径](../scripts/capabilities/media.py) | 直接输入保留原文件名，按完整路径校验。场景字符串继续相对 JSON 所在目录解析。 |
+| 9.6 | [宿主调用](../scripts/plugins/lifecycle.py)与[错误输出](../scripts/commands/streams.py) | `PluginRegistry.run()` 将解析器的帮助退出转换为返回码。无版本清单的非法类型也能定位到条目和字段。 |
+| 9.7 | [批量完整性](../tests/test_batch_integrity.py)与[宿主回归](../tests/test_host_errors.py) | 交叉验证插件状态、选择器类型、多个候选输入、报错顺序、原图字节和 JSON 响应。 |
 
 ### 批量写入与素材读取
 
 预检先解析每项实际使用的输入。某个参数格式错误时，仍逐字段恢复可用的值，按正常继承规则选择软件和视图。软件已知但视图无效时，只合并该软件声明的素材字段。输出若与保留的输入冲突，写入该页前即停止。若没有冲突，仍按清单顺序报告原始错误，已写完的页面会保留。
+
+可执行的视图和需要保护的输入分开索引。即使插件已禁用或入口缺失，只要发现器仍能读取其声明，预检就能识别对应的别名、私有路径参数和场景图片字段，无需加载入口。软件名未知或选择器冲突时，回退到当前快照中已知的素材字段集合。有效视图仍只检查自己的声明。无法读取的插件清单没有可用的专属字段信息。见[索引测试](../tests/test_dependency_index.py)。
 
 预检与运行期共用点分字段名和本地路径解析规则。`captions[0].image` 对应 `captions.image`，与 `tracks.clips.image` 分开声明。配置钩子和分页迭代器各自绑定读取检查，首次读取时从计划中的 JSON 建立字段与路径索引。检查覆盖内置插件及外接进程使用的[共享图片接口](../scripts/content/scene.py)，插件自行打开的文件不经过这一接口。
 
@@ -62,6 +68,6 @@
 
 ## 验证方法
 
-开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9.3 回归报告](verification-v9.3.json)对照 V9.0 的 27 份清单、300 张 PNG。[V9.0 报告](verification-v9.json)保留与 V8.2 的比较。字体或 Chromium 版本变化可能改变像素。
+开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9.7 回归报告](verification-v9.7.json)对照 V9.3 的 27 份清单、300 张 PNG。历史对比见 [V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。字体或 Chromium 版本变化可能改变像素。
 
 接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

@@ -6,8 +6,10 @@ from pathlib import Path
 from ..apps import catalog
 from ..capabilities.media import scene_images
 from ..plugins.lifecycle import scoped
-from ..plugins.namespaces import fields_for, private_names
+from ..plugins.namespaces import fields_for
+from .dependency_index import declared_inputs
 from .inheritance import drop_alternatives, isolate
+from .limits import valid_path_string
 from .manifest import layer, options_for
 
 
@@ -17,10 +19,8 @@ def input_fields(app):
                  if field.metadata['arg'].get('type') is Path and field.metadata['exclusive'] != 'output')
 
 
-@scoped
 def all_assets(app=None):
-    specs = (spec for spec in catalog.ALL_SPECS if app is None or spec.app == app)
-    return tuple(sorted({name for spec in specs for name in spec.assets}))
+    return declared_inputs(app).assets
 
 
 @dataclass(frozen=True)
@@ -30,10 +30,10 @@ class Resource:
 
 
 def dependencies(values):
-    preset, view, spec = catalog.resolve(values)
+    preset, _, spec = catalog.resolve(values)
     app = catalog.app_name(preset)
     assets = spec.assets if spec else ()
-    if app and view and not spec:
+    if app and not spec:
         # A misspelled or incompatible view still identifies the scene's application.
         assets = all_assets(app)
     for key in input_fields(app):
@@ -47,8 +47,8 @@ def _paths(value, base):
     for name in value if isinstance(value, (tuple, list)) else (value,):
         if isinstance(name, Path):
             yield name
-        elif isinstance(name, str) and name and '\0' not in name:
-            with suppress(RuntimeError):
+        elif valid_path_string(name):
+            with suppress(RuntimeError, OSError):
                 yield base / Path(name).expanduser()
 
 
@@ -57,10 +57,12 @@ def _owner(raw):
     owners, files = set(), set()
     for key in raw:
         owner, dot, name = key.partition('.')
-        if dot and name in private_names(owner):
-            owners.add(owner)
-            if name in input_fields(owner):
-                files.add(owner)
+        if dot:
+            declaration = declared_inputs(owner)
+            if name in declaration.fields:
+                owners.add(declaration.owner)
+                if name in declaration.paths:
+                    files.add(declaration.owner)
     candidates = files or owners
     return next(iter(candidates)) if len(candidates) == 1 else None
 
@@ -71,7 +73,7 @@ def _file_value(app, name, value, previous, base):
     if not paths:
         return None
     repeated = fields_for(app)[name].metadata['arg'].get('action') == 'append'
-    if repeated or (len(paths) > 1 and name != 'input'):
+    if repeated or len(paths) > 1:
         return paths
     return paths[0]
 
@@ -81,10 +83,8 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
     selectors = {k: raw[k] for k in ('preset', 'app') if k in raw}
     if not selectors and not inherited and (owner := _owner(raw)):
         selectors['app'] = owner
-    try:
-        item = layer(selectors, actions, base, 'item', inherited=inherited, legacy_app=legacy_app)
-    except ValueError:
-        item = {'preset': raw.get('preset') if isinstance(raw.get('preset'), str) else None}
+    # If selectors themselves fail, let recover_inputs see the original names.
+    item = layer(selectors, actions, base, 'item', inherited=inherited, legacy_app=legacy_app)
     preset = item.get('preset', inherited)
     app = catalog.app_name(preset)
     for key, value in raw.items():
@@ -106,10 +106,16 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
 
 
 def recover_inputs(defaults, item, base, *, strict):
-    """Yield input groups by owner when inheritance or a legacy merge itself failed."""
+    """Reserve recognizable inputs when no effective request could be built."""
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()
-    preset = item.get('preset', None if 'theme' in active else defaults.get('preset'))
-    app = catalog.app_name(preset) if isinstance(preset, str) else None
+    preset = item.get('preset', item.get('app', None if 'theme' in active else defaults.get('preset')))
+    if preset is None:
+        preset = _owner(item)
+    if 'app' in item and 'preset' in item:
+        declaration = declared_inputs(None)  # No unique owner for contradictory selectors.
+    else:
+        declaration = declared_inputs(preset) if preset is not None else None
+    app = declaration.owner if declaration else None
     options = options_for(app)
     inherited = {k: v for k, v in defaults.items() if k not in item}
     if strict:
@@ -117,7 +123,7 @@ def recover_inputs(defaults, item, base, *, strict):
         blocked = {}
         isolate(inherited, old_app, app, blocked=blocked)
         if blocked:
-            yield dict(blocked, preset=defaults['preset'])
+            yield from dependencies(dict(blocked, preset=defaults['preset']))
         if old_app != app:
             inherited.pop('view', None)
             inherited.pop('frame', None)
@@ -128,8 +134,22 @@ def recover_inputs(defaults, item, base, *, strict):
             inherited.pop(key, None)
     drop_alternatives(inherited, active, options.GROUPS)
     fields = {**inherited, **item}
-    values = {k: fields[k] for k in ('preset', 'view', 'frame') if isinstance(fields.get(k), str)}
-    for key in input_fields(app):
-        if paths := list(_paths(fields.get(key), base)):
-            values[key] = paths[0] if key == 'input' else paths
-    yield values
+    keys = set(input_fields(app))
+    if declaration:
+        keys.difference_update(declaration.fields)
+        keys.update(declaration.paths)
+    for key, value in fields.items():
+        owner, dot, name = key.partition('.')
+        if dot:
+            if name not in declared_inputs(owner).paths:
+                continue
+        elif key not in keys:
+            continue
+        for path in _paths(value, base):
+            if key != 'input':
+                yield Resource(path)
+            elif declaration and (not app or not catalog.metadata(app)):
+                yield Resource(path, declaration.assets)
+            else:
+                selector = {k: fields[k] for k in ('view', 'frame') if isinstance(fields.get(k), str)}
+                yield from dependencies(dict(selector, preset=preset, input=path))

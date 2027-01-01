@@ -1,0 +1,88 @@
+"""Command exits and error records at the embedding boundary."""
+import io
+import json
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
+
+from scripts import snip
+from scripts.commands import plugin
+from scripts.plugins import PluginRegistry
+from scripts.plugins.lifecycle import generation
+from test_plugin_manager import PluginHome
+
+
+class HostErrors(PluginHome):
+    def setUp(self):
+        super().setUp()
+        self.registry = PluginRegistry(self.root / 'embedded')
+
+    def call(self, *args, status=0):
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            code = self.registry.run(list(args))
+        self.assertEqual(code, status, (out.getvalue(), err.getvalue()))
+        self.assertEqual(err.getvalue(), '')
+        return out.getvalue()
+
+    def error(self, *args):
+        reply = json.loads(self.call(*args, status=2))
+        self.assertIs(reply['ok'], False)
+        self.assertTrue(reply['error'])
+        return reply
+
+    def test_help_returns_to_the_host_and_restores_the_outer_registry(self):
+        previous = generation()
+        for command in ('plugin check', 'plugin build', 'plugin', 'render', 'batch', 'doctor',
+                        'verify', 'benchmark', 'version'):
+            with self.subTest(command=command):
+                self.assertIn(f'snip {command}', self.call(*command.split(), '--help'))
+                self.assertIs(generation(), previous)
+        self.assertIn('snip doctor', self.call('doctor', '-h'))
+        self.assertTrue(json.loads(self.call('version', '--json'))['ok'])
+
+    def test_unrelated_exits_and_programming_errors_propagate(self):
+        previous = generation()
+        for failure in (SystemExit(0), SystemExit(7), TypeError('unexpected')):
+            with self.subTest(failure=failure), patch.object(plugin, 'run', side_effect=failure):
+                with self.assertRaises(type(failure)) as caught:
+                    self.registry.run(['plugin', 'check', '--json'])
+                self.assertIs(caught.exception, failure)
+                self.assertIs(generation(), previous)
+
+    def test_plugin_errors_name_the_selected_operation(self):
+        archive = self.root / 'broken.zip'
+        archive.write_bytes(b'invalid')
+        for args, command in ((['--json'], 'plugin'), (['unknown', '--json'], 'plugin'),
+                              (['--json', 'install'], 'install'), (['check', '--bad', '--json'], 'check'),
+                              (['info', 'missing', '--json'], 'info'),
+                              (['validate', str(archive), '--json'], 'validate')):
+            with self.subTest(args=args):
+                self.assertEqual(self.error('plugin', *args)['command'], command)
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.registry.run(['plugin', 'info', '--', '--json']), 2)
+        self.assertEqual(out.getvalue(), '')
+        self.assertIn('--json', err.getvalue())
+
+    def test_invalid_manifest_values_produce_a_single_located_error(self):
+        path = self.root / 'jobs.json'
+        for version in ({}, {'version': 2}):
+            for key, value in (('preset', ['jy']), ('preset', {}), ('theme', []), ('mode', {}),
+                               ('output', 'bad\x00.png'), ('output', 'bad\ud800.png')):
+                with self.subTest(version=version, key=key, value=value):
+                    item = dict(text='abc', output='abc.png')
+                    item[key] = value
+                    path.write_text(json.dumps(dict(version, items=[item])), encoding='utf-8')
+                    reply = self.error('batch', str(path), '--json')
+                    self.assertEqual(reply['command'], 'batch')
+                    self.assertRegex(reply['error'], rf'^item 1: .*{key}')
+        self.assertFalse((self.root / 'abc.png').exists())
+
+    def test_errors_are_encodable_before_the_single_stdout_write(self):
+        for encoding, name in (('ascii', '未识别'), ('utf-8', 'bad\ud800'), ('utf-8', 'bad\udc80')):
+            with self.subTest(encoding=encoding, name=name):
+                data = io.BytesIO()
+                with io.TextIOWrapper(data, encoding=encoding, errors='surrogateescape', write_through=True) as stream:
+                    with redirect_stdout(stream):
+                        self.assertEqual(self.registry.run([name, '--json']), 2)
+                    reply = json.loads(data.getvalue().decode('utf-8'))
+                self.assertEqual(reply['command'], name)
+                self.assertIn(name, reply['error'])

@@ -8,7 +8,6 @@ from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.streams import write_json
 from scripts.core.manifest import cli_values, read_manifest
-from scripts.core.resources import dependencies
 from scripts.core.request import request_type
 from scripts.core.session import RenderSession
 from scripts.diagnostics import plugin_health
@@ -16,8 +15,7 @@ from scripts.diagnostics import plugin_health
 
 def _manifest_inputs(manifest, data, parser):
     # Preflight the effective jobs, never the unmerged defaults. Keep errors in render order.
-    for _, values, _ in batch_items(manifest, parser, data=data, indexing=True):
-        yield from dependencies(values)
+    yield from batch_items(manifest, parser, data=data, indexing=True)
 
 
 def _request(values, parser):
@@ -25,6 +23,9 @@ def _request(values, parser):
         if any(k in values for k in ('input', 'text', 'sql_file')):
             raise ValueError('FILE 与 --input、--text、--sql-file 只能选一个')
         values['input'] = values.pop('_file')
+    if 'input' in values:
+        # All consumers (including scene-relative images) need the same base directory.
+        values['input'] = values['input'].expanduser()
     application_defaults(values)
     if 'output' not in values and 'output_dir' not in values:
         source = values.get('input') or values.get('sql_file')

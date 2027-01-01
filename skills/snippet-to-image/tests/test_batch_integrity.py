@@ -1,0 +1,191 @@
+"""Exercise input protection across the public batch command and real PNG writes."""
+import io
+import json
+import os
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
+
+from PIL import Image
+
+from scripts.engines.browser import Browser
+from scripts.plugins import PluginRegistry
+from test_plugin_manager import PluginHome
+
+
+SCENE = 'project/scene.json'
+STILL = 'project/still.png'
+
+
+class BatchIntegrity(PluginHome):
+    def setUp(self):
+        super().setUp()
+        self.registry = PluginRegistry(self.home)
+        self.manifest = self.root / 'jobs.json'
+        scene = self.root / SCENE
+        scene.parent.mkdir()
+        data = dict(preview='still.png', captions=[dict(text='A', image='caption.png')],
+                    songs=[dict(cover='cover.png')])
+        scene.write_text(json.dumps(data), encoding='utf-8')
+        with Image.new('RGB', (3, 2), 'green') as image:
+            image.save(self.root / 'control.png')
+        self.original = (self.root / 'control.png').read_bytes()
+        for name in (STILL, 'project/caption.png', 'ref.png'):
+            (self.root / name).write_bytes(self.original)
+
+    def command(self, *args, status=0):
+        out, err = io.StringIO(), io.StringIO()
+        with (redirect_stdout(out), redirect_stderr(err),
+              patch.dict(os.environ, XDG_CACHE_HOME=str(self.root / 'cache'))):
+            code = self.registry.run([*args, '--json'])
+        self.assertEqual(code, status, out.getvalue() + err.getvalue())
+        reply = json.loads(out.getvalue())
+        self.assertIs(reply['ok'], status == 0)
+        return reply, err.getvalue()
+
+    def disable(self):
+        result, _ = self.command('plugin', 'disable', 'jianying')
+        self.assertFalse(result['enabled'])
+
+    def batch(self, data, status=2):
+        self.manifest.write_text(json.dumps(data), encoding='utf-8')
+        # Substitute only the pixels. A missed conflict must still replace the file on disk.
+        with patch.object(Browser, 'render', side_effect=lambda page: Image.new('RGB', (4, 2), 'red')):
+            reply, progress = self.command('batch', str(self.manifest), status=status)
+        self.assertEqual(reply['command'], 'batch')
+        return reply, progress
+
+    def jobs(self, *items, legacy=False, defaults=None, status=2):
+        data = dict(defaults=defaults or {}, items=items)
+        if not legacy:
+            data['version'] = 2
+        return self.batch(data, status)
+
+    def conflict(self, later, target=STILL, *, legacy=False, defaults=None):
+        path = self.root / target
+        path.write_bytes(self.original)
+        reply, progress = self.jobs(dict(text='new', output=target), dict(later, output='next.png'),
+                                    legacy=legacy, defaults=defaults)
+        self.assertEqual(path.read_bytes(), self.original, (reply, progress))
+        self.assertEqual(reply['error'], f'item 1: output would overwrite an input file: {path}')
+        self.assertEqual(progress, '')
+        self.assertFalse((self.root / 'next.png').exists())
+
+    def test_enabled_and_invalid_selectors(self):
+        for fields in (dict(app='jy'), dict(app='jianying', view='missing'), dict(app='jy', rows=-1),
+                       dict(app='jianying2'), dict(preset='jianying2'), dict(app='jy', preset='cmd')):
+            with self.subTest(fields=fields):
+                self.conflict(dict(fields, input=SCENE))
+        self.conflict(dict(app='jy', rows=-1), defaults=dict(app='cmd', input=SCENE))
+
+    def test_non_string_selectors_with_inputs(self):
+        for legacy in (False, True):
+            for key, value in [('preset', []), ('preset', {}), ('app', [])]:
+                fields = {key: value}
+                for source, target in [('ref.png', 'ref.png'), (SCENE, STILL)]:
+                    with self.subTest(legacy=legacy, fields=fields, target=target):
+                        self.conflict(dict(fields, input=source), target, legacy=legacy)
+                with self.subTest(legacy=legacy, fields=fields, target='safe.png'):
+                    prefix = self.root / 'safe.png'
+                    prefix.unlink(missing_ok=True)
+                    reply, progress = self.jobs(dict(text='ok', output=prefix.name),
+                                                dict(fields, input=SCENE, output='next.png'), legacy=legacy)
+                    reason = f'item.{key} requires a string'
+                    if legacy:
+                        reason = 'invalid option app' if key == 'app' else 'preset requires a string'
+                    self.assertEqual(reply['error'], f'item 2: {reason}')
+                    self.assertEqual(progress, f'Rendered {prefix}\n')
+                    self.assertTrue(prefix.is_file())
+                    self.assertEqual((self.root / STILL).read_bytes(), self.original)
+                    self.assertFalse((self.root / 'next.png').exists())
+
+    def test_disabled_scene(self):
+        self.disable()
+        for legacy, key in ((False, 'app'), (False, 'preset'), (True, 'preset')):
+            for name in ('jianying', 'jy', 'jianying2'):
+                with self.subTest(legacy=legacy, key=key, name=name):
+                    self.conflict({key: name, 'input': SCENE}, legacy=legacy)
+        with self.subTest(source='direct'):
+            self.conflict(dict(app='jy', input='ref.png'), 'ref.png')
+        with self.subTest(source='mixed'):
+            self.conflict(dict(app='jy', input=['control.png', None, SCENE]), 'project/caption.png')
+
+    def test_disabled_plugin_preserves_error_order_without_conflicts(self):
+        self.disable()
+        # A plain JSON document does not consume its preview, even with a disabled plugin.
+        reply, progress = self.jobs(dict(input=SCENE, output=STILL),
+                                    dict(app='jy', input='control.png', output='next.png'))
+        self.assertTrue(reply['error'].startswith('item 2:'), reply)
+        self.assertIn('jianying', reply['error'])
+        self.assertEqual(progress, f'Rendered {self.root / STILL}\n')
+        self.assertNotEqual((self.root / STILL).read_bytes(), self.original)
+        self.assertFalse((self.root / 'next.png').exists())
+
+    def test_input_array(self):
+        mixed = [None, False, 'control.png', 12, {}, SCENE, '', 'bad\0name', 'ref.png']
+        for legacy in (False, True):
+            for sources, target in [(['control.png', 'ref.png'], 'ref.png'), (['control.png', SCENE], STILL),
+                                    (mixed, 'control.png'), (mixed, 'project/caption.png'), (mixed, 'ref.png')]:
+                with self.subTest(legacy=legacy, sources=sources, target=target):
+                    self.conflict(dict(preset='jy', input=sources), target, legacy=legacy)
+        with self.subTest(selector='plain'):
+            self.conflict(dict(input=['control.png', 'ref.png']), 'ref.png')
+        with self.subTest(selector='app switch'):
+            self.conflict(dict(app='jy', input=mixed, rows=-1), defaults=dict(app='cmd'))
+
+    def test_conflict_after_success_precedes_invalid_items(self):
+        prefix = self.root / 'ok.png'
+        reply, progress = self.jobs(dict(text='ok', output=prefix.name), dict(text='new', output=STILL), None,
+                                    dict(app='jy', input=['control.png', SCENE], output='next.png'))
+        self.assertEqual((self.root / STILL).read_bytes(), self.original, (reply, progress))
+        self.assertEqual(reply['error'], f'item 2: output would overwrite an input file: {self.root / STILL}')
+        self.assertEqual(progress, f'Rendered {prefix}\n')
+        self.assertTrue(prefix.is_file())
+        self.assertFalse((self.root / 'next.png').exists())
+
+    def test_no_conflict_reports_first_bad_item_after_progress(self):
+        bad = dict(preset='jy', input=['control.png', None, SCENE], output='next.png')
+        for legacy, later, expected in [(False, bad, 'item.input'), (True, bad, 'input'),
+                                        (False, None, 'must be an object')]:
+            with self.subTest(legacy=legacy, later=later):
+                prefix = self.root / 'ok.png'
+                prefix.write_bytes(self.original)
+                reply, progress = self.jobs(dict(text='ok', output=prefix.name), later,
+                                            dict(text='tail', output='tail.png'), legacy=legacy)
+                self.assertTrue(reply['error'].startswith(f'item 2: {expected}'), reply)
+                self.assertEqual(progress, f'Rendered {prefix}\n')
+                self.assertNotEqual(prefix.read_bytes(), self.original)
+                self.assertEqual((self.root / STILL).read_bytes(), self.original)
+                self.assertFalse((self.root / 'next.png').exists())
+                self.assertFalse((self.root / 'tail.png').exists())
+
+    def test_malformed_manifest_fails_before_output(self):
+        jobs = [dict(text='new', output=STILL)]
+        for data, reason in [(dict(version='2', items=jobs), 'version'), (dict(defaults=[], items=jobs), 'defaults'),
+                             (dict(version=2, defaults=dict(input=['control.png', SCENE]), items=jobs),
+                              'item 1: defaults.input')]:
+            with self.subTest(data=data):
+                reply, progress = self.batch(data)
+                self.assertIn(reason, reply['error'])
+                self.assertEqual(progress, '')
+                self.assertEqual((self.root / STILL).read_bytes(), self.original)
+
+    def test_valid_jobs_only_protect_consumed_assets(self):
+        (self.root / 'project/guest.json').write_text('{"screen":"guest.png"}', encoding='utf-8')
+        for legacy, defaults, later, target in [
+                (False, {}, dict(input=SCENE), STILL),
+                (False, {}, dict(app='jy', input=SCENE), 'project/cover.png'),
+                (False, {}, dict(app='vm', view='settings', input='project/guest.json'), 'project/guest.png'),
+                (False, dict(app='jy', input=SCENE), dict(input=None, text='{}'), STILL),
+                (True, dict(preset='jy', input=SCENE), dict(text='{}'), STILL)]:
+            with self.subTest(legacy=legacy, defaults=defaults, later=later):
+                path, other = self.root / target, self.root / 'next.png'
+                path.write_bytes(self.original)
+                other.unlink(missing_ok=True)
+                reply, progress = self.jobs(dict(text='{}', output=target), dict(later, output=other.name),
+                                            legacy=legacy, defaults=defaults, status=0)
+                self.assertEqual(reply['count'], 2)
+                self.assertEqual(reply['outputs'], sorted([str(path), str(other)]))
+                self.assertEqual(progress, f'Rendered {path}\nRendered {other}\n')
+                for result in (path, other):
+                    with Image.open(result) as image:
+                        self.assertEqual((image.format, image.size), ('PNG', (4, 2)))

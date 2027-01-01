@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.3.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.7.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -116,7 +116,7 @@ def caption_image(plan, caption, index):
 
 ### 常驻进程刷新
 
-从技能根目录运行 Python 时，可为每个配置目录创建实例。`registry.run()` 返回命令退出码。通过这个实例完成安装、启停或卸载会自动刷新。若另一个进程改变了插件目录，在下一次调用前执行 `refresh()`。
+从技能根目录运行 Python 时，可为每个配置目录创建实例。`registry.run()` 返回命令退出码。调用 `registry.run(["plugin", "check", "--help"])` 会打印帮助并返回 `0`，宿主可继续调用下一条命令。与帮助无关的 `SystemExit` 和程序错误仍向上传播。通过这个实例完成安装、启停或卸载会自动刷新。若另一个进程改变了插件目录，在下一次调用前执行 `refresh()`。
 
 ```python
 from scripts.plugins import PluginRegistry

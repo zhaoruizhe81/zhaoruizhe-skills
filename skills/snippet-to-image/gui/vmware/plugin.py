@@ -151,10 +151,12 @@ def _hardware(data, name, state, device):
 
 def configuration(plan, clock=None):
     req, view = plan.request, plan.spec.view
-    base = req.input.expanduser().parent if req.input else req.base
-    if is_screen(req.input):
-        raw = {'screen': req.input.name}
-    elif req.input and req.input.suffix.lower() == '.json':
+    path = req.input.expanduser() if req.input else None
+    base = path.parent if path else req.base
+    direct = path if is_screen(path) else None
+    if direct:
+        raw = {}
+    elif path and path.suffix.lower() == '.json':
         raw = json.loads(plan.raw)
     elif view == 'console':
         raw = {'text': plan.raw}
@@ -169,13 +171,14 @@ def configuration(plan, clock=None):
     hardware = _hardware(data, info['name'], info['state'], req.vm_device or data['device'])
     if data['annotate_start'] and view == 'summary' and info['state'] != 'off':
         raise ValueError('annotate_start requires a powered-off machine')
-    if data['screen'] and view == 'console' and (data['text'] or _terminal_options(req) or data['desktop']):
+    source = direct or data['screen']
+    if source and view == 'console' and (data['text'] or _terminal_options(req) or data['desktop']):
         raise ValueError('choose a screen image or a VMware console log, not both')
     if data['desktop'] not in ('', 'ubuntu') or (data['desktop'] and plan.system not in (None, 'linux')):
         raise ValueError('desktop supports ubuntu with a Linux console')
     if (data['time'] or data['terminal_title']) and not data['desktop']:
         raise ValueError('time and terminal_title require an Ubuntu desktop')
-    screen = local_image(data['screen'], base, 'screen') if data['screen'] and view != 'settings' else ''
+    screen = local_image(source, base, 'screen') if source and view != 'settings' else ''
     text = prepare_text(data['text'], ansi=True, decode=req.decode_escapes)
     if req.command is not None:
         prompt = make_prompt(plan.system, req.shell, req.username, req.hostname, req.cwd, req.command, 'vmware')

@@ -1,11 +1,22 @@
 """Manage local snippet-to-image plugins without importing the rendering stack at startup."""
 import argparse
-import sys
+import zipfile
+from contextlib import suppress
 from pathlib import Path
 
 from scripts.arguments import SnipParser
-from scripts.commands.streams import write_json
+from scripts.commands.streams import COMMAND_ERRORS, command_error, write_json
 from scripts.plugins import manager
+
+
+_PLUGIN_ERRORS = COMMAND_ERRORS + (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError)
+# ZIP readers can propagate codec errors directly. Both codecs are optional in Python.
+with suppress(ImportError):
+    import zlib
+    _PLUGIN_ERRORS += (zlib.error,)
+with suppress(ImportError):
+    import lzma
+    _PLUGIN_ERRORS += (lzma.LZMAError,)
 
 
 def parser():
@@ -125,16 +136,13 @@ def display(command, result):
 
 
 def main(argv) -> int:
+    # argparse records the selected operation before validating its arguments.
+    args = argparse.Namespace(command=None)
     try:
-        args = parser().parse_args(argv)
+        parser().parse_args(argv, namespace=args)
         result = run(args)
-    except Exception as exc:
-        message = str(exc) or type(exc).__name__
-        if '--json' in argv:
-            write_json(dict(ok=False, error=message))
-        else:
-            print(f'错误  {message}', file=sys.stderr)
-        return 2
+    except _PLUGIN_ERRORS as exc:
+        return command_error(args.command or 'plugin', argv, exc, prefix='错误')
     ok = args.command != 'check' or result.get('ok') is not False
     if getattr(args, 'json', False):
         write_json({**result, 'ok': ok, 'command': args.command}, indent=2)

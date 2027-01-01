@@ -1,4 +1,5 @@
-"""Resource budgets shared by request validation, input readers and renderers."""
+"""Input constraints and budgets shared by requests, file readers and renderers."""
+import re
 from math import ceil, isfinite
 
 
@@ -10,6 +11,11 @@ MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_DPI = (2**32 - 1) * 127 // 5000
 MAX_TAB_SIZE = 1024  # A single stop can materialize this many spaces or terminal cells.
 MAX_FONT_SIZE = 2000
+
+
+def valid_path_string(value):
+    """Reject malformed JSON paths before expansion without trimming real filenames."""
+    return isinstance(value, str) and bool(value) and not re.search(r'[\x00\ud800-\udfff]', value)
 
 
 def check_canvas(width, height, *, gui=False):

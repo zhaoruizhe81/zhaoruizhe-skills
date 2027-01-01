@@ -5,7 +5,7 @@ description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面
 
 # 文本转图片
 
-V8.2.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
+V9.0.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
 
 所有图片都在本机离线 Chromium 中绘制。首次使用时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
@@ -13,7 +13,9 @@ V8.2.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json`
 
 内置 38 个软件插件。用 `snip views keil`、`snip options keil --view debug` 和 `snip regions keil --view debug` 查看视图、参数和区域。`snip plugin list` 区分启用、隔离和禁用。遇到插件清单损坏时，其他软件仍可出图。用 `snip doctor --json` 查看故障路径和修复建议，修复后重新运行命令即可。见[故障诊断与恢复](references/plugins.md#故障诊断与恢复)。
 
-`snip plugin check` 逐项加载并检查入口，`snip plugin test keil` 实际试绘。仅对可信本地插件执行这些操作。添加新软件见[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)。
+插件专属参数可带软件 ID，例如 `snip render --jianying.playhead 3.2 -o frame.png`。V2 清单中对应 `"jianying.playhead": 3.2`。切换软件会清除上一个软件的专属设置，需显式清除的输入用 `null` 取消。
+
+`snip plugin check` 逐项检查入口，`snip plugin test keil` 实际试绘。外接 Python 代码在独立进程中运行，仍有当前用户权限。仅对可信本地插件执行这些操作。添加新软件见[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)。
 
 ## 按内容选择模式
 

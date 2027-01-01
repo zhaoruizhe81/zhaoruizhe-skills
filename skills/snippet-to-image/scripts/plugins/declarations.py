@@ -1,12 +1,12 @@
 """Compile the public parts of Python registrations into portable plugin metadata."""
-import re
 from dataclasses import fields
 
 from scripts.apps.registry import Registry
+from .assets import describe_assets
 from .discovery import load_module
 
 GENERATED = ('views', 'aliases', 'versions', 'default', 'implicit', 'suffixes', 'inherit',
-             'surfaces', 'document', 'components', 'compat_group')
+             'surfaces', 'document', 'components', 'resources', 'component_versions')
 
 
 def view_data(spec, *, framed=False):
@@ -51,11 +51,7 @@ def describe(plugin, registry, surfaces, document):
     data = registration(registry, plugin.id)
     data['surfaces'] = {folder: dict(versions=list(spec.versions), locales=list(spec.locales), targets=spec.targets)
                         for folder, spec in surfaces.items()}
-    components = set()
-    for folder in surfaces:
-        html = plugin.path.joinpath(*folder.split('/')[1:], 'index.html').read_text(encoding='utf-8')
-        components.update(re.findall(r'''(?:src|href)=["'](?:\.\./)+((?:components|vendor)/[^"']+)["']''', html))
-    data['components'] = sorted(components)
+    data.update(describe_assets(plugin, surfaces))
     if document:
         data['document'] = dict(order=plugin.data['document']['order'],
                                 views_order=plugin.data['document'].get('views_order'),
@@ -73,10 +69,4 @@ def compile_entry(plugin):
     entry = load_module(plugin, plugin.data['entry'][:-3])
     entry.register(registry)
     surfaces = load_module(plugin, 'surface').SURFACES
-    data = describe(plugin, registry, surfaces, document)
-    # Keep the two historical aggregate imports usable without loading all providers.
-    if hasattr(entry, 'SCENES'):
-        data['compat_group'] = 'creative'
-    elif hasattr(entry, 'register_cluster'):
-        data['compat_group'] = 'bigdata'
-    return registry, data
+    return registry, describe(plugin, registry, surfaces, document)

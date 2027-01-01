@@ -156,6 +156,17 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "icons.js",
+    "index.html",
+    "panels.css",
+    "panels.js",
+    "topology.css",
+    "topology.js",
+    "workbench.js"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
@@ -163,5 +174,13 @@
     "components/ui.js",
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
-  ]
+  ],
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/topology.js": 1,
+    "components/ui.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  }
 }

@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from scripts.batch import batch_items
 from scripts.cli import make_parser
-from scripts.core import limits
+from scripts.core import limits, request
+from scripts.core.plan import make_plans
 
 
 class BatchItems(unittest.TestCase):
@@ -199,6 +200,51 @@ class BatchItems(unittest.TestCase):
         defaults = dict(preset='idea', view='editor', frame='workspace', text='class Main {}',
                         project_tree=[{'path': 'src/', 'expanded': False}])
         self.assertNotIn('project_tree', self.one(defaults, {'preset': 'eclipse'}))
+
+    def test_projects_belong_to_the_application_even_when_both_accept_project(self):
+        display = dict(width=1320, scale=1.25, ui_scale=1.1, dpi=144, font_size=16)
+        defaults = dict(app='idea', project='MyCode', output='unused.png', **display)
+        jobs = self.jobs(defaults, dict(app='jy', text='{"project":"Ocean"}'),
+                         dict(app='jy'), dict(app='jy', project='Local'), {})
+        scene, demo, explicit, unchanged = jobs
+
+        def project(row):
+            _, values, origins = row
+            plan = next(make_plans(request.Request.from_values(values, origins=origins)))
+            return plan.spec.template.configure(plan)['project']
+
+        self.assertNotIn('project', scene[1])
+        self.assertNotIn('project', demo[2])
+        self.assertEqual(project(scene), 'Ocean')
+        self.assertEqual(project(demo), project(next(self.jobs({}, dict(app='jy', output='unused.png')))))
+        self.assertEqual(project(explicit), 'Local')
+        self.assertEqual(explicit[2]['project'], 'item')
+        self.assertEqual(unchanged[1]['project'], 'MyCode')
+        for key, value in display.items():
+            self.assertEqual(scene[1][key], value)
+            self.assertEqual(scene[2][key], 'defaults')
+
+    def test_shared_declarations_do_not_transfer_selections_to_another_owner(self):
+        cases = [
+            (dict(app='jy', project='Ocean', node='clip1', panel='media'), dict(app='idea'), {'project', 'node', 'panel'}),
+            (dict(app='access', database='School', catalog_file='a.json'), dict(app='ssms'), {'database', 'catalog_file'}),
+            (dict(app='ssms', view='plan', query_id=2), dict(app='spark', view='sql'), {'query_id'}),
+            (dict(app='pt', show_ports=True, node='PC0'), dict(app='ensp'), {'show_ports', 'node'}),
+            (dict(app='idea', current_line=3, project='Old'), dict(app='eclipse'), {'current_line', 'project'}),
+        ]
+        for defaults, item, discarded in cases:
+            with self.subTest(item=item):
+                self.assertFalse(discarded.intersection(self.one(defaults, item)))
+        self.assertEqual(self.one(dict(app='jy', project='Ocean'), dict(app='jianying'))['project'], 'Ocean')
+        self.assertEqual(self.one(dict(app='pt', show_ports=True), dict(app='cisco'))['show_ports'], True)
+
+    def test_real_inputs_keep_their_explicit_reset_contract_on_app_switch(self):
+        for defaults, key in [(dict(app='idea', view='run', editor_text=''), 'editor_text'),
+                              (dict(app='xshell', right_text=''), 'right_text')]:
+            with self.subTest(key=key):
+                with self.assertRaisesRegex(ValueError, rf'defaults\.{key}.*{key}:null'):
+                    self.one(defaults, dict(app='jy'))
+                self.assertNotIn(key, self.one(defaults, {'app': 'jy', key: None}))
 
     def test_gui_fields_follow_application_and_engine(self):
         marks = [{'target': 'editor', 'type': 'arrow', 'label': 'SQL'}]

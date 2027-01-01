@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from gui.xshell import plugin as xshell
 from scripts import snip
-from scripts.apps import xshell
 from scripts.apps.catalog import lookup
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests

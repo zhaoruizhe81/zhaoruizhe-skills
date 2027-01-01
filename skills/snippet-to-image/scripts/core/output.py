@@ -7,7 +7,8 @@ from typing import Callable
 from PIL import Image
 
 from .artifacts import PageHistory, atomic_writer
-from .resources import ALL_ASSETS, Resource, dependencies, scene_images
+from ..capabilities.database import output_target
+from .resources import all_assets, Resource, dependencies, scene_images
 
 
 @dataclass(frozen=True)
@@ -17,13 +18,7 @@ class Page:
 
 
 def output_path(request):
-    target = request.output
-    if request.output_dir:
-        if not request.sql_file:
-            raise ValueError('--output-dir requires --sql-file')
-        target = request.output_dir / (request.sql_file.stem + '.png')
-    if target is None:
-        raise ValueError('--output is required (or --output-dir for --sql-file)')
+    target = output_target(request)
     if target.suffix.lower() != '.png':
         raise ValueError('output path must end with .png')
     return target.expanduser()
@@ -81,7 +76,7 @@ class Output:
             if entry is None:
                 continue
             # Plain paths are the legacy API, without a known consuming view.
-            resource = entry if isinstance(entry, Resource) else Resource(Path(entry), ALL_ASSETS)
+            resource = entry if isinstance(entry, Resource) else Resource(Path(entry), all_assets())
             path = resource.path.expanduser()
             self._protect_path(path)
             if resource.assets and path.suffix.lower() == '.json' and resource not in self._scanned:

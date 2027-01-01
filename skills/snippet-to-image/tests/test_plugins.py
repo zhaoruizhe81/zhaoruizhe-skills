@@ -1,4 +1,4 @@
-"""Built-in GUI workspaces must be complete and share legacy module identities."""
+"""Built-in GUI workspaces must be complete and expose public plugin modules."""
 import pickle
 import subprocess
 import sys
@@ -34,7 +34,7 @@ class Plugins(unittest.TestCase):
                 for key, style in provider.PRESETS.items():
                     self.assertIs(presets.PRESETS[key], style)
                     self.assertIsInstance(style, presets.Preset)
-                    self.assertIs(getattr(presets, style.code_style.__name__), style.code_style)
+                    self.assertTrue(issubclass(style.code_style, presets.Style))
         registry = Registry()
         for app, provider in documents(views=True):
             self.assertEqual(provider.register.__module__, provider.__name__)
@@ -79,30 +79,30 @@ class Plugins(unittest.TestCase):
                 self.assertIsNone(resolve({'preset': preset, 'view': 'other.plugin'})[2])
             self.assertEqual(resolve({'preset': 'pt'})[2].app, 'packet-tracer')
 
-    def test_old_paths_and_patches_use_the_plugin_objects(self):
+    def test_public_plugins_presets_and_patch_targets(self):
+        providers = dict(plugins())
         for name in ('xshell', 'navicat', 'idea', 'eclipse', 'vmware', 'wireshark', 'jupyter', 'access',
-                     'windows_client', 'windows_server', 'packet_tracer', 'ensp', 'ssms'):
-            self.assertIs(import_module('scripts.apps.' + name), import_module(f"gui.{name.replace('_', '-')}.plugin"))
-        for name in ('access', 'ensp', 'hadoop', 'packet_tracer', 'spark', 'ssms', 'windows_client', 'windows_server'):
-            self.assertIs(import_module('scripts.content.' + name), import_module(f"gui.{name.replace('_', '-')}.content"))
-        for old, new in [('content.showplan', 'ssms.showplan'), ('content.access_native', 'access.access_native'),
-                         ('apps.idea_project', 'idea.project'), ('apps.eclipse_project', 'eclipse.project')]:
-            self.assertIs(import_module('scripts.' + old), import_module('gui.' + new))
-        for name in ('jupyter', 'spark', 'vmware', 'wireshark', 'xshell'):
-            self.assertIs(import_module(f'scripts.apps.{name}_options'), import_module(f'gui.{name}.options'))
+                     'windows-client', 'windows-server', 'packet-tracer', 'ensp', 'ssms'):
+            with self.subTest(plugin=name):
+                self.assertIs(providers[name], import_module(f'gui.{name}.plugin'))
+        self.assertLessEqual({'navicat', 'idea', 'vscode-dark', 'cmd', 'ubuntu', 'mysql'}, set(presets.PRESETS))
+        for style in presets.PRESETS.values():
+            self.assertIsInstance(style, presets.Preset)
         for group in Request.__bases__:
             self.assertIs(pickle.loads(pickle.dumps(group)), group)
-        with patch('scripts.content.packet_tracer.import_module') as reader:
+        packet = import_module('gui.packet-tracer.content')
+        with patch.object(packet, 'import_module') as reader:
             self.assertIs(import_module('gui.packet-tracer.plugin').pt.import_module, reader)
-        with patch('scripts.apps.xshell.make_prompt') as prompt:
-            self.assertIs(import_module('gui.xshell.plugin').make_prompt, prompt)
+        xshell = import_module('gui.xshell.plugin')
+        with patch.object(xshell, 'make_prompt') as prompt:
+            self.assertIs(xshell.make_prompt, prompt)
 
     def test_cold_import_orders(self):
         orders = [('gui.python-idle.document', 'scripts.console_styles', 'gui.idea.plugin'),
                   ('scripts.presets', 'gui.navicat.plugin', 'scripts.apps.catalog'),
-                  ('scripts.core.request', 'scripts.apps.creative', 'scripts.apps.surfaces'),
-                  ('scripts.content.access', 'scripts.apps.idea', 'scripts.apps.catalog'),
-                  ('gui.windows-client.plugin', 'gui.eclipse.plugin', 'scripts.apps.bigdata')]
+                  ('scripts.core.request', 'gui.qwen.plugin', 'scripts.apps.surfaces'),
+                  ('gui.access.content', 'gui.idea.plugin', 'scripts.apps.catalog'),
+                  ('gui.windows-client.plugin', 'gui.eclipse.plugin', 'gui.spark.plugin')]
         code = '''
 import sys
 from importlib import import_module

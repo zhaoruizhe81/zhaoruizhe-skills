@@ -4,7 +4,8 @@ import subprocess
 import sys
 
 from scripts import snip
-from scripts.plugins.discovery import snapshot, validate_change
+from scripts.plugins.discovery import read_plugin, snapshot, validate_change
+from scripts.plugins.schema import validate_one
 from test_plugin_manager import PluginHome
 
 
@@ -34,12 +35,16 @@ class ResolutionTests(PluginHome):
         doc = dict(order=99, views_order=99, presets=['unwell'], diagnostics=False, system_fonts=False)
         path = self.place('unwell', provider='registry', document=doc, surfaces={},
                           views=[dict(view='main', document=True)])
-        self.assertIn('surface.py', snapshot().issues[0].error)
+        self.assertIn('document', snapshot().issues[0].error)
+        builtin = read_plugin(path.parent, builtin=True)
+        with self.assertRaisesRegex(ValueError, 'surface.py'):
+            validate_one(builtin, [], {})
         path.with_name('surface.py').touch()
-        self.assertIn('document.py', snapshot().issues[0].error)
+        with self.assertRaisesRegex(ValueError, 'document.py'):
+            validate_one(builtin, [], {})
         path.with_name('document.py').write_text('raise SystemExit(0)\n', encoding='utf-8')
-        self.assertFalse(snapshot().issues)
-        self.assertIn('snip plugin check unwell', self.render('--app', 'unwell', status=2)['error'])
+        validate_one(builtin, [], {})
+        self.assertIn('document', self.render('--app', 'unwell', status=2)['error'])
 
     def test_failed_admission_releases_aliases_and_option_names(self):
         settings = dict(views=[dict(view='main', options=['badge'])],

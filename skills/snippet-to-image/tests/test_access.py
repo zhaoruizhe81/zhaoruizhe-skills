@@ -7,8 +7,8 @@ from unittest.mock import patch
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content import access_native
-from scripts.content.access import PANELS, snapshot
+from gui.access import access_native
+from gui.access.content import PANELS, snapshot
 from scripts.core.output import Output, Page
 from scripts.core.plan import make_plans
 

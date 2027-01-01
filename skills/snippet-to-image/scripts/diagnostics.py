@@ -61,7 +61,9 @@ def capabilities(preset=None):
     for name in presets.keys() & REGISTRY.versions.keys():
         presets[name]['ui_version'] = REGISTRY.versions[name]
     plugins = {p.id: dict(name=p.data['name'], version=p.version, api_version=p.data['api_version'],
-                          builtin=p.builtin, requires=p.data.get('requires', {}), components=p.data.get('components', []))
+                          provider=p.data.get('provider', 'configure'), builtin=p.builtin,
+                          requires=p.data.get('requires', {}), components=p.data.get('components', []),
+                          resources=p.data.get('resources', []), component_versions=p.data.get('component_versions', {}))
                for p in active() if p.id in apps}
     return dict(plugins=plugins, presets=presets, views=views, templates=surfaces,
                 document_targets=[*DOCUMENT_TARGETS, 'line-N'] if any('document' in v for v in views) else [],
@@ -89,9 +91,15 @@ def plugin_health(failed=()):
     issues.extend(failed)
     # A rejected external directory can share the ID of a working built-in.
     failed_paths = {issue['path'] for issue in issues}
+    grouped = {}
+    for issue in issues:
+        if component := issue.get('component'):
+            key = component, issue['error']
+            grouped.setdefault(key, dict(component=component, error=issue['error'], hint=issue['hint'],
+                                         affected=[]))['affected'].append(issue['id'])
     return dict(healthy=sorted(p.id for p in snapshot.active if str(p.path) not in failed_paths),
                 quarantined=sorted(i['id'] for i in issues if not _configuration_issue(i)),
-                disabled=sorted(snapshot.disabled), issues=issues)
+                disabled=sorted(snapshot.disabled), issues=issues, component_issues=list(grouped.values()))
 
 
 def _document_size(gui, **data):
@@ -181,7 +189,13 @@ def inspect(gui=False):
         result['install'] = 'python3 -m pip install -r requirements.txt'
         result['browser_install'] = 'python3 -m playwright install chromium'
     result['plugins'] = plugin_health(result.get('gui', {}).pop('issues', ()))
+    for item in result['plugins']['component_issues']:
+        names = item['affected']
+        errors.append(f"共享组件故障  {item['error']}\n  影响 {len(names)} 个插件  {'、'.join(names)}\n"
+                      f"  建议  {item['hint']}")
     for issue in result['plugins']['issues']:
+        if 'component' in issue:
+            continue
         source = '内置' if issue['builtin'] else '外接'
         title = '插件配置异常' if _configuration_issue(issue) else f'已隔离{source}插件'
         errors.append(f"{title} {issue['id']}  阶段 {issue['stage']}  路径 {issue['path']}\n"

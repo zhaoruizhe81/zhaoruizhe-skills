@@ -1,6 +1,7 @@
 """Export built-in declarations at build time and compose JSON options at startup."""
 import math
 import re
+from collections import Counter
 from dataclasses import fields, is_dataclass, make_dataclass
 from importlib import import_module
 from keyword import iskeyword
@@ -9,6 +10,7 @@ from pathlib import Path
 from scripts.apps.database_options import DatabaseOptions
 from scripts.apps.java_options import JavaOptions
 from scripts.apps.network_options import NetworkOptions
+from scripts.capabilities import SHARED_FIELDS
 from scripts.core.options import (InputOptions, StyleOptions, TerminalOptions, WindowOptions,
                                   names, option, positions, selectors, strings)
 
@@ -64,7 +66,7 @@ def export_groups(folder: str) -> list[dict]:
     for source, group in _builtin_groups():
         subset = None
         if folder != source:
-            subset = getattr(group, 'cli_shared', {}).get(folder)
+            subset = SHARED_FIELDS.get((source, folder, group.__name__))
             if subset is None:
                 continue
             if not subset or set(subset) - {f.name for f in fields(group)}:
@@ -80,7 +82,8 @@ def export_groups(folder: str) -> list[dict]:
 
 _FIELD_KEYS = {'name', 'type', 'help', 'metavar', 'aliases', 'choices', 'bounds', 'parse',
                'exclusive', 'clear_explicitly', 'tab_names'}
-_RESERVED = ('help', 'batch', 'mode', 'base', 'index', 'origins', 'from_values', 'origin', 'supplied', 'cli_heading')
+_RESERVED = ('help', 'batch', 'mode', 'base', 'index', 'origins', 'from_values', 'origin', 'supplied',
+             'cli_heading', 'cli_group', 'cli_plugin', 'cli_owners')
 
 
 def _field(data):
@@ -145,6 +148,7 @@ def _field(data):
 def _declarations(plugins):
     groups = {}
     shared = []
+    seen = set()
     for plugin in plugins:
         declarations = plugin.data.get('option_groups', [])
         if not isinstance(declarations, list):
@@ -160,8 +164,9 @@ def _declarations(plugins):
             if (type(data.get('order', 1000)) is not int or not isinstance(heading, str) or not heading.strip() or
                     not heading.isprintable() or not isinstance(data.get('fields'), list) or not data['fields']):
                 raise ValueError(f'{plugin.id}: invalid option group {name}')
-            if any(cls.__name__ == name for _, cls in _COMMON):
+            if (plugin.id, name) in seen or any(cls.__name__ == name for _, cls in _COMMON):
                 raise ValueError(f'{plugin.id}: duplicate option group {name}')
+            seen.add((plugin.id, name))
             if 'shared' in data:
                 if not plugin.builtin or data['shared'] is not True:
                     raise ValueError(f'{plugin.id}: shared is reserved for built-in option groups')
@@ -181,17 +186,36 @@ def _declarations(plugins):
 
 
 def _checked(plugins):
-    flags = {name.replace('_', '-'): 'reserved' for name in _RESERVED}
+    reserved = {name.replace('_', '-'): 'reserved' for name in _RESERVED}
     for _, group in _COMMON:
         for field in fields(group):
             for flag in (field.name.replace('_', '-'), *field.metadata.get('aliases', ())):
-                flags[flag] = group.__name__
+                reserved[flag] = group.__name__
+    # Built-ins share declarations and reserve their spellings. Each external provider
+    # starts with the same host vocabulary, independent of other installed providers.
+    scopes = {None: []}
+    for plugin in plugins:
+        scopes.setdefault(None if plugin.builtin else plugin.id, []).append(plugin)
     result = []
-    for name, (plugin, data) in _declarations(plugins).items():
+    builtins = _declarations(scopes.pop(None))
+    result.extend(_check_fields(builtins, reserved))
+    for providers in scopes.values():
+        groups = _declarations(providers)
+        if conflicts := groups.keys() & builtins.keys():
+            raise ValueError(f'{providers[0].id}: duplicate option group {min(conflicts)}')
+        result.extend(_check_fields(groups, reserved.copy()))
+    return result
+
+
+def _check_fields(groups, flags):
+    for name, (plugin, data) in groups.items():
         try:
             entries = [_field(raw) for raw in data['fields']]
             for key, _, entry in entries:
-                for flag in (key.replace('_', '-'), *entry.metadata.get('aliases', ())):
+                aliases = entry.metadata.get('aliases', ())
+                if reserved := {'app', 'json'}.intersection(aliases):
+                    raise ValueError(f'duplicate option --{min(reserved)} ({key}) conflicts with reserved flag')
+                for flag in (key.replace('_', '-'), *aliases):
                     if flag in flags:
                         raise ValueError(f'duplicate option --{flag} ({key}) conflicts with {flags[flag]}')
                     flags[flag] = plugin.id
@@ -200,8 +224,7 @@ def _checked(plugins):
                     raise ValueError(f'{key}: invalid tab_names {tabs}')
         except ValueError as exc:
             raise ValueError(f'{plugin.id}: option group {name}: {exc}') from None
-        result.append((data.get('order', 1000), name, data.get('heading', name), entries))
-    return result
+        yield plugin.id, data.get('order', 1000), name, data.get('heading', name), entries
 
 
 def validate_groups(plugins):
@@ -212,16 +235,30 @@ def validate_groups(plugins):
 def option_names(plugins) -> frozenset[str]:
     """Canonical CLI/manifest fields for a proposed enabled set, without building Request."""
     names = {f.name for _, group in _COMMON for f in fields(group)}
-    for _, _, _, entries in _checked(plugins):
+    for _, _, _, _, entries in _checked(plugins):
         names.update(key for key, _, _ in entries)
     return frozenset(names)
 
 
 def option_groups(plugins, module):
     """Return ordered Request bases. The caller publishes generated classes for pickle."""
+    plugins = tuple(plugins)
+    checked = _checked(plugins)
+    counts = Counter(name for _, _, name, _, _ in checked)
+    owners = {}
+    for plugin in plugins:
+        for data in plugin.data.get('option_groups', ()):
+            owners.setdefault(data['name'], {})[plugin.id] = frozenset(f['name'] for f in data['fields'])
     groups = list(_COMMON)
-    for order, name, heading, entries in _checked(plugins):
-        group = make_dataclass(name, entries, frozen=True, kw_only=True, namespace={'cli_heading': heading})
+    for owner, order, name, heading, entries in checked:
+        public = owners[name]
+        class_name = name
+        if counts[name] > 1:
+            # A leading underscore is outside the grammar for declared group names.
+            class_name = f'_Group_{owner.encode().hex()}_{name}'
+            public = {owner: public[owner]}
+        attrs = dict(cli_heading=heading, cli_group=name, cli_plugin=owner, cli_owners=public)
+        group = make_dataclass(class_name, entries, frozen=True, kw_only=True, namespace=attrs)
         group.__module__ = module
         groups.append((order, group))
     return tuple(group for _, group in sorted(groups, key=lambda item: item[0]))

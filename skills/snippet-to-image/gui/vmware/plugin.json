@@ -12,6 +12,11 @@
   "requires": {},
   "provider": "registry",
   "session_os": "linux",
+  "sample": {
+    "app": "vmware",
+    "view": "console",
+    "frame": "workspace"
+  },
   "views": [
     {
       "view": "summary",
@@ -134,16 +139,26 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "console.css",
+    "console.js",
+    "index.html",
+    "settings.css",
+    "settings.js"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "vmware",
-    "view": "console",
-    "frame": "workspace"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
   },
   "option_groups": [
     {

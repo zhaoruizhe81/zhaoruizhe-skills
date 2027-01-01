@@ -14,6 +14,40 @@ from test_plugin_manager import ENTRY, PluginHome
 
 
 class Development(PluginHome):
+    def test_registry_manifest_is_reproducible_and_validated_before_writing(self):
+        source = self.root / 'plotter'
+        self.assertEqual(self.cli('create', 'plotter')['provider'], 'registry')
+        path = source / 'plugin.json'
+        before = path.read_bytes()
+        data = json.loads(before)
+        self.assertEqual(data['resources'], ['index.html'])
+        self.assertIn('components/font.js', data['component_versions'])
+        self.assertFalse(self.cli('manifest', source, '--check')['changed'])
+        (source / 'labels.css').write_text('header { color: white }')
+        self.assertIn('不一致', self.cli('manifest', source, '--check', error=True)['error'])
+        self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(self.cli('manifest', source)['changed'])
+        data = json.loads(path.read_bytes())
+        self.assertIn('labels.css', data['resources'])
+        del data['views']
+        path.write_text(json.dumps(data))
+        self.assertEqual(self.cli('manifest', source)['views'], 1)
+        before = path.read_bytes()
+        (source / 'plugin.py').write_text('raise RuntimeError("draft is incomplete")')
+        self.assertIn('draft is incomplete', self.cli('manifest', source, error=True)['error'])
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse(self.home.exists())
+
+    def test_explicit_configure_and_installed_sources(self):
+        source = self.root / 'quick'
+        self.cli('create', 'quick', '--provider', 'configure')
+        self.assertEqual({p.name for p in source.iterdir()}, {'index.html', 'plugin.py', 'plugin.json'})
+        self.assertIn('configure', self.cli('manifest', source, error=True)['error'])
+        self.assertEqual(self.cli('validate', source)['views'], 1)
+        installed = self.place('sample')
+        with self.assertRaisesRegex(ValueError, '安装目录'):
+            scaffold.manifest(installed.parent)
+
     def test_uninstalled_preview_and_zip_roundtrip(self):
         source = self.root / 'matlab'
         self.assertEqual(self.cli('create', 'matlab')['path'], str(source))

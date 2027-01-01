@@ -431,6 +431,21 @@
       }
     }
   },
+  "resources": [
+    "admin.css",
+    "admin.js",
+    "app.css",
+    "app.js",
+    "dialogs.css",
+    "dialogs.js",
+    "index.html",
+    "shell-icons.js",
+    "shell.css",
+    "shell.js",
+    "system-icons.js",
+    "system.css",
+    "system.js"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
@@ -444,5 +459,19 @@
     "components/windows.js",
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
-  ]
+  ],
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "components/windows-icons.js": 1,
+    "components/windows-properties.css": 1,
+    "components/windows-properties.js": 1,
+    "components/windows.css": 1,
+    "components/windows.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  }
 }

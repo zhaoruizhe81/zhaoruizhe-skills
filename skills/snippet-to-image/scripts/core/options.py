@@ -128,20 +128,3 @@ class TerminalOptions:
     rows: int | None = option('Visible rows at the end of a terminal log', type=int,
                               bounds=(1, 512))
     box: tuple[str, ...] = option('Mark a range (2-5), text, or START..END', default=(), parse=selectors)
-
-
-# Legacy exports only. New groups belong in Request's base list.
-__all__ = ('option', 'Annotation', 'parse_annotations', 'ProjectEntry', 'InputOptions', 'StyleOptions',
-           'WindowOptions', 'TerminalOptions', 'XshellOptions', 'DatabaseOptions', 'JavaOptions',
-           'NotebookOptions', 'PacketOptions', 'MachineOptions', 'NetworkOptions', 'ClusterOptions')
-
-
-def __getattr__(name):
-    # Application groups import option() from this module, so resolve old imports on demand.
-    if name == 'ProjectEntry':
-        from ..content.project import ProjectEntry
-        return ProjectEntry
-    if name in __all__:
-        from . import request
-        return getattr(request, name)
-    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

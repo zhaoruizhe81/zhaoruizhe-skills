@@ -1,12 +1,15 @@
 import json
 import unittest
+from importlib import import_module
 from pathlib import Path
 
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content.windows_server import snapshot
 from scripts.core.plan import make_plans
+
+
+snapshot = import_module('gui.windows-server.content').snapshot
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'

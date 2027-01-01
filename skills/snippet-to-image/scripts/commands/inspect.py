@@ -163,6 +163,7 @@ def _options(rows, presets, surfaces):
     from scripts.cli import SECTIONS, make_parser, public_name
     from scripts.core import limits
     from scripts.core.presentation import parse_annotations
+    from scripts.plugins.namespaces import owners, qualified_flag
 
     common = {'input', 'text', 'output', 'preset', 'view', 'frame', 'font', 'font_size', 'line_gap', 'tab_size',
               'scale', 'dpi', 'ui_os', 'region', 'annotations'}
@@ -175,23 +176,32 @@ def _options(rows, presets, surfaces):
     bounds = dict(dpi=(1, limits.MAX_DPI), tab_size=(1, limits.MAX_TAB_SIZE))
     if all('template' in r for r in rows):
         bounds.update(font_size=(6, 96), line_gap=(0, 96))
-    actions = make_parser().option_specs
+    app = presets[0]
+    actions = make_parser().option_specs.for_app(app)
     result = {}
     for group in SECTIONS:
         for field in fields(group):
             key = field.name
-            if key not in selected:
+            apps = owners(group, key)
+            if key not in selected or (apps and app not in apps):
                 continue
             action = actions[key]
             kind = 'bool' if action.nargs == 0 else (action.type or str).__name__.lower()
             item = dict(flag=action.option_strings[-1], type='json' if action.type is parse_annotations else kind,
-                        scope='common' if key in common else 'view', group=group.__name__,
+                        scope='common' if key in common else 'view', group=getattr(group, 'cli_group', group.__name__),
                         help=_HELP.get(key, (action.help or '').replace('%%', '%')),
                         repeated=field.metadata['arg'].get('action') == 'append')
             if action.metavar:
                 item['metavar'] = action.metavar
-            if len(action.option_strings) > 1:
-                item['aliases'] = action.option_strings[:-1]
+            aliases = action.option_strings[:-1]
+            if apps:
+                item.update(qualified_flag=qualified_flag(app, key), qualified_name=f'{app}.{key}')
+                short = '--' + public_name(key).replace('_', '-')
+                if short != item['flag']:
+                    aliases.append(short)
+                aliases.extend('--' + alias for alias in field.metadata.get('aliases', ()))
+            if aliases:
+                item['aliases'] = aliases
             if values := choices.get(key, action.choices):
                 item['choices'] = list(values)
             if span := bounds.get(key, field.metadata.get('bounds')):
@@ -264,7 +274,10 @@ def _describe(item):
         details.append(f"{low}～{item['maximum']}" if 'maximum' in item else f'≥ {low}')
     if item['repeated']:
         details.append('可重复')
-    flags = '、'.join([item['flag'], *item.get('aliases', [])])
+    spellings = [item['flag'], *item.get('aliases', [])]
+    if item.get('qualified_flag') and item['qualified_flag'] not in spellings:
+        spellings.append(item['qualified_flag'])
+    flags = '、'.join(spellings)
     return f"  {flags}  {'  '.join(details)}  {item['help']}".rstrip()
 
 

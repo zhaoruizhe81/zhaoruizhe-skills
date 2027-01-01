@@ -11,6 +11,12 @@
   ],
   "requires": {},
   "provider": "registry",
+  "sample": {
+    "app": "wireshark",
+    "view": "packets",
+    "frame": "workspace",
+    "text": "{\"packets\":[{\"bytes\":\"00 01 02 03\"}]}"
+  },
   "views": [
     {
       "view": "packets",
@@ -120,14 +126,16 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js"
   ],
-  "sample": {
-    "app": "wireshark",
-    "view": "packets",
-    "frame": "workspace",
-    "text": "{\"packets\":[{\"bytes\":\"00 01 02 03\"}]}"
+  "component_versions": {
+    "components/font.js": 1
   },
   "option_groups": [
     {

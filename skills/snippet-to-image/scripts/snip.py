@@ -27,7 +27,7 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
   options APP             查看支持的渲染参数
 
 管理和检查
-  plugin <操作>           管理插件，或用 create、validate、build、pack 开发插件
+  plugin <操作>           管理插件，或用 create、manifest、validate、build、pack 开发插件
   doctor [--gui]          检查插件、依赖和字体，--gui 会实际试绘
   verify [--suite NAME]   重绘样例并与基准比较
   benchmark [--case CASE] 测量离线出图耗时
@@ -43,6 +43,9 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
 
 
 def _dispatch(command, argv):
+    if command == '_plugin_worker':
+        from scripts.plugins import worker
+        return worker.main(argv)
     if command in ('render', 'batch'):
         from scripts.commands import render
         return render.main(argv, batch=command == 'batch')
@@ -78,7 +81,9 @@ def main(argv=None):
         print(HELP)
         return 0
     try:
-        return _dispatch(argv[0], argv[1:])
+        from scripts.plugins.lifecycle import generation
+        with generation().use():
+            return _dispatch(argv[0], argv[1:])
     except (OSError, RuntimeError, ValueError, ImportError) as exc:
         if '--json' in (argv[:argv.index('--')] if '--' in argv else argv):
             print(json.dumps(dict(ok=False, command=argv[0], error=str(exc)), ensure_ascii=False))

@@ -11,16 +11,19 @@ if not __package__:
     sys.path.insert(0, str(ROOT))
 
 from scripts import __version__, diagnostics
-from scripts.cli import SECTIONS, make_parser, public_name
+from scripts.cli import make_parser, public_name
 from scripts.core.presentation import parse_annotations
+from scripts.plugins.namespaces import fields_for, owners, qualified_flag, sections
 
 
 def inventory():
     parser = make_parser()
     options = {}
-    for group in SECTIONS:
+    for group in sections():
         for field in fields(group):
-            action = parser.option_specs[field.name]
+            apps = owners(group, field.name)
+            app = apps[0] if apps else None
+            action = parser.option_specs.for_app(app)[field.name]
             kind = 'bool' if action.nargs == 0 else (action.type or str).__name__.lower()
             if action.type is parse_annotations:
                 kind = 'json'
@@ -30,7 +33,10 @@ def inventory():
                         repeated=field.metadata['arg'].get('action') == 'append')
             if action.choices is not None:
                 info['choices'] = list(action.choices)
-            aliases = action.option_strings[:-1] + ['--' + s for s in field.metadata.get('aliases', ())]
+            if apps:
+                info['qualified'] = {name: qualified_flag(name, field.name) for name in apps}
+            aliases = action.option_strings[:-1] + ['--' + s for s in field.metadata.get('aliases', ())
+                                                    if '--' + s not in parser.ambiguous]
             if aliases:
                 info['aliases'] = aliases
             if field.metadata['exclusive']:
@@ -43,7 +49,8 @@ def inventory():
                 info['tab_names'] = field.metadata['tab_names']
             if 'clear_explicitly' in field.metadata:
                 info['clear_explicitly'] = True
-            options[public_name(field.name)] = info
+            key = public_name(field.name) if field.name in fields_for() else f'{app}.{field.name}'
+            options[key] = info
     data = diagnostics.capabilities()
     # The parser accepts software IDs as well as the styles it normalizes them to.
     options['app']['choices'] = list(dict.fromkeys([*options['app']['choices'], *data['plugins']]))
@@ -81,7 +88,9 @@ def markdown(data):
     for name, item in sorted(data['templates'].items()):
         versions = item.get('ui_versions', [item['ui_version']])
         lines.append(f"| `{name}` | {_codes(versions)} | {_codes(item['locales'])} | {_codes(item['targets'])} |")
-    lines += ['', '## 渲染参数', '', '以下字段用于 `snip render`。批量出图使用 `snip batch 清单.json`。', '']
+    lines += ['', '## 渲染参数', '', '以下字段用于 `snip render`。批量出图使用 `snip batch 清单.json`。', '',
+              '插件专属参数也可写成 `--插件ID.参数名`。批量清单使用 `插件ID.字段名`，字段名保留下划线。'
+              'JSON 的 `qualified` 列出完整拼写，`plugins` 列出各插件的本地资源和共享组件版本。', '']
     groups = {}
     for option in data['options'].values():
         groups.setdefault(option['group'], []).append(option['flag'])

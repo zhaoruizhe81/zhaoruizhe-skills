@@ -11,17 +11,14 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 6,
-    "views_order": 7,
-    "presets": [
-      "cmd"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
-  },
   "session_os": "windows",
   "default_for_shell": "cmd",
+  "sample": {
+    "app": "cmd",
+    "view": "console",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "terminal",
@@ -147,6 +144,9 @@
       }
     }
   },
+  "resources": [
+    "index.html"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
@@ -158,11 +158,25 @@
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "cmd",
-    "view": "console",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "components/windows-terminal.css": 1,
+    "components/windows-terminal.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  },
+  "document": {
+    "order": 6,
+    "views_order": 7,
+    "presets": [
+      "cmd"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   },
   "option_groups": [
     {

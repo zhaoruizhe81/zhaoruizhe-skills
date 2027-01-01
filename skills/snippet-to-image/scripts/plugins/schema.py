@@ -4,7 +4,8 @@ from dataclasses import fields
 
 from scripts.apps.registry import QueryInput, ViewSpec
 
-from .discovery import GUI_ROOT, ID
+from .assets import ComponentError, validate_assets
+from .discovery import ID
 from .options import SHARED_VIEW_OPTIONS, option_names
 
 
@@ -12,10 +13,10 @@ _WINDOW_FIELDS = {'width', 'tabs', 'active_tab', 'rows', 'box'}
 _CONFIGURE_FIELDS = {
     'id', 'name', 'version', 'api_version', 'entry', 'provider', 'requires', 'components', 'sample',
     'default', 'views', 'aliases', 'versions', 'suffixes', 'implicit', 'order', 'surface_order',
-    'option_groups', 'platforms', 'locales', 'ui_versions', 'targets', 'surfaces',
+    'option_groups', 'platforms', 'locales', 'ui_versions', 'targets', 'surfaces', 'resources', 'component_versions',
 }
 _REGISTRY_FIELDS = _CONFIGURE_FIELDS | {
-    'document', 'inherit', 'compat_group', 'session_os', 'default_for_os', 'default_for_shell',
+    'document', 'inherit', 'session_os', 'default_for_os', 'default_for_shell',
     'legacy_frame', 'layout_view', 'diagnostic_view', 'infer_on', 'bracket_prompt', 'sql_lexer',
 }
 _VIEW_FIELDS = {f.name for f in fields(ViewSpec) if f.name != 'app'} | {'framed', 'document'}
@@ -48,6 +49,8 @@ def _registry_view(item, frames, claimed, plugin):
             raise ValueError('invalid query declaration')
         _flags(query, _QUERY_FIELDS)
     if 'panel_flag' in item:
+        if not plugin.builtin:
+            raise ValueError('panel_flag is reserved for built-in routing')
         if item['panel_flag'] not in ('grid', 'messages', 'structure'):
             raise ValueError('invalid panel_flag')
         _claim(claimed, plugin, 'panel_flag', item['panel_flag'])
@@ -77,10 +80,6 @@ def surface_data(plugin):
 
 
 def _surfaces(plugin):
-    for component in names(plugin.data, 'components'):
-        if (not re.fullmatch(r'(components|vendor)/(?:[\w-]+/)*[\w.-]+', component)
-                or not (GUI_ROOT / component).is_file()):
-            raise ValueError(f'invalid shared component {component}')
     surfaces = surface_data(plugin)
     if not isinstance(surfaces, dict):
         raise ValueError('surfaces must be an object')
@@ -99,6 +98,7 @@ def _surfaces(plugin):
         if (not isinstance(targets, dict) or targets.get('workspace') != '#workspace'
                 or not all(k and isinstance(v, str) and v.strip() for k, v in targets.items())):
             raise ValueError('surface targets must include workspace = #workspace')
+    validate_assets(plugin)
     return surfaces
 
 
@@ -112,6 +112,8 @@ def _validate(plugin, options, claimed):
     if not platforms or set(platforms) - {'linux', 'windows', 'macos'}:
         raise ValueError('invalid platforms')
     allowed = _REGISTRY_FIELDS if registry else _CONFIGURE_FIELDS
+    if not plugin.builtin and registry:
+        allowed = _CONFIGURE_FIELDS | {'inherit'}
     if unknown := data.keys() - allowed:
         raise ValueError(f'unknown {data.get("provider", "configure")} fields {sorted(unknown)}')
     if registry:
@@ -119,7 +121,7 @@ def _validate(plugin, options, claimed):
         for key in ('session_os', 'default_for_os'):
             if key in data and data[key] not in ('windows', 'linux', 'macos'):
                 raise ValueError(f'invalid {key}')
-        for key in ('default_for_shell', 'compat_group', 'sql_lexer'):
+        for key in ('default_for_shell', 'sql_lexer'):
             if key in data and not (isinstance(data[key], str) and data[key].strip()):
                 raise ValueError(f'invalid {key}')
         if set(names(data, 'infer_on')) - options:
@@ -171,7 +173,7 @@ def _validate(plugin, options, claimed):
             if set(item.get('modes', ())) - {'ansi', 'plain_text', 'lexer', 'mysql_table'}:
                 raise ValueError(f'{view}: invalid input modes')
         if item.get('document'):
-            if not registry or 'template' in item:
+            if not plugin.builtin or not registry or 'template' in item:
                 raise ValueError(f'{view}: invalid document')
             continue
         template = item.get('template', {})
@@ -233,6 +235,8 @@ _INVALID = (AttributeError, TypeError, KeyError, ValueError, OSError, RuntimeErr
 def validate_one(plugin, accepted, claimed):
     try:
         _validate(plugin, option_names([*accepted, plugin]), claimed)
+    except ComponentError:
+        raise
     except _INVALID as exc:
         raise ValueError(f'{plugin.id}: invalid plugin.json: {exc}') from None
 

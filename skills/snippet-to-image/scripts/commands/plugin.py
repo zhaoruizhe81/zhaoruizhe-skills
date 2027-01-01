@@ -24,12 +24,13 @@ def parser():
             ('enable', '检查并启用插件'), ('disable', '禁用插件，保留文件'),
             ('test', '实际渲染已启用插件的测试图片'), ('uninstall', '卸载外接插件并备份原目录'),
             ('create', '创建可试绘的插件目录，目标已存在时退出'),
+            ('manifest', '从本地 registry 插件的注册代码、页面和资源生成清单'),
             ('validate', '检查本地目录或 ZIP 的清单、依赖和入口，无需安装'),
             ('build', '在临时目录试绘本地目录或 ZIP 的样例，导出第一页 PNG'),
             ('pack', '检查本地目录或 ZIP，导出可安装的 ZIP')):
         sub = commands.add_parser(name, parents=[common], help=help_text, description=help_text,
-                                  epilog=trust if name in ('install', 'validate', 'build', 'pack') else None)
-        if name in ('install', 'validate', 'build', 'pack'):
+                                  epilog=trust if name in ('install', 'manifest', 'validate', 'build', 'pack') else None)
+        if name in ('install', 'manifest', 'validate', 'build', 'pack'):
             sub.add_argument('source', type=Path, metavar='PATH')
         elif name != 'list':
             sub.add_argument('id', nargs='?' if name == 'check' else None, metavar='ID')
@@ -37,14 +38,21 @@ def parser():
             sub.add_argument('-o', '--output', type=Path, metavar='PATH', help=f'输出路径，默认当前目录下的 {defaults[name]}')
         elif name == 'test':
             sub.add_argument('-o', '--output', type=Path, metavar='PNG', help='将试绘结果的第一页保存为 PNG')
+        if name == 'create':
+            sub.add_argument('--provider', choices=('registry', 'configure'), default='registry',
+                             help='默认使用内置插件同款 registry 接口，简单页面可选 configure')
+        elif name == 'manifest':
+            sub.add_argument('--check', action='store_true', help='只核对现有清单，不写入')
     return cli
 
 
 def run(args):
-    if args.command in ('create', 'validate', 'build', 'pack'):
+    if args.command in ('create', 'manifest', 'validate', 'build', 'pack'):
         from scripts.plugins import scaffold
         if args.command == 'create':
-            return scaffold.create(args.id, args.output)
+            return scaffold.create(args.id, args.output, provider=args.provider)
+        if args.command == 'manifest':
+            return scaffold.manifest(args.source, check=args.check)
         return scaffold.prepare(args.command, args.source, getattr(args, 'output', None))
     if args.command == 'list':
         return manager.inventory()
@@ -102,6 +110,9 @@ def display(command, result):
             print(f"已保存  {result['output']}")
     elif command == 'create':
         print(f"已创建 {result['id']}  {result['path']}")
+    elif command == 'manifest':
+        status = '已更新' if result['changed'] else '一致'
+        print(f"清单{status}  {result['views']} 项视图注册  {result['path']}")
     elif command == 'build':
         print(f"已试绘 {result['id']}  {result['width']} × {result['height']} px  {result['output']}")
     elif command == 'pack':

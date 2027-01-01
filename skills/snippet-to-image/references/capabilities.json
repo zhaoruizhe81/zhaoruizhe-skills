@@ -1,5 +1,5 @@
 {
-  "version": "8.2.0",
+  "version": "9.0.0",
   "options": {
     "input": {
       "flag": "--input",
@@ -518,6 +518,11 @@
       "group": "XshellOptions",
       "type": "path",
       "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.right-input",
+        "cmd": "--cmd.right-input",
+        "powershell": "--powershell.right-input"
+      },
       "exclusive": "right",
       "clear_explicitly": true
     },
@@ -526,6 +531,11 @@
       "group": "XshellOptions",
       "type": "str",
       "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.right-text",
+        "cmd": "--cmd.right-text",
+        "powershell": "--powershell.right-text"
+      },
       "exclusive": "right",
       "clear_explicitly": true
     },
@@ -534,19 +544,28 @@
       "group": "XshellOptions",
       "type": "bool",
       "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.clock"
+      },
       "exclusive": "right"
     },
     "right_tabs": {
       "flag": "--right-tabs",
       "group": "XshellOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.right-tabs"
+      }
     },
     "right_active_tab": {
       "flag": "--right-active-tab",
       "group": "XshellOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.right-active-tab"
+      },
       "minimum": 1,
       "tab_names": "right_tabs"
     },
@@ -558,13 +577,23 @@
       "choices": [
         "left",
         "right"
-      ]
+      ],
+      "qualified": {
+        "xshell": "--xshell.focus",
+        "cmd": "--cmd.focus",
+        "powershell": "--powershell.focus"
+      }
     },
     "split": {
       "flag": "--split",
       "group": "XshellOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "xshell": "--xshell.split",
+        "cmd": "--cmd.split",
+        "powershell": "--powershell.split"
+      },
       "minimum": 20,
       "maximum": 80
     },
@@ -572,7 +601,12 @@
       "flag": "--right-box",
       "group": "XshellOptions",
       "type": "str",
-      "repeated": true
+      "repeated": true,
+      "qualified": {
+        "xshell": "--xshell.right-box",
+        "cmd": "--cmd.right-box",
+        "powershell": "--powershell.right-box"
+      }
     },
     "layout": {
       "flag": "--layout",
@@ -705,13 +739,19 @@
       "flag": "--cells",
       "group": "NotebookOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.cells"
+      }
     },
     "active_cell": {
       "flag": "--active-cell",
       "group": "NotebookOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.active-cell"
+      },
       "minimum": 1
     },
     "split_cells": {
@@ -719,6 +759,9 @@
       "group": "NotebookOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.split-cells"
+      },
       "minimum": 1
     },
     "notebook_name": {
@@ -726,6 +769,9 @@
       "group": "NotebookOptions",
       "type": "str",
       "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.notebook-name"
+      },
       "aliases": [
         "--n",
         "--no"
@@ -736,32 +782,47 @@
       "group": "NotebookOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.execution-count"
+      },
       "minimum": 0
     },
     "cell_output": {
       "flag": "--cell-output",
       "group": "NotebookOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "jupyter": "--jupyter.cell-output"
+      }
     },
     "packet_number": {
       "flag": "--packet-number",
       "group": "PacketOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "wireshark": "--wireshark.packet-number"
+      },
       "minimum": 1
     },
     "packet_field": {
       "flag": "--packet-field",
       "group": "PacketOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "wireshark": "--wireshark.packet-field"
+      }
     },
     "vm_name": {
       "flag": "--vm-name",
       "group": "MachineOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "vmware": "--vmware.vm-name"
+      }
     },
     "vm_device": {
       "flag": "--vm-device",
@@ -774,7 +835,10 @@
         "disk",
         "cdrom",
         "network"
-      ]
+      ],
+      "qualified": {
+        "vmware": "--vmware.vm-device"
+      }
     },
     "node": {
       "flag": "--node",
@@ -809,6 +873,9 @@
       "group": "ClusterOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "spark": "--spark.job-id"
+      },
       "minimum": 0
     },
     "stage_id": {
@@ -816,6 +883,9 @@
       "group": "ClusterOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "spark": "--spark.stage-id"
+      },
       "minimum": 0
     },
     "query_id": {
@@ -823,31 +893,47 @@
       "group": "ClusterOptions",
       "type": "int",
       "repeated": false,
+      "qualified": {
+        "spark": "--spark.query-id",
+        "ssms": "--ssms.query-id"
+      },
       "minimum": 0
     },
     "interpreter": {
       "flag": "--interpreter",
       "group": "PythonOptions",
       "type": "str",
-      "repeated": false
+      "repeated": false,
+      "qualified": {
+        "pycharm": "--pycharm.interpreter"
+      }
     },
     "register": {
       "flag": "--register",
       "group": "KeilOptions",
       "type": "str",
-      "repeated": true
+      "repeated": true,
+      "qualified": {
+        "keil": "--keil.register"
+      }
     },
     "memory": {
       "flag": "--memory",
       "group": "KeilOptions",
       "type": "str",
-      "repeated": true
+      "repeated": true,
+      "qualified": {
+        "keil": "--keil.memory"
+      }
     },
     "playhead": {
       "flag": "--playhead",
       "group": "JianyingOptions",
       "type": "float",
       "repeated": false,
+      "qualified": {
+        "jianying": "--jianying.playhead"
+      },
       "minimum": 0,
       "maximum": 86400
     }
@@ -857,6 +943,7 @@
       "name": "Xshell",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -864,23 +951,50 @@
         "components/terminal.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "index.html",
+        "shell.css",
+        "shell.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "navicat": {
       "name": "Navicat",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/editor.js",
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "console.css",
+        "console.js",
+        "index.html",
+        "query/index.html",
+        "query/query.css",
+        "query/query.js",
+        "toolbar.css",
+        "toolbar.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1
+      }
     },
     "vmware": {
       "name": "VMware Workstation",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -888,86 +1002,171 @@
         "components/terminal.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "console.css",
+        "console.js",
+        "index.html",
+        "settings.css",
+        "settings.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "wireshark": {
       "name": "Wireshark",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "doubao": {
       "name": "豆包",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "jimeng": {
       "name": "即梦",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "haimian": {
       "name": "海绵音乐",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "deepseek": {
       "name": "DeepSeek",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "kimi": {
       "name": "Kimi",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "coze": {
       "name": "扣子",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html",
+        "workflow.css",
+        "workflow.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "qwen": {
       "name": "通义千问",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -975,12 +1174,24 @@
         "components/dialogue.js",
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/dialogue.css": 1,
+        "components/dialogue.js": 1,
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "yuanbao": {
       "name": "腾讯元宝",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -988,12 +1199,24 @@
         "components/dialogue.js",
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/dialogue.css": 1,
+        "components/dialogue.js": 1,
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "wenxin": {
       "name": "文心一言",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1001,12 +1224,24 @@
         "components/dialogue.js",
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/dialogue.css": 1,
+        "components/dialogue.js": 1,
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "xinghuo": {
       "name": "讯飞星火",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1014,100 +1249,195 @@
         "components/dialogue.js",
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/dialogue.css": 1,
+        "components/dialogue.js": 1,
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "bailian": {
       "name": "阿里云百炼",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "canvas.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "wanxiang": {
       "name": "通义万相",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/studio.css",
         "components/studio.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/studio.css": 1,
+        "components/studio.js": 1
+      }
     },
     "kling": {
       "name": "可灵 AI",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js",
         "components/studio.css",
         "components/studio.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/studio.css": 1,
+        "components/studio.js": 1
+      }
     },
     "idea": {
       "name": "IntelliJ IDEA",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/editor.js",
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "idea.css",
+        "idea.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1
+      }
     },
     "eclipse": {
       "name": "Eclipse",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/editor.js",
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "eclipse.css",
+        "eclipse.js",
+        "icons.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1
+      }
     },
     "jupyter": {
       "name": "Jupyter Notebook",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/editor.js",
         "components/font.js",
         "components/rich.js"
-      ]
+      ],
+      "resources": [
+        "index.html",
+        "notebook.css",
+        "notebook.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/rich.js": 1
+      }
     },
     "hadoop": {
       "name": "Hadoop",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "spark": {
       "name": "Spark",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
         "components/font.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "charts.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1
+      }
     },
     "ensp": {
       "name": "eNSP",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1117,12 +1447,32 @@
         "components/ui.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "icons.js",
+        "index.html",
+        "panels.css",
+        "panels.js",
+        "topology.css",
+        "topology.js",
+        "workbench.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/topology.js": 1,
+        "components/ui.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "packet-tracer": {
       "name": "Cisco Packet Tracer",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1132,12 +1482,36 @@
         "components/ui.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "desktop-icons.js",
+        "desktop.css",
+        "desktop.js",
+        "icons.js",
+        "index.html",
+        "setup.css",
+        "setup.js",
+        "topology.css",
+        "topology.js",
+        "workbench.css",
+        "workbench.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/topology.js": 1,
+        "components/ui.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "windows-server": {
       "name": "Windows Server",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1150,12 +1524,35 @@
         "components/windows-properties.js",
         "components/windows.css",
         "components/windows.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "iis.css",
+        "iis.js",
+        "index.html",
+        "manager.css",
+        "manager.js",
+        "mmc.css",
+        "mmc.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "components/windows-icons.js": 1,
+        "components/windows-properties.css": 1,
+        "components/windows-properties.js": 1,
+        "components/windows.css": 1,
+        "components/windows.js": 1
+      }
     },
     "windows-client": {
       "name": "Windows client",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1171,12 +1568,42 @@
         "components/windows.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "admin.css",
+        "admin.js",
+        "app.css",
+        "app.js",
+        "dialogs.css",
+        "dialogs.js",
+        "index.html",
+        "shell-icons.js",
+        "shell.css",
+        "shell.js",
+        "system-icons.js",
+        "system.css",
+        "system.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "components/windows-icons.js": 1,
+        "components/windows-properties.css": 1,
+        "components/windows-properties.js": 1,
+        "components/windows.css": 1,
+        "components/windows.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "ssms": {
       "name": "SSMS",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1185,12 +1612,34 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "dialogs.css",
+        "dialogs.js",
+        "graphs.css",
+        "graphs.js",
+        "icons.js",
+        "index.html",
+        "query.css",
+        "query.js",
+        "workbench.css",
+        "workbench.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "access": {
       "name": "Access",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1198,12 +1647,33 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "forms.css",
+        "forms.js",
+        "icons.js",
+        "index.html",
+        "queries.css",
+        "queries.js",
+        "tables.css",
+        "tables.js",
+        "workbench.css",
+        "workbench.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "vscode": {
       "name": "Visual Studio Code",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1212,12 +1682,26 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "icons.js",
+        "index.html",
+        "vscode.css",
+        "vscode.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "pycharm": {
       "name": "PyCharm",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1226,12 +1710,25 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "index.html",
+        "pycharm.css",
+        "pycharm.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "devcpp": {
       "name": "Dev-C++",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1242,12 +1739,27 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/native-ide.css": 1,
+        "components/native-ide.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "keil": {
       "name": "Keil µVision",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1258,12 +1770,27 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/native-ide.css": 1,
+        "components/native-ide.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "python-idle": {
       "name": "Python IDLE",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1272,12 +1799,25 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "idle.css",
+        "idle.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     },
     "cmd": {
       "name": "Command Prompt",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1290,12 +1830,27 @@
         "components/windows-terminal.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "components/windows-terminal.css": 1,
+        "components/windows-terminal.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "powershell": {
       "name": "Windows PowerShell",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1309,12 +1864,30 @@
         "components/windows-terminal.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "index.html",
+        "ise.css",
+        "ise.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "components/windows-terminal.css": 1,
+        "components/windows-terminal.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "ubuntu": {
       "name": "Ubuntu",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1324,12 +1897,27 @@
         "components/ui.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "icons.js",
+        "index.html"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "mysql": {
       "name": "MySQL",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1341,12 +1929,30 @@
         "components/ui.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "icons.js",
+        "index.html",
+        "workbench.js"
+      ],
+      "component_versions": {
+        "components/editor.js": 1,
+        "components/font.js": 1,
+        "components/terminal.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1,
+        "vendor/xterm/css/xterm.css": 1,
+        "vendor/xterm/lib/xterm.js": 1
+      }
     },
     "jianying": {
       "name": "剪映专业版",
       "version": "1.0.0",
       "api_version": 1,
+      "provider": "registry",
       "builtin": true,
       "requires": {},
       "components": [
@@ -1355,7 +1961,30 @@
         "components/themes.css",
         "components/ui.css",
         "components/ui.js"
-      ]
+      ],
+      "resources": [
+        "app.css",
+        "app.js",
+        "demo.json",
+        "dialogs.css",
+        "dialogs.js",
+        "editor-inspector.js",
+        "icons.js",
+        "index.html",
+        "stills/dusk.jpg",
+        "stills/lighthouse.jpg",
+        "stills/road.jpg",
+        "stills/waves.jpg",
+        "timeline.css",
+        "timeline.js"
+      ],
+      "component_versions": {
+        "components/font.js": 1,
+        "components/studio.js": 1,
+        "components/themes.css": 1,
+        "components/ui.css": 1,
+        "components/ui.js": 1
+      }
     }
   },
   "presets": {

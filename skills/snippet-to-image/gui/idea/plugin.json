@@ -11,14 +11,11 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 2,
-    "views_order": 2,
-    "presets": [
-      "idea"
-    ],
-    "diagnostics": false,
-    "system_fonts": true
+  "sample": {
+    "app": "idea",
+    "view": "project",
+    "frame": "none",
+    "text": "OK"
   },
   "views": [
     {
@@ -175,14 +172,26 @@
       }
     }
   },
+  "resources": [
+    "idea.css",
+    "idea.js",
+    "index.html"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js"
   ],
-  "sample": {
-    "app": "idea",
-    "view": "project",
-    "frame": "none",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1
+  },
+  "document": {
+    "order": 2,
+    "views_order": 2,
+    "presets": [
+      "idea"
+    ],
+    "diagnostics": false,
+    "system_fonts": true
   }
 }

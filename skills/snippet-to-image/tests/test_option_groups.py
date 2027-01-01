@@ -17,10 +17,10 @@ class OptionGroups(unittest.TestCase):
     def setUpClass(cls):
         cls.parser = make_parser()
 
-    def test_section_order_and_legacy_imports(self):
+    def test_section_order_matches_active_request(self):
         groups = (options.InputOptions, options.StyleOptions, options.WindowOptions, options.TerminalOptions,
-                  options.XshellOptions, options.DatabaseOptions, options.JavaOptions, options.NotebookOptions,
-                  options.PacketOptions, options.MachineOptions, options.NetworkOptions, options.ClusterOptions,
+                  request.XshellOptions, request.DatabaseOptions, request.JavaOptions, request.NotebookOptions,
+                  request.PacketOptions, request.MachineOptions, request.NetworkOptions, request.ClusterOptions,
                   request.PythonOptions, request.KeilOptions, request.JianyingOptions)
         self.assertEqual(tuple(SECTIONS), groups)
         self.assertEqual(tuple(SECTIONS), Request.__bases__)
@@ -34,7 +34,7 @@ class OptionGroups(unittest.TestCase):
                    'vmware': 'MachineOptions', 'spark': 'ClusterOptions', 'pycharm': 'PythonOptions', 'keil': 'KeilOptions',
                    'jianying': 'JianyingOptions'}
         for folder, name in modules.items():
-            path = f'gui.{folder}.options' if folder in ('keil', 'pycharm', 'jianying') else f'scripts.apps.{folder}_options'
+            path = f'gui.{folder}.options'
             original = getattr(import_module(path), name)
             current = getattr(request, name)
             with self.subTest(group=name):
@@ -83,7 +83,7 @@ class OptionGroups(unittest.TestCase):
                         self.assertEqual(self.parser.parse_args([f'--{alias}={value}']), expected)
 
     def test_v2_uses_group_choices_and_exclusions(self):
-        from scripts.apps.vmware import DEVICES
+        from gui.vmware.plugin import DEVICES
 
         self.assertEqual(self.parser.option_specs['vm_device'].choices, DEVICES)
         for item, error in (({'vm_device': 'unknown'}, 'vm_device'), ({'pro': 'demo'}, 'invalid option pro'),
@@ -92,3 +92,23 @@ class OptionGroups(unittest.TestCase):
             data = {'version': 2, 'items': [item]}
             with self.subTest(item=item), self.assertRaisesRegex(ValueError, error):
                 next(batch_items(Path('batch.json'), self.parser, data=data))
+
+    def test_builtin_and_shared_namespaces_follow_the_consuming_app(self):
+        for app, key, argument, expected in [('jy', 'jianying.playhead', '3.5', 3.5),
+                                             ('ssms18', 'ssms.query_id', '2', 2),
+                                             ('cmd', 'cmd.right_text', 'log', 'log')]:
+            with self.subTest(key=key):
+                args = self.parser.parse_args(['--app', app, '--' + key.replace('_', '-'), argument])
+                self.assertEqual(vars(args), {'preset': app, key.split('.')[1]: expected})
+        data = dict(version=2, defaults={'app': 'jy', 'jianying.playhead': 3.5},
+                    items=[{}, {'jianying.playhead': None}])
+        first, reset = batch_items(Path('batch.json'), self.parser, data=data)
+        self.assertEqual(first[1]['playhead'], 3.5)
+        self.assertEqual(first[2]['playhead'], 'defaults')
+        self.assertNotIn('playhead', reset[1])
+        for app, key in [('cmd', 'xshell.right_text'), ('ssms18', 'spark.query_id'),
+                         ('ssms18', 'ssms.job_id'), ('idea', 'jianying.playhead')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.parser.parse_args(['--app', app, '--' + key.replace('_', '-'), '2'])
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                next(batch_items(Path('batch.json'), self.parser, data=dict(version=2, items=[{'app': app, key: 2}])))

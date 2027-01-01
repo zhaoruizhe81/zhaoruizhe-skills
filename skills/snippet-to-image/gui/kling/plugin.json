@@ -91,10 +91,19 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js",
     "components/studio.css",
     "components/studio.js"
   ],
-  "compat_group": "creative"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/studio.css": 1,
+    "components/studio.js": 1
+  }
 }

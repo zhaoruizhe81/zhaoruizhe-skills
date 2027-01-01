@@ -11,6 +11,12 @@
   ],
   "requires": {},
   "provider": "registry",
+  "sample": {
+    "app": "eclipse",
+    "view": "editor",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "project",
@@ -158,14 +164,18 @@
       }
     }
   },
+  "resources": [
+    "eclipse.css",
+    "eclipse.js",
+    "icons.js",
+    "index.html"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js"
   ],
-  "sample": {
-    "app": "eclipse",
-    "view": "editor",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1
   }
 }

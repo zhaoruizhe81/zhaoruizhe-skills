@@ -7,7 +7,7 @@ from scripts.apps.catalog import VIEWS
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content.ssms import PANELS, snapshot
+from gui.ssms.content import PANELS, snapshot
 from scripts.core.output import Output, Page, numbered
 from scripts.core.plan import make_plans
 from scripts.core.request import Request

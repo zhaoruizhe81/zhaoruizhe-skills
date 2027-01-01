@@ -3,6 +3,7 @@ from graphlib import CycleError, TopologicalSorter
 from heapq import heappop, heappush
 
 from .discovery import Issue, version_tuple
+from .assets import ComponentError
 from .schema import validate_declarations, validate_one
 
 
@@ -53,6 +54,10 @@ def resolve(plugins, issues):
             trial = claimed.copy()
             try:
                 validate_one(plugin, accepted.values(), trial)
+            except ComponentError as exc:
+                issues.append(Issue(name, plugin.path, plugin.builtin, 'component', str(exc),
+                                    '核对共享文件与 gui/components/manifest.json 中的接口版本和依赖',
+                                    component=exc.component))
             except ValueError as exc:
                 conflict = 'duplicate' in str(exc) or 'conflict' in str(exc)
                 _reject(plugin, issues, 'conflict' if conflict else 'declaration', exc)

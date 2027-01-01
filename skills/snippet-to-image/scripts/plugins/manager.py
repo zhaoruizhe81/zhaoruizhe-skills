@@ -15,6 +15,7 @@ from pathlib import Path
 from scripts.core.artifacts import atomic_writer
 from scripts.core.limits import MAX_INPUT_BYTES
 from . import discovery
+from .lifecycle import PluginRegistry, generation
 
 
 MAX_ENTRIES = 4096
@@ -84,6 +85,11 @@ def _verify(name, *, render=False, preview=None):
 
 def check(name=None, *, render=False, preview=None):
     state = discovery.snapshot()
+    with PluginRegistry(home=discovery.home(), snapshot=state).use():
+        return _check(state, name, render, preview)
+
+
+def _check(state, name, render, preview):
     if name is not None:
         item = _find(state, name)
         if name in state.disabled:
@@ -95,8 +101,7 @@ def check(name=None, *, render=False, preview=None):
     checks = [dict(ok=False, **issue.as_dict()) for issue in state.issues if not issue.disabled]
     for plugin in state.active:
         try:
-            # Only the aggregate command forks. An external exit cannot end the sweep.
-            report = _verify(plugin.id) if plugin.builtin else _probe(plugin.id)
+            report = _verify(plugin.id)
             checks.append({**report, 'ok': True, 'builtin': plugin.builtin, 'path': str(plugin.path)})
         except (Exception, SystemExit) as exc:
             issue = discovery.Issue(id=plugin.id, path=plugin.path, builtin=plugin.builtin,
@@ -132,6 +137,7 @@ def _editing():
         raise ValueError(f'插件目录正在更新，或上次更新中断，请检查 {work}') from None
     try:
         yield work, discovery.disabled_ids()
+        generation().owner.refresh()
     finally:
         shutil.rmtree(work)
 
@@ -228,15 +234,14 @@ def _preflight(work, state, name, *, isolated=False, preview=None):
     return _probe(name, work=work, preview=preview)
 
 
-def _probe(name, *, work=None, preview=None):
+def _probe(name, *, work, preview=None):
     action = ['test', name, '-o', preview] if preview else ['check', name]
-    env = {**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())} if work else None
-    try:
-        proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'plugin', *action, '--json'],
-                              cwd=work, env=env, capture_output=True, text=True, errors='replace',
-                              timeout=60, stdin=subprocess.DEVNULL)
-    except subprocess.TimeoutExpired as exc:
-        raise ValueError(f'{name} 注册检查超时（{exc.timeout} 秒）') from None
+    env = {**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())}
+    # Each hook and browser operation has its own deadline. Killing the supervising
+    # CLI first would leave its isolated worker without a process to reap it.
+    proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'plugin', *action, '--json'],
+                          cwd=work, env=env, capture_output=True, text=True, errors='replace',
+                          stdin=subprocess.DEVNULL)
     try:
         report = json.loads(proc.stdout)
         if not isinstance(report, dict):

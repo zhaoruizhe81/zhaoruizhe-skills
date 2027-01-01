@@ -11,17 +11,13 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 9,
-    "views_order": 9,
-    "presets": [
-      "ubuntu"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
-  },
   "default_for_os": "linux",
   "session_os": "linux",
+  "sample": {
+    "app": "ubuntu",
+    "view": "desktop",
+    "frame": "workspace"
+  },
   "views": [
     {
       "view": "terminal",
@@ -160,6 +156,12 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "icons.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
@@ -168,9 +170,21 @@
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "ubuntu",
-    "view": "desktop",
-    "frame": "workspace"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  },
+  "document": {
+    "order": 9,
+    "views_order": 9,
+    "presets": [
+      "ubuntu"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   }
 }

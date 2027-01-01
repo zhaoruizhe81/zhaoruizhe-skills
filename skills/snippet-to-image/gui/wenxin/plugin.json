@@ -115,11 +115,21 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html"
+  ],
   "components": [
     "components/dialogue.css",
     "components/dialogue.js",
     "components/font.js",
     "components/rich.js"
   ],
-  "compat_group": "creative"
+  "component_versions": {
+    "components/dialogue.css": 1,
+    "components/dialogue.js": 1,
+    "components/font.js": 1,
+    "components/rich.js": 1
+  }
 }

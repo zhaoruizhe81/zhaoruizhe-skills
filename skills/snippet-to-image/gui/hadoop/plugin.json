@@ -117,8 +117,15 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js"
   ],
-  "compat_group": "bigdata"
+  "component_versions": {
+    "components/font.js": 1
+  }
 }

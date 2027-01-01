@@ -11,21 +11,17 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 1,
-    "views_order": null,
-    "presets": [
-      "navicat",
-      "navicat-dark"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
-  },
   "infer_on": [
     "sql_file"
   ],
   "layout_view": "result",
   "sql_lexer": "mysql",
+  "sample": {
+    "app": "navicat",
+    "view": "terminal",
+    "frame": "none",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "editor",
@@ -180,14 +176,32 @@
       }
     }
   },
+  "resources": [
+    "console.css",
+    "console.js",
+    "index.html",
+    "query/index.html",
+    "query/query.css",
+    "query/query.js",
+    "toolbar.css",
+    "toolbar.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js"
   ],
-  "sample": {
-    "app": "navicat",
-    "view": "terminal",
-    "frame": "none",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1
+  },
+  "document": {
+    "order": 1,
+    "views_order": null,
+    "presets": [
+      "navicat",
+      "navicat-dark"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   }
 }

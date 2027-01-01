@@ -2,7 +2,6 @@ import contextlib
 import unittest
 from pathlib import Path
 
-from scripts.apps.creative import VIEWS as CREATIVE_VIEWS
 from scripts.cli import make_parser
 from scripts.commands.render import read_requests
 from scripts.core.plan import make_plans
@@ -43,7 +42,7 @@ class WorkspaceCase:
             self.assertTrue(urls and all(url.startswith('file:') for url in urls))
             self.assertFalse(page.locator('iframe').count())
             allow_screen = plan.spec.app == 'windows-client' and plan.spec.view == 'browser'
-            if not allow_screen and plan.spec.app not in ('jupyter', 'vmware', 'jianying') and plan.spec.app not in CREATIVE_VIEWS:
+            if not allow_screen and not plan.spec.assets and plan.spec.app not in ('jupyter', 'vmware', 'jianying'):
                 self.assertFalse(page.locator('img').count())
             else:
                 self.assertTrue(page.locator('img').evaluate_all(

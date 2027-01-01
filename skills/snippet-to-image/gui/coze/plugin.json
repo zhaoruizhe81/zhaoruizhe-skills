@@ -110,9 +110,19 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html",
+    "workflow.css",
+    "workflow.js"
+  ],
   "components": [
     "components/font.js",
     "components/rich.js"
   ],
-  "compat_group": "creative"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/rich.js": 1
+  }
 }

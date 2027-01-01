@@ -333,10 +333,10 @@ with RenderSession() as session:
 - [Navicat 命令列](../gui/navicat/console.js#L44)默认宽 600、字号 13，按字形簇处理宽字符、换行与制表符。其 `session` 外框显示菜单与工具栏。
 - [Navicat 查询](../gui/navicat/query/query.js)默认宽 1160，最小宽 640，默认 `workspace`。`session` 保留查询标签与查询工具栏，隐藏主菜单、主工具栏和树。`none` 只保留 SQL 与已有结果。
 - [IDEA 编辑与运行工作区](../gui/idea/idea.js)默认宽 1080，最小宽 480，Run 和 Debug 默认 `session`。`workspace` 增加工具窗口边栏，有源码时增加项目树。`none` 隐藏工具栏。IDEA 工作区和 Navicat 查询默认字号均为 14，宽度按缩放前的 CSS 像素计。
-- [IDEA 项目树](../scripts/apps/idea_project.py)使用 Windows 路径规则，按层合并 `--tabs` 与 `--project-tree`。文件夹优先，同类条目保持输入顺序。仅有文件名且未指定目录时沿用平铺样式。输入项目绝对路径时，根节点旁显示完整路径。标签同名时给出可区分的父目录，侧栏按完整路径选中。项目树较长时将选中项滚动到可见区域。
+- [IDEA 项目树](../gui/idea/project.py)使用 Windows 路径规则，按层合并 `--tabs` 与 `--project-tree`。文件夹优先，同类条目保持输入顺序。仅有文件名且未指定目录时沿用平铺样式。输入项目绝对路径时，根节点旁显示完整路径。标签同名时给出可区分的父目录，侧栏按完整路径选中。项目树较长时将选中项滚动到可见区域。
 - [Eclipse 工作区](../gui/eclipse/eclipse.js)默认宽 1920，最小宽 480，字号 16。独立包浏览器默认宽 480，最小宽 240。宽度小于 1120 时普通工作区隐藏 Outline，调试时把 Variables 放到左侧下方。有源码时默认用 `workspace`，独立包浏览器与纯日志默认用 `session`。
 - [Jupyter 工作区](../gui/jupyter/notebook.js)默认宽 1120，最小宽 360，字号 14。原始 HTML 表格仅保留允许的结构和文本，Markdown 图片保留说明文字，静态输出图片只接受校验后的内嵌 PNG、JPEG。截图前等待图片解码。不会运行单元格、外部脚本或交互组件。
-- [Eclipse 大纲与调试信息](../scripts/apps/eclipse.py)按 Java 词法片段和行号识别常见声明，复杂语法可能与 Eclipse 的完整语义分析有差异。[包浏览器](../scripts/apps/eclipse_project.py)按源目录和包名平铺。渲染器不读取本机 JRE、工程元数据或调试进程，示例的 JavaSE-21 和主线程用于界面模拟。
+- [Eclipse 大纲与调试信息](../gui/eclipse/plugin.py)按 Java 词法片段和行号识别常见声明，复杂语法可能与 Eclipse 的完整语义分析有差异。[包浏览器](../gui/eclipse/project.py)按源目录和包名平铺。渲染器不读取本机 JRE、工程元数据或调试进程，示例的 JavaSE-21 和主线程用于界面模拟。
 - 独立 `project` 只接受 `frame=none`，默认宽 472、字号 13。`java` 或 `kotlin` 下连续无分支的中间包合并为点分名称。用 `module` 标注模块别名，`expanded` 控制展开，`selected` 指定唯一选中项，`status` 控制文件颜色。只解析提供的[节点数据](../examples/finance-tree.json)，不扫描工程目录或查询 Git。
 
 ### 资源、写入和失败语义
@@ -360,7 +360,7 @@ with RenderSession() as session:
 **P1 拆分顺序。** 每步可单独对照旧版并回退，不同时改绘制算法和参数含义。
 
 1. 收拢[分页命名](../scripts/core/output.py#L28)、普通图片和 Xshell 的输出处理，统一查重和成功提示。
-2. 把[浏览器启动与截图](../scripts/engines/browser.py#L15)从[窗格配置](../scripts/apps/xshell.py#L28)中分离。保留模板、浏览器默认参数和图片边界，验证普通任务无需浏览器。
+2. 把[浏览器启动与截图](../scripts/engines/browser.py#L15)从[窗格配置](../gui/xshell/plugin.py)中分离。保留模板、浏览器默认参数和图片边界，验证普通任务无需浏览器。
 3. 建立只读请求和计划。先用同一批旧请求同时生成旧参数摘要和新计划，比较推断差异。一次只让一个执行路径写文件。按普通文本、数据库、Xshell 的顺序替换调用。
 4. 清单直接转换为请求。先复现旧的类型转换、别名和异常顺序，再删除回拼命令行和原来的重复分支。确认新旧输出一致后，才能开始 P2 的新规则。
 

@@ -195,6 +195,22 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "demo.json",
+    "dialogs.css",
+    "dialogs.js",
+    "editor-inspector.js",
+    "icons.js",
+    "index.html",
+    "stills/dusk.jpg",
+    "stills/lighthouse.jpg",
+    "stills/road.jpg",
+    "stills/waves.jpg",
+    "timeline.css",
+    "timeline.js"
+  ],
   "components": [
     "components/font.js",
     "components/studio.js",
@@ -202,6 +218,13 @@
     "components/ui.css",
     "components/ui.js"
   ],
+  "component_versions": {
+    "components/font.js": 1,
+    "components/studio.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
+  },
   "option_groups": [
     {
       "name": "JianyingOptions",

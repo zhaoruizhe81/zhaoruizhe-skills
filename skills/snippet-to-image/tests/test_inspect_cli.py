@@ -85,6 +85,12 @@ class InspectCliTests(unittest.TestCase):
         self.assertIn('-o', options['output']['aliases'])
         self.assertEqual(options['annotations']['type'], 'json')
         self.assertEqual(options['register']['flag'], '--register')
+        self.assertEqual(options['register']['qualified_flag'], '--keil.register')
+        self.assertEqual(options['register']['qualified_name'], 'keil.register')
+        self.assertNotIn('qualified_flag', options['width'])
+        query = self.query('options', 'ssms18', '--view', 'plan')['options']['query_id']
+        self.assertEqual(query['qualified_flag'], '--ssms.query-id')
+        self.assertEqual(query['qualified_name'], 'ssms.query_id')
         self.assertTrue(options['register']['repeated'])
         self.assertEqual(options['register']['scope'], 'view')
         self.assertEqual(options['width']['minimum'], 560)

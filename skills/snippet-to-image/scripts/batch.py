@@ -14,10 +14,10 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
     strict, defaults, items = unpack(read_manifest(manifest) if data is None else data)
     actions = parser.option_specs
     if strict:
-        legacy_default = 'preset' in defaults and 'app' in actions
-        app_default = 'app' in defaults and not legacy_default
+        legacy_default = 'preset' in defaults
         try:
-            defaults = layer(defaults, actions, manifest.parent, 'defaults', legacy_app=legacy_default)
+            defaults = layer(defaults, actions, manifest.parent, 'defaults')
+            app_default = 'preset' in defaults and not legacy_default
         except ValueError as exc:
             raise ValueError(f'item 1: {exc}') from None
     for index, raw in enumerate(items, 1):
@@ -25,9 +25,9 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
             if not isinstance(raw, dict):
                 raise ValueError('must be an object')
             if strict:
-                legacy_app = 'app' in actions and ('preset' in raw or legacy_default)
-                item = layer(raw, actions, manifest.parent, 'item', legacy_app=legacy_app)
-                modern = ('app' in raw and not legacy_app) or (app_default and 'preset' not in raw)
+                item = layer(raw, actions, manifest.parent, 'item', legacy_app=legacy_default,
+                             inherited=defaults.get('preset'))
+                modern = 'preset' not in raw and ('preset' in item or app_default)
                 values = inherit(defaults, item, mode_given='mode' in raw, app=modern)
                 Validation(values, item, app=modern).resolve(defaults)
                 explicit = item.keys()

@@ -11,15 +11,11 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 5,
-    "views_order": 1,
-    "presets": [
-      "vscode-dark",
-      "vscode-light"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
+  "sample": {
+    "app": "vscode-dark",
+    "view": "debug",
+    "frame": "workspace",
+    "text": "OK"
   },
   "views": [
     {
@@ -203,6 +199,12 @@
       }
     }
   },
+  "resources": [
+    "icons.js",
+    "index.html",
+    "vscode.css",
+    "vscode.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -210,10 +212,21 @@
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "vscode-dark",
-    "view": "debug",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
+  },
+  "document": {
+    "order": 5,
+    "views_order": 1,
+    "presets": [
+      "vscode-dark",
+      "vscode-light"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   }
 }

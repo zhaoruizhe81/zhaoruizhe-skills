@@ -1,16 +1,19 @@
 import json
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from importlib import import_module
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content import packet_tracer as pt
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
+
+
+pt = import_module('gui.packet-tracer.content')
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'

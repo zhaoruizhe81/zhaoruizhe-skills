@@ -157,10 +157,18 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "charts.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js"
   ],
-  "compat_group": "bigdata",
+  "component_versions": {
+    "components/font.js": 1
+  },
   "option_groups": [
     {
       "name": "ClusterOptions",

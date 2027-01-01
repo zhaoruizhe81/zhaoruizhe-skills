@@ -10,7 +10,7 @@ from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.core.manifest import cli_values, read_manifest
 from scripts.core.resources import dependencies
-from scripts.core.request import Request
+from scripts.core.request import request_type
 from scripts.core.session import RenderSession
 from scripts.diagnostics import plugin_health
 
@@ -33,7 +33,7 @@ def _request(values, parser):
             raise ValueError('没有输入文件名，请用 -o 指定输出 PNG')
         suffix = '-snippet.png' if source.suffix.lower() == '.png' else '.png'
         values['output'] = source.with_name(source.stem + suffix)
-    return Request.from_values(cli_values(values, parser.option_specs))
+    return request_type().from_values(cli_values(values, parser.option_specs))
 
 
 def _parse_render(argv, parser):
@@ -53,7 +53,7 @@ def manifest_requests(path, parser, *, protect=None):
     if protect is not None:
         protect(_manifest_inputs(manifest, data, parser), manifest=manifest)
     for index, fields, origins in batch_items(manifest, parser, data=data):
-        yield Request.from_values(fields, origins=origins, index=index, base=manifest.parent)
+        yield request_type().from_values(fields, origins=origins, index=index, base=manifest.parent)
 
 
 def main(argv, *, batch=False):

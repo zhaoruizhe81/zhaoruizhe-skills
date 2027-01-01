@@ -7,10 +7,8 @@ from scripts.core.options import names, option, selectors
 
 @dataclass(frozen=True, kw_only=True)
 class XshellOptions:
-    __module__ = 'scripts.apps.xshell_options'  # Preserve the public pickle path.
     cli_heading = 'Xshell and Windows Terminal'
     cli_order = 50
-    cli_shared = dict.fromkeys(('cmd', 'powershell'), ('right_input', 'right_text', 'focus', 'split', 'right_box'))
 
     right_input: Path | None = option('Second log file', type=Path, exclusive='right',
                                       clear_explicitly='requires preset xshell or a Windows Terminal split')

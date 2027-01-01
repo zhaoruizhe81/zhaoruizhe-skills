@@ -293,22 +293,25 @@ class Faults(PluginHome):
         broken = self.place('broken')
         broken.write_bytes(b'')
 
-        def probe(args, **kwargs):
-            self.assertEqual(args[-4:-2], ['plugin', 'check'])
-            self.assertGreater(kwargs['timeout'], 0)
-            if args[-2] == 'timeout':
-                raise subprocess.TimeoutExpired(args, kwargs['timeout'])
-            return subprocess.CompletedProcess(args, 0, '[]', '')
+        from scripts.plugins import runtime, worker
+        original = runtime._implementation
 
-        def verify(key, **kwargs):
+        def probe(payload, timeout):
+            task = json.loads(payload)
+            self.assertEqual(task['hook'], 'check')
+            self.assertGreater(timeout, 0)
+            if task['data']['id'] == 'timeout':
+                raise ValueError('插件进程超时')
+            raise ValueError('插件进程异常退出或返回无效 JSON')
+
+        def verify(key):
             if key == 'keil':
                 raise SystemExit('entry stopped')
-            return dict(views=1)
+            return original(key)
 
         output = io.StringIO()
-        runtime = SimpleNamespace(check_plugin=verify)
-        with (patch.dict(sys.modules, {'scripts.plugins.runtime': runtime}),
-              patch.object(subprocess, 'run', probe), contextlib.redirect_stdout(output)):
+        with (patch.object(runtime, '_implementation', verify),
+              patch.object(worker, '_exchange', probe), contextlib.redirect_stdout(output)):
             self.assertEqual(snip.main(['plugin', 'info', 'broken']), 0)
             self.assertEqual(snip.main(['plugin', 'check']), 2)
         for text in (str(broken.parent), '超时', '异常退出', 'entry stopped', '检查通过'):

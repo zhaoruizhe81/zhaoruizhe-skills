@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from datetime import datetime
+from importlib import import_module
 from pathlib import Path
 
 from PIL import Image
@@ -9,9 +10,12 @@ from PIL import Image
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content.windows_client import PANELS, snapshot
 from scripts.core.output import Output, Page
 from scripts.core.plan import make_plans
+
+
+_content = import_module('gui.windows-client.content')
+PANELS, snapshot = _content.PANELS, _content.snapshot
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'

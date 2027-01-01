@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from scripts.content.showplan import parse_showplan, validate_plan
+from gui.ssms.showplan import parse_showplan, validate_plan
 
 
 NS = 'http://schemas.microsoft.com/sqlserver/2004/07/showplan'

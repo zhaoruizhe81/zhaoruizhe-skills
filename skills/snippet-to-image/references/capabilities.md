@@ -1,6 +1,6 @@
 # 软件、视图和截图区域
 
-版本 8.2.0。共 38 个插件，158 种软件与视图组合，另有 15 种带框变体，39 套 GUI 模板，90 个公开参数。
+版本 9.0.0。共 38 个插件，158 种软件与视图组合，另有 15 种带框变体，39 套 GUI 模板，90 个公开参数。
 
 本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。
 
@@ -296,6 +296,8 @@
 ## 渲染参数
 
 以下字段用于 `snip render`。批量出图使用 `snip batch 清单.json`。
+
+插件专属参数也可写成 `--插件ID.参数名`。批量清单使用 `插件ID.字段名`，字段名保留下划线。JSON 的 `qualified` 列出完整拼写，`plugins` 列出各插件的本地资源和共享组件版本。
 
 - `InputOptions`　`--input`、`--text`、`--sql-file`、`--output`、`--output-dir`、`--lexer`、`--ansi`、`--plain-text`、`--grid`、`--structure`、`--messages`、`--mysql-table`、`--decode-escapes`
 - `StyleOptions`　`--theme`、`--app`、`--view`、`--font`、`--font-size`、`--line-gap`、`--max-columns`、`--split-lines`、`--line-numbers`、`--tab-size`、`--scale`、`--dpi`、`--ui-os`

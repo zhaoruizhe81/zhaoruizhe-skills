@@ -11,7 +11,7 @@
 
 ## 软件和视图
 
-V8.2.0 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V9.0.0 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
@@ -933,7 +933,9 @@ snip render --sql-file two.sql --layout query-result --result first.csv --result
 
 路径相对清单目录。选项名用下划线，开关用布尔值。每项覆盖 `defaults`，用 `lexer` 指定代码语言。默认自动识别文本模式，表格和消息可用 `mode` 指定 `grid`、`messages`、`structure`、`mysql_table`，也可直接用对应布尔开关。批次按顺序执行，出错停止，已生成的文件保留。同一批次重复输出路径报错。
 
-版本 2 对数字和布尔值检查类型。列表整体替换，`false` 关闭开关，`null` 清除继承字段。更换软件会清除不适用的默认控件。终端的显示行数不会继承为网格的记录数。显式冲突会报错。用 `command: null` 取消默认命令和关联的提示符设置，`clock: false` 关闭模拟时间。切换软件时如另有右侧真实日志，要显式清除 `right_input` 或 `right_text`。更改组合图的 SQL 输入时重新指定 `result`，或用 `layout: null` 取消组合。
+版本 2 对数字和布尔值检查类型。列表整体替换，`false` 关闭开关，`null` 清除继承字段。切换软件时保留适用的通用设置，清除专属参数。比如 `defaults` 里 IDEA 的 `project` 不会覆盖剪映场景中的工程名。若要沿用名称，请在该项显式填写。插件专属参数可用完整 ID 限定，例如 `"jianying.playhead": 3.2`。
+
+终端的显示行数不会继承为网格的记录数。显式冲突会报错。用 `command: null` 取消默认命令和关联的提示符设置，`clock: false` 关闭模拟时间。切换软件时如另有右侧真实日志，要显式清除 `right_input` 或 `right_text`。更改组合图的 SQL 输入时重新指定 `result`，或用 `layout: null` 取消组合。
 
 `editor_input` 也相对清单目录。替换源码时请重新标注断点和当前行，切走 IDE 时用 `editor_input: null` 或 `editor_text: null` 清除继承的源码。切换结果标签会清除继承的旧单元格选区，替换结果文件也会重置活动结果。`tables` 和 `tabs` 可以写名称数组，`breakpoints` 可以写正整数数组。
 

@@ -6,7 +6,6 @@ from scripts.core.options import option, positions
 
 @dataclass(frozen=True, kw_only=True)
 class NotebookOptions:
-    __module__ = 'scripts.apps.jupyter_options'  # Preserve the public pickle path.
     cli_heading = 'Jupyter Notebook'
     cli_order = 80
 

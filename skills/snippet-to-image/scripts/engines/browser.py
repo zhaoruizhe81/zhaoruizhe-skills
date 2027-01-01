@@ -5,7 +5,6 @@ import json
 import sys
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
-from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
@@ -14,6 +13,7 @@ from PIL import Image
 
 from ..core.limits import MAX_GUI_SIDE, MAX_PIXELS, check_canvas
 from ..fonts import application_font
+from ..plugins.lifecycle import plugin_timeout, scoped
 
 if TYPE_CHECKING:
     from ..apps.registry import Template
@@ -35,54 +35,59 @@ def _document_data(value):
     return json.dumps(value, separators=(',', ':'), allow_nan=False)
 
 
-@lru_cache(maxsize=1)
+@scoped
 def _capture_script():
     return (GUI_ROOT / 'components' / 'capture.js').read_text(encoding='utf-8')
 
 
-def _capture_area(page, template, request, targets=None):
+def _evaluate(page, function, arg, external):
+    if not external:
+        return page.evaluate(function, arg)
+    # evaluate has no timeout. A truthy wrapper makes even a void renderer run once.
+    expression = f'async arg => [await (\n{function}\n)(arg)]'
+    return page.wait_for_function(expression, arg=arg).json_value()[0]
+
+
+def _capture_area(page, template, request, targets=None, *, external=False):
     if request and (request.region or request.annotations):
         if template:
             from ..apps.surfaces import SURFACES
             targets = SURFACES[template.folder].targets
-        page.evaluate(_capture_script(), dict(targets=targets, region=request.region or 'workspace',
-                                              scale=1 if template else request.scale,
-                                              marks=[asdict(mark) for mark in request.annotations]))
+        params = dict(targets=targets, region=request.region or 'workspace', scale=1 if template else request.scale,
+                      marks=[asdict(mark) for mark in request.annotations])
+        _evaluate(page, _capture_script(), params, external)
         return page.locator('#snippet-capture')
     return page.locator(template.selector if template else '#workspace')
 
 
 def _open_template(page, template):
+    from ..plugins.assets import page_assets
     from ..plugins.discovery import by_id
-    folder = template.folder
-    plugin = by_id().get(folder.partition('/')[0])
-    if not plugin or plugin.builtin:
-        path = GUI_ROOT / folder / 'index.html'
-        if not path.is_file():
-            raise ValueError(f'{template.name}: missing local template {path}')
-        page.goto(path.as_uri())
-        return
-
-    # Mirror the built-in layout without copying shared assets or exposing other plugins.
-    allowed = set(plugin.data.get('components', ()))
+    owner = template.folder.partition('/')[0]
+    assets = page_assets(owner)
+    entry = f'{template.folder}/index.html'
+    if entry not in assets.pages:
+        raise ValueError(f'{template.name}: missing local template {entry}')
+    external = not by_id()[owner].builtin
+    if external:
+        page.set_default_timeout(1000 * min(5, plugin_timeout()))
 
     def serve(route):
         url = urlsplit(route.request.url)
-        if url.scheme == 'https' and url.netloc == 'snippet.invalid':
-            path = unquote(url.path[1:])
-            if path.startswith(plugin.id + '/'):
-                base, relative = plugin.path, path.partition('/')[2]
-            elif path in allowed:
-                base, relative = GUI_ROOT, path
-            else:
-                return route.abort()
-            resource = (base / relative).resolve()
-            if resource.is_relative_to(base.resolve()) and resource.is_file():
-                return route.fulfill(path=resource)
-        route.abort()
+        if url.scheme != 'https' or url.netloc != 'snippet.invalid':
+            return route.abort()
+        try:
+            name = unquote(url.path[1:], errors='strict')
+            resource = assets.resource(name)
+            if name in assets.pages:
+                return route.fulfill(body=assets.pages[name], content_type='text/html; charset=utf-8')
+            return route.fulfill(path=resource)
+        except (OSError, ValueError):
+            return route.abort()
 
     page.route('**/*', serve)
-    page.goto(f'https://snippet.invalid/{folder}/index.html')
+    page.goto(f'https://snippet.invalid/{entry}')
+    return external
 
 
 class Browser(ExitStack):
@@ -92,11 +97,12 @@ class Browser(ExitStack):
 
     def _launch(self):
         try:
-            from playwright.sync_api import Error, sync_playwright
+            from playwright.sync_api import Error, TimeoutError, sync_playwright
         except ImportError:
             raise ValueError('Rendering needs python3 -m pip install -r requirements.txt '
                              'and python3 -m playwright install chromium') from None
         self.error = Error
+        self.timeout_error = TimeoutError
         try:
             engine = self.enter_context(sync_playwright())
             self.browser = engine.chromium.launch()
@@ -215,11 +221,14 @@ class Browser(ExitStack):
             page = self.browser.new_page(viewport={'width': config['width'], 'height': 720},
                                          device_scale_factor=scale, offline=True, service_workers='block')
             try:
-                _open_template(page, template)
-                warnings = page.evaluate(template.function, config)
+                external = _open_template(page, template)
+                warnings = _evaluate(page, template.function, config, external)
+                if external and warnings is not None and not (
+                        isinstance(warnings, list) and all(isinstance(w, str) for w in warnings)):
+                    raise ValueError(f'插件 {template.folder} 的 {template.function} 应返回空值或警告字符串数组')
                 for warning in warnings or ():
                     print(f'{template.name}: {warning}', file=sys.stderr)
-                area = _capture_area(page, template, request)
+                area = _capture_area(page, template, request, external=external)
                 bounds = area.bounding_box()
                 if not bounds:
                     raise ValueError(f'{template.name} has no visible workspace')
@@ -228,7 +237,8 @@ class Browser(ExitStack):
             finally:
                 page.close()
         except self.error as exc:
-            raise ValueError(f'{template.name}: {str(exc).splitlines()[0]}') from None
+            reason = '页面渲染超时 ' if isinstance(exc, self.timeout_error) else ''
+            raise ValueError(f'{template.name}: {reason}{str(exc).splitlines()[0]}') from None
 
     def image(self, template, config, scale, *, request=None):
         return Image.open(io.BytesIO(self.screenshot(template, config, scale, request=request)))

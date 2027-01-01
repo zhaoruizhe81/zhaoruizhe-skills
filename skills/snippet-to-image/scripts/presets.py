@@ -4,12 +4,16 @@ from collections.abc import Mapping
 from scripts.apps.document import (DarculaStyle, MonokaiStyle, Preset, RGB, SYSTEM_FONTS, Style, TerminalTheme,
                                    VSCodeLightStyle, preset as _preset)
 from scripts.plugins import discovery
+from scripts.plugins.lifecycle import scoped
 
 
-def _index():
+@scoped
+def _index(capability):
     plugins = (p for p in discovery.active() if p.data.get('document') is not None)
     owners = {}
     for plugin in sorted(plugins, key=lambda p: p.data['document']['order']):
+        if capability and not plugin.data['document'][capability]:
+            continue
         for name in plugin.data['document']['presets']:
             if name in owners:
                 raise ValueError(f'duplicate document preset {name} in {plugin.id}')
@@ -17,15 +21,19 @@ def _index():
     return owners
 
 
-_OWNERS = _index()
-_LOADED = {}
+@scoped
+def _load(plugin_id):
+    return discovery.load_module(discovery.by_id()[plugin_id], 'document')
 
 
 class _DocumentValues(Mapping):
     def __init__(self, capability=None, attribute=None):
-        self._owners = {name: p for name, p in _OWNERS.items()
-                        if capability is None or p.data['document'][capability]}
+        self._capability = capability
         self._attribute = attribute
+
+    @property
+    def _owners(self):
+        return _index(self._capability)
 
     def __iter__(self):
         return iter(self._owners)
@@ -46,38 +54,15 @@ class _DocumentValues(Mapping):
         plugin = self._owners[name]
         # Keep the key lookup above outside this guard so Mapping.get still handles unknown styles.
         with provider_guard(plugin.id, '加载文档样式'):
-            if plugin.id not in _LOADED:
-                _LOADED[plugin.id] = discovery.load_module(plugin, 'document')
-            document = _LOADED[plugin.id]
+            document = _load(plugin.id)
             if self._attribute:
                 return getattr(document, self._attribute)
-            style = document.PRESETS[name]
-            _STYLE_PRESETS.setdefault(style.code_style.__name__, name)
-            return style
+            return document.PRESETS[name]
 
 
 PRESETS: Mapping[str, Preset] = _DocumentValues()
 DIAGNOSTIC_COLORS = _DocumentValues('diagnostics', 'diagnostic')
 _FONT_OVERRIDES = _DocumentValues('system_fonts', 'system_fonts')
-
-# Legacy direct imports must also work before the first preset lookup.
-_LEGACY_STYLES = {
-    'VSCodeDarkStyle': 'vscode-dark', 'NavicatStyle': 'navicat',
-    'NavicatDarkStyle': 'navicat-dark', 'IDLEStyle': 'python-idle',
-}
-_STYLE_PRESETS = {name: key for name, key in _LEGACY_STYLES.items() if key in PRESETS}
-__all__ = ('DarculaStyle', 'MonokaiStyle', 'Preset', 'RGB', 'SYSTEM_FONTS', 'Style', 'TerminalTheme',
-           'VSCodeLightStyle', 'PRESETS', 'DIAGNOSTIC_COLORS', 'font_candidates', *_STYLE_PRESETS)
-
-
-def __dir__():
-    return globals().keys() | _STYLE_PRESETS.keys()
-
-
-def __getattr__(name):
-    if name in _STYLE_PRESETS:
-        return PRESETS[_STYLE_PRESETS[name]].code_style
-    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 def font_candidates(system, preset):

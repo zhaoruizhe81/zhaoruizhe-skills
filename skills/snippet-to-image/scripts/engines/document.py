@@ -1,19 +1,11 @@
-"""Prepare serializable document blocks, consuming long transcripts one page at a time."""
-
-from pygments.lexers import TextLexer
-
-from ..console_styles import iter_console
-from ..content.source import read_source_text
+"""Shared typesetting primitives for ordinary documents and specialized paginators."""
+from ..capabilities import database, terminal
 from ..core.limits import scaled_font_size
-from ..fonts import FontSet, has_wide
-from ..grid import GRIDS, Grid, grid_fonts
-from ..grid_data import parse_grid, selected_cell
+from ..fonts import FontSet
 from ..pages import pages, wrap_line
 from ..parsers import iter_lines, parse_lines
 from ..presets import font_candidates
 from ..renderer import text_block
-from ..sql_output import query_result, message_lines
-from ..sql_tables import MySQLPages, parse_structure
 
 
 def _fonts(visible, plan, families):
@@ -26,16 +18,6 @@ def _fonts(visible, plan, families):
             except ValueError:
                 continue
     return FontSet(visible, req.font, size)
-
-
-def _grid(plan, raw, suffix):
-    req = plan.request
-    parse = parse_structure if plan.spec.view == 'structure' else parse_grid
-    headers, rows, numeric = parse(raw, suffix)
-    selected = selected_cell(req.select_cell, headers, rows)
-    fonts = _fonts(raw, plan, grid_fonts(plan.ui_os))
-    return Grid(headers, rows, numeric, fonts, GRIDS[plan.preset], scale=req.scale,
-                line_gap=plan.line_gap, tab_size=req.tab_size, max_columns=req.max_columns, selected=selected)
 
 
 def _wrapped(lines, req):
@@ -54,92 +36,46 @@ def _layout(lines, plan):
 
 
 def _text_rows(plan):
-    source = plan.source
-    # Prompt paths never participate in escape decoding or terminal replay.
-    if plan.prompt is not None:
-        yield from iter_lines(plan.prompt, plan.theme)
-        if not source.text:
-            return
-    lines = iter_lines(source.text, plan.theme, lexer=source.lexer, ansi=source.ansi,
-                       tab_size=plan.request.tab_size)
-    yield from iter_console(lines, plan.preset) if source.diagnostics else lines
+    return terminal.text_rows(plan, iter_lines)
 
 
-def _paged_log(plan):
-    """Preflight only the information shared by pages. Keep one decoder across page breaks."""
-    req = plan.request
-    sample = plan.prompt or ''
-    if not has_wide(sample) and not plan.source.ansi:
-        sample = plan.source.text
-    # An ANSI cursor edit can erase the only wide character in the source.
-    need_sample = plan.source.ansi and not plan.source.text.isascii() and not has_wide(sample)
-    count = 0
-    if need_sample or req.line_numbers:
-        for row in _text_rows(plan):
-            if need_sample:
-                sample = next((span.text for span in row if has_wide(span.text)), '')
-                need_sample = not sample
-            if req.line_numbers:
-                count += sum(1 for _ in wrap_line(row, req.max_columns, req.tab_size)) if req.max_columns else 1
-            elif not need_sample:
-                break
-    fonts = _fonts(sample, plan, font_candidates(plan.ui_os, plan.preset))
-    digits = len(str(count)) if req.line_numbers else None
-    return _wrapped(_text_rows(plan), req), fonts, digits
+class _Document:
+    def __init__(self, plan, measure_grid):
+        self.plan = plan
+        self.measure_grid = measure_grid
+        self.settings = dict(tab_size=plan.request.tab_size, scale=plan.request.scale, line_gap=plan.line_gap)
 
+    def fonts(self, sample, families=None):
+        if families is None:
+            families = font_candidates(self.plan.ui_os, self.plan.preset)
+        return _fonts(sample, self.plan, families)
 
-def _mysql_pages(plan, layout):
-    req = plan.request
-    suffix = req.input.suffix if req.input else ''
-    tables = MySQLPages(*parse_grid(plan.raw, suffix), max_columns=req.max_columns,
-                        tab_size=req.tab_size, split_lines=req.split_lines)
-    fonts = _fonts(plan.raw, plan, font_candidates(plan.ui_os, plan.preset))
-    digits = len(str(tables.line_count)) if req.line_numbers else None
-    start = 1
-    for number, table in enumerate(tables, 1):
-        rows = parse_lines(table, plan.theme)
-        block = text_block(rows, fonts, plan.theme, **layout, start_line=start,
-                           line_numbers=req.line_numbers, number_digits=digits)
-        yield (number if req.split_lines else None), block
-        start += len(rows)
+    def text_rows(self):
+        return _text_rows(self.plan)
+
+    def literal_rows(self, text):
+        return parse_lines(text, self.plan.theme)
+
+    def wrapped(self, lines):
+        return _wrapped(lines, self.plan.request)
+
+    def layout(self, lines):
+        return _layout(list(lines), self.plan)
+
+    def draw(self, rows, fonts, **options):
+        return text_block(rows, fonts, self.plan.theme, **self.settings, **options)
+
+    def text_pages(self, lines, fonts, digits=None, *, line_numbers):
+        if line_numbers and digits is None:
+            digits = len(str(len(lines)))
+        for start, number, rows in pages(lines, self.plan.request.split_lines):
+            yield number, self.draw(rows, fonts, start_line=start, line_numbers=line_numbers, number_digits=digits)
 
 
 def layout_pages(plan, measure_grid=None):
-    req, theme = plan.request, plan.theme
-    layout = dict(tab_size=req.tab_size, scale=req.scale, line_gap=plan.line_gap)
-    if req.mysql_table:
-        yield from _mysql_pages(plan, layout)
-        return
-    query = grid = digits = widths = None
-    result = plan.results[0] if plan.results else None
-    if result:
-        lines, fonts = _layout(list(_text_rows(plan)), plan)
-        query = text_block(lines, fonts, theme, line_numbers=req.line_numbers, **layout)
-    raw = read_source_text(result) if result else plan.raw
-    path = result or req.input
-    suffix = path.suffix if path else ''
-    if plan.spec.view == 'messages':
-        lines, fonts = _layout(message_lines(raw, suffix, theme), plan)
-    elif plan.spec.view in ('result', 'structure'):
-        grid = _grid(plan, raw, suffix)
-        lines = grid.rows
-        if measure_grid and req.split_lines and len(lines) > req.split_lines:
-            widths = measure_grid(grid.measure_block())
-    elif req.split_lines and (plan.source.lexer is None or isinstance(plan.source.lexer, TextLexer)):
-        lines, fonts, digits = _paged_log(plan)
+    doc = _Document(plan, measure_grid)
+    if paginate := database.paginator(plan):
+        yield from paginate(doc)
     else:
-        lines, fonts = _layout(list(_text_rows(plan)), plan)
-
-    if req.line_numbers and query is None and digits is None:
-        digits = len(str(len(lines)))
-    for start, number, rows in pages(lines, req.split_lines):
-        if grid is not None:
-            block = grid.block(rows, start, widths=widths)
-        else:
-            block = text_block(rows, fonts, theme, **layout, start_line=start,
-                               line_numbers=req.line_numbers and query is None, number_digits=digits)
-            if plan.spec.view == 'messages':
-                block['role'] = 'messages'
-        if query is not None:
-            block = query_result(query, block, req.scale, GRIDS[plan.preset].rule)
-        yield number, block
+        layout = terminal.paged_log(doc) if terminal.streamable(plan) else doc.layout(doc.text_rows())
+        yield from doc.text_pages(*layout, line_numbers=plan.request.line_numbers)

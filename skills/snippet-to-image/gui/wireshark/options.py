@@ -6,7 +6,6 @@ from scripts.core.options import option
 
 @dataclass(frozen=True, kw_only=True)
 class PacketOptions:
-    __module__ = 'scripts.apps.wireshark_options'  # Preserve the public pickle path.
     cli_heading = 'Wireshark'
     cli_order = 90
 

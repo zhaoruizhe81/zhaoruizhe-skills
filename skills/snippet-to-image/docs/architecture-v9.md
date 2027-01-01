@@ -1,0 +1,56 @@
+# V9 插件架构与迁移
+
+`snip` 从 38 个内置插件生成 173 条视图声明、39 套模板和 90 个公开参数。CLI、V2 清单、软件查询和插件自测共用当前注册表的声明。日常用法见[命令指南](../references/cli.md)，开发和故障恢复见[插件指南](../references/plugins.md)。
+
+## 一次渲染经历哪些步骤
+
+以 `snip render --jianying.playhead 3.2 -o frame.png` 为例，参数前缀确定剪映为目标插件。等价写法是 `snip render --app jy --playhead 3.2 -o frame.png`。V2 项目可以使用 `{"app":"jy","jianying.playhead":3.2,"output":"frame.png"}`。
+
+1. [注册表](../scripts/plugins/lifecycle.py)为本次调用固定一份快照。[发现器](../scripts/plugins/discovery.py)读取插件清单，校验依赖、参数和前端资源。查询软件列表无需导入窗口的 Python 实现。
+2. [命名空间](../scripts/plugins/namespaces.py)按目标插件解析字段。[路由](../scripts/capabilities/routing.py)根据应用、视图和模式决定使用哪个 `ViewSpec`。[校验器](../scripts/core/validation.py)仅放行通用字段和当前视图声明的选项。
+3. [运行时](../scripts/plugins/runtime.py)按需加载[剪映入口](../gui/jianying/plugin.py)，对照 [plugin.json](../gui/jianying/plugin.json) 核验注册结果。[计划和会话](../scripts/core/session.py)按页交付配置，浏览器在离线页面中调用 `renderJianying`。
+4. [输出模块](../scripts/core/output.py)保护输入与素材，按页原子写入 PNG。旧分页仅在整批成功后归档。批次中显式选择了故障插件会返回错误，之前已成功写出的页面仍在原处。
+
+## 版本与职责
+
+| 版本 | 实现 | 可以验证的行为 |
+| --- | --- | --- |
+| 8.3 | [参数归属](../scripts/plugins/options.py)与[批量继承](../scripts/core/inheritance.py) | 不同外接插件可以把同名字段分别定义为路径和字符串。禁用 Access 后剪映仍拒绝 `--record`。从 IDEA 切到剪映时，默认项目名不会覆盖场景名。 |
+| 8.4 | [资源检查](../scripts/plugins/assets.py)与[诊断](../scripts/diagnostics.py) | 缺少 `gui/jianying/app.js` 时在发现阶段报告剪映故障。共享文件故障在 `plugins.component_issues` 中列出原因和受影响的软件。 |
+| 8.5 | [领域能力](../scripts/capabilities/) | 数据库处理语句拆分、配对结果和分页，IDE 处理源码与日志配对，终端处理提示符和日志流，媒体处理二进制输入和场景图片依赖。核心负责调度、输入保护与输出。 |
+| 8.6 | [公共组件接口](../gui/components/manifest.json)与[页面加载](../scripts/engines/browser.py) | 内外窗口使用相同的资源解析和离线加载规则。版本不符、缺少文件和循环引用均有诊断。 |
+| 8.7 | [PluginRegistry](../scripts/plugins/lifecycle.py) | 不同插件目录可在同一进程中共存。刷新时整体切换声明与缓存，已进入的会话保留原有快照。 |
+| 8.8 | [外接进程](../scripts/plugins/worker.py)与[数据协议](../scripts/plugins/_protocol.py) | 外接入口和钩子在独立进程中运行，结果用 JSON 回传。某次调用崩溃或超时，下一次调用可重新启动。 |
+| 9.0 | [注册接口](../scripts/apps/registry.py)与[脚手架](../scripts/plugins/scaffold.py) | 内置和外接窗口使用 API 1 的 `register(registry)`。`snip plugin manifest` 根据开发目录重新生成声明，`--check` 只比较差异。 |
+
+### 参数隔离的边界
+
+同名短参数先按软件确定类型、别名、取值范围和默认值。未选择软件且短名有歧义时，命令给出可用前缀。明确指定 `--app` 后，其他软件的前缀会报错。宿主保留的选项仍由宿主定义。
+
+跨软件切换时，通用格式参数按[可继承字段](../scripts/capabilities/fields.py)传递，专属值在调用目标插件的继承钩子前剔除。需要显式清空的文件输入只有在两个视图共享同一声明时才可沿用，否则须用 `null` 清除。显式写在当前项目里的非法参数会指出项目和字段。
+
+### 组件、文件和版本
+
+38 份包清单共列出 191 个本地静态资源。公共组件目录声明了 29 个带接口版本的文件。`resources` 记录包内路径，`components` 记录直接引用，`component_versions` 固定直接和间接依赖所需的接口版本。以 Windows Terminal 为例，`windows-terminal.js` 引用 `terminal.js`，后者需要 `font.js` 和 xterm.js，xterm.js 又依赖其 CSS。
+
+静态检查覆盖可识别的 HTML、CSS 和 JavaScript 引用。运行时拼出的路径仍需在可用资源中。页面请求由 Playwright 拦截，`https://snippet.invalid/` 仅用于本地寻址。未登记的路径和其他站点的请求会被拦截。`snip plugin test ID` 试绘样例的第一页，其他视图仍需单独验证。
+
+共享依赖故障可能同时影响多个插件。当前 `font.js` 供 38 个插件使用，`rich.js` 供 9 个插件使用。诊断保留各插件的错误，同时按公共文件及原因汇总。修复后重新运行 CLI，或在常驻进程中调用 `refresh()`。
+
+### 注册表与外接进程
+
+`PluginRegistry(home=...)` 可独立选择插件目录。`use()` 固定当前快照，`run()` 直接执行一条命令。管理命令成功后刷新所属实例。另一个进程改动安装目录时，调用方应主动刷新。正在运行的会话保留旧声明，但磁盘上的源码和图片没有版本副本，应避开渲染期间的原地替换。切换实例后重新取得 `request_type()` 和参数解析器。
+
+外接 Python 钩子逐次启动，默认上限为 10 秒，可通过 `SNIPPET_PLUGIN_TIMEOUT` 设置正的有限秒数。外接页面每步等待上限取该值和 5 秒中的较小值。单次响应最多 64 MiB，分页结果整批返回。进程之间不保留模块变量。POSIX 超时或退出时清理同一进程组，Windows 仅结束直接子进程。**外接代码保有当前用户的文件和系统权限，仅安装可信插件。**
+
+## 从 V8.2 迁移
+
+- 旧 CLI 短名、V2 `app`、旧 JSON 的 `preset` 和无版本清单继续可用。外接插件如有同名选项，可写 `--插件ID.参数名` 和 `插件ID.字段名`。完整示例见[参数与批量](../references/plugins.md#批量与发布)。
+- 新建窗口默认使用四文件注册模式，原有三文件 `configure` 入口继续可用。外接插件可以声明自己的窗口和钩子。通用文档样式、全局自动路由和宿主内置模式仍由宿主管理。
+- 移除 `scripts/apps/` 和 `scripts/content/` 下 32 个历史转发模块。直接导入旧内部模块的代码需要更新。专属实现位于 `gui/<插件ID>/`，通用接口在 `scripts/apps/registry.py`，共享业务规则在 `scripts/capabilities/`。例如 `scripts/apps/idea_project.py` 对应 `gui/idea/project.py`，`scripts/content/ssms.py` 对应 `gui/ssms/content.py`。
+
+## 验证方法
+
+开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9 回归报告](verification-v9.json)记录 27 份清单、300 张 PNG 与 V8.2 原图的同机比较，字体或 Chromium 版本变化可能改变像素。
+
+接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

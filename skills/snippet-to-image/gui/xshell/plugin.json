@@ -14,6 +14,12 @@
   "session_os": "linux",
   "legacy_frame": true,
   "bracket_prompt": true,
+  "sample": {
+    "app": "xshell",
+    "view": "terminal",
+    "frame": "session",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "terminal",
@@ -69,17 +75,22 @@
       }
     }
   },
+  "resources": [
+    "index.html",
+    "shell.css",
+    "shell.js"
+  ],
   "components": [
     "components/font.js",
     "components/terminal.js",
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "xshell",
-    "view": "terminal",
-    "frame": "session",
-    "text": "OK"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
   },
   "option_groups": [
     {

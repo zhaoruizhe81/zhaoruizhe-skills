@@ -5,7 +5,7 @@ import unittest
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content.ensp import pc_config, snapshot, topology
+from gui.ensp.content import pc_config, snapshot, topology
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
 

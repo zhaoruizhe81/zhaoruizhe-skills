@@ -1,4 +1,4 @@
-# snip 命令指南 · V8.2.0
+# snip 命令指南 · V9.0.0
 
 ```sh
 snip render main.py -o code.png
@@ -99,9 +99,11 @@ snip options keil --view debug --frame workspace --json
 
 ## 插件、自动化和回归
 
+插件专属参数可加完整 ID。`snip render --jianying.playhead 3.2 -o frame.png` 等价于 `snip render --app jy --playhead 3.2 -o frame.png`。V2 清单使用 `"jianying.playhead": 3.2`。`snip options jy --json` 中的 `qualified_flag` 和 `qualified_name` 给出两种拼写。多款软件声明同名字段时，按当前软件的类型和范围转换。未选软件也未加前缀时，有歧义的参数会提示可用拼写。
+
 旧插件若有名为 `app` 或 `json` 的专属参数，在 `snip render` 中分别用 `--plugin.app`、`--plugin.json`。`--app` 选择软件，`--json` 控制命令输出格式。
 
-`snip plugin create matlab` 创建一个能出图的示例目录。`validate` 校验清单和入口，`build` 生成预览，`pack` 制作 ZIP。完成这四步后再运行 `snip plugin install matlab.zip`。示例只演示插件接口，具体软件界面需要自行实现。完整命令见[插件管理与开发](plugins.md)。
+`snip plugin create matlab` 创建一个能出图的示例目录。修改注册、截图区域或静态资源后，用 `snip plugin manifest matlab` 更新清单。`validate` 校验清单和入口，`build` 生成预览，`pack` 制作 ZIP。确认预览后再运行 `snip plugin install matlab.zip`。示例只演示插件接口，具体软件界面需要自行实现。完整命令见[插件管理与开发](plugins.md)。
 
 ```sh
 snip render main.py -o code.png --json

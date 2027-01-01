@@ -11,14 +11,10 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 11,
-    "views_order": 6,
-    "presets": [
-      "python-idle"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
+  "sample": {
+    "app": "python-idle",
+    "view": "shell",
+    "frame": "workspace"
   },
   "views": [
     {
@@ -176,6 +172,11 @@
       }
     }
   },
+  "resources": [
+    "idle.css",
+    "idle.js",
+    "index.html"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -183,9 +184,20 @@
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "python-idle",
-    "view": "shell",
-    "frame": "workspace"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
+  },
+  "document": {
+    "order": 11,
+    "views_order": 6,
+    "presets": [
+      "python-idle"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   }
 }

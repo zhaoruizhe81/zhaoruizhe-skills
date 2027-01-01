@@ -20,8 +20,7 @@ class SharedPlugins(unittest.TestCase):
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from scripts.apps import java_workspace
-from scripts.apps.registry import Registry
+from scripts.apps.catalog import REGISTRY
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
 from scripts.presets import PRESETS
@@ -38,12 +37,7 @@ assert configure('mysql', 'client', 'SELECT 1')['code'][0][0]['fg'] == '#0000ff'
 rows = configure(java, 'project', 'src/main/java/a/b/Main.java')['projectTree']
 assert rows[0]['kind'] == ('library' if java == 'eclipse' else 'folder')
 assert rows[-1]['name'] == 'Main.java'
-registry = Registry()
-if java == 'idea':
-    from gui.idea import document
-    document.register(registry)
-java_workspace.register(registry)
-assert registry.applications == {java}
+assert REGISTRY.applications & {'idea', 'eclipse'} == {java}
 data = configure(windows, 'ipv4', '{"adapters":[{"name":"Ethernet"}]}', panel='connections')
 assert data['selected'] == 'Ethernet'
 assert configure(network, 'terminal', 'PC>')['panes'][0]['text'] == 'PC>'
@@ -70,11 +64,14 @@ assert loaded == {'devcpp', 'mysql', java, windows, network}, loaded
         self.assertIs(presets.PRESETS['vscode-light'], LIGHT_EDITOR)
         self.assertIs(LIGHT_SQL.code_style, NavicatStyle)
         self.assertIs(LIGHT_EDITOR.code_style, VSCodeLightStyle)
-        self.assertIs(presets.NavicatStyle, NavicatStyle)
-        self.assertIs(presets.VSCodeLightStyle, VSCodeLightStyle)
+        self.assertIs(presets.PRESETS['navicat'].code_style, NavicatStyle)
+        self.assertIs(presets.PRESETS['vscode-light'].code_style, VSCodeLightStyle)
 
     def test_legacy_parser_patches_reach_both_network_plugins(self):
-        from scripts.content import ensp, packet_tracer
+        from importlib import import_module
+
+        ensp = import_module('gui.ensp.content')
+        packet_tracer = import_module('gui.packet-tracer.content')
 
         self.assertIs(ensp.split_cidr, packet_tracer.split_cidr)
         addresses = dict(ip='192.0.2.1/30', ipv6='2001:db8::1/64')

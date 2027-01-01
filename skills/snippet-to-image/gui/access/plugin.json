@@ -11,6 +11,12 @@
   ],
   "requires": {},
   "provider": "registry",
+  "sample": {
+    "app": "access",
+    "view": "datasheet",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "explorer",
@@ -254,16 +260,30 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "forms.css",
+    "forms.js",
+    "icons.js",
+    "index.html",
+    "queries.css",
+    "queries.js",
+    "tables.css",
+    "tables.js",
+    "workbench.css",
+    "workbench.js"
+  ],
   "components": [
     "components/font.js",
     "components/themes.css",
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "access",
-    "view": "datasheet",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
   }
 }

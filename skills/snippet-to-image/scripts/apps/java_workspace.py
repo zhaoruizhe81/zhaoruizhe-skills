@@ -50,15 +50,6 @@ def _inherit(inherited, defaults, item):
             inherited.pop(key, None)
 
 
-def register(registry):
-    """Legacy entry point for the enabled Java workbenches."""
-    from scripts.plugins.discovery import by_id, load_module
-    enabled = by_id()
-    for name in ('idea', 'eclipse'):
-        if plugin := enabled.get(name):
-            load_module(plugin, plugin.data['entry'][:-3]).register(registry)
-
-
 def register_java(registry, template, tree, *, framed_editor=False, variables=False):
     app = template.folder
     editor = (*TABS, 'project', 'project_tree', 'current_line', 'breakpoints')

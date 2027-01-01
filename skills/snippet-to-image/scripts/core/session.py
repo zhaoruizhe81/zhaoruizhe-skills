@@ -5,6 +5,7 @@ from functools import partial
 
 from ..engines.document import layout_pages
 from ..engines.browser import Browser, RenderPage
+from ..plugins.lifecycle import generation
 from .output import Output, Page
 from .plan import make_plans
 
@@ -14,6 +15,10 @@ def _now():
 
 
 class RenderSession(ExitStack):
+    def __enter__(self):
+        self.enter_context(generation().use())
+        return super().__enter__()
+
     def __init__(self, clock=_now):
         super().__init__()
         self.clock = clock

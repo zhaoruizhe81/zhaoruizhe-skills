@@ -1,16 +1,15 @@
 """Read installed manifests without importing the software they describe."""
 import json
-import os
 import re
 import sys
 from dataclasses import dataclass
-from functools import lru_cache
 from importlib import import_module
 from importlib.machinery import ModuleSpec
 from pathlib import Path
 from types import ModuleType
 
 from . import API_VERSION
+from .lifecycle import generation, scoped
 
 GUI_ROOT = Path(__file__).resolve().parents[2] / 'gui'
 ID = re.compile(r'[a-z][a-z0-9_-]{0,63}')
@@ -37,10 +36,14 @@ class Issue:
     error: str
     hint: str
     disabled: bool = False
+    component: str | None = None
 
     def as_dict(self):
-        return dict(id=self.id, path=str(self.path), builtin=self.builtin, stage=self.stage,
-                    error=self.error, hint=self.hint, disabled=self.disabled)
+        details = dict(id=self.id, path=str(self.path), builtin=self.builtin, stage=self.stage,
+                       error=self.error, hint=self.hint, disabled=self.disabled)
+        if self.component:
+            details['component'] = self.component
+        return details
 
 
 @dataclass(frozen=True)
@@ -52,8 +55,7 @@ class Snapshot:
 
 
 def home():
-    override = os.environ.get('SNIPPET_PLUGIN_HOME')
-    return Path(override).expanduser().absolute() if override else Path.home() / '.config/snippet-to-image'
+    return generation().home
 
 
 def _unique(items):
@@ -95,7 +97,7 @@ def disabled_ids():
     return set(values)
 
 
-def read_plugin(path, *, builtin=False):
+def read_plugin(path, *, builtin=False, draft=False):
     path = Path(path).absolute()
     data = _json(path / 'plugin.json')
     if path.is_symlink() or not isinstance(data, dict) or not _valid_id(data.get('id')):
@@ -119,7 +121,7 @@ def read_plugin(path, *, builtin=False):
         raise ValueError(f'{name}: requires must map plugin IDs to minimum versions')
     for version in requires.values():
         version_tuple(version)
-    if not isinstance(data.get('views'), list) or not data['views']:
+    if not draft and (not isinstance(data.get('views'), list) or not data['views']):
         raise ValueError(f'{name}: expected at least one view')
     return Plugin(name, path, data, builtin)
 
@@ -221,9 +223,9 @@ def validate_change(before, after, *, required=None, removed=None):
         raise ValueError(f'插件不可用 {", ".join(sorted(missing))}')
 
 
-@lru_cache(maxsize=1)
+@scoped
 def report():
-    return snapshot()
+    return generation().snapshot or snapshot()
 
 
 def active():
@@ -250,7 +252,7 @@ def unavailable(name):
     return None
 
 
-@lru_cache(maxsize=1)
+@scoped
 def by_id():
     return {p.id: p for p in active()}
 

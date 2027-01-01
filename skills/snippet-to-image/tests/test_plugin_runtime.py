@@ -133,12 +133,16 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cyclic.*lab-log'):
             validate_enabled([plugin, other], set())
 
-    def test_legacy_lists_use_only_metadata(self):
+    def test_metadata_and_single_plugin_load_only_target(self):
         self.python('-c', '''import sys
-from scripts.apps import bigdata, creative
-assert 'chat' in creative.VIEWS['qwen'] and bigdata.VIEWS['spark']['stage'] == ('stage_id',)
+from scripts.plugins.discovery import active, by_id, load_module
+active()
+assert 'chat' in {view['view'] for view in by_id()['qwen'].data['views']}
+assert 'stage_id' in next(view for view in by_id()['spark'].data['views'] if view['view'] == 'stage')['options']
 assert not any(n.startswith(('gui.', '_snippet_provider_')) for n in sys.modules)
-from scripts.apps.bigdata import hadoop_snapshot
-assert hadoop_snapshot is bigdata.hadoop.hadoop_snapshot
+hadoop = load_module(by_id()['hadoop'], 'plugin')
+assert callable(hadoop.hadoop_snapshot)
+loaded = {n for n in sys.modules if n.startswith(('gui.', '_snippet_provider_'))}
+assert loaded == {'gui.hadoop', 'gui.hadoop.content', 'gui.hadoop.plugin'}, loaded
 assert not any(n.startswith('gui.spark') for n in sys.modules)
 ''')

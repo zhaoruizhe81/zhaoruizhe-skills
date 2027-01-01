@@ -11,16 +11,13 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 7,
-    "views_order": 4,
-    "presets": [
-      "devcpp"
-    ],
-    "diagnostics": false,
-    "system_fonts": true
-  },
   "diagnostic_view": "run",
+  "sample": {
+    "app": "devcpp",
+    "view": "editor",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "run",
@@ -142,6 +139,11 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "index.html"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -151,10 +153,22 @@
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "devcpp",
-    "view": "editor",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/native-ide.css": 1,
+    "components/native-ide.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
+  },
+  "document": {
+    "order": 7,
+    "views_order": 4,
+    "presets": [
+      "devcpp"
+    ],
+    "diagnostics": false,
+    "system_fonts": true
   }
 }

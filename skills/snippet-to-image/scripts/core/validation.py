@@ -1,16 +1,9 @@
-"""Resolve both entry points with the same per-view rules. Only V2 can prune defaults."""
+"""Check explicit values against one resolved view. Only V2 can prune defaults."""
 from ..apps import catalog
+from ..capabilities import database, ide, terminal
+from ..capabilities.fields import GENERAL
+from . import manifest
 from .presentation import document_target
-from .manifest import DATABASE, EDITOR, EXPLICIT_CLEAR, GUI_PRESENTATION, MODES, SOURCES, TAB_NAMES, is_grid
-
-
-_PROMPT = {'shell', 'username', 'hostname', 'cwd'}
-
-
-def _units(fields):
-    if is_grid(fields) or fields.get('mysql_table'):
-        return ('line+cell' if fields.get('layout') else 'cell', 'record')
-    return ('line', 'line')
 
 
 class Validation:
@@ -22,9 +15,8 @@ class Validation:
         self.app = app or not self.merging
         self.item = item if self.merging else values
         self.preset, self.view, self.spec = catalog.resolve(values)
-        self.query = self.spec.query if self.spec else None
-        self.layout = values.get('layout')
-        self.paired = bool(self.spec and self.spec.log_frame and EDITOR.intersection(values))
+        self.options = manifest.options_for(catalog.app_name(self.preset))
+        self.paired = ide.paired(self.spec, values, self.options)
 
     def field(self, key):
         label = 'app' if key == 'preset' and self.app else key
@@ -32,67 +24,40 @@ class Validation:
             return ('--plugin.' if key in ('app', 'json') else '--') + label.replace('_', '-')
         return f'{"item" if key in self.item else "defaults"}.{label}'
 
-    def exclude(self, keys, reason):
+    def exclude(self, keys, reason, *, explicit_false=False):
         for key in list(self.values):
             if key not in keys:
                 continue
             if key not in self.item:
                 self.values.pop(key)
-            elif self.values[key] is not False:
+            elif explicit_false or self.values[key] is not False:
                 raise ValueError(f'{self.field(key)} {reason}')
 
-    def _check_sql(self):
-        values, field = self.values, self.field
-        results = values.get('result', ())
-        if (self.layout and not results) or (results and not self.layout and not self.query):
-            key = 'layout' if self.layout else 'result'
-            raise ValueError(f'{field(key)} requires both layout and result')
-        saved = self.query and self.query.from_catalog and values.get('catalog_file')
-        if (self.layout or results) and not SOURCES.intersection(values) and not saved:
-            raise ValueError(f'{field("result")} requires a SQL source. Supply input, text or sql_file or set layout:null')
-        if 'sql_file' not in values:
-            if 'output_dir' in values:
-                raise ValueError(f'{field("output_dir")} requires sql_file. Specify output instead')
-            if len(results) > 1 and not (self.query and self.query.multiple):
-                raise ValueError(f'{field("result")} requires sql_file for multiple paths')
-        elif not (self.layout or self.view in (None, 'editor') or (self.query and self.query.splitter)):
-            raise ValueError(f'{field("sql_file")} requires an editor or query-result. Replace or clear sql_file')
-        if self.layout and not (self.spec and (self.spec.panel_flag or self.query)):
-            raise ValueError(f'{field("layout")} conflicts with {field("view")}. Set layout:null to cancel the pair')
-
-    def _view_spec(self):
-        preset, view = self.preset, self.view
-        if not view:
-            return None
-        theme = self.values.get('theme')
-        if not self.spec:
-            style = self.field('preset' if preset else 'theme') if preset or theme else 'generic style'
-            key = 'view' if 'view' in self.values else catalog.DATABASE_VIEWS.get(view, 'view')
-            raise ValueError(f'{self.field(key)} {view} conflicts with {style}. Specify a compatible app')
-        return self.spec
-
-    def _view_options(self, spec):
-        values = self.values
+    def _view_options(self):
+        values, spec = self.values, self.spec
+        if self.view and not spec:
+            style = self.field('preset') if self.preset else self.field('theme') if values.get('theme') else 'generic style'
+            key = 'view' if 'view' in values else catalog.DATABASE_VIEWS.get(self.view, 'view')
+            raise ValueError(f'{self.field(key)} {self.view} conflicts with {style}. Specify a compatible app')
         options = set(spec.options) if spec else set()
         if spec and 'ui_os' not in self.item and values.get('ui_os') not in spec.platforms:
             values.pop('ui_os', None)
-        # Never silently discard a real transcript or source just because the view changed.
-        for key, reason in EXPLICIT_CLEAR.items():
+        for key, reason in self.options.EXPLICIT_CLEAR.items():
             if key in values and key not in options:
                 reset = f', set {key}:null to remove it' if self.merging else ''
                 raise ValueError(f'{self.field(key)} {reason}{reset}')
         if 'frame' in values and values['frame'] not in (spec.frames if spec else ('none',)):
             self.exclude({'frame'}, 'is unsupported by this view')
-        self.exclude(catalog.VIEW_OPTIONS - options, 'is not supported by this view')
+        # An absent provider cannot turn its former view-only fields into global options.
+        self.exclude(values.keys() - GENERAL - options, 'is not supported by this view', explicit_false=True)
         if spec and spec.template:
             blocked = {'max_columns', 'split_lines'}
-            if 'mysql_table' not in spec.modes:
-                blocked.add('mysql_table')
+            blocked.update(database.TABLE_MODES.difference(spec.modes))
             if not spec.line_numbers:
                 blocked.add('line_numbers')
             self.exclude(blocked, 'is unsupported by this GUI')
         else:
-            self.exclude(GUI_PRESENTATION - {'region', 'annotations'}, 'requires a GUI view')
+            self.exclude(manifest.GUI_PRESENTATION - {'region', 'annotations'}, 'requires a GUI view')
             if 'region' in values and not document_target(values['region']):
                 self.exclude({'region'}, 'requires a GUI target or a document region')
             if any(not document_target(mark.target) for mark in values.get('annotations', ())):
@@ -104,13 +69,13 @@ class Validation:
             for keys, reason in spec.restrictions(values):
                 self.exclude(keys, reason)
             # Prefer a view's precise explanation over a generic mode conflict.
-            incompatible = {k for k in MODES if not spec.accepts_mode(k, self.layout, self.paired)}
+            incompatible = {k for k in self.options.MODES if not spec.accepts_mode(k, values.get('layout'), self.paired)}
             self.exclude(incompatible, f'conflicts with {self.field("view")} {spec.view}')
 
-    def _tabs(self, spec):
+    def _tabs(self):
         values = self.values
-        for active, tabs in TAB_NAMES.items():
-            if spec and spec.external_tabs and tabs not in values:
+        for active, tabs in self.options.TAB_NAMES.items():
+            if self.spec and self.spec.external_tabs and tabs not in values:
                 continue
             if active in values and values[active] > len(values.get(tabs, '').split(',')):
                 if tabs in self.item and active not in self.item:
@@ -118,35 +83,18 @@ class Validation:
                 else:
                     raise ValueError(f'{self.field(active)} exceeds the number of {tabs}')
 
-    def _format(self, spec):
-        values = self.values
-        sql = 'sql_file' in values and not (self.query and self.query.literal)
-        if (self.layout and not self.query) or sql:
-            self.exclude({'plain_text', 'ansi', 'mysql_table'}, 'conflicts with SQL input')
-            if not self.layout:
-                self.exclude(DATABASE, 'requires layout with sql_file')
-        grid = spec and spec.has_grid(values)
-        formatted = (spec and spec.panel_flag) or values.get('mysql_table')
-        if formatted or sql:
-            self.exclude({'decode_escapes', 'command'}, 'conflicts with formatted data or SQL input')
-        if spec and not spec.prompt:
-            self.exclude({'command'}, 'requires a system terminal')
-        if 'command' not in values:
-            self.exclude(_PROMPT, 'requires command')
-        if not grid:
-            self.exclude({'select_cell'}, 'requires a result grid')
-        if not self.paired and (values.get('ansi') or values.get('plain_text') or
-                                (formatted and not self.layout and not self.query)):
-            self.exclude({'lexer'}, 'requires code or a query-result layout')
-
     def resolve(self, defaults=None):
-        self._check_sql()
-        spec = self._view_spec()
-        self._view_options(spec)
-        self._tabs(spec)
-        self._format(spec)
+        database.check_pairing(self)
+        self._view_options()
+        self._tabs()
+        database.check_format(self)
+        terminal.check_prompt(self)
+        database.check_result(self)
+        ide.check_lexer(self)
         if defaults is not None:
-            for key, before, after in zip(('max_columns', 'split_lines'), _units(defaults), _units(self.values)):
+            previous = database.units(defaults, catalog.is_grid)
+            current = database.units(self.values, catalog.is_grid)
+            for key, before, after in zip(('max_columns', 'split_lines'), previous, current):
                 if key not in self.item and before != after:
                     self.values.pop(key, None)
-        return self.preset, spec
+        return self.preset, self.spec

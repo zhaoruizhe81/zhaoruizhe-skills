@@ -61,8 +61,16 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "canvas.js",
+    "index.html"
+  ],
   "components": [
     "components/font.js"
   ],
-  "compat_group": "creative"
+  "component_versions": {
+    "components/font.js": 1
+  }
 }

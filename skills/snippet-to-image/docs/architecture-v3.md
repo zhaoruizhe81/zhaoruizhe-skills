@@ -12,7 +12,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 
 ![Access 按班级查询的三张表和条件网格](../examples/access-query.png)
 
-[视图配置](../scripts/apps/access.py)负责标签和当前对象，[内容解析器](../scripts/content/access.py)校验字段、关系和记录。普通表格和 JSON 可独立出图。[原生读取器](../scripts/content/access_native.py)按需调用 MDB Tools，从本地 `.accdb` 和 `.mdb` 提取表结构、主键、关系和保存的查询文本。只有选中数据源才导出记录。查询结果由调用方提供，窗体和报表由[离线模板](../gui/access/)按数据源重绘。程序不执行 SQL、宏或 VBA，也不写回数据库。
+[视图配置](../gui/access/plugin.py)负责标签和当前对象，[内容解析器](../gui/access/content.py)校验字段、关系和记录。普通表格和 JSON 可独立出图。[原生读取器](../gui/access/access_native.py)按需调用 MDB Tools，从本地 `.accdb` 和 `.mdb` 提取表结构、主键、关系和保存的查询文本。只有选中数据源才导出记录。查询结果由调用方提供，窗体和报表由[离线模板](../gui/access/)按数据源重绘。程序不执行 SQL、宏或 VBA，也不写回数据库。
 
 ## 3.6 新增 SQL Server Management Studio
 
@@ -20,7 +20,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 
 ![SSMS 查询窗口同时显示成绩明细和课程汇总](../examples/ssms-query.png)
 
-[SSMS 适配器](../scripts/apps/ssms.py)复用编辑器高亮和表格解码。`--input` 展示查询全文，`--sql-file` 通过 [split_tsql](../scripts/sql_split.py) 按 `GO` 分批。过程、触发器和多语句查询中的分号保留。目录、查询、结果文件都受输出保护。[ShowPlan 解析器](../scripts/content/showplan.py)只解析给定的 XML 或 JSON 算子树。窗口、对象树、表格和关系图均在[本地模板](../gui/ssms/)内排版，渲染器不连接数据库。
+[SSMS 适配器](../gui/ssms/plugin.py)复用编辑器高亮和表格解码。`--input` 展示查询全文，`--sql-file` 通过 [split_tsql](../scripts/sql_split.py) 按 `GO` 分批。过程、触发器和多语句查询中的分号保留。目录、查询、结果文件都受输出保护。[ShowPlan 解析器](../gui/ssms/showplan.py)只解析给定的 XML 或 JSON 算子树。窗口、对象树、表格和关系图均在[本地模板](../gui/ssms/)内排版，渲染器不连接数据库。
 
 ## 3.5 新增 Windows 10 和 11 客户端
 
@@ -56,7 +56,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 | `ipv4` | [网络连接](../examples/ws-connections.png) · [IPv4 属性](../examples/ws-ipv4.png) | 第一块网卡使用静态地址和本机 DNS。第二块网卡自动获取 IP 和 DNS。 |
 | `sharing` | [共享](../examples/ws-sharing.png) · [安全](../examples/ws-security.png) · [权限表局部](../examples/ws-permissions.png) | 学生组有三项读取相关权限，机房管理员另有修改和写入权限。勾选项来自输入，不计算最终有效权限。 |
 
-[应用注册](../scripts/apps/windows_server.py)按视图检查 `--panel`，更换数据或子页时清除继承的选中项。[数据解析](../scripts/content/windows_server.py)只向页面传递所需的显示字段。事件导出保留记录顺序、原始消息和换行。[管理器](../gui/windows-server/manager.js)、[MMC 控制台](../gui/windows-server/mmc.js)、[IIS](../gui/windows-server/iis.js)和[属性对话框](../gui/components/windows-properties.js)共用本地 SVG 图标。页面离线排版，不读取服务器或修改配置。见[字段和命令](../references/renderer-selection.md#windows-server-2019)。
+[应用注册](../gui/windows-server/plugin.py)按视图检查 `--panel`，更换数据或子页时清除继承的选中项。[数据解析](../gui/windows-server/content.py)只向页面传递所需的显示字段。事件导出保留记录顺序、原始消息和换行。[管理器](../gui/windows-server/manager.js)、[MMC 控制台](../gui/windows-server/mmc.js)、[IIS](../gui/windows-server/iis.js)和[属性对话框](../gui/components/windows-properties.js)共用本地 SVG 图标。页面离线排版，不读取服务器或修改配置。见[字段和命令](../references/renderer-selection.md#windows-server-2019)。
 
 ## 3.3 新增 Cisco Packet Tracer
 
@@ -71,7 +71,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 | `terminal`、`console` | [命令提示符](../examples/pt-pc.png) · [末屏标注](../examples/pt-ping.png) · [IOS CLI](../examples/pt-ios.png) | [PC 日志](../examples/packet-tracer/pc.txt)用黑底白字，[IOS 日志](../examples/packet-tracer/ios.txt)用白底黑字，两者都由[终端组件](../gui/components/terminal.js)排版。 |
 | `browser`、`setup` | [Web Browser](../examples/pt-browser.png) · [WRT300N 设置](../examples/pt-setup.png) | 网页只呈现[给定的地址与文字](../examples/packet-tracer/page.json)。WRT0 的 DHCP 地址池从 100 至 149，共 50 个地址。 |
 
-界面参考 `packet-compose` 采集的 Windows 实机画面。[工作区](../gui/packet-tracer/workbench.js)和[逻辑画布](../gui/packet-tracer/topology.js)使用本地 SVG 绘制工具栏、设备与连线，不嵌入参考截图。[工程读取模块](../scripts/content/packet_tracer.py)仅在输入 `.pkt` 或需要展开规划时调用 `packet-compose`，将当前视图的显示字段交给离线页面。带坐标的 JSON 及所有内置样例可单独渲染。参见[输入格式与命令](../references/renderer-selection.md#cisco-packet-tracer)。
+界面参考 `packet-compose` 采集的 Windows 实机画面。[工作区](../gui/packet-tracer/workbench.js)和[逻辑画布](../gui/packet-tracer/topology.js)使用本地 SVG 绘制工具栏、设备与连线，不嵌入参考截图。[工程读取模块](../gui/packet-tracer/content.py)仅在输入 `.pkt` 或需要展开规划时调用 `packet-compose`，将当前视图的显示字段交给离线页面。带坐标的 JSON 及所有内置样例可单独渲染。参见[输入格式与命令](../references/renderer-selection.md#cisco-packet-tracer)。
 
 ## 3.2 新增华为 eNSP
 
@@ -86,7 +86,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 | [PC 命令行](../examples/ensp/pc.txt) 和 [路由器日志](../examples/ensp/vrp.txt) | [PC](../examples/ensp-pc.png) · [末屏及丢包统计](../examples/ensp-ping.png) · [VRP](../examples/ensp-vrp.png) | `terminal` 黑底白字，`console` 黑底黄字，两者均按终端实际列宽重放，框选可见记录。 |
 | [HTTP 记录](../examples/ensp/http.json) | [Client 与下载弹窗](../examples/ensp-client.png) | 地址和响应按纯文本显示，不发起请求。 |
 
-界面参照 `ensp-compose` 留存的 eNSP 1.3.00.200T 实机截图和[公开操作图](https://bbs.huaweicloud.com/blogs/410474)。[工程解析](../scripts/content/ensp.py)将 UUID 连线转换成设备名及接口名，只传递当前视图需要的字段。AR2220 的两组 GE 接口连续编号，S3700 切换到 GE 后重新从 1 编号。渲染器只读取指定文件，未读取设备目录中的启动包或运行设备。
+界面参照 `ensp-compose` 留存的 eNSP 1.3.00.200T 实机截图和[公开操作图](https://bbs.huaweicloud.com/blogs/410474)。[工程解析](../gui/ensp/content.py)将 UUID 连线转换成设备名及接口名，只传递当前视图需要的字段。AR2220 的两组 GE 接口连续编号，S3700 切换到 GE 后重新从 1 编号。渲染器只读取指定文件，未读取设备目录中的启动包或运行设备。
 
 [工作区](../gui/ensp/workbench.js)和[拓扑画布](../gui/ensp/topology.js)使用本地 SVG 与浏览器文字测量。画布把同一对设备间的多条链路分开，给设备名和端口名留出空间。内置 PC 与 VRP 共用[终端组件](../gui/components/terminal.js)。常用命令和限制见[华为 eNSP](../references/renderer-selection.md#华为-ensp)。
 
@@ -112,7 +112,7 @@ python3 -B scripts/render_snippet.py --preset spark --view job \
   --input examples/bigdata/spark.json --job-id 1 --region dag --output dag.png
 ```
 
-两个模板通过 [bigdata.py](../scripts/apps/bigdata.py) 注册。[HDFS 与 YARN 快照解析](../scripts/content/hadoop.py)区分逻辑块和副本，保留 RPC、数据传输和 Web 端口的不同用途。[Spark 快照解析](../scripts/content/spark.py)检查作业、阶段、任务、执行器和 SQL 算子的引用及依赖关系。输入字段、单位和最小示例见[快照格式](../references/renderer-selection.md#hadoop-和-spark)。
+两个模板通过 [Hadoop](../gui/hadoop/plugin.py) 和 [Spark](../gui/spark/plugin.py) 各自的入口 注册。[HDFS 与 YARN 快照解析](../gui/hadoop/content.py)区分逻辑块和副本，保留 RPC、数据传输和 Web 端口的不同用途。[Spark 快照解析](../gui/spark/content.py)检查作业、阶段、任务、执行器和 SQL 算子的引用及依赖关系。输入字段、单位和最小示例见[快照格式](../references/renderer-selection.md#hadoop-和-spark)。
 
 页面结构参考 [Hadoop 3.4.2 的 HDFS 前端](https://github.com/apache/hadoop/tree/rel/release-3.4.2/hadoop-hdfs-project/hadoop-hdfs/src/main/webapps)、[Spark 3.5.7 作业页面源码](https://github.com/apache/spark/tree/v3.5.7/core/src/main/scala/org/apache/spark/ui/jobs)和 [Spark Web UI 指南](https://spark.apache.org/docs/3.5.7/web-ui.html)。
 
@@ -201,7 +201,7 @@ python3 -B scripts/render_snippet.py --preset vm --view summary \
 
 ## 怎样增加一个模板
 
-1. 参考 [Xshell 的注册函数](../scripts/apps/xshell.py)，声明 `Template` 和 `ViewSpec`。提供默认尺寸和 `configure(plan, clock=...)`，需要分页时提供 `paginate`。用 `registry.application` 登记默认视图及别名，在 `catalog._build()` 中加入该模块。
+1. 参考 [Xshell 的注册函数](../gui/xshell/plugin.py)，声明 `Template` 和 `ViewSpec`。提供默认尺寸和 `configure(plan, clock=...)`，需要分页时提供 `paginate`。用 `registry.application` 登记默认视图及别名，在 `catalog._build()` 中加入该模块。
 2. 将应用限制写入该视图的 `rules` 或 `validate`。新增参数时把字段放入已有的选项组，核对旧参数缩写。新增文件路径或图片类型时同时更新输入保护。加应用时无需改浏览器启动或输出保存代码。
 3. 在 `gui/` 放置离线页面、样式和脚本。页面以 `#workspace` 为边界，文本使用文本节点，媒体只取允许的本地输入。模板函数等待字体、图片与布局完成，返回提示列表。内置选择器放在 `SURFACES` 内，区域名应反映用途。
 4. 用本地示例覆盖正常输入、窄窗、不可见区域、错误参数、切换软件、跨页和离线行为。将清单与预期文件名登记在 [suites.json](../tools/suites.json)。核对默认图没有无关变动，再更新使用说明与测试。

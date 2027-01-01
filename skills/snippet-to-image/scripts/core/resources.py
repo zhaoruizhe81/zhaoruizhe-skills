@@ -1,18 +1,22 @@
 """Resolve file dependencies without opening ordinary text, SQL, or table inputs."""
-import json
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from pathlib import Path
 
-from ..apps.catalog import ALL_SPECS, resolve
-from ..content.scene import IMAGE_MIMES
-from ..content.source import read_source_text
-from .manifest import GROUPS
-from .request import Request
+from ..apps.catalog import app_name, current, resolve
+from ..capabilities.media import scene_images
+from ..plugins.lifecycle import scoped
+from ..plugins.namespaces import fields_for, private_names
 
 
-INPUT_FIELDS = tuple(f.name for f in fields(Request)
-                     if f.metadata.get('arg', {}).get('type') is Path and f.metadata['exclusive'] != 'output')
-ALL_ASSETS = tuple(sorted({name for spec in ALL_SPECS for name in spec.assets}))
+@scoped
+def input_fields(app):
+    return tuple(name for name, field in fields_for(app).items()
+                 if field.metadata['arg'].get('type') is Path and field.metadata['exclusive'] != 'output')
+
+
+@scoped
+def all_assets():
+    return tuple(sorted({name for spec in current().index['ALL_SPECS'] for name in spec.assets}))
 
 
 @dataclass(frozen=True)
@@ -22,8 +26,8 @@ class Resource:
 
 
 def dependencies(values):
-    _, _, spec = resolve(values)
-    for key in INPUT_FIELDS:
+    preset, _, spec = resolve(values)
+    for key in input_fields(app_name(preset)):
         value = values.get(key)
         if value is not None:
             for path in value if isinstance(value, (tuple, list)) else (value,):
@@ -39,12 +43,24 @@ def recover_inputs(defaults, item, base, *, strict):
             value = item.get('app', value)
         if isinstance(value, str):
             values[key] = value
+    if strict and 'preset' not in values:
+        # An invalid sibling field can prevent V2 from returning the inferred owner.
+        owners = set()
+        for key in item:
+            owner, dot, name = key.partition('.')
+            if dot and name in private_names(owner):
+                owners.add(owner)
+        if len(owners) == 1:
+            values['preset'] = owners.pop()
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()
-    replaced = {k for group in GROUPS if group & active for k in group if k not in item}
-    for key in INPUT_FIELDS:
+    from .manifest import options_for
+    app = app_name(values.get('preset'))
+    replaced = {k for group in options_for(app).GROUPS if group & active for k in group if k not in item}
+    for key in input_fields(app):
         if key in replaced:
             continue
-        value = item.get(key, defaults.get(key))
+        qualified = f'{app}.{key}'
+        value = item.get(qualified, item.get(key, defaults.get(qualified, defaults.get(key))))
         paths = []
         for name in value if isinstance(value, (tuple, list)) else (value,):
             if isinstance(name, Path):  # V2 defaults have already been resolved.
@@ -57,33 +73,3 @@ def recover_inputs(defaults, item, base, *, strict):
         if paths:
             values[key] = paths[0] if key == 'input' else paths
     return values
-
-
-def _values(node, keys):
-    if isinstance(node, list):
-        for child in node:
-            yield from _values(child, keys)
-    elif keys and isinstance(node, dict):
-        yield from _values(node.get(keys[0]), keys[1:])
-    elif not keys and isinstance(node, str):
-        yield node
-
-
-def scene_images(path, assets):
-    try:
-        if not path.is_file():
-            return
-        scene = json.loads(read_source_text(path))
-    except (OSError, ValueError, RecursionError):
-        return  # The owning request reports input errors in manifest order.
-    if not isinstance(scene, dict):
-        return
-    for field in assets:
-        for name in _values(scene, field.split('.')):
-            if '://' in name or name.startswith(('//', '\\\\')) or '\0' in name:
-                continue
-            if Path(name).suffix.lower() in IMAGE_MIMES:
-                try:
-                    yield path.parent / Path(name).expanduser()
-                except RuntimeError:
-                    continue  # Unknown home directory, not a usable local image.

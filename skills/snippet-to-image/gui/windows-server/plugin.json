@@ -249,6 +249,17 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "iis.css",
+    "iis.js",
+    "index.html",
+    "manager.css",
+    "manager.js",
+    "mmc.css",
+    "mmc.js"
+  ],
   "components": [
     "components/font.js",
     "components/themes.css",
@@ -259,5 +270,16 @@
     "components/windows-properties.js",
     "components/windows.css",
     "components/windows.js"
-  ]
+  ],
+  "component_versions": {
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "components/windows-icons.js": 1,
+    "components/windows-properties.css": 1,
+    "components/windows-properties.js": 1,
+    "components/windows.css": 1,
+    "components/windows.js": 1
+  }
 }

@@ -11,6 +11,12 @@
   ],
   "requires": {},
   "provider": "registry",
+  "sample": {
+    "app": "jupyter",
+    "view": "notebook",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "notebook",
@@ -70,16 +76,20 @@
       }
     }
   },
+  "resources": [
+    "index.html",
+    "notebook.css",
+    "notebook.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
     "components/rich.js"
   ],
-  "sample": {
-    "app": "jupyter",
-    "view": "notebook",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/rich.js": 1
   },
   "option_groups": [
     {

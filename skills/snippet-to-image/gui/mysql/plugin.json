@@ -11,18 +11,14 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 10,
-    "views_order": 10,
-    "presets": [
-      "mysql"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
-  },
   "infer_on": [
     "mysql_table"
   ],
+  "sample": {
+    "app": "mysql",
+    "view": "client",
+    "frame": "workspace"
+  },
   "views": [
     {
       "view": "terminal",
@@ -154,6 +150,13 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "icons.js",
+    "index.html",
+    "workbench.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -164,9 +167,23 @@
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "mysql",
-    "view": "client",
-    "frame": "workspace"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  },
+  "document": {
+    "order": 10,
+    "views_order": 10,
+    "presets": [
+      "mysql"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   }
 }

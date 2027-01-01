@@ -22,7 +22,8 @@ class DynamicOptions(unittest.TestCase):
         import gui
 
         with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules), patch.dict(vars(gui), __path__=[tmp]), \
-                patch('scripts.plugins.discovery.GUI_ROOT', Path(tmp)):
+                patch('scripts.plugins.discovery.GUI_ROOT', Path(tmp)), \
+                patch.dict('scripts.plugins.options.SHARED_FIELDS', {('plot-demo', 'chart', 'PlotOptions'): ('plot_axis',)}):
             folder = Path(tmp) / 'plot-demo'
             folder.mkdir()
             (folder / 'options.py').write_text('''
@@ -33,7 +34,6 @@ from scripts.core.options import option
 class PlotOptions:
     cli_heading = 'Plots'
     cli_order = 65
-    cli_shared = {'chart': ('plot_axis',)}
     plot_axis: str | None = option(choices=('x', 'y'))
     plot_grid: bool = option(default=False)
 ''', encoding='utf-8')
@@ -72,10 +72,10 @@ class PlotOptions:
 
     def test_conflicts_cover_reserved_keys_fields_and_cli_spellings(self):
         one = plugin('one', dict(name='demo_value', aliases=['dv']))
-        keys = ('text', 'dv', 'demo_value', 'mode', 'help', 'batch', 'base', 'index',
-                'origins', 'supplied', 'origin', 'from_values', 'cli_heading')
+        keys = ('text', 'mode', 'help', 'batch', 'base', 'index', 'origins', 'supplied', 'origin',
+                'from_values', 'cli_heading', 'cli_plugin', 'cli_group', 'cli_owners')
         entries = [dict(name=key) for key in keys]
-        entries.extend(dict(name='another', aliases=[a]) for a in ('demo-value', 'input', 'pro', 'help', 'dv'))
+        entries.extend(dict(name='another', aliases=[a]) for a in ('input', 'pro', 'help', 'app', 'json'))
         for entry in entries:
             with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, 'two.*duplicate option'):
                 validate_groups([one, plugin('two', entry)])
@@ -85,6 +85,21 @@ class PlotOptions:
             validate_groups([plugin('database', dict(name='another'))])
         with self.assertRaisesRegex(ValueError, 'duplicate option'):
             validate_groups([plugin('two', dict(name='first', aliases=['second']), dict(name='second'))])
+        builtin = Plugin(one.id, one.path, one.data, builtin=True)
+        for name in ('dv', 'demo_value'):
+            with self.assertRaisesRegex(ValueError, 'two.*duplicate option'):
+                validate_groups([plugin('two', dict(name=name)), builtin])
+
+    def test_external_groups_flags_and_aliases_are_local(self):
+        one = plugin('one', dict(name='demo_value', aliases=['dv']))
+        two = plugin('two', dict(name='demo_value', type='bool', aliases=['dv']))
+        two.data['option_groups'][0]['name'] = 'OneOptions'
+        for plugins in ([one, two], [two, one]):
+            self.assertEqual(option_names(plugins) - option_names([]), {'demo_value'})
+            groups = [g for g in option_groups(plugins, __name__) if hasattr(g, 'cli_plugin')]
+            self.assertEqual({g.cli_group for g in groups}, {'OneOptions'})
+            self.assertEqual(len({g.__name__ for g in groups}), 2)
+            self.assertEqual({g.cli_plugin: g().demo_value for g in groups}, {'one': None, 'two': False})
 
     def test_invalid_json_declarations_fail_before_argparse(self):
         for value in (None, {}, [None], [{}], [dict(name='Bad', fields=[])],

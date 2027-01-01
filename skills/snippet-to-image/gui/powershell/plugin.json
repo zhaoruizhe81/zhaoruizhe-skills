@@ -11,17 +11,14 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 8,
-    "views_order": 8,
-    "presets": [
-      "powershell"
-    ],
-    "diagnostics": false,
-    "system_fonts": false
-  },
   "default_for_os": "windows",
   "session_os": "windows",
+  "sample": {
+    "app": "powershell",
+    "view": "console",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "terminal",
@@ -184,6 +181,11 @@
       }
     }
   },
+  "resources": [
+    "index.html",
+    "ise.css",
+    "ise.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -196,11 +198,26 @@
     "vendor/xterm/css/xterm.css",
     "vendor/xterm/lib/xterm.js"
   ],
-  "sample": {
-    "app": "powershell",
-    "view": "console",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/terminal.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1,
+    "components/windows-terminal.css": 1,
+    "components/windows-terminal.js": 1,
+    "vendor/xterm/css/xterm.css": 1,
+    "vendor/xterm/lib/xterm.js": 1
+  },
+  "document": {
+    "order": 8,
+    "views_order": 8,
+    "presets": [
+      "powershell"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
   },
   "option_groups": [
     {

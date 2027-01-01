@@ -11,16 +11,13 @@
   ],
   "requires": {},
   "provider": "registry",
-  "document": {
-    "order": 3,
-    "views_order": 3,
-    "presets": [
-      "pycharm"
-    ],
-    "diagnostics": true,
-    "system_fonts": true
-  },
   "diagnostic_view": "run",
+  "sample": {
+    "app": "pycharm",
+    "view": "debug",
+    "frame": "workspace",
+    "text": "OK"
+  },
   "views": [
     {
       "view": "editor",
@@ -231,6 +228,11 @@
       }
     }
   },
+  "resources": [
+    "index.html",
+    "pycharm.css",
+    "pycharm.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -238,11 +240,21 @@
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "pycharm",
-    "view": "debug",
-    "frame": "workspace",
-    "text": "OK"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
+  },
+  "document": {
+    "order": 3,
+    "views_order": 3,
+    "presets": [
+      "pycharm"
+    ],
+    "diagnostics": true,
+    "system_fonts": true
   },
   "option_groups": [
     {

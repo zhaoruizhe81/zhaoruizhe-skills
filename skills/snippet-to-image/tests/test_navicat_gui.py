@@ -76,7 +76,10 @@ class WindowsConsole(unittest.TestCase):
         with patch.object(self.gui.browser, 'new_page', side_effect=open_page):
             self.render('中文|\r\nABCD|\ne\u0301\t|\n\n<img src="https://example.invalid/">\n')
         self.assertEqual(rows, ['中文|', 'ABCD|', 'e\u0301   |', '', '<img src="https://example.invalid/">'])
-        self.assertTrue(urls and all(url.startswith('file:') for url in urls))
+        self.assertCountEqual(urls, [f'https://snippet.invalid/{path}' for path in (
+            'navicat/index.html', 'navicat/toolbar.css', 'navicat/console.css',
+            'components/font.js', 'navicat/toolbar.js', 'navicat/console.js',
+        )])
 
     def test_line_gap_and_wrap(self):
         text = 'abc\n\nxyz'

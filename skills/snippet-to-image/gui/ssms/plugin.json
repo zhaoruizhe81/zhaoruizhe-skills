@@ -11,6 +11,11 @@
   ],
   "requires": {},
   "provider": "registry",
+  "sample": {
+    "app": "ssms",
+    "view": "query",
+    "frame": "workspace"
+  },
   "views": [
     {
       "view": "connect",
@@ -407,6 +412,20 @@
       }
     }
   },
+  "resources": [
+    "app.css",
+    "app.js",
+    "dialogs.css",
+    "dialogs.js",
+    "graphs.css",
+    "graphs.js",
+    "icons.js",
+    "index.html",
+    "query.css",
+    "query.js",
+    "workbench.css",
+    "workbench.js"
+  ],
   "components": [
     "components/editor.js",
     "components/font.js",
@@ -414,10 +433,12 @@
     "components/ui.css",
     "components/ui.js"
   ],
-  "sample": {
-    "app": "ssms",
-    "view": "query",
-    "frame": "workspace"
+  "component_versions": {
+    "components/editor.js": 1,
+    "components/font.js": 1,
+    "components/themes.css": 1,
+    "components/ui.css": 1,
+    "components/ui.js": 1
   },
   "option_groups": [
     {

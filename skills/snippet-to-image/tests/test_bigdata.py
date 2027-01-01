@@ -5,8 +5,8 @@ import unittest
 from scripts.batch import batch_items
 from scripts.cli import make_parser
 from scripts.commands.render import manifest_requests, read_requests
-from scripts.content.hadoop import hadoop_snapshot
-from scripts.content.spark import spark_snapshot
+from gui.hadoop.content import hadoop_snapshot
+from gui.spark.content import spark_snapshot
 from scripts.core.plan import make_plans
 
 

@@ -1,11 +1,11 @@
-"""Build lazy registry entries. Only a selected view or an explicit check imports Python code."""
-import inspect
+"""Build lazy ViewSpecs. Only built-in implementations run in this interpreter."""
 from contextlib import contextmanager
-from functools import lru_cache, partial
+from functools import partial
 
 from scripts.apps.registry import QueryInput, Template, ViewSpec
 from .declarations import GENERATED, compile_entry
-from .discovery import by_id, load_module
+from .discovery import by_id
+from .lifecycle import scoped
 
 
 @contextmanager
@@ -21,39 +21,47 @@ def provider_guard(name, stage, *, input_errors=False):
                          f'请运行 snip plugin check {name} 检查入口') from exc
 
 
-@lru_cache(maxsize=None)
+@scoped
 def _implementation(name):
     with provider_guard(name, '加载'):
-        return _load(by_id()[name])
+        plugin = by_id()[name]
+        if not plugin.builtin:
+            raise ValueError('external implementations require a worker')
+        return _checked_registry(plugin)
 
 
-def _load(plugin):
-    name = plugin.id
-    data = plugin.data
-    if data.get('provider') != 'registry':
-        configure = load_module(plugin, data['entry'][:-3]).configure
-        inspect.signature(configure).bind(None, clock=None)
-        return configure
+def _checked_registry(plugin):
     registry, actual = compile_entry(plugin)
     for key in GENERATED:
-        if actual.get(key) != data.get(key):
-            raise ValueError(f'{name}: {key} differs from plugin.json. Rebuild the plugin manifest')
+        if not plugin.builtin and key in ('resources', 'component_versions') and key not in plugin.data:
+            continue
+        if actual.get(key) != plugin.data.get(key):
+            raise ValueError(f'{plugin.id}: {key} differs from plugin.json. Rebuild the plugin manifest')
     return registry
 
 
-def _configure(name, plan, clock=None):
-    configure = _implementation(name)
-    with provider_guard(name, '配置', input_errors=True):
-        config = configure(plan, clock=clock)
-    if not isinstance(config, dict):
-        raise ValueError(f'{name}: configure must return a dictionary')
-    return {**config, 'width': plan.width}
+def describe_external(plugin):
+    """Compile a development package before it has an installed or complete manifest."""
+    from .worker import call
+    if plugin.builtin or plugin.data.get('provider') != 'registry':
+        raise ValueError('expected an external registry plugin')
+    with provider_guard(plugin.id, '生成清单'):
+        return call(plugin, 'describe')
 
 
-def _hook(name, view, framed, path):
+def _hook(plugin, view, framed, path):
+    name = plugin.id
+
     def invoke(*args, **kwargs):
+        stage = f'{view}.{path}' if view else path
+        if not plugin.builtin:
+            from .worker import call
+            with provider_guard(name, stage):
+                return call(plugin, path, view, framed, *args, **kwargs)
         impl = _implementation(name)
-        with provider_guard(name, f'{view}.{path}', input_errors=True):
+        with provider_guard(name, stage, input_errors=True):
+            if path == 'inherit':
+                return impl.inheritance[name](*args, **kwargs)
             spec = (impl.framed if framed else impl.views)[name, view]
             for part in path.split('.'):
                 spec = getattr(spec, part)
@@ -61,11 +69,11 @@ def _hook(name, view, framed, path):
     return invoke
 
 
-def _spec(plugin, item):
+def _spec(plugin, item, *, configure=None):
     data = plugin.data
     name, view = plugin.id, item['view']
     registry = data.get('provider') == 'registry'
-    hook = partial(_hook, name, view, item.get('framed', False))
+    hook = partial(_hook, plugin, view, item.get('framed', False))
     params = {k: tuple(v) if isinstance(v, list) else v for k, v in item.items()
               if k not in ('view', 'framed', 'template', 'document')}
     for key in ('validate', 'rules', 'grid', 'binary'):
@@ -81,7 +89,7 @@ def _spec(plugin, item):
         minimum = info.get('min_width', 240)
         params['template'] = Template(
             info.get('name', data['name']), info.get('folder', name), info.get('function', 'renderWorkspace'),
-            hook('template.configure') if registry else partial(_configure, name),
+            configure if configure is not None else hook('template.configure'),
             hook('template.defaults') if registry else lambda req: (max(minimum, 900), 14),
             min_width=minimum, paginate=hook('template.paginate') if info.get('paginate') else None,
             platforms=tuple(data.get('platforms', ('windows',))))
@@ -90,7 +98,7 @@ def _spec(plugin, item):
     return ViewSpec(name, view, **params)
 
 
-def register_plugins(registry, plugins):
+def register_plugins(registry, plugins, *, configure=None):
     def early(p):
         return p.data.get('document', {}).get('views_order')
 
@@ -103,14 +111,12 @@ def register_plugins(registry, plugins):
         for item in data['views']:
             if item.get('document') and early(plugin) is not None:
                 continue
-            registry.add(_spec(plugin, item), framed=item.get('framed', False))
-
-        def inherit(inherited, defaults, item, name=plugin.id):
-            _implementation(name).inheritance[name](inherited, defaults, item)
+            registry.add(_spec(plugin, item, configure=configure), framed=item.get('framed', False))
 
         registry.application(plugin.id, default=data.get('default'), aliases=data.get('aliases', ()),
                              versions=data.get('versions'), suffixes=data.get('suffixes', ()),
-                             implicit=data.get('implicit', ()), inherit=inherit if data.get('inherit') else None)
+                             implicit=data.get('implicit', ()),
+                             inherit=_hook(plugin, None, False, 'inherit') if data.get('inherit') else None)
 
 
 def sample_request(plugin):
@@ -132,7 +138,12 @@ def check_plugin(name, *, render=False, preview=None):
     plugin = by_id()[name]
     if name not in REGISTRY.applications:
         raise ValueError(f'{name}: missing application registration')
-    _implementation(name)
+    if plugin.builtin:
+        _implementation(name)
+    else:
+        from .worker import call
+        with provider_guard(name, '加载'):
+            call(plugin, 'check')
     result = dict(id=name, version=plugin.version, views=len(plugin.data['views']))
     if render or preview is not None:
         from scripts.core.plan import make_plans

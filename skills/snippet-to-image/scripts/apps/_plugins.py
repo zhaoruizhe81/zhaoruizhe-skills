@@ -1,4 +1,4 @@
-"""Compatibility iterators for code that explicitly asks for every provider."""
+"""Iterate built-in implementations and active surface declarations."""
 from scripts.plugins.discovery import active, load_module
 from scripts.plugins.schema import surface_data
 from .surface import Surface
@@ -13,15 +13,8 @@ def documents(*, views=False):
 
 def plugins():
     for plugin in active():
-        yield plugin.id, load_module(plugin, plugin.data['entry'][:-3])
-
-
-def compatibility_group(name):
-    return {p.id: p for p in active() if p.builtin and p.data.get('compat_group') == name}
-
-
-def implementation(plugin):
-    return load_module(plugin, plugin.data['entry'][:-3])
+        if plugin.builtin:
+            yield plugin.id, load_module(plugin, plugin.data['entry'][:-3])
 
 
 def surfaces():

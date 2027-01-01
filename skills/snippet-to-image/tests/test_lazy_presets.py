@@ -39,7 +39,7 @@ def gui_modules():
             assert tuple(reversed(styles)) == tuple(styles)[::-1]
             assert 'vscode-dark' in styles and 'python-idle' in styles.keys()
             assert styles.get('unknown') is None
-            assert 'NavicatStyle' in dir(presets)
+            assert 'navicat' in styles
             assert tuple(presets.DIAGNOSTIC_COLORS) == ('pycharm', 'keil')
             assert 'keil' in presets.DIAGNOSTIC_COLORS
             assert style_console([], 'cmd') == []
@@ -50,16 +50,16 @@ def gui_modules():
     def test_styles_and_callbacks_only_load_their_provider(self):
         self.cold('''
             from scripts import presets
-            from scripts.presets import NavicatDarkStyle, PRESETS
+            from scripts.presets import PRESETS
 
-            assert NavicatDarkStyle is PRESETS['navicat-dark'].code_style
+            assert PRESETS['navicat-dark'].code_style.__name__ == 'NavicatDarkStyle'
             assert next(iter(PRESETS.items())) == ('navicat', PRESETS['navicat'])
-            assert presets.NavicatStyle is PRESETS.get('navicat').code_style
+            assert PRESETS.get('navicat').code_style.__name__ == 'NavicatStyle'
             assert gui_modules() == {'gui.navicat', 'gui.navicat.document'}, gui_modules()
 
             style = PRESETS['python-idle']
             assert isinstance(style, presets.Preset)
-            assert getattr(presets, style.code_style.__name__) is style.code_style
+            assert style.code_style.__name__ == 'IDLEStyle'
             assert PRESETS['python-idle'] is style
             assert presets.font_candidates('windows', 'pycharm')[0] == 'JetBrains Mono'
             assert presets.DIAGNOSTIC_COLORS.get('pycharm') is sys.modules['gui.pycharm.document'].diagnostic

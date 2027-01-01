@@ -1,0 +1,172 @@
+{
+  "id": "mysql",
+  "name": "MySQL",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 37,
+  "surface_order": 37,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 10,
+    "views_order": 10,
+    "presets": [
+      "mysql"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "infer_on": [
+    "mysql_table"
+  ],
+  "views": [
+    {
+      "view": "terminal",
+      "document": true,
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ]
+    },
+    {
+      "view": "client",
+      "template": {
+        "name": "MySQL",
+        "folder": "mysql",
+        "function": "renderMySQL",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "tables",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "plain_text",
+        "mysql_table"
+      ],
+      "query": {},
+      "grid": "hook"
+    },
+    {
+      "view": "connection",
+      "template": {
+        "name": "MySQL",
+        "folder": "mysql",
+        "function": "renderMySQL",
+        "min_width": 540
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "terminal",
+      "framed": true,
+      "template": {
+        "name": "MySQL",
+        "folder": "mysql",
+        "function": "renderMySQL",
+        "min_width": 320
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "plain_text",
+        "mysql_table"
+      ]
+    }
+  ],
+  "surfaces": {
+    "mysql": {
+      "versions": [
+        "8.0"
+      ],
+      "locales": [
+        "en-US",
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "connection": "#workspace .connection",
+        "dialog": "#workspace .dialog",
+        "parameters": "#workspace .parameters",
+        "hostname": "#workspace .hostname",
+        "port": "#workspace .port",
+        "username": "#workspace .username",
+        "password": "#workspace .password",
+        "test-connection": "#workspace .test-connection",
+        "database": "#workspace .database",
+        "menu": "#workspace .menu",
+        "toolbar": "#workspace .main-tools",
+        "tree": "#workspace .schema-tree",
+        "navigator": "#workspace .navigator",
+        "tabs": "#workspace .tabs",
+        "query": "#workspace .query",
+        "editor": "#workspace .editor",
+        "execute": "#workspace .execute",
+        "results": "#workspace .results",
+        "grid": "#workspace .result-grid",
+        "selected-cell": "#workspace .selected-cell",
+        "output": "#workspace .output",
+        "status": "#workspace .status",
+        "console": "#workspace .console",
+        "prompt": "#workspace .prompt",
+        "error": "#workspace .error",
+        "table": "#workspace .ascii-table"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/terminal.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ],
+  "sample": {
+    "preset": "mysql",
+    "view": "client",
+    "frame": "workspace"
+  }
+}

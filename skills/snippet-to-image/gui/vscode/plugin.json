@@ -1,0 +1,219 @@
+{
+  "id": "vscode",
+  "name": "Visual Studio Code",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 29,
+  "surface_order": 29,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 5,
+    "views_order": 1,
+    "presets": [
+      "vscode-dark",
+      "vscode-light"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "views": [
+    {
+      "view": "editor",
+      "document": true,
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "terminal",
+      "document": true,
+      "prompt": true,
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ]
+    },
+    {
+      "view": "debug",
+      "template": {
+        "name": "Visual Studio Code",
+        "folder": "vscode",
+        "function": "renderVSCode",
+        "min_width": 540
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "variable",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text",
+        "lexer"
+      ],
+      "alternate_inputs": [
+        "variable"
+      ]
+    },
+    {
+      "view": "problems",
+      "template": {
+        "name": "Visual Studio Code",
+        "folder": "vscode",
+        "function": "renderVSCode",
+        "min_width": 540
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "editor",
+      "framed": true,
+      "template": {
+        "name": "Visual Studio Code",
+        "folder": "vscode",
+        "function": "renderVSCode",
+        "min_width": 540
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "terminal",
+      "framed": true,
+      "template": {
+        "name": "Visual Studio Code",
+        "folder": "vscode",
+        "function": "renderVSCode",
+        "min_width": 540
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "prompt": true,
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    }
+  ],
+  "aliases": [
+    "vscode-dark",
+    "vscode-light"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "vscode": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "activity": "#workspace .activity",
+        "project": "#workspace .project",
+        "tabs": "#workspace .editor-tabs",
+        "active-tab": "#workspace .editor-tab.active",
+        "breadcrumbs": "#workspace .breadcrumbs",
+        "editor": "#workspace .editor",
+        "source": "#workspace .source",
+        "current-line": "#workspace .source-line.current",
+        "debug": "#workspace .debug",
+        "variables": "#workspace .variables",
+        "breakpoints": "#workspace .breakpoints",
+        "toolbar": "#workspace .debug-toolbar",
+        "panel": "#workspace .panel",
+        "console": "#workspace .console",
+        "problems": "#workspace .problems",
+        "status": "#workspace .status"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "vscode-dark",
+    "view": "debug",
+    "frame": "workspace",
+    "text": "OK"
+  }
+}

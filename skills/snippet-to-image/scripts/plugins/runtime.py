@@ -1,0 +1,124 @@
+"""Build lazy registry entries. Only a selected view or an explicit check imports Python code."""
+import inspect
+from functools import lru_cache, partial
+
+from scripts.apps.registry import QueryInput, Template, ViewSpec
+from .declarations import GENERATED, compile_entry
+from .discovery import by_id, load_module
+
+
+@lru_cache(maxsize=None)
+def _implementation(name):
+    plugin = by_id()[name]
+    data = plugin.data
+    if data.get('provider') != 'registry':
+        configure = load_module(plugin, data['entry'][:-3]).configure
+        inspect.signature(configure).bind(None, clock=None)
+        return configure
+    registry, actual = compile_entry(plugin)
+    for key in GENERATED:
+        if actual.get(key) != data.get(key):
+            raise ValueError(f'{name}: {key} differs from plugin.json. Rebuild the plugin manifest')
+    return registry
+
+
+def _configure(name, plan, clock=None):
+    config = _implementation(name)(plan, clock=clock)
+    if not isinstance(config, dict):
+        raise ValueError(f'{name}: configure must return a dictionary')
+    return {**config, 'width': plan.width}
+
+
+def _hook(name, view, framed, path):
+    def invoke(*args, **kwargs):
+        impl = _implementation(name)
+        spec = (impl.framed if framed else impl.views)[name, view]
+        for part in path.split('.'):
+            spec = getattr(spec, part)
+        return spec(*args, **kwargs)
+    return invoke
+
+
+def _spec(plugin, item):
+    data = plugin.data
+    name, view = plugin.id, item['view']
+    registry = data.get('provider') == 'registry'
+    hook = partial(_hook, name, view, item.get('framed', False))
+    params = {k: tuple(v) if isinstance(v, list) else v for k, v in item.items()
+              if k not in ('view', 'framed', 'template', 'document')}
+    for key in ('validate', 'rules', 'grid', 'binary'):
+        if params.get(key) == 'hook':
+            params[key] = hook(key)
+    if 'query' in params:
+        query = dict(params['query'])
+        if query.get('splitter'):
+            query['splitter'] = hook('query.splitter')
+        params['query'] = QueryInput(**query)
+    if not item.get('document'):
+        info = item.get('template', {})
+        minimum = info.get('min_width', 240)
+        params['template'] = Template(
+            info.get('name', data['name']), info.get('folder', name), info.get('function', 'renderWorkspace'),
+            hook('template.configure') if registry else partial(_configure, name),
+            hook('template.defaults') if registry else lambda req: (max(minimum, 900), 14),
+            min_width=minimum, paginate=hook('template.paginate') if info.get('paginate') else None,
+            platforms=tuple(data.get('platforms', ('windows',))))
+    if not registry:
+        params.setdefault('frames', ('workspace',))
+    return ViewSpec(name, view, **params)
+
+
+def register_plugins(registry, plugins):
+    def early(p):
+        return p.data.get('document', {}).get('views_order')
+
+    for plugin in sorted((p for p in plugins if early(p) is not None), key=early):
+        for item in plugin.data['views']:
+            if item.get('document'):
+                registry.add(_spec(plugin, item))
+    for plugin in plugins:
+        data = plugin.data
+        for item in data['views']:
+            if item.get('document') and early(plugin) is not None:
+                continue
+            registry.add(_spec(plugin, item), framed=item.get('framed', False))
+
+        def inherit(inherited, defaults, item, name=plugin.id):
+            _implementation(name).inheritance[name](inherited, defaults, item)
+
+        registry.application(plugin.id, default=data.get('default'), aliases=data.get('aliases', ()),
+                             versions=data.get('versions'), suffixes=data.get('suffixes', ()),
+                             implicit=data.get('implicit', ()), inherit=inherit if data.get('inherit') else None)
+
+
+def sample_request(plugin):
+    from scripts.batch import batch_items
+    from scripts.cli import make_parser
+    from scripts.core.request import Request
+    sample = plugin.data.get('sample', {'text': 'OK'})
+    item = {'preset': plugin.id, **sample, 'output': 'unused.png'}
+    # Give example files, typed options and resets the same semantics as a V2 batch.
+    batch = batch_items(plugin.path / 'plugin.json', make_parser(), data={'version': 2, 'items': [item]})
+    _, values, origins = next(batch)
+    return Request.from_values(values, origins=origins, base=plugin.path)
+
+
+def check_plugin(name, *, render=False):
+    from scripts.apps.catalog import REGISTRY
+    plugin = by_id()[name]
+    if name not in REGISTRY.applications:
+        raise ValueError(f'{name}: missing application registration')
+    _implementation(name)
+    result = dict(id=name, version=plugin.version, views=len(plugin.data['views']))
+    if render:
+        from scripts.core.plan import make_plans
+        from scripts.core.session import RenderSession
+        plan = next(make_plans(sample_request(plugin)))
+        if plan.spec.app != name or not plan.spec.template:
+            raise ValueError(f'{name}: sample must select its own window')
+        with RenderSession() as session:
+            page = next(session._pages(plan))
+            with session.gui.render(page) as image:
+                image.load()
+                result.update(width=image.width, height=image.height)
+    return result

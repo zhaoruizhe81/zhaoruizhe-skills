@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Local or CI checks. Pixel baselines are opt-in because fonts vary across hosts."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -23,7 +25,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if (args.report or args.strict_bytes) and not args.baseline:
         parser.error('--report and --strict-bytes require --baseline')
-    if run('tools/capabilities.py', '--check') or run('scripts/doctor.py', '--gui'):
+    if (run('tools/plugin_manifest.py', '--check') or run('tools/capabilities.py', '--check')
+            or run('scripts/doctor.py', '--gui')):
         return 1
     sys.path.insert(0, str(ROOT))
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'))
@@ -44,4 +47,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    with tempfile.TemporaryDirectory() as isolated:
+        os.environ['SNIPPET_PLUGIN_HOME'] = isolated
+        raise SystemExit(main())

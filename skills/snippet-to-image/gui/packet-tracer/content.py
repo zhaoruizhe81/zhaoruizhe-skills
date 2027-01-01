@@ -3,11 +3,13 @@ import ipaddress
 import json
 import re
 import sys
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 
 from scripts.core import limits
 from scripts.content.scene import fields
+from scripts.shared.network import entries, split_cidr
 
 
 _HOSTS = ('pc', 'laptop', 'server')
@@ -23,6 +25,7 @@ _KINDS = {
 }
 _NETWORK = dict(interface='FastEthernet0', ip='', mask='', gateway='', dns='', dhcp=False,
                 ipv6='', prefix='', linkLocal='', gateway6='', dns6='', automatic=False)
+_entries = partial(entries, app='Packet Tracer')
 
 
 def _compose(module, method, arg):
@@ -49,13 +52,6 @@ def read_project(path):
     if not path.is_file() or path.stat().st_size > limits.MAX_INPUT_BYTES:
         raise ValueError('Packet Tracer requires a local .pkt of at most 64 MiB')
     return _compose('native', 'read_packet', path)
-
-
-def _entries(data, key, limit):
-    entries = data.get(key, [])
-    if not isinstance(entries, list) or len(entries) > limit or not all(isinstance(d, dict) for d in entries):
-        raise ValueError(f'Packet Tracer {key} requires an array of at most {limit} objects')
-    return entries
 
 
 def snapshot(raw, view):
@@ -215,13 +211,7 @@ def network(data, node):
     net = fields(net, 'Packet Tracer network', **_NETWORK)
     if net['ip'] == 'dhcp':
         net.update(dhcp=True, ip='')
-    if '/' in net['ip']:
-        value = ipaddress.IPv4Interface(net['ip'])
-        net.update(ip=str(value.ip), mask=str(value.netmask))
-    if '/' in net['ipv6']:
-        value = ipaddress.IPv6Interface(net['ipv6'])
-        net.update(ipv6=str(value.ip), prefix=str(value.network.prefixlen))
-    return net
+    return split_cidr(net)
 
 
 def router(data, node):

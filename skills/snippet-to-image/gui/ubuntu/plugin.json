@@ -1,0 +1,176 @@
+{
+  "id": "ubuntu",
+  "name": "Ubuntu",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 36,
+  "surface_order": 36,
+  "platforms": [
+    "linux"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 9,
+    "views_order": 9,
+    "presets": [
+      "ubuntu"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "default_for_os": "linux",
+  "session_os": "linux",
+  "views": [
+    {
+      "view": "terminal",
+      "document": true,
+      "prompt": true,
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ]
+    },
+    {
+      "view": "desktop",
+      "template": {
+        "name": "Ubuntu",
+        "folder": "ubuntu",
+        "function": "renderUbuntu",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "isolated_source": true
+    },
+    {
+      "view": "files",
+      "template": {
+        "name": "Ubuntu",
+        "folder": "ubuntu",
+        "function": "renderUbuntu",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "isolated_source": true
+    },
+    {
+      "view": "settings",
+      "template": {
+        "name": "Ubuntu",
+        "folder": "ubuntu",
+        "function": "renderUbuntu",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "isolated_source": true
+    },
+    {
+      "view": "terminal",
+      "framed": true,
+      "template": {
+        "name": "Ubuntu",
+        "folder": "ubuntu",
+        "function": "renderUbuntu",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box"
+      ],
+      "prompt": true,
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "ansi"
+      ]
+    }
+  ],
+  "inherit": true,
+  "surfaces": {
+    "ubuntu": {
+      "versions": [
+        "22.04"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "desktop": "#workspace .desktop",
+        "wallpaper": "#workspace .wallpaper",
+        "topbar": "#workspace .topbar",
+        "clock": "#workspace .clock",
+        "dock": "#workspace .dock",
+        "applications": "#workspace .applications",
+        "window": "#workspace .window",
+        "toolbar": "#workspace .toolbar",
+        "sidebar": "#workspace .sidebar",
+        "terminal": "#workspace .terminal",
+        "tabs": "#workspace .tabs",
+        "active-tab": "#workspace .tab.active",
+        "files": "#workspace .files",
+        "path": "#workspace .path",
+        "file-list": "#workspace .file-list",
+        "selected-file": "#workspace .file.selected",
+        "settings": "#workspace .settings",
+        "settings-panel": "#workspace .settings-panel",
+        "selected-setting": "#workspace .setting.selected",
+        "selected-node": "#workspace .selected"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "components/ui.css",
+    "components/ui.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ],
+  "sample": {
+    "preset": "ubuntu",
+    "view": "desktop",
+    "frame": "workspace"
+  }
+}

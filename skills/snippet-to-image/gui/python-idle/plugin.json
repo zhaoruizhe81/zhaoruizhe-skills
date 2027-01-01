@@ -1,0 +1,191 @@
+{
+  "id": "python-idle",
+  "name": "Python IDLE",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 33,
+  "surface_order": 33,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 11,
+    "views_order": 6,
+    "presets": [
+      "python-idle"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "views": [
+    {
+      "view": "editor",
+      "document": true,
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "terminal",
+      "document": true,
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "shell",
+      "template": {
+        "name": "Python IDLE",
+        "folder": "python-idle",
+        "function": "renderIdle",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows"
+      ],
+      "prompt": true,
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "run",
+      "template": {
+        "name": "Python IDLE",
+        "folder": "python-idle",
+        "function": "renderIdle",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "log_frame": "session",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "line_numbers": true,
+      "alternate_inputs": [
+        "run_name"
+      ]
+    },
+    {
+      "view": "editor",
+      "framed": true,
+      "template": {
+        "name": "Python IDLE",
+        "folder": "python-idle",
+        "function": "renderIdle",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "current_line"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "line_numbers": true
+    },
+    {
+      "view": "terminal",
+      "framed": true,
+      "template": {
+        "name": "Python IDLE",
+        "folder": "python-idle",
+        "function": "renderIdle",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "current_line",
+        "rows"
+      ],
+      "prompt": true,
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    }
+  ],
+  "surfaces": {
+    "python-idle": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "menu": "#workspace .menubar",
+        "run-menu": "#workspace .run-menu",
+        "shell-menu": "#workspace .shell-menu",
+        "editor": "#workspace .editor",
+        "source": "#workspace .source",
+        "current-line": "#workspace .current",
+        "shell": "#workspace .shell",
+        "console": "#workspace .console",
+        "prompt": "#workspace .prompt",
+        "restart": "#workspace .restart",
+        "output": "#workspace .stdout",
+        "error": "#workspace .stderr",
+        "status": "#workspace .status-bar",
+        "editor-status": "#workspace .editor .status-bar",
+        "shell-status": "#workspace .shell .status-bar"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "python-idle",
+    "view": "shell",
+    "frame": "workspace"
+  }
+}

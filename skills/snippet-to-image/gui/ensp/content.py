@@ -1,11 +1,12 @@
 """Read the display subset of an eNSP project. Never open device directories or configurations."""
-import ipaddress
 import json
 import math
 import re
 import xml.etree.ElementTree as ET
+from functools import partial
 
 from scripts.content.scene import fields
+from scripts.shared.network import entries, split_cidr
 
 
 _MODELS = {
@@ -18,19 +19,13 @@ _NETWORK = dict(ip='', mask='', gateway='', mac='', dns1='', dns2='', ipv6='', p
                 gatewayv6='', dhcp=False, dhcpv6=False, dns_auto=False)
 _MAX_DEVICES = 256
 _MAX_LINKS = 512
+_entries = partial(entries, app='eNSP')
 
 
 def _name(value, key):
     if not isinstance(value, str) or not value.strip() or not value.isprintable() or len(value) > 128:
         raise ValueError(f'eNSP {key} requires a short, nonempty name')
     return value
-
-
-def _entries(data, key, limit):
-    items = data.get(key, [])
-    if not isinstance(items, list) or len(items) > limit or not all(isinstance(i, dict) for i in items):
-        raise ValueError(f'eNSP {key} requires an array of at most {limit} objects')
-    return items
 
 
 def _position(item, key, fallback=None):
@@ -210,16 +205,7 @@ def _terminal(item):
     network.setdefault('dhcp', not values.get('ip'))
     network['dns1'] = values.get('dns', network.get('dns1', ''))
     network['gatewayv6'] = values.get('ipv6_gateway', network.get('gatewayv6', ''))
-    for key, parse in [('ip', ipaddress.IPv4Interface), ('ipv6', ipaddress.IPv6Interface)]:
-        value = network.get(key)
-        if isinstance(value, str) and '/' in value:
-            address = parse(value)
-            network[key] = str(address.ip)
-            if key == 'ip':
-                network['mask'] = str(address.netmask)
-            else:
-                network['prefix'] = str(address.network.prefixlen)
-    return network
+    return split_cidr(network)
 
 
 def pc_config(data, node):

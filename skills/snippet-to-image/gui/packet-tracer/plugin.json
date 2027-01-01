@@ -1,0 +1,221 @@
+{
+  "id": "packet-tracer",
+  "name": "Cisco Packet Tracer",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 24,
+  "surface_order": 5,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "packet-tracer",
+    "view": "desktop",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "topology",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node",
+        "show_ports"
+      ],
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "desktop",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "config",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "terminal",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "rules": "hook",
+      "binary": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "console",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "rules": "hook",
+      "binary": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "browser",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "setup",
+      "template": {
+        "name": "Cisco Packet Tracer",
+        "folder": "packet-tracer",
+        "function": "renderPacketTracer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook",
+      "binary": "hook"
+    }
+  ],
+  "default": "topology",
+  "aliases": [
+    "pt",
+    "cisco"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "packet-tracer": {
+      "versions": [
+        "8.2.0"
+      ],
+      "locales": [
+        "en-US",
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace .toolbar",
+        "canvas": "#workspace .topology",
+        "logical": "#workspace .logical-bar",
+        "modes": "#workspace .mode-bar",
+        "selected-device": "#workspace .device.selected",
+        "port": "#workspace .port-label",
+        "palette": "#workspace .palette",
+        "models": "#workspace .models",
+        "pdus": "#workspace .pdu-list",
+        "tabs": "#workspace .pt-tabs",
+        "active-tab": "#workspace .pt-tab.active",
+        "desktop": "#workspace .desktop-grid",
+        "config": "#workspace .ip-config",
+        "ipv4": "#workspace .ipv4",
+        "ipv6": "#workspace .ipv6",
+        "console": "#workspace .pt-tty",
+        "browser": "#workspace .web-browser",
+        "page": "#workspace .web-page",
+        "address": "#workspace .address-bar",
+        "setup": "#workspace .wrt-setup",
+        "wan": "#workspace .wrt-wan",
+        "lan": "#workspace .wrt-lan",
+        "dhcp": "#workspace .wrt-pool"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "components/topology.js",
+    "components/ui.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ]
+}

@@ -8,6 +8,7 @@ from scripts.core.options import option, positions
 class NotebookOptions:
     __module__ = 'scripts.apps.jupyter_options'  # Preserve the public pickle path.
     cli_heading = 'Jupyter Notebook'
+    cli_order = 80
 
     cells: str | None = option('Select original cells in document order', metavar='1,3-5', parse=positions)
     active_cell: int | None = option('Highlight by original 1-based position', type=int)

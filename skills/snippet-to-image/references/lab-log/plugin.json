@@ -1,0 +1,17 @@
+{
+  "id": "lab-log",
+  "name": "实验记录",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "default": "events",
+  "views": [{"view": "events", "options": ["width", "log_caption"]}],
+  "option_groups": [{
+    "name": "LabLogOptions",
+    "heading": "Lab log",
+    "fields": [{"name": "log_caption", "help": "Heading for the event list"}]
+  }],
+  "components": ["components/ui.js"],
+  "targets": {"events": "#events"},
+  "sample": {"width": 480, "text": "09:12:01 校准传感器\n09:12:05 温度 23.4 °C"}
+}

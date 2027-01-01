@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<style>
+  body { margin: 0; color: #192e36; background: #fff; font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 6px 12px; font-weight: 600; color: #fff; background: #164d52; overflow-wrap: anywhere; }
+  .event { display: grid; grid-template-columns: 6em 1fr; padding: 5px 12px; border-bottom: 1px solid #dbe4e5; }
+  .event:nth-child(even) { background: #f3f8f8; }
+  .event > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .time { color: #206c6b; font-variant-numeric: tabular-nums; }
+</style>
+<main id="workspace"><header></header><div id="events"></div></main>
+<script src="../components/ui.js"></script>
+<script>
+  window.renderWorkspace = ({caption, events, size}) => {
+    document.querySelector('header').textContent = caption;
+    const list = document.querySelector('#events');
+    list.style.fontSize = `${size}px`;
+    for (const [time, message] of events) {
+      const row = SnippetUI.element(list, 'event');
+      SnippetUI.element(row, 'time', time, 'span');
+      SnippetUI.element(row, 'message', message, 'span');
+    }
+  };
+</script>
+</html>

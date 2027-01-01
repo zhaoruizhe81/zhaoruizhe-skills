@@ -1,0 +1,188 @@
+{
+  "id": "idea",
+  "name": "IntelliJ IDEA",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 18,
+  "surface_order": 13,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 2,
+    "views_order": 2,
+    "presets": [
+      "idea"
+    ],
+    "diagnostics": false,
+    "system_fonts": true
+  },
+  "views": [
+    {
+      "view": "editor",
+      "document": true,
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "terminal",
+      "document": true,
+      "prompt": true,
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ]
+    },
+    {
+      "view": "project",
+      "template": {
+        "name": "IntelliJ IDEA Project",
+        "folder": "idea",
+        "function": "renderIdea",
+        "min_width": 240
+      },
+      "options": [
+        "width",
+        "project",
+        "project_tree"
+      ],
+      "rules": "hook",
+      "validate": "hook",
+      "isolated_source": true,
+      "alternate_inputs": [
+        "project_tree"
+      ]
+    },
+    {
+      "view": "run",
+      "template": {
+        "name": "IntelliJ IDEA",
+        "folder": "idea",
+        "function": "renderIdea",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "log_frame": "session",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "debug",
+      "template": {
+        "name": "IntelliJ IDEA",
+        "folder": "idea",
+        "function": "renderIdea",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "workspace",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "log_frame": "session",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "editor",
+      "framed": true,
+      "template": {
+        "name": "IntelliJ IDEA",
+        "folder": "idea",
+        "function": "renderIdea",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    }
+  ],
+  "inherit": true,
+  "surfaces": {
+    "idea": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "editor": "#workspace .editor",
+        "source": "#workspace .source",
+        "current-line": "#workspace .source-line.current",
+        "active-tab": "#workspace .editor-tab.active",
+        "console": "#workspace .console",
+        "tool-window": "#workspace .tool-window",
+        "project": "#workspace .project",
+        "tabs": "#workspace .editor-tabs",
+        "toolbar": "#workspace .toolbar"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js"
+  ],
+  "sample": {
+    "preset": "idea",
+    "view": "project",
+    "frame": "none",
+    "text": "OK"
+  }
+}

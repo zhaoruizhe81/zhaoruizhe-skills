@@ -1,0 +1,269 @@
+{
+  "id": "access",
+  "name": "Access",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 28,
+  "surface_order": 1,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "views": [
+    {
+      "view": "explorer",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "datasheet",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook",
+      "grid": true
+    },
+    {
+      "view": "designer",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "relationships",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "query",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel",
+        "highlight_lines"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook",
+      "query": {
+        "from_catalog": true
+      },
+      "grid": "hook"
+    },
+    {
+      "view": "form",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel",
+        "record"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    },
+    {
+      "view": "report",
+      "template": {
+        "name": "Access",
+        "folder": "access",
+        "function": "renderAccess",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "database",
+        "node",
+        "tabs",
+        "active_tab",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "binary": "hook"
+    }
+  ],
+  "default": "datasheet",
+  "aliases": [
+    "msaccess"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "access": {
+      "versions": [
+        "2019"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "ribbon": "#workspace .access-ribbon",
+        "tools": "#workspace .ribbon-tools",
+        "navigation": "#workspace .access-nav",
+        "object": "#workspace .nav-object.selected",
+        "tabs": "#workspace .access-tabs",
+        "active-tab": "#workspace .access-tab.active",
+        "main": "#workspace .access-main",
+        "status": "#workspace .access-status",
+        "sheet": "#workspace .access-sheet",
+        "grid": "#workspace .sheet-data",
+        "cell": "#workspace .sheet-cell.selected",
+        "totals": "#workspace .sheet-total",
+        "records": "#workspace .record-bar",
+        "designer": "#workspace .table-design",
+        "field": "#workspace .field-row.selected",
+        "properties": "#workspace .field-properties",
+        "help": "#workspace .field-help",
+        "diagram": "#workspace .relationship-map",
+        "table": "#workspace .relation-table.selected",
+        "relation": "#workspace .edit-relationship",
+        "integrity": "#workspace .integrity",
+        "query": "#workspace .query-design",
+        "qbe": "#workspace .qbe-grid",
+        "criteria": "#workspace .qbe-criteria",
+        "sql": "#workspace .access-sql",
+        "selection": "#workspace .sql-selection",
+        "parameter": "#workspace .query-parameter",
+        "form": "#workspace .access-form",
+        "control": "#workspace .form-control.selected",
+        "subform": "#workspace .subform",
+        "report": "#workspace .access-report",
+        "page": "#workspace .report-page",
+        "group": "#workspace .report-group",
+        "detail": "#workspace .report-detail",
+        "design": "#workspace .design-surface",
+        "property-sheet": "#workspace .property-sheet",
+        "design-control": "#workspace .design-control.selected"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "access",
+    "view": "datasheet",
+    "frame": "workspace",
+    "text": "OK"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "id": "xinghuo",
+  "name": "讯飞星火",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 14,
+  "surface_order": 22,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "xinghuo",
+    "view": "chat",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "chat",
+      "template": {
+        "name": "讯飞星火",
+        "folder": "xinghuo",
+        "function": "renderXinghuo",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "agent",
+      "template": {
+        "name": "讯飞星火",
+        "folder": "xinghuo",
+        "function": "renderXinghuo",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "avatar",
+        "images",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "knowledge",
+      "template": {
+        "name": "讯飞星火",
+        "folder": "xinghuo",
+        "function": "renderXinghuo",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    }
+  ],
+  "default": "chat",
+  "surfaces": {
+    "xinghuo": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "main": "#workspace .main",
+        "topbar": "#workspace .topbar",
+        "thread": "#workspace .thread",
+        "composer": "#workspace .composer",
+        "draft": "#workspace .composer .draft",
+        "tools": "#workspace .composer .tools",
+        "send-button": "#workspace .send",
+        "agent": "#workspace .agent-info",
+        "library": "#workspace .library",
+        "library-tools": "#workspace .library-tools",
+        "upload-button": "#workspace .library-tools .upload"
+      }
+    }
+  },
+  "components": [
+    "components/dialogue.css",
+    "components/dialogue.js",
+    "components/font.js",
+    "components/rich.js"
+  ],
+  "compat_group": "creative"
+}

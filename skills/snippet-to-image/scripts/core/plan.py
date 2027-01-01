@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..apps.catalog import DIAGNOSTICS, ViewSpec, app_name, has_view, lookup
+from ..apps.catalog import DIAGNOSTICS, ViewSpec, app_name, default_style, has_view, lookup, metadata
 from ..content.source import TextSource, classify, inputs
 from ..parsers import THEMES, Theme
 from ..presets import PRESETS, Preset
@@ -90,10 +90,7 @@ def _appearance(req, spec, preset, system):
         return req.ui_os or spec.platforms[0], preset, None, size, gap, width
     client = req.ui_os or system
     if not (preset or req.theme) and (not req.ui_os or spec.view == 'terminal'):
-        if client == 'windows':
-            preset = 'cmd' if not req.ui_os and req.shell == 'cmd' else 'powershell'
-        elif client == 'linux':
-            preset = 'ubuntu'
+        preset = default_style(client, None if req.ui_os else req.shell)
     theme = PRESETS[preset] if preset else THEMES[req.theme or 'light']
     size = req.font_size or getattr(theme, 'font_size', 18)
     gap = req.line_gap if req.line_gap is not None else getattr(theme, 'line_gap', 4)
@@ -116,7 +113,8 @@ def make_plans(request):
             raise ValueError('query-result requires nonempty SQL')
         source = None
         if not (spec.template or request.mysql_table or (panel and not results)):
-            default_lexer = 'mysql' if request.sql_file or results else getattr(PRESETS.get(preset), 'default_lexer', None)
+            default_lexer = (metadata(preset).get('sql_lexer', 'sql') if request.sql_file or results
+                             else getattr(PRESETS.get(preset), 'default_lexer', None))
             source = classify(raw, request, default_lexer)
         resolved = spec if request.view or panel or spec.template else _legacy_spec(request, source, preset)
         client, style, theme, size, gap, width = _appearance(request, resolved, preset, system)

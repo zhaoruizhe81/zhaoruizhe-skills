@@ -4,7 +4,7 @@ import math
 from dataclasses import fields as option_fields
 from pathlib import Path
 
-from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, XSHELL_OPTIONS, is_grid
+from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, LEGACY_FRAME, LEGACY_OPTIONS, is_grid
 from . import limits, presentation
 from .request import Request
 
@@ -22,7 +22,7 @@ FLAGS = _group('mode')
 MODES = FLAGS | {'lexer', 'mode'}
 APP_PRESENTATION = {'locale', 'ui_version', 'region', 'annotations'}
 GUI_PRESENTATION = APP_PRESENTATION | {'ui_scale'}
-_V2_ONLY = (VIEW_OPTIONS - set(XSHELL_OPTIONS)) | {'view', 'ui_os'} | GUI_PRESENTATION
+_V2_ONLY = (VIEW_OPTIONS - LEGACY_OPTIONS) | {'view', 'ui_os'} | GUI_PRESENTATION
 _LEGACY_SCALARS = {'text', 'font', 'lexer', 'preset', 'theme'}
 _OPTIONS = {f.name: f.metadata for f in option_fields(Request) if 'arg' in f.metadata}
 EXPLICIT_CLEAR = {k: m['clear_explicitly'] for k, m in _OPTIONS.items() if 'clear_explicitly' in m}
@@ -153,12 +153,13 @@ def legacy_item(defaults, item, actions, base):
     mode = _expand_mode(fields, False)
     if mode and 'mode' in item:
         explicit.add(mode)
-    if fields.get('preset') != 'xshell':
-        for key in (*XSHELL_OPTIONS, 'frame'):
+    if fields.get('preset') not in LEGACY_FRAME:
+        for key in (*LEGACY_OPTIONS, 'frame'):
             if key not in item:
                 fields.pop(key, None)
         if 'frame' in item:
-            raise ValueError('frame requires preset xshell in an unversioned manifest (use version 2)')
+            allowed = ', '.join(sorted(LEGACY_FRAME)) or 'with legacy frame support'
+            raise ValueError(f'frame requires preset {allowed} in an unversioned manifest (use version 2)')
     values = _typed(fields, actions, base, strict=False)
     if not is_grid(values) and 'select_cell' not in item:
         values.pop('select_cell', None)

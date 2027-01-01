@@ -6,7 +6,7 @@ from scripts.apps.editor import label, names, settings, styled_lines
 from scripts.content.scene import fields, strings
 from scripts.content.source import prepare_text, read_source_text, source_lexer
 from scripts.grid_data import parse_grid, selected_cell
-from scripts.presets import PRESETS
+from scripts.shared.themes import LIGHT_SQL
 from scripts.sql_tables import mysql_table
 
 
@@ -170,4 +170,4 @@ def configuration(plan, clock=None):
     state = panel or _state((data['message'] or (text if transcript else '')).rstrip().rsplit('\n', 1)[-1])
     lexer = None if req.plain_text else source_lexer('mysql', req.input, sql)
     return dict(config, **data, panel=state, result=result, transcript=text if transcript else '',
-                code=styled_lines(sql, PRESETS['navicat'], lexer=lexer), action=sql.strip())
+                code=styled_lines(sql, LIGHT_SQL, lexer=lexer), action=sql.strip())

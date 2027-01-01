@@ -1,0 +1,100 @@
+{
+  "id": "kling",
+  "name": "可灵 AI",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 17,
+  "surface_order": 27,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "kling",
+    "view": "video",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "video",
+      "template": {
+        "name": "可灵 AI",
+        "folder": "kling",
+        "function": "renderKling",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    },
+    {
+      "view": "image",
+      "template": {
+        "name": "可灵 AI",
+        "folder": "kling",
+        "function": "renderKling",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    }
+  ],
+  "default": "video",
+  "surfaces": {
+    "kling": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "composer": "#workspace .composer",
+        "controls": "#workspace .controls",
+        "generate-button": "#workspace .submit",
+        "first-record": "#workspace .record:first-of-type",
+        "first-gallery": "#workspace .record:first-of-type .gallery",
+        "editor": "#workspace .editor",
+        "keyframes": "#workspace .keyframes",
+        "history": "#workspace .history",
+        "records": "#workspace .records",
+        "toolbar": "#workspace .toolbar"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/studio.css",
+    "components/studio.js"
+  ],
+  "compat_group": "creative"
+}

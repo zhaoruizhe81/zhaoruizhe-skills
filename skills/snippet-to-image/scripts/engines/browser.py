@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import unquote, urlsplit
 
 from PIL import Image
 
@@ -49,6 +50,39 @@ def _capture_area(page, template, request, targets=None):
                                               marks=[asdict(mark) for mark in request.annotations]))
         return page.locator('#snippet-capture')
     return page.locator(template.selector if template else '#workspace')
+
+
+def _open_template(page, template):
+    from ..plugins.discovery import by_id
+    folder = template.folder
+    plugin = by_id().get(folder.partition('/')[0])
+    if not plugin or plugin.builtin:
+        path = GUI_ROOT / folder / 'index.html'
+        if not path.is_file():
+            raise ValueError(f'{template.name}: missing local template {path}')
+        page.goto(path.as_uri())
+        return
+
+    # Mirror the built-in layout without copying shared assets or exposing other plugins.
+    allowed = set(plugin.data.get('components', ()))
+
+    def serve(route):
+        url = urlsplit(route.request.url)
+        if url.scheme == 'https' and url.netloc == 'snippet.invalid':
+            path = unquote(url.path[1:])
+            if path.startswith(plugin.id + '/'):
+                base, relative = plugin.path, path.partition('/')[2]
+            elif path in allowed:
+                base, relative = GUI_ROOT, path
+            else:
+                return route.abort()
+            resource = (base / relative).resolve()
+            if resource.is_relative_to(base.resolve()) and resource.is_file():
+                return route.fulfill(path=resource)
+        route.abort()
+
+    page.route('**/*', serve)
+    page.goto(f'https://snippet.invalid/{folder}/index.html')
 
 
 class Browser(ExitStack):
@@ -169,9 +203,6 @@ class Browser(ExitStack):
             raise ValueError(f'document: {str(exc).splitlines()[0]}') from None
 
     def screenshot(self, template, config, scale, *, request=None):
-        path = GUI_ROOT / template.folder / 'index.html'
-        if not path.is_file():
-            raise ValueError(f'{template.name}: missing local template {path}')
         if request and request.ui_scale != 1:
             # The CSS grid was reflowed to an integer width. Correct rounding here.
             width = request.width or template.defaults(request)[0]
@@ -184,9 +215,9 @@ class Browser(ExitStack):
             page = self.browser.new_page(viewport={'width': config['width'], 'height': 720},
                                          device_scale_factor=scale, offline=True, service_workers='block')
             try:
-                page.goto(path.as_uri())
+                _open_template(page, template)
                 warnings = page.evaluate(template.function, config)
-                for warning in warnings:
+                for warning in warnings or ():
                     print(f'{template.name}: {warning}', file=sys.stderr)
                 area = _capture_area(page, template, request)
                 bounds = area.bounding_box()

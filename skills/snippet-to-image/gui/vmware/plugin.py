@@ -6,9 +6,9 @@ from scripts.content.scene import IMAGE_MIMES, fields, local_image, strings
 from scripts.content.source import prepare_text
 from scripts.prompts import make_prompt
 from scripts.apps.registry import TABS, WORKBENCH, Template, ViewSpec
+from .options import DEVICES
 
 
-DEVICES = ('memory', 'cpu', 'disk', 'cdrom', 'network')
 _STATES = ('off', 'running', 'suspended')
 _NETWORKS = {'nat': 'NAT', 'bridged': '桥接模式', 'host-only': '仅主机模式', 'custom': '自定义'}
 _GUESTS = {'linux': 'Ubuntu 64 位', 'windows': 'Windows 11 x64', 'macos': 'macOS'}

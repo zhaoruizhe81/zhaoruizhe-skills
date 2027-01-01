@@ -1,0 +1,93 @@
+{
+  "id": "haimian",
+  "name": "海绵音乐",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 7,
+  "surface_order": 28,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "haimian",
+    "view": "custom",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "custom",
+      "template": {
+        "name": "海绵音乐",
+        "folder": "haimian",
+        "function": "renderHaimian",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "songs.cover"
+      ]
+    },
+    {
+      "view": "agent",
+      "template": {
+        "name": "海绵音乐",
+        "folder": "haimian",
+        "function": "renderHaimian",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "songs.cover"
+      ]
+    }
+  ],
+  "default": "custom",
+  "surfaces": {
+    "haimian": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "form": "#workspace .custom-form",
+        "lyrics": "#workspace .lyrics",
+        "style": "#workspace .style",
+        "generate-button": "#workspace .generate",
+        "songs": "#workspace .song-list",
+        "active-song": "#workspace .song.active",
+        "thread": "#workspace .thread",
+        "composer": "#workspace .composer",
+        "send-button": "#workspace .send-button"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "compat_group": "creative"
+}

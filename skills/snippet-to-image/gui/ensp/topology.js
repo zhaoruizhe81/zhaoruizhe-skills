@@ -1,12 +1,8 @@
 "use strict";
 
 (() => {
-  function draw(parent, tag, attrs = {}) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    parent.append(node);
-    return node;
-  }
+  const draw = SnippetUI.svg;
+  const {crosses, groupLinks} = SnippetTopology;
 
   function caption(parent, type, text) {
     const node = draw(parent, 'text', {class: type});
@@ -14,14 +10,6 @@
       draw(node, 'tspan', {x: 0, dy: i ? '1.2em' : 0}).textContent = line;
     });
     return node;
-  }
-
-  // Separating axes for a rectangle and a line segment, including the line normal.
-  function crosses({a, b}, x, y, w, h) {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    return Math.abs(x - (a.x + b.x) / 2) < w + Math.abs(dx) / 2 &&
-      Math.abs(y - (a.y + b.y) / 2) < h + Math.abs(dy) / 2 &&
-      Math.abs((x - a.x) * dy - (y - a.y) * dx) < w * Math.abs(dy) + h * Math.abs(dx);
   }
 
   // Prefer the same gap between wires as the port, so its name can't be mistaken
@@ -150,18 +138,8 @@
 
   // Separate parallel links, including those listed in the opposite direction.
   function connections(devices, links) {
-    const pairs = new Map(), edges = [];
-    for (const link of links) {
-      const a = devices.get(link.source), b = devices.get(link.target);
-      if (!a || !b) continue;
-      const key = JSON.stringify([link.source, link.target].sort());
-      if (!pairs.has(key)) pairs.set(key, []);
-      const pair = pairs.get(key);
-      const edge = {link, a, b};
-      edges.push(edge);
-      pair.push(edge);
-    }
-    for (const pair of pairs.values()) {
+    const {edges, groups} = groupLinks(devices, links);
+    for (const pair of groups) {
       if (pair.length === 1) continue;
       const {a, b} = pair[0];
       const distance = Math.hypot(b.x - a.x, b.y - a.y) || 1;

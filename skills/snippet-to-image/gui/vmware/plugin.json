@@ -1,0 +1,174 @@
+{
+  "id": "vmware",
+  "name": "VMware Workstation",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 3,
+  "surface_order": 9,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "session_os": "linux",
+  "views": [
+    {
+      "view": "summary",
+      "template": {
+        "name": "VMware Workstation",
+        "folder": "vmware",
+        "function": "renderVMware",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "vm_name"
+      ],
+      "allow_empty": true,
+      "external_tabs": true,
+      "rules": "hook",
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "screen"
+      ]
+    },
+    {
+      "view": "console",
+      "template": {
+        "name": "VMware Workstation",
+        "folder": "vmware",
+        "function": "renderVMware",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "vm_name",
+        "rows",
+        "box"
+      ],
+      "prompt": true,
+      "allow_empty": true,
+      "external_tabs": true,
+      "rules": "hook",
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "screen"
+      ],
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "settings",
+      "template": {
+        "name": "VMware Workstation",
+        "folder": "vmware",
+        "function": "renderVMware",
+        "min_width": 480
+      },
+      "frames": [
+        "session",
+        "none",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "vm_device"
+      ],
+      "allow_empty": true,
+      "external_tabs": true,
+      "rules": "hook",
+      "validate": "hook",
+      "binary": "hook"
+    }
+  ],
+  "default": "console",
+  "aliases": [
+    "vm"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "vmware": {
+      "versions": [
+        "17"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace .toolbar",
+        "library": "#workspace .library",
+        "tabs": "#workspace .tabs",
+        "status": "#workspace .status-bar",
+        "summary": "#workspace .summary",
+        "devices": "#workspace .devices",
+        "preview": "#workspace .preview",
+        "details": "#workspace .details",
+        "start-button": "#workspace .vm-actions > .vm-action:first-child",
+        "settings-button": "#workspace .vm-actions > .vm-action:nth-child(2)",
+        "console": "#workspace .console-host",
+        "terminal": "#workspace .vm-tty",
+        "desktop": "#workspace .vm-ubuntu",
+        "settings": "#workspace .vm-settings",
+        "device-list": "#workspace .vm-device-list",
+        "selected-device": "#workspace .device-row.selected",
+        "device-panel": "#workspace .device-panel"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ],
+  "sample": {
+    "preset": "vmware",
+    "view": "console",
+    "frame": "workspace"
+  },
+  "option_groups": [
+    {
+      "name": "MachineOptions",
+      "heading": "VMware Workstation",
+      "order": 100,
+      "fields": [
+        {
+          "name": "vm_name",
+          "type": "str",
+          "help": "Machine name in the console or summary"
+        },
+        {
+          "name": "vm_device",
+          "type": "str",
+          "help": "Hardware panel for --view settings",
+          "choices": [
+            "memory",
+            "cpu",
+            "disk",
+            "cdrom",
+            "network"
+          ]
+        }
+      ]
+    }
+  ]
+}

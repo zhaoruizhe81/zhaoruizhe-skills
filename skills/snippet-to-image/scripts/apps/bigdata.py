@@ -1,19 +1,26 @@
 """Compatibility entry point for Hadoop and Spark snapshots."""
-from gui.hadoop import plugin as hadoop
-from gui.hadoop.content import hadoop_snapshot
-from gui.spark import plugin as spark
-from gui.spark.content import spark_snapshot
+from scripts.apps._plugins import compatibility_group, implementation
 from scripts.apps.cluster_workspace import configuration as _configuration
 
 
-VIEWS = {'hadoop': hadoop.VIEWS, 'spark': spark.VIEWS}
+_APPS = compatibility_group('bigdata')
+VIEWS = {key: {v['view']: tuple(k for k in v['options'] if k != 'width') for v in p.data['views']}
+         for key, p in _APPS.items()}
+
+
+def __getattr__(name):
+    app = name.removesuffix('_snapshot')
+    if app not in _APPS:
+        raise AttributeError(name)
+    entry = implementation(_APPS[app])
+    return entry if name == app else getattr(entry, name)
 
 
 def register(registry):
-    hadoop.register(registry)
-    spark.register(registry)
+    for plugin in _APPS.values():
+        implementation(plugin).register(registry)
 
 
 def configuration(plan, clock=None):
-    provider = hadoop if plan.spec.app == 'hadoop' else spark
+    provider = implementation(_APPS[plan.spec.app])
     return _configuration(plan, clock, snapshot=provider.snapshot)

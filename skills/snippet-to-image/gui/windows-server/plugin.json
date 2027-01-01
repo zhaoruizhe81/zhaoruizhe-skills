@@ -1,0 +1,263 @@
+{
+  "id": "windows-server",
+  "name": "Windows Server",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 25,
+  "surface_order": 4,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "windows-server",
+    "view": "dashboard",
+    "frame": "workspace",
+    "text": "{}"
+  },
+  "views": [
+    {
+      "view": "dashboard",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "roles",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "dns",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "dhcp",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "iis",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "ad",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "gpo",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "ipv4",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "sharing",
+      "template": {
+        "name": "Windows Server",
+        "folder": "windows-server",
+        "function": "renderWindowsServer",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    }
+  ],
+  "default": "dashboard",
+  "aliases": [
+    "winserver",
+    "server"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "windows-server": {
+      "versions": [
+        "2019"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "bar": "#workspace .manager-bar",
+        "navigation": "#workspace .manager-nav",
+        "quick-start": "#workspace .quick-start",
+        "events": "#workspace .event-list",
+        "message": "#workspace .event-message",
+        "cards": "#workspace .role-cards",
+        "wizard": "#workspace .role-wizard",
+        "steps": "#workspace .wizard-steps",
+        "roles": "#workspace .role-tree",
+        "description": "#workspace .role-description",
+        "menu": "#workspace .mmc-menu",
+        "toolbar": "#workspace .mmc-toolbar",
+        "tree": "#workspace .mmc-tree",
+        "current": "#workspace .mmc-current",
+        "result": "#workspace .mmc-result",
+        "table": "#workspace .mmc-table",
+        "selected": "#workspace .mmc-row.selected",
+        "policy-tabs": "#workspace .gpo-tabs",
+        "status": "#workspace .mmc-status",
+        "connections": "#workspace .iis-connections",
+        "actions": "#workspace .iis-actions",
+        "sites": "#workspace .iis-sites",
+        "site": "#workspace .iis-site.selected",
+        "bindings": "#workspace .iis-bindings",
+        "documents": "#workspace .iis-documents",
+        "adapters": "#workspace .net-adapters",
+        "ipv4": "#workspace .ip-properties",
+        "ip": "#workspace .ip-address",
+        "dns": "#workspace .ip-dns",
+        "tabs": "#workspace .property-tabs",
+        "sharing": "#workspace .folder-sharing",
+        "security": "#workspace .folder-security",
+        "principals": "#workspace .principal-list",
+        "permissions": "#workspace .permissions"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js",
+    "components/windows-icons.js",
+    "components/windows-properties.css",
+    "components/windows-properties.js",
+    "components/windows.css",
+    "components/windows.js"
+  ]
+}

@@ -4,12 +4,8 @@
   const maxHeight = 2400;
   const padding = 12;
 
-  function draw(parent, tag, attrs = {}) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-    parent.append(node);
-    return node;
-  }
+  const draw = SnippetUI.svg;
+  const {groupLinks} = SnippetTopology;
 
   function text(parent, type, value, y = 0) {
     const node = draw(parent, 'text', {class: type, y});
@@ -57,26 +53,14 @@
       Math.abs(box.y - other.y) < box.h + other.h + gap;
   }
 
-  function crosses({a, b}, {x, y, w, h}) {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    return Math.abs(x - (a.x + b.x) / 2) < w + 2 + Math.abs(dx) / 2 &&
-      Math.abs(y - (a.y + b.y) / 2) < h + 2 + Math.abs(dy) / 2 &&
-      Math.abs((x - a.x) * dy - (y - a.y) * dx) < (w + 2) * Math.abs(dy) + (h + 2) * Math.abs(dx);
+  function crosses(edge, {x, y, w, h}) {
+    return SnippetTopology.crosses(edge, x, y, w + 2, h + 2);
   }
 
   // Both directions share one perpendicular, even for B -> A following A -> B.
   function connections(devices, links) {
-    const pairs = new Map(), edges = [];
-    for (const link of links) {
-      const a = devices.get(link.source), b = devices.get(link.target);
-      if (!a || !b) continue;
-      const key = JSON.stringify([link.source, link.target].sort());
-      if (!pairs.has(key)) pairs.set(key, []);
-      const edge = {a, b, link};
-      pairs.get(key).push(edge);
-      edges.push(edge);
-    }
-    for (const pair of pairs.values()) {
+    const {edges, groups} = groupLinks(devices, links);
+    for (const pair of groups) {
       const {a, b} = pair[0];
       const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       const dx = (b.x - a.x) / length, dy = (b.y - a.y) / length;

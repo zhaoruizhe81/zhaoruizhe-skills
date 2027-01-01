@@ -1,0 +1,125 @@
+{
+  "id": "wenxin",
+  "name": "文心一言",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 13,
+  "surface_order": 21,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "wenxin",
+    "view": "chat",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "chat",
+      "template": {
+        "name": "文心一言",
+        "folder": "wenxin",
+        "function": "renderWenxin",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "agent",
+      "template": {
+        "name": "文心一言",
+        "folder": "wenxin",
+        "function": "renderWenxin",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "avatar",
+        "images",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "image",
+      "template": {
+        "name": "文心一言",
+        "folder": "wenxin",
+        "function": "renderWenxin",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    }
+  ],
+  "default": "chat",
+  "surfaces": {
+    "wenxin": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "main": "#workspace .main",
+        "topbar": "#workspace .topbar",
+        "thread": "#workspace .thread",
+        "composer": "#workspace .composer",
+        "draft": "#workspace .composer .draft",
+        "tools": "#workspace .composer .tools",
+        "send-button": "#workspace .send",
+        "agent": "#workspace .intro",
+        "studio": "#workspace .thread.studio",
+        "first-record": "#workspace .studio > .record:first-child",
+        "first-gallery": "#workspace .studio > .record:first-child .gallery"
+      }
+    }
+  },
+  "components": [
+    "components/dialogue.css",
+    "components/dialogue.js",
+    "components/font.js",
+    "components/rich.js"
+  ],
+  "compat_group": "creative"
+}

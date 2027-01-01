@@ -1,0 +1,167 @@
+{
+  "id": "ensp",
+  "name": "eNSP",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 23,
+  "surface_order": 6,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "ensp",
+    "view": "config",
+    "frame": "workspace",
+    "text": "{}"
+  },
+  "views": [
+    {
+      "view": "topology",
+      "template": {
+        "name": "eNSP",
+        "folder": "ensp",
+        "function": "renderEnsp",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node",
+        "icon_color",
+        "show_ports"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "config",
+      "template": {
+        "name": "eNSP",
+        "folder": "ensp",
+        "function": "renderEnsp",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "client",
+      "template": {
+        "name": "eNSP",
+        "folder": "ensp",
+        "function": "renderEnsp",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "terminal",
+      "template": {
+        "name": "eNSP",
+        "folder": "ensp",
+        "function": "renderEnsp",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "rules": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "console",
+      "template": {
+        "name": "eNSP",
+        "folder": "ensp",
+        "function": "renderEnsp",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "rules": "hook",
+      "modes": [
+        "ansi"
+      ]
+    }
+  ],
+  "default": "topology",
+  "inherit": true,
+  "surfaces": {
+    "ensp": {
+      "versions": [
+        "1.3.00.200T"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace .toolbar",
+        "palette": "#workspace .palette",
+        "models": "#workspace .models",
+        "canvas": "#workspace .topology",
+        "selected-device": "#workspace .device.selected",
+        "port": "#workspace .port-label",
+        "status": "#workspace .status",
+        "tabs": "#workspace .tabs",
+        "active-tab": "#workspace .tab.active",
+        "console": "#workspace .ensp-tty",
+        "config": "#workspace .basic-config",
+        "ipv4": "#workspace .ipv4",
+        "ipv6": "#workspace .ipv6",
+        "dns": "#workspace .dns",
+        "client": "#workspace .http-client",
+        "response": "#workspace .http-response",
+        "download": "#workspace .download-dialog"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "components/topology.js",
+    "components/ui.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ]
+}

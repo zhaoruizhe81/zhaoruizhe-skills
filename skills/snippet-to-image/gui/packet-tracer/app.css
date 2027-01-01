@@ -24,6 +24,8 @@ html, body { margin: 0; }
   border-radius: 4px; text-align: center; }
 .pt-tty { position: relative; overflow: hidden; }
 .pt-tty .xterm-viewport { overflow: hidden; }
+/* The static track below replaces xterm's fading overlay during capture. */
+.pt-tty .scrollbar { display: none; }
 .pt-tty .mark { position: absolute; left: 0; right: 0; z-index: 5; border: 2px solid red; }
 #workspace .pt-tail { padding-right: 19px; }
 .pt-tty-scroll { position: absolute; inset: 0 0 0 auto; width: 15px; background: #f0f0f0; }

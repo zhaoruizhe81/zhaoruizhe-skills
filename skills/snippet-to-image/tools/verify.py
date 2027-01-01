@@ -51,6 +51,7 @@ def render_env(work):
         cache = Path(env.get('XDG_CACHE_HOME') or Path.home() / '.cache')
         env['PLAYWRIGHT_BROWSERS_PATH'] = str(cache.resolve() / 'ms-playwright')
     env.update(XDG_CACHE_HOME=str(work / 'cache'), SNIPPET_CACHE_HOME=str(work / 'cache' / 'snippet'),
+               SNIPPET_PLUGIN_HOME=str(work / 'plugin-home'),
                PYTHONDONTWRITEBYTECODE='1')
     return env
 

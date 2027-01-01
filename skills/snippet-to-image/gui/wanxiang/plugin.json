@@ -1,0 +1,98 @@
+{
+  "id": "wanxiang",
+  "name": "通义万相",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 16,
+  "surface_order": 26,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "wanxiang",
+    "view": "image",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "image",
+      "template": {
+        "name": "通义万相",
+        "folder": "wanxiang",
+        "function": "renderWanxiang",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    },
+    {
+      "view": "video",
+      "template": {
+        "name": "通义万相",
+        "folder": "wanxiang",
+        "function": "renderWanxiang",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    }
+  ],
+  "default": "image",
+  "surfaces": {
+    "wanxiang": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "composer": "#workspace .composer",
+        "controls": "#workspace .controls",
+        "generate-button": "#workspace .submit",
+        "first-record": "#workspace .record:first-of-type",
+        "first-gallery": "#workspace .record:first-of-type .gallery",
+        "topbar": "#workspace .topbar",
+        "content": "#workspace .content",
+        "input": "#workspace .input"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/studio.css",
+    "components/studio.js"
+  ],
+  "compat_group": "creative"
+}

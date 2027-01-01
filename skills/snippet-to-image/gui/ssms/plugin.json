@@ -1,0 +1,441 @@
+{
+  "id": "ssms",
+  "name": "SSMS",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 27,
+  "surface_order": 2,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "views": [
+    {
+      "view": "connect",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "explorer",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 300
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "database",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "designer",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "query",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "panel",
+        "current_line",
+        "highlight_lines",
+        "active_result"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "query": {
+        "splitter": true,
+        "multiple": true,
+        "literal": true
+      },
+      "grid": true,
+      "line_numbers": true
+    },
+    {
+      "view": "result",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "active_result"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "grid": true
+    },
+    {
+      "view": "messages",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "data",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "panel",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "grid": true
+    },
+    {
+      "view": "diagram",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "plan",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "tables",
+        "tabs",
+        "active_tab",
+        "node",
+        "query_id"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "security",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "backup",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "restore",
+      "template": {
+        "name": "SSMS",
+        "folder": "ssms",
+        "function": "renderSsms",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "catalog_file",
+        "connection",
+        "database"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    }
+  ],
+  "default": "query",
+  "aliases": [
+    "sqlserver"
+  ],
+  "versions": {
+    "ssms18": "18",
+    "ssms19": "19"
+  },
+  "inherit": true,
+  "surfaces": {
+    "ssms": {
+      "versions": [
+        "19",
+        "18"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "menu": "#workspace .ssms-menu",
+        "toolbar": "#workspace .ssms-tools",
+        "execute": "#workspace .execute-button",
+        "database": "#workspace .database-selector",
+        "explorer": "#workspace .object-explorer",
+        "tree": "#workspace .object-tree",
+        "object": "#workspace .object-node.selected",
+        "tabs": "#workspace .document-tabs",
+        "main": "#workspace .ssms-main",
+        "editor": "#workspace .sql-editor",
+        "selection": "#workspace .sql-selection",
+        "results": "#workspace .ssms-output",
+        "grid": "#workspace .result-grid.active .ssms-grid",
+        "cell": "#workspace .result-cell.selected",
+        "messages": "#workspace .messages",
+        "error": "#workspace .message-error",
+        "status": "#workspace .query-status",
+        "designer": "#workspace .table-designer",
+        "column": "#workspace .design-row.selected",
+        "properties": "#workspace .column-properties",
+        "diagram": "#workspace .database-diagram",
+        "table": "#workspace .diagram-table.selected",
+        "plan": "#workspace .execution-plan",
+        "operator": "#workspace .plan-node.selected",
+        "statement": "#workspace .plan-statement",
+        "server": "#workspace .server-name",
+        "authentication": "#workspace .authentication",
+        "dialog": "#workspace .dialog-body",
+        "pages": "#workspace .dialog-pages",
+        "files": "#workspace .database-files",
+        "roles": "#workspace .server-roles",
+        "membership": "#workspace .database-roles",
+        "permissions": "#workspace .permissions",
+        "destination": "#workspace .backup-destination",
+        "sets": "#workspace .restore-sets"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "ssms",
+    "view": "query",
+    "frame": "workspace"
+  },
+  "option_groups": [
+    {
+      "name": "ClusterOptions",
+      "heading": "Spark",
+      "order": 120,
+      "fields": [
+        {
+          "name": "query_id",
+          "type": "int",
+          "help": "Spark SQL execution ID or SSMS ShowPlan statement number (1-based)",
+          "bounds": [
+            0,
+            null
+          ]
+        }
+      ],
+      "shared": true
+    }
+  ]
+}

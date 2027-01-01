@@ -21,6 +21,7 @@ def capabilities(preset=None):
     from scripts.apps.catalog import ALL_SPECS, DEFAULT_VIEWS, REGISTRY, app_name
     from scripts.apps.surfaces import SURFACES
     from scripts.core.presentation import DOCUMENT_TARGETS
+    from scripts.plugins.discovery import active
     from scripts.presets import PRESETS
 
     names = sorted(set(PRESETS) | set(DEFAULT_VIEWS))
@@ -65,7 +66,10 @@ def capabilities(preset=None):
     presets = {name: dict(app=app_name(name), default_view=DEFAULT_VIEWS.get(name, 'auto')) for name in names}
     for name in presets.keys() & REGISTRY.versions.keys():
         presets[name]['ui_version'] = REGISTRY.versions[name]
-    return dict(presets=presets, views=views, templates=surfaces,
+    plugins = {p.id: dict(name=p.data['name'], version=p.version, api_version=p.data['api_version'],
+                          builtin=p.builtin, requires=p.data.get('requires', {}), components=p.data.get('components', []))
+               for p in active() if p.id in apps}
+    return dict(plugins=plugins, presets=presets, views=views, templates=surfaces,
                 document_targets=[*DOCUMENT_TARGETS, 'line-N'] if any('document' in v for v in views) else [],
                 suffixes={k: v for k, v in REGISTRY.suffixes.items() if v in apps},
                 implicit_views={k: v for k, v in REGISTRY.implicit.items() if v in apps})
@@ -83,26 +87,31 @@ def _gui():
     from scripts.apps.surfaces import SURFACES
     from scripts.core.plan import make_plans
     from scripts.core.request import Request
-    from scripts.engines.browser import Browser, GUI_ROOT, RenderPage
+    from scripts.engines.browser import Browser, RenderPage
     from scripts.engines.document import layout_pages
+    from scripts.plugins.discovery import active
+    from scripts.plugins.runtime import sample_request
 
-    missing = [name for name in SURFACES if not (GUI_ROOT / name / 'index.html').is_file()]
-    if missing:
-        raise ValueError(f'缺少 GUI 模板 {missing}')
-    req = Request(preset='xshell', text='中文 OK', width=600, region='left-terminal', output=Path('unused.png'))
-    plan = next(make_plans(req))
-    template = plan.spec.template
+    report = dict(templates=len(SURFACES))
     with Browser() as gui:
-        with gui.render(RenderPage(None, template, template.configure(plan, clock=datetime.now), req)) as image:
-            image.load()
-            report = dict(chromium=gui.browser.version, templates=len(SURFACES), test_image=image.size)
-        for name, data in [('text', dict(text='中文 OK')), ('grid', dict(text='id,name\n1,中文', grid=True))]:
+        if active():
+            req = sample_request(active()[0])
+            plan = next(make_plans(req))
+            template = plan.spec.template
+            with gui.render(RenderPage(None, template, template.configure(plan, clock=datetime.now), req)) as image:
+                image.load()
+                report.update(test_image=image.size, plugin=plan.spec.app)
+        samples = [('text', dict(text='中文 OK'))]
+        if any(p.data.get('layout_view') for p in active()):
+            samples.append(('grid', dict(text='id,name\n1,中文', grid=True)))
+        for name, data in samples:
             req = Request(output=Path('unused.png'), **data)
             number, block = next(layout_pages(next(make_plans(req))))
             with gui.render(RenderPage(number, None, block, req)) as image:
                 if min(image.size) <= 1:
                     raise ValueError(f'{name} 渲染结果为空')
                 report[name] = image.size
+        report['chromium'] = gui.browser.version
         return report
 
 

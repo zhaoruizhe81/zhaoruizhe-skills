@@ -1,5 +1,5 @@
 {
-  "version": "5.6.0",
+  "version": "6.6.0",
   "options": {
     "batch": {
       "flag": "--batch",
@@ -843,6 +843,498 @@
       "group": "KeilOptions",
       "type": "str",
       "repeated": true
+    }
+  },
+  "plugins": {
+    "xshell": {
+      "name": "Xshell",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "navicat": {
+      "name": "Navicat",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js"
+      ]
+    },
+    "vmware": {
+      "name": "VMware Workstation",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "wireshark": {
+      "name": "Wireshark",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "doubao": {
+      "name": "豆包",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "jimeng": {
+      "name": "即梦",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "haimian": {
+      "name": "海绵音乐",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "deepseek": {
+      "name": "DeepSeek",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "kimi": {
+      "name": "Kimi",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "coze": {
+      "name": "扣子",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "qwen": {
+      "name": "通义千问",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/dialogue.css",
+        "components/dialogue.js",
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "yuanbao": {
+      "name": "腾讯元宝",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/dialogue.css",
+        "components/dialogue.js",
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "wenxin": {
+      "name": "文心一言",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/dialogue.css",
+        "components/dialogue.js",
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "xinghuo": {
+      "name": "讯飞星火",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/dialogue.css",
+        "components/dialogue.js",
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "bailian": {
+      "name": "阿里云百炼",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "wanxiang": {
+      "name": "通义万相",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/studio.css",
+        "components/studio.js"
+      ]
+    },
+    "kling": {
+      "name": "可灵 AI",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/studio.css",
+        "components/studio.js"
+      ]
+    },
+    "idea": {
+      "name": "IntelliJ IDEA",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js"
+      ]
+    },
+    "eclipse": {
+      "name": "Eclipse",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js"
+      ]
+    },
+    "jupyter": {
+      "name": "Jupyter Notebook",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/rich.js"
+      ]
+    },
+    "hadoop": {
+      "name": "Hadoop",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "spark": {
+      "name": "Spark",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js"
+      ]
+    },
+    "ensp": {
+      "name": "eNSP",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "components/topology.js",
+        "components/ui.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "packet-tracer": {
+      "name": "Cisco Packet Tracer",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "components/topology.js",
+        "components/ui.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "windows-server": {
+      "name": "Windows Server",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js",
+        "components/windows-icons.js",
+        "components/windows-properties.css",
+        "components/windows-properties.js",
+        "components/windows.css",
+        "components/windows.js"
+      ]
+    },
+    "windows-client": {
+      "name": "Windows client",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js",
+        "components/windows-icons.js",
+        "components/windows-properties.css",
+        "components/windows-properties.js",
+        "components/windows.css",
+        "components/windows.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "ssms": {
+      "name": "SSMS",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "access": {
+      "name": "Access",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "vscode": {
+      "name": "Visual Studio Code",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "pycharm": {
+      "name": "PyCharm",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "devcpp": {
+      "name": "Dev-C++",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/native-ide.css",
+        "components/native-ide.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "keil": {
+      "name": "Keil µVision",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/native-ide.css",
+        "components/native-ide.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "python-idle": {
+      "name": "Python IDLE",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
+    },
+    "cmd": {
+      "name": "Command Prompt",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js",
+        "components/windows-terminal.css",
+        "components/windows-terminal.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "powershell": {
+      "name": "Windows PowerShell",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/terminal.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js",
+        "components/windows-terminal.css",
+        "components/windows-terminal.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "ubuntu": {
+      "name": "Ubuntu",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/terminal.js",
+        "components/ui.css",
+        "components/ui.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
+    },
+    "mysql": {
+      "name": "MySQL",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/editor.js",
+        "components/font.js",
+        "components/terminal.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js",
+        "vendor/xterm/css/xterm.css",
+        "vendor/xterm/lib/xterm.js"
+      ]
     }
   },
   "presets": {

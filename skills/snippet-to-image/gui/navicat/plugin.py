@@ -5,10 +5,10 @@ from wcwidth import iter_graphemes, wcswidth
 
 from scripts.content.source import prepare_text, read_source_text, source_lexer
 from scripts.grid_data import parse_grid, selected_cell
-from scripts.presets import PRESETS
 from scripts.sql_split import split_sql
 from scripts.apps.editor import label, names, settings, styled_lines
 from scripts.apps.registry import CODE, TABS, WORKBENCH, QueryInput, Template, ViewSpec
+from .document import PRESETS
 
 DATABASE_VIEWS = {'result': 'grid', 'structure': 'structure', 'messages': 'messages'}
 

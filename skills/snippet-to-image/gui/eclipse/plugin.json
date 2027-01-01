@@ -1,0 +1,171 @@
+{
+  "id": "eclipse",
+  "name": "Eclipse",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 19,
+  "surface_order": 14,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "views": [
+    {
+      "view": "project",
+      "template": {
+        "name": "Eclipse Package Explorer",
+        "folder": "eclipse",
+        "function": "renderEclipse",
+        "min_width": 240
+      },
+      "frames": [
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project",
+        "project_tree"
+      ],
+      "rules": "hook",
+      "validate": "hook",
+      "isolated_source": true,
+      "alternate_inputs": [
+        "project_tree"
+      ]
+    },
+    {
+      "view": "editor",
+      "template": {
+        "name": "Eclipse",
+        "folder": "eclipse",
+        "function": "renderEclipse",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "run",
+      "template": {
+        "name": "Eclipse",
+        "folder": "eclipse",
+        "function": "renderEclipse",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name"
+      ],
+      "log_frame": "session",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "debug",
+      "template": {
+        "name": "Eclipse",
+        "folder": "eclipse",
+        "function": "renderEclipse",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text",
+        "run_name",
+        "variable"
+      ],
+      "log_frame": "session",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    }
+  ],
+  "default": "editor",
+  "inherit": true,
+  "surfaces": {
+    "eclipse": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "editor": "#workspace .editor",
+        "source": "#workspace .source",
+        "current-line": "#workspace .source-line.current",
+        "active-tab": "#workspace .editor-tab.active",
+        "console": "#workspace .console",
+        "tool-window": "#workspace .tool-window",
+        "project": "#workspace .package-explorer",
+        "tabs": "#workspace .editor .tab-list",
+        "toolbar": "#workspace .main-toolbar",
+        "outline": "#workspace .outline",
+        "debug": "#workspace .debug-view",
+        "variables": "#workspace .variables",
+        "status": "#workspace .status-bar"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js"
+  ],
+  "sample": {
+    "preset": "eclipse",
+    "view": "editor",
+    "frame": "workspace",
+    "text": "OK"
+  }
+}

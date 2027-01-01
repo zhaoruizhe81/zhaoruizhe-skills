@@ -53,7 +53,7 @@ def markdown(data):
     views = data['views']
     total = len({(v['app'], v['view']) for v in views})
     lines = ['# 软件、视图和截图区域', '',
-             f"版本 {data['version']}。共 {total} 种软件与视图组合，另有 {len(views)-total} 种带框变体，"
+             f"版本 {data['version']}。共 {len(data['plugins'])} 个插件，{total} 种软件与视图组合，另有 {len(views)-total} 种带框变体，"
              f"{len(data['templates'])} 套 GUI 模板，{len(data['options'])} 个公开参数。", '',
              '本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。', '',
              '## 预设与别名', '', '`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。', '',

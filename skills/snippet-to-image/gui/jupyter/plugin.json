@@ -1,0 +1,141 @@
+{
+  "id": "jupyter",
+  "name": "Jupyter Notebook",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 20,
+  "surface_order": 15,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "views": [
+    {
+      "view": "notebook",
+      "template": {
+        "name": "Jupyter Notebook",
+        "folder": "jupyter",
+        "function": "renderJupyter",
+        "min_width": 360,
+        "paginate": true
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "cells",
+        "active_cell",
+        "split_cells",
+        "notebook_name",
+        "execution_count",
+        "cell_output"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer"
+      ]
+    }
+  ],
+  "default": "notebook",
+  "implicit": [
+    "notebook"
+  ],
+  "suffixes": [
+    ".ipynb"
+  ],
+  "inherit": true,
+  "surfaces": {
+    "jupyter": {
+      "versions": [
+        "7"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "title": "#workspace .titlebar",
+        "menu": "#workspace .menubar",
+        "toolbar": "#workspace .toolbar",
+        "kernel": "#workspace .kernel",
+        "notebook": "#workspace .notebook",
+        "active-cell": "#workspace .cell.active",
+        "input": "#workspace .cell.active > .input",
+        "first-output": "#workspace .cell.active > .output:nth-child(2)"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/rich.js"
+  ],
+  "sample": {
+    "preset": "jupyter",
+    "view": "notebook",
+    "frame": "workspace",
+    "text": "OK"
+  },
+  "option_groups": [
+    {
+      "name": "NotebookOptions",
+      "heading": "Jupyter Notebook",
+      "order": 80,
+      "fields": [
+        {
+          "name": "cells",
+          "type": "str",
+          "help": "Select original cells in document order",
+          "metavar": "1,3-5",
+          "parse": "positions"
+        },
+        {
+          "name": "active_cell",
+          "type": "int",
+          "help": "Highlight by original 1-based position",
+          "bounds": [
+            1,
+            null
+          ]
+        },
+        {
+          "name": "split_cells",
+          "type": "int",
+          "help": "Selected cells per numbered PNG",
+          "bounds": [
+            1,
+            null
+          ]
+        },
+        {
+          "name": "notebook_name",
+          "type": "str",
+          "help": "Displayed notebook name",
+          "aliases": [
+            "n",
+            "no"
+          ]
+        },
+        {
+          "name": "execution_count",
+          "type": "int",
+          "help": "Execution number for a single source snippet",
+          "bounds": [
+            0,
+            null
+          ]
+        },
+        {
+          "name": "cell_output",
+          "type": "str",
+          "help": "Recorded stdout for a single source snippet"
+        }
+      ]
+    }
+  ]
+}

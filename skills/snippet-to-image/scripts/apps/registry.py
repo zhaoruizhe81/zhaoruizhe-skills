@@ -1,4 +1,4 @@
-"""Explicit registrations. No discovery from the filesystem or user input."""
+"""Provider contract shared by registration, manifest indexing and rendering."""
 from dataclasses import dataclass
 from typing import Callable
 
@@ -28,6 +28,7 @@ class Template:
     selector: str = '#workspace'
     min_width: int = 240
     paginate: Callable | None = None
+    platforms: tuple[str, ...] = ('windows',)
 
 
 @dataclass(frozen=True)
@@ -71,9 +72,7 @@ class ViewSpec:
 
     @property
     def platforms(self):
-        if self.template and self.template.folder == 'ubuntu':
-            return ('linux',)
-        return ('windows',) if self.template else ('windows', 'linux', 'macos')
+        return self.template.platforms if self.template else ('windows', 'linux', 'macos')
 
     def default_frame(self, has_editor):
         return self.frames[0] if has_editor or not self.log_frame else self.log_frame

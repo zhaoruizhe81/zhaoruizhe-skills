@@ -1,0 +1,68 @@
+{
+  "id": "bailian",
+  "name": "阿里云百炼",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 15,
+  "surface_order": 24,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "bailian",
+    "view": "workflow",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "workflow",
+      "template": {
+        "name": "阿里云百炼",
+        "folder": "bailian",
+        "function": "renderBailian",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    }
+  ],
+  "default": "workflow",
+  "surfaces": {
+    "bailian": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "header": "#workspace .header",
+        "sidebar": "#workspace .sidebar",
+        "canvas": "#workspace .canvas",
+        "toolbar": "#workspace .tools",
+        "selected-node": "#workspace .node.selected",
+        "config": "#workspace .panel.config",
+        "trial": "#workspace .panel.trial",
+        "trace": "#workspace .trial .trace",
+        "output": "#workspace .trial .final",
+        "publish-button": "#workspace .menu .publish"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "compat_group": "creative"
+}

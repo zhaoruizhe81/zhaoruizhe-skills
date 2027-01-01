@@ -1,0 +1,214 @@
+{
+  "id": "cmd",
+  "name": "Command Prompt",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 34,
+  "surface_order": 34,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 6,
+    "views_order": 7,
+    "presets": [
+      "cmd"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "session_os": "windows",
+  "default_for_shell": "cmd",
+  "views": [
+    {
+      "view": "terminal",
+      "document": true,
+      "prompt": true,
+      "modes": [
+        "ansi",
+        "plain_text",
+        "mysql_table"
+      ]
+    },
+    {
+      "view": "console",
+      "template": {
+        "name": "Command Prompt",
+        "folder": "cmd",
+        "function": "renderWindowsTerminal",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "rows",
+        "box"
+      ],
+      "prompt": true,
+      "rules": "hook",
+      "validate": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "windows-terminal",
+      "template": {
+        "name": "Command Prompt",
+        "folder": "cmd",
+        "function": "renderWindowsTerminal",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "prompt": true,
+      "rules": "hook",
+      "validate": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "terminal",
+      "framed": true,
+      "template": {
+        "name": "Command Prompt",
+        "folder": "cmd",
+        "function": "renderWindowsTerminal",
+        "min_width": 240
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "rows",
+        "box",
+        "right_input",
+        "right_text",
+        "split",
+        "focus",
+        "right_box"
+      ],
+      "prompt": true,
+      "rules": "hook",
+      "validate": "hook",
+      "modes": [
+        "ansi"
+      ]
+    }
+  ],
+  "surfaces": {
+    "cmd": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "tabs": "#workspace .shell-tabs",
+        "active-tab": "#workspace .shell-tab.active",
+        "tab-bar": "#workspace .shell-tab-bar",
+        "console": "#workspace .shell-console",
+        "terminal": "#workspace .shell-console",
+        "left": "#workspace .shell-pane.left",
+        "right": "#workspace .shell-pane.right",
+        "left-terminal": "#workspace .left .shell-tty",
+        "right-terminal": "#workspace .right .shell-tty",
+        "splitter": "#workspace .shell-divider"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js",
+    "components/windows-terminal.css",
+    "components/windows-terminal.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ],
+  "sample": {
+    "preset": "cmd",
+    "view": "console",
+    "frame": "workspace",
+    "text": "OK"
+  },
+  "option_groups": [
+    {
+      "name": "XshellOptions",
+      "heading": "Xshell and Windows Terminal",
+      "order": 50,
+      "fields": [
+        {
+          "name": "right_input",
+          "type": "path",
+          "help": "Second log file",
+          "exclusive": "right",
+          "clear_explicitly": "requires preset xshell or a Windows Terminal split"
+        },
+        {
+          "name": "right_text",
+          "type": "str",
+          "help": "Second pane inline text",
+          "exclusive": "right",
+          "clear_explicitly": "requires preset xshell or a Windows Terminal split"
+        },
+        {
+          "name": "focus",
+          "type": "str",
+          "choices": [
+            "left",
+            "right"
+          ]
+        },
+        {
+          "name": "split",
+          "type": "int",
+          "help": "Left pane percentage, 20-80 (Xshell 72, Windows Terminal 50)",
+          "bounds": [
+            20,
+            80
+          ]
+        },
+        {
+          "name": "right_box",
+          "type": "strings",
+          "help": "Mark in the right pane, same format as --box",
+          "parse": "selectors"
+        }
+      ],
+      "shared": true
+    }
+  ]
+}

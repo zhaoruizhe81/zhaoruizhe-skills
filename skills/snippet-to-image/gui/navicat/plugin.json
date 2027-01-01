@@ -1,0 +1,193 @@
+{
+  "id": "navicat",
+  "name": "Navicat",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 2,
+  "surface_order": 12,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 1,
+    "views_order": null,
+    "presets": [
+      "navicat",
+      "navicat-dark"
+    ],
+    "diagnostics": false,
+    "system_fonts": false
+  },
+  "infer_on": [
+    "sql_file"
+  ],
+  "layout_view": "result",
+  "sql_lexer": "mysql",
+  "views": [
+    {
+      "view": "editor",
+      "document": true,
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "result",
+      "document": true,
+      "grid": true,
+      "panel_flag": "grid"
+    },
+    {
+      "view": "structure",
+      "document": true,
+      "grid": true,
+      "panel_flag": "structure"
+    },
+    {
+      "view": "messages",
+      "document": true,
+      "panel_flag": "messages"
+    },
+    {
+      "view": "terminal",
+      "template": {
+        "name": "Navicat",
+        "folder": "navicat",
+        "function": "renderNavicat",
+        "min_width": 240
+      },
+      "frames": [
+        "none",
+        "session"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook",
+      "modes": [
+        "plain_text"
+      ]
+    },
+    {
+      "view": "query",
+      "template": {
+        "name": "Navicat Query",
+        "folder": "navicat/query",
+        "function": "renderNavicatQuery",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "connection",
+        "database",
+        "tables",
+        "active_result"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ],
+      "query": {
+        "splitter": true,
+        "multiple": true
+      },
+      "grid": "hook"
+    },
+    {
+      "view": "editor",
+      "framed": true,
+      "template": {
+        "name": "Navicat Query",
+        "folder": "navicat/query",
+        "function": "renderNavicatQuery",
+        "min_width": 640
+      },
+      "frames": [
+        "session",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "connection",
+        "database",
+        "tables"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    }
+  ],
+  "aliases": [
+    "navicat-dark"
+  ],
+  "implicit": [
+    "result",
+    "structure",
+    "messages",
+    "query"
+  ],
+  "surfaces": {
+    "navicat": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace #toolbar",
+        "console": "#workspace #transcript"
+      }
+    },
+    "navicat/query": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace #toolbar",
+        "tree": "#workspace #tree",
+        "query": "#workspace #document",
+        "tabs": "#workspace #tabs",
+        "query-toolbar": "#workspace #query-toolbar",
+        "connection": "#workspace #connection-bar",
+        "run-button": "#workspace #connection-bar > .dropdown",
+        "editor": "#workspace #editor",
+        "results": "#workspace #results",
+        "result-tabs": "#workspace #result-tabs",
+        "grid": "#workspace #grid",
+        "selected-cell": "#workspace #grid .selected"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js"
+  ],
+  "sample": {
+    "preset": "navicat",
+    "view": "terminal",
+    "frame": "none",
+    "text": "OK"
+  }
+}

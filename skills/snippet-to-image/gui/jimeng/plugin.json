@@ -1,0 +1,96 @@
+{
+  "id": "jimeng",
+  "name": "即梦",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 6,
+  "surface_order": 25,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "jimeng",
+    "view": "image",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "image",
+      "template": {
+        "name": "即梦",
+        "folder": "jimeng",
+        "function": "renderJimeng",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    },
+    {
+      "view": "video",
+      "template": {
+        "name": "即梦",
+        "folder": "jimeng",
+        "function": "renderJimeng",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "records.images",
+        "records.references"
+      ]
+    }
+  ],
+  "default": "image",
+  "surfaces": {
+    "jimeng": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "composer": "#workspace .composer",
+        "controls": "#workspace .controls",
+        "generate-button": "#workspace .submit",
+        "first-record": "#workspace .record:first-of-type",
+        "first-gallery": "#workspace .record:first-of-type .gallery",
+        "topbar": "#workspace .topbar",
+        "content": "#workspace .content",
+        "input": "#workspace .input-area"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "compat_group": "creative"
+}

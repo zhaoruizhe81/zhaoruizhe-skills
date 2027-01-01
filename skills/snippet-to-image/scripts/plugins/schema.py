@@ -1,0 +1,166 @@
+"""Validate an entire candidate installation from data, without running its entries."""
+import re
+
+from .discovery import GUI_ROOT, ID
+from .options import option_names
+
+
+_WINDOW_FIELDS = {'width', 'tabs', 'active_tab', 'rows', 'box'}
+_CONFIGURE_FIELDS = {
+    'id', 'name', 'version', 'api_version', 'entry', 'provider', 'requires', 'components', 'sample',
+    'default', 'views', 'aliases', 'versions', 'suffixes', 'implicit', 'order', 'surface_order',
+    'option_groups', 'platforms', 'locales', 'ui_versions', 'targets', 'surfaces',
+}
+
+
+def names(values, key, default=()):
+    items = values.get(key, default)
+    if (not isinstance(items, (list, tuple)) or not all(isinstance(x, str) and x.strip() for x in items)
+            or len(items) != len(set(items))):
+        raise ValueError(f'{key} must contain distinct nonempty strings')
+    return tuple(items)
+
+
+def surface_data(plugin):
+    data = plugin.data
+    if 'surfaces' in data:
+        return data['surfaces']
+    return {plugin.id: dict(versions=data.get('ui_versions', ['default']), locales=data.get('locales', ['zh-CN']),
+                            targets={'workspace': '#workspace', **data.get('targets', {})})}
+
+
+def _surfaces(plugin):
+    for component in names(plugin.data, 'components'):
+        if (not re.fullmatch(r'(components|vendor)/(?:[\w-]+/)*[\w.-]+', component)
+                or not (GUI_ROOT / component).is_file()):
+            raise ValueError(f'invalid shared component {component}')
+    surfaces = surface_data(plugin)
+    if not isinstance(surfaces, dict):
+        raise ValueError('surfaces must be an object')
+    for folder, spec in surfaces.items():
+        parts = folder.split('/')
+        if parts[0] != plugin.id or not all(ID.fullmatch(x) for x in parts):
+            raise ValueError(f'invalid template folder {folder}')
+        page = plugin.path.joinpath(*parts[1:], 'index.html')
+        if not page.is_file() or not page.resolve().is_relative_to(plugin.path.resolve()):
+            raise ValueError(f'missing or invalid template {folder}/index.html')
+        if not names(spec, 'locales') or not names(spec, 'versions'):
+            raise ValueError('a surface requires locales and versions')
+        if set(spec['locales']) - {'zh-CN', 'en-US'}:
+            raise ValueError('unknown locale')
+        targets = spec.get('targets')
+        if (not isinstance(targets, dict) or targets.get('workspace') != '#workspace'
+                or not all(k and isinstance(v, str) and v.strip() for k, v in targets.items())):
+            raise ValueError('surface targets must include workspace = #workspace')
+    return surfaces
+
+
+def _validate(plugin, options, claimed):
+    data = plugin.data
+    entry = plugin.path / data['entry']
+    if entry.is_symlink() or not entry.is_file():
+        raise ValueError('missing or invalid Python entry')
+    registry = data.get('provider') == 'registry'
+    platforms = names(data, 'platforms', ('windows',))
+    if not platforms or set(platforms) - {'linux', 'windows', 'macos'}:
+        raise ValueError('invalid platforms')
+    if not registry and data.keys() - _CONFIGURE_FIELDS:
+        raise ValueError(f'unknown configure fields {sorted(data.keys() - _CONFIGURE_FIELDS)}')
+    local_fields = {field['name'] for group in data.get('option_groups', ()) for field in group['fields']}
+    declared = set()
+    if 'document' in data:
+        doc = data['document']
+        if (type(doc.get('order')) is not int or type(doc.get('views_order')) not in (int, type(None))
+                or not all(type(doc.get(key)) is bool for key in ('diagnostics', 'system_fonts'))
+                or not names(doc, 'presets')):
+            raise ValueError('invalid document metadata')
+        for preset in doc['presets']:
+            if preset not in (plugin.id, *names(data, 'aliases')) or ('preset', preset) in claimed:
+                raise ValueError(f'invalid or duplicate document preset {preset}')
+            claimed.add(('preset', preset))
+    if 'sample' in data and not isinstance(data['sample'], dict):
+        raise ValueError('sample must be an object')
+    folders = _surfaces(plugin)
+    used, views, framed = set(), {}, set()
+    for item in data['views']:
+        view = item.get('view')
+        if not isinstance(view, str) or not ID.fullmatch(view):
+            raise ValueError(f'invalid view {view!r}')
+        frames = names(item, 'frames', ('none',) if registry else ('workspace',))
+        if not frames or set(frames) - {'workspace', 'session', 'none'}:
+            raise ValueError(f'{view}: invalid frames')
+        if item.get('framed'):
+            if view not in views or view in framed or set(frames).intersection(views[view]):
+                raise ValueError(f'duplicate or conflicting framed view {view}')
+            framed.add(view)
+        elif view in views:
+            raise ValueError(f'duplicate view {view}')
+        else:
+            views[view] = frames
+        for key in ('options', 'modes', 'alternate_inputs'):
+            unknown = set(names(item, key)) - options
+            if unknown:
+                raise ValueError(f'{view}: unknown {key} {sorted(unknown)}')
+        names(item, 'assets')
+        if not registry:
+            declared.update(item.get('options', ()))
+            if declared - _WINDOW_FIELDS - local_fields:
+                raise ValueError(f'{view}: options must belong to this plugin or be window controls')
+            if set(item.get('modes', ())) - {'ansi', 'plain_text', 'lexer', 'mysql_table'}:
+                raise ValueError(f'{view}: invalid input modes')
+            for flag in ('framed', 'allow_empty', 'line_numbers'):
+                if flag in item and type(item[flag]) is not bool:
+                    raise ValueError(f'{view}: {flag} must be a boolean')
+        if item.get('document'):
+            if not registry or 'template' in item:
+                raise ValueError(f'{view}: invalid document')
+            continue
+        template = item.get('template', {})
+        folder = template.get('folder', plugin.id)
+        if folder not in folders:
+            raise ValueError(f'{view}: unknown template folder {folder}')
+        used.add(folder)
+        if not re.fullmatch(r'[A-Za-z_$][\w$]*', template.get('function', 'renderWorkspace')):
+            raise ValueError(f'{view}: invalid render function')
+        limit = template.get('min_width', 240)
+        if type(limit) is not int or not 1 <= limit <= 8192:
+            raise ValueError(f'{view}: invalid min_width')
+        if not registry and (set(item) - {'view', 'frames', 'framed', 'options', 'allow_empty', 'template',
+                                          'modes', 'assets', 'line_numbers'} or
+                             template.keys() - {'name', 'folder', 'function', 'min_width'}):
+            raise ValueError(f'{view}: unsupported configure provider field')
+    if not registry and local_fields - declared:
+        raise ValueError(f'unused plugin options {sorted(local_fields - declared)}')
+    if used != set(folders):
+        raise ValueError('unused template declaration')
+    if not data.get('default') and not data.get('document'):
+        raise ValueError('a window plugin requires a default view')
+    for key in ('default', 'layout_view', 'diagnostic_view'):
+        if key in data and data[key] not in views:
+            raise ValueError(f'unknown {key} {data[key]}')
+    if set(names(data, 'implicit')) - views.keys():
+        raise ValueError('unknown implicit view')
+    versions = data.get('versions', {})
+    if not isinstance(versions, dict) or not all(isinstance(v, str) and v for v in versions.values()):
+        raise ValueError('invalid version aliases')
+    for name in (plugin.id, *names(data, 'aliases'), *versions):
+        if not ID.fullmatch(name) or ('id', name) in claimed:
+            raise ValueError(f'duplicate or invalid preset {name}')
+        claimed.add(('id', name))
+    for key in ('suffixes', 'implicit', 'infer_on', 'default_for_os', 'default_for_shell', 'legacy_frame', 'layout_view'):
+        if key not in data:
+            continue
+        for name in names(data, key) if key in ('suffixes', 'implicit', 'infer_on') else [data[key]]:
+            if (key, name) in claimed or (key == 'suffixes' and not re.fullmatch(r'\.[a-z0-9.-]+', name)):
+                raise ValueError(f'duplicate or invalid {key} {name}')
+            claimed.add((key, name))
+
+
+def validate_declarations(plugins):
+    options = option_names(plugins)
+    claimed = set()
+    for plugin in plugins:
+        try:
+            _validate(plugin, options, claimed)
+        except (AttributeError, TypeError, KeyError, ValueError) as exc:
+            raise ValueError(f'{plugin.id}: invalid plugin.json: {exc}') from None

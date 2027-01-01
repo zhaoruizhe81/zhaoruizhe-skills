@@ -4,10 +4,10 @@ from dataclasses import replace
 from pygments.style import Style
 from pygments.token import Comment, Error, Keyword, Name, Number, String, Token
 
-from scripts.presets import PRESETS
 from scripts.apps.editor import styled_lines
 from scripts.apps.java_workspace import panes, register_java
 from scripts.apps.registry import Template
+from .document import PRESETS
 from .project import _rows, project_settings
 
 

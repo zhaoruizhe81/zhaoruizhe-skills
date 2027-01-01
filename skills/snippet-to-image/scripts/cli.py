@@ -18,8 +18,8 @@ ALIASES = {}
 for _entry in fields(Request):
     if 'aliases' in _entry.metadata:
         ALIASES[_entry.name] = _entry.metadata['aliases']
-    if 'choices_from' in _entry.metadata:
-        CHOICES[_entry.name] = _entry.metadata['choices_from']()
+    if 'choices' in _entry.metadata.get('arg', {}):
+        CHOICES[_entry.name] = _entry.metadata['arg']['choices']
 
 
 def make_parser():

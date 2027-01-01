@@ -1,7 +1,8 @@
 """Dev-C++ source, build diagnostics and saved program output."""
 from scripts.apps.ide import register_ide, workspace
 from scripts.apps.registry import Template
-from scripts.presets import PRESETS
+from scripts.shared.themes import LIGHT_EDITOR
+from .document import PRESETS
 
 
 def register(registry):
@@ -11,5 +12,5 @@ def register(registry):
 
 
 def configuration(plan, clock=None):
-    return workspace(plan, 'main.cpp', PRESETS['vscode-light'], 'zh-CN',
+    return workspace(plan, 'main.cpp', LIGHT_EDITOR, 'zh-CN',
                      console_theme=PRESETS['devcpp'] if plan.spec.view == 'run' else None)

@@ -1,13 +1,14 @@
+import pickle
 import unittest
 from dataclasses import FrozenInstanceError, fields
+from importlib import import_module
 from pathlib import Path
 from typing import get_type_hints
 
-from scripts.apps.vmware import DEVICES
 from scripts.batch import batch_items
 from scripts.cli import ALIASES, SECTIONS, make_parser
 from scripts.content.project import ProjectEntry
-from scripts.core import options
+from scripts.core import options, request
 from scripts.core.request import Request
 
 
@@ -19,14 +20,33 @@ class OptionGroups(unittest.TestCase):
     def test_section_order_and_legacy_imports(self):
         groups = (options.InputOptions, options.StyleOptions, options.WindowOptions, options.TerminalOptions,
                   options.XshellOptions, options.DatabaseOptions, options.JavaOptions, options.NotebookOptions,
-                  options.PacketOptions, options.MachineOptions, options.NetworkOptions, options.ClusterOptions)
-        self.assertEqual(tuple(group for group in SECTIONS if group in groups), groups)
-        self.assertTrue(all(group.__module__.startswith('scripts.apps.') for group in groups[4:]))
+                  options.PacketOptions, options.MachineOptions, options.NetworkOptions, options.ClusterOptions,
+                  request.PythonOptions, request.KeilOptions)
+        self.assertEqual(tuple(SECTIONS), groups)
         self.assertEqual(tuple(SECTIONS), Request.__bases__)
         self.assertEqual(list(self.parser.option_specs), [f.name for group in SECTIONS for f in fields(group)])
         help_text = self.parser.format_help()
         positions = [help_text.index(heading) for heading in SECTIONS.values() if heading]
         self.assertEqual(positions, sorted(positions))
+
+    def test_original_declarations_and_pickle_paths(self):
+        modules = {'xshell': 'XshellOptions', 'jupyter': 'NotebookOptions', 'wireshark': 'PacketOptions',
+                   'vmware': 'MachineOptions', 'spark': 'ClusterOptions', 'pycharm': 'PythonOptions', 'keil': 'KeilOptions'}
+        for folder, name in modules.items():
+            path = f'gui.{folder}.options' if folder in ('keil', 'pycharm') else f'scripts.apps.{folder}_options'
+            original = getattr(import_module(path), name)
+            current = getattr(request, name)
+            with self.subTest(group=name):
+                self.assertEqual(original.__module__, path)
+                self.assertEqual(original.cli_heading, current.cli_heading)
+                self.assertEqual(get_type_hints(original), get_type_hints(current))
+                self.assertEqual([(f.name, f.default, f.metadata) for f in fields(original)],
+                                 [(f.name, f.default, f.metadata) for f in fields(current)])
+                self.assertIs(pickle.loads(pickle.dumps(original)), original)
+                self.assertIs(pickle.loads(pickle.dumps(current)), current)
+                self.assertEqual(pickle.loads(pickle.dumps(current())), current())
+        item = Request.from_values({'register': ['R0=0'], 'job_id': 0, 'vm_device': 'cpu'})
+        self.assertEqual(pickle.loads(pickle.dumps(item)), item)
 
     def test_typed_frozen_fields_and_empty_cli(self):
         hints = get_type_hints(Request)
@@ -62,6 +82,8 @@ class OptionGroups(unittest.TestCase):
                         self.assertEqual(self.parser.parse_args([f'--{alias}={value}']), expected)
 
     def test_v2_uses_group_choices_and_exclusions(self):
+        from scripts.apps.vmware import DEVICES
+
         self.assertEqual(self.parser.option_specs['vm_device'].choices, DEVICES)
         for item, error in (({'vm_device': 'unknown'}, 'vm_device'), ({'pro': 'demo'}, 'invalid option pro'),
                             ({'editor_input': 'A.java', 'editor_text': 'a'}, 'mutually exclusive'),

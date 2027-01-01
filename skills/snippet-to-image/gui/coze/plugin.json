@@ -1,0 +1,118 @@
+{
+  "id": "coze",
+  "name": "扣子",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 10,
+  "surface_order": 23,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "coze",
+    "view": "chat",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "chat",
+      "template": {
+        "name": "扣子",
+        "folder": "coze",
+        "function": "renderCoze",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "agent",
+      "template": {
+        "name": "扣子",
+        "folder": "coze",
+        "function": "renderCoze",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "avatar",
+        "messages.images"
+      ]
+    },
+    {
+      "view": "workflow",
+      "template": {
+        "name": "扣子",
+        "folder": "coze",
+        "function": "renderCoze",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    }
+  ],
+  "default": "chat",
+  "surfaces": {
+    "coze": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .cz-sidebar",
+        "main": "#workspace .cz-main",
+        "thread": "#workspace .cz-thread",
+        "composer": "#workspace .cz-composer",
+        "send-button": "#workspace .cz-submit",
+        "persona": "#workspace .cz-persona",
+        "settings": "#workspace .cz-settings",
+        "preview": "#workspace .cz-preview",
+        "canvas": "#workspace .wf-canvas",
+        "selected-node": "#workspace .wf-node.wf-selected",
+        "trial": "#workspace .wf-trial",
+        "toolbar": "#workspace .wf-tools",
+        "run-button": "#workspace .wf-tools .wf-run"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/rich.js"
+  ],
+  "compat_group": "creative"
+}

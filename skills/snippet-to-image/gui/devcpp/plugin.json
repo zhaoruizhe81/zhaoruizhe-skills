@@ -1,0 +1,160 @@
+{
+  "id": "devcpp",
+  "name": "Dev-C++",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 31,
+  "surface_order": 31,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 7,
+    "views_order": 4,
+    "presets": [
+      "devcpp"
+    ],
+    "diagnostics": false,
+    "system_fonts": true
+  },
+  "diagnostic_view": "run",
+  "views": [
+    {
+      "view": "run",
+      "document": true,
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "editor",
+      "template": {
+        "name": "Dev-C++",
+        "folder": "devcpp",
+        "function": "renderDevCpp",
+        "min_width": 520
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "build",
+      "template": {
+        "name": "Dev-C++",
+        "folder": "devcpp",
+        "function": "renderDevCpp",
+        "min_width": 520
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "run",
+      "framed": true,
+      "template": {
+        "name": "Dev-C++",
+        "folder": "devcpp",
+        "function": "renderDevCpp",
+        "min_width": 520
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    }
+  ],
+  "inherit": true,
+  "surfaces": {
+    "devcpp": {
+      "versions": [
+        "5"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "editor": "#workspace .editor",
+        "project": "#workspace .project",
+        "toolbar": "#workspace .toolbar",
+        "console": "#workspace .console",
+        "current-line": "#workspace .source-line.current",
+        "diagnostics": "#workspace .diagnostics"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/native-ide.css",
+    "components/native-ide.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "devcpp",
+    "view": "editor",
+    "frame": "workspace",
+    "text": "OK"
+  }
+}

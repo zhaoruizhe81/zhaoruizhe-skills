@@ -1,0 +1,152 @@
+{
+  "id": "xshell",
+  "name": "Xshell",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 1,
+  "surface_order": 10,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "session_os": "linux",
+  "legacy_frame": true,
+  "bracket_prompt": true,
+  "views": [
+    {
+      "view": "terminal",
+      "template": {
+        "name": "Xshell",
+        "folder": "xshell",
+        "function": "renderXshell",
+        "min_width": 240
+      },
+      "frames": [
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "right_input",
+        "right_text",
+        "clock",
+        "right_tabs",
+        "right_active_tab",
+        "focus",
+        "split",
+        "rows",
+        "box",
+        "right_box"
+      ],
+      "prompt": true,
+      "rules": "hook",
+      "modes": [
+        "ansi"
+      ]
+    }
+  ],
+  "default": "terminal",
+  "surfaces": {
+    "xshell": {
+      "versions": [
+        "5"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "left": "#workspace .xs-pane:first-child",
+        "right": "#workspace .xs-pane:nth-child(2)",
+        "left-terminal": "#workspace .xs-pane:first-child .xs-terminal",
+        "right-terminal": "#workspace .xs-pane:nth-child(2) .xs-terminal",
+        "left-tabs": "#workspace .xs-pane:first-child .xs-tabs",
+        "right-tabs": "#workspace .xs-pane:nth-child(2) .xs-tabs"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ],
+  "sample": {
+    "preset": "xshell",
+    "view": "terminal",
+    "frame": "session",
+    "text": "OK"
+  },
+  "option_groups": [
+    {
+      "name": "XshellOptions",
+      "heading": "Xshell and Windows Terminal",
+      "order": 50,
+      "fields": [
+        {
+          "name": "right_input",
+          "type": "path",
+          "help": "Second log file",
+          "exclusive": "right",
+          "clear_explicitly": "requires preset xshell or a Windows Terminal split"
+        },
+        {
+          "name": "right_text",
+          "type": "str",
+          "help": "Second pane inline text",
+          "exclusive": "right",
+          "clear_explicitly": "requires preset xshell or a Windows Terminal split"
+        },
+        {
+          "name": "clock",
+          "type": "bool",
+          "help": "Simulate date using the local render time",
+          "exclusive": "right"
+        },
+        {
+          "name": "right_tabs",
+          "type": "str",
+          "help": "Session names for the right pane",
+          "parse": "names"
+        },
+        {
+          "name": "right_active_tab",
+          "type": "int",
+          "help": "Selected right tab, starting at 1",
+          "bounds": [
+            1,
+            null
+          ],
+          "tab_names": "right_tabs"
+        },
+        {
+          "name": "focus",
+          "type": "str",
+          "choices": [
+            "left",
+            "right"
+          ]
+        },
+        {
+          "name": "split",
+          "type": "int",
+          "help": "Left pane percentage, 20-80 (Xshell 72, Windows Terminal 50)",
+          "bounds": [
+            20,
+            80
+          ]
+        },
+        {
+          "name": "right_box",
+          "type": "strings",
+          "help": "Mark in the right pane, same format as --box",
+          "parse": "selectors"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "id": "wireshark",
+  "name": "Wireshark",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 4,
+  "surface_order": 11,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "views": [
+    {
+      "view": "packets",
+      "template": {
+        "name": "Wireshark",
+        "folder": "wireshark",
+        "function": "renderWireshark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "rules": "hook",
+      "validate": "hook"
+    },
+    {
+      "view": "list",
+      "template": {
+        "name": "Wireshark",
+        "folder": "wireshark",
+        "function": "renderWireshark",
+        "min_width": 480
+      },
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "packet_number"
+      ],
+      "rules": "hook",
+      "validate": "hook"
+    },
+    {
+      "view": "details",
+      "template": {
+        "name": "Wireshark",
+        "folder": "wireshark",
+        "function": "renderWireshark",
+        "min_width": 480
+      },
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "rules": "hook",
+      "validate": "hook"
+    },
+    {
+      "view": "bytes",
+      "template": {
+        "name": "Wireshark",
+        "folder": "wireshark",
+        "function": "renderWireshark",
+        "min_width": 480
+      },
+      "frames": [
+        "none",
+        "session",
+        "workspace"
+      ],
+      "options": [
+        "width",
+        "packet_number",
+        "packet_field"
+      ],
+      "rules": "hook",
+      "validate": "hook"
+    }
+  ],
+  "default": "packets",
+  "inherit": true,
+  "surfaces": {
+    "wireshark": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "toolbar": "#workspace .toolbar",
+        "filter": "#workspace .filter-bar",
+        "status": "#workspace .status-bar",
+        "list": "#workspace #packet-list",
+        "details": "#workspace #packet-details",
+        "bytes": "#workspace #packet-bytes",
+        "selected-packet": "#workspace .packet-row.selected",
+        "selected-field": "#workspace .detail-row.selected"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "sample": {
+    "preset": "wireshark",
+    "view": "packets",
+    "frame": "workspace",
+    "text": "{\"packets\":[{\"bytes\":\"00 01 02 03\"}]}"
+  },
+  "option_groups": [
+    {
+      "name": "PacketOptions",
+      "heading": "Wireshark",
+      "order": 90,
+      "fields": [
+        {
+          "name": "packet_number",
+          "type": "int",
+          "help": "Original number in the packet list",
+          "bounds": [
+            1,
+            null
+          ]
+        },
+        {
+          "name": "packet_field",
+          "type": "str",
+          "help": "Select a named field and its byte range"
+        }
+      ]
+    }
+  ]
+}

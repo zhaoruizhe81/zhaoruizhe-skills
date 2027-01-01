@@ -1,0 +1,200 @@
+{
+  "id": "spark",
+  "name": "Spark",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 22,
+  "surface_order": 8,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "spark",
+    "view": "jobs",
+    "frame": "workspace",
+    "text": "{}"
+  },
+  "views": [
+    {
+      "view": "jobs",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "job",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "job_id"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "stages",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "stage",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "stage_id"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "executors",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "sql",
+      "template": {
+        "name": "Spark",
+        "folder": "spark",
+        "function": "renderSpark",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "query_id"
+      ],
+      "rules": "hook"
+    }
+  ],
+  "default": "jobs",
+  "inherit": true,
+  "surfaces": {
+    "spark": {
+      "versions": [
+        "3.5.7"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "navbar": "#workspace .navbar",
+        "content": "#workspace .content",
+        "summary": "#workspace .summary",
+        "jobs": "#workspace .jobs-table",
+        "stages": "#workspace .stages-table",
+        "timeline": "#workspace .timeline",
+        "dag": "#workspace .dag",
+        "metrics": "#workspace .metrics",
+        "tasks": "#workspace .tasks-table",
+        "executors": "#workspace .executors-table",
+        "sql": "#workspace .sql-table",
+        "plan": "#workspace .sql-plan"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "compat_group": "bigdata",
+  "option_groups": [
+    {
+      "name": "ClusterOptions",
+      "heading": "Spark",
+      "order": 120,
+      "fields": [
+        {
+          "name": "job_id",
+          "type": "int",
+          "help": "Spark job ID for the job detail page",
+          "bounds": [
+            0,
+            null
+          ]
+        },
+        {
+          "name": "stage_id",
+          "type": "int",
+          "help": "Spark stage ID for the stage detail page",
+          "bounds": [
+            0,
+            null
+          ]
+        },
+        {
+          "name": "query_id",
+          "type": "int",
+          "help": "Spark SQL execution ID or SSMS ShowPlan statement number (1-based)",
+          "bounds": [
+            0,
+            null
+          ]
+        }
+      ]
+    }
+  ]
+}

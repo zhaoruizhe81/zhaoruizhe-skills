@@ -2,7 +2,8 @@
 from pygments.style import Style
 from pygments.token import Comment, Error, Keyword, Name, Number, Operator, String, Token
 
-from scripts.apps.document import DARK, EDITOR, LIGHT, VSCodeLightStyle, preset, register_document
+from scripts.apps.document import DARK, EDITOR, VSCodeLightStyle, preset, register_document
+from scripts.shared.themes import LIGHT_EDITOR
 
 
 class VSCodeDarkStyle(Style):
@@ -19,7 +20,7 @@ class VSCodeDarkStyle(Style):
 
 PRESETS = {
     'vscode-dark': preset('1e1e1e', 'd4d4d4', '858585', DARK, 14, 3, EDITOR, VSCodeDarkStyle),
-    'vscode-light': preset('ffffff', '000000', '237893', LIGHT, 14, 3, EDITOR, VSCodeLightStyle),
+    'vscode-light': LIGHT_EDITOR,
 }
 
 

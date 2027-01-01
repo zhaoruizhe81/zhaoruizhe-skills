@@ -1,0 +1,124 @@
+{
+  "id": "hadoop",
+  "name": "Hadoop",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 21,
+  "surface_order": 7,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "hadoop",
+    "view": "namenode",
+    "frame": "workspace",
+    "text": "{}"
+  },
+  "views": [
+    {
+      "view": "namenode",
+      "template": {
+        "name": "Hadoop",
+        "folder": "hadoop",
+        "function": "renderHadoop",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "datanodes",
+      "template": {
+        "name": "Hadoop",
+        "folder": "hadoop",
+        "function": "renderHadoop",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "datanode",
+      "template": {
+        "name": "Hadoop",
+        "folder": "hadoop",
+        "function": "renderHadoop",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "yarn",
+      "template": {
+        "name": "Hadoop",
+        "folder": "hadoop",
+        "function": "renderHadoop",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook"
+    }
+  ],
+  "default": "namenode",
+  "inherit": true,
+  "surfaces": {
+    "hadoop": {
+      "versions": [
+        "3.4.2"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "navbar": "#workspace .navbar",
+        "content": "#workspace .content",
+        "overview": "#workspace .overview",
+        "summary": "#workspace .summary",
+        "histogram": "#workspace .histogram",
+        "nodes": "#workspace .nodes-table",
+        "block-pools": "#workspace .block-pools",
+        "volumes": "#workspace .volumes",
+        "metrics": "#workspace .metrics",
+        "applications": "#workspace .applications"
+      }
+    }
+  },
+  "components": [
+    "components/font.js"
+  ],
+  "compat_group": "bigdata"
+}

@@ -9,6 +9,8 @@ description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面
 
 用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
+V6.6 内置 37 个软件插件。用 `python3 scripts/plugin.py list` 查看启用状态，`python3 scripts/plugin.py info keil` 查看声明，`python3 scripts/plugin.py test keil` 实际试绘。添加新软件可从[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)开始。仅安装可信的本地插件，安装检查会加载 Python 入口。
+
 ## 按内容选择模式
 
 ```sh

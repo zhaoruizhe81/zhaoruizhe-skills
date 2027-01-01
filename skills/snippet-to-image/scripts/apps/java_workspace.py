@@ -51,11 +51,12 @@ def _inherit(inherited, defaults, item):
 
 
 def register(registry):
-    """Legacy entry point for both Java workbenches."""
-    from gui.eclipse import plugin as eclipse
-    from gui.idea import plugin as idea
-    idea.register(registry)
-    eclipse.register(registry)
+    """Legacy entry point for the enabled Java workbenches."""
+    from scripts.plugins.discovery import by_id, load_module
+    enabled = by_id()
+    for name in ('idea', 'eclipse'):
+        if plugin := enabled.get(name):
+            load_module(plugin, plugin.data['entry'][:-3]).register(registry)
 
 
 def register_java(registry, template, tree, *, framed_editor=False, variables=False):
@@ -74,14 +75,12 @@ def register_java(registry, template, tree, *, framed_editor=False, variables=Fa
     registry.application(app, default=None if framed_editor else 'editor', inherit=_inherit)
 
 
-def panes(plan, theme, *, tree_rows=None):
+def panes(plan, theme, *, tree_rows):
     """Return display data, the original source, and its lexer before IDE-specific styling."""
     req, view = plan.request, plan.spec.view
     if req.os:
         raise ValueError(f'{plan.spec.template.name} windows use --ui-os windows. For a shell with --os use --view terminal')
     if view == 'project':
-        if tree_rows is None:
-            from scripts.apps.idea_project import _rows as tree_rows
         config = dict(view=view, width=plan.width, frame=plan.frame, font=req.font,
                       fontSize=plan.font_size, lineGap=plan.line_gap, tabSize=req.tab_size)
         return project_only(config, plan, rows=tree_rows), None, None

@@ -1,8 +1,8 @@
 """Format single-line prompts without consulting the host or running commands."""
 
+from .apps.catalog import metadata
+
 _SHELL_OS = {'cmd': 'windows', 'powershell': 'windows', 'bash': 'linux', 'zsh': 'macos'}
-_PRESET_OS = {'cmd': 'windows', 'powershell': 'windows', 'ubuntu': 'linux', 'xshell': 'linux',
-              'vmware': 'linux', 'vm': 'linux'}
 
 
 def _check_text(field, value):
@@ -33,7 +33,7 @@ def resolve_os(os_name, shell, cwd, preset):
         raise ValueError(f'unsupported OS: {os_name}')
     if shell is not None and shell not in _SHELL_OS:
         raise ValueError(f'unsupported shell: {shell}')
-    return os_name or _path_os(cwd) or _SHELL_OS.get(shell) or _PRESET_OS.get(preset)
+    return os_name or _path_os(cwd) or _SHELL_OS.get(shell) or metadata(preset).get('session_os')
 
 
 def make_prompt(os_name, shell, username, hostname, cwd, command, preset):
@@ -55,7 +55,7 @@ def make_prompt(os_name, shell, username, hostname, cwd, command, preset):
 
     user = username or 'admin'
     if windows:
-        shell = shell or ('cmd' if preset == 'cmd' else 'powershell')
+        shell = shell or metadata(preset).get('default_for_shell', 'powershell')
         path = (cwd or f'C:\\Users\\{user}').replace('/', '\\')
         if shell == 'cmd':
             return f'{path}>{command}'
@@ -76,6 +76,6 @@ def make_prompt(os_name, shell, username, hostname, cwd, command, preset):
         mark = '#' if user == 'root' else '%'
         return f'{user}@{host} {path} {mark} {command}'
     mark = '#' if user == 'root' else '$'
-    if preset == 'xshell' and system == 'linux':
+    if metadata(preset).get('bracket_prompt') and system == 'linux':
         return f'[{user}@{host} {path}]{mark} {command}'
     return f'{user}@{host}:{path}{mark} {command}'

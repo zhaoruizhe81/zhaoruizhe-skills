@@ -74,7 +74,7 @@ class Plugins(unittest.TestCase):
                                       ((s.view, s.frames) for s in ALL_SPECS if s.template and s.app == name))
 
     def test_request_strings_do_not_load_code(self):
-        with patch('scripts.apps._plugins.import_module', side_effect=AssertionError('late import')):
+        with patch('scripts.plugins.discovery.import_module', side_effect=AssertionError('late import')):
             for preset in ('gui.access.plugin', '../other', 'unknown', 'win10', 'pt', 'qwen'):
                 self.assertIsNone(resolve({'preset': preset, 'view': 'other.plugin'})[2])
             self.assertEqual(resolve({'preset': 'pt'})[2].app, 'packet-tracer')

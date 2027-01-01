@@ -1,21 +1,14 @@
 """Compose software registrations once without launching Chromium."""
-from scripts.apps._plugins import documents, plugins
 from scripts.apps.document import register_document
 from scripts.apps.registry import Registry, ViewSpec
-
-
-_PROVIDERS = dict(plugins())
-navicat = _PROVIDERS['navicat']
-DATABASE_VIEWS = navicat.DATABASE_VIEWS
+from scripts.plugins.discovery import active, by_id
+from scripts.plugins.runtime import register_plugins
 
 
 def _build():
     registry = Registry()
     register_document(registry, None, ('editor', 'terminal'))
-    for _, provider in documents(views=True):
-        provider.register(registry)
-    for provider in _PROVIDERS.values():
-        provider.register(registry)
+    register_plugins(registry, active())
     return registry
 
 
@@ -23,30 +16,46 @@ REGISTRY = _build()
 VIEWS = REGISTRY.views
 ALIASES = REGISTRY.aliases
 DEFAULT_VIEWS = REGISTRY.defaults
-XSHELL_OPTIONS = _PROVIDERS['xshell'].OPTIONS
 ALL_SPECS = (*VIEWS.values(), *REGISTRY.framed.values())
+LEGACY_FRAME = frozenset(p.id for p in active() if p.data.get('legacy_frame'))
+LEGACY_OPTIONS = frozenset(k for s in ALL_SPECS if s.app in LEGACY_FRAME for k in s.options)
+DATABASE_VIEWS = {s.view: s.panel_flag for s in ALL_SPECS if s.panel_flag}
+_LAYOUT = next((p.data['layout_view'] for p in active() if 'layout_view' in p.data), None)
+_INFER = {key: p.id for p in active() for key in p.data.get('infer_on', ())}
+_OS = {p.data['default_for_os']: p.id for p in active() if 'default_for_os' in p.data}
+_SHELL = {p.data['default_for_shell']: p.id for p in active() if 'default_for_shell' in p.data}
 VIEW_OPTIONS = frozenset(key for spec in ALL_SPECS for key in spec.options)
 VIEW_NAMES = tuple(dict.fromkeys(view for _, view in VIEWS))
-DIAGNOSTICS = {app: view for (app, view), spec in VIEWS.items()
-               if view in ('run', 'build') and not spec.template}
+DIAGNOSTICS = {p.id: p.data['diagnostic_view'] for p in active() if 'diagnostic_view' in p.data}
 
 
 def app_name(preset):
     return ALIASES.get(preset, preset)
 
 
+def metadata(preset):
+    plugin = by_id().get(app_name(preset))
+    return plugin.data if plugin else {}
+
+
+def default_style(system, shell):
+    if shell in _SHELL and metadata(_SHELL[shell]).get('session_os') == system:
+        return _SHELL[shell]
+    return _OS.get(system)
+
+
 def resolve(values):
     """Return the preset and registered view, or None for content-driven text styling."""
     preset, view = values.get('preset'), values.get('view')
     if not view:
-        view = DEFAULT_VIEWS.get(preset) or navicat.panel(values)
+        view = DEFAULT_VIEWS.get(preset) or next((key for key, flag in DATABASE_VIEWS.items() if values.get(flag)),
+                                               _LAYOUT if values.get('layout') else None)
+        if not view and any(values.get(k) for k in ('grid', 'structure', 'messages', 'layout')):
+            raise ValueError('no enabled plugin supports the requested database panel')
     if not preset and not values.get('theme'):
         preset = REGISTRY.implicit.get(view)
-        if not preset and values.get('sql_file'):
-            preset = 'navicat'
-        elif not preset and values.get('mysql_table'):
-            preset = 'mysql'
-        elif not view and not any(values.get(k) for k in ('lexer', 'plain_text', 'ansi')):
+        preset = preset or next((app for key, app in _INFER.items() if values.get(key)), None)
+        if not preset and not view and not any(values.get(k) for k in ('lexer', 'plain_text', 'ansi')):
             path = values.get('input')
             if path:
                 preset = REGISTRY.suffixes.get(path.suffix.lower())

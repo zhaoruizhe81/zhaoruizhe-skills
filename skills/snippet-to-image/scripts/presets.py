@@ -1,28 +1,83 @@
-"""Ordered document presets and the public style types used by callers."""
-from scripts.apps._plugins import documents
+"""Index document names from manifests and load styles only on value access."""
+from collections.abc import Mapping
+
 from scripts.apps.document import (DarculaStyle, MonokaiStyle, Preset, RGB, SYSTEM_FONTS, Style, TerminalTheme,
                                    VSCodeLightStyle, preset as _preset)
+from scripts.plugins import discovery
 
 
-PRESETS: dict[str, Preset] = {}
-DIAGNOSTIC_COLORS = {}
-_FONT_OVERRIDES = {}
-for _folder, _provider in documents():
-    for _name, _style in _provider.PRESETS.items():
-        if _name in PRESETS:
-            raise ValueError(f'duplicate document preset {_name} in {_folder}')
-        PRESETS[_name] = _style
-        if hasattr(_provider, 'diagnostic'):
-            DIAGNOSTIC_COLORS[_name] = _provider.diagnostic
-        if hasattr(_provider, 'system_fonts'):
-            _FONT_OVERRIDES[_name] = _provider.system_fonts
+def _index():
+    plugins = (p for p in discovery.active() if p.data.get('document') is not None)
+    owners = {}
+    for plugin in sorted(plugins, key=lambda p: p.data['document']['order']):
+        for name in plugin.data['document']['presets']:
+            if name in owners:
+                raise ValueError(f'duplicate document preset {name} in {plugin.id}')
+            owners[name] = plugin
+    return owners
 
 
-# Keep the original class imports, including IDLE's hyphenated package.
-VSCodeDarkStyle = PRESETS['vscode-dark'].code_style
-NavicatStyle = PRESETS['navicat'].code_style
-NavicatDarkStyle = PRESETS['navicat-dark'].code_style
-IDLEStyle = PRESETS['python-idle'].code_style
+_OWNERS = _index()
+_LOADED = {}
+
+
+class _DocumentValues(Mapping):
+    def __init__(self, capability=None, attribute=None):
+        self._owners = {name: p for name, p in _OWNERS.items()
+                        if capability is None or p.data['document'][capability]}
+        self._attribute = attribute
+
+    def __iter__(self):
+        return iter(self._owners)
+
+    def __reversed__(self):
+        return reversed(self._owners)
+
+    def __len__(self):
+        return len(self._owners)
+
+    def __contains__(self, name):
+        # Mapping's default membership test would fetch the value.
+        return name in self._owners
+
+    def __getitem__(self, name):
+        plugin = self._owners[name]
+        if plugin.id not in _LOADED:
+            _LOADED[plugin.id] = discovery.load_module(plugin, 'document')
+        document = _LOADED[plugin.id]
+        if self._attribute:
+            return getattr(document, self._attribute)
+        # A missing declared style is a provider error, even through PRESETS.get().
+        try:
+            style = document.PRESETS[name]
+        except KeyError:
+            raise ValueError(f'{plugin.id}: missing declared document preset {name}') from None
+        _STYLE_PRESETS.setdefault(style.code_style.__name__, name)
+        return style
+
+
+PRESETS: Mapping[str, Preset] = _DocumentValues()
+DIAGNOSTIC_COLORS = _DocumentValues('diagnostics', 'diagnostic')
+_FONT_OVERRIDES = _DocumentValues('system_fonts', 'system_fonts')
+
+# Legacy direct imports must also work before the first preset lookup.
+_LEGACY_STYLES = {
+    'VSCodeDarkStyle': 'vscode-dark', 'NavicatStyle': 'navicat',
+    'NavicatDarkStyle': 'navicat-dark', 'IDLEStyle': 'python-idle',
+}
+_STYLE_PRESETS = {name: key for name, key in _LEGACY_STYLES.items() if key in PRESETS}
+__all__ = ('DarculaStyle', 'MonokaiStyle', 'Preset', 'RGB', 'SYSTEM_FONTS', 'Style', 'TerminalTheme',
+           'VSCodeLightStyle', 'PRESETS', 'DIAGNOSTIC_COLORS', 'font_candidates', *_STYLE_PRESETS)
+
+
+def __dir__():
+    return globals().keys() | _STYLE_PRESETS.keys()
+
+
+def __getattr__(name):
+    if name in _STYLE_PRESETS:
+        return PRESETS[_STYLE_PRESETS[name]].code_style
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 def font_candidates(system, preset):

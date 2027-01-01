@@ -2,24 +2,18 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from gui.jupyter.options import NotebookOptions
-from gui.keil.options import KeilOptions
-from gui.pycharm.options import PythonOptions
-from gui.spark.options import ClusterOptions
-from gui.vmware.options import MachineOptions
-from gui.wireshark.options import PacketOptions
-from gui.xshell.options import XshellOptions
-from scripts.apps.database_options import DatabaseOptions
-from scripts.apps.java_options import JavaOptions
-from scripts.apps.network_options import NetworkOptions
-from scripts.core.options import InputOptions, StyleOptions, TerminalOptions, WindowOptions
+from scripts.plugins.discovery import active
+from scripts.plugins.options import option_groups
+
+
+# Publish generated classes by name for pickle and the legacy core.options exports.
+_groups = option_groups(active(), __name__)
+globals().update({group.__name__: group for group in _groups})
 
 
 # Direct bases define CLI section order. Dataclasses collect fields in reverse MRO.
 @dataclass(frozen=True, kw_only=True)
-class Request(InputOptions, StyleOptions, WindowOptions, TerminalOptions, XshellOptions,
-              DatabaseOptions, JavaOptions, NotebookOptions, PacketOptions, MachineOptions, NetworkOptions, ClusterOptions,
-              PythonOptions, KeilOptions):
+class Request(*_groups):
     index: int | None = None
     base: Path = Path('.')
     origins: tuple[tuple[str, str], ...] = ()

@@ -1,0 +1,304 @@
+{
+  "id": "keil",
+  "name": "Keil µVision",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 32,
+  "surface_order": 32,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "document": {
+    "order": 4,
+    "views_order": 5,
+    "presets": [
+      "keil"
+    ],
+    "diagnostics": true,
+    "system_fonts": false
+  },
+  "diagnostic_view": "build",
+  "views": [
+    {
+      "view": "build",
+      "document": true,
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "editor",
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name"
+      ],
+      "rules": "hook",
+      "modes": [
+        "lexer",
+        "plain_text"
+      ]
+    },
+    {
+      "view": "debug",
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "register",
+        "variable",
+        "memory",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text",
+        "lexer"
+      ],
+      "alternate_inputs": [
+        "register",
+        "variable",
+        "memory"
+      ]
+    },
+    {
+      "view": "registers",
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "register",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "alternate_inputs": [
+        "register"
+      ]
+    },
+    {
+      "view": "watch",
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "variable",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "alternate_inputs": [
+        "variable"
+      ]
+    },
+    {
+      "view": "memory",
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "memory",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ],
+      "alternate_inputs": [
+        "memory"
+      ]
+    },
+    {
+      "view": "build",
+      "framed": true,
+      "template": {
+        "name": "Keil µVision",
+        "folder": "keil",
+        "function": "renderKeil",
+        "min_width": 560
+      },
+      "frames": [
+        "workspace",
+        "session"
+      ],
+      "options": [
+        "width",
+        "tabs",
+        "active_tab",
+        "project",
+        "project_tree",
+        "current_line",
+        "breakpoints",
+        "run_name",
+        "editor_input",
+        "editor_text"
+      ],
+      "log_frame": "workspace",
+      "rules": "hook",
+      "modes": [
+        "ansi",
+        "plain_text"
+      ]
+    }
+  ],
+  "inherit": true,
+  "surfaces": {
+    "keil": {
+      "versions": [
+        "5"
+      ],
+      "locales": [
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "editor": "#workspace .editor",
+        "project": "#workspace .project",
+        "toolbar": "#workspace .toolbar",
+        "console": "#workspace .console",
+        "current-line": "#workspace .source-line.current",
+        "registers": "#workspace .registers",
+        "watch": "#workspace .watch",
+        "memory": "#workspace .memory"
+      }
+    }
+  },
+  "components": [
+    "components/editor.js",
+    "components/font.js",
+    "components/native-ide.css",
+    "components/native-ide.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "sample": {
+    "preset": "keil",
+    "view": "editor",
+    "frame": "workspace",
+    "text": "OK"
+  },
+  "option_groups": [
+    {
+      "name": "KeilOptions",
+      "heading": "Keil uVision",
+      "order": 140,
+      "fields": [
+        {
+          "name": "register",
+          "type": "strings",
+          "help": "Register snapshot (repeatable)",
+          "metavar": "NAME=VALUE",
+          "parse": "strings"
+        },
+        {
+          "name": "memory",
+          "type": "strings",
+          "help": "Hex address and bytes (repeatable)",
+          "metavar": "ADDR: BYTES",
+          "parse": "strings"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 "use strict";
 
-// Every fragment here is a local drawing. Snapshot strings never enter SVG markup.
+// Shared Windows artwork. Snapshot strings never enter SVG markup.
 (() => {
   const metal = '<path fill="url(#metal)" stroke="#627587" d="M7 1h17v29H7z"/><path fill="#36404b" d="M9 4h13v3H9zm0 5h13v3H9z"/><path stroke="#fff" d="M10 15h11m-11 3h11m-11 3h11"/><circle fill="#42c500" cx="19" cy="26" r="2"/>';
   const globe = '<circle fill="url(#sea)" stroke="#335d88" cx="16" cy="16" r="14.5"/><path fill="#74b92d" stroke="#458e25" stroke-width=".6" d="M4 9l6-5 7-2-3 4-3 1 1 4-4 2 2 3-3-2-2-1zm6 8 4-2 6 4-3 4-1 4-3 1 1-5-3-2zM25 5l3 5-3 2-2-2-3 3 5 1 4 4-6 6-3-7-4-3 3-7z"/><ellipse fill="white" opacity=".35" cx="12" cy="7" rx="7" ry="3"/>';

@@ -1,0 +1,448 @@
+{
+  "id": "windows-client",
+  "name": "Windows client",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 26,
+  "surface_order": 3,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "windows-client",
+    "view": "desktop",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "desktop",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "login",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 640
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "explorer",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "domain",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "ipv4",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "sharing",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 400
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "terminal",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "rows",
+        "box"
+      ],
+      "prompt": true,
+      "rules": "hook",
+      "modes": [
+        "ansi"
+      ]
+    },
+    {
+      "view": "browser",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "rules": "hook",
+      "assets": [
+        "screen"
+      ]
+    },
+    {
+      "view": "control",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "allow_empty": true,
+      "rules": "hook"
+    },
+    {
+      "view": "settings",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "devices",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "disks",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "services",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "registry",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "events",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "policy",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "node"
+      ],
+      "rules": "hook"
+    },
+    {
+      "view": "tasks",
+      "template": {
+        "name": "Windows client",
+        "folder": "windows-client",
+        "function": "renderWindowsClient",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "panel",
+        "node"
+      ],
+      "rules": "hook"
+    }
+  ],
+  "default": "desktop",
+  "aliases": [
+    "windows"
+  ],
+  "versions": {
+    "win10": "10",
+    "win11": "11"
+  },
+  "inherit": true,
+  "surfaces": {
+    "windows-client": {
+      "versions": [
+        "11",
+        "10"
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "desktop": "#workspace .win-desktop",
+        "start": "#workspace .start-menu",
+        "taskbar": "#workspace .taskbar",
+        "account": "#workspace .account",
+        "explorer": "#workspace .explorer",
+        "navigation": "#workspace .explorer-tree",
+        "commands": "#workspace .explorer-bar",
+        "files": "#workspace .file-list",
+        "mapping": "#workspace .map-drive",
+        "selected": "#workspace .selected",
+        "menu": "#workspace .admin-menu",
+        "toolbar": "#workspace .admin-tools",
+        "tree": "#workspace .admin-tree",
+        "result": "#workspace .admin-result",
+        "devices": "#workspace .device-tree",
+        "properties": "#workspace .device-properties",
+        "volumes": "#workspace .volume-table",
+        "disks": "#workspace .disk-map",
+        "service": "#workspace .service-info",
+        "key": "#workspace .registry-path",
+        "message": "#workspace .event-detail",
+        "policy": "#workspace .policy-info",
+        "processes": "#workspace .task-list",
+        "performance": "#workspace .performance",
+        "cpu": "#workspace .cpu-graph",
+        "startup": "#workspace .startup-list",
+        "settings": "#workspace .settings-nav",
+        "specs": "#workspace .device-specs",
+        "edition": "#workspace .windows-specs",
+        "network": "#workspace .settings-network",
+        "control": "#workspace .control-panel",
+        "computer": "#workspace .computer-name",
+        "join": "#workspace .domain-join",
+        "welcome": "#workspace .domain-welcome",
+        "membership": "#workspace .domain-member",
+        "status": "#workspace .network-status",
+        "details": "#workspace .network-details",
+        "adapters": "#workspace .net-adapters",
+        "ipv4": "#workspace .ip-properties",
+        "ip": "#workspace .ip-address",
+        "dns": "#workspace .ip-dns",
+        "sharing": "#workspace .folder-sharing",
+        "security": "#workspace .folder-security",
+        "principals": "#workspace .principal-list",
+        "permissions": "#workspace .permissions",
+        "terminal": "#workspace .client-tty",
+        "address": "#workspace .edge-address",
+        "page": "#workspace .edge-page"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/terminal.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js",
+    "components/windows-icons.js",
+    "components/windows-properties.css",
+    "components/windows-properties.js",
+    "components/windows.css",
+    "components/windows.js",
+    "vendor/xterm/css/xterm.css",
+    "vendor/xterm/lib/xterm.js"
+  ]
+}

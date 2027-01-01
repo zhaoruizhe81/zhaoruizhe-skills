@@ -1,0 +1,75 @@
+{
+  "id": "qwen",
+  "name": "通义千问",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 11,
+  "surface_order": 19,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "preset": "qwen",
+    "view": "chat",
+    "frame": "workspace"
+  },
+  "views": [
+    {
+      "view": "chat",
+      "template": {
+        "name": "通义千问",
+        "folder": "qwen",
+        "function": "renderQwen",
+        "min_width": 480
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width"
+      ],
+      "allow_empty": true,
+      "rules": "hook",
+      "assets": [
+        "images",
+        "messages.images"
+      ]
+    }
+  ],
+  "default": "chat",
+  "surfaces": {
+    "qwen": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "sidebar": "#workspace .sidebar",
+        "main": "#workspace .main",
+        "topbar": "#workspace .topbar",
+        "thread": "#workspace .thread",
+        "composer": "#workspace .composer",
+        "draft": "#workspace .composer .draft",
+        "tools": "#workspace .composer .tools",
+        "model": "#workspace .model",
+        "think-button": "#workspace .think-tool",
+        "send-button": "#workspace .submit"
+      }
+    }
+  },
+  "components": [
+    "components/dialogue.css",
+    "components/dialogue.js",
+    "components/font.js",
+    "components/rich.js"
+  ],
+  "compat_group": "creative"
+}

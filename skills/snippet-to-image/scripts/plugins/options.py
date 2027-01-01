@@ -16,6 +16,10 @@ from scripts.core.options import (InputOptions, StyleOptions, TerminalOptions, W
 # Section order is independent of both plugin discovery and view registration order.
 _COMMON = ((10, InputOptions), (20, StyleOptions), (30, WindowOptions), (40, TerminalOptions),
            (60, DatabaseOptions), (70, JavaOptions), (110, NetworkOptions))
+# Only these shared settings can be made conditional on a window view. An accidental
+# claim on e.g. `text` or `output` would reject the option in every other application.
+SHARED_VIEW_OPTIONS = frozenset(f.name for group in (DatabaseOptions, JavaOptions, NetworkOptions)
+                                for f in fields(group)) - {'layout', 'result', 'select_cell'}
 _TYPES = {'str': str | None, 'int': int | None, 'float': float | None, 'path': Path | None,
           'bool': bool, 'strings': tuple[str, ...]}
 _PARSERS = {parser.__name__: parser for parser in (names, positions, selectors, strings)}

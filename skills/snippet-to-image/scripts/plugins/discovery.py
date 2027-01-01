@@ -28,6 +28,29 @@ class Plugin:
         return self.data['version']
 
 
+@dataclass(frozen=True)
+class Issue:
+    id: str
+    path: Path
+    builtin: bool
+    stage: str
+    error: str
+    hint: str
+    disabled: bool = False
+
+    def as_dict(self):
+        return dict(id=self.id, path=str(self.path), builtin=self.builtin, stage=self.stage,
+                    error=self.error, hint=self.hint, disabled=self.disabled)
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    plugins: tuple[Plugin, ...]
+    active: tuple[Plugin, ...]
+    disabled: frozenset[str]
+    issues: tuple[Issue, ...]
+
+
 def home():
     override = os.environ.get('SNIPPET_PLUGIN_HOME')
     return Path(override).expanduser().absolute() if override else Path.home() / '.config/snippet-to-image'
@@ -46,7 +69,10 @@ def _json(path):
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024:
             raise ValueError('expected a regular JSON file up to 1 MiB')
-        return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique)
+        result = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_unique)
+        # A lone surrogate or an overflowing number would break every later JSON response.
+        json.dumps(result, ensure_ascii=False, allow_nan=False).encode('utf-8')
+        return result
     except (OSError, ValueError, RecursionError) as exc:
         raise ValueError(f'{path}: {exc}') from None
 
@@ -63,7 +89,7 @@ def version_tuple(text):
 
 def disabled_ids():
     path = home() / 'disabled.json'
-    values = _json(path) if path.exists() else []
+    values = _json(path) if path.exists() or path.is_symlink() else []
     if not isinstance(values, list) or not all(map(_valid_id, values)):
         raise ValueError(f'{path}: expected an array of plugin IDs')
     return set(values)
@@ -98,58 +124,130 @@ def read_plugin(path, *, builtin=False):
     return Plugin(name, path, data, builtin)
 
 
-def discover(*, extra=None, disabled=None):
-    """List providers including disabled ones. A staged candidate may replace a user plugin."""
-    plugins = {}
-    for root, builtin in ((GUI_ROOT, True), (home() / 'plugins', False)):
+def _scan(root, builtin, skip, disabled, issues):
+    try:
         if root.is_symlink():
             raise ValueError(f'plugin root cannot be a symlink: {root}')
-        for path in sorted(root.glob('*/plugin.json')):
-            if path.parent.name.startswith('.'):
+        folders = sorted(root.iterdir()) if root.exists() else []
+    except (OSError, ValueError) as exc:
+        issues.append(Issue('@builtin' if builtin else '@plugins', root, builtin, 'discovery', str(exc),
+                            '请检查插件根目录和读取权限'))
+        return
+    for folder in folders:
+        name = folder.name
+        if name.startswith('.') or name in skip or name == '__pycache__':
+            continue
+        try:
+            if folder.is_symlink():
+                raise ValueError('plugin directory cannot be a symlink')
+            if not folder.is_dir():
                 continue
-            if extra and not builtin and path.parent.name == extra.id:
+            manifest = folder / 'plugin.json'
+            if not (manifest.exists() or manifest.is_symlink() or (folder / 'plugin.py').is_file()):
                 continue
-            plugin = read_plugin(path.parent, builtin=builtin)
-            if plugin.id != path.parent.name or plugin.id in plugins:
-                raise ValueError(f'{path}: duplicate or mismatched plugin id {plugin.id}')
-            plugins[plugin.id] = plugin
+            plugin = read_plugin(folder, builtin=builtin)
+            if plugin.id != name:
+                raise ValueError(f'mismatched plugin id {plugin.id!r}, expected {name!r}')
+            yield plugin
+        except (OSError, ValueError, RuntimeError) as exc:
+            issues.append(Issue(name, folder, builtin, 'manifest', str(exc),
+                                '请修复 plugin.json 或重新安装插件', name in disabled))
+
+
+def snapshot(*, extra=None, disabled=None, exclude=None):
+    """Inspect the filesystem without importing providers or changing persistent state."""
+    from .resolution import resolve
+
+    issues = []
+    state_error = False
+    if disabled is None:
+        try:
+            disabled = disabled_ids()
+        except (OSError, ValueError) as exc:
+            state_error = True
+            disabled = set()
+            issues.append(Issue('@state', home() / 'disabled.json', False, 'state', str(exc),
+                                '请恢复 disabled.json 为插件 ID 数组，修复前暂停加载外接插件'))
+    disabled = frozenset(disabled)
+    plugins = list(_scan(GUI_ROOT, True, {'components', 'vendor'}, disabled, issues))
+    reserved = {p.id for p in plugins} | {e.id for e in issues if e.builtin}
+    skip = {exclude, extra.id if extra else None}
+    for plugin in _scan(home() / 'plugins', False, skip, disabled, issues):
+        if plugin.id in reserved:
+            issues.append(Issue(plugin.id, plugin.path, False, 'conflict', 'duplicate built-in plugin id',
+                                '请移走同名外接目录或修改外接插件 ID 和目录名', plugin.id in disabled))
+        else:
+            plugins.append(plugin)
     if extra:
-        if extra.id in plugins:
+        if extra.id in reserved:
             raise ValueError(f'cannot replace built-in plugin {extra.id}')
-        plugins[extra.id] = extra
-    return tuple(sorted(plugins.values(), key=lambda p: (p.data.get('order', 1000), p.id)))
+        plugins.append(extra)
+    plugins.sort(key=lambda p: (p.data.get('order', 1000), p.id))
+    candidates = []
+    for plugin in plugins:
+        if plugin.id in disabled:
+            continue
+        if state_error and not plugin.builtin:
+            issues.append(Issue(plugin.id, plugin.path, False, 'state', 'disabled.json 损坏，启用状态未知',
+                                issues[0].hint))
+        else:
+            candidates.append(plugin)
+    enabled = resolve(candidates, issues)
+    return Snapshot(tuple(plugins), enabled, disabled, tuple(issues))
+
+
+def discover(*, extra=None, disabled=None):
+    return snapshot(extra=extra, disabled=disabled).plugins
 
 
 def validate_enabled(plugins, disabled):
-    from .schema import validate_declarations
+    from .resolution import resolve
+    issues = []
+    resolve([p for p in plugins if p.id not in disabled], issues)
+    if issues:
+        raise ValueError(issues[0].error)
 
-    enabled = {p.id: p for p in plugins if p.id not in disabled}
-    checked, visiting = set(), set()
 
-    def visit(name):
-        if name in checked:
-            return
-        if name in visiting:
-            raise ValueError(f'cyclic plugin dependency involving {name}')
-        visiting.add(name)
-        for dep, minimum in enabled[name].data.get('requires', {}).items():
-            if dep not in enabled or version_tuple(enabled[dep].version) < version_tuple(minimum):
-                raise ValueError(f'{name} requires {dep} >= {minimum} to be enabled')
-            visit(dep)
-        visiting.remove(name)
-        checked.add(name)
-
-    for name in enabled:
-        visit(name)
-    validate_declarations(tuple(enabled.values()))
+def validate_change(before, after, *, required=None, removed=None):
+    """An edit may repair a broken installation, but must never evict a working provider."""
+    expected = {p.id for p in before.active if p.id not in after.disabled and p.id != removed}
+    if required:
+        expected.add(required)
+    missing = expected - {p.id for p in after.active}
+    if missing:
+        issue = next((e for e in after.issues if e.id in missing), None)
+        if issue:
+            raise ValueError(f'{issue.id}: {issue.error}。{issue.hint}')
+        raise ValueError(f'插件不可用 {", ".join(sorted(missing))}')
 
 
 @lru_cache(maxsize=1)
+def report():
+    return snapshot()
+
+
 def active():
-    disabled = disabled_ids()
-    entries = discover(disabled=disabled)
-    validate_enabled(entries, disabled)
-    return tuple(p for p in entries if p.id not in disabled)
+    return report().active
+
+
+def unavailable(name):
+    """Explain an unavailable app or alias without mistaking a shadow for its owner."""
+    state = report()
+    for plugin in state.plugins:
+        aliases = plugin.data.get('aliases')
+        versions = plugin.data.get('versions')
+        if (name == plugin.id or isinstance(aliases, list) and name in aliases or
+                isinstance(versions, dict) and name in versions):
+            if plugin in state.active:
+                return None
+            name = plugin.id
+            break
+    if name in state.disabled:
+        return f'插件 {name} 已禁用，用 snip plugin enable {name} 启用'
+    for issue in state.issues:
+        if issue.id == name:
+            return f'插件 {name} 已隔离（{issue.stage}） {issue.error}。{issue.hint}'
+    return None
 
 
 @lru_cache(maxsize=1)

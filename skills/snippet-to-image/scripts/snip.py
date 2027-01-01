@@ -28,7 +28,7 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
 
 管理和检查
   plugin <操作>           管理插件，或用 create、validate、build、pack 开发插件
-  doctor [--gui]          检查依赖和字体，--gui 会实际试绘
+  doctor [--gui]          检查插件、依赖和字体，--gui 会实际试绘
   verify [--suite NAME]   重绘样例并与基准比较
   benchmark [--case CASE] 测量离线出图耗时
   version                 显示版本

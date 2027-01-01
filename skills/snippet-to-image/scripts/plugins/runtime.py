@@ -1,5 +1,6 @@
 """Build lazy registry entries. Only a selected view or an explicit check imports Python code."""
 import inspect
+from contextlib import contextmanager
 from functools import lru_cache, partial
 
 from scripts.apps.registry import QueryInput, Template, ViewSpec
@@ -7,9 +8,27 @@ from .declarations import GENERATED, compile_entry
 from .discovery import by_id, load_module
 
 
+@contextmanager
+def provider_guard(name, stage, *, input_errors=False):
+    try:
+        yield
+    except (Exception, SystemExit) as exc:
+        # Validation errors from a selected view concern its input, not its installation.
+        if input_errors and isinstance(exc, (ValueError, OSError)):
+            raise
+        detail = str(exc) or type(exc).__name__
+        raise ValueError(f'插件 {name} {stage}失败（{type(exc).__name__}） {detail}。'
+                         f'请运行 snip plugin check {name} 检查入口') from exc
+
+
 @lru_cache(maxsize=None)
 def _implementation(name):
-    plugin = by_id()[name]
+    with provider_guard(name, '加载'):
+        return _load(by_id()[name])
+
+
+def _load(plugin):
+    name = plugin.id
     data = plugin.data
     if data.get('provider') != 'registry':
         configure = load_module(plugin, data['entry'][:-3]).configure
@@ -23,7 +42,9 @@ def _implementation(name):
 
 
 def _configure(name, plan, clock=None):
-    config = _implementation(name)(plan, clock=clock)
+    configure = _implementation(name)
+    with provider_guard(name, '配置', input_errors=True):
+        config = configure(plan, clock=clock)
     if not isinstance(config, dict):
         raise ValueError(f'{name}: configure must return a dictionary')
     return {**config, 'width': plan.width}
@@ -32,10 +53,11 @@ def _configure(name, plan, clock=None):
 def _hook(name, view, framed, path):
     def invoke(*args, **kwargs):
         impl = _implementation(name)
-        spec = (impl.framed if framed else impl.views)[name, view]
-        for part in path.split('.'):
-            spec = getattr(spec, part)
-        return spec(*args, **kwargs)
+        with provider_guard(name, f'{view}.{path}', input_errors=True):
+            spec = (impl.framed if framed else impl.views)[name, view]
+            for part in path.split('.'):
+                spec = getattr(spec, part)
+            return spec(*args, **kwargs)
     return invoke
 
 

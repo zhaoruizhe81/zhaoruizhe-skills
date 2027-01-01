@@ -89,10 +89,7 @@ def prepare(command, source, output=None):
             raise ValueError('插件源与临时目录重叠')
         candidate = manager._stage(source, work / 'package', exclude=_exclude if command == 'pack' else None)
         name = candidate.id
-        manager._upgrade(candidate, discovery.home() / 'plugins' / name, disabled)
-        checking = disabled - {name}
-        plugins = discovery.discover(extra=candidate, disabled=checking)
-        discovery.validate_enabled(plugins, checking)
+        _, after = manager._candidate(candidate, disabled)
         if command != 'validate':
             suffix = '.png' if command == 'build' else '.zip'
             default = f'{name}-preview.png' if command == 'build' else f'{name}.zip'
@@ -102,7 +99,7 @@ def prepare(command, source, output=None):
 
         # The child sees a second copy, so import-time side effects never enter the archive.
         preview = work / 'preview.png' if command == 'build' else None
-        report = manager._preflight(work, plugins, checking, name, isolated=True, preview=preview)
+        report = manager._preflight(work, after, name, isolated=True, preview=preview)
         result = dict(id=name, version=candidate.version, path=str(source), views=report['views'])
         if command == 'validate':
             return result

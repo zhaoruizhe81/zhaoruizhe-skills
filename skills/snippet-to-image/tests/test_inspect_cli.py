@@ -131,20 +131,23 @@ class InspectCliTests(unittest.TestCase):
                 self.assertIn(error, self.invoke(*argv, status=2))
                 self.assertRegex(error, '[一-鿿]')
 
+    def cold(self, home, *args, status=0):
+        process = subprocess.run([sys.executable, '-B', *args], cwd=ROOT, capture_output=True,
+                                 text=True, timeout=30, env=dict(os.environ, SNIPPET_PLUGIN_HOME=str(home)))
+        self.assertEqual(process.returncode, status, process.stderr or process.stdout)
+        self.assertEqual(process.stderr, '')
+        return process.stdout
+
     def test_active_plugins_and_lazy_imports_in_fresh_process(self):
         with tempfile.TemporaryDirectory() as home:
-            def run(*args):
-                process = subprocess.run([sys.executable, '-B', *args], cwd=ROOT, capture_output=True,
-                                         text=True, timeout=30, env=dict(os.environ, SNIPPET_PLUGIN_HOME=home))
-                self.assertEqual(process.returncode, 0, process.stderr)
-                return process.stdout
-
-            builtins = json.loads(run('scripts/snip.py', 'list', '--json'))['apps']
+            result = json.loads(self.cold(home, 'scripts/snip.py', 'list', '--json'))
+            self.assertEqual(set(result), {'ok', 'command', 'apps'})
+            builtins = result['apps']
             expected = {p.parent.name for p in (ROOT / 'gui').glob('*/plugin.json')}
             self.assertCountEqual([item['id'] for item in builtins], expected)
             shutil.copytree(ROOT / 'references' / 'lab-log', Path(home) / 'plugins' / 'lab-log')
             (Path(home) / 'disabled.json').write_text('["keil"]', encoding='utf-8')
-            output = run('-c', '''import sys
+            output = self.cold(home, '-c', '''import sys
 from scripts.snip import main
 for argv in (['list'], ['info', 'pt'], ['views', 'vscode'], ['regions', 'lab-log'], ['options', 'lab-log']):
     assert main(argv) == 0
@@ -155,3 +158,36 @@ assert not loaded, loaded
             self.assertIn('实验记录', output)
             self.assertIn('--log-caption', output)
             self.assertIn('Heading for the event list', output)
+
+    def test_quarantined_queries_report_the_cause_without_hiding_a_builtin(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp).resolve()
+            for name in ('broken', 'disabled', 'keil'):
+                folder = home / 'plugins' / name
+                folder.mkdir(parents=True)
+                (folder / 'plugin.json').write_text('{', encoding='utf-8')
+            (home / 'disabled.json').write_text('["disabled"]', encoding='utf-8')
+            output = self.cold(home, 'scripts/snip.py', 'list')
+            self.assertIn('已隔离', output)
+            self.assertIn('broken', output)
+            self.assertIn('外接 keil', output)
+            self.assertIn('snip doctor', output)
+            self.assertNotIn('disabled', output)
+            self.assertNotIn('plugin.json', output)
+            result = json.loads(self.cold(home, 'scripts/snip.py', 'list', '--json'))
+            self.assertTrue(result['ok'])
+            apps = {app['id']: app for app in result['apps']}
+            self.assertTrue(apps['keil']['builtin'])
+            self.assertNotIn('broken', apps)
+            issues = {issue['id']: issue for issue in result['issues']}
+            self.assertEqual(set(issues), {'broken', 'keil'})
+            self.assertFalse(issues['keil']['builtin'])
+            self.assertEqual(issues['broken']['path'], str(home / 'plugins' / 'broken'))
+            self.assertEqual(json.loads(self.cold(home, 'scripts/snip.py', 'info', 'keil', '--json'))['id'], 'keil')
+            for command in ('info', 'views', 'regions', 'options'):
+                with self.subTest(command=command):
+                    failure = json.loads(self.cold(home, 'scripts/snip.py', command, 'broken', '--json', status=2))
+                    self.assertFalse(failure['ok'])
+                    self.assertEqual(failure['command'], command)
+                    self.assertIn(issues['broken']['error'], failure['error'])
+                    self.assertIn(issues['broken']['hint'], failure['error'])

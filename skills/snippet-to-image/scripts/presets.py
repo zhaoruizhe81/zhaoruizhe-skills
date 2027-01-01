@@ -41,19 +41,19 @@ class _DocumentValues(Mapping):
         return name in self._owners
 
     def __getitem__(self, name):
+        from scripts.plugins.runtime import provider_guard
+
         plugin = self._owners[name]
-        if plugin.id not in _LOADED:
-            _LOADED[plugin.id] = discovery.load_module(plugin, 'document')
-        document = _LOADED[plugin.id]
-        if self._attribute:
-            return getattr(document, self._attribute)
-        # A missing declared style is a provider error, even through PRESETS.get().
-        try:
+        # Keep the key lookup above outside this guard so Mapping.get still handles unknown styles.
+        with provider_guard(plugin.id, '加载文档样式'):
+            if plugin.id not in _LOADED:
+                _LOADED[plugin.id] = discovery.load_module(plugin, 'document')
+            document = _LOADED[plugin.id]
+            if self._attribute:
+                return getattr(document, self._attribute)
             style = document.PRESETS[name]
-        except KeyError:
-            raise ValueError(f'{plugin.id}: missing declared document preset {name}') from None
-        _STYLE_PRESETS.setdefault(style.code_style.__name__, name)
-        return style
+            _STYLE_PRESETS.setdefault(style.code_style.__name__, name)
+            return style
 
 
 PRESETS: Mapping[str, Preset] = _DocumentValues()

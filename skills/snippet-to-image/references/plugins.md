@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V8.1.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V8.2.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -52,6 +52,34 @@ snip plugin test matlab
 各命令均可加 `--json`。成功退出码为 `0`，错误为 `2`。内置插件随技能升级，支持启用和禁用。外接插件可独立升级，保留原有启用状态。旧版本覆盖新版本会报错。升级和卸载成功后，命令会打印原目录的备份位置。需要恢复较低版本时，先卸载当前外接版本，再安装指定的备份目录。
 
 默认用户目录为 `~/.config/snippet-to-image/`。`plugins/<id>/` 保存外接插件，`disabled.json` 记录禁用列表，`backups/` 保存被替换的版本。`SNIPPET_PLUGIN_HOME` 可指向另一套完整配置，适合项目或测试隔离。每个 Python 进程在首次发现时固定插件集合，管理命令生效后重新启动常驻进程。更新全局技能会保留用户目录。
+
+## 故障诊断与恢复
+
+发现清单损坏、入口文件缺失、声明冲突或依赖异常时，`snip` 会暂时移除出错插件和依赖它的插件。其余软件和普通文字仍可出图。隔离不写入 `disabled.json`。修好文件或补齐依赖后，下次运行命令会重新检查。手动禁用的插件则需主动启用。
+
+| 命令 | 适合排查的问题 |
+|---|---|
+| `snip doctor --json` | 只读检查环境和插件声明。`plugins` 下列出 `healthy`、`quarantined`、`disabled`。从 `issues` 查看插件 ID、路径、失败阶段、原因及修复建议。有故障时退出码为 `1`。 |
+| `snip plugin list --json` | `enabled` 记录启用开关，`status` 区分可用 `active`、已隔离 `quarantined` 和已禁用 `disabled`。 |
+| `snip plugin check --json` | 逐项核对声明和 Python 入口，汇总所有检查结果。全量检查给每个外接入口单独的子进程，超时为 60 秒。有失败时 `ok` 为 `false`，退出码为 `2`。加完整 ID 可单查一个插件。 |
+| `snip doctor --gui` | 另行试绘代表性的内置窗口、文字和网格。用 `snip plugin test jianying` 可指定插件实际试绘。 |
+
+普通启动按需加载 Python 代码。若清单正常而入口在导入时出错，用 `snip plugin check` 定位。`snip render` 和 `snip batch` 成功时会提示发现的插件故障，`--json` 输出附带 `issues`。明确选择已隔离的软件会返回错误，批量命令也会报告对应项目。
+
+假设外接插件 `lab-log` 的清单已经损坏。可用目录名查询和禁用，再从可信副本重装。下面的 `references/lab-log` 位于技能根目录。
+
+```sh
+snip plugin info lab-log --json
+snip plugin disable lab-log
+snip plugin install references/lab-log
+snip plugin enable lab-log
+snip plugin check lab-log
+snip plugin test lab-log
+```
+
+重装会备份旧目录并保留禁用状态。若无需保留这个插件，可直接用 `snip plugin uninstall lab-log` 将它移到备份目录。影响其他可用插件依赖的管理操作会报错。若故障来自同名内置插件和外接目录，内置插件优先，请按诊断中的路径移走外接副本或修正其 ID 和目录名。
+
+若 `issues` 包含 `@state`，先备份并修复用户目录中的 `disabled.json`。它应为插件 ID 的 JSON 数组，如 `["lab-log"]`。状态文件损坏时会暂停加载外接插件并阻止管理命令改写状态。恢复原有禁用列表后，重新运行 `snip doctor --json` 核对。
 
 ## 三个文件接入新软件
 

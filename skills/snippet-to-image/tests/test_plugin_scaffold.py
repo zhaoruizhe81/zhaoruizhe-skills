@@ -74,6 +74,7 @@ class Development(PluginHome):
         self.assertEqual(first.read_bytes(), second.read_bytes())
 
     def test_validate_disabled_upgrade_without_mutating_dependencies(self):
+        self.place('unrelated').write_bytes(b'{')
         self.cli('install', self.package('charts'))
         self.cli('install', self.package(version='1.1.0'))
         self.cli('disable', 'matlab')
@@ -88,6 +89,26 @@ class Development(PluginHome):
         self.assertEqual(self.cli('info', 'matlab')['version'], '1.1.0')
         self.cli('disable', 'charts')
         self.assertIn('requires charts', self.cli('validate', source, error=True)['error'])
+
+    def test_repair_preview_ignores_other_faults_but_rejects_conflicts(self):
+        manifest = self.place('matlab')
+        manifest.write_bytes(b'{')
+        self.place('unrelated', requires={'unknown': '1.0.0'})
+        self.place('zhealthy', aliases=['shared'])
+        self.cli('disable', 'matlab')
+        before = self.state.read_bytes()
+        source = self.package()
+        for command in ('validate', 'pack', 'build'):
+            with self.subTest(command=command):
+                self.assertEqual(self.cli(command, source)['views'], 1)
+        with patch.object(manager, '_preflight') as probe:
+            for fields in (dict(aliases=['shared'], order=-1), dict(default='missing')):
+                for command in ('validate', 'pack', 'build'):
+                    with self.subTest(command=command, fields=fields), self.assertRaises(ValueError):
+                        scaffold.prepare(command, self.package(**fields))
+            probe.assert_not_called()
+        self.assertEqual(manifest.read_bytes(), b'{')
+        self.assertEqual(self.state.read_bytes(), before)
 
     def test_errors_leave_existing_files_alone(self):
         source = self.package(entry="raise RuntimeError('broken entry')")

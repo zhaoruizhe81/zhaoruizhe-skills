@@ -19,7 +19,7 @@ def parser():
     defaults = {'create': 'ID', 'build': 'ID-preview.png', 'pack': 'ID.zip'}
     for name, help_text in (
             ('list', '列出全部插件和启用状态'), ('info', '查看插件声明和安装位置'),
-            ('check', '检查指定插件或全部已启用插件的声明和注册'),
+            ('check', '检查指定插件，或逐项汇总已启用插件的声明和注册结果'),
             ('install', '从受信任的本地目录或 ZIP 安装或升级，将在子进程加载插件入口'),
             ('enable', '检查并启用插件'), ('disable', '禁用插件，保留文件'),
             ('test', '实际渲染已启用插件的测试图片'), ('uninstall', '卸载外接插件并备份原目录'),
@@ -47,7 +47,7 @@ def run(args):
             return scaffold.create(args.id, args.output)
         return scaffold.prepare(args.command, args.source, getattr(args, 'output', None))
     if args.command == 'list':
-        return {'plugins': manager.list_plugins()}
+        return manager.inventory()
     if args.command == 'info':
         return manager.info(args.id)
     if args.command == 'test' and args.output:
@@ -64,20 +64,35 @@ def run(args):
 
 def display(command, result):
     if command in ('list', 'info'):
+        if command == 'list':
+            for issue in result.get('issues', ()):
+                print(f"全局故障  {issue['id']}  {issue['error']}")
+                print(f"  建议  {issue['hint']}")
         for item in result['plugins'] if command == 'list' else [result]:
             source = '内置' if item['builtin'] else '外接'
             state = '启用' if item['enabled'] else '禁用'
-            print(f"{item['id']}  {item['version']}  {source}  {state}  {item['name']}")
+            if item['enabled'] and item.get('status') == 'quarantined':
+                state = '已隔离'
+            print(f"{item['id']}  {item['version'] or '未知版本'}  {source}  {state}  {item['name']}")
+            if item.get('error') and 'stage' in item and 'hint' in item:
+                print(f"  故障  {item['stage']}  {item['error']}")
+                print(f"  建议  {item['hint']}")
         if command == 'info':
-            views = dict.fromkeys(str(v.get('view')) for v in result['views'] if isinstance(v, dict))
             print(f"目录  {result['path']}")
+            if 'entry' not in result:
+                return
+            views = dict.fromkeys(str(v.get('view')) for v in result['views'] if isinstance(v, dict))
             print(f"入口  {result['entry']}  API {result['api_version']}")
             print('视图  ' + ', '.join(views))
             if deps := result.get('requires'):
                 print('依赖  ' + ', '.join(f'{key} >= {version}' for key, version in deps.items()))
     elif command in ('check', 'test', 'validate'):
         for item in result.get('checks', [result]):
-            if command == 'test':
+            if item.get('ok') is False:
+                print(f"{item['id']}  检查失败  {item['stage']}  {item['error']}")
+                print(f"  位置  {item['path']}")
+                print(f"  建议  {item['hint']}")
+            elif command == 'test':
                 print(f"{item['id']}  渲染通过  {item['width']} × {item['height']} px")
             else:
                 print(f"{item['id']}  检查通过  {item['views']} 项视图注册")
@@ -94,7 +109,7 @@ def display(command, result):
     else:
         action = {'install': '已安装', 'uninstall': '已卸载', 'disable': '已禁用', 'enable': '已启用'}
         state = '（保留禁用状态）' if command == 'install' and not result['enabled'] else ''
-        print(f"{action[command]} {result['id']} {result['version']}{state}")
+        print(f"{action[command]} {result['id']} {result['version'] or '未知版本'}{state}")
         if result.get('backup'):
             print(f"原目录备份  {result['backup']}")
 
@@ -112,8 +127,9 @@ def main(argv) -> int:
         else:
             print(f'错误  {message}', file=sys.stderr)
         return 2
+    ok = args.command != 'check' or result.get('ok') is not False
     if getattr(args, 'json', False):
-        print(json.dumps({**result, 'ok': True, 'command': args.command}, ensure_ascii=False, indent=2))
+        print(json.dumps({**result, 'ok': ok, 'command': args.command}, ensure_ascii=False, indent=2))
     else:
         display(args.command, result)
-    return 0
+    return 0 if ok else 2

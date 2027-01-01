@@ -12,6 +12,7 @@ from scripts.core.manifest import cli_values, read_manifest
 from scripts.core.resources import dependencies
 from scripts.core.request import Request
 from scripts.core.session import RenderSession
+from scripts.diagnostics import plugin_health
 
 
 def _manifest_inputs(manifest, data, parser):
@@ -70,8 +71,13 @@ def main(argv, *, batch=False):
                     if batch else (request,))
         for request in requests:
             session.render(request)
+    issues = plugin_health()['issues']
     if as_json:
         outputs = sorted(map(str, session.output.written))
-        print(json.dumps(dict(ok=True, command='batch' if batch else 'render', count=len(outputs),
-                              outputs=outputs), ensure_ascii=False))
+        result = dict(ok=True, command='batch' if batch else 'render', count=len(outputs), outputs=outputs)
+        if issues:
+            result['issues'] = issues
+        print(json.dumps(result, ensure_ascii=False))
+    elif issues:
+        print(f'已跳过 {len(issues)} 项插件故障，用 snip doctor 查看原因和修复建议。', file=sys.stderr)
     return 0

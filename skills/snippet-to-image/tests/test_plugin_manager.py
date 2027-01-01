@@ -54,6 +54,12 @@ class PluginHome(unittest.TestCase):
                 archive.writestr(key, value)
         return path
 
+    def place(self, name, **fields):
+        folder = self.home / 'plugins' / name
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        self.package(name, **fields).rename(folder)
+        return folder / 'plugin.json'
+
     def cli(self, *args, error=False):
         run = subprocess.run([sys.executable, '-B', snip.__file__, 'plugin', *args, '--json'], cwd=self.root,
                              capture_output=True, text=True, timeout=90)
@@ -141,6 +147,7 @@ class Commands(PluginHome):
         self.assertEqual(json.loads(self.state.read_text()), [])
 
     def test_dependency_and_version_guards(self):
+        self.place('unrelated').write_bytes(b'{')
         child = self.package('plots', requires={'matlab': '1.1.0'})
         self.cli('install', child, error=True)
         self.cli('install', self.package())
@@ -158,7 +165,163 @@ class Commands(PluginHome):
         self.assertEqual(self.cli('check', 'plots')['id'], 'plots')
 
 
+class Faults(PluginHome):
+    def test_list_and_info_distinguish_quarantine_from_disabled(self):
+        def text(*args):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(snip.main(['plugin', *args]), 0)
+            return output.getvalue()
+
+        self.place('matlab').write_bytes(b'{')
+        for status, label, enabled in [('quarantined', '已隔离', True), ('disabled', '禁用', False)]:
+            if not enabled:
+                self.assertEqual(self.cli('disable', 'matlab')['status'], status)
+            rows = {p['id']: p for p in self.cli('list')['plugins']}
+            self.assertEqual(rows['keil']['status'], 'active')
+            for item in (rows['matlab'], self.cli('info', 'matlab')):
+                self.assertEqual((item['status'], item['enabled'], item['stage']), (status, enabled, 'manifest'))
+            for output in (text('list'), text('info', 'matlab')):
+                self.assertIn(f'matlab  未知版本  外接  {label}', output)
+        self.state.write_bytes(b'{')
+        report = self.cli('list')
+        self.assertNotIn('@state', {p['id'] for p in report['plugins']})
+        self.assertIn('@state', {i['id'] for i in report['issues']})
+        self.assertIn('全局故障  @state', text('list'))
+
+    def test_repair_and_remove_a_broken_directory_while_another_is_faulty(self):
+        manifest = self.place('matlab')
+        manifest.write_bytes(b'{')
+        self.place('other', default='missing')
+        rows = {p['id']: p for p in self.cli('list')['plugins']}
+        self.assertEqual(rows['matlab']['stage'], 'manifest')
+        self.assertTrue(rows['other']['error'])
+        info = self.cli('info', 'matlab')
+        self.assertEqual(info['path'], str(self.target))
+        self.assertTrue(info['hint'])
+        self.cli('check', 'matlab', error=True)
+        self.assertFalse(self.cli('disable', 'matlab')['enabled'])
+        self.cli('enable', 'matlab', error=True)
+        self.cli('install', self.package(aliases=['keil']), error=True)
+        self.cli('install', self.package(entry="raise RuntimeError('broken')"), error=True)
+        self.assertEqual(manifest.read_bytes(), b'{')
+        self.assertEqual(json.loads(self.state.read_text()), ['matlab'])
+
+        fixed = self.cli('install', self.archive(self.package()))
+        self.assertFalse(fixed['enabled'])
+        self.assertEqual(fixed['status'], 'disabled')
+        self.assertEqual((Path(fixed['backup']) / 'plugin.json').read_bytes(), b'{')
+        self.assertTrue(self.cli('enable', 'matlab')['enabled'])
+        self.assertEqual(self.cli('check', 'matlab')['views'], 1)
+        manifest.write_bytes(b'')
+        self.cli('disable', 'matlab')
+        removed = self.cli('uninstall', 'matlab')
+        self.assertEqual((Path(removed['backup']) / 'plugin.json').read_bytes(), b'')
+        self.assertFalse(self.target.exists())
+        self.assertEqual(json.loads(self.state.read_text()), [])
+
+    def test_check_survives_abrupt_exit_and_keeps_builtin_ownership(self):
+        self.place('matlab', entry='import os\nos._exit(17)')
+        self.place('broken').write_bytes(b'{')
+        self.place('unmet', requires={'broken': '1.0.0'})
+        self.place('skipped').write_bytes(b'')
+        self.place('zhealthy')
+        shadow = self.place('keil', entry="raise RuntimeError('shadow loaded')")
+        self.cli('disable', 'skipped')
+        self.assertTrue(self.cli('info', 'keil')['builtin'])
+        self.assertGreater(self.cli('check', 'keil')['views'], 0)
+        self.cli('uninstall', 'keil', error=True)
+        self.cli('install', self.package('keil'), error=True)
+        self.assertTrue(shadow.is_file())
+        result = self.cli('check', error=True)
+        self.assertEqual(result['disabled'], ['skipped'])
+        faults = {row['id']: row for row in result['checks'] if not row['ok']}
+        passed = {row['id'] for row in result['checks'] if row['ok']}
+        self.assertEqual(set(faults), {'matlab', 'broken', 'unmet', 'keil'})
+        self.assertIn('17', faults['matlab']['error'])
+        self.assertEqual(faults['keil']['path'], str(shadow.parent))
+        self.assertTrue({'zhealthy', 'keil'} <= passed)
+        self.assertTrue(all(name in result['error'] for name in faults))
+
+    def test_missing_manifest_repair_and_probe_writes_are_isolated(self):
+        manifest = self.place('matlab')
+        manifest.unlink()
+        base = self.place('base').with_name('plugin.py')
+        entry = ("from pathlib import Path\n"
+                 "Path(__file__).with_name('plugin.json').write_text('')\n"
+                 "(Path(__file__).parents[1] / 'base/plugin.py').write_text('changed')\n" + ENTRY)
+        result = self.cli('install', self.package(entry=entry, requires={'base': '1.0.0'}))
+        self.assertEqual(json.loads(manifest.read_text())['id'], 'matlab')
+        self.assertEqual(base.read_text(), ENTRY)
+        self.assertEqual((Path(result['backup']) / 'plugin.py').read_text(), ENTRY)
+
+    def test_corrupt_disabled_state_blocks_writes_and_keeps_builtin_checks(self):
+        installed = self.place('matlab')
+        self.state.write_bytes(b'{')
+        self.assertEqual(self.cli('check', 'keil')['id'], 'keil')
+        self.assertIn('disabled.json', self.cli('check', error=True)['error'])
+        for args in (('install', self.package()), ('disable', 'keil'), ('enable', 'matlab'),
+                     ('uninstall', 'matlab')):
+            with self.subTest(args=args):
+                self.assertIn('disabled.json', self.cli(*args, error=True)['error'])
+        self.assertEqual(self.state.read_bytes(), b'{')
+        self.assertTrue(installed.exists())
+        self.assertFalse((self.home / '.plugin-update').exists())
+
+    def test_conflict_cannot_displace_a_healthy_plugin(self):
+        self.place('zhealthy', aliases=['shared'])
+        self.place('unrelated').write_bytes(b'{')
+        conflict = dict(aliases=['shared'], order=-1)
+        with patch.object(manager, '_preflight') as probe:
+            with self.assertRaises(ValueError):
+                manager.install(self.package('alpha', **conflict))
+            existing = self.place('alpha')
+            upgrade = self.package('alpha', version='2.0.0', **conflict)
+            with self.assertRaises(ValueError):
+                manager.install(upgrade)
+            self.assertEqual(json.loads(existing.read_text())['version'], '1.0.0')
+            manager.set_enabled('alpha', False)
+            existing.write_bytes((upgrade / 'plugin.json').read_bytes())
+            with self.assertRaises(ValueError):
+                manager.set_enabled('alpha', True)
+            self.assertEqual(json.loads(self.state.read_text()), ['alpha'])
+            probe.assert_not_called()
+
+    def test_full_check_reports_timeouts_and_bad_output_in_text_mode(self):
+        self.place('timeout')
+        self.place('wrong-output')
+        broken = self.place('broken')
+        broken.write_bytes(b'')
+
+        def probe(args, **kwargs):
+            self.assertEqual(args[-4:-2], ['plugin', 'check'])
+            self.assertGreater(kwargs['timeout'], 0)
+            if args[-2] == 'timeout':
+                raise subprocess.TimeoutExpired(args, kwargs['timeout'])
+            return subprocess.CompletedProcess(args, 0, '[]', '')
+
+        def verify(key, **kwargs):
+            if key == 'keil':
+                raise SystemExit('entry stopped')
+            return dict(views=1)
+
+        output = io.StringIO()
+        runtime = SimpleNamespace(check_plugin=verify)
+        with (patch.dict(sys.modules, {'scripts.plugins.runtime': runtime}),
+              patch.object(subprocess, 'run', probe), contextlib.redirect_stdout(output)):
+            self.assertEqual(snip.main(['plugin', 'info', 'broken']), 0)
+            self.assertEqual(snip.main(['plugin', 'check']), 2)
+        for text in (str(broken.parent), '超时', '异常退出', 'entry stopped', '检查通过'):
+            self.assertIn(text, output.getvalue())
+
+
 class Probe(PluginHome):
+    def test_incomplete_success_report_cannot_publish(self):
+        report = subprocess.CompletedProcess([], 0, '{"ok":true,"id":"matlab"}', '')
+        with patch.object(subprocess, 'run', return_value=report), self.assertRaises(ValueError):
+            manager.install(self.package())
+        self.assertFalse(self.target.exists())
+
     def test_preflight_uses_private_home_and_only_publishes_on_success(self):
         def probe(args, *, cwd, env, **kwargs):
             self.assertIn('-B', args)
@@ -174,7 +337,7 @@ class Probe(PluginHome):
                 self.assertEqual(json.loads(self.state.read_text()), ['matlab'])
                 entry.write_text('changed by failed probe')
                 return subprocess.CompletedProcess(args, 2, '{"ok":false,"error":"failed"}', '')
-            return subprocess.CompletedProcess(args, 0, '{"ok":true,"id":"matlab"}', '')
+            return subprocess.CompletedProcess(args, 0, '{"ok":true,"id":"matlab","views":1}', '')
 
         with patch.object(subprocess, 'run', side_effect=probe):
             manager.install(self.package())

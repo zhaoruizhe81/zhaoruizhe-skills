@@ -1,4 +1,4 @@
-# snip 命令指南 · V8.1.0
+# snip 命令指南 · V8.2.0
 
 ```sh
 snip render main.py -o code.png
@@ -50,7 +50,9 @@ snip regions keil --view debug
 snip options keil --view debug --frame workspace --json
 ```
 
-`snip list` 只列已启用的软件。`snip info` 接受软件 ID 或样式名。`snip regions` 和 `snip options` 可加 `--view` 和 `--frame` 缩小范围。区域名来自模板，截图时控件还需要实际可见。要查看已禁用的插件，用 `snip plugin list`。
+`snip list` 只列可用软件。`snip info` 接受软件 ID 或样式名。`snip regions` 和 `snip options` 可加 `--view` 和 `--frame` 缩小范围。区域名来自模板，截图时控件还需要实际可见。要查看已隔离或手动禁用的插件，用 `snip plugin list`。
+
+发现损坏的插件时，`snip list`、`snip render` 和 `snip batch` 仍能处理可用软件。成功时返回 `0`，加 `--json` 可从可选的 `issues` 数组读取异常。显式指定已隔离的软件会报错，批量处理也不会跳过该项。`snip doctor --json` 发现故障返回 `1`，`snip plugin check --json` 检查未通过返回 `2`。两者的检查范围和恢复步骤见[故障诊断与恢复](plugins.md#故障诊断与恢复)。
 
 ## 选择窗口、内容和输出
 

@@ -21,51 +21,93 @@ MAX_ENTRIES = 4096
 CLI = Path(__file__).resolve().parents[1] / 'snip.py'
 
 
-def _find(plugins, name):
-    for plugin in plugins:
-        if plugin.id == name:
-            return plugin
-    raise ValueError(f'找不到插件 {name}')
+def _installed(state):
+    # An unreadable manifest has only an Issue. A shadowed ID still has two paths.
+    entries = {plugin.path: plugin for plugin in state.plugins}
+    for issue in state.issues:
+        if not issue.id.startswith('@'):
+            entries.setdefault(issue.path, issue)
+    return entries.values()
 
 
-def _summary(plugin, disabled):
-    return dict(id=plugin.id, name=plugin.data['name'], version=plugin.data['version'],
-                path=str(plugin.path), builtin=plugin.builtin, enabled=plugin.id not in disabled)
+def _find(state, name, *, optional=False):
+    item = max((p for p in _installed(state) if p.id == name), key=lambda p: p.builtin, default=None)
+    if item is None and not optional:
+        raise ValueError(f'找不到插件 {name}')
+    return item
+
+
+def _issue(state, item):
+    return next((issue for issue in state.issues if issue.path == item.path), None)
+
+
+def _summary(item, state, *, details=False, disabled=None):
+    data = item.data if isinstance(item, discovery.Plugin) else {}
+    result = data.copy() if details else {}
+    enabled = item.id not in (state.disabled if disabled is None else disabled)
+    issue = _issue(state, item)
+    status = 'disabled' if not enabled else 'quarantined' if issue else 'active'
+    result.update(id=item.id, name=data.get('name', item.id), version=data.get('version'),
+                  path=str(item.path), builtin=item.builtin, enabled=enabled, status=status)
+    if issue:
+        result.update(issue.as_dict())
+    return result
+
+
+def inventory():
+    state = discovery.snapshot()
+    result = dict(plugins=[_summary(item, state) for item in _installed(state)])
+    if issues := [issue.as_dict() for issue in state.issues if issue.id.startswith('@')]:
+        result['issues'] = issues
+    return result
 
 
 def list_plugins():
-    disabled = discovery.disabled_ids()
-    return [_summary(p, disabled) for p in discovery.discover(disabled=disabled)]
+    return inventory()['plugins']
 
 
 def info(name):
-    disabled = discovery.disabled_ids()
-    plugin = _find(discovery.discover(disabled=disabled), name)
-    return {**plugin.data, **_summary(plugin, disabled)}
+    state = discovery.snapshot()
+    return _summary(_find(state, name), state, details=True)
+
+
+def _verify(name, *, render=False, preview=None):
+    try:
+        from .runtime import check_plugin
+        result = check_plugin(name, render=render, preview=preview)
+        if result.get('ok') is False:
+            raise ValueError(result.get('error', '检查失败'))
+        return {**result, 'id': name}
+    except (Exception, SystemExit) as exc:
+        raise ValueError(f'{name} 检查失败，{str(exc) or type(exc).__name__}') from exc
 
 
 def check(name=None, *, render=False, preview=None):
-    disabled = discovery.disabled_ids()
-    plugins = discovery.discover(disabled=disabled)
+    state = discovery.snapshot()
     if name is not None:
-        _find(plugins, name)
-        if name in disabled:
+        item = _find(state, name)
+        if name in state.disabled:
             raise ValueError(f'插件 {name} 已禁用')
-    discovery.validate_enabled(plugins, disabled)
-    from .runtime import check_plugin
+        if issue := _issue(state, item):
+            raise ValueError(f'{name} 检查失败，{issue.error}。{issue.hint}')
+        return _verify(name, render=render, preview=preview)
 
-    def verify(key):
+    checks = [dict(ok=False, **issue.as_dict()) for issue in state.issues if not issue.disabled]
+    for plugin in state.active:
         try:
-            result = check_plugin(key, render=render, preview=preview)
-            if result.get('ok') is False:
-                raise ValueError(result.get('error', '检查失败'))
-            return {**result, 'id': key}
+            # Only the aggregate command forks. An external exit cannot end the sweep.
+            report = _verify(plugin.id) if plugin.builtin else _probe(plugin.id)
+            checks.append({**report, 'ok': True, 'builtin': plugin.builtin, 'path': str(plugin.path)})
         except (Exception, SystemExit) as exc:
-            raise ValueError(f'{key} 检查失败，{exc}') from exc
-
-    if name is not None:
-        return verify(name)
-    return dict(checks=[verify(p.id) for p in plugins if p.id not in disabled], disabled=sorted(disabled))
+            issue = discovery.Issue(id=plugin.id, path=plugin.path, builtin=plugin.builtin,
+                                    stage='runtime', error=str(exc) or type(exc).__name__,
+                                    hint=f'检查 {plugin.data["entry"]} 的入口和依赖')
+            checks.append(dict(ok=False, **issue.as_dict()))
+    result = dict(checks=checks, disabled=sorted(state.disabled))
+    errors = [f"{item['id']}  {item['error']}" for item in checks if not item['ok']]
+    if errors:
+        result.update(ok=False, error='\n'.join(errors))
+    return result
 
 
 def _directory(path):
@@ -171,45 +213,57 @@ def _stage(source, destination, *, exclude=None):
     return discovery.read_plugin(destination)
 
 
-def _preflight(work, plugins, disabled, name, *, isolated=False, preview=None):
+def _preflight(work, state, name, *, isolated=False, preview=None):
     """Run normal discovery against a temporary home. Do not run plugin test scripts."""
-    _save_disabled(work, disabled)
-    for plugin in plugins:
-        if plugin.builtin or plugin.id in disabled:
+    _save_disabled(work, state.disabled)
+    for plugin in state.active:
+        if plugin.builtin:
             continue
         target = work / 'plugins' / plugin.id
-        if target == plugin.path:
-            continue
         if isolated or plugin.id == name:
-            # Development probes must not write through links into the user's installation.
             _stage(plugin.path, target)
         else:
-            # The temporary home shares a volume with existing external dependencies.
-            shutil.copytree(plugin.path, target, copy_function=os.link, symlinks=True)
+            # Writes by an entry must not change an installed dependency via a hard link.
+            shutil.copytree(plugin.path, target, symlinks=True)
+    return _probe(name, work=work, preview=preview)
+
+
+def _probe(name, *, work=None, preview=None):
     action = ['test', name, '-o', preview] if preview else ['check', name]
-    proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'plugin', *action, '--json'],
-                          cwd=work, env={**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())},
-                          capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    env = {**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())} if work else None
+    try:
+        proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'plugin', *action, '--json'],
+                              cwd=work, env=env, capture_output=True, text=True, errors='replace',
+                              timeout=60, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError(f'{name} 注册检查超时（{exc.timeout} 秒）') from None
     try:
         report = json.loads(proc.stdout)
+        if not isinstance(report, dict):
+            raise ValueError
     except ValueError:
-        raise ValueError(f'{name} 注册检查异常退出 {proc.stderr.strip()}') from None
-    if proc.returncode or not report.get('ok') or report.get('id') != name:
+        raise ValueError(f'{name} 注册检查异常退出（退出码 {proc.returncode}）{proc.stderr.strip()}') from None
+    if (proc.returncode or report.get('ok') is not True or report.get('id') != name or
+            type(report.get('views')) is not int or report['views'] <= 0):
         raise ValueError(report.get('error') or f'{name} 注册检查失败')
+    report.pop('command', None)
     return report
 
 
 def set_enabled(name, enabled):
     with _editing() as (work, disabled):
+        before = discovery.snapshot(disabled=disabled)
+        item = _find(before, name)
+        if not discovery._valid_id(name):
+            raise ValueError(f'无效的插件 ID {name}')
         updated = disabled - {name} if enabled else disabled | {name}
-        plugins = discovery.discover(disabled=updated)
-        plugin = _find(plugins, name)
-        discovery.validate_enabled(plugins, updated)
+        after = discovery.snapshot(disabled=updated)
+        discovery.validate_change(before, after, required=name if enabled else None)
+        if enabled:
+            _preflight(work, after, name)
         if updated != disabled:
-            if enabled:
-                _preflight(work, plugins, updated, name)
             _save_disabled(work.parent, updated)
-        return _summary(plugin, updated)
+        return _summary(item, after)
 
 
 def _external(plugin, target):
@@ -252,15 +306,31 @@ def _local_source(source):
     return source
 
 
-def _upgrade(candidate, target, disabled):
-    previous = next((p for p in discovery.discover(disabled=disabled) if p.id == candidate.id), None)
+def _candidate(candidate, disabled):
+    """Validate the proposed replacement even if its installed copy is disabled."""
+    before = discovery.snapshot(disabled=disabled)
+    target = discovery.home() / 'plugins' / candidate.id
+    previous = _find(before, candidate.id, optional=True)
     if previous:
         _external(previous, target)
-        if discovery.version_tuple(candidate.version) < discovery.version_tuple(previous.version):
+        if (isinstance(previous, discovery.Plugin) and
+                discovery.version_tuple(candidate.version) < discovery.version_tuple(previous.version)):
             raise ValueError(f'{candidate.id} 已安装更高版本 {previous.version}')
     elif os.path.lexists(target):
         raise ValueError(f'目标已存在且未识别为插件 {target}')
-    return previous
+    after = discovery.snapshot(extra=candidate, disabled=disabled - {candidate.id})
+    discovery.validate_change(before, after, required=candidate.id)
+    return previous, after
+
+
+def _manifest_stamp(target):
+    # A broken manifest cannot be parsed for the post-probe comparison.
+    _directory(target)
+    try:
+        info = (target / 'plugin.json').lstat()
+    except FileNotFoundError:
+        info = target.lstat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def install(source):
@@ -272,21 +342,18 @@ def install(source):
         candidate = _stage(source, work / 'package')
         name = candidate.id
         target = root / name
-        previous = _upgrade(candidate, target, disabled)
         stage = work / 'plugins' / name
         stage.parent.mkdir(mode=0o700)
         os.rename(candidate.path, stage)
         candidate = discovery.read_plugin(stage)
-        # Test even a disabled upgrade, without changing the user's enabled set.
-        checking = disabled - {name}
-        plugins = discovery.discover(extra=candidate, disabled=checking)
-        discovery.validate_enabled(plugins, checking)
-        _preflight(work, plugins, checking, name)
-        result = {**_summary(candidate, disabled), 'path': str(target)}
+        previous, after = _candidate(candidate, disabled)
+        stamp = _manifest_stamp(target) if previous else None
+        _preflight(work / 'probe', after, name)
+        result = {**_summary(candidate, after, disabled=disabled), 'path': str(target)}
         # A manual change during the subprocess must not be mistaken for the old installation.
         _directory(root)
         if previous:
-            if discovery.read_plugin(target).data != previous.data:
+            if _manifest_stamp(target) != stamp:
                 raise ValueError(f'检查期间插件目录已变化 {target}')
             with _backup(target) as result['backup']:
                 os.rename(stage, target)
@@ -300,14 +367,14 @@ def install(source):
 
 def uninstall(name):
     with _editing() as (work, disabled):
-        plugins = discovery.discover(disabled=disabled)
-        plugin = _find(plugins, name)
+        before = discovery.snapshot(disabled=disabled)
+        plugin = _find(before, name)
         target = work.parent / 'plugins' / name
         _external(plugin, target)
         updated = disabled - {name}
-        remaining = tuple(p for p in plugins if p.id != name)
-        discovery.validate_enabled(remaining, updated)
+        after = discovery.snapshot(disabled=updated, exclude=name)
+        discovery.validate_change(before, after, removed=name)
         with _backup(target) as backup:
             if updated != disabled:
                 _save_disabled(work.parent, updated)
-        return dict(id=name, version=plugin.data['version'], backup=backup)
+        return dict(id=name, version=getattr(plugin, 'version', None), backup=backup)

@@ -209,7 +209,8 @@ def _options(rows, presets, surfaces):
 
 def _query(command, args):
     from scripts.apps.catalog import app_name
-    from scripts.diagnostics import capabilities
+    from scripts.diagnostics import capabilities, plugin_health
+    from scripts.plugins.discovery import unavailable
 
     data = capabilities()
     apps = {key: dict(id=key, name=p['name'], version=p['version'], builtin=p['builtin'], presets=[])
@@ -217,9 +218,14 @@ def _query(command, args):
     for name, preset in data['presets'].items():
         apps[preset['app']]['presets'].append(name)
     if command == 'list':
-        return dict(apps=list(apps.values()))
+        result = dict(apps=list(apps.values()))
+        if issues := plugin_health()['issues']:
+            result['issues'] = issues
+        return result
     app = app_name(args.app)
     if app not in apps:
+        if reason := unavailable(args.app):
+            raise ValueError(reason)
         raise ValueError(f'未知软件或预设 {args.app}，请用 snip list 查看已启用的软件')
     result = apps[app]
     preset = data['presets'].get(args.app, {})
@@ -267,6 +273,13 @@ def _display(command, data):
         print(f"已启用 {len(data['apps'])} 款软件    软件 ID  名称  可用样式（--app）")
         for app in data['apps']:
             print(f"{app['id']:<17} {app['name']}  {'、'.join(app['presets'])}")
+        if issues := data.get('issues'):
+            active = {app['id'] for app in data['apps']}
+            names = [f"外接 {i['id']}" if i['id'] in active else i['id'] for i in issues[:3]]
+            label = '、'.join(names) + ('等' if len(issues) > 3 else '')
+            config = any(i['stage'] in ('state', 'discovery') for i in issues)
+            title = '插件检查发现异常' if config else f'已隔离 {len(issues)} 个故障插件'
+            print(f'{title}（{label}），用 snip doctor 查看原因和修复建议。')
         return
     print(f"{data['name']}  ({data['id']})")
     if command == 'info':

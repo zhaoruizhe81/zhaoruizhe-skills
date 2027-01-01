@@ -2,7 +2,7 @@
 from scripts.apps.document import register_document
 from scripts.apps.registry import Registry, ViewSpec
 from scripts.arguments import app_frame
-from scripts.plugins.discovery import active, by_id
+from scripts.plugins.discovery import active, by_id, unavailable
 from scripts.plugins.runtime import register_plugins
 
 
@@ -45,7 +45,7 @@ def canonical_style(name, choices):
     styles = metadata(name).get('document', {}).get('presets', ())
     if styles:
         return styles[0]
-    raise ValueError(f'未启用或未知的软件 {name}，用 snip list 查看可用软件')
+    raise ValueError(unavailable(name) or f'未启用或未知的软件 {name}，用 snip list 查看可用软件')
 
 
 def application_defaults(values):

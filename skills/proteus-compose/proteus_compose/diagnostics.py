@@ -9,16 +9,19 @@ from . import __version__
 from .command_registry import add_command
 from .evidence_io import digest
 
+_STATUSES = ('pass', 'fail', 'untested', 'untested')
+_FIELDS = {'code', 'stage', 'severity', 'object', 'message', 'expected', 'actual', 'evidence'}
+
 
 class ArgumentError(ValueError):
     pass
 
 
 def new_report(command):
-    return dict(runId=uuid4().hex, version=__version__, command=command, inputs={}, published=[],
-                checks={k: dict(status='untested', reason='未执行') for k in
-                        ('syntax', 'firmware', 'library', 'expand', 'route', 'generate', 'readback',
-                         'publish', 'open', 'sdf', 'erc', 'execution', 'function')})
+    stages = ('syntax', 'firmware', 'library', 'expand', 'route', 'generate', 'readback',
+              'publish', 'open', 'sdf', 'erc', 'execution', 'function')
+    return {'runId': uuid4().hex, 'version': __version__, 'command': command, 'inputs': {}, 'published': [],
+            'checks': {k: {'status': 'untested', 'reason': '未执行'} for k in stages}}
 
 
 def _stage(report, code):
@@ -35,28 +38,54 @@ def _stage(report, code):
     return 'complete' if not code else 'input'
 
 
+def _status(code):
+    if type(code) is not int or code not in range(len(_STATUSES)):
+        raise ValueError('未知退出码')
+    return _STATUSES[code]
+
+
+def _fallback(command, stage, code):
+    if code == 2:
+        return 'LIBRARY.UNAVAILABLE' if stage == 'library' else 'ENVIRONMENT.ERROR'
+    if code == 3:
+        return 'EVIDENCE.MISSING'
+    if stage in ('binding', 'replay'):
+        return 'EVIDENCE.MISMATCH'
+    if stage in ('sdf', 'erc', 'compare', 'readback', 'offlineFunction'):
+        return 'CHECK.' + stage.upper()
+    return 'PROJECT.INVALID' if command in ('inspect', 'extract') else 'INPUT.INVALID'
+
+
+def normalize_diagnostics(report):
+    """Add per-item guidance in place, including for commands with custom diagnostics."""
+    if report['diagnostics']:
+        from .diagnostic_codes import metadata
+        for item in report['diagnostics']:
+            item.update(metadata(item, report['exitCode']))
+    return report
+
+
 def finish(report, code=None, *, target=None, error_code=None):
     """Add versioned diagnostics to a current report, also used on legacy results."""
     if code is None:
         code = report['exitCode']
-    if type(code) is not int or code not in (0, 1, 2, 3):
-        raise ValueError('未知退出码')
+    status = _status(code)
     stage = _stage(report, code)
-    report.update(protocolVersion=1, exitCode=code, stage=stage,
-                  status=('pass', 'fail', 'untested', 'untested')[code])
+    report.update(protocolVersion=1, exitCode=code, stage=stage, status=status)
     items = report['diagnostics'] = []
     evidence = {k: report[k] for k in ('reportPath', 'traceSha256', 'inputs', 'binding') if report.get(k)}
 
     def add(key, message, *, obj=None, expected=None, actual=None, level='error', proof=None):
-        items.append(dict(code=key, stage=stage, severity=level, object=obj or target or report['command'],
-                          message=message, expected=expected, actual=actual, evidence=proof or evidence))
+        items.append({'code': key, 'stage': stage, 'severity': level, 'object': obj or target or report['command'],
+                      'message': message, 'expected': expected, 'actual': actual, 'evidence': proof or evidence})
 
     result = report.get('result') or {}
     if not isinstance(result, dict):
         result = {}
     if report['command'] == 'diagnose' and report.get('sourceCommand') and not error_code:
-        report['diagnostics'] = list(result['diagnostics'])
-        return report
+        # Keep the archived v1 receipt under result untouched.
+        report['diagnostics'] = [item.copy() for item in result['diagnostics']]
+        return normalize_diagnostics(report)
     if code and report['command'] in ('inspect', 'extract'):
         for gap in result.get('omissions', []):
             add('PROJECT.' + gap['code'], gap['reason'], obj=gap['source'], actual={'offset': gap['offset']})
@@ -81,21 +110,13 @@ def finish(report, code=None, *, target=None, error_code=None):
     for field, key in [('mismatches', 'ASSERT.MISMATCH'), ('gaps', 'EVIDENCE.MISSING')]:
         for text in report.get(field, []):
             add(key, str(text))
-    if code and (not items or error_code or not any(d['severity'] == 'error' for d in items)):
+    if code and (error_code or not any(d['severity'] == 'error' for d in items)):
         reason = report.get('error') or report.get('reason') or report.get('reportError')
         reason = reason or result.get('error') or result.get('reason')
-        key = error_code or ('', 'INPUT.INVALID', 'ENVIRONMENT.ERROR', 'EVIDENCE.MISSING')[code]
-        if not error_code and stage == 'library' and code == 2:
-            key = 'LIBRARY.UNAVAILABLE'
-        if not error_code and code == 1 and report['command'] in ('inspect', 'extract'):
-            key = 'PROJECT.INVALID'
-        if not error_code and code == 1 and stage in ('binding', 'replay'):
-            key = 'EVIDENCE.MISMATCH'
-        if not error_code and code == 1 and stage in ('sdf', 'erc', 'compare', 'readback', 'offlineFunction'):
-            key = 'CHECK.' + stage.upper()
+        key = error_code or _fallback(report['command'], stage, code)
         add(key, reason or ('', '检查未通过', '执行环境异常', '观测证据不完整')[code],
             actual=reason or result.get('comparison'))
-    return report
+    return normalize_diagnostics(report)
 
 
 def write_new(path, report):
@@ -113,11 +134,31 @@ def write_new(path, report):
 
 def register(sub):
     cmd = add_command(sub, 'diagnose')
-    cmd.add_argument('report', type=Path)
+    mode = cmd.add_mutually_exclusive_group(required=True)
+    mode.add_argument('report', type=Path, nargs='?')
+    mode.add_argument('--codes', action='store_true', help='列出已登记诊断码和默认处置建议')
+    mode.add_argument('--code', type=str, help='精确查询一个诊断码')
     cmd.add_argument('-o', '--output', type=Path)
 
 
+def _text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _valid_item(item):
+    return (isinstance(item, dict) and _FIELDS <= item.keys()
+            and all(_text(item[k]) for k in ('code', 'stage', 'message'))
+            and item['severity'] in ('error', 'warning', 'info', 'untested')
+            and isinstance(item['evidence'], dict))
+
+
 def execute(args, report):
+    if args.report is None:
+        from .diagnostic_codes import catalog
+        report['stage'] = 'lookup'
+        report['result'] = {'codes': catalog(args.code)}
+        return 0
+
     from .validation import read_json
     before = digest(args.report)
     source = read_json(args.report)
@@ -132,18 +173,17 @@ def execute(args, report):
     if digest(args.report) != before:
         raise ValueError('源报告已变化')
     report['inputs']['report'] = before
-    if type(source['exitCode']) is not int or source['exitCode'] not in (0, 1, 2, 3):
-        raise ValueError('未知退出码')
+    status = _status(source['exitCode'])
     if 'protocolVersion' not in source:
         try:
             finish(source, target=str(args.report))
         except (TypeError, AttributeError, KeyError) as exc:
             raise ValueError(f'诊断报告结构无效 {exc}') from exc
-    fields = {'code', 'stage', 'severity', 'object', 'message', 'expected', 'actual', 'evidence'}
-    if (source.get('status') != ('pass', 'fail', 'untested', 'untested')[source['exitCode']]
-            or not isinstance(source.get('stage'), str) or not isinstance(source.get('diagnostics'), list)
-            or (source['exitCode'] and not source['diagnostics'])
-            or any(not isinstance(d, dict) or not fields <= d.keys() for d in source['diagnostics'])):
+    items = source.get('diagnostics')
+    if (source.get('status') != status or not _text(source.get('stage')) or not isinstance(items, list)
+            or not all(_valid_item(item) for item in items)
+            or (source['exitCode'] and not any(d['severity'] in ('error', 'untested') for d in items))
+            or (not source['exitCode'] and any(d['severity'] == 'error' for d in items))):
         raise ValueError('报告状态、退出码或诊断字段不一致')
     json.dumps(source, allow_nan=False)
     report['result'] = source

@@ -15,7 +15,18 @@ python -BS prq.py case doctor
 python -BS prq.py case remove counter
 ```
 
-默认存储在用户主目录的 `.local/share/proteus-compose/cases`。各操作均可用同一个 `--store 目录` 指向独立位置。回执用新的 JSON 路径，放在 Core 和存储目录外。`doctor` 可加案例编号。`remove` 校验成功后把目录移到 `backupPath`，原位置空闲时可改名回 `restorePath`。同编号换版前先备份或另选存储目录。
+默认存储在用户主目录的 `.local/share/proteus-compose/cases`。各操作均可用同一个 `--store 目录` 指向独立位置。回执用新的 JSON 路径，放在 Core 和存储目录外。`doctor` 可加案例编号。`remove` 校验成功后把目录移到 `backupPath`，原位置空闲时可改名回 `restorePath`。
+
+换版前保留旧 Core。先用新 Core 和目标发行确认差异，以下操作只更新已安装的案例。单独升级可把 `--all` 换成 `counter`。最后一条为可选回滚操作。
+
+```sh
+python -BS prq.py case outdated --release ../release/release.json
+python -BS prq.py case update --all --release ../release/release.json
+python -BS prq.py case versions counter
+python -BS prq.py case rollback counter --core ../old/proteus-compose --release ../old/release/release.json
+```
+
+升级以清单与原件摘要为准。`incompatible` 表示 Core 绑定不匹配，`damaged` 表示本地文件或收据需检查。批量升级先校验全部待换入包，遇到普通写入错误时尝试恢复。切换期间避免并发修改。版本备份保存在存储目录的 `.versions` 下，不包含旧 Core。回滚默认取最近一份，也可指定 `--backup 备份编号`。
 
 安装会核对发行清单、ZIP、案例原件和 Core 绑定。复判前重新校验，可再给 `verify` 和 `review` 传入 `--release` 对照可信来源。复判会在本机执行案例提供的 Python 脚本。只选用可信清单与配套包。历史包需通过 `--core` 指定当时的 Core，换版后清单摘要通常会变化。
 

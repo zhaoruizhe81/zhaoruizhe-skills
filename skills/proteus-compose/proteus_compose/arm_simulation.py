@@ -8,12 +8,15 @@ from .arm_review import review
 from .arm_scenario import compile_plan
 from .engine import Incomplete, require
 from .peripheral_model import VERSION, modeled_buses
+from .peripheral_plugins import bind_plugins
 from .profiles import profile_for
 from .snapshots import load
 
 
 def _replay(folder, report):
     source = read_json(folder/'simulate.report.json')
+    require(source['model'].get('peripheralPlugins') == report['model'].get('peripheralPlugins'),
+            '外设插件声明、文件摘要或实例配置与采集时不同版')
     require(source.get('binding') == report['binding'], '轨迹与清单、场景、模型、固件或快照不同版')
     require(fingerprint(source['model']) == report['binding']['model'], '采集端模型记录损坏')
     require(source.get('checks', {}).get('offlineExecution') == 'pass', '原始执行记录不完整')
@@ -23,7 +26,7 @@ def _replay(folder, report):
     return [json.loads(row) for row in raw.splitlines()]
 
 
-def simulate_arm(args, manifest, engine, report):
+def simulate_arm(args, manifest, engine, report, *, peripheral_plugins=None):
     out, checks = args.output, report['checks']
     stage = 'input'
     try:
@@ -32,7 +35,11 @@ def simulate_arm(args, manifest, engine, report):
         raw = path.read_bytes()
         image = load_arm_image(raw, path.suffix, profile)
         spec = read_json(args.scenario)
-        mapping, plan = compile_plan(manifest, spec, image)
+        if args.replay:
+            stage = 'replay'
+        expanded, plugins = bind_plugins(spec, args.scenario, peripheral_plugins or ())
+        stage = 'input'
+        mapping, plan = compile_plan(manifest, expanded, image)
         electrical = None
         if args.electrical:
             electrical = sha(args.electrical.read_bytes())
@@ -43,6 +50,9 @@ def simulate_arm(args, manifest, engine, report):
         buses = modeled_buses(plan.bus)
         if buses:
             model['peripheralModel'] = dict(version=VERSION, buses=sorted(buses))
+        if plugins:
+            model['peripheralPlugins'] = plugins
+            save(out/'scenario.resolved.json', expanded)
         report.update(model=model, scenario=spec['name'], input=dict(file=path.name, sha256=sha(raw),
                       override=bool(args.hex), loadedBytes=len(image)),
                       binding=dict(manifest=fingerprint(manifest), scenario=fingerprint(spec), firmware=sha(raw),
@@ -67,7 +77,7 @@ def simulate_arm(args, manifest, engine, report):
                         for e in events)
         (out/'trace.jsonl').write_bytes(data)
         report['traceSha256'] = sha(data)
-        evaluation = review(spec, mapping, plan, events)
+        evaluation = review(expanded, mapping, plan, events)
         report['evaluation'] = evaluation
         checks['offlineExecution'] = 'pass'
         checks['offlineInput'] = 'pass' if all(a['confirmed'] for a in evaluation['inputs']) else 'untested'

@@ -2,12 +2,14 @@
 
 import os
 from pathlib import Path
+import platform
 import shutil
+import sys
 from tempfile import TemporaryFile
 from zipfile import BadZipFile
 
 from .command_registry import add_command
-from .evidence_io import EvidenceMissing, digest, evidence_file
+from .evidence_io import ROOT, EvidenceMissing, digest, evidence_file, fingerprint
 from .validation import read_json, require
 from . import backend_registry as registry, catalog, diagnostics, inspection
 from .engine import Incomplete
@@ -44,6 +46,38 @@ def _desktop():
 
     if not win32gui.GetForegroundWindow() or not win32api.GetSystemMetrics(0):
         raise OSError('未找到前台窗口，请检查桌面登录及锁屏')
+
+
+def probe_environment(backend):
+    """Identify the local runtime independently of all paths in a saved receipt."""
+    package = Path(__file__).resolve().parent
+    patterns = {
+        'offline': ('project_erc*.py', 'erc.py'),
+        'proteus': ('capture*.py', 'analog*.py', 'run_*.py', 'scenario_run.py', 'wave.py', 'injection*.py'),
+        'unicorn': ('arm_*.py', 'peripheral*.py', 'simulation.py', 'profiles.py'),
+        'ucsim': ('ucsim*.py', 'simulation.py', 'calibration.py', 'mcs51.py', 'signals.py', 'assertions.py'),
+    }
+    sources = {p.name: digest(p) for pattern in ('inspection.py', 'capabilities.py', *patterns[backend])
+               for p in package.glob(pattern)}
+    sources['project_inspector.py'] = digest(ROOT / 'vendor/proteus-auto/core/project_inspector.py')
+    identity = dict(system=platform.system(), release=platform.release(), machine=platform.machine(),
+                    python=sys.version, pythonSha256=digest(Path(sys.executable)), sourceSha256=fingerprint(sources))
+    if backend == 'offline':
+        return identity
+    if backend == 'proteus':
+        path = registry.desktop_candidate()
+    elif backend == 'ucsim':
+        path = os.getenv('UCSIM_51') or shutil.which('ucsim_51')
+    else:
+        # The Python package version alone does not identify the loaded native library.
+        import unicorn
+        from unicorn.unicorn_py3.unicorn import uclib
+        identity.update(version=unicorn.__version__, wrapperSha256=digest(Path(unicorn.__file__)))
+        path = uclib._name
+    if not path or not Path(path).is_file():
+        raise OSError(f'缺少本机 {backend} 后端文件')
+    identity.update(executable=str(Path(path).resolve()), executableSha256=digest(Path(path)))
+    return identity
 
 
 def _analog_replay(probe, folder, inputs, issue):

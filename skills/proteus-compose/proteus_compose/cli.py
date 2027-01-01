@@ -57,6 +57,8 @@ def _register_builtin(sub):
     digital.add_argument('--scenario', type=Path, required=True, help='输入和断言 JSON')
     digital.add_argument('--hex', '--firmware', type=Path, help='指定 HEX，STM32 也接受 ELF 和 AXF')
     digital.add_argument('--electrical', type=Path, help='复核同版电气快照中的物理接线')
+    digital.add_argument('--peripheral-plugin', type=Path, action='append', dest='peripheral_plugins',
+                         help='外设声明文件或目录，可重复')
     backend = digital.add_mutually_exclusive_group()
     backend.add_argument('--sim', type=Path, help='uCsim 0.9.12 路径，默认查 UCSIM_51 和 PATH')
     backend.add_argument('--replay', type=Path, help='从现有记录目录复判，无需模拟器')
@@ -197,6 +199,8 @@ def main(argv=None):
     # Commands that publish an atomic receipt already finalized this exact object.
     if report.get('protocolVersion') != 1 or report.get('exitCode') != code or key:
         diagnostics.finish(report, code, target=target, error_code=key)
+    else:
+        diagnostics.normalize_diagnostics(report)
     if run and run.is_dir():
         if args.command == 'compose' and not code:
             shutil.rmtree(run, ignore_errors=True)

@@ -304,6 +304,42 @@ class ReadClear(RegisterModel):
         return value
 
 
+@BUS_MODELS.register('maskedRegisters')
+class MaskedRegisters(RegisterModel):
+    """Per-register status and control bits, applied only to completed transfers."""
+
+    def __init__(self, config, path, *, spi=False):
+        settings = config.copy()
+        rules = settings.pop('rules', None)
+        super().__init__(settings, path, spi=spi)
+        if not isinstance(rules, list) or not rules:
+            raise ValueError(path + '/rules: 需要非空寄存器规则数组')
+        self.masks = {}
+        for i, rule in enumerate(rules):
+            where = f'{path}/rules/{i}'
+            _fields(rule, where, ('register',), ('clearOnRead', 'writeMask'))
+            addr = number(rule['register'], where + '/register', high=len(self.bank)-1)
+            if len(rule) == 1 or addr in self.masks:
+                raise ValueError(where + ': 缺少掩码或寄存器重复')
+            self.masks[addr] = (number(rule.get('clearOnRead', 0), where + '/clearOnRead', high=255),
+                                number(rule.get('writeMask', 255), where + '/writeMask', high=255))
+
+    def read(self, *, commit):
+        address = self.pointer
+        value = super().read(commit=commit)
+        if commit and address in self.masks:
+            self.bank[address] &= ~self.masks[address][0]
+        return value
+
+    def write(self, byte):
+        address = self.pointer
+        previous = self.bank[address]
+        super().write(byte)
+        if address in self.masks:
+            mask = self.masks[address][1]
+            self.bank[address] = (previous & ~mask) | (byte & mask)
+
+
 def validate_expect(model, path, *, spi):
     pointers = ('pointerBefore', 'pointerAfter')
     _fields(model, path, (), ('index', *pointers, 'samples', 'faults', 'readRegisters', 'nominal',

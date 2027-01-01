@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import shutil
 
-from .evidence_io import EvidenceMissing, digest, evidence_file, save, sha
+from .evidence_io import EvidenceMissing, digest, evidence_file, fingerprint, save, sha
 from .validation import choice as _choice, fields as _fields, integer as _integer, read_snapshot_json as read_json
 from .arm_backend import flash_data
 from .arm_image import load_arm_image
@@ -64,7 +64,7 @@ _bind = bind_project
 def validate(plan, nodes):
     _fields(plan, '', ('version', 'backend', 'points'), ('source', 'breakpoint'))
     _integer(plan['version'], 2, 2, 'version')
-    _need(plan['backend'] == 'pds-8.17-cm3', '原生调试后端未校准')
+    _need(plan['backend'] in ('pds-8.17-cm3', 'pds-cm3'), '原生调试后端未校准')
     if 'source' in plan:
         _filename(plan['source'], ('.c', '.cpp', '.s'))
     points = plan['points']
@@ -108,16 +108,17 @@ def validate(plan, nodes):
         _same(bp['programSha256'] == nodes['U1']['sha256'], '断点与 PROGRAM 不同版')
 
 
-def _capture(out, project, paths, inputs, nodes, plan):
+def _capture(out, project, paths, inputs, nodes, plan, profiles=None):
     from . import watch_desktop
 
     work = out/'project'
-    raw = dict(command='watch', version=2, inputs=inputs, nodes=nodes, copySha256=inputs['project'],
+    raw = dict(command='watch', version=3, inputs=inputs, nodes=nodes, copySha256=inputs['project'],
                complete=False, stage='prepare')
     try:
         with staged_project(work) as stage:
             copy_files({path: inputs[key] for key, path in paths.items() if key != 'plan'}, stage)
-        watch_desktop.collect(work/project.name, out, raw, dual=len(nodes) == 2, bp=plan.get('breakpoint'))
+        options = {} if profiles is None else {'profiles': profiles}
+        watch_desktop.collect(work/project.name, out, raw, dual=len(nodes) == 2, bp=plan.get('breakpoint'), **options)
         raw.update(stage='review', complete=True)
     finally:
         raw['files'] = {p.relative_to(out).as_posix(): digest(p) for p in sorted(out.rglob('*'))
@@ -138,6 +139,11 @@ def execute(args, report):
     nodes = report['binding'] = bind_project(project, inputs['project'])
     plan = read_json(args.plan)
     validate(plan, nodes)
+    report['backend'] = plan['backend']
+    profiles = watch_calibration.load(args.calibration)
+    if plan['backend'] == 'pds-8.17-cm3':
+        profiles = [p for p in profiles if p['pds']['version'][:2] == [8, 17]]
+        _need(profiles, '计划指定 8.17，校准索引中没有匹配版本')
     for ref, node in nodes.items():
         paths[ref] = project.parent/node['program']
         inputs[ref] = node['sha256']
@@ -153,12 +159,13 @@ def execute(args, report):
     _same(digest(out/'plan.json') == inputs['plan'], '观察计划在读取期间变化')
     checks['input'] = checks['structure'] = 'pass'
     source = args.replay or out
+    receipt = None
     if args.replay:
         report.update(replay=str(source), stage='replay')
     else:
         report['stage'] = 'nativeExecution'
         try:
-            _capture(out, project, paths, inputs, nodes, plan)
+            _capture(out, project, paths, inputs, nodes, plan, profiles if args.calibration else None)
         finally:
             if (out/'watch.raw.json').is_file():
                 report.update(tracePath=str(out/'watch.raw.json'), traceSha256=digest(out/'watch.raw.json'))
@@ -176,7 +183,9 @@ def execute(args, report):
     if not legacy and raw.get('complete') is not True:
         reason = receipt.get('error', '') if args.replay else ''
         raise EvidenceMissing(f'原生采集未完成 {reason}'.strip())
-    observation = review(source, project, plan, inputs, nodes, raw, legacy)
+    profile = _profile(raw, receipt, profiles, project, legacy)
+    report['calibration'] = watch_calibration.summary(profile)
+    observation = review(source, project, plan, inputs, nodes, raw, legacy, profile)
     _same(all(digest(p) == inputs[k] for k,p in paths.items()) and digest(trace) == report['traceSha256'],
           '处理期间原始记录、计划、工程或固件变化')
     report['observation'] = observation
@@ -184,6 +193,21 @@ def execute(args, report):
     if not args.replay:
         checks['calibration'] = checks['nativeExecution'] = checks['execution'] = 'pass'
     return evaluate(plan, observation, report)
+
+
+def _profile(raw, receipt, profiles, project, legacy):
+    if not legacy:
+        _integer(raw['version'], 2, 3, 'watch.raw.version')
+    if (legacy and 'calibration' not in raw) or (not legacy and raw['version'] == 2):
+        _same('calibration' not in raw and (receipt is None or 'calibration' not in receipt), '旧记录混入新版校准绑定')
+        return watch_calibration.historical(raw['pds'], profiles)
+    _need('calibration' in raw and (receipt is None or 'calibration' in receipt), '缺少采集校准绑定')
+    _need('language' in raw['pds'], '原始记录缺少 PDS 界面语言')
+    profile = watch_calibration.select(raw['pds'], profiles, project.stem, raw['title'])
+    binding = fingerprint(watch_calibration.summary(profile))
+    _same(fingerprint(raw['calibration']) == binding and (receipt is None or fingerprint(receipt['calibration']) == binding),
+          '校准配置或来源与采集绑定不符')
+    return profile
 
 
 def _origin(folder, project, plan, inputs, nodes, raw, legacy):
@@ -209,7 +233,7 @@ def _origin(folder, project, plan, inputs, nodes, raw, legacy):
         _need(len(candidates) == 1, '旧记录缺少唯一工程副本')
         work = candidates[0].parent
     else:
-        _same(raw['command'] == 'watch' and raw['version'] == 2 and raw['inputs'] == inputs
+        _same(raw['command'] == 'watch' and raw['inputs'] == inputs
               and raw['nodes'] == nodes, '原始记录与工程、固件或计划不同版')
         # First acquisitions serialized the plan again with different whitespace.
         saved = evidence_file(folder, 'plan.json', raw['files']['plan.json'])
@@ -276,7 +300,7 @@ def _journal(folder, project, raw, hwnd, nested, legacy):
     return result
 
 
-def _values(frame, windows, points, dual, opened, *, pc=False):
+def _values(frame, windows, points, dual, opened, rects, *, pc=False):
     values = {}
     for point in points:
         ref = point['node']
@@ -284,16 +308,16 @@ def _values(frame, windows, points, dual, opened, *, pc=False):
             if 'CM3\\Registers - '+ref not in opened:
                 continue
             name = point['register']
-            value = pixels.registers(frame, windows, ref, dual=dual, names=[name])[name.lower()]
+            value = pixels.registers(frame, windows, ref, dual=dual, names=[name], rects=rects)[name.lower()]
             result = dict(value=value)
         else:
             if 'CM3\\RAM at 0x20000000 - '+ref not in opened:
                 continue
-            data = pixels.memory(frame, windows, ref, dual, point['address'], point['bits']//8)
+            data = pixels.memory(frame, windows, ref, dual, point['address'], point['bits']//8, rects=rects)
             result = dict(bytes=data.hex(), value=int.from_bytes(data, point['endian']))
         values[point['id']] = dict(node=ref, **result)
     if pc:
-        return values, pixels.registers(frame, windows, names=['PC'])['pc']
+        return values, pixels.registers(frame, windows, names=['PC'], rects=rects)['pc']
     return values, None
 
 
@@ -326,9 +350,8 @@ def _sequence(raw, plan, dual, legacy):
     return auto
 
 
-def review(folder, project, plan, inputs, nodes, raw, legacy):
+def review(folder, project, plan, inputs, nodes, raw, legacy, profile):
     from PIL import Image
-    watch_calibration.calibrated(raw['pds'])
     copy, nested = _origin(folder, project, plan, inputs, nodes, raw, legacy)
     bp, dual = plan.get('breakpoint'), len(nodes) == 2
     auto = _sequence(raw, plan, dual, legacy)
@@ -343,13 +366,15 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
 
     menu = read_json(check('debug-menu.json'))
     _same(len(menu) == raw['menuCount'], '调试菜单数量不符')
-    panes = list(watch_calibration.panes(dual))
+    layout = watch_calibration.layout(profile, dual, bp)
+    rects = layout['rects']
+    panes = [(p['path'], p['command']) for p in layout['panes']]
     if legacy and not dual and not bp and all('register' in p for p in plan['points']) and len(raw['opened']) == 1:
         panes = panes[:1]
     _need(raw['opened'] == [path for path,_ in panes], '菜单窗口和要求的寄存器、RAM 观察不符')
     for path, cmd in panes:
         watch_calibration.menu_item(menu, path, cmd)
-    title = project.stem+' - Proteus 8 Professional - 原理图绘制'
+    title = project.stem+profile['titleSuffix']
     _need(raw['title'] == title and type(raw['pid']) is int and raw['pid'] > 0, '工程标题、进程或界面语言未校准')
     handles, records = {}, {}
     hwnd = None
@@ -362,7 +387,7 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
         hwnd = mains[0]
         item = records[key] = dict(frame=key+'.png', hostNs=record['hostNs'], sha256=raw['files'][key+'.png'])
         with Image.open(check(key+'.png')) as im, Image.open(check(key+'-time.png')) as bar:
-            _need(im.size == (1920,1032) and bar.size == (400,15) and im.format == bar.format == 'PNG',
+            _need(list(im.size) == profile['frame'] and bar.size == (400,15) and im.format == bar.format == 'PNG',
                   f'{key} 截图尺寸或格式未校准')
             if key == 'debug-open':
                 continue  # The menu hint covers the clock.
@@ -371,7 +396,7 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
                 item.update(runningFrameUs=clock_us(frame), runningBarUs=clock_us(bar))
                 _need(0 < item['runningFrameUs'] <= item['runningBarUs'], '运行时间缺失或倒退')
                 continue
-            _same(frame.crop((274,1012,674,1027)).tobytes() == bar.convert('RGB').tobytes(), f'{key} 独立时间栏不符')
+            _same(frame.crop(profile['bar']).tobytes() == bar.convert('RGB').tobytes(), f'{key} 独立时间栏不符')
             if auto and key in ('resumed', 'auto-1', 'auto-2'):
                 item.update(pixels.breakpoint_time(bar))
             else:
@@ -388,22 +413,23 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
         handles.update(visible)
         after = key in ('resumed','auto-1','auto-2','stopped')
         if bp and key in ('read-2','breakpoint','resumed','auto-1','auto-2','stopped'):
-            pixels.source_row(frame, windows, bp, 'arrow' if auto and after else key != 'read-2')
+            pixels.source_row(frame, windows, bp, 'arrow' if auto and after else key != 'read-2', rects=rects)
             item['marker'] = 'arrow' if auto and after else key != 'read-2'
-            item['sourceTextSha256'] = pixels.source_text(frame, bp['line'])
+            item['sourceTextSha256'] = pixels.source_text(frame, bp['line'], rects=rects)
             _same(item['sourceTextSha256'] == records['read-2']['sourceTextSha256'], '显示行号或源码内容发生变化')
         if not after:
             _same(item['pausedNs'] == records['pause']['pausedNs'], f'{key} 暂停时刻变化')
         # Only the observed stop mode determines which stable pair to evaluate.
         points = [] if auto and not after else plan['points']
-        item['samples'], pc = _values(frame, windows, points, dual, expected, pc=bool(bp))
+        item['samples'], pc = _values(frame, windows, points, dual, expected, rects, pc=bool(bp))
         if bp:
             item['pc'] = pc
     if 'running' in records:
         _need(records['running']['runningBarUs']*1000 <= records['pause']['pausedNs'], '暂停时刻早于运行')
     if dual or not legacy or 'stop' in raw:
         stop = raw['stop']
-        _same(stop['action'] == 'menu' and stop['item'] == watch_calibration.menu_item(menu, ['调试','停止仿真'], 582),
+        command = profile['stop']
+        _same(stop['action'] == 'menu' and stop['item'] == watch_calibration.menu_item(menu, command['path'], command['command']),
               '停止命令与调试菜单不符')
         visible = read_json(check('after-stop.json'))
         _need(stop['issued'] is True and stop['mainEnabled'] is True and stop['titles'] == [title]

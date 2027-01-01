@@ -56,7 +56,7 @@
     "加固版观测": "静止恢复 449°，运动标记回读 0xD1。正转预警和反转直接重启均要求寻零。限位联锁、无沿及单相告警、超长帧隔离和 180 PPR、−5° 校准通过。",
     "验证范围": "复算 Proteus 记录与同窗口重启。C99 主机测试另跑，实物断电、忙写中断和机械停稳未验证。"
   },
-  "coreManifestSha256": "13545a04ad46a2a6efa4c2dc604548086a98796f008f9c03cb7fca28b7efc024",
+  "coreManifestSha256": "b1fde01692cdd438836dbb6434f28940fda9f252387cfb3f231d86952817f873",
   "source": "replay",
   "status": "pass"
 }

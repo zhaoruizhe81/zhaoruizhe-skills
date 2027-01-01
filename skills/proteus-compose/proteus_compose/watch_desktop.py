@@ -8,11 +8,12 @@ import time
 from .evidence_io import EvidenceMissing, digest, save
 from .desktop_activation import activate, guarded_click
 from .native_pixels import clock_us
-from .watch_calibration import calibrated, menu_item, panes
-from .watch_pixels import source_row
+from . import watch_calibration as calibration
+from .watch_calibration import menu_item
+from .watch_pixels import default_rects, source_row
 
 
-def _menu(gui, hwnd):
+def _menu(gui, hwnd, debug):
     user = ctypes.windll.user32
     user.GetSubMenu.restype = ctypes.c_void_p
     result = []
@@ -27,7 +28,7 @@ def _menu(gui, hwnd):
             label = text.value.split('\t')[0].replace('&', '').strip()
             if not parents:
                 label = re.sub(r'\s*\([a-zA-Z]\)$', '', label).strip()
-                if label != '调试':
+                if label != debug:
                     continue
             child = user.GetSubMenu(handle, i)
             path = [*parents, label]
@@ -55,7 +56,7 @@ def _windows(desktop, pid):
     return rows
 
 
-def _arrange(desktop, pid, dual):
+def _arrange(desktop, pid, dual, rects):
     g, c = desktop.gui, desktop.con
     windows = _windows(desktop, pid)
     if dual:
@@ -63,34 +64,30 @@ def _arrange(desktop, pid, dual):
     for w in windows:
         if w['root'] or w['cls'] != 'QTool':
             continue
-        for i in range(2 if dual else 1):
-            x = 40 if i == 0 else 930
-            rects = {'Variables': (x,112,870,275), 'Source Code': (x,405,870,535),
-                     'Registers': (x,390,850,200) if dual else (930,108,850,470),
-                     'RAM at 0x20000000': (x if dual else 930,595,850,340)}
-            for name, rect in rects.items():
-                if w['title'] == f'CM3\\{name} - U{i+1}':
-                    g.SetWindowPos(w['hwnd'], c.HWND_TOPMOST, *rect, c.SWP_NOACTIVATE)
+        for name, (x, y, r, b) in rects.items():
+            if w['title'] == 'CM3\\'+name:
+                g.SetWindowPos(w['hwnd'], c.HWND_TOPMOST, x, y, r-x, b-y, c.SWP_NOACTIVATE)
     time.sleep(.25)
 
 
-def _click_gutter(desktop, hwnd, pid, point):
+def _click_gutter(desktop, hwnd, pid, point, rects=None):
     g = desktop.gui
+    rect = (rects if rects is not None else default_rects(False))['Source Code - U1']
 
     def gutter(target):
         if (not g.owned(g.GetForegroundWindow()) or g.GetWindowText(hwnd) != 'CM3\\Source Code - U1'
-                or g.GetClassName(hwnd) != 'QTool' or list(g.GetWindowRect(hwnd)) != [40,405,910,940]):
+                or g.GetClassName(hwnd) != 'QTool' or list(g.GetWindowRect(hwnd)) != rect):
             raise EvidenceMissing('断点栏不在当前 U1 源码窗口')
 
     guarded_click(desktop, hwnd, pid, point, gutter)
 
 
-def _stop(desktop, hwnd, pid, out, report):
+def _stop(desktop, hwnd, pid, out, report, command):
     gui = desktop.gui
     stop = report['stop'] = dict(action='skipped', issued=False)
     if not gui.owned(hwnd) or not gui.IsWindowEnabled(hwnd):
         raise EvidenceMissing('未确认停止仿真前的主窗口归属和状态')
-    item = menu_item(_menu(gui, hwnd), ['调试', '停止仿真'], 582)
+    item = menu_item(_menu(gui, hwnd, command['path'][0]), command['path'], command['command'])
     gui.PostMessage(hwnd, desktop.con.WM_COMMAND, item['command'], 0)
     stop.update(action='menu', item=item, issued=True, hostNs=time.monotonic_ns())
     time.sleep(.7)
@@ -99,7 +96,7 @@ def _stop(desktop, hwnd, pid, out, report):
     stop.update(mainEnabled=bool(gui.IsWindowEnabled(hwnd)), titles=[w['title'] for w in visible])
 
 
-def collect(project, out, report, *, dual, bp=None, control=False, manual_seconds=0):
+def collect(project, out, report, *, dual, bp=None, control=False, manual_seconds=0, profiles=None):
     from PIL import Image
     from .desktop import Desktop
     from .desktop_windows import capture, capture_time
@@ -112,13 +109,21 @@ def collect(project, out, report, *, dual, bp=None, control=False, manual_second
     version = api.GetFileVersionInfo(str(exe), '\\')
     report['pds'] = dict(sha256=digest(exe), version=[n for k in ('FileVersionMS', 'FileVersionLS')
                                                      for n in divmod(version[k] & 0xffffffff, 65536)])
-    calibrated(report['pds'])
-    if api.GetSystemMetrics(0) != 1920 or api.GetSystemMetrics(1) < 1032:
-        raise EvidenceMissing('桌面尺寸未校准，需要 1920×1032 主窗口')
+    pds = report['pds']
+    pds['screen'] = [api.GetSystemMetrics(i) for i in (0, 1)]
+    possible = calibration.candidates(pds, calibration.load() if profiles is None else profiles)
     report.update(frames=[], opened=[], warnings=[], actions=[])
     entry = bp and bp['start'] == 'entry'
     with desktop.open(project) as (h, pid):
         report.update(pid=pid, title=g.GetWindowText(h), stage='desktop')
+        profile = calibration.select(pds, possible, project.stem, report['title'])
+        layout = calibration.layout(profile, dual, bp)
+        rects = layout['rects']
+        debug = profile['stop']['path'][0]
+        pds['language'] = profile['pds']['language']
+        report['calibration'] = calibration.summary(profile)
+        # This collector sends run/pause by keyboard. Only the measured stop ID is a control message.
+        g.commands = {profile['stop']['command']: 'stop'}
 
         def owned():
             if not g.owned(h) or not g.IsWindowEnabled(h) or not g.owned(g.GetForegroundWindow()):
@@ -151,12 +156,14 @@ def collect(project, out, report, *, dual, bp=None, control=False, manual_second
             capture(h, pid, out/f'{name}.png')
             capture_time(h, out/f'{name}-time.png')
             with Image.open(out/f'{name}.png') as frame:
-                if frame.size != (1920, 1032):
+                if list(frame.size) != profile['frame'] or [api.GetSystemMetrics(i) for i in (0, 1)] != pds['screen']:
                     raise EvidenceMissing('画面尺寸未校准')
                 return frame.convert('RGB'), [w for w in rows if not w['root']]
 
         g.ShowWindow(h, c.SW_MAXIMIZE)
         g.SetWindowPos(h, c.HWND_TOPMOST, 0, 0, 0, 0, c.SWP_NOMOVE | c.SWP_NOSIZE)
+        if list(g.ClientToScreen(h, g.GetClientRect(h)[2:])) != profile['frame'] or digest(exe) != pds['sha256']:
+            raise EvidenceMissing('PDS 文件或最大化主窗口尺寸与校准不符')
         activate(desktop, h, pid)
         time.sleep(.7)
         try:
@@ -171,38 +178,39 @@ def collect(project, out, report, *, dual, bp=None, control=False, manual_second
             time.sleep(.85)
             snapshot('pause')
             if not control:
-                _arrange(desktop, pid, dual)
+                _arrange(desktop, pid, dual, rects)
                 key('Alt+D', ord('D'), c.VK_MENU)
                 time.sleep(.4)
                 snapshot('debug-open')
-            menu = _menu(g, h)
+            menu = _menu(g, h, debug)
             save(out/'debug-menu.json', menu)
             report['menuCount'] = len(menu)
             if not control:
                 key('Escape', c.VK_ESCAPE)
                 time.sleep(.25)
-                for path, cmd in panes(dual):
+                for pane in layout['panes']:
+                    path, cmd = pane['path'], pane['command']
                     owned()
-                    if menu_item(menu, path, cmd) != menu_item(_menu(g, h), path, cmd):
+                    if menu_item(menu, path, cmd) != menu_item(_menu(g, h, debug), path, cmd):
                         raise EvidenceMissing('操作前调试菜单已变化')
                     g.PostMessage(h, c.WM_COMMAND, cmd, 0)
                     time.sleep(.45)
                     report['opened'].append(path)
-                    _arrange(desktop, pid, dual)
+                    _arrange(desktop, pid, dual, rects)
                     snapshot(f'pane-{len(report["opened"])}')
-                _arrange(desktop, pid, dual)
+                _arrange(desktop, pid, dual, rects)
             time.sleep(.35 + manual_seconds)
             snapshot('read-1')
             time.sleep(.8)
             frame, windows = snapshot('read-2')
             if bp:
-                hwnd, point = source_row(frame, windows, bp, False)
+                hwnd, point = source_row(frame, windows, bp, False, rects=rects)
                 owned()
                 mark('gutter')
-                _click_gutter(desktop, hwnd, pid, point)
+                _click_gutter(desktop, hwnd, pid, point, rects)
                 time.sleep(.4)
                 frame, windows = snapshot('breakpoint')
-                source_row(frame, windows, bp, True)
+                source_row(frame, windows, bp, True, rects=rects)
                 key('F12', c.VK_F12)
                 time.sleep(1.4)
                 frame, windows = snapshot('resumed')
@@ -210,17 +218,17 @@ def collect(project, out, report, *, dual, bp=None, control=False, manual_second
                     clock_us(frame)
                     key('Pause', c.VK_PAUSE)
                     time.sleep(.85)
-                    _arrange(desktop, pid, False)
+                    _arrange(desktop, pid, False, rects)
                     snapshot('stopped')
                 else:
-                    _arrange(desktop, pid, False)
+                    _arrange(desktop, pid, False, rects)
                     snapshot('auto-1')
                     time.sleep(.8)
                     snapshot('auto-2')
         finally:
             # Preserve the original acquisition fault if stopping fails as well.
             try:
-                _stop(desktop, h, pid, out, report)
+                _stop(desktop, h, pid, out, report, profile['stop'])
             except Exception as exc:
                 report['warnings'].append(f'停止仿真失败 {exc}')
         if report['warnings']:

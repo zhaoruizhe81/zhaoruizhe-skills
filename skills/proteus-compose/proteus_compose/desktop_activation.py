@@ -4,13 +4,38 @@ import time
 from .evidence_io import EvidenceMissing
 
 
-
 def _check_window(desktop, hwnd, pid):
     gui = desktop.gui
     if not gui.owned(hwnd) or desktop.owner(hwnd) != pid:
         raise EvidenceMissing('SESSION.OWNERSHIP 窗口不再属于本轮进程')
     if not gui.IsWindowEnabled(hwnd):
         raise EvidenceMissing('SESSION.DIALOG 本轮窗口已禁用')
+
+
+def check_startup(desktop, hwnd, pid, *, foreground=True):
+    """Only the original, still idle native main window may be repositioned."""
+    gui, log = desktop.gui, desktop.journal
+    _check_window(desktop, hwnd, pid)
+    if log.window != hwnd or log.pid != pid or gui.GetClassName(hwnd) != 'LX_APPLN_DClkNoDC':
+        raise EvidenceMissing('SESSION.OWNERSHIP 启动目标不是本轮主窗口')
+    if gui.running or log.segment >= 0 or log.side_effects:
+        raise EvidenceMissing('SESSION.STREAM_GAP 仿真或输入已开始，禁止恢复画布')
+    if foreground and (gui.GetForegroundWindow() != hwnd or not gui.IsWindowVisible(hwnd)):
+        raise EvidenceMissing('SESSION.FOREGROUND 启动前主窗口丢失前台')
+
+
+def restore_canvas(desktop, hwnd, pid, deadline):
+    """Give the editor a redraw cycle without clicking or reactivating it."""
+    gui, c = desktop.gui, desktop.con
+    for action, command in (('restore', c.SW_RESTORE), ('maximize', c.SW_MAXIMIZE)):
+        check_startup(desktop, hwnd, pid)
+        if time.monotonic() >= deadline:
+            raise EvidenceMissing('SESSION.FIRST_FRAME 画布恢复超时')
+        gui.ShowWindow(hwnd, command)
+        desktop.journal.mark('canvasRecovery', action=action)
+        check_startup(desktop, hwnd, pid)
+        if action == 'restore':
+            time.sleep(min(.35, max(0, deadline - time.monotonic())))
 
 
 def _window(desktop, hwnd):

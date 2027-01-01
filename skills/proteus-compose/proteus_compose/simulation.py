@@ -126,7 +126,7 @@ def judge(spec, trace, report):
     return 0 if confirmed and result['status'] == 'pass' else 3
 
 
-def simulate(args, *, engine: Engine | None = None):
+def simulate(args, *, engine: Engine | None = None, peripheral_plugins=None):
     out = args.output
     out.mkdir(parents=True)
     checks = dict.fromkeys(('input', 'calibration', 'offlineExecution', 'offlineInput',
@@ -141,12 +141,16 @@ def simulate(args, *, engine: Engine | None = None):
         backend = registry.engine_for(profile, 'simulate')
         if engine is None:
             engine = backend.load(profile)
+        if peripheral_plugins is None:
+            peripheral_plugins = getattr(args, 'peripheral_plugins', None)
         arch = profile['architecture']
         if arch != 'mcs51':
             require(getattr(engine, 'capabilities', {}).get('architecture') == arch,
                     f'引擎未声明 Cortex-{arch[-2:].upper()} 支持')
             from .arm_simulation import simulate_arm
-            return simulate_arm(args, manifest, engine, report)
+            return simulate_arm(args, manifest, engine, report, peripheral_plugins=peripheral_plugins)
+        if peripheral_plugins:
+            raise ValueError('本地外设插件仅用于 ARM 离线仿真')
         mapping = CircuitMap(manifest)
         electrical_digest = sha(args.electrical.read_bytes()) if args.electrical else None
         spec = load_scenario(args.scenario, manifest, args.electrical)

@@ -44,6 +44,19 @@ python -BS prq.py analog divider.pdsprj --plan mid.json --replay ../out/live -o 
 
 `watch` 读取单机离线状态。`watch --native` 读取已标定的 Proteus 8.17 中文桌面上 F103C8 的暂停帧，源码断点需匹配符号。ARM 离线场景可设置 I²C、SPI 应答与异常。`fault` 在独立副本上注入断线、短接、传感器、通信或供电异常，`--recover` 恢复工程，功能需要另验。`batch` 先加 `--preview` 核对变量和预算，续跑时传 `--resume` 和新输出目录。`library-index` 导出的器件声明可供异机 `device --index` 使用。
 
+## 实测与诊断
+
+```sh
+python -BS prq.py capabilities --backend offline --action extract --project samples/counter/counter.pdsprj --probe out/probe-counter
+python -BS prq.py capabilities --backend offline --action extract --project samples/counter/counter.pdsprj --receipt out/probe-counter
+python -BS prq.py diagnose --code ASSERT.MISMATCH
+python -BS prq.py watch --list-calibrations
+```
+
+`--probe` 会执行指定动作，`--receipt` 默认核对本机最近 24 小时的结果。跨机历史记录用 `--replay`，可用 `--receipt-sha256` 对照独立保存的摘要。`diagnose --codes` 列出分类与建议。`native` 在启动前检查窗口归属、画布稳定性和遮挡，持续空白最多尝试恢复一次，不重发输入。
+
+外部调试校准用 `watch --calibration 索引` 引用原始记录，版本、屏幕和布局均需匹配。`simulate --peripheral-plugin 文件或目录` 加载 ARM 外设 JSON 声明，目录下只读直接子项 `*.peripheral.json`。回放时使用同一批声明。
+
 ## 执行环境
 
 | 任务 | 需要的环境 |

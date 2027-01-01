@@ -51,6 +51,6 @@ python -IB demo/review.py --core proteus-compose --pixels -o demo.json
 
 ## 版本与证据
 
-使用[文件摘要](SHA256SUMS)核对 ZIP、发行清单和[逐例复判记录](results/)。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `d3bd1e57d0c0576f6693c9468c4e4dec46038f8e`，配套 Core 的 `manifest.json` 摘要为 `13545a04ad46a2a6efa4c2dc604548086a98796f008f9c03cb7fca28b7efc024`。版本不符时请从同一提交取回配套文件。使用上一版 Core 时，可下载[上一版配套案例](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/c10f6c66c35b00cdfd2252de3392a9031ab8bd6a/cases/proteus-compose)。
+使用[文件摘要](SHA256SUMS)核对 ZIP、发行清单和[逐例复判记录](results/)。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `493d9810c51ebc8f90f3914ba63be84a21a7b4b0`，配套 Core 的 `manifest.json` 摘要为 `b1fde01692cdd438836dbb6434f28940fda9f252387cfb3f231d86952817f873`。版本不符时请从同一提交取回配套文件。使用上一版 Core 时，可下载[上一版配套案例](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/85b43c8a0b857c1f8d6faae05faad2c705b5fee2/cases/proteus-compose)。
 
 `pass` 表示记录与预定判据相符，包括能识别指定故障和缺失证据。重放不会重新启动 Proteus。要实采需 Windows、Proteus 8.17 与对应后端。完整旧工程和原始记录可从[历史资料索引](legacy.md)取得。

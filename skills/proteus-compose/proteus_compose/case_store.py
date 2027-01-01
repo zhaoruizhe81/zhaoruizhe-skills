@@ -4,21 +4,20 @@
 每个案例独占一个目录，收据放在包外，移除时保留整个目录供恢复。
 """
 
-from hashlib import sha256
-from io import BytesIO
 import json
-from pathlib import Path
 import re
 import stat
 import sys
+import zlib
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unicodedata import normalize
 from uuid import uuid4
-from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
-import zlib
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 from . import __version__
-
 
 _MAX_ZIP = 64 << 20
 _MAX_TOTAL = 128 << 20
@@ -26,7 +25,7 @@ _MAX_MEMBER = 32 << 20
 _MAX_MANIFEST = 2 << 20
 _MAX_RECEIPT = 64 << 10
 _MAX_FILES = 2048
-_DEVICE = re.compile(r'(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]) *(?:\..*)?', re.I)
+_DEVICE = re.compile(r'(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]) *(?:\..*)?', re.IGNORECASE)
 _ID = re.compile(r'[a-z][a-z0-9_-]*')
 _CORE_FILES = {
     'prq.py', 'proteus_compose/__init__.py', 'proteus_compose/cli.py',
@@ -99,13 +98,20 @@ def _unique(pairs):
 
 
 def _document(raw):
+    text = raw.decode('utf-8')
     try:
-        data = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique)
+        data = json.loads(text, object_pairs_hook=_unique)
     except RecursionError as exc:
         raise ValueError('JSON 嵌套过深') from exc
     if not isinstance(data, dict):
-        raise ValueError('需要 JSON 对象')
+        raise json.JSONDecodeError('需要 JSON 对象', text, 0)
     return data
+
+
+def read_manifest(path: Path) -> tuple[dict, str]:
+    """一次读取本地清单，解析与摘要覆盖同一份字节。"""
+    raw = _read(_root(path.parent) / path.name, _MAX_MANIFEST)
+    return _document(raw), sha256(raw).hexdigest()
 
 
 def _digest(value, label):
@@ -125,13 +131,38 @@ def _release(row):
     return row
 
 
-def _manifest(raw, expected):
+def read_release(path: Path) -> tuple[dict, str]:
+    doc, signature = read_manifest(path)
+    if (type(doc.get('formatVersion')) is not int or doc['formatVersion'] != 1
+            or not isinstance(doc.get('cases'), dict)):
+        raise ValueError('请提供配套的 release.json')
+    core = _digest(doc.get('coreManifestSha256'), 'coreManifestSha256')
+    for name, row in doc['cases'].items():
+        validate_id(name)
+        _release(row)
+        if row.get('id', name) != name or row.get('case', name) != name or row.get('coreManifestSha256', core) != core:
+            raise ValueError(f'{name} 发行条目的编号或 Core 不匹配')
+    return doc, signature
+
+
+def matches(check, release):
+    row = release['cases'].get(check['case'])
+    if not row or release['coreManifestSha256'] != check['coreManifestSha256']:
+        return False
+    actual = {**check['manifest'], **check, 'zipBytes': check['row']['zipBytes']}
+    return all(row[k] == actual.get(k) for k in (
+        'manifestSha256', 'zipSha256', 'zipBytes', 'publishedSha256', 'files', 'bytes', 'version',
+        'engineVersion', 'publishedRevision', 'modules', 'entry', 'legacy', 'pixels') if k in row)
+
+
+def _manifest(raw, expected, *, engine=__version__):
     if sha256(raw).hexdigest() != expected:
         raise ValueError('manifest.json SHA-256 不符')
     doc = _document(raw)
+    version = doc.get('engineVersion')
     if (type(doc.get('formatVersion')) is not int or doc['formatVersion'] != 1
-            or doc.get('engineVersion') != __version__):
-        raise ValueError(f'清单版本不符，需要 formatVersion=1、engineVersion={__version__}')
+            or not isinstance(version, str) or not version.strip() or (engine is not None and version != engine)):
+        raise ValueError(f'清单版本不符，需要 formatVersion=1、engineVersion={engine or "非空字符串"}')
     rows = doc.get('files')
     if not isinstance(rows, list) or not 0 < len(rows) < _MAX_FILES:
         raise ValueError('清单文件数量无效')
@@ -189,9 +220,11 @@ def _check_tree(root, files):
         raise ValueError(f'清单文件缺失 {min(pending)}')
 
 
-def _check_core(core, doc):
+def _check_core(core, doc, *, engine=__version__):
     raw = _read(core / 'manifest.json', _MAX_MANIFEST)
-    meta, files, _ = _manifest(raw, doc['coreManifestSha256'])
+    meta, files, _ = _manifest(raw, doc['coreManifestSha256'], engine=engine)
+    if doc['engineVersion'] != meta['engineVersion']:
+        raise ValueError('案例与 Core 的引擎版本不匹配')
     protocol = meta.get('protocolVersion', 1)
     if type(protocol) is not int or protocol != 1 or _CORE_FILES - files.keys():
         raise ValueError('核心包协议不符或缺少运行文件')
@@ -251,8 +284,8 @@ def _published(doc, files):
         raise ValueError('案例原件清单 SHA-256 不符')
 
 
-def _case(raw, name, row):
-    doc, files, total = _manifest(raw, row['manifestSha256'])
+def _case(raw, name, row, *, engine=__version__):
+    doc, files, total = _manifest(raw, row['manifestSha256'], engine=engine)
     _digest(doc.get('coreManifestSha256'), 'coreManifestSha256')
     if doc.get('case') != name or row.get('id', name) != name or doc.get('publishedSha256') != row['publishedSha256']:
         raise ValueError('案例编号或原件摘要与发行记录不符')
@@ -270,7 +303,7 @@ def _case(raw, name, row):
 
 
 def _receipt(name, row):
-    record = dict(kind='proteus-compose.case', formatVersion=1, case=name, row=row)
+    record = {'kind': 'proteus-compose.case', 'formatVersion': 1, 'case': name, 'row': row}
     body = json.dumps(record, sort_keys=True, allow_nan=False).encode()
     record['sha256'] = sha256(body).hexdigest()
     raw = (json.dumps(record, sort_keys=True, allow_nan=False, indent=2) + '\n').encode()
@@ -317,9 +350,9 @@ def _separate(store, name, core):
 
 
 def _result(slot, row, doc, total):
-    return dict(case=slot.name, path=str(slot / 'package'), row=row, files=len(doc['files']) + 1,
-                bytes=total, coreManifestSha256=doc['coreManifestSha256'], manifestSha256=row['manifestSha256'],
-                publishedSha256=row['publishedSha256'], zipSha256=row['zipSha256'])
+    return {'case': slot.name, 'path': str(slot / 'package'), 'row': row, 'files': len(doc['files']) + 1,
+            'bytes': total, 'coreManifestSha256': doc['coreManifestSha256'], 'manifestSha256': row['manifestSha256'],
+            'publishedSha256': row['publishedSha256'], 'zipSha256': row['zipSha256']}
 
 
 def _inspect(slot, core=None):
@@ -327,11 +360,18 @@ def _inspect(slot, core=None):
     if {p.name for p in slot.iterdir()} != {'receipt.json', 'package'}:
         raise ValueError(f'安装目录含未登记内容 {slot}')
     package = slot / 'package'
-    doc, files, total = _case(_read(package / 'manifest.json', _MAX_MANIFEST), slot.name, row)
+    # 旧安装可脱离旧引擎核对收据、入口、原件与完整文件树。执行和新装仍要求当前引擎。
+    doc, files, total = _case(_read(package / 'manifest.json', _MAX_MANIFEST), slot.name, row,
+                              engine=__version__ if core is not None else None)
     if core is not None:
         _check_core(core, doc)
     _check_tree(package, files)
     return dict(_result(slot, row, doc, total), manifest=doc)
+
+
+def inspect(store: Path, name: str) -> dict:
+    """只检查本地安装的内容，结果不代表当前 Core 可执行该案例。"""
+    return _inspect(_root(store) / validate_id(name))
 
 
 def verify(store: Path, name: str, core: Path) -> dict:
@@ -389,7 +429,7 @@ def _extract(bundle, members, files, manifest, receipt, slot):
         stage.rename(slot)
 
 
-def install(store: Path, name: str, archive: Path, row: dict, core: Path) -> dict:
+def install(store: Path, name: str, archive: Path, row: dict, core: Path, *, expected_core=None) -> dict:
     store, core = _root(store), _root(core)
     slot = _separate(store, name, core)
     _vacant(slot)
@@ -403,6 +443,8 @@ def install(store: Path, name: str, archive: Path, row: dict, core: Path) -> dic
             members = _members(bundle, name)
             manifest = bundle.read(members['manifest.json'])
             doc, files, total = _case(manifest, name, row)
+            if expected_core is not None and doc['coreManifestSha256'] != expected_core:
+                raise ValueError('案例 ZIP 与发行清单绑定的 Core 不匹配')
             if (members.keys() != files.keys() | {'manifest.json'}
                     or any(members[p].file_size != f['bytes'] for p, f in files.items())):
                 raise ValueError('ZIP 文件集合或大小与清单不符')
@@ -420,4 +462,4 @@ def remove(store: Path, name: str) -> dict:
     backup = slot.with_name(f'.removed-{name}-{uuid4().hex}')
     _vacant(backup)
     slot.rename(backup)
-    return dict(case=name, removed=True, backupPath=str(backup), restorePath=str(slot))
+    return {'case': name, 'removed': True, 'backupPath': str(backup), 'restorePath': str(slot)}

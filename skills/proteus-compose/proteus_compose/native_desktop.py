@@ -1,15 +1,16 @@
 """Collect screen evidence from a private project copy on Windows."""
-from contextlib import contextmanager
-from contextlib import suppress
 import shutil
 import subprocess
 import sys
 import time
+from contextlib import ExitStack, contextmanager, suppress
+from hashlib import sha256
 
-from .evidence_io import EvidenceMissing, digest
-from .runtime import ensure_bundled_core
-from .native_pixels import clock_us, terminal_text
+from .desktop_activation import _window, activate, check_startup, restore_canvas
 from .desktop_windows import capture
+from .evidence_io import EvidenceMissing, digest
+from .native_pixels import clock_us, terminal_text
+from .runtime import ensure_bundled_core
 
 
 @contextmanager
@@ -45,8 +46,10 @@ def recording(hwnd, folder, trace, enabled):
 def collect(project, plan, trace, video):
     if sys.platform != 'win32':
         raise EvidenceMissing('实采需要 Windows 交互桌面，复判请指定 --replay')
-    from .desktop import Desktop
     from PIL import Image
+
+    from .desktop import Desktop
+
     ensure_bundled_core()
     from core.driver import ProteusDriver
 
@@ -72,20 +75,143 @@ def _visible(gui, hwnd, points):
             raise EvidenceMissing(f'SESSION.OBSTRUCTED 本轮主窗口在 {point} 被遮挡')
 
 
+def _bar_points(w, h):
+    return [(x, h-12) for x in range(8, min(w, 820), 32)]
+
+
 def _status_bar(gui, hwnd, w, h, grab):
-    right = min(w, 820)
-    points = [(x, h-12) for x in range(8, right, 32)]
+    points = _bar_points(w, h)
     _visible(gui, hwnd, points)
-    bar = grab((0, h-32, right, h))
+    bar = grab((0, h-32, min(w, 820), h))
     _visible(gui, hwnd, points)
     return bar
 
 
+def _patch(image, x, y):
+    return image.crop((max(0, x-24), max(0, y-24), min(image.width, x+25), min(image.height, y+25))).convert('RGB')
+
+
 def _white_canvas(image, points):
     # Test the surrounding drawing, never the expected colour of a particular pin.
-    return bool(points) and all(
-        image.crop((max(0, x-24), max(0, y-24), min(image.width, x+25), min(image.height, y+25)))
-        .convert('RGB').getextrema() == ((255, 255),) * 3 for x, y in points)
+    return bool(points) and all(_patch(image, x, y).getextrema() == ((255, 255),) * 3 for x, y in points)
+
+
+def _canvas_geometry(desk, hwnd, pid, size, points, *, settling=False):
+    gui = desk.gui
+    check_startup(desk, hwnd, pid)
+    rect = gui.GetWindowRect(hwnd)
+    origin = gui.ClientToScreen(hwnd, (0, 0))
+    corner = gui.ClientToScreen(hwnd, gui.GetClientRect(hwnd)[2:])
+    show = gui.GetWindowPlacement(hwnd)[1]
+    geometry = {'rect': rect, 'origin': origin, 'corner': corner, 'show': show}
+    w, h = size
+    if (show != desk.con.SW_MAXIMIZE or corner != (w, h) or origin[0] != 0 or not 0 <= origin[1] < h
+            or rect[0] > 0 or rect[1] > 0 or rect[2] < w or rect[3] < h):
+        return geometry  # The old window bounds may persist briefly after maximize.
+    def obstructed(point, child):
+        check_startup(desk, hwnd, pid)
+        if not settling:
+            raise EvidenceMissing(f'SESSION.OBSTRUCTED 启动位置 {point} 被窗口 {child} 遮挡')
+        geometry.update(blockedPoint=point, covering=_window(desk, child))
+        return geometry
+
+    for point in _bar_points(w, h):
+        child = gui.WindowFromPoint(point)
+        if not gui.owned(child) or not (child == hwnd or gui.IsChild(hwnd, child)):
+            return obstructed(point, child)
+    canvas = None
+    for point in points or [(w//2, h//2)]:
+        child = gui.WindowFromPoint(point)
+        if (not gui.owned(child) or not gui.IsChild(hwnd, child) or gui.GetClassName(child) != 'LX_APPLN_OwnDC'
+                or (canvas is not None and child != canvas)):
+            return obstructed(point, child)
+        canvas = child
+    geometry.update(canvas=canvas, canvasRect=gui.GetWindowRect(gui.checked(canvas)))
+    check_startup(desk, hwnd, pid)
+    return geometry
+
+
+def _canvas_reading(desk, hwnd, pid, plan, grab, *, settling=False):
+    probes = [tuple(p) for p in plan['probes'].values()]
+    actions = [tuple(s[k]) for s in plan['steps'] for k in ('click', 'press', 'release') if k in s]
+    points = list(dict.fromkeys(probes + actions))
+    size = plan['size']
+    before = _canvas_geometry(desk, hwnd, pid, size, points, settling=settling)
+    if 'blockedPoint' in before:
+        return {'state': 'obstructed', 'geometry': before}
+    if 'canvas' not in before:
+        return {'state': 'geometry', 'geometry': before}
+    frame = grab((0, 0, *size))
+    after = _canvas_geometry(desk, hwnd, pid, size, points)
+    if before != after or list(frame.size) != size:
+        return {'state': 'changing', 'geometry': before, 'after': after, 'imageSize': frame.size}
+    fingerprint = sha256()
+    if points:
+        for x, y in points:
+            fingerprint.update(_patch(frame, x, y).tobytes())
+        # A visible button must not mask blank probe neighbourhoods.
+        blank = _white_canvas(frame, probes or points)
+    else:
+        # A UART-only plan has no calibrated pin or control positions.
+        drawing = frame.crop(before['canvasRect']).convert('RGB')
+        fingerprint.update(drawing.tobytes())
+        blank = drawing.getextrema() == ((255, 255),) * 3
+    return {'state': 'blank' if blank else 'drawn', 'geometry': before, 'pixelsSha256': fingerprint.hexdigest()}
+
+
+@contextmanager
+def _ready_canvas(desk, hwnd, pid, plan, grab):
+    """Settle before recording, then recheck after recorder startup, immediately before RUN."""
+    start = time.monotonic()
+    deadline = start + 8
+    detail = {'probes': len(plan['probes']), 'blankFrames': 0, 'recoveries': 0, 'observations': [], 'ready': False}
+    last = None
+    settling = True
+    try:
+        for _ in range(50):
+            if time.monotonic() >= deadline:
+                break
+            current = _canvas_reading(desk, hwnd, pid, plan, grab, settling=settling)
+            # Z-order can lag activation/maximize. Only wait before the first grab of each layout.
+            settling = current['state'] in ('geometry', 'obstructed') and settling
+            now = time.monotonic()
+            if current != last:
+                since, count = now, 0
+                last = current
+                detail['observations'].append(dict(current, atMs=round((now-start)*1000)))
+            count += 1
+            detail['observations'][-1].update(frames=count, spanMs=round((now-since)*1000))
+            blank = current['state'] == 'blank'
+            detail['blankFrames'] += int(blank)
+            if now >= deadline:
+                break
+            if count >= 4 and now - since >= 1:
+                if current['state'] == 'drawn':
+                    yield  # Recorder startup can change focus or delay the run.
+                    final = _canvas_reading(desk, hwnd, pid, plan, grab)
+                    if final != current or time.monotonic() >= deadline:
+                        detail['final'] = final
+                        raise EvidenceMissing('SESSION.FIRST_FRAME 启动前画布或几何变化，或等待超时')
+                    detail['ready'] = True
+                    return
+                if blank and not detail['recoveries']:
+                    detail['recoveries'] = 1
+                    restore_canvas(desk, hwnd, pid, deadline)
+                    last = None
+                    settling = True
+            time.sleep(min(.15, max(0, deadline - time.monotonic())))
+        if last and last['state'] == 'obstructed':
+            geometry = last['geometry']
+            raise EvidenceMissing(f"SESSION.OBSTRUCTED 启动位置 {geometry['blockedPoint']} "
+                                  f"被窗口 {geometry['covering']['hwnd']} 持续遮挡")
+        reason = {'blank': '探点周围画布持续空白', 'geometry': '窗口尺寸或位置与标定不符'}.get(
+            last and last['state'], '画布或窗口几何未稳定')
+        raise EvidenceMissing(f'SESSION.FIRST_FRAME 启动前{reason}')
+    except Exception as exc:
+        detail['error'] = str(exc)
+        raise
+    finally:
+        desk.journal.mark('canvas', **detail)
 
 
 def _timed_image(path, grab, trace, log, earliest, latest, deadline, probes=()):
@@ -118,9 +244,8 @@ def _timed_image(path, grab, trace, log, earliest, latest, deadline, probes=()):
 
 
 def _sample(desk, hwnd, pid, folder, plan, trace, video):
-    from PIL import ImageGrab
     from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
-    from .desktop_activation import activate
+    from PIL import ImageGrab
 
     gui, c, api, log = desk.gui, desk.con, desk.api, desk.journal
     pressed = False
@@ -149,25 +274,13 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
         raw['uartImage'] = digest(path)
 
     try:
+        check_startup(desk, hwnd, pid, foreground=False)
         gui.ShowWindow(hwnd, c.SW_MAXIMIZE)
+        check_startup(desk, hwnd, pid, foreground=False)
         gui.SetWindowPos(hwnd,c.HWND_TOPMOST,0,0,0,0,3)
         activate(desk, hwnd, pid)
-        time.sleep(1)
-        w, h = gui.ClientToScreen(hwnd,gui.GetClientRect(hwnd)[2:])
-        if [w,h] != plan['size']:
-            raise EvidenceMissing(f'窗口尺寸为 {[w,h]}，请重新标定')
+        w, h = plan['size']
         probes = [tuple(p) for p in plan['probes'].values()]
-        ready_by = time.monotonic() + 3
-        attempts = 0
-        while probes:
-            _visible(gui, hwnd, probes)
-            if not _white_canvas(ImageGrab.grab((0, 0, w, h)), probes):
-                break
-            attempts += 1
-            if time.monotonic() >= ready_by:
-                raise EvidenceMissing('SESSION.FIRST_FRAME 启动前探点周围画布持续空白')
-            time.sleep(.1)
-        log.mark('canvas', probes=len(probes), blankFrames=attempts)
 
         def full_frame(path):
             _visible(gui, hwnd, probes)
@@ -177,9 +290,10 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
         def bar_frame(path):
             _status_bar(gui, hwnd, w, h, ImageGrab.grab).save(path)
 
-        with recording(gui.checked(hwnd), folder, trace, video):
-            if gui.GetForegroundWindow() != hwnd:
-                raise EvidenceMissing('SESSION.FOREGROUND 启动前主窗口丢失前台')
+        with ExitStack() as stack:
+            with _ready_canvas(desk, hwnd, pid, plan, ImageGrab.grab):
+                stack.enter_context(recording(gui.checked(hwnd), folder, trace, video))
+            check_startup(desk, hwnd, pid)
             gui.PostMessage(hwnd,c.WM_COMMAND,CMD_RUN_SIM,0)
             deadline = time.monotonic()+110
             readable_until = time.monotonic()+12
@@ -242,8 +356,8 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
                     end = _timed_image(after, bar_frame, trace, log, now, latest, deadline)
                     raw.update(afterUs=end, afterSha256=digest(after))
                 trace['samples'].append(raw)
-    except Exception:
-        if gui.owned(hwnd):
+    except Exception as exc:
+        if gui.owned(hwnd) and (gui.running or not str(exc).startswith('SESSION.OBSTRUCTED')):
             with suppress(Exception):
                 failure = folder/'failure.png'
                 capture(hwnd,pid,failure)

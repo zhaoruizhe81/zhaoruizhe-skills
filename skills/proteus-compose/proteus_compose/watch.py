@@ -24,13 +24,15 @@ def __getattr__(name):
 
 def register(sub):
     p = add_command(sub, 'watch')
-    p.add_argument('manifest', type=Path, metavar='INPUT', help='离线清单或 --native 的 .pdsprj 工程')
+    p.add_argument('manifest', nargs='?', type=Path, metavar='INPUT', help='离线清单或 --native 的 .pdsprj 工程')
     backend = p.add_mutually_exclusive_group(required=True)
     backend.add_argument('--scenario', type=Path, help='与 simulate 相同的离线场景，提供时长和激励')
-    backend.add_argument('--native', action='store_true', help='Proteus 8.17 中文版 STM32F103C8 暂停帧')
-    p.add_argument('--plan', type=Path, required=True, help='离线 v1 或原生 v2 观察计划 JSON')
+    backend.add_argument('--native', action='store_true', help='已校准的 Proteus STM32F103C8 暂停帧')
+    backend.add_argument('--list-calibrations', action='store_true', help='核对并列出原生校准配置，不启动桌面')
+    p.add_argument('--calibration', type=Path, help='原生校准配置索引 JSON，默认仅内置 8.17 中文版')
+    p.add_argument('--plan', type=Path, help='离线 v1 或原生 v2 观察计划 JSON')
     p.add_argument('--firmware', '--hex', type=Path, dest='firmware')
-    p.add_argument('-o', '--out', '--output', type=Path, required=True, help='新的采集或复判目录')
+    p.add_argument('-o', '--out', '--output', type=Path, help='新的采集或复判目录')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--sim', type=Path, help='uCsim 0.9.12 可执行文件')
     mode.add_argument('--replay', type=Path, help='复判原始记录，不启动引擎')
@@ -205,6 +207,20 @@ def _work(args, report):
 
 
 def execute(args, report):
+    report['stage'] = 'input'
+    if args.list_calibrations:
+        from . import watch_calibration
+        report['source'] = 'catalog'
+        if any((args.manifest, args.plan, args.out, args.firmware, args.sim, args.replay)):
+            raise ValueError('--list-calibrations 仅接受 --calibration')
+        report['profiles'] = [watch_calibration.summary(p) for p in watch_calibration.load(args.calibration)]
+        report['checks'].update(structure='pass', calibration='untested', execution='untested')
+        report['stage'] = 'complete'
+        return 0
+    if not (args.manifest and args.plan and args.out):
+        raise ValueError('采集或复判需要 INPUT、--plan 和 -o')
+    if args.calibration and not args.native:
+        raise ValueError('--calibration 仅适用于原生观察')
     args.out.mkdir(parents=True, exist_ok=False)
     report.update(reportPath=str(args.out/'watch.report.json'), checks=dict.fromkeys(
         ('input', 'structure', 'calibration', 'offlineExecution', 'offlineInput', 'offlineObservation', 'control',

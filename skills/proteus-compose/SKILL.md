@@ -30,6 +30,12 @@ description: 查询 Proteus 器件与后端能力，生成、检查和局部修�
 | 对照实验 | `batch --preview` 核对单一变量和预算。实测时每轮独立输出，`--resume` 先复核旧证据 |
 | 查失败或复判 | `doctor` 预检指定操作，`diagnose` 读回执，`session-review` 核对分段日志和原始记录。支持 `--replay` 的命令用新目录重算 |
 
+## 版本、标定与实测
+
+- `case outdated --release 目标清单` 查差异，指定同一清单后用 `case update 编号` 或 `case update --all`。`case versions 编号` 查备份，`case rollback 编号 --core 旧版目录` 恢复。
+- `capabilities` 支持实测的动作显式给 `--probe 新目录`，用 `--receipt 目录` 复核本机结果，`--replay 目录` 查历史证据。`diagnose --code 诊断码` 查分类、可恢复性与建议。
+- `watch --list-calibrations` 查看内置标定，`--calibration 索引` 指定外部配置。ARM 模拟可用 `simulate --peripheral-plugin 路径` 加载独立的 I²C、SPI 外设 JSON 声明。
+
 ## 环境与起步
 
 标准库可运行只读检查、快照检查、出图和多数复判。图像测量需 Pillow。生成工程前设置 `PROTEUS_HOME` 指向带版本号的安装目录。原生实采需要 Windows 交互桌面、Proteus 8.17 及对应 Python 依赖。无需把随附模型复制到全局安装目录。

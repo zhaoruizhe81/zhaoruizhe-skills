@@ -1,4 +1,4 @@
-"""Calibrated Proteus 8.17 CM3 debug panes. No firmware or expected values here."""
+"""CM3 debug pane geometry and measured, fixed-size glyphs at 100% DPI."""
 from .evidence_io import EvidenceMissing, sha
 from .native_pixels import _DIGITS
 
@@ -116,10 +116,22 @@ REGISTERS = {
         'f43ac9ba8096d3d62152'))}}
 
 
-def registers(frame, windows, ref='U1', *, dual=False, names=('PC', 'R4', 'MSP')):
-    x = 40 if dual and ref == 'U1' else 930
-    top, bottom = (390, 590) if dual else (108, 578)
-    pane(windows, 'Registers - '+ref, [x, top, x+850, bottom])
+def default_rects(dual):
+    rects = {}
+    for ref, x in [('U1', 40), ('U2', 930)][:2 if dual else 1]:
+        rects['Variables - '+ref] = [x, 112, x+870, 387]
+        rects['Source Code - '+ref] = [x, 405, x+870, 940]
+        rects['Registers - '+ref] = [x, 390, x+850, 590] if dual else [930, 108, 1780, 578]
+        left = x if dual else 930
+        rects['RAM at 0x20000000 - '+ref] = [left, 595, left+850, 935]
+    return rects
+
+
+def registers(frame, windows, ref='U1', *, dual=False, names=('PC', 'R4', 'MSP'), rects=None):
+    title = 'Registers - '+ref
+    rect = (rects if rects is not None else default_rects(dual))[title]
+    pane(windows, title, rect)
+    x, top = rect[:2]
     _title(frame, (x+7,top+6,x+115,top+24), '046e52c5ddb7388a2f7a' if ref == 'U1' else
            ('dd9c358ec88bb3db02b6', '680104155a9885161e43'))
     values = {}
@@ -135,15 +147,17 @@ SRAM = 0x20000000
 VISIBLE_BYTES = 24*26
 
 
-def memory(frame, windows, ref, dual, address, count):
-    x = 40 if dual and ref == 'U1' else 930
-    pane(windows, 'RAM at 0x20000000 - '+ref, [x,595,x+850,935])
-    _title(frame, (x+15,603,x+183,622), ('5d5a17e5c63f2c24e8c0', '76c2e12acd23a5e9914b', 'bdb1566d6d78b5be4657')
+def memory(frame, windows, ref, dual, address, count, *, rects=None):
+    title = 'RAM at 0x20000000 - '+ref
+    rect = (rects if rects is not None else default_rects(dual))[title]
+    pane(windows, title, rect)
+    x, top = rect[:2]
+    _title(frame, (x+15,top+8,x+183,top+27), ('5d5a17e5c63f2c24e8c0', '76c2e12acd23a5e9914b', 'bdb1566d6d78b5be4657')
            if ref == 'U1' else '524b616ff9110de6f843')
     data = bytearray()
     for offset in range(address-SRAM, address-SRAM+count):
         row, col = divmod(offset, 24)
-        y = 634+row*11
+        y = top+39+row*11
         if not data or col == 0:
             actual = number(frame, x+14, y, 8, font=_RAM)
             if actual != SRAM+row*24:
@@ -152,24 +166,27 @@ def memory(frame, windows, ref, dual, address, count):
     return bytes(data)
 
 
-def source_row(frame, windows, bp, marker):
+def source_row(frame, windows, bp, marker, *, rects=None):
     """Check the fixed source viewport before a gutter click and on replay."""
-    hwnd = pane(windows, 'Source Code - U1', [40,405,910,940])
-    _title(frame, (56,413,187,430), ('d46969841b06205073ec', '3e7eba5d273b2d3984e3'))
-    label(frame, (62,453,725,467), bp['fileLabelSha256'])
-    y = 458 + 15*bp['line']
+    rect = (rects if rects is not None else default_rects(False))['Source Code - U1']
+    hwnd = pane(windows, 'Source Code - U1', rect)
+    x, top = rect[:2]
+    _title(frame, (x+16,top+8,x+147,top+25), ('d46969841b06205073ec', '3e7eba5d273b2d3984e3'))
+    label(frame, (x+22,top+48,x+685,top+62), bp['fileLabelSha256'])
+    y = top + 53 + 15*bp['line']
     if marker == 'arrow':
         # The black execution arrow overlays the enabled red dot on a hit.
-        label(frame, (56,y,75,y+13), '3ccabcd83bd2ddd0209a')
-        label(frame, (856,y,870,y+13), '70d2439860478f0a3239')
+        label(frame, (x+16,y,x+35,y+13), '3ccabcd83bd2ddd0209a')
+        label(frame, (x+816,y,x+830,y+13), '70d2439860478f0a3239')
     else:
-        label(frame, (86,y,870,y+13), bp['rowSha256'])
-        label(frame, (56,y,75,y+13), 'eb8cb7b7a13d896fd52a' if marker else '2cef858e3ab75e364b1e')
-    return hwnd, (65, y+7)
+        label(frame, (x+46,y,x+830,y+13), bp['rowSha256'])
+        label(frame, (x+16,y,x+35,y+13), 'eb8cb7b7a13d896fd52a' if marker else '2cef858e3ab75e364b1e')
+    return hwnd, (x+25, y+7)
 
 
-def source_text(frame, line):
+def source_text(frame, line, *, rects=None):
     # Yellow highlighting affects only the blue channel of this viewport.
-    y = 458 + 15*line
-    row = frame.crop((86,y,870,y+13))
+    x, top = (rects if rects is not None else default_rects(False))['Source Code - U1'][:2]
+    y = top + 53 + 15*line
+    row = frame.crop((x+46,y,x+830,y+13))
     return sha(row.getchannel('R').tobytes() + row.getchannel('G').tobytes())

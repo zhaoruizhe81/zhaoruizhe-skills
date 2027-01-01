@@ -7,14 +7,9 @@ import time
 
 from .evidence_io import EvidenceMissing, digest, save
 from .desktop_activation import activate, guarded_click
-from .native import clock_us
+from .native_pixels import clock_us
+from .watch_calibration import calibrated, menu_item, panes
 from .watch_pixels import source_row
-
-
-def calibrated(pds):
-    if (pds['version'] != [8, 17, 37159, 0] or pds['sha256'] !=
-            '0c867df27ff9f472290ae7a0441650ce2b3608988e5f05884241e89b824e561e'):
-        raise EvidenceMissing('该 PDS 版本或文件摘要未校准')
 
 
 def _menu(gui, hwnd):
@@ -43,20 +38,6 @@ def _menu(gui, hwnd):
                                    flags=user.GetMenuState(handle, i, 0x400)))
     descend(gui.GetMenu(hwnd), [])
     return result
-
-
-def menu_item(menu, path, cmd):
-    matches = [r for r in menu if r['path'] == path or r['command'] == cmd]
-    if (len(matches) != 1 or matches[0]['path'] != path or matches[0]['command'] != cmd
-            or matches[0]['flags'] & 11):
-        raise EvidenceMissing(f'调试菜单缺少唯一可用项 {path}')
-    return matches[0]
-
-
-def panes(dual):
-    for i in range(2 if dual else 1):
-        for offset, title in ((0, '3. Registers'), (3, '6. RAM at 0x20000000')):
-            yield ['调试', f'{3+i}. CM3', f'{title} - U{i+1}'], 644+38*i+offset
 
 
 def _windows(desktop, pid):
@@ -121,7 +102,7 @@ def _stop(desktop, hwnd, pid, out, report):
 def collect(project, out, report, *, dual, bp=None, control=False, manual_seconds=0):
     from PIL import Image
     from .desktop import Desktop
-    from .verify import capture, capture_time
+    from .desktop_windows import capture, capture_time
 
     if os.name != 'nt' or not os.environ.get('PROTEUS_HOME'):
         raise OSError('实采需要 Windows 交互桌面及 PROTEUS_HOME')

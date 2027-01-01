@@ -1,12 +1,13 @@
 """Cortex-M3/M4 instruction execution. Replay works without Unicorn."""
-from dataclasses import dataclass
 import struct
+from dataclasses import dataclass
 from time import monotonic
 
-from .evidence_io import sha
-from .arm_clocks import Clocks, RCC, US, TIM
-from .arm_gpio import Pads, BASE, EXTI
+from .arm_clocks import RCC, TIM, US, Clocks
+from .arm_gpio import BASE, EXTI, Pads
+from .arm_peripherals import ArmPeripherals
 from .engine import Incomplete, require
+from .evidence_io import sha
 
 FLASH, SRAM = 0x08000000, 0x20000000
 NVIC = 0xE000E100
@@ -107,7 +108,7 @@ class Machine:
         self.observer = observer
         self.trace_start = trace_start
         self.uc = _core(u, a, plan.f401)
-        self.events, self.devices = [], []
+        self.events = []
         self.time = None
         if plan.f401:
             from . import arm_f401_clocks as clocks
@@ -119,13 +120,7 @@ class Machine:
             self.us_unit = US
             self.time = Clocks(plan.hse, self.log, self.raise_irq, self._alternate)
             self.gpio = Pads(self, plan)
-        options = dict(f401=True, gpio=self.gpio) if plan.f401 else {}
-        if plan.bus:
-            from .arm_bus import Bus
-            self.devices.append(Bus(plan.bus, trace=self.log, **options))
-        if plan.sensors:
-            from .arm_sensors import Sensors
-            self.devices.append(Sensors(plan.sensors, **options))
+        self.devices = ArmPeripherals(plan, self.gpio, self.log)
         self.deadline = plan.duration_ms*1000*self.us_unit
         self.pending, self.enabled = set(), set()
         self.current = 0
@@ -178,34 +173,23 @@ class Machine:
 
     def _mmio(self, uc, access, addr, size, value, write):
         require(size in (1, 2, 4) and not addr % size, f'MMIO 非对齐 {addr:#x}')
-        if self.plan.f401:
-            if 0x40020000 <= addr < 0x40022000:
-                if access == write:
-                    self.gpio.write(addr, value, size)
-                else:
-                    uc.mem_write(addr, self.gpio.read(addr, size).to_bytes(size, 'little'))
-                return
-            uart = 0x40011000 <= addr < 0x40011400
-            peripheral = uart or 0x40012000 <= addr < 0x40012400
-            if peripheral:
-                require(self.time.r.get(0x40023844,0) & (1 << (4 if uart else 8)),
-                        f'访问未启用 APB2 时钟的外设 {addr:#x}')
-        else:
-            peripheral = 0x40012400 <= addr < 0x40012800 or 0x40013800 <= addr < 0x40013C00
-        if peripheral:
-            # USART and ADC decode the byte lane themselves, including high halfwords.
+        if self.plan.f401 and 0x40020000 <= addr < 0x40022000:
+            if access == write:
+                self.gpio.write(addr, value, size)
+            else:
+                uc.mem_write(addr, self.gpio.read(addr, size).to_bytes(size, 'little'))
+            return
+        device = self.devices.route(addr, self.time.r)
+        if device is not None:
             hz = self.time.clock['pclk2Hz']
-            for device in self.devices:
-                if access == write:
-                    if device.write(addr, size, value, self.us, hz):
-                        self.log('register', address=addr, value=value, size=size)
-                        return
-                else:
-                    data = device.read(addr, size, self.us, hz)
-                    if data is not None:
-                        uc.mem_write(addr, data.to_bytes(size, 'little'))
-                        return
-            raise Incomplete(f'未配置 ADC1/USART1 {addr:#x}')
+            if access == write:
+                require(device.write(addr, size, value, self.us, hz), f'未建模 MMIO 写入 {addr:#x}')
+                self.log('register', address=addr, value=value, size=size)
+            else:
+                data = device.read(addr, size, self.us, hz)
+                require(data is not None, f'未建模 MMIO 读取 {addr:#x}')
+                uc.mem_write(addr, data.to_bytes(size, 'little'))
+            return
         if 0x42000000 <= addr < 0x44000000:
             require(size == 4, '位带别名只能按字访问')
             alias, bit = divmod(addr-0x42000000, 128)

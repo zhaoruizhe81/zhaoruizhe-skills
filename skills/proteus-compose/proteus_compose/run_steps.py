@@ -7,15 +7,14 @@ within one session. Both restart and reopen start a new simulation clock.
 """
 
 import re
-from bisect import bisect_right
-from heapq import merge
-from itertools import groupby
 from math import isfinite
 
 from .interaction import Interactions
+from .signal_time import EVENT_PS, after_index, ms_to_ps, simultaneous
+from .signal_time import MS as _MS
+from .signal_time import gpio_level as _level
 from .stimulus import assess, compile_batch, pot_steps
 
-_MS = 10**9
 _POSITION = re.compile(r"\bPOS(?:[ \t]*[:=][ \t]*|[ \t]+)([+-]?\d+)[^\w.]")
 _ACTIONS = {"action", "press", "serial", "drive", "setPot", "screenshot", "stimulus"}
 _PWM = (
@@ -73,19 +72,16 @@ def _number(value, field, minimum=None, maximum=None):
 
 
 def _time(value, field):
-    ps = _number(value, field, 0 if field == "delayMs" else 1 / _MS) * _MS
-    return round(_number(ps, field))
+    _number(value, field, 0 if field == "delayMs" else 1 / _MS)
+    try:
+        return ms_to_ps(value)
+    except OverflowError as exc:
+        raise ValueError(f"invalid {field}: {value * _MS!r}") from exc
 
 
 def _text(value, field):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{field} must be a nonempty string")
-
-
-def _level(value):
-    if type(value) not in (str, int) or str(value) not in ("0", "1", "x", "z"):
-        raise ValueError("expected a GPIO level (0, 1, x, z)")
-    return str(value)
 
 
 def _validate(step, index):
@@ -307,7 +303,7 @@ class Engine:
         if type(now_ps) is not int or now_ps < self._now:
             raise ValueError("now_ps must be monotonic within a session")
         self._now = now_ps
-        events = sorted(events, key=lambda e: e["ps"])
+        events = sorted(events, key=EVENT_PS)
         cursor = 0
         while self.status == "running":
             op, spec, original = self._steps[self.index]
@@ -360,16 +356,14 @@ class Engine:
         streams = []
         for name in target:
             trace = channels.get(name, [])
-            left = bisect_right(trace, start, key=lambda sample: sample[0])
-            right = bisect_right(trace, until, key=lambda sample: sample[0])
+            left = after_index(trace, start)
+            right = after_index(trace, until)
             if left:
                 levels[name] = trace[left - 1][1]
             streams.append([(ps, name, level) for ps, level in trace[left:right]])
         if levels == target:
             return {"ps": start, "value": levels}
-        for ps, edges in groupby(
-            merge(*streams, key=lambda e: e[0]), key=lambda e: e[0]
-        ):
+        for ps, edges in simultaneous(*streams):
             for _, name, level in edges:
                 levels[name] = level
             if levels == target:

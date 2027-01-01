@@ -7,8 +7,7 @@ import time
 
 from .evidence_io import EvidenceMissing, digest, evidence_file, sha
 from .validation import read_json, require
-from .edit import _check
-from .edit_compare import diff
+from .edit_compare import check_equal as _check, diff
 from .net_targets import check_sdf, parse_sdf as _parse_sdf
 from .project_io import copy_files, firmware_sources, read_project, sdf_part_values
 from .project_transaction import staged_project
@@ -83,7 +82,7 @@ def _save_command(hwnd):
 
 
 def _save_as(desktop, hwnd, pid, target):
-    from .verify import wait_dialog
+    from .desktop_windows import wait_dialog
     gui, con = desktop.gui, desktop.con
     require(not target.exists() and not target.is_symlink(), '另存目标已占用')
     command = _save_command(hwnd)

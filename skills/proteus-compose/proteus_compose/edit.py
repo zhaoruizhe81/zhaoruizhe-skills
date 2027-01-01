@@ -10,7 +10,7 @@ from .command_registry import add_command
 from .evidence_io import EvidenceMissing, digest
 from .validation import keys, read_json, require
 from . import inspection
-from .edit_compare import component, diff, query, summary
+from .edit_compare import check_equal as _check, component, diff, query, summary
 from .project_io import copy_files, member_receipt, read_project, validate_firmware, write_archive
 from .project_transaction import staged_project
 
@@ -49,13 +49,6 @@ def _read(path, report, key, *, full=False):
     before = report['inputs'][key] = digest(path)
     files, members = inspection.read_archive(path, full=full)
     return inspection.inspect_members(path, files, members, expected=before), files
-
-
-def _check(report, target, expected, actual):
-    if expected != actual:
-        reason = f'{target} 期望 {expected!r}，实际 {actual!r}'
-        report['evaluation'] = dict(firstDifference=dict(signal=target, expected=expected, actual=actual, reason=reason))
-        raise ValueError(reason)
 
 
 def _plan(args, report):

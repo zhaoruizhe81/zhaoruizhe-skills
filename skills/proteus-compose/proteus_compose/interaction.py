@@ -1,11 +1,12 @@
 """Bind electrical controls to visible component pins and read actual D/V samples."""
 
-from bisect import bisect_right
-
-from .validation import keys, require
 from .decode_edges import Quadrature
 from .instruments import endpoint
-from .stimulus import MS, pot_mv, step_difference
+from .signal_time import BINARY, MS, after_index, ms_to_ps, sample_index
+from .stimulus import pot_mv, step_difference
+from .validation import keys, require
+
+__all__ = ['MS', 'Interactions', 'capabilities', 'difference']
 
 _CAPABILITIES = {
     "button": ("press", "hold", "release", "read"),
@@ -255,9 +256,9 @@ class Interactions:
         )
         value = None
         if kind in ("encoder", "matrix"):
-            if all(v in ("0", "1") for v in levels):
+            if all(v in BINARY for v in levels):
                 value = "".join(levels)
-        elif levels[0] in ("0", "1"):
+        elif levels[0] in BINARY:
             value = int(levels[0])
             if kind == "button":
                 active = self.inputs[dev["inputs"][0]].get("active", 0)
@@ -279,20 +280,20 @@ class Interactions:
 
 
 def _latest(trace, now):
-    i = bisect_right(trace, now, key=lambda item: item[0])
-    return trace[i - 1] if i else (None, None)
+    i = sample_index(trace, now)
+    return trace[i] if i >= 0 else (None, None)
 
 
 def _rotation(step, pins, channels, dispatched, now, evidence):
     """Count measured transitions independently, including extra edges between samples."""
-    start = dispatched + round(step.get("atMs", 0) * MS) + 2
-    baseline = start + round(step["phaseMs"] * MS) - 1
+    start = dispatched + ms_to_ps(step.get("atMs", 0)) + 2
+    baseline = start + ms_to_ps(step["phaseMs"]) - 1
     decoder = Quadrature({"type": "quadrature", "a": pins[0], "b": pins[1]})
     rows = []
     for pin in pins:
         trace = channels.get(pin, [])
-        left = bisect_right(trace, baseline, key=lambda item: item[0])
-        right = bisect_right(trace, now, key=lambda item: item[0])
+        left = after_index(trace, baseline)
+        right = after_index(trace, now)
         rows.append(trace[max(0, left - 1) : right])
     errors = []
     count = 0
@@ -319,7 +320,7 @@ def _rotation(step, pins, channels, dispatched, now, evidence):
         "unit": "AB edges",
     }
     if errors or not all(
-        r and r[0][0] <= baseline and r[0][1] in ("0", "1") for r in rows
+        r and r[0][0] <= baseline and r[0][1] in BINARY for r in rows
     ):
         return "untested"
     if wrong_way:

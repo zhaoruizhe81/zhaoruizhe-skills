@@ -25,7 +25,7 @@ class ProjectCapture:
 
 def bind_project(folder, original, receipt, taps):
     """Reconstruct the recorder connections from the original design, never from reported targets."""
-    from . import injection
+    from . import injection_review
     from .project_io import read_project
 
     binding = receipt['binding']
@@ -35,7 +35,7 @@ def bind_project(folder, original, receipt, taps):
     after, files = read_project(project)
     require(files.keys() == members.keys() and {n for n in files if files[n] != members[n]} == {'ROOT.DSN', 'ROOT.CDB'},
             '采集副本成员变化不符')
-    comparison = injection._readback(before, after, plan, positions, records)
+    comparison = injection_review.readback(before, after, plan, positions, records)
     result = {'comparison': comparison, 'instruments': records, 'firmware': before['firmware']}
     native = receipt['result']
     require(all(native.get(k) == v for k, v in result.items()) and native.get('originalsUnchanged') is True

@@ -1,8 +1,6 @@
 """Software logic analysis of recorded edges. No claims about a VSM panel's memory."""
 
-from bisect import bisect_right
 from collections import deque
-from heapq import merge
 from itertools import groupby
 from operator import itemgetter
 
@@ -10,6 +8,7 @@ from .evidence_io import EvidenceMissing, digest
 from .validation import keys, read_json, require
 from .capture_review import read_digital
 from .run_decode import Decoder
+from .signal_time import BINARY, UNKNOWN, after_index, simultaneous
 
 
 def _integer(value, minimum=0):
@@ -54,7 +53,7 @@ def _plan(plan):
             else:
                 keys(condition, {'pin'}, {'level', 'edge'}, 'trigger.pin')
                 require(_name(condition['pin']) and len(condition) == 2 and (
-                    condition.get('level') in ('0', '1') or condition.get('edge') in ('rising', 'falling', 'either')),
+                    condition.get('level') in BINARY or condition.get('edge') in ('rising', 'falling', 'either')),
                     'pin 需要一种电平或边沿条件')
                 pins.add(condition['pin'])
     if 'i2c' in plan:
@@ -81,11 +80,13 @@ def _frames(channels, pins, start, end):
     state, streams = {}, []
     for name in pins:
         rows = channels[name]
-        first = bisect_right(rows, start, key=itemgetter(0))
+        first = after_index(rows, start)
+        if not first:
+            raise EvidenceMissing(f'{name} 在 {start} ps 缺少窗口初值')
         state[name] = rows[first - 1][1]
         streams.append(_changes(rows, name, first, end))
     yield start, state
-    for at, updates in groupby(merge(*streams), key=itemgetter(0)):
+    for at, updates in simultaneous(*streams):
         # Evaluate all simultaneous changes once, regardless of VCD declaration order.
         state = state.copy()
         for _, name, value in updates:
@@ -227,7 +228,7 @@ def execute(args, report):
                         'missingBeforePs': left - lo, 'missingAfterPs': hi - right}
     checks['window'] = 'untested' if gaps else 'pass'
     result['samples'] = [[stamp, ''.join(state[p] for p in pins)] for stamp, state in rows]
-    unknown = sorted({pin for _, state in rows for pin, level in state.items() if level in ('x', 'z')})
+    unknown = sorted({pin for _, state in rows for pin, level in state.items() if level in UNKNOWN})
     if unknown:
         result['unknownChannels'] = unknown
         gaps.append(f'窗口内有 x/z 电平 {unknown}，仅保留已知读数')

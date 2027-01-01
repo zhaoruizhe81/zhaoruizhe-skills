@@ -1,9 +1,10 @@
 """Build a typed, package-checked STM32 stimulus plan. No emulator imports."""
-from .validation import choice as _choice, fields as _fields
-from . import peripherals, keypad
-from .arm_backend import ArmPlan, SRAM
+from . import keypad, peripherals
+from .arm_backend import SRAM, ArmPlan
 from .arm_gpio import label
 from .signals import CircuitMap
+from .validation import choice as _choice
+from .validation import fields as _fields
 
 
 def _int(value, path, lo, hi):
@@ -129,22 +130,10 @@ def compile_plan(manifest, spec, image):
     if occupied.intersection(bus_pins):
         raise ValueError('/bus: 与其他激励或数字外设重复占用引脚')
     occupied.update(bus_pins)
-    Sensors(sensors, **options)
-    for group, fields in [('ds18b20',('pin',)), ('dht11', ('pin',)), ('adc', ())]:
-        conf = sensors.get(group)
-        if conf is None:
-            continue
-        pins = [conf[k] for k in fields]
-        if group == 'adc':
-            ch = conf['channel']
-            if f401:
-                from .arm_sensors import adc_pin
-                pins = [adc_pin(ch)]
-            else:
-                pins = ['PA'+str(ch) if ch < 8 else 'PB'+str(ch-8)]
-        if occupied.intersection(pins) or len(pins) != len(set(pins)):
-            raise ValueError(f'/{group}: 重复占用引脚')
-        occupied.update(pins)
+    sensor_pins = Sensors(sensors, **options).pins
+    if occupied.intersection(sensor_pins):
+        raise ValueError('/sensors: 重复占用引脚')
+    occupied.update(sensor_pins)
     if not occupied <= pads:
         raise ValueError(f'封装未引出、已固定或系统保留的 GPIO {sorted(occupied-pads)}')
     watch = set()

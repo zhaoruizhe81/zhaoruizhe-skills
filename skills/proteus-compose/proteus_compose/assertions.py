@@ -1,33 +1,13 @@
 """从保存的端口波形、动作和 P1 读记录复判离线场景。所有时间比较均用整数微秒。"""
 
-import re
 from bisect import bisect_left, bisect_right
 from operator import itemgetter
 
 
+from .decoder_utils import port_byte as _byte, port_wave as _wave
+
+
 _time = itemgetter(0)
-
-
-def _byte(value):
-    if isinstance(value, str) and re.fullmatch('[0-9A-Fa-f]{2}', value):
-        return value.upper()
-    return None
-
-
-def _wave(rows, end):
-    """保留同刻事件的原始顺序。未知区间用 None 截断上一个已知电平。"""
-    events = []
-    previous = 0
-    for t, raw in rows or ():
-        if type(t) is not int or t < previous:
-            return []
-        if t > end:
-            break
-        previous = t
-        value = _byte(raw)
-        if not events or events[-1][1] != value:
-            events.append([t, value])
-    return events
 
 
 def _actions(requested, observed, end):

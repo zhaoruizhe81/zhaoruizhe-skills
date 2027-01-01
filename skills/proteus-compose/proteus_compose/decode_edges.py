@@ -1,8 +1,6 @@
 """增量 SPI、AB 相和单线边沿。每个时间戳统一更新所有输入。"""
 
-from heapq import merge
-from itertools import groupby
-from operator import itemgetter
+from .signal_time import BINARY, simultaneous
 
 
 def _inputs(cfg, names, options=()):
@@ -26,7 +24,7 @@ class _Lines:
     def update(self, *args):
         *rows, _, emit = args
         streams = [_tag(i, changes) for i, changes in enumerate(rows) if changes]
-        for at, group in groupby(merge(*streams), key=itemgetter(0)):
+        for at, group in simultaneous(*streams):
             old = self.levels.copy()
             for _, index, level in group:
                 self.levels[index] = level
@@ -41,7 +39,7 @@ class Edge:
 
     def update(self, rows, now, emit):
         for at, level in rows:
-            if self.level != level and self.level in ('0', '1') and level in ('0', '1'):
+            if self.level != level and self.level in BINARY and level in BINARY:
                 emit(at, 'edge', level)
             self.level = level
 
@@ -64,7 +62,7 @@ class Quadrature(_Lines):
         self.continuous = True
 
     def edge(self, at, old, levels, emit):
-        if not all(v in ('0', '1') for v in levels):
+        if not all(v in BINARY for v in levels):
             if self.baseline:
                 self.baseline = self.continuous = False
                 emit(at, 'error', 'AB 相电平未知，计数连续性中断')
@@ -126,7 +124,7 @@ class SPI(_Lines):
                 self.transaction += 1
                 self.index = 0
                 self.selected = at
-                if old[0] not in ('0', '1'):
+                if old[0] not in BINARY:
                     self._abort(at, 'SPI 未观察到完整片选起点', emit)
                 elif clock != self.idle or clock != old[1]:
                     self._abort(at, 'SPI 片选建立时 SCK 非空闲或同刻变化', emit)
@@ -134,7 +132,7 @@ class SPI(_Lines):
                     self.words = dict.fromkeys(self.data, 0)
                     emit(at, 'spiSelect', self.transaction)
             elif self.selected is not None:
-                if cs not in ('0', '1') or clock != old[1] or clock != self.idle:
+                if cs not in BINARY or clock != old[1] or clock != self.idle:
                     self._abort(at, 'SPI 片选撤销时电平或时钟不确定', emit)
                 elif self.samples or not self.index:
                     self._abort(at, 'SPI 片选中断，字未完成', emit)
@@ -144,12 +142,12 @@ class SPI(_Lines):
             return
         if self.selected is None or old[1] == clock:
             return
-        if clock not in ('0', '1'):
+        if clock not in BINARY:
             self._abort(at, 'SPI SCK 电平未知', emit)
             return
         if (clock == self.idle) != self.trailing:
             return
-        if bits != old[2:] or any(bit not in ('0', '1') for bit in bits):
+        if bits != old[2:] or any(bit not in BINARY for bit in bits):
             self._abort(at, 'SPI 采样沿数据同刻变化或电平未知', emit)
             return
         shift = len(self.samples) if self.order == 'lsb' else self.width - 1 - len(self.samples)

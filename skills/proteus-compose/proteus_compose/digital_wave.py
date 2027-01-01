@@ -4,14 +4,13 @@ from heapq import merge
 from itertools import pairwise
 import re
 
+from .signal_time import FS_PER_UNIT, LEVELS, PS_PER_SECOND, valid_window
 
-_PS_PER_SECOND = 10**12
-_FS = {'fs': 1, 'ps': 10**3, 'ns': 10**6, 'us': 10**9, 'ms': 10**12, 's': 10**15}
 _ENCODED = '__pc_utf8_'
 
 
 def _validate(channels, start_ps, end_ps):
-    if type(start_ps) is not int or type(end_ps) is not int or not 0 <= start_ps < end_ps:
+    if not valid_window(start_ps, end_ps):
         raise ValueError('需要整数皮秒窗口 0 <= startPs < endPs')
     if not isinstance(channels, dict) or not channels:
         raise ValueError('至少需要一个数字通道')
@@ -31,7 +30,7 @@ def _validate(channels, start_ps, end_ps):
                 raise ValueError(f'{name} 在 {start_ps} ps 缺少初值，未知请显式记录 x')
             if previous is not None and at <= previous:
                 raise ValueError(f'{name}[{i}] 时刻重复或倒序 {at} ps')
-            if not isinstance(level, str) or level not in ('0', '1', 'x', 'z'):
+            if not isinstance(level, str) or level not in LEVELS:
                 raise ValueError(f'{name}[{i}] 非法数字电平 {level!r}')
             previous = at
 
@@ -55,7 +54,7 @@ class _Durations:
 
 
 def _measure(rows, end_ps):
-    time = dict.fromkeys('01xz', 0)
+    time = dict.fromkeys(LEVELS, 0)
     changes = rising = falling = cycle_high = 0
     periods, widths = _Durations(), _Durations()
     rise = fall = None
@@ -87,7 +86,7 @@ def _measure(rows, end_ps):
                 highWidthMinPs=widths.minimum, highWidthMaxPs=widths.maximum,
                 cycleCount=periods.count, cycleTimePs=periods.total, cycleHighPs=cycle_high,
                 periodPs=periods.mean(), periodMinPs=periods.minimum, periodMaxPs=periods.maximum,
-                frequencyHz=periods.count * _PS_PER_SECOND / periods.total if periods.count else None,
+                frequencyHz=periods.count * PS_PER_SECOND / periods.total if periods.count else None,
                 dutyPercent=100 * cycle_high / periods.total if periods.count else None)
 
 
@@ -167,7 +166,7 @@ def _header(tokens):
             match = re.fullmatch(r'(1|10|100)\s?(fs|ps|ns|us|ms|s)', ' '.join(args))
             if not match:
                 raise ValueError('VCD 时基有误')
-            scale = int(match[1]) * _FS[match[2]]
+            scale = int(match[1]) * FS_PER_UNIT[match[2]]
         elif tag == '$scope' and len(args) == 2 and scope is None and not variables:
             scope = True
         elif tag == '$upscope' and not args and scope is True:
@@ -186,14 +185,14 @@ def _header(tokens):
     expected = None
     if version and version.startswith('proteus_compose'):
         meta = re.fullmatch(r'proteus_compose startPs=([0-9]+) endPs=([0-9]+) samples=([0-9]+)', version)
-        if not meta or scale != _FS['ps']:
+        if not meta or scale != FS_PER_UNIT['ps']:
             raise ValueError('VCD 采集窗口声明或时基有误')
         expected = tuple(map(int, meta.groups()))
     ucsim = version == 'ucsim'
     names = {}
     for code, (width, name) in variables.items():
         if ucsim:
-            if width != '32' or scale != _FS['ps'] or not re.fullmatch(r'port[0-3]_value|pin1|mxlatch|sample', name):
+            if width != '32' or scale != FS_PER_UNIT['ps'] or not re.fullmatch(r'port[0-3]_value|pin1|mxlatch|sample', name):
                 raise ValueError(f'不支持该 uCsim 波形声明 {name}')
         elif width != '1':
             raise ValueError(f'只支持标量通道 {name}')
@@ -238,7 +237,7 @@ def read_vcd(text: str) -> tuple[dict[str, list[list]], int, int]:
         if word.startswith('#'):
             if dumping or not re.fullmatch(r'#[0-9]+', word):
                 raise ValueError(f'VCD 时间戳错位或非法 {word!r}')
-            at, remainder = divmod(int(word[1:]) * scale, _FS['ps'])
+            at, remainder = divmod(int(word[1:]) * scale, FS_PER_UNIT['ps'])
             if remainder:
                 raise ValueError('VCD 时间戳不是整数皮秒')
             if stamp is None:

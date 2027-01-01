@@ -1,9 +1,9 @@
 """低有效矩阵。每次扫描只在行稳定、列反馈完成后采样。"""
-from bisect import bisect_right
 from operator import itemgetter
 
 from .validation import fields as _fields
-from .assertions import _wave
+from .decoder_utils import port_wave as _wave
+from .signal_time import sample_at as _at, sample_index
 
 
 def validate_device(d, path):
@@ -52,11 +52,6 @@ def validate_rule(d, r, path):
         raise ValueError(f'{path}/pressedKeys: 键名重复或不存在')
 
 
-def _at(wave, t):
-    i = bisect_right(wave, t, key=itemgetter(0)) - 1
-    return wave[i][1] if i >= 0 else None
-
-
 def slots(rows, start, until):
     # 端口写入的 VCD 可能比指令结束早 1 µs，下一次取指时列反馈才稳定。
     times = sorted({start, until, *(t for wave in rows for t, _ in wave if start < t < until)})
@@ -77,7 +72,7 @@ def evaluate(d, r, start, until, waves):
         errors = []
         for pin, name in zip(d['columns'], d['keys'][row]):
             wave = waves[pin]
-            i = bisect_right(wave, a, key=itemgetter(0)) - 1
+            i = sample_index(wave, a)
             while i < len(wave) and wave[i][0] < b:
                 t, level = wave[i]
                 if level == 0:

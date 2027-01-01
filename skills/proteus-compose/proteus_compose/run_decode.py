@@ -1,16 +1,13 @@
 """增量解码累计数字通道。时间和采样点均为绝对整数皮秒。"""
 
-from bisect import bisect_left, bisect_right
 from itertools import chain
-from operator import itemgetter
 from pathlib import Path
 
 from .decode_edges import Edge, Quadrature, SPI
 from .decoder_utils import load_font as _font, merge_changes as _changes
+from .signal_time import BINARY, EVENT_PS, LEVELS, PS_PER_SECOND, point_range, signal_event
 
-_SECOND = 10**12
 _FONT = Path(__file__).resolve().parent / "resources/font.h"
-_BINARY = ("0", "1")
 
 
 def _integer(value, key, low, high):
@@ -28,7 +25,7 @@ def _name(value):
 class _UART:
     def __init__(self, cfg):
         self.pins = (_name(cfg.get("pin")),)
-        baud = _integer(cfg.get("baud"), "baud", 1, _SECOND // 4)
+        baud = _integer(cfg.get("baud"), "baud", 1, PS_PER_SECOND // 4)
         self.bits = _integer(cfg.get("dataBits", 8), "dataBits", 5, 9)
         self.parity = cfg.get("parity", "none")
         if self.parity not in ("none", "even", "odd", "mark", "space"):
@@ -41,7 +38,7 @@ class _UART:
         centers = [4 * i + 2 for i in range(self.stop + 1)]
         if stops > 1:
             centers.append(4 * self.stop + (5 if stops == 1.5 else 6))
-        self.offsets = [q * _SECOND // (4 * baud) for q in centers]
+        self.offsets = [q * PS_PER_SECOND // (4 * baud) for q in centers]
         self.level = self.start = None
         self.ignore_until = -1
 
@@ -51,7 +48,7 @@ class _UART:
             at = self.start + self.offsets[i]
             if at > until:
                 break
-            if self.level not in _BINARY:
+            if self.level not in BINARY:
                 issue = "UART 采样电平未知"
             elif i == 0:
                 issue = "UART 起始位错误" if self.level != "0" else None
@@ -113,8 +110,8 @@ class _PWM:
 
     def update(self, rows, now, emit):
         for at, level in rows:
-            if level not in _BINARY:
-                if self.level in _BINARY:
+            if level not in BINARY:
+                if self.level in BINARY:
                     emit(at, "error", "PWM 电平未知")
                 self.rise = self.fall = None
             elif self.level == "0" and level == "1":
@@ -124,7 +121,7 @@ class _PWM:
                         at,
                         "pwm",
                         {
-                            "frequencyHz": _SECOND / period,
+                            "frequencyHz": PS_PER_SECOND / period,
                             "dutyPercent": 100 * (self.fall - self.rise) / period,
                         },
                     )
@@ -402,8 +399,8 @@ class _Bus:
             if self.active or start:
                 self._boundary(at, start, emit)
         elif self.active:
-            if new_clock not in _BINARY or (
-                new_clock == "1" and new_data not in _BINARY
+            if new_clock not in BINARY or (
+                new_clock == "1" and new_data not in BINARY
             ):
                 raise ValueError("I²C 电平未知")
             if clock == '1' and new_clock == '0':
@@ -488,7 +485,7 @@ class Decoder:
                 if (
                     type(at) is not int
                     or at <= last
-                    or level not in ("0", "1", "x", "z")
+                    or level not in LEVELS
                 ):
                     raise ValueError(f"{pin} 时间或电平错误 @ {at} ps")
                 last = at
@@ -498,7 +495,7 @@ class Decoder:
         events = []
 
         def emit(ps, kind, value, **extra):
-            event = dict(ps=ps, source=name, kind=kind, value=value, **extra)
+            event = signal_event(ps, name, kind, value, **extra)
             if source.evidence:
                 event.update(source.proof(kind, ps))
                 start = event.setdefault('startPs', ps)
@@ -507,8 +504,7 @@ class Decoder:
                     # 只在已确认的前缀中二分。保留起点前的基线，以便复算稳定电平。
                     rows = channels.get(pin, [])
                     limit = self.positions[pin] + len(new[pin])
-                    left = bisect_left(rows, start, hi=limit, key=itemgetter(0))
-                    right = bisect_right(rows, ps, hi=limit, key=itemgetter(0))
+                    left, right = point_range(rows, start, ps, hi=limit)
                     event['edgeRanges'][pin] = [max(0, left - 1), right]
             events.append(event)
 
@@ -523,5 +519,5 @@ class Decoder:
         for pin, rows in new.items():
             self.positions[pin] += len(rows)
         self.now = now_ps
-        events.sort(key=lambda e: e["ps"])
+        events.sort(key=EVENT_PS)
         return events

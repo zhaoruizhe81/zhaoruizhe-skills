@@ -8,8 +8,8 @@ import time
 
 from .evidence_io import EvidenceMissing, digest
 from .runtime import ensure_bundled_core
-from .native import clock_us, terminal_text
-from .verify import capture
+from .native_pixels import clock_us, terminal_text
+from .desktop_windows import capture
 
 
 @contextmanager

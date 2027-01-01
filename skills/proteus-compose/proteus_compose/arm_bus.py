@@ -7,23 +7,28 @@ I²C 的 devices 用七位地址作键。SPI 为低有效片选，位序取从�
 配置 model 后，寄存器与故障由主机实际发送的字节驱动。
 """
 
-from collections import deque
-from fractions import Fraction
 import json
 from math import ceil
 
-from .validation import choice as _choice, fields as _fields
 from .arm_gpio import F103_PINS, F401_PINS
 from .engine import require
-from .peripheral_model import RegisterModel, modeled_buses, number as _number, validate_expect
-
+from .peripheral_model import (
+    UART_FRAMES,
+    UART_STOPS,
+    SerialPeer,
+    bus_peer,
+    frame_bits,
+    modeled_buses,
+    validate_expect,
+)
+from .peripheral_model import number as _number
+from .validation import choice as _choice
+from .validation import fields as _fields
 
 _BASE, _F401_BASE = 0x40013800, 0x40011000
 _SR, _DR, _BRR, _CR1, _CR2, _CR3, _GTPR = range(7)
 _PE, _FE, _ORE, _RXNE, _TC, _TXE = 1, 2, 8, 32, 64, 128
 _UE, _TE, _RE = 0x2000, 8, 4
-_STOPS = ('1', '0.5', '2', '1.5')
-_FRAMES = tuple(word + stop for word in ('7O', '7E', '8N', '8E', '8O', '9N') for stop in _STOPS)
 _RULE_FIELDS = {
     'uart': ('tx', 'rx', 'baud', 'baudTolerance', 'frame', 'order', 'timeoutUs'),
     'i2c': ('address', 'start', 'directions', 'restarts', 'acks', 'stop', 'write', 'read', 'index', 'model'),
@@ -31,12 +36,10 @@ _RULE_FIELDS = {
 }
 
 
-def _reply(config, path, *, spi=False):
-    if 'model' in config:
-        if 'read' in config:
-            raise ValueError(path+': read 和 model 互斥')
-        return RegisterModel(config['model'], path+'/model', spi=spi)
-    return _bytes(config.get('read', []), path+'/read')
+def _begin(peer, event):
+    record = peer.begin(event['startUs'])
+    if record is not None:
+        event['model'] = record
 
 
 def _bytes(values, path, high=255):
@@ -45,10 +48,6 @@ def _bytes(values, path, high=255):
     for index, value in enumerate(values):
         _number(value, f'{path}/{index}', high=high)
     return values
-
-
-def _bits(frame):
-    return 1 + int(frame[0]) + (frame[1] != 'N') + Fraction(frame[2:])
 
 
 def validate_rule(rule, path='', *, f401=False):
@@ -69,7 +68,7 @@ def validate_rule(rule, path='', *, f401=False):
     if 'baudTolerance' in rule and rule['baudTolerance'] >= rule.get('baud', 0):
         raise ValueError(path + '/baudTolerance: 容差须小于目标波特率')
     pins = F401_PINS if f401 else F103_PINS
-    for key, choices in (('frame', _FRAMES), ('bitOrder', ('msb', 'lsb')), ('cs', pins)):
+    for key, choices in (('frame', UART_FRAMES), ('bitOrder', ('msb', 'lsb')), ('cs', pins)):
         if key in rule:
             _choice(rule[key], path + '/' + key, choices)
     for key, letters in (('order', 'TR'), ('directions', 'WR')):
@@ -84,29 +83,12 @@ def validate_rule(rule, path='', *, f401=False):
 
 class _USART:
     def __init__(self, config, events, f401, gpio):
-        _fields(config, '/bus/uart', (), ('rx', 'baud', 'frame'))
+        self.peer = SerialPeer(config, '/bus/uart')
         self.f401, self.gpio = f401, gpio
         self.events = events
         self.reg = [_TXE | _TC, 0, 0, 0, 0, 0, 0]
         self.sr_read = False
         self.tx = self.holding = self.receiving = None
-        self.rx = deque()
-        self.baud = _number(config.get('baud', 9600), '/bus/uart/baud', 1)
-        self.frame = config.get('frame', '8N1')
-        _choice(self.frame, '/bus/uart/frame', _FRAMES)
-        duration = _bits(self.frame) * 1_000_000 / self.baud
-        if not isinstance(config.get('rx', []), list):
-            raise ValueError('/bus/uart/rx: 需要帧数组')
-        for i, row in enumerate(config.get('rx', [])):
-            path = f'/bus/uart/rx/{i}'
-            _fields(row, path, ('atUs', 'byte'), ('parityError',))
-            at = _number(row['atUs'], path + '/atUs')
-            _number(row['byte'], path + '/byte', high=(1 << int(self.frame[0])) - 1)
-            if type(row.get('parityError', False)) is not bool:
-                raise ValueError(path + '/parityError: 需要布尔值')
-            if self.rx and at < self.rx[-1][1]:
-                raise ValueError(path + '/atUs: 接收帧重叠或顺序错误')
-            self.rx.append((at, ceil(at + duration), row))
 
     def _line(self, pin):
         if not self.f401:
@@ -121,7 +103,7 @@ class _USART:
         ctrl = self.reg[_CR1]
         parity = ('O' if ctrl & 0x200 else 'E') if ctrl & 0x400 else 'N'
         width = 8 + bool(ctrl & 0x1000) - (parity != 'N')
-        frame = str(width) + parity + _STOPS[(self.reg[_CR2] >> 12) & 3]
+        frame = str(width) + parity + UART_STOPS[(self.reg[_CR2] >> 12) & 3]
         divider = self.reg[_BRR]
         if self.f401 and ctrl & 0x8000:
             # OVER8 removes DIV_Fraction[3] from the encoded divider.
@@ -137,7 +119,7 @@ class _USART:
             self.reg[_SR] |= _TXE
             return
         data &= (1 << int(frame[0])) - 1
-        end = start + _bits(frame) * 1_000_000 * divider / hz
+        end = start + frame_bits(frame) * 1_000_000 * divider / hz
         event = dict(kind='uart', dir='tx', startUs=ceil(start), atUs=ceil(end),
                      baud=baud, frame=frame, byte=data)
         self.tx = (end, event)
@@ -146,16 +128,14 @@ class _USART:
     def _receive(self, at, end, row, hz):
         frame, baud, _ = self._settings(hz)
         event = dict(kind='uart', dir='rx', startUs=at, atUs=end, baud=baud, frame=frame,
-                     wireBaud=self.baud, wireFrame=self.frame, byte=row['byte'])
+                     wireBaud=self.peer.baud, wireFrame=self.peer.frame, byte=row['byte'])
         if (self.reg[_CR1] & (_UE | _RE)) != (_UE | _RE) or not baud:
             event['error'] = 'receiverDisabled'
         else:
             self._line('PA10')
-            if (abs(baud - self.baud) > self.baud * 0.02 or frame[0] != self.frame[0]
-                    or frame[2:] != self.frame[2:]):
-                event['error'] = 'FE'
-            elif frame[1] != self.frame[1] or row.get('parityError'):
-                event['error'] = 'PE'
+            error = self.peer.error(baud, frame, row)
+            if error:
+                event['error'] = error
         self.receiving = event
 
     def _finish_rx(self):
@@ -172,8 +152,9 @@ class _USART:
 
     def advance(self, us, hz):
         # 先结算前一帧，再启动同刻的下一帧。连续发送保留不足 1 us 的余数。
-        while self.tx or self.rx or self.receiving:
-            rx_time = self.rx[0][0] if self.rx else us + 1
+        rx = self.peer.rx
+        while self.tx or rx or self.receiving:
+            rx_time = rx[0][0] if rx else us + 1
             if self.receiving:
                 rx_time = self.receiving['atUs']
             if self.tx and self.tx[0] <= min(us, rx_time):
@@ -191,7 +172,7 @@ class _USART:
             elif self.receiving:
                 self._finish_rx()
             else:
-                self._receive(*self.rx.popleft(), hz)
+                self._receive(*rx.popleft(), hz)
 
     def read(self, reg):
         if reg == _SR:
@@ -232,6 +213,7 @@ class _I2C:
         self.scl, self.sda = config.get('scl', 'PB6'), config.get('sda', 'PB7')
         self.pins = (self.scl, self.sda)
         self.devices = {}
+        self.models = set()
         if not isinstance(config['devices'], dict):
             raise ValueError('/bus/i2c/devices: 需要七位地址到设备的映射')
         for key, device in config['devices'].items():
@@ -244,7 +226,9 @@ class _I2C:
             if addr in self.devices:
                 raise ValueError(path + ': 地址重复')
             _fields(device, path, (), ('read', 'model'))
-            self.devices[addr] = _reply(device, path)
+            self.devices[addr] = bus_peer(device, path)
+            if 'model' in device:
+                self.models.add(addr)
         self.clock = self.data = self.slave = 1
         self.record = None
 
@@ -282,16 +266,13 @@ class _I2C:
             self.addressing = False
         elif self.reading:
             event['read'].append(self.value)
-            if isinstance(self.device, RegisterModel):
-                self.device.read(commit=True)
+            if self.device is not None:
+                self.device.complete_read()
             self.cursor += 1
         else:
             event['write'].append(self.value)
-            if isinstance(self.device, RegisterModel) and not self.slave:
-                if self.cursor == 0:
-                    self.device.select(self.value)
-                else:
-                    self.device.write(self.value)
+            if self.device is not None and not self.slave:
+                self.device.accept(self.value, self.cursor)
             self.cursor += 1
         if not ack or (event['slots'][-1] != 'R' and self.slave):
             self.device = None
@@ -304,22 +285,17 @@ class _I2C:
         if self.bits == 8:
             if self.addressing:
                 self.device = self.devices.get(self.value >> 1)
-                if isinstance(self.device, RegisterModel):
+                if self.device is not None:
                     if self.record['address'] is None:
-                        self.device.begin(self.record)
-                    elif self.record['address'] != self.value >> 1:
+                        _begin(self.device, self.record)
+                    elif self.record['address'] != self.value >> 1 and self.value >> 1 in self.models:
                         self.device = None  # restartAddress is reported by _ack.
             if not self.reading and self.device is not None:
-                self.slave = 0
-                if isinstance(self.device, RegisterModel):
-                    offset = len(self.record['directions'] if self.addressing else self.record['write'])
-                    self.slave = int(self.device.nack(self.addressing, offset))
+                offset = len(self.record['directions'] if self.addressing else self.record['write'])
+                self.slave = int(self.device.nack(self.addressing, offset))
         elif self.reading and self.device is not None:
             if self.bits == 0:
-                if isinstance(self.device, RegisterModel):
-                    self.reply = self.device.read(commit=False)
-                else:
-                    self.reply = self.device[self.cursor] if self.cursor < len(self.device) else 255
+                self.reply = self.device.peek(self.cursor)
             self.slave = (self.reply >> (7 - self.bits)) & 1
 
     def edge(self, pin, level, us):
@@ -365,7 +341,8 @@ class _SPI:
         self.mode = _number(config.get('mode', 0), '/bus/spi/mode', high=3)
         self.order = config.get('bitOrder', 'msb')
         _choice(self.order, '/bus/spi/bitOrder', ('msb', 'lsb'))
-        self.reply = _reply(config, '/bus/spi', spi=True)
+        self.reply = bus_peer(config, '/bus/spi', spi=True)
+        self.models = {None} if 'model' in config else set()
         self.clock = self.mode >> 1
         self.data = self.output = self.record = None
 
@@ -377,14 +354,7 @@ class _SPI:
 
     def _shift(self):
         if not self.bits:
-            index = len(self.record['read'])
-            if isinstance(self.reply, RegisterModel):
-                if not index:
-                    self.byte = self.reply.status
-                else:
-                    self.byte = self.reply.read(commit=False) if self.reading else self.reply.fill
-            else:
-                self.byte = self.reply[index] if index < len(self.reply) else 0xff
+            self.byte = self.reply.peek(len(self.record['read']))
         self.output = (self.byte >> self._position()) & 1
 
     def _sample(self, us):
@@ -394,14 +364,7 @@ class _SPI:
         self.rx |= (self.output or 0) << self._position()
         self.bits += 1
         if self.bits == 8:
-            if isinstance(self.reply, RegisterModel):
-                if not self.record['write']:
-                    self.reading = bool(self.tx & 128)
-                    self.reply.select(self.tx & 127)
-                elif self.reading:
-                    self.reply.read(commit=True)
-                else:
-                    self.reply.write(self.tx)
+            self.reply.accept(self.tx, len(self.record['write']))
             self.record['write'].append(self.tx)
             self.record['read'].append(self.rx)
             self.record['byteUs'].append(us)
@@ -414,8 +377,7 @@ class _SPI:
                 self.byte = 0xff
                 self.record = dict(kind='spi', cs=self.cs, startUs=us, mode=self.mode,
                                    bitOrder=self.order, idle=self.clock, edges=0, byteUs=[], write=[], read=[])
-                if isinstance(self.reply, RegisterModel):
-                    self.reply.begin(self.record)
+                _begin(self.reply, self.record)
                 if self.clock != self.mode >> 1:
                     self.record['error'] = 'clockPolarity'
                 if not self.mode & 1:
@@ -449,6 +411,8 @@ class _SPI:
 class Bus:
     """按虚拟时间调用。无后续 MMIO 或 GPIO 操作时，结束前用 advance 结算串口。"""
 
+    bases = (_BASE, _F401_BASE)
+
     def __init__(self, config, *, f401=False, gpio=None, trace=None):
         _fields(config, '/bus', (), ('uart', 'i2c', 'spi'))
         self._base = _F401_BASE if f401 else _BASE
@@ -464,16 +428,12 @@ class Bus:
         for name, cls in (('i2c', _I2C), ('spi', _SPI)):
             if name in config:
                 device = cls(config[name], self.events)
-                if name == 'i2c':
-                    addresses = [addr for addr, d in device.devices.items() if isinstance(d, RegisterModel)]
-                else:
-                    addresses = [None] if isinstance(device.reply, RegisterModel) else []
                 for pin in device.pins:
                     if not isinstance(pin, str) or pin not in pins or pin in reserved or pin in self._pins:
                         raise ValueError(f'/bus/{name}: 引脚 {pin!r} 无效或重复占用')
                     self._pins[pin] = device
-                if addresses:
-                    self._models.update((name, addr) for addr in addresses)
+                if device.models:
+                    self._models.update((name, addr) for addr in device.models)
                     self._model_pins.update(device.pins)
         self.pins = frozenset(reserved | self._pins.keys())
         self._trace = trace

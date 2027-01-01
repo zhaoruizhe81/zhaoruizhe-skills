@@ -1,15 +1,13 @@
 """按原始皮秒间隔复算模拟量。只在相邻有效样本之间插值。"""
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 from itertools import pairwise
 import math
 from operator import itemgetter
 
+from .signal_time import PS_PER_SECOND, ROW_PS, after_index, point_range, sample_index, valid_window
 from .validation import keys, require
 
-
-
-_TIME = itemgetter(0)
 _VALUE = itemgetter(1)
 _LEVELS = {'min', 'max', 'initial', 'final', 'mean', 'rms', 'peakToPeak', 'ripple'}
 _TIMES = {'minGapPs', 'maxGapPs', 'crossingPs', 'riseTimePs', 'alignmentErrorPs'}
@@ -19,7 +17,6 @@ _TONE = {'tonePeakV': 'V', 'tonePhaseDeg': 'deg', 'toneOffsetV': 'V', 'toneResid
 _TRANSFER = {'gain': 'V/V', 'gainDb': 'dB', 'phaseDeg': 'deg'}
 _LOAD = {'loadedV': 'V', 'loadingDropV': 'V', 'loadingPercent': '%'}
 _ANGLES = {'tonePhaseDeg', 'phaseDeg'}
-_PS = 10**12
 
 
 def _finite(x):
@@ -59,7 +56,7 @@ def _validate_extra(name, cfg, raw, path):
     if 'tone' in cfg:
         tone = cfg['tone']
         keys(tone, {'frequencyHz'}, {'reference', 'minPeakV', 'maxResidualRatio'}, path + '.tone')
-        require(name in raw and _finite(tone['frequencyHz']) and 0 < tone['frequencyHz'] <= _PS,
+        require(name in raw and _finite(tone['frequencyHz']) and 0 < tone['frequencyHz'] <= PS_PER_SECOND,
                 f'{path}.tone 需要原始电压通道和正频率（Hz）')
         if 'reference' in tone:
             ref = tone['reference']
@@ -88,7 +85,7 @@ def validate(plan: dict) -> None:
     require(isinstance(raw, dict) and raw and isinstance(derive, dict) and isinstance(measure, dict),
             '需要非空 channels，derive 和 measure 须为对象')
     begin, stop, step = plan.get('startPs', 0), plan.get('endPs'), plan.get('maxStepPs')
-    require(all(type(x) is int for x in (begin, stop, step)) and 0 <= begin < stop and step > 0,
+    require(valid_window(begin, stop) and type(step) is int and step > 0,
             '需要整数皮秒 0 <= startPs < endPs 且 maxStepPs > 0')
     units = dict.fromkeys(raw, 'V')
     for name, spec in derive.items():
@@ -201,7 +198,7 @@ def _hidden_pulse(rows, pwl, start, end):
             continue
         up = b[1] > a[1]
         if previous and previous[1] != up and start <= previous[0] < b[0] <= end:
-            i = bisect_right(rows, previous[0], key=_TIME)
+            i = after_index(rows, previous[0])
             if rows[i][0] >= b[0]:
                 gap = [rows[i-1][0], rows[i][0]]
                 return _missing('unresolvedPulse', '激励转折区间内没有采样', gap[0],
@@ -211,8 +208,8 @@ def _hidden_pulse(rows, pwl, start, end):
 
 def _clip(rows, start, end, step, pulse, result):
     # 先核对支撑窗口的原始间隔。裁掉边界再判会把大缺口误报成密采样。
-    i = bisect_right(rows, start, key=_TIME) - 1
-    j = bisect_left(rows, end, key=_TIME)
+    i = sample_index(rows, start)
+    j = bisect_left(rows, end, key=ROW_PS)
     points = rows[i:j + 1]
     smallest, largest, missing = None, 0, None
     count = 0
@@ -262,7 +259,7 @@ def _statistics(points, steady, result):
     if steady == points[0][0]:
         result['ripple'] = result['peakToPeak']
     else:
-        i = bisect_left(points, steady, key=_TIME)
+        i = bisect_left(points, steady, key=ROW_PS)
         tail = points[i:]
         if points[i][0] != steady:
             tail.insert(0, _interpolate(points[i-1], points[i], steady))
@@ -291,7 +288,8 @@ def _edges(rows, cfg, result):
         low, high = cfg['low'] + span * .1, cfg['low'] + span * .9
     ten = None
     # 只取触发后有实测点夹住的沿，下降回 10% 以下即放弃这次未完成的上升。
-    for i in range(bisect_left(rows, trigger, key=_TIME), bisect_right(rows, end, key=_TIME) - 1):
+    first, stop = point_range(rows, trigger, end)
+    for i in range(first, stop - 1):
         a, b = rows[i], rows[i+1]
         x, y = a[1], b[1]
         if threshold is not None and (x < threshold <= y if rising else x > threshold >= y):
@@ -329,7 +327,8 @@ def _measure(rows, plan, cfg, result, pwl):
     if issue:
         return issue
     issue = _edges(rows, cfg, result)
-    count = bisect_right(rows, end, key=_TIME) - bisect_left(rows, steady, key=_TIME)
+    first, stop = point_range(rows, steady, end)
+    count = stop - first
     if count < 2:
         result['ripple'] = None
         return _missing('fewSamples', '纹波窗口内实测点不足', steady, 2, count, windowPs=[steady, end])
@@ -384,7 +383,7 @@ def _fit(rows, first, last, origin, hz):
         for i in range(first, last + 1):
             t, v = rows[i]
             dt = rows[min(i + 1, last)][0] - rows[max(i - 1, first)][0]
-            theta = math.tau * ((t - origin) * hz / _PS)
+            theta = math.tau * ((t - origin) * hz / PS_PER_SECOND)
             yield dt / (2 * span), math.sin(theta), math.cos(theta), (v - base) / scale
 
     s = c = y = ss = cc = sc = sy = cy = 0.
@@ -428,9 +427,9 @@ def _tone(name, channels, invalid, plan, cfg, result):
             issue = _hidden_pulse(rows, source['pwl'], start, end)
             if issue:
                 return dict(issue, reference=ref)
-    first = bisect_left(rows, start, key=_TIME)
-    last = bisect_right(rows, end, key=_TIME) - 1
-    cycles = (rows[last][0] - rows[first][0]) * hz / _PS
+    first, stop = point_range(rows, start, end)
+    last = stop - 1
+    cycles = (rows[last][0] - rows[first][0]) * hz / PS_PER_SECOND
     limit = cfg.get('maxResidualRatio', .05)
     fit = result['toneFit'] = {
         'method': 'timeWeightedSineFit', 'frequencyHz': hz, 'originPs': start,
@@ -439,9 +438,9 @@ def _tone(name, channels, invalid, plan, cfg, result):
     }
     if cycles < 1:
         return _missing('shortToneWindow', '窗内实测点未覆盖一个周期', start, 1, cycles)
-    if result['maxGapPs'] * hz * 8 > _PS:
+    if result['maxGapPs'] * hz * 8 > PS_PER_SECOND:
         a, b = result['maxGapWindowPs']
-        return _missing('sparseTone', '原始间隔超过八分之一周期', a, _PS / (8*hz), b-a, missingPs=[a, b])
+        return _missing('sparseTone', '原始间隔超过八分之一周期', a, PS_PER_SECOND / (8*hz), b-a, missingPs=[a, b])
     for key, channel in [('signal', name), ('input', ref)]:
         if not channel:
             continue

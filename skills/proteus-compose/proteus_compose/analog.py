@@ -12,7 +12,7 @@ from .backend_registry import desktop_path
 from .command_registry import add_command
 from .evidence_io import EvidenceMissing, digest, evidence_file
 from .validation import keys, read_json, require
-from . import analog_stats, capture_io, capture_review, injection
+from . import analog_stats, capture_io, capture_review, injection_review, injection
 from .instruments import AnalogTap, DigitalTap, InstrumentPlan
 from .digital_wave import summarize, to_vcd
 from .wave_raw import parse_group
@@ -120,7 +120,7 @@ def taps(data, before):
                 dict(ref=f'{prefix}{idx // 4}', kind='oscilloscope', pins=pins, config={'HORIZVAL': '0.001'})
             )
             groups.append((kind, idx // 4, names))
-    plan, positions, records = injection._bind(rows, before)
+    plan, positions, records = injection_review.bind(rows, before)
     probes = []
     source = data.get('source', {}).get('channel')
     for i, inst in enumerate(plan.instruments):
@@ -205,7 +205,7 @@ def _review(folder, paths, data, report):
     _describe(result, data)
     report['stage'] = 'compare'
     sdf = evidence_file(folder, project.with_suffix('.SDF').name, binding['sdfSha256'])
-    injection._compare_sdf(sdf, project.name, after, plan)
+    injection_review.compare_sdf(sdf, project.name, after, plan)
     report['checks']['sdfComparison'] = 'pass'
     report['stage'] = 'sample'
     capture, exports = reader.read()
@@ -253,13 +253,14 @@ def _native(args, report, paths, data):
     def compare():
         report['stage'] = 'compare'
         evidence_file(folder, project.name, after['source']['sha256'])
-        injection._compare_sdf(evidence_file(folder, sdf.name), project.name, after, plan)
+        injection_review.compare_sdf(evidence_file(folder, sdf.name), project.name, after, plan)
         checks['sdfComparison'] = 'pass'
         checks['nativeSdf'] = result['sdfStatus'] = 'pass'
         result['sdfBound'] = True
 
     try:
-        capture_io.capture_native(exe, project, sdf, raw + events, args.timeout, compare, report,
+        from . import capture_desktop
+        capture_desktop.capture_native(exe, project, sdf, raw + events, args.timeout, compare, report,
                                   recorder=(MODEL, MODEL_SHA256, 'PRQ_ANALOG_DIR'), digital=bool(digital))
     finally:
         result['originalsUnchanged'] = unchanged()

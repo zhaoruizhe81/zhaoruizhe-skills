@@ -1,17 +1,15 @@
 """Compile one deterministic VSM mailbox batch, then assess observed pin edges."""
 
-from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from itertools import pairwise
 from math import isfinite
 from random import Random
 
+from .signal_time import BINARY, MAX_PS, MS, ms_to_ps, point_range, sample_at, sample_index
 from .validation import keys, require
 
 
-MS = 10**9
 LIMIT = 65536
-MAX_PS = 2**63 - 1
 
 
 def _count(value, field, lo=1, hi=LIMIT):
@@ -27,7 +25,7 @@ def _ms(value, field, minimum=0):
         and value * MS >= minimum,
         f"{field} 仿真时间无效",
     )
-    return round(value * MS)
+    return ms_to_ps(value)
 
 
 def _level(value, allow_z=True):
@@ -207,17 +205,13 @@ def compile_batch(step, inputs, channels):
     return edges, duration
 
 
-def _index(trace, t):
-    return bisect_right(trace, t, key=lambda row: row[0]) - 1
-
-
 def pin_sample(trace, start, end, level, release=None):
     """A Z command removes the source. Only an explicit release level constrains the net."""
     sample = (start + end) // 2
-    i = _index(trace, sample)
+    i = sample_index(trace, sample)
     actual = trace[i][1] if i >= 0 and start < end else None
     expected = str(level) if level != 2 else None if release is None else str(release)
-    if actual in (None, "x") or (actual == "z" and expected in ("0", "1")):
+    if actual in (None, "x") or (actual == "z" and expected in BINARY):
         status = "untested"
     else:
         status = "pass" if expected in (None, actual) else "fail"
@@ -235,7 +229,7 @@ def pin_sample(trace, start, end, level, release=None):
                 break
             if value != expected:
                 result.update(
-                    status="fail" if value in ("0", "1") else "untested",
+                    status="fail" if value in BINARY else "untested",
                     violationPs=t,
                     violationLevel=value,
                 )
@@ -252,18 +246,13 @@ def _response(spec, channels, onset, end):
     changes = set()
     for pin in target:
         trace = channels.get(pin, [])
-        left = bisect_left(trace, onset, key=lambda r: r[0])
-        right = _index(trace, min(deadline, end)) + 1
+        left, right = point_range(trace, onset, min(deadline, end))
         changes.update(t for t, _ in trace[left:right])
     unknown = False
     previous = None
     for t in [onset - 1, *sorted(changes)]:
-        actual = {}
-        for pin in target:
-            trace = channels.get(pin, [])
-            i = _index(trace, t)
-            actual[pin] = trace[i][1] if i >= 0 else None
-        unknown |= any(v not in ("0", "1") for v in actual.values())
+        actual = {pin: sample_at(channels.get(pin, ()), t) for pin in target}
+        unknown |= any(v not in BINARY for v in actual.values())
         if t >= onset and actual == target and previous != target and not unknown:
             return dict(
                 result, status="pass", responsePs=t, latencyPs=t - onset, actual=actual
@@ -299,7 +288,7 @@ def assess(edges, inputs, channels, dispatch, end):
         )
         if edge.row:
             row = channels.get(edge.row, [])
-            i, j = _index(row, start), _index(row, until - 1)
+            i, j = sample_index(row, start), sample_index(row, until - 1)
             levels = {v for _, v in row[max(0, i) : j + 1]}
             item.update(row=edge.row, rowLevels=sorted(levels))
             if i < 0 or levels != {"0"}:
@@ -358,7 +347,7 @@ def step_difference(last, channels):
         # Locate a late deselection without changing the historical replay receipt.
         trace = channels.get(event['row'], [])
         start = event['scheduledPs']
-        level = next((v for t, v in reversed(trace) if t <= start), None)
+        level = sample_at(trace, start)
         if level is None or event['rowLevels'] != ['0']:
             common['ps'] = start
             if level == '0':

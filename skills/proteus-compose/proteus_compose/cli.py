@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib import import_module
 import json
 from pathlib import Path
 import shutil
@@ -24,7 +25,7 @@ def parse_args(argv):
     # The root accepts no option values. Let argparse report stray switches
     # after it has checked the actual subcommand's required arguments.
     command = next((arg for arg in argv if not arg.startswith('-') or arg in ('-', '-h', '--help')), None)
-    register_selected(sub, command, _register_builtin)
+    register_selected(sub, command, _register_builtin, import_module)
     return parser.parse_args(argv)
 
 

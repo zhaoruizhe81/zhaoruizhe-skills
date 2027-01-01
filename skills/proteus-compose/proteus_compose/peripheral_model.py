@@ -1,16 +1,21 @@
-"""Stateful byte registers shared by the GPIO I²C and SPI slaves."""
+"""Byte-level I²C, SPI and UART peers. No GPIO, clock or CPU dependencies."""
 from collections import deque
+from fractions import Fraction
+from math import ceil
 
-from .validation import choice as _choice, fields as _fields
-
-
+from .peripheral_behavior import Behaviors
+from .validation import choice as _choice
+from .validation import fields as _fields
 
 VERSION = 1
+BUS_MODELS = Behaviors()
 _FORMATS = {'u8': (1, 'big', False), 'i8': (1, 'big', True),
             'u16be': (2, 'big', False), 'u16le': (2, 'little', False),
             'i16be': (2, 'big', True), 'i16le': (2, 'little', True)}
 _INDEX_MAX = 0xffffffff
 _TIME_MAX = 60_000_000
+UART_STOPS = ('1', '0.5', '2', '1.5')
+UART_FRAMES = tuple(word + stop for word in ('7O', '7E', '8N', '8E', '8O', '9N') for stop in UART_STOPS)
 
 
 def modeled_buses(bus):
@@ -26,6 +31,39 @@ def number(n, path, low=0, high=_INDEX_MAX):
     if type(n) is not int or not low <= n <= high:
         raise ValueError(f'{path}: 需要 {low} 到 {high} 的整数')
     return n
+
+
+def frame_bits(frame):
+    return 1 + int(frame[0]) + (frame[1] != 'N') + Fraction(frame[2:])
+
+
+class SerialPeer:
+    """Schedule external frames and compare them with receiver settings."""
+
+    def __init__(self, config, path):
+        _fields(config, path, (), ('rx', 'baud', 'frame'))
+        self.rx = deque()
+        self.baud = number(config.get('baud', 9600), path + '/baud', 1)
+        self.frame = config.get('frame', '8N1')
+        _choice(self.frame, path + '/frame', UART_FRAMES)
+        duration = frame_bits(self.frame) * 1_000_000 / self.baud
+        for _, row, where in _rows(config, 'rx', path):
+            _fields(row, where, ('atUs', 'byte'), ('parityError',))
+            at = number(row['atUs'], where + '/atUs')
+            number(row['byte'], where + '/byte', high=(1 << int(self.frame[0])) - 1)
+            if type(row.get('parityError', False)) is not bool:
+                raise ValueError(where + '/parityError: 需要布尔值')
+            if self.rx and at < self.rx[-1][1]:
+                raise ValueError(where + '/atUs: 接收帧重叠或顺序错误')
+            self.rx.append((at, ceil(at + duration), row))
+
+    def error(self, baud, frame, row):
+        if (abs(baud - self.baud) > self.baud * 0.02 or frame[0] != self.frame[0]
+                or frame[2:] != self.frame[2:]):
+            return 'FE'
+        if frame[1] != self.frame[1] or row.get('parityError'):
+            return 'PE'
+        return None
 
 
 def _rows(config, key, path):
@@ -92,10 +130,61 @@ def _faults(config, path, spi):
     return faults
 
 
-class RegisterModel:
+class BytePeer:
+    """One instance per device. Only accept/complete_read consume a byte.
+
+    SPI calls accept on each full-duplex byte. I²C calls accept after a
+    slave ACK and complete_read even for the final master NACK.
+    """
+
+    def begin(self, start_us):
+        """Return an optional transaction record, updated in place until STOP/CS."""
+
+    def nack(self, address, offset):
+        return False
+
+    def peek(self, offset):
+        return 255
+
+    def accept(self, byte, offset):
+        pass
+
+    def complete_read(self):
+        pass
+
+
+class FixedBytes(BytePeer):
+    def __init__(self, data):
+        self.data = data
+
+    def peek(self, offset):
+        return self.data[offset] if offset < len(self.data) else 255
+
+
+def bus_peer(config, path, *, spi=False):
+    if 'model' not in config:
+        data = config.get('read', [])
+        if not isinstance(data, list):
+            raise ValueError(path + '/read: 需要字节数组')
+        for i, byte in enumerate(data):
+            number(byte, f'{path}/read/{i}', high=255)
+        return FixedBytes(data)
+    if 'read' in config:
+        raise ValueError(path+': read 和 model 互斥')
+    path += '/model'
+    if not isinstance(config['model'], dict):
+        raise ValueError(path+': 必须是对象')
+    settings = config['model'].copy()
+    kind = settings.pop('kind', 'registers')
+    return BUS_MODELS.create(kind, path+'/kind', settings, path, spi=spi)
+
+
+@BUS_MODELS.register('registers')
+class RegisterModel(BytePeer):
     """One bank per address or chip select. Only completed bytes advance the pointer."""
 
     def __init__(self, config, path, *, spi=False):
+        self.spi = spi
         _fields(config, path, ('registers',), ('samples', 'faults', 'fill', 'increment',
                                               'status' if spi else 'pointer'))
         size = 128 if spi else 256
@@ -124,17 +213,42 @@ class RegisterModel:
         self.faults = _faults(config, path, spi)
         self.index = -1
 
-    def begin(self, event):
+    def begin(self, start_us):
         self.index += 1
-        self.start = event['startUs']
-        self.record = event['model'] = dict(index=self.index, pointerBefore=self.pointer,
-                                            pointerAfter=self.pointer, samples=[], faults=[],
-                                            readRegisters=[], nominal=[], writeRegisters=[], written=[])
+        # Earlier Python callers passed the transaction dict for in-place recording.
+        event = start_us if isinstance(start_us, dict) else None
+        self.start = event['startUs'] if event is not None else start_us
+        self.record = dict(index=self.index, pointerBefore=self.pointer,
+                           pointerAfter=self.pointer, samples=[], faults=[],
+                           readRegisters=[], nominal=[], writeRegisters=[], written=[])
+        if event is not None:
+            event['model'] = self.record
         position = self.start if self.axis == 'atUs' else self.index
         while self.samples and self.samples[0][0] <= position:
             _, i, start, data = self.samples.popleft()
             self.bank[start:start+len(data)] = data
             self.record['samples'].append(i)
+        return self.record
+
+    def peek(self, offset):
+        if self.spi:
+            if not offset:
+                return self.status
+            if not self.reading:
+                return self.fill
+        return self.read(commit=False)
+
+    def accept(self, byte, offset):
+        if not offset:
+            self.reading = self.spi and bool(byte & 128)
+            self.select(byte & 127 if self.spi else byte)
+        elif self.reading:
+            self.complete_read()
+        else:
+            self.write(byte)
+
+    def complete_read(self):
+        self.read(commit=True)
 
     def _fault(self, kind, offset, commit=True):
         group = self.faults.get((kind, offset))
@@ -176,6 +290,18 @@ class RegisterModel:
             self.record['nominal'].append(value)
             self._advance()
         return value ^ mask
+
+
+@BUS_MODELS.register('readClear')
+class ReadClear(RegisterModel):
+    """Status registers clear on a complete read, never on speculative shifts."""
+
+    def read(self, *, commit):
+        address = self.pointer
+        value = super().read(commit=commit)
+        if commit:
+            self.bank[address] = 0
+        return value
 
 
 def validate_expect(model, path, *, spi):

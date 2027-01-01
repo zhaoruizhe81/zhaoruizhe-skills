@@ -1,14 +1,14 @@
 """Cross-signal assertions for a single recorded simulation session."""
 
-from bisect import bisect_left, bisect_right
-from operator import itemgetter
+from bisect import bisect_left
 from pathlib import Path
 
 from .command_registry import add_command
 from .evidence_io import digest
+from .signal_time import BINARY, ROW_PS, after_index, ps
 from .validation import keys, read_json, require
 from .timing_capture import check_decoded, load
-from .timing_events import Timeline, bounds, ps, validate_decoders, validate_selector
+from .timing_events import Timeline, bounds, validate_decoders, validate_selector
 
 
 def register(sub):
@@ -54,16 +54,16 @@ def _hold(axis, event, duration):
     start = event['atPs']
     finish = start + duration
     proof = {'pin': pin, 'level': event['value'], 'untilPs': finish}
-    i = bisect_right(rows, start, key=itemgetter(0))
+    i = after_index(rows, start)
     while i < len(rows) and rows[i][1] == event['value']:
         i += 1
     if i < len(rows):
         at, level = rows[i]
         proof.update(nextPs=at, nextLevel=level)
-        if level in ('0', '1'):
+        if level in BINARY:
             proof['durationPs'] = at - start
         if at < finish:
-            if level not in ('0', '1'):
+            if level not in BINARY:
                 return 'untested', '保持期间电平未知', at, proof
             return 'fail', '目标电平保持时间不足', at, proof
     if finish > axis.end or (not axis.complete and i == len(rows)):
@@ -241,7 +241,7 @@ def evaluate(plan, channels, start_ps, end_ps, *, analog=None, complete=True):
         for selector in ('trigger', 'target'):
             for pin in axis.pins[first['expected'][selector]['source']]:
                 rows = channels.get(pin, axis.analog.get(pin, []))
-                i = bisect_left(rows, first['atPs'], key=itemgetter(0))
+                i = bisect_left(rows, first['atPs'], key=ROW_PS)
                 raw[pin] = rows[max(0, i - 2):i + 3]
     sources = {k: {'pins': axis.pins[k], 'events': len(v), 'gaps': axis.gaps[k]} for k, v in axis.events.items()}
     return {'status': first['status'] if first else 'pass', 'firstDifference': first, 'assertions': assertions,

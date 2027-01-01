@@ -8,7 +8,7 @@ from .validation import read_json, require
 from .backend_registry import desktop_path
 from .command_registry import add_command, desktop_arg
 from .instruments import load_plan, verify_instrument_sdf
-from .native import program_file
+from .native_review import program_file
 
 
 def register(sub):

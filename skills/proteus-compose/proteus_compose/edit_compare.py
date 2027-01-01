@@ -7,6 +7,13 @@ from .net_targets import Targets
 from .project_io import component, rows
 
 
+def check_equal(report, target, expected, actual):
+    if expected != actual:
+        reason = f'{target} 期望 {expected!r}，实际 {actual!r}'
+        report['evaluation'] = dict(firstDifference=dict(signal=target, expected=expected, actual=actual, reason=reason))
+        raise ValueError(reason)
+
+
 def summary(data):
     return dict(page='ROOT', source=data['source'], release=data.get('release'), fileVersion=data.get('fileVersion'),
                 counts=data['counts'], complete=data['complete'], omissions=data['omissions'], firmware=data['firmware'])

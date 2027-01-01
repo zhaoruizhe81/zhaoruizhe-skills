@@ -1,6 +1,5 @@
 """Rebuild selectors and evidence intervals on one absolute picosecond axis."""
 
-import re
 from bisect import bisect_left
 from itertools import pairwise
 from operator import itemgetter
@@ -10,24 +9,13 @@ from .analog_stats import _hit
 from .decode_assert import _matches, _selector
 from .digital_wave import _validate
 from .run_decode import Decoder
+from .signal_time import UNKNOWN, ps, signal_event, valid_window
 
-_PLACES = {'ps': 0, 'ns': 3, 'us': 6, 'µs': 6, 'ms': 9, 's': 12}
 _FIELDS = {
     'edge': {'pin'}, 'pwm': {'pin'}, 'uart': {'pin', 'baud', 'dataBits', 'parity', 'stopBits'},
     'i2c': {'scl', 'sda'}, 'spi': {'cs', 'sck', 'mosi', 'miso', 'mode', 'csActive', 'wordBits', 'bitOrder'},
     'quadrature': {'a', 'b'},
 }
-
-
-def ps(value):
-    if type(value) is int and value >= 0:
-        return value
-    match = re.fullmatch(r'([0-9]+)(?:\.([0-9]+))?\s*(ps|ns|us|µs|ms|s)', value) if isinstance(value, str) else None
-    require(match, '时间需非负整数皮秒或带 ps/ns/us/µs/ms/s 单位的十进制字符串')
-    digits = _PLACES[match[3]]
-    fraction = (match[2] or '').rstrip('0')
-    require(len(fraction) <= digits, '时间无法精确表示为整数皮秒')
-    return int(match[1] + fraction.ljust(digits, '0'))
 
 
 def bounds(value):
@@ -79,14 +67,14 @@ def _strings(events, text):
     while i >= 0:
         first, last = events[i], events[i + len(text) - 1]
         ranges = {k: [r[0], last['edgeRanges'][k][1]] for k, r in first['edgeRanges'].items()}
-        yield {'kind': 'uart', 'source': first['source'], 'value': text, 'ps': last['ps'], 'startPs': first['startPs'],
-               'endPs': last['ps'], 'edgeRanges': ranges, 'firstEvent': i, 'byteCount': len(text)}
+        yield signal_event(last['ps'], first['source'], 'uart', text, startPs=first['startPs'],
+                           endPs=last['ps'], edgeRanges=ranges, firstEvent=i, byteCount=len(text))
         i = data.find(text, i + len(text))
 
 
 class Timeline:
     def __init__(self, config, channels, analog, start, end, complete):
-        require(type(start) is int and type(end) is int and 0 <= start < end and type(complete) is bool,
+        require(valid_window(start, end) and type(complete) is bool,
                 '需单段严格递增的整数皮秒时窗')
         require(isinstance(channels, dict) and isinstance(analog, dict) and not channels.keys() & analog.keys(),
                 '数字与模拟通道须为互异映射')
@@ -120,7 +108,7 @@ class Timeline:
                 return
             rows = self.channels[pin]
             for i, (at, level) in enumerate(rows):
-                if level in ('x', 'z'):
+                if level in UNKNOWN:
                     until = rows[i+1][0] if i+1 < len(rows) else self.end
                     gaps.append((at, until, f'{pin} 电平 {level}'))
         events = self.events[name] = decoder.update(self.channels, self.end, final=True)
@@ -168,11 +156,10 @@ class Timeline:
             if crossed:
                 hit = _hit(a, b, level, a[0], i)
                 lo, hi = (t + a[0] for t in hit['rangePs'])
-                self.events[name].append({
-                    'source': name, 'kind': 'crossing', 'value': level,
-                    'ps': a[0] + round(hit['delayPs']), 'startPs': lo, 'endPs': hi, 'rangePs': [lo, hi],
-                    'points': hit['points'], 'sampleIndices': hit['sampleIndices'],
-                })
+                self.events[name].append(signal_event(
+                    a[0] + round(hit['delayPs']), name, 'crossing', level,
+                    startPs=lo, endPs=hi, rangePs=[lo, hi], points=hit['points'], sampleIndices=hit['sampleIndices'],
+                ))
 
     def gap(self, name, start, end):
         gaps = self.gaps[name]

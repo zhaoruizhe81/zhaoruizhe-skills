@@ -144,7 +144,7 @@ def _packet(desktop, pid, tree, index, count=1):
 def collect(desktop, project, ref, index, timeout, count=1):
     from core.driver import CMD_PAUSE_SIM, CMD_RUN_SIM, CMD_STOP_SIM
 
-    from .verify import capture
+    from .desktop_windows import capture
     g, c = desktop.gui, desktop.con
     with desktop.open(project) as (h, pid):
         g.ShowWindow(h, c.SW_MAXIMIZE)

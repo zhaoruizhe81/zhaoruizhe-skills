@@ -1,6 +1,7 @@
 """F1 pad model. Preserve drive, direction, ODR and known IDR bits separately."""
 from .arm_clocks import RCC
 from .engine import require
+from .peripheral_behavior import matrix_low_columns
 
 BASE = 0x40010800
 EXTI = 0x40010400
@@ -103,10 +104,17 @@ class Pads:
     def _scan(self):
         if not self.matrix:
             return
-        for j, col in enumerate(self.matrix['columns']):
-            rows = [self.output.get(row) for i, row in enumerate(self.matrix['rows'])
-                    if self.matrix['keys'][i][j] in self.keys]
-            self.external[col] = 0 if 0 in rows else None
+        rows = sum(1 << i for i, row in enumerate(self.matrix['rows']) if self.output.get(row) != 0)
+        columns = self.matrix['columns']
+        contacts = [0] * len(columns)
+        for i, names in enumerate(self.matrix['keys']):
+            for j, name in enumerate(names):
+                if name in self.keys:
+                    contacts[j] |= 1 << i
+        bits = [1 << j for j in range(len(columns))]
+        low = matrix_low_columns(rows, contacts, bits)
+        for mask, col in zip(bits, columns):
+            self.external[col] = 0 if low & mask else None
             self._changed(col, self.pad(col))
 
     def action(self, action):

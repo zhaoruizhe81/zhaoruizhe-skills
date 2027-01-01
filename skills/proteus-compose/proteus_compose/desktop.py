@@ -15,7 +15,7 @@ from .runtime import ensure_bundled_core
 from .validation import keys, read_json, require
 from .instruments import verify_instrument_sdf
 from .health_session import Journal, desktop_lock, stream_tails, wave_observation
-from .verify import wait_dialog
+from .desktop_windows import _sdf_ready, wait_dialog
 
 
 def load_profile(path, source, plan):
@@ -43,19 +43,6 @@ def load_profile(path, source, plan):
                     all(type(n) is int and 0 <= n < limit for n, limit in zip(value, windows[title])),
                     f'click outside the calibrated {title!r} client area')
     return profile
-
-
-def _sdf_ready(path):
-    # ISIS closes the dialog before backfilling its XXXXX section counts.
-    # Leave the full part and endpoint validation to the caller.
-    try:
-        with path.open('rb') as stream:
-            sections = [line.strip() for line in stream if line.startswith(b'*')]
-    except (FileNotFoundError, PermissionError):
-        return False
-    return (not any(line.endswith(b',XXXXX') for line in sections)
-            and all(any(re.fullmatch(header + rb',\d+', line) for line in sections)
-                    for header in (rb'\*PARTLIST', rb'\*NETLIST')))
 
 
 class _WindowMessages:

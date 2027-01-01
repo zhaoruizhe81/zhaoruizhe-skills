@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from .evidence_io import EvidenceMissing, digest, evidence_file
 from .validation import require
-from . import analog, injection
+from . import analog, injection_review
 from .instruments import InstrumentPlan
 
 
@@ -19,7 +19,7 @@ PLAN = dict(schemaVersion=1, channels={'mid': 'R1.2'}, startPs=0, endPs=4_000_00
 
 
 def planner(path, before):
-    plan, positions, records = injection._plan(path, before)
+    plan, positions, records = injection_review.plan(path, before)
     require(len(records) == 1 and records[0]['kind'] == 'dcVoltmeter' and
             plan.instruments[0].config == {'STATE': 2, 'LOAD': '100M'} and
             plan.instruments[0].pins == {'+': ('R1', '2'), '-': ('R2', '2')} and

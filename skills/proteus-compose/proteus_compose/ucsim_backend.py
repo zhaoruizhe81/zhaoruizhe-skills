@@ -1,17 +1,25 @@
 """uCsim 0.9.12 的 GPIO 适配器。用户输入仅提交时间、字节值和注册过的端口。"""
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 
-from .evidence_io import sha
 from .engine import RunPlan, require
+from .evidence_io import sha
 from .firmware import _verify
 from .mcs51 import port_write_sites
+from .peripheral_behavior import matrix_low_columns
 from .ucsim import calibrate, identify, ports, run
-
 
 READ_SITES = {'c52b2ef768f6060464d07edacda53dca4ec6298b3f14f20df1e460a86fdf5b7a': 0x13}
 LEGACY = {'U1.P1': 'P1', 'U1.P3': 'P3'}
+
+
+class _Expression:
+    """uCsim operators for the shared matrix equation, using internal symbols only."""
+    and_ = '({}&{})'.format
+    ne = '({}!={})'.format
+    mul = '({}*{})'.format
+    or_ = '{}|{}'.format
 
 
 def _feedback(plan):
@@ -19,13 +27,13 @@ def _feedback(plan):
     row, col = (int(plan.ports[matrix[k+'Port']][1:]) for k in ('rows', 'columns'))
     sites = port_write_sites(plan.image, plan.starts, {0x80 + 16*row, 0x80 + 16*col})
     setup = ['var mxlatch', 'mxlatch=255']
-    terms = []
-    for i, mask in enumerate(matrix['columns']):
-        setup += [f'var mx{i}', f'mx{i}=0']
-        terms.append(f'(((port{row}_odr&mx{i})!=mx{i})*{mask})')
+    contacts = [f'mx{i}' for i in range(len(matrix['columns']))]
+    for name in contacts:
+        setup += [f'var {name}', f'{name}=0']
+    low = matrix_low_columns(f'port{row}_odr', contacts, matrix['columns'], ops=_Expression)
     # The write event fires before the latch commits. Read ODR at the following
     # fetch instead. The condition ends in zero so CPU time never stops for scans.
-    expr = f"(mxlatch=port{col}_odr,pin{col}=(255^({'|'.join(terms)})),0)"
+    expr = f'(mxlatch=port{col}_odr,pin{col}=(255^({low})),0)'
     setup.extend(f'break 0x{pc:x} if "{expr}"' for pc in sites)
     return setup, expr, sites
 

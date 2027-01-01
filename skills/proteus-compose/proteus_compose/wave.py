@@ -7,7 +7,7 @@ from .backend_registry import desktop_path
 from .command_registry import add_command
 from .evidence_io import EvidenceMissing, digest, evidence_file as _file
 from .validation import read_json, require
-from . import capture_io, capture_review, injection
+from . import capture_io, capture_review, injection_review, injection
 from .digital_wave import summarize, to_vcd
 from .instruments import DigitalTap, InstrumentPlan
 from .runtime import WAVE_MODEL, WAVE_SHA256 as MODEL_SHA256
@@ -15,8 +15,16 @@ from .runtime import WAVE_MODEL, WAVE_SHA256 as MODEL_SHA256
 
 MODEL = WAVE_MODEL
 _validate_settings = capture_io.validate_settings
-_finished = capture_io.finished
-_capture = capture_io.capture_native
+
+
+def _finished(path):
+    from .capture_desktop import finished
+    return finished(path)
+
+
+def _capture(*args, **kwargs):
+    from .capture_desktop import capture_native
+    return capture_native(*args, **kwargs)
 
 
 def register(sub):
@@ -50,7 +58,7 @@ def _taps(before, channels, end):
         pins = dict.fromkeys('ABCD')
         pins.update(zip('ABCD', targets[i:i+4]))
         rows.append(dict(ref=ref, kind='oscilloscope', pins=pins, config={'HORIZVAL': '0.001'}))
-    plan, positions, records = injection._bind(rows, before)
+    plan, positions, records = injection_review.bind(rows, before)
     taps = []
     for i, inst in enumerate(plan.instruments):
         config = dict(PRQGROUP=i, PRQSTOP=end)
@@ -116,7 +124,7 @@ def _review(folder, paths, data, report, receipt_path=None):
     binding = report['binding'] = dict(modelSha256=MODEL_SHA256, projectSha256=after['source']['sha256'],
                                       firmware=firmware, sdfSha256=digest(sdf))
     try:
-        injection._compare_sdf(sdf, project.name, after, plan)
+        injection_review.compare_sdf(sdf, project.name, after, plan)
     except ValueError:
         checks['sdfComparison'] = 'fail'
         raise
@@ -186,7 +194,7 @@ def _native(args, report, paths, start, end, channels):
         _file(folder, project.name, binding['projectSha256'])
         binding['sdfSha256'] = digest(_file(folder, sdf.name))
         try:
-            injection._compare_sdf(sdf, project.name, after, plan)
+            injection_review.compare_sdf(sdf, project.name, after, plan)
         except ValueError:
             checks['sdfComparison'] = 'fail'
             raise
@@ -195,7 +203,8 @@ def _native(args, report, paths, start, end, channels):
         result['sdfBound'] = True
 
     try:
-        capture_io.capture_native(exe, project, sdf, raw, args.timeout, compare, report)
+        from . import capture_desktop
+        capture_desktop.capture_native(exe, project, sdf, raw, args.timeout, compare, report)
     finally:
         result['originalsUnchanged'] = unchanged()
     require(result['originalsUnchanged'], '采集期间原工程、清单或固件变化')

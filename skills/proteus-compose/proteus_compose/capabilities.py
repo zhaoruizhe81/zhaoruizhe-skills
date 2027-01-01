@@ -56,7 +56,7 @@ def _host(args, backend, op, profile):
 
 
 def _scenario(path, board, inputs):
-    from .scenario_run import validate
+    from .run_scheduler import validate
     inputs['scenario'] = digest(path)
     _, wiring = validate(read_json(path))
     require(inputs['scenario'] == digest(path), '检查期间场景已变化')
@@ -76,7 +76,7 @@ def _engines(registered):
 
 
 def _watch_host(backend):
-    from .watch_desktop import calibrated
+    from .watch_calibration import calibrated
     installed = registry.desktop_candidate()
     if not installed or Path(backend['file']).resolve() != installed.resolve():
         return '原生 watch 只使用 PROTEUS_HOME 指向的 PDS.EXE'

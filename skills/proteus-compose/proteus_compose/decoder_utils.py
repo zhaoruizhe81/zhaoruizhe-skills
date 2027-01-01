@@ -1,15 +1,15 @@
 """数字总线解码与离线复判共用的边沿和字模处理。"""
 
 import re
-from heapq import merge
-from itertools import groupby
+
+from .signal_time import simultaneous
 
 
 def merge_changes(scl, sda):
     """按时间合并两条有序边沿流，每个变化时刻只返回一次前后电平。"""
-    edges = merge(((t, 0, v) for t, v in scl), ((t, 1, v) for t, v in sda))
+    changes = simultaneous(((t, 0, v) for t, v in scl), ((t, 1, v) for t, v in sda))
     levels = [None, None]
-    for at, group in groupby(edges, key=lambda row: row[0]):
+    for at, group in changes:
         clock, data = levels
         for _, line, value in group:
             levels[line] = value
@@ -39,3 +39,25 @@ def load_font(path):
             raise ValueError(f"字模 {char!r} 重复、空白或列数异常")
         glyphs[columns] = char
     return glyphs
+
+
+def port_byte(value):
+    if isinstance(value, str) and re.fullmatch('[0-9A-Fa-f]{2}', value):
+        return value.upper()
+    return None
+
+
+def port_wave(rows, end):
+    """保留同刻事件的原始顺序。未知区间用 None 截断上一个已知电平。"""
+    events = []
+    previous = 0
+    for t, raw in rows or ():
+        if type(t) is not int or t < previous:
+            return []
+        if t > end:
+            break
+        previous = t
+        value = port_byte(raw)
+        if not events or events[-1][1] != value:
+            events.append([t, value])
+    return events

@@ -1,6 +1,5 @@
 """The ordered CLI surface. Command implementations own their argument schemas."""
 
-from importlib import import_module
 from pathlib import Path
 
 
@@ -54,7 +53,7 @@ def add_command(sub, name):
     return sub.add_parser(name, help=COMMANDS[name][1])
 
 
-def register_selected(sub, command, register_builtin):
+def register_selected(sub, command, register_builtin, load):
     """Preserve argparse's full choices and order, loading one parser family."""
     selected = COMMANDS[command][0] if command in COMMANDS else None
     for name, (owner, _) in COMMANDS.items():
@@ -64,7 +63,7 @@ def register_selected(sub, command, register_builtin):
             if owner == 'cli':
                 register_builtin(sub)
             else:
-                module = import_module('.' + owner, __package__)
+                module = load('.' + owner, __package__)
                 module.register(sub)
                 sub.choices[command].set_defaults(tool=module)
     if tuple(sub.choices) != tuple(COMMANDS):

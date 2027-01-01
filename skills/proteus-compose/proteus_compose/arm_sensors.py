@@ -4,12 +4,15 @@
 两根数字线各有外部上拉，DS18B20 独立供电，DHT11 在场景开始时已就绪。
 """
 
-from collections import deque
+from functools import partial
 
-from .validation import choice as _choice, fields as _fields
 from .arm_gpio import F103_PINS, F401_PINS
 from .engine import require
-
+from .peripheral_sensors import DHT11, DS18B20, LINE_MODELS, VoltageSteps
+from .peripheral_sensors import crc8 as _crc8
+from .peripheral_sensors import integer as _integer
+from .validation import choice as _choice
+from .validation import fields as _fields
 
 _ADC, _F401_ADC = 0x40012400, 0x40012000
 _SR, _CR1, _CR2, _SMPR1, _SMPR2, _SQR1, _SQR3, _DR, _CCR = 0, 4, 8, 12, 16, 0x2C, 0x34, 0x4C, 0x304
@@ -19,43 +22,27 @@ _F401_SWSTART = 1 << 30
 _ANALOG_PINS = [f'PA{i}' for i in range(8)] + ['PB0', 'PB1'] + [f'PC{i}' for i in range(6)]
 
 
-def _integer(value, path, lo, hi):
-    if type(value) is not int or not lo <= value <= hi:
-        raise ValueError(f'{path}: 须为 {lo} 到 {hi} 的整数')
-
-
 def adc_pin(channel):
     _integer(channel, '/sensors/adc/channel', 0, 15)
     return _ANALOG_PINS[channel]
 
 
-def _digital(kind, device, path, *, rule=False, f401=False):
-    required = ['pin', 'temperatureC']
-    optional = []
-    if rule:
-        required.append('type')
-    else:
-        optional.append('fault')
-    if kind == 'ds18b20':
-        _fields(device, path, required, [*optional, 'conversionUs'])
-        t = device['temperatureC']
-        if type(t) not in (int, float) or not -55 <= t <= 125 or (16 * t) % 1:
-            raise ValueError(path + '/temperatureC: 须在 -55 到 125 °C，步长 1/16 °C')
-        _integer(device.get('conversionUs', 750000), path + '/conversionUs', 1, 750000)
-    else:
-        _fields(device, path, [*required, 'humidityPct'], optional)
-        _integer(device['temperatureC'], path + '/temperatureC', 0, 50)
-        _integer(device['humidityPct'], path + '/humidityPct', 0, 100)
-    _choice(device['pin'], path + '/pin', F401_PINS if f401 else F103_PINS)
-    if not rule:
-        _choice(device.get('fault', 'none'), path + '/fault', ('none', 'absent', 'timeout', 'badChecksum'))
+def _line_config(device, path, f401):
+    if not isinstance(device, dict) or 'pin' not in device:
+        raise ValueError(path + '/pin: 缺少传感器引脚')
+    config = device.copy()
+    pin = config.pop('pin')
+    _choice(pin, path + '/pin', F401_PINS if f401 else F103_PINS)
+    return pin, config
 
 
 def validate_rule(rule, path='', *, f401=False):
     kind = rule.get('type') if isinstance(rule, dict) else None
     _choice(kind, path + '/type', ('adc', 'ds18b20', 'dht11'))
     if kind != 'adc':
-        return _digital(kind, rule, path, rule=True, f401=f401)
+        _, config = _line_config(rule, path, f401)
+        config.pop('type')
+        return {'dht11': DHT11, 'ds18b20': DS18B20}[kind].validate(config, path)
     _fields(rule, path, ('type', 'channel', 'vrefMv', 'bits', 'samples'), ('tolerance',))
     _integer(rule['channel'], path + '/channel', 0, 15 if f401 else 9)
     _integer(rule['vrefMv'], path + '/vrefMv', 1, 3600)
@@ -72,190 +59,45 @@ def validate_rule(rule, path='', *, f401=False):
         _integer(target['value'], p + '/value', 0, 4095)
 
 
-def _validate(config, f401):
-    _fields(config, '/sensors', (), ('adc', 'ds18b20', 'dht11'))
-    used = set()
-    for kind, device in config.items():
-        path = '/sensors/' + kind
-        if kind == 'adc':
-            _fields(device, path, ('channel', 'vrefMv', 'steps'))
-            _integer(device['channel'], path + '/channel', 0, 15 if f401 else 9)
-            _integer(device['vrefMv'], path + '/vrefMv', 1, 3600)
-            steps = device['steps']
-            if not isinstance(steps, list) or not steps:
-                raise ValueError(path + '/steps: 至少需要一个电压阶跃')
-            previous = -1
-            for i, step in enumerate(steps):
-                p = f'{path}/steps/{i}'
-                _fields(step, p, ('atUs', 'mv'))
-                _integer(step['atUs'], p + '/atUs', previous + 1, 2**63 - 1)
-                _integer(step['mv'], p + '/mv', 0, device['vrefMv'])
-                previous = step['atUs']
-            pin = adc_pin(device['channel'])
-        else:
-            _digital(kind, device, path, f401=f401)
-            pin = device['pin']
-        if pin in used:
-            raise ValueError(f'{path}: {pin} 已被其他传感器占用')
-        used.add(pin)
-
-
-def _crc8(data):
-    crc = 0
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            crc = (crc >> 1) ^ (0x8C if crc & 1 else 0)
-    return crc
-
-
-class _OneWire:
-    def __init__(self, config, events):
-        self.cfg, self.events = config, events
-        self.fault = config.get('fault')
-        self.phase = 'idle'
-        self.reset = self.conversion = self.slot = None
-
-    def _record(self, us, op, **fields):
-        self.events.append(dict(atUs=us, kind='ds18b20', pin=self.cfg['pin'], op=op, **fields))
-
-    def _ready(self, us):
-        return (self.conversion is not None and self.fault != 'timeout' and
-                us - self.conversion >= self.cfg.get('conversionUs', 750000))
-
-    def _command(self, byte, us):
-        if self.phase == 'rom' and byte == 0xCC:
-            self.phase = 'function'
-        elif self.phase == 'function' and byte == 0x44:
-            self.phase, self.conversion = 'poll', us
-        elif self.phase == 'function' and byte == 0xBE:
-            # 未完成转换时保留器件的上电值 +85 °C。
-            raw = int(self.cfg['temperatureC'] * 16) if self._ready(us) else 0x0550
-            data = [raw & 255, (raw >> 8) & 255, 0x4B, 0x46, 0x7F, 0xFF, 0x0C, 0x10]
-            data.append(_crc8(data) ^ int(self.fault == 'badChecksum'))
-            self.bits = deque((b >> i) & 1 for b in data for i in range(8))
-            self.phase = 'read'
-        else:
-            self.phase = 'idle'
-
-    def release(self, start, us):
-        width = us - start
-        self.slot = None
-        if width >= 480:
-            self._record(us, 'reset', lowUs=width)
-            self.reset, self.phase = us, 'rom' if self.fault != 'absent' else 'idle'
-            self.byte = self.count = 0
-            return
-        self.reset = None
-        if self.phase in ('poll', 'read'):
-            if self.phase == 'poll':
-                bit = int(self._ready(start))
-            else:
-                bit = self.bits.popleft() if self.bits else 1
-            self.slot = (start, width, bit)
-            self.sampled = False
-            return
-        self._record(us, 'write', lowUs=width)
-        if self.phase in ('rom', 'function'):
-            self.byte |= int(width <= 15) << self.count
-            self.count += 1
-            if self.count == 8:
-                self._command(self.byte, us)
-                self.byte = self.count = 0
-
-    def drive(self, us):
-        if self.reset is not None:
-            delay = us - self.reset
-            if self.fault == 'absent':
-                if delay >= 60:
-                    self._record(us, 'absent')
-                    self.reset = None
-                return 1
-            return int(not 30 <= delay < 150)
-        if self.slot is None:
-            return 1
-        start, width, bit = self.slot
-        level = int(bit or us - start >= 45)
-        if not self.sampled:
-            self._record(us, self.phase, startUs=start, lowUs=width, level=level)
-            self.sampled = True
-        return level
-
-
-class _Dht:
-    def __init__(self, config, events):
-        self.cfg, self.events = config, events
-        self.pending = deque()
-        self.level = 1
-
-    def _record(self, us, op, **fields):
-        self.events.append(dict(atUs=us, kind='dht11', pin=self.cfg['pin'], op=op, **fields))
-
-    def release(self, start, us):
-        self.pending.clear()
-        self.level = 1
-        self._record(us, 'start', lowUs=us - start)
-        if us - start < 18000:
-            return
-        fault = self.cfg.get('fault')
-        if fault == 'absent':
-            self.pending.append((us + 60, 'absent'))
-            return
-        self.pending.append((us + 30, 0))
-        if fault == 'timeout':
-            self.pending.append((us + 150, 'timeout'))
-            return
-        self.pending.append((us + 110, 1))
-        at = us + 190
-        data = [self.cfg['humidityPct'], 0, self.cfg['temperatureC'], 0]
-        data.append((sum(data) & 255) ^ int(fault == 'badChecksum'))
-        for byte in data:
-            for i in range(7, -1, -1):
-                self.pending.extend(((at, 0), (at + 50, 1)))
-                at += 50 + (70 if byte & (1 << i) else 26)
-        self.pending.extend(((at, 0), (at + 50, 1)))
-
-    def advance(self, us):
-        # 只发布已过的边沿。中断采集不会留下看似完整的未来应答。
-        while self.pending and self.pending[0][0] <= us:
-            at, value = self.pending.popleft()
-            if isinstance(value, str):
-                self._record(at, value)
-            else:
-                self.level = value
-                self._record(at, 'edge', level=value)
-
-
 class Sensors:
+    bases = (_ADC, _F401_ADC)
+
     def __init__(self, config, *, f401=False, gpio=None):
-        _validate(config, f401)
+        _fields(config, '/sensors', (), ('adc', *LINE_MODELS.names()))
         self.f401, self.gpio = f401, gpio
         self._base = _F401_ADC if f401 else _ADC
         self.events = []
         self.lines, self.low = {}, {}
-        self.ds = self.dht = None
-        if 'ds18b20' in config:
-            self.ds = _OneWire(config['ds18b20'], self.events)
-            self.lines[self.ds.cfg['pin']] = self.ds
-        if 'dht11' in config:
-            self.dht = _Dht(config['dht11'], self.events)
-            self.lines[self.dht.cfg['pin']] = self.dht
-        self.adc = config.get('adc', {})
+        self.pins = set()
+        self.source = self.channel = None
+        if 'adc' in config:
+            adc = config['adc']
+            _fields(adc, '/sensors/adc', ('channel', 'vrefMv', 'steps'))
+            self.channel = adc['channel']
+            _integer(self.channel, '/sensors/adc/channel', 0, 15 if f401 else 9)
+            self.source = VoltageSteps({k: v for k, v in adc.items() if k != 'channel'}, '/sensors/adc')
+            self.pins.add(adc_pin(self.channel))
+        for kind in sorted(config.keys() - {'adc'}):
+            path = '/sensors/' + kind
+            pin, settings = _line_config(config[kind], path, f401)
+            if pin in self.pins:
+                raise ValueError(f'{path}: {pin} 已被其他传感器占用')
+            self.pins.add(pin)
+            self.lines[pin] = LINE_MODELS.create(kind, path, settings, path, partial(self._emit, kind, pin))
         self.reg = [0] * ((_CCR if f401 else _DR) // 4 + 1)
         if f401:
             self.reg[0x24 // 4] = 0xFFF  # ADC_HTR reset value
         self.pending = self.result = None
 
+    def _emit(self, kind, pin, us, op, **fields):
+        self.events.append(dict(atUs=us, kind=kind, pin=pin, op=op, **fields))
+
     def advance(self, us, pclk2_hz=None):
-        ds = self.ds
-        if ds and ds.reset is not None and ds.fault != 'absent' and ds.reset + 150 <= us:
-            end = ds.reset + 150
-            if self.dht:
-                self.dht.advance(end)
-            ds._record(end, 'presence', delayUs=30, lowUs=120)
-            ds.reset = None
-        if self.dht:
-            self.dht.advance(us)
+        start = len(self.events)
+        for line in self.lines.values():
+            line.advance(us)
+        if len(self.lines) > 1 and len(self.events) > start + 1:
+            self.events[start:] = sorted(self.events[start:], key=lambda e: e['atUs'])
         if self.pending and us >= self.pending['readyUs']:
             if self.f401 and self.reg[_SR] & 2 and self.reg[_CR2 // 4] & (1 << 10):
                 self.reg[_SR] |= 1 << 5
@@ -280,7 +122,7 @@ class Sensors:
         if line is None or pin in self.low:
             return None
         self.advance(us)
-        return line.level if line is self.dht else line.drive(us)
+        return line.drive(us)
 
     def _start(self, us, pclk2_hz):
         channel = self.reg[_SQR3 // 4] & 31
@@ -306,20 +148,16 @@ class Sensors:
         scale = divider * 500_000
         sample = us + (half * scale + pclk2_hz - 1) // pclk2_hz
         ready = us + ((half + conversion) * scale + pclk2_hz - 1) // pclk2_hz
-        ref = self.adc.get('vrefMv', 3300)
+        ref = self.source.reference if self.source else 3300
         mv = step = value = None
-        if channel == self.adc.get('channel'):
-            for change in self.adc['steps']:
-                if change['atUs'] > sample:
-                    break
-                step, mv = change['atUs'], change['mv']
-                value = (mv * ((1 << bits) - 1) + ref // 2) // ref
+        if channel == self.channel:
+            step, mv, value = self.source.sample(sample, bits)
         if self.f401:
             require(value is not None, f'F401 ADC1_IN{channel} 在 {sample} µs 缺少输入电压')
         self.reg[_SR] |= 16
         self.pending = dict(startUs=us, sampleUs=sample, readyUs=ready, channel=channel,
                             vrefMv=ref, bits=bits, stepUs=step, mv=mv, value=value)
-        self.events.append(dict(kind='adc', op='start', atUs=us, channel=channel, inputChannel=self.adc.get('channel'),
+        self.events.append(dict(kind='adc', op='start', atUs=us, channel=channel, inputChannel=self.channel,
                                 adcHz=pclk2_hz // divider, sampleHalfCycles=half))
 
     def _offset(self, address, size):

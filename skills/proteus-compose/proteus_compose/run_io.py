@@ -2,19 +2,19 @@
 
 import math
 import re
-from bisect import bisect_right
+import time
 
+from . import capture_io
 from .evidence_io import EvidenceMissing
-from .validation import keys, require
-from . import capture_io, injection
 from .instruments import InstrumentPlan, RunFixture
 from .interaction import Interactions
 from .net_targets import Targets
 from .runtime import RUN_MODEL, RUN_SHA256
-from .stimulus import LIMIT, MAX_PS, compile_batch, pin_sample, pot_mv, pot_steps
-from .wave_raw import _LEVEL
+from .signal_time import MAX_PS, MS, PS_PER_SECOND, after_index, ms_to_ps, sample_at
+from .signal_time import VSM_LEVELS as _LEVEL
+from .stimulus import LIMIT, compile_batch, pin_sample, pot_mv, pot_steps
+from .validation import keys, require
 
-MS = 10**9
 MODEL, SHA = RUN_MODEL, RUN_SHA256
 
 
@@ -50,13 +50,11 @@ def serial(text, config):
             )
         bits.extend([1] * stops)
     require(len(bits) <= 65536, "单次串口指令过长")
-    return [(i * 10**12 // baud, v) for i, v in enumerate(bits)], len(
-        bits
-    ) * 10**12 // baud
+    return [(i * PS_PER_SECOND // baud, v) for i, v in enumerate(bits)], len(bits) * PS_PER_SECOND // baud
 
 
 class Wiring:
-    def __init__(self, plan):
+    def __init__(self, plan, *, interactions=None):
         self.tick = plan.get("tickMs", 5)
         require(integer(self.tick, 1, 100), "tickMs 须为 1–100 的整数")
         self.channels = plan["channels"]
@@ -139,7 +137,7 @@ class Wiring:
         require(
             len(self.digital) <= 64 and len(self.analog) <= 16, "超出输入通道数量限制"
         )
-        self.interactions = Interactions(plan)
+        self.interactions = Interactions(plan) if interactions is None else interactions
         steps = [
             self.interactions.compile(s) if "interact" in s else s
             for s in plan["steps"]
@@ -207,12 +205,14 @@ class Wiring:
                     not d.get("openDrain") or v != 1, f"{name} 开漏输出禁止主动拉高"
                 )
                 return [(base, pin, 2 if v == "z" else v)], base
-            end = base + round(step.get("durationMs", 40) * MS)
+            end = base + ms_to_ps(step.get("durationMs", 40))
             active = d.get("active", 0)
             return [(base, pin, active), (end, pin, 1 - active)], end
         return [], now
 
     def bind(self, _, before):
+        from .injection_review import bind
+
         require(all(x["status"] == "present" for x in before["firmware"]), "固件缺失")
         require(
             not any(
@@ -277,7 +277,7 @@ class Wiring:
                         targets.net(self.channels[name])["id"] not in driven,
                         f"{name} 观测与驱动同网",
                     )
-        plan, positions, records = injection._bind(rows, before)
+        plan, positions, records = bind(rows, before)
         models = tuple(
             RunFixture(
                 x.ref, x.kind, x.pins, {"PRQGROUP": g, "PRQTICK": self.tick}, x.sdf_ref
@@ -362,7 +362,7 @@ class Stream:
             all(self.channels.values()) and set(analog) == expected_groups,
             "记录器/模拟驱动组缺失",
         )
-        cut = bisect_right(self.expected, now, key=lambda e: e[0])
+        cut = after_index(self.expected, now)
         due = self.expected[:cut]
         if self.wiring.traced and len(issued) < cut:
             observed = iter(issued)
@@ -384,7 +384,7 @@ class Stream:
     def sent(self, edges):
         require(len(edges) <= 65536, "单次输入连同初始化超过 65536 个事件")
         require(
-            all(self.now + 1 < t < 2**63 for t, _, _ in edges), "输入时刻超出 VSM 范围"
+            all(self.now + 1 < t <= MAX_PS for t, _, _ in edges), "输入时刻超出 VSM 范围"
         )
         for event in edges:
             t, n, value = event
@@ -491,8 +491,46 @@ class Stream:
             pin = self.wiring.inputs[names[n]]["pin"]
             rows = self.channels[pin]
             sample = (start + end) // 2
-            i = bisect_right(rows, sample, key=lambda row: row[0]) - 1
             require(
-                start < end and i >= 0 and rows[i][1] == str(level),
+                start < end and sample_at(rows, sample) == str(level),
                 f"{pin} 在 {sample} ps 的输入回读与驱动不符",
             )
+
+
+def pump(path, advance, screenshot, live=None):
+    """按 T 帧分发原始回调。只有实采允许等待半行和写入应答。"""
+    lines = []
+    decision = []
+    now = None
+    with path.open("rb") as stream:
+        while True:
+            if live:
+                live.guard()
+            pos = stream.tell()
+            line = stream.readline(200)
+            if not line.endswith(b"\n"):
+                if not live or len(line) >= 200:
+                    raise EvidenceMissing("原始回调截断或缺失 END")
+                stream.seek(pos)
+                time.sleep(0.002)
+                continue
+            if line.startswith(b"END "):
+                require(
+                    decision is None
+                    and int(line[4:]) == now
+                    and not lines
+                    and not stream.read(1),
+                    "结束标记不符",
+                )
+                return
+            require(decision is not None, "结束之后仍有记录")
+            if not line.startswith(b"T "):
+                lines.append(line.decode("ascii"))
+                continue
+            now = int(line[2:])
+            decision, image = advance(now, lines)
+            lines = []
+            if live:
+                live.send(now, decision, image)
+            if image:
+                screenshot(image, now)

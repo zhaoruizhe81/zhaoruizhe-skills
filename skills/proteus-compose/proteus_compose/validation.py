@@ -9,6 +9,11 @@ def require(test, message):
         raise ValueError(message)
 
 
+def integer(value, lo, hi, where):
+    if type(value) is not int or not lo <= value <= hi:
+        raise ValueError(f'{where} 应为 {lo}..{hi} 的整数')
+
+
 def keys(data, required, optional, where):
     require(isinstance(data, dict), f'{where}: expected an object')
     require(required <= data.keys() <= required | optional, f'{where}: missing or unknown fields')

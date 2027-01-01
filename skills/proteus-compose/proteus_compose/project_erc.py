@@ -147,7 +147,7 @@ def check_project(extracted, *, manifest=None, electrical=None, conditions=None,
 
 
 def _native(path, sha):
-    from .verify import parse_erc
+    from .verify_review import parse_erc
     row = read_snapshot_json(path)
     if row['command'] != 'verify' or row['inputs']['project'] != sha or row.get('originalsUnchanged') is False:
         raise ValueError('原生 ERC 回执与工程摘要不符或原件已变更')

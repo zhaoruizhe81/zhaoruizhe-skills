@@ -5,7 +5,7 @@ import re
 
 from .evidence_io import EvidenceMissing, digest, evidence_file, sha
 from .validation import keys, read_json, require
-from . import injection
+from . import injection_review
 from .instruments import DC_MODELS, LOGIC_INPUTS
 
 
@@ -457,7 +457,7 @@ def review(project, receipt, after, plan, records, capture, calibration=None):
             and all(type(trace.get(k)) is int and trace[k] > 0 for k in ('pid', 'hwnd')), '原始记录工程或会话不符')
     folder = capture.parent
     sdf = _path(folder, trace.get('sdf'), project.with_suffix('.SDF').name)
-    injection._compare_sdf(sdf, project.name, after, plan)
+    injection_review.compare_sdf(sdf, project.name, after, plan)
     require(digest(sdf) == trace['sdf']['sha256'], 'SDF 在读取时变化')
     params = read_json(calibration) if calibration else {}
     keys(params, set(), {'glyphs', 'logic'}, 'calibration')

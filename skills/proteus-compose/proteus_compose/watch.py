@@ -4,7 +4,7 @@ import subprocess
 
 from .command_registry import add_command
 from .evidence_io import digest, evidence_file, fingerprint, save
-from .validation import choice as _choice, fields as _fields, read_snapshot_json as read_json
+from .validation import choice as _choice, fields as _fields, integer as _integer, read_snapshot_json as read_json
 from . import backend_registry as registry
 from .engine import Incomplete, require
 from .manifest import load_manifest
@@ -34,11 +34,6 @@ def register(sub):
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--sim', type=Path, help='uCsim 0.9.12 可执行文件')
     mode.add_argument('--replay', type=Path, help='复判原始记录，不启动引擎')
-
-
-def _integer(value, lo, hi, where):
-    if type(value) is not int or not lo <= value <= hi:
-        raise ValueError(f'{where} 应为 {lo}..{hi} 的整数')
 
 
 def validate(doc, profile, duration_us):

@@ -1,8 +1,8 @@
 """按仿真皮秒检查已解码的事件，保留首个偏差两侧的采样。"""
 
-from bisect import bisect_left, bisect_right
-from operator import itemgetter
+from bisect import bisect_left
 
+from .signal_time import BINARY, EVENT_PS, after_index, point_range, sample_index
 from .validation import keys, require
 
 
@@ -20,7 +20,6 @@ _VALUES = {
     'pixel': dict(page=(0, 7), x=(0, 255), byte=(0, 255)),
     'start': _BOUNDARY, 'restart': _BOUNDARY, 'stop': _BOUNDARY,
 }
-_STAMP = itemgetter(0)
 
 
 def _time(ps, field):
@@ -52,7 +51,7 @@ def _selector(spec, config):
                 require(type(v) is int and (lo is None or v >= lo) and (hi is None or v <= hi),
                         f'{kind}.{k} 超出范围')
     elif kind == 'edge':
-        require(value in ('0', '1'), '边沿目标电平须为字符串 0 或 1')
+        require(value in BINARY, '边沿目标电平须为字符串 0 或 1')
     elif kind in ('uart', 'oled'):
         require(isinstance(value, str) and (kind == 'oled' or
                 len(value) == 1 and ord(value) < 2**cfg.get('dataBits', 8)), '文本或字符无效')
@@ -80,13 +79,12 @@ def _diff(at, source, reason, expected, actual, *, gap=False):
 
 def _context(issue, events, channels, sources):
     at = issue['atPs']
-    i = bisect_left(events, at, key=itemgetter('ps'))
+    i = bisect_left(events, at, key=EVENT_PS)
     issue['nearbyEvents'] = events[max(0, i - 2): i + 3]
     raw = issue['raw'] = {}
     for pin in sources[issue['signal']].pins:
         rows = channels[pin]
-        i = bisect_left(rows, at, key=_STAMP)
-        j = bisect_right(rows, at, key=_STAMP)
+        i, j = point_range(rows, at, at)
         raw[pin] = dict(before=rows[max(0, i - 2):i], at=rows[i:j], after=rows[j:j + 2])
     return issue
 
@@ -103,12 +101,12 @@ class _Window:
             return False
         for pin in self.sources[name].pins:
             rows = self.channels[pin]
-            i = bisect_right(rows, start, key=_STAMP) - 1
-            j = bisect_right(rows, end, key=_STAMP)
+            i = sample_index(rows, start)
+            j = after_index(rows, end)
             # 负断言包含触发时刻。x→1 同刻恢复时，没有足够证据排除上升沿。
             if i > 0 and rows[i][0] == start:
                 i -= 1
-            if i < 0 or any(rows[k][1] not in ('0', '1') for k in range(i, j)):
+            if i < 0 or any(rows[k][1] not in BINARY for k in range(i, j)):
                 return False
         return not any(e['source'] == name and e['kind'] in ('error', 'incomplete')
                        and e['startPs'] <= end and e['ps'] >= start for e in self.events)
@@ -147,7 +145,7 @@ class _Window:
             old = rows[i - 1][1]
             if new == old:
                 continue
-            if new not in ('0', '1') or old not in ('0', '1'):
+            if new not in BINARY or old not in BINARY:
                 rise = None
             elif new == level:
                 rise = at

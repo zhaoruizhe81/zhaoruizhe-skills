@@ -1,16 +1,13 @@
 """Read one recorder clock. Keep SPICE accept points distinct from settled samples."""
 
 import math
-import os
-import shutil
-import time
 import re
 from dataclasses import dataclass, field
 from itertools import pairwise
 
 from .evidence_io import EvidenceMissing, digest, evidence_file
 from .digital_wave import read_vcd
-from .runtime import WAVE_MODEL, WAVE_SHA256
+from .signal_time import MAX_WAVE_PS, PS_PER_SECOND as PS, SECONDS_PER_PS, settled_rows, valid_window
 from .validation import keys, require
 from .wave_raw import parse_group
 
@@ -19,8 +16,8 @@ def validate_settings(data):
     keys(data, {'schemaVersion', 'channels', 'endPs'}, {'startPs'}, 'wave')
     require(type(data['schemaVersion']) is int and data['schemaVersion'] == 1, '不支持的波形清单版本')
     start, end = data.get('startPs', 0), data['endPs']
-    require(type(start) is int and type(end) is int and 0 <= start < end <= 3600 * 10**12,
-            '需要整数皮秒窗口 0 <= startPs < endPs <= 3600000000000000')
+    require(valid_window(start, end, MAX_WAVE_PS),
+            f'需要整数皮秒窗口 0 <= startPs < endPs <= {MAX_WAVE_PS}')
     channels = data['channels']
     require(isinstance(channels, dict) and 1 <= len(channels) <= 256, 'channels 需要 1–256 个通道')
     for name, target in channels.items():
@@ -53,12 +50,7 @@ class Capture:
 
 
 def settled(channels):
-    samples = {}
-    for name, rows in channels.items():
-        samples[name] = [a for a, b in pairwise(rows) if a[0] != b[0]]
-        if rows:
-            samples[name].append(rows[-1])
-    return samples
+    return {name: settled_rows(rows) for name, rows in channels.items()}
 
 
 class CaptureFiles:
@@ -143,7 +135,6 @@ def config_text(record, data, session):
     )
 
 
-PS = 10**12
 CSV_HEADER = b'group,sequence,seconds,ps,channel,reference,unit,value,valid\n'
 _DECIMAL = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
 
@@ -161,8 +152,8 @@ def parse_analog(path, session, group, names, data):
     header = f'PRQA1 {session} {group} {len(names)} {data["endPs"]} {data["maxStepPs"]} s V\n'
     rows = []
     # Match Probe::accept in seconds before rounding any labels to picoseconds.
-    start = data.get('startPs', 0) * 1.0e-12 + 1.0e-16
-    stop = data['endPs'] * 1.0e-12 - 1.0e-16
+    start = data.get('startPs', 0) * SECONDS_PER_PS + 1.0e-16
+    stop = data['endPs'] * SECONDS_PER_PS - 1.0e-16
     with path.open('r', encoding='ascii', newline='') as stream:
         require(stream.readline() == header, f'{path.name} 单位、会话或组不符')
         for line in stream:
@@ -245,58 +236,3 @@ def run_segment(path, segment, signature, receipt, *, recorder=None):
         raise EvidenceMissing(f'{path.name} 缺失 END')
     require(frames == receipt['frames'] and inputs == receipt['inputs'], f'{path.name} 回调帧数或输入次数不符')
     require(digest(path) == signature, f'{path.name} 摘要不符')
-
-
-def finished(path):
-    if not path.is_file():
-        return False
-    try:
-        with path.open('rb') as stream:
-            stream.seek(max(0, os.fstat(stream.fileno()).st_size - 96))
-            tail = stream.read()
-    except PermissionError:  # Some CRT versions deny readers until the callback closes the stream.
-        return False
-    if b'\nOVERFLOW\n' in tail:
-        raise EvidenceMissing(f'{path.name} 超过单组 100 万次回调，请缩短窗口')
-    return b'\nEND ' in tail and tail.endswith(b'\n')
-
-
-def capture_native(exe, project, sdf, paths, timeout, compare, report, *, recorder=None, digital=False):
-    from .desktop import Desktop
-    from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
-
-    require(max(len(str(p)) for p in paths) < 260, 'Windows 记录路径过长')
-    models = [recorder] if recorder else []
-    if digital or not recorder:
-        models.append((WAVE_MODEL, WAVE_SHA256, 'PRQ_WAVE_DIR'))
-    env = dict(os.environ)
-    for library, signature, variable in models:
-        evidence_file(library.parent, library.name, signature)
-        model = project.parent / library.name
-        with library.open('rb') as src, model.open('xb') as dst:
-            shutil.copyfileobj(src, dst)
-        evidence_file(project.parent, model.name, signature)
-        env[variable] = str(project.parent)
-    desk = Desktop(exe)
-    report['stage'] = 'export'
-    with desk.open(project, env=env) as (hwnd, pid):
-        report['result']['verificationPid'] = pid
-        desk.export(hwnd, pid, sdf)
-        compare()
-        report['stage'] = 'sample'
-        deadline = time.monotonic() + timeout
-        desk.gui.PostMessage(hwnd, desk.con.WM_COMMAND, CMD_RUN_SIM, 0)
-        try:
-            while not all(finished(p) for p in paths):
-                if not desk.gui.IsWindow(hwnd) or desk.owner(hwnd) != pid:
-                    raise EvidenceMissing('采集窗口提前关闭')
-                if time.monotonic() >= deadline:
-                    missing = [p.name for p in paths if not finished(p)]
-                    raise EvidenceMissing(f'采集超时，缺少结束记录 {missing}')
-                time.sleep(.08)
-        finally:
-            if desk.gui.IsWindow(hwnd) and desk.owner(hwnd) == pid:
-                desk.gui.PostMessage(hwnd, desk.con.WM_COMMAND, CMD_STOP_SIM, 0)
-                time.sleep(.5)
-    for library, signature, _ in models:
-        evidence_file(project.parent, library.name, signature)

@@ -5,7 +5,7 @@ from pathlib import Path
 from .command_registry import add_command
 from .evidence_io import digest
 from .validation import read_json, require
-from . import diagnostics, injection
+from . import diagnostics, injection_review, injection
 from .project_io import copy_files, firmware_sources, member_receipt, read_project, verify_firmware
 from .project_transaction import staged_project
 
@@ -51,7 +51,7 @@ def bind(project, base, plan, receipt):
             and inputs.get('plan') == result['planSha256'], '回执输入摘要冲突')
     before, original = read_project(base, result['sourceSha256'])
     after, modified = read_project(project, result['projectSha256'])
-    planner = injection._plan
+    planner = injection_review.plan
     if 'meterReference' in result:
         from .meters_reference import REFERENCE, planner
         require(result['meterReference'] == REFERENCE, '未知的仪表对照模式')
@@ -62,7 +62,7 @@ def bind(project, base, plan, receipt):
     require(members == result.get('members') and before['counts'] == result.get('before') and
             after['counts'] == result.get('after') and after['firmware'] == result.get('firmware'),
             '成员、固件或器件计数与回执不符')
-    comparison = injection._readback(before, after, description, positions, records)
+    comparison = injection_review.readback(before, after, description, positions, records)
     require(records == result.get('instruments') and comparison == result.get('comparison'),
             '新增仪表的实例、接线或属性与回执不符')
     return before, after, description, records

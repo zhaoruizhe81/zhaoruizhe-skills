@@ -4,16 +4,10 @@ from pathlib import Path
 import re
 
 from .evidence_io import EvidenceMissing
+from .signal_time import MAX_WAVE_PS, VSM_LEVELS as _LEVEL, valid_window
 
-
-
-_MAX_END = 3_600_000_000_000_000
 _MAX_COUNT = 1_000_000
 _BOOT, _SETTLE, _NORMAL = 1, 2, 4
-# VSM STATE 的引脚电平常量。只按极性掩码解码会把未知编码误判为有效驱动。
-_LEVEL = {0: 'x', 4: 'x', 12: 'x', 2: 'z',
-          5: '0', 13: '0', 21: '0', 29: '0',
-          7: '1', 15: '1', 23: '1', 31: '1'}
 _NUMBER = rb'(0|[1-9][0-9]*)'
 _FRAME = re.compile(b' '.join([_NUMBER] * 6))
 _END = re.compile(rb'END ' + _NUMBER + b' ' + _NUMBER)
@@ -96,8 +90,8 @@ def parse_group(path: Path, group: int, names: list[str], start_ps: int, end_ps:
     """
     if type(group) is not int or not 0 <= group < 64:
         raise ValueError('PRQ1 组号须为 0–63 的整数')
-    if type(start_ps) is not int or type(end_ps) is not int or not 0 <= start_ps < end_ps <= _MAX_END:
-        raise ValueError(f'PRQ1 需要整数皮秒窗口 0 <= startPs < endPs <= {_MAX_END}')
+    if not valid_window(start_ps, end_ps, MAX_WAVE_PS):
+        raise ValueError(f'PRQ1 需要整数皮秒窗口 0 <= startPs < endPs <= {MAX_WAVE_PS}')
     if (not isinstance(names, list) or not 1 <= len(names) <= 4 or
             any(not isinstance(n, str) or not n.strip() or not n.isprintable() for n in names) or
             len(set(names)) != len(names)):

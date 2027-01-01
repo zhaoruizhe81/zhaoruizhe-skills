@@ -5,14 +5,13 @@ import re
 import shutil
 
 from .evidence_io import EvidenceMissing, digest, evidence_file, save, sha
-from .validation import choice as _choice, fields as _fields, read_snapshot_json as read_json
+from .validation import choice as _choice, fields as _fields, integer as _integer, read_snapshot_json as read_json
 from .arm_backend import flash_data
 from .arm_image import load_arm_image
-from .native import clock_us
+from .native_pixels import clock_us
 from .project_io import copy_files, read_project
 from .project_transaction import staged_project
-from .watch import _integer
-from . import watch_desktop as desktop, watch_pixels as pixels
+from . import watch_calibration, watch_pixels as pixels
 
 
 def _need(condition, message):
@@ -110,13 +109,15 @@ def validate(plan, nodes):
 
 
 def _capture(out, project, paths, inputs, nodes, plan):
+    from . import watch_desktop
+
     work = out/'project'
     raw = dict(command='watch', version=2, inputs=inputs, nodes=nodes, copySha256=inputs['project'],
                complete=False, stage='prepare')
     try:
         with staged_project(work) as stage:
             copy_files({path: inputs[key] for key, path in paths.items() if key != 'plan'}, stage)
-        desktop.collect(work/project.name, out, raw, dual=len(nodes) == 2, bp=plan.get('breakpoint'))
+        watch_desktop.collect(work/project.name, out, raw, dual=len(nodes) == 2, bp=plan.get('breakpoint'))
         raw.update(stage='review', complete=True)
     finally:
         raw['files'] = {p.relative_to(out).as_posix(): digest(p) for p in sorted(out.rglob('*'))
@@ -327,7 +328,7 @@ def _sequence(raw, plan, dual, legacy):
 
 def review(folder, project, plan, inputs, nodes, raw, legacy):
     from PIL import Image
-    desktop.calibrated(raw['pds'])
+    watch_calibration.calibrated(raw['pds'])
     copy, nested = _origin(folder, project, plan, inputs, nodes, raw, legacy)
     bp, dual = plan.get('breakpoint'), len(nodes) == 2
     auto = _sequence(raw, plan, dual, legacy)
@@ -342,12 +343,12 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
 
     menu = read_json(check('debug-menu.json'))
     _same(len(menu) == raw['menuCount'], '调试菜单数量不符')
-    panes = list(desktop.panes(dual))
+    panes = list(watch_calibration.panes(dual))
     if legacy and not dual and not bp and all('register' in p for p in plan['points']) and len(raw['opened']) == 1:
         panes = panes[:1]
     _need(raw['opened'] == [path for path,_ in panes], '菜单窗口和要求的寄存器、RAM 观察不符')
     for path, cmd in panes:
-        desktop.menu_item(menu, path, cmd)
+        watch_calibration.menu_item(menu, path, cmd)
     title = project.stem+' - Proteus 8 Professional - 原理图绘制'
     _need(raw['title'] == title and type(raw['pid']) is int and raw['pid'] > 0, '工程标题、进程或界面语言未校准')
     handles, records = {}, {}
@@ -402,7 +403,7 @@ def review(folder, project, plan, inputs, nodes, raw, legacy):
         _need(records['running']['runningBarUs']*1000 <= records['pause']['pausedNs'], '暂停时刻早于运行')
     if dual or not legacy or 'stop' in raw:
         stop = raw['stop']
-        _same(stop['action'] == 'menu' and stop['item'] == desktop.menu_item(menu, ['调试','停止仿真'], 582),
+        _same(stop['action'] == 'menu' and stop['item'] == watch_calibration.menu_item(menu, ['调试','停止仿真'], 582),
               '停止命令与调试菜单不符')
         visible = read_json(check('after-stop.json'))
         _need(stop['issued'] is True and stop['mainEnabled'] is True and stop['titles'] == [title]

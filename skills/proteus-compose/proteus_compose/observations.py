@@ -7,7 +7,7 @@ import zlib
 from .command_registry import add_command
 from .evidence_io import EvidenceMissing, digest
 from .validation import keys, read_snapshot_json as read_json, require
-from . import native
+from . import native_review as native
 from .instruments import decimal_value, load_plan, verify_instrument_sdf
 
 

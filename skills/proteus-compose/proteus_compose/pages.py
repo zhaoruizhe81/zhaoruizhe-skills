@@ -20,9 +20,13 @@ def register(sub):
     cmd.add_argument('--sdf', type=Path, help='同一工程的 Whole Design / Flatten / Logical SDF')
     cmd.add_argument('--instance', help='查询实例路径，例如 /ROOT/SR1/FF0')
     cmd.add_argument('--page-id', type=int, help='查询 CDB 页实例编号')
-    cmd.add_argument('--set-resistor', nargs=3, metavar=('REF', 'OLD', 'NEW'),
-                     help='指定页单只 RES 等长改值，需基线 SDF、原件摘要和新副本路径')
-    cmd.add_argument('--scope', choices=['page', 'instance', 'definition'], help='写入作用域，目前仅开放 page')
+    cmd.add_argument('--set-resistor', nargs=3, action='append', metavar=('REF', 'OLD', 'NEW'),
+                     help='指定页 RES 改值，可重复。需基线 SDF、原件摘要和新副本路径')
+    cmd.add_argument('--scope', choices=['page', 'instance', 'definition'],
+                     help='根页、独立子图实例或共享定义')
+    cmd.add_argument('--allow-instance', action='append', metavar='PATH',
+                     help='共享定义须逐一授权所有受影响实例，按完整路径指定')
+    cmd.add_argument('--resize-values', action='store_true', help='允许主值长度变化及相应的 DSN 指针重定位')
     cmd.add_argument('--source-sha256', help='预期原件 SHA-256')
     cmd.add_argument('--copy-to', type=Path, help='只写新的 .pdsprj 副本')
     cmd.add_argument('-o', '--output', type=Path, help='新的 JSON 报告')
@@ -149,11 +153,14 @@ def _logical_sdf(path, bindings):
     if cursor + part_count != start - 1:
         raise ValueError('SDF PARTLIST 计数不符')
     parts, nets, seen = {}, Counter(), set()
+    plain_resistors = bool(part_count) and lines[0] == 'ISIS SCHEMATIC DESCRIPTION FORMAT 8.0'
     for line in lines[cursor:start-1]:
         fields = _fields(line)
         eid = [s[4:] for s in fields[3:] if s.startswith('EID=')]
         if len(eid) != 1 or not re.fullmatch('[a-fA-F0-9]+', eid[0]) or int(eid[0],16) in parts:
             raise ValueError(f'SDF 缺少唯一 EID {fields[0]}')
+        plain_resistors &= fields[1] == 'RES' and sorted(fields[3:]) == [
+            'EID=' + eid[0], 'PACKAGE=RES40', 'PRIMTYPE=RESISTOR']
         parts[int(eid[0],16)] = tuple(_unquote(s) for s in fields[:3])
     cursor = start
     while cursor < len(lines):
@@ -188,11 +195,11 @@ def _logical_sdf(path, bindings):
         nets[(label, power, tuple(sorted(pins)))] += 1
     if len(seen) != net_count:
         raise ValueError('SDF NETLIST 计数不符')
-    return design, parts, nets, sha256(raw).hexdigest()
+    return design, parts, nets, sha256(raw).hexdigest(), plain_resistors
 
 
 def compare(result, path):
-    design, parts, nets, checksum = _logical_sdf(path, result['bindings'])
+    design, parts, nets, checksum, plain_resistors = _logical_sdf(path, result['bindings'])
     expected = Counter()
     ports = {(link['instancePath'], link['name']) for link in result['portMap']}
     for net in result['nets']:
@@ -221,6 +228,7 @@ def compare(result, path):
         return [dict(name=label or None, power=power, pins=list(pins)) for label, power, pins in (a-b).elements()]
     ambiguous = sorted(k for k, count in Counter(p[0] for p in parts.values()).items() if count > 1)
     return dict(sha256=checksum, design=design, partCount=len(parts), netCount=sum(nets.values()),
+                plainRes40PartList=plain_resistors,
                 missingNets=delta(expected, nets), extraNets=delta(nets, expected), partDifferences=errors,
                 ambiguousRefs=ambiguous, uncheckedResistorValues=unchecked, projectedMatch=not errors and nets == expected,
                 verified=result['complete'] and not errors and nets == expected and not ambiguous)
@@ -230,7 +238,7 @@ def execute(args, report):
     if args.set_resistor:
         if not all((args.scope, args.page_id, args.source_sha256, args.copy_to)):
             raise ValueError('改值须指定 --scope、--page-id、--source-sha256 和 --copy-to')
-    elif any(v is not None for v in (args.scope, args.source_sha256, args.copy_to)):
+    elif args.resize_values or any(v is not None for v in (args.scope, args.source_sha256, args.copy_to, args.allow_instance)):
         raise ValueError('副本参数须配合 --set-resistor')
     report['stage'] = 'readback'
     result = report['result'] = inspect(args.project)
@@ -270,11 +278,11 @@ def execute(args, report):
         checks['sdf']['status'] = 'pass'
     if args.set_resistor:
         try:
-            write_copy(args, report, inspect)
+            write_copy(args, report, inspect, compare)
         except EvidenceMissing as exc:
             report['reason'] = str(exc)
-            report['evaluation'] = dict(firstDifference=dict(signal=args.set_resistor[0], reason=str(exc),
-                                        expected='已证实隔离的独立页', actual=result.get('editTarget')))
+            report['evaluation'] = dict(firstDifference=dict(signal=args.set_resistor[0][0], reason=str(exc),
+                                        expected='已核验的页结构和完整授权', actual=result.get('editTarget')))
             return 3
     report['stage'] = 'complete'
     return 0

@@ -24,6 +24,13 @@ class Cursor:
     def number(self):
         return self.fields('I')[0]
 
+    def pointer(self, slots):
+        offset = self.pos
+        value = self.number()
+        if slots is not None:
+            slots[offset] = value
+        return value
+
     def text(self):
         return self.take(self.take(1)[0]).decode('latin1')
 
@@ -111,7 +118,7 @@ def _table(c):
     return names
 
 
-def read_directory(data):
+def read_directory(data, *, slots=None):
     if not data.startswith(b'ISIS SCHEMATIC FILE\x1a'):
         raise ValueError('缺少 ISIS 原理图头')
     # 标题/二进制参数内也可能有 FE FF。需连续验证两表、绝对指针和图纸头。
@@ -131,12 +138,14 @@ def read_directory(data):
         raise ValueError('未找到连续的符号表、器件表和第一页')
     if not first < directory < len(data):
         raise ValueError(f'图纸目录越界 @ {directory}')
+    if slots is not None:
+        slots[first - 4] = directory
     c = Cursor(data, directory)
     sheets = []
     for _ in range(c.fields('H')[0]):
         entry = c.pos
         ident, name = c.number(), c.text()
-        flags, offset = c.fields('HI')
+        flags, offset = c.fields('H')[0], c.pointer(slots)
         sheets.append(dict(id=ident, name=name, flags=flags, directoryOffset=entry, dsnOffset=offset,
                            modules=[], terminals=[], components=[], wires=[], wireLabels=[], junctions=[], annotations=0,
                            complete=False))
@@ -174,25 +183,25 @@ def device_pins(data, devices, device):
     return pins, power
 
 
-def _component(c, offset, legacy):
+def _component(c, offset, legacy, slots):
     ref = c.label()
     value_offset = c.pos + 2
     value, sub, props = c.label(), c.label(), c.properties()
     count, device = c.fields('H')[0], c.text()
     x, y, angle, mirror, uid, flags, active = c.fields('iiHHIIB')
     extension = 0 if legacy else c.number()
-    pointers = [c.number() for _ in range(count)]
+    pointers = [c.pointer(slots) for _ in range(count)]
     return dict(ref=ref, value=value, circuit=sub, device=device, properties=props, uid=uid,
                 flags=[flags, active, extension], wireOffsets=pointers, dsnOffset=offset, valueOffset=value_offset)
 
 
-def _terminal(c, offset):
+def _terminal(c, offset, slots):
     x, y, angle, mirror = c.fields('iiHH')
     symbol = c.text()
     c.take(6)
     name = c.label()
     return dict(name=name, symbol=symbol, position=[x, y], direction=symbol[4:],
-                wireOffset=c.number(), dsnOffset=offset)
+                wireOffset=c.pointer(slots), dsnOffset=offset)
 
 
 def _source(c, offset, tag):
@@ -209,7 +218,7 @@ def _source(c, offset, tag):
                 kind='probe' if tag == 0x30 else 'generator', dsnOffset=offset)
 
 
-def read_objects(data, sheet, *, legacy=False):
+def read_objects(data, sheet, *, legacy=False, slots=None):
     c = Cursor(data, sheet['dsnOffset'], sheet['endOffset'])
     c.expect(b'ISIS CIRCUIT FILE\x1a\x00')
     c.take(16)
@@ -245,7 +254,7 @@ def read_objects(data, sheet, *, legacy=False):
             pointers = [w for w in c.fields('IIII') if w]
             sheet['junctions'].append(dict(dsnOffset=offset, wireOffsets=pointers))
         elif tag in (0, 8) and data.startswith(b'\xff', c.pos):
-            sheet['components'].append(_component(c, offset, legacy))
+            sheet['components'].append(_component(c, offset, legacy, slots))
             pointers = sheet['components'][-1]['wireOffsets']
         elif tag == 2:
             c.take(12)
@@ -256,7 +265,7 @@ def read_objects(data, sheet, *, legacy=False):
             sheet['modules'].append(dict(uid=uid, name=c.label(), circuit=c.label(), properties=c.properties(),
                                          bounds=[x1, y1, x2, y2], ports=[], dsnOffset=offset))
         elif tag == 16:
-            sheet['terminals'].append(_terminal(c, offset))
+            sheet['terminals'].append(_terminal(c, offset, slots))
             pointers = [sheet['terminals'][-1]['wireOffset']]
         elif tag == 32:
             c.take(12)

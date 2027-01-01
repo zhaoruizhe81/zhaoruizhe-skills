@@ -38,6 +38,10 @@ def flash_data(image, size=65536):
     return bytes(blob)
 
 
+def touches_word(address, size, word):
+    return address < word+4 and word < address+size
+
+
 class ArmEngine:
     capabilities = dict(engine='Unicorn 2.1.4 + prq F103', architecture='cortex-m3', version=1,
                         flashBytes=65536, sramBytes=20480, resolutionUs=1, instructionClocks=1,
@@ -117,7 +121,7 @@ class Machine:
         options = dict(f401=True, gpio=self.gpio) if plan.f401 else {}
         if plan.bus:
             from .arm_bus import Bus
-            self.devices.append(Bus(plan.bus, **options))
+            self.devices.append(Bus(plan.bus, trace=self.log, **options))
         if plan.sensors:
             from .arm_sensors import Sensors
             self.devices.append(Sensors(plan.sensors, **options))
@@ -166,9 +170,10 @@ class Machine:
         if self.observer is not None:
             self.observer.store(self, address, size, value)
         for p in self.plan.watch:
-            if p <= address < p+4:
+            if touches_word(address, size, p):
                 self.writes.update(range(address, address+size))
                 self.log('store', address=address, size=size, value=value & ((1 << (8*size))-1))
+                break
 
     def _mmio(self, uc, access, addr, size, value, write):
         require(size in (1, 2, 4) and not addr % size, f'MMIO 非对齐 {addr:#x}')

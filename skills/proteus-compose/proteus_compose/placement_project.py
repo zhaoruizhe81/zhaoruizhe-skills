@@ -13,8 +13,8 @@ from .edit_compare import diff
 from .instruments import require
 from .layout_review import _grow, _object
 from .pipeline import EvidenceMissing, digest
-from .placement_constraints import prepare
-from .placement_geometry import UNIT, Layout, convert, grid, labels, metrics, native_layout, transform
+from .placement_constraints import _conflict, _limits, auto_refs, candidates, prepare
+from .placement_geometry import UNIT, Layout, Shape, convert, grid, labels, metrics, native_layout, route_cost, transform
 from .placement_route import RouteBlocked, change_scope, route_path
 from .svg_geometry import bounds
 
@@ -85,7 +85,8 @@ def scope_for(project, plan):
     refs = raw.get('refs', [])
     require(isinstance(refs, list) and all(isinstance(r, str) for r in refs) and len(set(refs)) == len(refs),
             'scope.refs 需要不重复位号数组')
-    selected = change_scope(project.data, refs=sorted(moves.keys() | set(refs)),
+    automatic = auto_refs(project.layout, plan) if 'auto' in plan else []
+    selected = change_scope(project.data, refs=sorted(moves.keys() | set(refs) | set(automatic)),
                             endpoints=raw.get('endpoints', []), wire_offsets=(list(project.layout.paths)
                             if raw.get('all') else raw.get('wireOffsets', [])))
     return dict(selected, all=raw.get('all', False))
@@ -104,27 +105,45 @@ def _bindings(source, layout):
     return ends
 
 
-def reroute(source, target, offsets, options):
-    """Solve in original WIRE order and retry reversed once. No global fallback."""
+def reroute(source, target, offsets, options, *, trial=None):
+    """Legacy plans stop on success. Automatic trials compare several local wire orders."""
     ends = _bindings(source, target)
     fixed = {k: p for k, p in source.paths.items() if k not in offsets}
     spacing = max(0, options['clearance']-1)
     solids = {s.key: _grow(s.area, spacing) for s in target.shapes + options['keepouts']}
-    for order in (offsets, offsets[::-1]) if len(offsets) > 1 else (offsets,):
+    for key in offsets:
+        old, pair = source.paths[key], ends[key]
+        require(len(pair) == 2 and sorted([old[0], old[-1]]) == sorted(e[0] for e in pair),
+                f'原始 DSN 引用或引脚精度不匹配 @ {key}')
+    orders = [tuple(offsets), tuple(reversed(offsets))]
+    best = None
+    if trial is not None:
+        def span(key):
+            a, b = ends[key][0][1], ends[key][-1][1]
+            return abs(a[0]-b[0])+abs(a[1]-b[1])
+
+        shortest = tuple(sorted(offsets, key=span))
+        orders.extend([shortest, shortest[::-1]])
+        trial['orders'] = []
+    for order in dict.fromkeys(orders):
         paths = fixed.copy()
         for key in order:
             old = source.paths[key]
             pair = ends[key]
-            require(len(pair) == 2 and sorted([old[0], old[-1]]) == sorted(e[0] for e in pair),
-                    f'原始 DSN 引用或引脚精度不匹配 @ {key}')
             if old[0] == old[-1]:
-                require(all(e[0] == e[1] for e in pair), f'移动会破坏共点短线 @ {key}')
+                if any(e[0] != e[1] for e in pair):
+                    failure = RouteBlocked(f'移动会破坏共点短线 @ {key}', bounds(old), {})
+                    failure.evidence.update(wireOffset=key, start=grid(pair[0][1]), end=grid(pair[1][1]))
+                    break
                 paths[key] = old
                 continue
             if pair[0][0] != old[0]:
                 pair = pair[::-1]
             (_, start, sd, _), (_, end, ed, _) = pair
             search = options['bounds'] or _grow(bounds((*old, start, end)), 8*UNIT)
+            if options.get('sheet'):
+                sheet = _grow(options['sheet'], -options['clearance'])
+                search = tuple((max if i < 2 else min)(v, sheet[i]) for i, v in enumerate(search))
             openings = defaultdict(set)
             for _, tip, _, ref in pair:
                 if ref is not None:
@@ -140,9 +159,20 @@ def reroute(source, target, offsets, options):
                 failure = exc
                 break
         else:
-            target.paths = {k: paths[k] for k in source.paths}
-            return
-    raise failure
+            if trial is None:
+                target.paths = {k: paths[k] for k in source.paths}
+                return
+            quality = route_cost(paths, offsets, target.joints, options['pitch'])
+            trial['orders'].append(dict(order=order, **quality))
+            if best is None or quality['costDsn'] < best[0]:
+                best = quality['costDsn'], paths
+                trial.update(order=order, **quality)
+            continue
+        if trial is not None:
+            trial['orders'].append(dict(order=order, reason=str(failure), wireOffset=key))
+    if best is None:
+        raise failure
+    target.paths = {k: best[1][k] for k in source.paths}
 
 
 def _encode(before, target, selected, moves):
@@ -173,10 +203,10 @@ def audit_scope(before, after, target, selected, moves):
     """Check physical identity separately from logical partition equality and DSN offsets."""
     old, new = before.objects, after.objects
     require(len(old) == len(new), '图元数量改变')
-    remap = {a.offset: b.offset for a, b in zip(old, new)} | {0: 0}
-    allowed = {r['dsnOffset'] for r in before.data['components'] if r['ref'] in moves}
+    remap = {a.offset: b.offset for a, b in zip(old, new, strict=True)} | {0: 0}
+    allowed = {r['dsnOffset']: r for r in before.data['components'] if r['ref'] in moves}
     changed = []
-    for a, b in zip(old, new):
+    for a, b in zip(old, new, strict=True):
         require((a.suffix, a.pins, tuple(remap[k] for k in a.pointers)) == (b.suffix, b.pins, b.pointers),
                 f'端点、分支或结点槽变化 @ {a.offset}')
         if a.offset in selected:
@@ -184,7 +214,18 @@ def audit_scope(before, after, target, selected, moves):
                     f'走线或样式与计划不符 @ {a.offset}')
             if a.points != b.points:
                 changed.append(a.offset)
-        elif a.offset not in allowed:
+        elif a.offset in allowed:
+            row = allowed[a.offset]
+            ref = row['ref']
+            origin, dest = before.layout.parts[ref]['at'], target.parts[ref]['at']
+            restored = bytearray(b.body)
+            restored[-25:-15] = a.body[-25:-15]
+            for index, point, _ in labels(a.body, row['kind']):
+                actual = struct.unpack_from('<ii', b.body, index)
+                require(actual == transform(point, origin, dest, 0), f'{ref} 标签锚点偏移变化')
+                restored[index:index+8] = a.body[index:index+8]
+            require(restored == a.body, f'{ref} 除位姿和标签锚点外的正文变化')
+        else:
             require(a.body == b.body, f'范围外正文变化 @ {a.offset}')
     require(after.layout.parts.keys() == target.parts.keys(), '出现计划外的位号变更')
     for ref, part in target.parts.items():
@@ -241,6 +282,63 @@ def _publish(before, files, out):
         return dict(path=str(out / path.name), sha256=saved.data['source']['sha256'], readback='pass')
 
 
+def _solve(source, plan, selected, result):
+    automatic = 'auto' in plan
+    base = {k: v for k, v in plan.items() if k != 'auto'}
+    refs = auto_refs(source, plan) if automatic else []
+    target, checks, options = prepare(source, base, exclude=selected, pending=refs)
+    result['constraints'] = checks
+    require(not checks['conflicts'], '局部变更与既有布局或约束冲突')
+    if not automatic:
+        reroute(source, target, selected, options)
+        return target, options
+
+    search = result['optimization'] = dict(status='fail', refs=refs, attempts=[],
+                                         original=route_cost(source.paths, selected, source.joints, options['pitch']))
+    best = failure = None
+    for poses, penalty in candidates(target, plan['auto'], refs, selected, options, search):
+        moves = {**base.get('moves', {}), **poses}
+        trial = dict(moves=poses, penaltyDsn=penalty)
+        search['attempts'].append(trial)
+        candidate, constraints, _ = prepare(source, dict(base, moves=moves), exclude=selected)
+        require(not constraints['conflicts'], '候选位姿与独立约束检查不符')
+        try:
+            reroute(source, candidate, selected, options, trial=trial)
+        except RouteBlocked as exc:
+            trial.update(reason=str(exc), wireOffset=exc.evidence['wireOffset'])
+            failure = exc
+            continue
+        trial['scoreDsn'] = trial['costDsn'] + penalty
+        if best is None or trial['scoreDsn'] < best[0]:
+            best = trial['scoreDsn'], candidate, constraints
+            search.update(winner=len(search['attempts'])-1, moves=poses, scoreDsn=best[0])
+    if best is None:
+        if failure:
+            search['reason'] = '预算内的候选位姿均未布通' if search['limited'] else '候选位姿均未布通'
+            raise failure
+        conflicts = [hit for stats in search['poses'].values() if not stats['accepted']
+                     for hit in stats['examples'].values()]
+        if 'firstCollision' in search:
+            conflicts.append(search['firstCollision'])
+        checks.update(status='fail', conflicts=conflicts)
+        search['reason'] = '已达到组合搜索预算' if search['limited'] else '所选网格及角度下没有满足约束的位姿'
+        raise ValueError(search['reason'])
+    search['status'] = 'pass'
+    result['constraints'] = best[2]
+    return best[1], options
+
+
+def _check_routed(target, options, selected):
+    """Verify every selected segment against the sheet and the transformed operating areas."""
+    protected = options['keepouts'] + [s for s in target.shapes if s.kind == 'interaction']
+    for key, a, b in target.segments():
+        if key in selected:
+            item = Shape('', 'wire', bounds((a, b)), str(key))
+            problems = list(_limits(item, options))
+            problems.extend(hit for zone in protected if (hit := _conflict(item, zone, options['clearance'])))
+            require(not problems, f'重布线越界或侵入操作区 {problems}')
+
+
 def route(project, plan, result, copy_dir=None):
     expected = plan.get('sourceSha256')
     require(expected is None or expected == project.data['source']['sha256'], '源工程与 sourceSha256 不符')
@@ -251,23 +349,36 @@ def route(project, plan, result, copy_dir=None):
         raise EvidenceMissing('未支持 PCB 联动或装配变体')
     result['scope'] = scope = scope_for(project, plan)
     selected = scope['wireOffsets']
-    require(selected or plan.get('moves'), '需要明确选择已连接的导线或移动对象')
-    target, checks, options = prepare(project.layout, plan, exclude=selected)
-    result['constraints'] = checks
-    require(not checks['conflicts'], '局部变更与既有布局或约束冲突')
+    require(selected or plan.get('moves') or plan.get('auto', {}).get('refs'), '需要明确选择已连接的导线或移动对象')
     try:
-        reroute(project.layout, target, selected, options)
+        target, options = _solve(project.layout, plan, selected, result)
     except RouteBlocked as exc:
         result['blocked'] = exc.evidence
-        refs = {s.key: s.ref for s in target.shapes}
+        refs = {s.key: s.ref for s in project.layout.shapes}
+        movable = set(result['constraints']['movableRefs'])
+        if 'auto' in plan:
+            movable.intersection_update(result['optimization']['refs'])
         exc.evidence['movableRefs'] = sorted({refs.get(b['object']) for b in exc.evidence['blockers']}
-                                             & set(checks['movableRefs']))
+                                             & movable)
         raise
+    checks = result['constraints']
     files = _encode(project, target, selected, checks['moves'])
     observed = inspection._inspect(project.path, files, list(files), detailed=True)
     require(observed['complete'], observed.get('reason', '副本根图不完整'))
     after = _project(project.path, observed, files)
     result['audit'] = audit_scope(project, after, target, selected, checks['moves'])
+    _check_routed(target, options, selected)
+    if 'auto' in plan or 'sheet' in plan:
+        checks.update(sheet=grid(options['sheet']) if options['sheet'] else None,
+                      interactions=[dict(object=s.key, box=grid(s.area)) for s in target.shapes
+                                    if s.kind == 'interaction'])
+    if 'auto' in plan:
+        optimization = result['optimization']
+        remap = {a.offset: b.offset for a, b in zip(project.objects, after.objects, strict=True)}
+        actual = route_cost(after.layout.paths, {remap[k] for k in selected}, after.layout.joints, options['pitch'])
+        winner = optimization['attempts'][optimization['winner']]
+        require(all(winner[k] == v for k, v in actual.items()), '副本的重布线代价与选定结果不符')
+        optimization['readback'] = actual
     result['polylines'] = [dict(wireOffset=k, points=list(map(grid, target.paths[k]))) for k in selected]
     result['after'] = metrics(after.layout)
     result['comparison'] = comparison = compare(project, after)

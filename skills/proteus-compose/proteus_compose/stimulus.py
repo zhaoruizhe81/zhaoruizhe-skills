@@ -337,6 +337,11 @@ def assess(edges, inputs, channels, dispatch, end):
     return "pass", {"events": records}
 
 
+def pot_mv(config, percent):
+    require(type(percent) in (float, int) and 0 <= percent <= 100, "电位器百分比越界")
+    return round(config.get("fullScaleMv", 3300) * percent / 100)
+
+
 def pot_steps(step, tick):
     """Expand a staircase into existing setPot actions, one at each T exchange."""
     keys(step, {"potSequence", "points"}, {"repeat"}, "potSequence")

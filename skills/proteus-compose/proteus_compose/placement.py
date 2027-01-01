@@ -11,7 +11,7 @@ def register(sub):
     commands = parser.add_subparsers(dest='operation', required=True)
     check = commands.add_parser('check', help='检查工程或场景快照，预检待插入器件')
     compare = commands.add_parser('compare', help='分别比较两份工程的电气连接与可读性')
-    route = commands.add_parser('route', help='只重布选中的导线，默认仅预览')
+    route = commands.add_parser('route', help='局部重布，计划可用 auto 自动调整布局，默认仅预览')
     for command in (check, compare, route):
         command.add_argument('project', type=Path)
         command.add_argument('-o', '--output', type=Path, help='新的 JSON 报告')
@@ -56,6 +56,8 @@ def execute(args, report):
     checks['sourceGeometry'] = result['before']['status']
     if args.operation == 'check':
         report['stage'] = 'constraints'
+        if 'auto' in plan:
+            raise ValueError('自动布局请用 placement route 预览')
         if scene and ('scope' in plan or plan.get('moves')):
             raise ValueError('移动和 WIRE 范围需要原始工程')
         if not scene and ('scope' in plan or plan.get('moves')):
@@ -84,6 +86,8 @@ def execute(args, report):
             return 3
     else:
         report['stage'] = 'route'
+        if 'auto' in plan:
+            checks.update(optimization='untested', firmware='untested', electrical='untested')
         if args.copy_dir and args.output and args.output.resolve().is_relative_to(args.copy_dir.resolve()):
             raise ValueError('JSON 报告请放在副本目录之外')
         try:
@@ -93,6 +97,13 @@ def execute(args, report):
                 checks['constraints'] = result['constraints']['status']
             if 'blocked' in result:
                 checks['route'] = 'fail'
+            if 'optimization' in result:
+                checks['optimization'] = result['optimization']['status']
+            if 'auto' in plan and 'comparison' in result:
+                comparison = result['comparison']
+                if comparison['sameFirmware'] is not None:
+                    checks['firmware'] = 'pass' if comparison['sameFirmware'] else 'fail'
+                checks['electrical'] = 'pass' if comparison['electrical']['electricalEqual'] else 'fail'
         checks.update(route='pass', electrical='pass', scope='pass', copyGeometry=result['after']['status'])
         if args.copy_dir:
             checks['publish'] = 'pass'

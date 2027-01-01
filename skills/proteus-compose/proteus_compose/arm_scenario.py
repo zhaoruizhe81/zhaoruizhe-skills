@@ -124,7 +124,8 @@ def compile_plan(manifest, spec, image):
     from .arm_bus import Bus
     from .arm_sensors import Sensors
     options = {'f401': True} if f401 else {}
-    bus_pins = Bus(bus, **options).pins
+    compiled_bus = Bus(bus, **options)
+    bus_pins = compiled_bus.pins
     if occupied.intersection(bus_pins):
         raise ValueError('/bus: 与其他激励或数字外设重复占用引脚')
     occupied.update(bus_pins)
@@ -156,11 +157,15 @@ def compile_plan(manifest, spec, image):
             continue
         kind = r.get('type')
         if kind == 'ram':
-            _fields(r, where, ('type','address','value'))
+            _fields(r, where, ('type','address'), ('value','written'))
             p = _int(r['address'], where, SRAM, SRAM+profile['sramBytes']-4)
             if p % 4:
                 raise ValueError(f'{where}: RAM 观察地址必须按字对齐')
-            _int(r['value'], where, 0, 0xffffffff)
+            if 'written' in r:
+                if r['written'] is not False or 'value' in r:
+                    raise ValueError(f'{where}: RAM 断言须指定 value 或单独指定 written=false')
+            else:
+                _int(r.get('value'), where, 0, 0xffffffff)
             watch.add(p)
         elif kind == 'port':
             _fields(r, where, ('type','port','mask','value','fromMs','untilMs'))
@@ -200,6 +205,8 @@ def compile_plan(manifest, spec, image):
         elif kind in ('uart','i2c','spi'):
             from .arm_bus import validate_rule
             validate_rule(r, where, **options)
+            if 'model' in r and not compiled_bus.has_model(kind, r.get('address')):
+                raise ValueError(where+'/model: 该设备未配置寄存器模型')
         elif kind in ('ds18b20','dht11','adc'):
             from .arm_sensors import validate_rule
             validate_rule(r, where, **options)

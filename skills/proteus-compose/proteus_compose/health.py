@@ -49,13 +49,13 @@ def _desktop():
         raise OSError('未找到前台窗口，请检查桌面登录及锁屏')
 
 
-def _backend(name):
+def _backend(name, profile=None):
     if name == 'ucsim':
         from .ucsim_backend import UcsimEngine
         info = UcsimEngine().identify(None)
     else:
         from .arm_backend import ArmEngine
-        info = ArmEngine().identify()
+        info = ArmEngine(profile).identify()
     return dict(info, installed=True, loaded='pass')
 
 
@@ -253,7 +253,7 @@ def preflight(args, report):
     if action == 'simulate' and not replay:
         require(args.backend, 'simulate 预检需要 --backend ucsim 或 unicorn')
         try:
-            info['backend'] = _backend(args.backend)
+            info['backend'] = _backend(args.backend, getattr(args, 'engine_profile', None))
         except Incomplete as exc:
             issue('BACKEND.MISMATCH', args.backend, '与执行引擎版本一致', str(exc), 1)
         except (ImportError, OSError) as exc:

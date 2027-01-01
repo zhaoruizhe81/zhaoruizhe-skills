@@ -63,9 +63,63 @@ def collect(project, plan, trace, video):
             raw['uartText'] = digest(text)
 
 
+def _visible(gui, hwnd, points):
+    gui.checked(hwnd)
+    for point in points:
+        child = gui.WindowFromPoint(point)
+        if not gui.owned(child) or not (child == hwnd or gui.IsChild(hwnd, child)):
+            raise EvidenceMissing(f'SESSION.OBSTRUCTED 本轮主窗口在 {point} 被遮挡')
+
+
+def _status_bar(gui, hwnd, w, h, grab):
+    right = min(w, 820)
+    points = [(x, h-12) for x in range(8, right, 32)]
+    _visible(gui, hwnd, points)
+    bar = grab((0, h-32, right, h))
+    _visible(gui, hwnd, points)
+    return bar
+
+
+def _white_canvas(image, points):
+    # Test the surrounding drawing, never the expected colour of a particular pin.
+    return bool(points) and all(
+        image.crop((max(0, x-24), max(0, y-24), min(image.width, x+25), min(image.height, y+25)))
+        .convert('RGB').getextrema() == ((255, 255),) * 3 for x, y in points)
+
+
+def _timed_image(path, grab, trace, log, earliest, latest, deadline, probes=()):
+    """K1 hover text can replace the clock between reading the bar and grabbing the frame."""
+    from PIL import Image
+
+    for attempt in range(4):
+        grab(path)
+        with Image.open(path) as frame:
+            if _white_canvas(frame, probes):
+                log.mark('blankFrame', image=path.name, sha256=digest(path))
+                raise EvidenceMissing('SESSION.STREAM_GAP 探点周围画布空白')
+            try:
+                now = clock_us(frame)
+            except EvidenceMissing as exc:
+                reason = str(exc)
+            else:
+                if not earliest <= now <= latest:
+                    raise EvidenceMissing(f'SESSION.STREAM_GAP {path.name} 时钟倒退或超出原时间窗 {now} µs')
+                return now
+        # Keep every unclocked image. Only the read is repeated, never a mouse event.
+        rejected = path.with_name(f'{path.stem}-unclocked-{attempt}.png')
+        path.rename(rejected)
+        record = dict(image=rejected.name, sha256=digest(rejected), reason=reason)
+        trace.setdefault('unclocked', []).append(record)
+        log.mark('unclocked', **record)
+        if attempt == 3 or time.monotonic() >= deadline:
+            raise EvidenceMissing(f'SESSION.STREAM_GAP {path.name} 时钟持续不可读，{reason}')
+        time.sleep(.02)
+
+
 def _sample(desk, hwnd, pid, folder, plan, trace, video):
-    from PIL import Image, ImageGrab
+    from PIL import ImageGrab
     from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
+    from .desktop_activation import activate
 
     gui, c, api, log = desk.gui, desk.con, desk.api, desk.journal
     pressed = False
@@ -96,11 +150,35 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
     try:
         gui.ShowWindow(hwnd, c.SW_MAXIMIZE)
         gui.SetWindowPos(hwnd,c.HWND_TOPMOST,0,0,0,0,3)
+        activate(desk, hwnd, pid)
         time.sleep(1)
         w, h = gui.ClientToScreen(hwnd,gui.GetClientRect(hwnd)[2:])
         if [w,h] != plan['size']:
             raise EvidenceMissing(f'窗口尺寸为 {[w,h]}，请重新标定')
+        probes = [tuple(p) for p in plan['probes'].values()]
+        ready_by = time.monotonic() + 3
+        attempts = 0
+        while probes:
+            _visible(gui, hwnd, probes)
+            if not _white_canvas(ImageGrab.grab((0, 0, w, h)), probes):
+                break
+            attempts += 1
+            if time.monotonic() >= ready_by:
+                raise EvidenceMissing('SESSION.FIRST_FRAME 启动前探点周围画布持续空白')
+            time.sleep(.1)
+        log.mark('canvas', probes=len(probes), blankFrames=attempts)
+
+        def full_frame(path):
+            _visible(gui, hwnd, probes)
+            capture(gui.checked(hwnd), pid, path)
+            _visible(gui, hwnd, probes)
+
+        def bar_frame(path):
+            _status_bar(gui, hwnd, w, h, ImageGrab.grab).save(path)
+
         with recording(gui.checked(hwnd), folder, trace, video):
+            if gui.GetForegroundWindow() != hwnd:
+                raise EvidenceMissing('SESSION.FOREGROUND 启动前主窗口丢失前台')
             gui.PostMessage(hwnd,c.WM_COMMAND,CMD_RUN_SIM,0)
             deadline = time.monotonic()+110
             readable_until = time.monotonic()+12
@@ -121,8 +199,9 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
                     if time.monotonic() >= deadline:
                         raise EvidenceMissing('SESSION.TIMEOUT 仿真时间未到达目标')
                     time.sleep(.04)
+                    bar = _status_bar(gui, hwnd, w, h, ImageGrab.grab)
                     try:
-                        now = clock_us(ImageGrab.grab((0,h-32,min(w,820),h)))
+                        now = clock_us(bar)
                     except EvidenceMissing:
                         if time.monotonic() > readable_until:
                             code = 'FIRST_FRAME' if log.ps is None else 'STREAM_GAP'
@@ -133,9 +212,8 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
                     if now >= step['atMs']*1000:
                         break
                 path = folder/f'frame-{i:02}.png'
-                capture(gui.checked(hwnd), pid, path)
-                with Image.open(path) as frame:
-                    now = clock_us(frame)
+                latest = (step['atMs'] + plan['toleranceMs']) * 1000
+                now = _timed_image(path, full_frame, trace, log, now, latest, deadline, probes)
                 raw = dict(sha256=digest(path),atUs=now)
                 log.callback(now * 10**6, path.name)
                 log.mark('screenshot', image=path.name, sha256=raw['sha256'], requestedPs=step['atMs'] * 10**9,
@@ -159,10 +237,9 @@ def _sample(desk, hwnd, pid, folder, plan, trace, video):
                 if 'uart' in step:
                     terminal(i,raw)
                 if op or 'uart' in step:
-                    bar = ImageGrab.grab((0,h-32,min(w,820),h))
                     after = folder/f'after-{i:02}.png'
-                    bar.save(after)
-                    raw.update(afterUs=clock_us(bar), afterSha256=digest(after))
+                    end = _timed_image(after, bar_frame, trace, log, now, latest, deadline)
+                    raw.update(afterUs=end, afterSha256=digest(after))
                 trace['samples'].append(raw)
     except Exception:
         if gui.owned(hwnd):

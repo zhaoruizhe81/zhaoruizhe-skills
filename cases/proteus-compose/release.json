@@ -13,9 +13,9 @@
       "sensors",
       "reliable"
     ],
-    "catalogSha256": "2ecabd9d1611204ee1dc1f1c3deec5c8a05f8dd5ca8b6781704a0e4449959e64",
-    "zipBytes": 5460493,
-    "zipSha256": "b6288724c1c3995078ab05229f6aa6de91aaca86bb5fe35ce8f7223e366b762f"
+    "catalogSha256": "2ebdd8cc9ab8091bfbe51d0df020cec4d1335b3f35ee75d130d2e752a1c96c94",
+    "zipBytes": 5544652,
+    "zipSha256": "0bd7964c5d12f0b6b95877a01a23f6079c876cffe4e13ee345929b2580885ec8"
   },
   "cases": {
     "counter": {
@@ -38,13 +38,13 @@
       ],
       "files": 19,
       "legacy": false,
-      "manifestSha256": "379d7da6341665bc58de5b07fcfd2f4ead49ef8a095ceeee2bf2afc1070409fa",
+      "manifestSha256": "ab0d9c4235f71b0fb3ca09210ecbc9fc67cc94bb378d9c8484a772a05e247c66",
       "modules": [],
       "order": 80,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "3bd7ff5b2dadb830e3de359a2024297fc4420c30b787d14a0aeb8e7db1b16cd1",
-      "reviewSha256": "f4bea525b20c9bbc5782f3ef1792c2a132e0e9d02d0ee84651fa981aea923f7f",
+      "reviewSha256": "55ef9ed98a573a9c42f9ece4372495e69856996f75868053d72107eb051813e9",
       "tags": [
         "数字逻辑",
         "计数器",
@@ -53,7 +53,7 @@
       "title": "74LS160 数字逻辑计数器",
       "version": "1.0.0",
       "zipBytes": 50068,
-      "zipSha256": "acc645170da7312695033fbd43fde79423b55aa3ba4e681d6234417311925095"
+      "zipSha256": "3678753e459195506aacbc30916fbe153e69ba7666910aba911358a2ad797f98"
     },
     "demo": {
       "bundle": false,
@@ -72,7 +72,7 @@
       ],
       "files": 312,
       "legacy": true,
-      "manifestSha256": "98673ae6419266b8c6fb933112c9312401f05aab3e12579ee1fb2bb652711c2c",
+      "manifestSha256": "842ac1cfd03fc094e47087534c76a18da590ca2a1a6c645b09a59e766359e39d",
       "modules": [
         "dual_trace",
         "motion",
@@ -83,7 +83,7 @@
       "pixels": true,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "709a86034f801ddf51b1ec3cf4787395be40ad4506e788c257d13b573c5b917e",
-      "reviewSha256": "c48a8540433a462922269ddc925dd3b4f5e27b27d9ea053d7960b34cde5fc45e",
+      "reviewSha256": "97ba26a059faab6db9e44858ad196cc15719bdef8bede02025ede8ed8f296817",
       "tags": [
         "stm32f401",
         "双轴",
@@ -93,7 +93,7 @@
       "title": "双轴同步搬运独立演示",
       "version": "1.0.0",
       "zipBytes": 19543829,
-      "zipSha256": "495c0984740154e043d4676b20feff5b8bce05b31ca9e9aa1a176d6b0a871b60"
+      "zipSha256": "8951a717c1f887140439fce86bf8b7226d928eb2280a64f15a4007cfcf0e5e15"
     },
     "dual": {
       "bundle": false,
@@ -111,7 +111,7 @@
       ],
       "files": 185,
       "legacy": true,
-      "manifestSha256": "5e041071527faedd4db0e8d0c834c4e5fa49e9ee41ed6651066b19042f3e8c26",
+      "manifestSha256": "60accc4f9626ae4e838f136668c8e5805d1d060b897674cf6d03ee218d1058d0",
       "modules": [
         "dual_trace",
         "motion"
@@ -120,7 +120,7 @@
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "97cabf9cbd81951bf7151b9dbf77b9dc48f4d8cb83b3e205ad7aadebe804c510",
-      "reviewSha256": "7ac037fcf1ffcd661651be2f5bbb4e39248f587659a1787fc61ba2a0804039ac",
+      "reviewSha256": "5f3efe8f24e41cca749e1677c3807fd69fa635b4e1dbaea09bd21fb7a5ac5b4e",
       "tags": [
         "stm32f401",
         "PWM",
@@ -131,8 +131,8 @@
       ],
       "title": "双轴同步控制",
       "version": "1.0.0",
-      "zipBytes": 9333667,
-      "zipSha256": "43ed2beb72f8ed033bf0e9dc59ec2dafe46f484b838673e23a5c3c16b1408fcf"
+      "zipBytes": 9333665,
+      "zipSha256": "a7e2f277a1216ad28b72f9020d1191db13d2b93a1efb90a36a92731e98d84635"
     },
     "e1_key": {
       "bundle": true,
@@ -148,13 +148,13 @@
       ],
       "files": 50,
       "legacy": false,
-      "manifestSha256": "ee908d352a2af05d66e5478dac87cd75eda7631196cebfcfe0390aa027c1f690",
+      "manifestSha256": "89bc5404e7fde284542f9a779ba7fa5ecddf9158be31d2f7950f1155574c76d3",
       "modules": [],
       "order": 40,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "d1e86c019d2b34b288aea357470ebdeb489a90f8606598f27019a807ae4e09cd",
-      "reviewSha256": "6457d16e9e04c88940eb5719b0b54e452f025d3bf07dc0ddb55234eaaadec9ce",
+      "reviewSha256": "8582f905a99b28169fdc8f3f835cc802981cc8262d501e678557f7e69cb0bd08",
       "tags": [
         "8051",
         "按键",
@@ -162,8 +162,8 @@
       ],
       "title": "8051 四键八灯",
       "version": "1.0.0",
-      "zipBytes": 97157,
-      "zipSha256": "59071e9d26ef8e21a907a44ee8a0980cf678161ceacf60dca98e4434be68963d"
+      "zipBytes": 97155,
+      "zipSha256": "5653c03aca95492d37dadf01252b55602836626ecf106bdd12516e739efedebb"
     },
     "joint": {
       "bundle": false,
@@ -185,7 +185,7 @@
       ],
       "files": 301,
       "legacy": true,
-      "manifestSha256": "a3637e554fb3d3ffb2212a350a3f9cfee443e76918c8c9db9be46cab7c716969",
+      "manifestSha256": "4537f2946ed7d0da9e5449538e9236ed3a1a2c73fc5aad284ba568db91da3d58",
       "modules": [
         "joint_display",
         "joint_memory",
@@ -196,7 +196,7 @@
       "pixels": true,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "ce7ba129e332d9236d99ace49db38b6990ba1b9499f0ee3bbc855de1a0603bb1",
-      "reviewSha256": "12af02bdc8559f51961b55ddcfa9f0c3a8e563a3ae6f7eb20a9ef1316f11f963",
+      "reviewSha256": "1199d28e8ef1ee538098920bd45f19d7d174b7d1d75b94afb6fb776747d6c7ca",
       "tags": [
         "stm32f401",
         "PWM",
@@ -207,8 +207,8 @@
       ],
       "title": "关节伺服 J1–J5",
       "version": "1.0.0",
-      "zipBytes": 4129754,
-      "zipSha256": "668090c6c34ca20bcb4b1a011802eb8dec2cbfe43d7de192fffe0d6622f497bf"
+      "zipBytes": 4129752,
+      "zipSha256": "8b51d3b79dc82fd21a281aeda9682ca08dad25a0f6b458c0c8d1bc66dcc6f783"
     },
     "matrix": {
       "bundle": true,
@@ -227,13 +227,13 @@
       ],
       "files": 19,
       "legacy": false,
-      "manifestSha256": "f746c28e90ed29cf70b0be78c87d7168dd2751a73ffd25f2721512dc1348f654",
+      "manifestSha256": "b8ca3599c3984f1ef205b9ffcb67cc13cbd86781d5e4ae0a7fc2b3a94ccc70dd",
       "modules": [],
       "order": 50,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "919459720c6b1a5a6b4b1911b12428a3a7e4c0c589fae59ff3855109ac7a2085",
-      "reviewSha256": "c16414e7f54cf28b2d01b3ed8ef368568a41e203267805d92d98acf2c84fbf2c",
+      "reviewSha256": "e4561facc18010b266ec93d0ac828b67da2d2e134289068822358fa42a451f5f",
       "tags": [
         "8051",
         "矩阵键盘",
@@ -241,8 +241,8 @@
       ],
       "title": "4×4 矩阵键盘",
       "version": "1.0.0",
-      "zipBytes": 65227,
-      "zipSha256": "2ab426d0e7ccc6c551e3a2d5b93ebfefb44035d4934b49fda81dc39932c23568"
+      "zipBytes": 65224,
+      "zipSha256": "4c00e1fe1876d4f8b6100868161053fc250ddc3b9613a886c6f936c9e1b392b5"
     },
     "oled": {
       "bundle": true,
@@ -262,13 +262,13 @@
       ],
       "files": 44,
       "legacy": false,
-      "manifestSha256": "d7964af203bfe7615d763f4e48ed974b2699dfc8bb1fb4201d0df367e3b7d556",
+      "manifestSha256": "471bad40c4a7b8b80d8a135f8721781e5a53195a4d529129574b230d882d18a4",
       "modules": [],
       "order": 110,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "39ea5b1c6a51253a195a444472629d421a47965cda9893b06406ffd618a50c30",
-      "reviewSha256": "5c2e93e9e50230c62cc4acb4b45b57a6cfa2293e436aaec9e75b0729a430be87",
+      "reviewSha256": "aabdfa5ae046b8ddd53b953753dd7c45a939dec088f1b66404cb1eeaf58a464a",
       "tags": [
         "stm32f401",
         "OLED",
@@ -276,8 +276,8 @@
       ],
       "title": "OLED 与 I²C",
       "version": "1.0.0",
-      "zipBytes": 696542,
-      "zipSha256": "fba5e7aaf661c4cdff756cbc044f5eccf45b7dcbc4a23a283a971a33fa3adb9b"
+      "zipBytes": 696544,
+      "zipSha256": "bdf603649728923af30bc11a290afcaca973cdcf9ddebccc3e52dee8e7fa6b48"
     },
     "pwm": {
       "bundle": true,
@@ -296,13 +296,13 @@
       ],
       "files": 16,
       "legacy": false,
-      "manifestSha256": "ada9b7aaff396fdd3478b0024017f48486c11aa9de828bd5422661fdb526ba3e",
+      "manifestSha256": "55a5c257d5a016ac1eb0d11680f6a44d14204a9679044bf5bab47189ebaa70b5",
       "modules": [],
       "order": 70,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "ac75541256a7d60b631d93d48404ba696a0f14e200eb280f6b9707ed057a7c6a",
-      "reviewSha256": "fac640041d679bebfcff7b94c3ba8a8a352fd73d0beff9cf407e3bf455ee031b",
+      "reviewSha256": "22df9e2ddbc81560683f110eebfa7026f1c1e604bf892fab5471e637fef14b42",
       "tags": [
         "8051",
         "PWM",
@@ -310,8 +310,8 @@
       ],
       "title": "PWM 与蜂鸣器",
       "version": "1.0.0",
-      "zipBytes": 39906,
-      "zipSha256": "d764876c309895b61b8710c9061743e1ff9556152dac367726df63cbffd26697"
+      "zipBytes": 39903,
+      "zipSha256": "86e775e9897ec63a5c8ddeba2a6a68b4e767b8f2138c3972fd9a072a0d4df271"
     },
     "reliable": {
       "bundle": true,
@@ -330,7 +330,7 @@
       ],
       "files": 126,
       "legacy": false,
-      "manifestSha256": "4b016d60d0f62a19d17e1025460fc4b6e34159c7b0ba97f0df852f3ee3a49bee",
+      "manifestSha256": "01088b10824c9833115acde35d3242e4c994d48fdd3c97ad2143bd11f63a80e9",
       "modules": [
         "joint_display",
         "joint_memory",
@@ -342,7 +342,7 @@
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "b1618ebb8e03a56012c49323faf7f754614f91c8ed488fb6148cd16b04e63ad9",
-      "reviewSha256": "68d3b70fbfa3965181663ede6063efa9faf13cbd399bb64cb720f5c631bc8626",
+      "reviewSha256": "e0c2c824bd2461d725e64e73885bd4c851c4e58186e7466b324f5521ca3e832b",
       "tags": [
         "stm32f401",
         "PWM",
@@ -353,8 +353,8 @@
       ],
       "title": "关节伺服加固版 J6–J15",
       "version": "1.0.0",
-      "zipBytes": 2149790,
-      "zipSha256": "af538b5a05e1f8ae2e27c7f5a1a9e409db0cde9a6af1fa5b8a75697d20b8cc50"
+      "zipBytes": 2149791,
+      "zipSha256": "ed7b3f41416e14c3eb9536f147665a86caf4f2d43b22cdd722ef229ba80c36f8"
     },
     "rtos": {
       "bundle": true,
@@ -370,13 +370,13 @@
       ],
       "files": 136,
       "legacy": false,
-      "manifestSha256": "d159cacde301fb67d4eb3b0b1e63d56bcca1bd9b7253c5236011b205494fccc3",
+      "manifestSha256": "ce264b42ae7f4649ded1f3f96f8a68b0d601c2343c5b67f4306601364cc3cb28",
       "modules": [],
       "order": 120,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "abfc320af1c3cf850fc634d92b5409c4ac5ffa0953006cb8704e54edeaa35d0b",
-      "reviewSha256": "e691161426109d24f650d43014ac59b36c49b0f8c21bd0df7fcbf3cb038c1760",
+      "reviewSha256": "8fec6f849d6674f51f82c4f2b6557092ac43403437e3144142c04d9a46d0f296",
       "tags": [
         "stm32f401",
         "FreeRTOS",
@@ -385,8 +385,8 @@
       ],
       "title": "FreeRTOS 调度与队列",
       "version": "1.0.0",
-      "zipBytes": 611130,
-      "zipSha256": "711005063bacddea0e3fe0ab102e3c4d4b438bc1186922de6524f2d799a8b934"
+      "zipBytes": 611127,
+      "zipSha256": "f6c15e79ecdc44e32e3d9efcab81758ce1541cb93a82c060962ddabcbc575e94"
     },
     "sensors": {
       "bundle": true,
@@ -407,13 +407,13 @@
       ],
       "files": 54,
       "legacy": false,
-      "manifestSha256": "1b6418cd6f7a5219d3d78101d835a359374d07f6b96b4d84ade821d7b5f83b94",
+      "manifestSha256": "0fb7c781cc09c3f9a1dd3816b82bebcfe725cd2bd3293928e0b8980aae809b1e",
       "modules": [],
       "order": 130,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "9c51b60d2f3641b3b5b8d81decb98ce3339b41f99cd52a66011f3b0514d3f5ef",
-      "reviewSha256": "592dcce1cfb973f5f46f3901ed267f472d6859f29cab6902c461b9fed1c5a394",
+      "reviewSha256": "687867355fd0422b914acfbd5d3e58530f4dce0c09928b8def09093f565596fe",
       "tags": [
         "stm32f103",
         "传感器",
@@ -421,8 +421,8 @@
       ],
       "title": "传感器与通信协议",
       "version": "1.0.0",
-      "zipBytes": 129457,
-      "zipSha256": "9efbfed47c7c1fc50e331db25af648b6ada85370369674f842d940504f95f750"
+      "zipBytes": 129458,
+      "zipSha256": "3149ecfa6d0b8f80bcc186213bbfb57dfa13eb7267be05da23cb2e1aa5f5d448"
     },
     "seven_segment": {
       "bundle": true,
@@ -440,13 +440,13 @@
       ],
       "files": 16,
       "legacy": false,
-      "manifestSha256": "a4faa2ed6195115e1ad654780aa5b667016e3b42f382beaa02e02370b24b6674",
+      "manifestSha256": "590ac7a10a22f486dc0030fa5cb7f94fc664f731a5e31f558c07941e177fc20e",
       "modules": [],
       "order": 60,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "b8cfc659e0080aadf42f29e49a83add765c0dec87724611a5f12384225721048",
-      "reviewSha256": "4ab0dcb35f9fbb9baa05a79684f982d63c930f9bec4692b156c8554729656b31",
+      "reviewSha256": "495332fd104f264b403630a3cc4d5f290039f804d01913e8fd78b5b44bcf7ec4",
       "tags": [
         "8051",
         "数码管",
@@ -454,8 +454,8 @@
       ],
       "title": "七段数码管动态扫描",
       "version": "1.0.0",
-      "zipBytes": 38776,
-      "zipSha256": "42355f047107607d7e9ab8c41536f4d30f367e55c7d57ff7550f2d4e900f6f99"
+      "zipBytes": 38783,
+      "zipSha256": "940c54d68da741cc9492b590f46014c3197101a64f2b04cc8606e22d18bb0374"
     },
     "stm32f103": {
       "bundle": true,
@@ -473,13 +473,13 @@
       ],
       "files": 94,
       "legacy": false,
-      "manifestSha256": "80ea4a2b31e8c0560a97d15f8dcc5448a48dc1c6be21912ebfdacf41444eec25",
+      "manifestSha256": "41d1304d0845470c484a8947a56465e327e30d9b6c307ce42edf152842673c15",
       "modules": [],
       "order": 90,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "f9a884b4a97e4a91ccc07d4301284a38131b455e0ac7baf37332d8c1b9ff7f07",
-      "reviewSha256": "ae537cb483bb6e2f1c40eaa3cacb318c77f64f229f80cc2a4a4deab49d90f481",
+      "reviewSha256": "5c4bb35fc0b60aa1fd4fdf09135a4c8be037d59354c6c80d30b3424f7ca0f807",
       "tags": [
         "stm32f103",
         "PWM",
@@ -490,8 +490,8 @@
       ],
       "title": "STM32F103 与 Blue Pill",
       "version": "1.0.0",
-      "zipBytes": 218729,
-      "zipSha256": "c50d9c7718ccd20e342aaf7ed3712dfe332f3e16bb511c6b2ef033b17b253990"
+      "zipBytes": 218730,
+      "zipSha256": "2b53e88ff652488796a13ff16cf3c0e2c2568202a6dd35f31256cf3f865e36a0"
     },
     "stm32f401": {
       "bundle": true,
@@ -511,13 +511,13 @@
       ],
       "files": 115,
       "legacy": false,
-      "manifestSha256": "5bab78a810541fe1b5ce4e8bb813a51801c1ff8a0c3676a4c8fc6bf3aa5daf1d",
+      "manifestSha256": "9ad47aab011a326e61f360687111be1cdd7f74a5b07a2c2c25b9fd617647c107",
       "modules": [],
       "order": 100,
       "pixels": false,
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "060eb767efce4637351966ee2f48afc3abfc127871d47e99ffa929fe2b83fe23",
-      "reviewSha256": "32fb435ba0a6bd5d84b4ab9a70b38a47a8d04ab0310ee0040958036b47887fff",
+      "reviewSha256": "55e49fc15e42a86c311496abd59e90e19108d9da7c8fc8a3bcf11d3ea46c6a6c",
       "tags": [
         "stm32f401",
         "PWM",
@@ -530,16 +530,16 @@
       ],
       "title": "STM32F401 基础外设",
       "version": "1.0.0",
-      "zipBytes": 299490,
-      "zipSha256": "280b8008612efd6cb62bdf1ccc2a3054db3d5aaab559016c6ce6b66f13d7838d"
+      "zipBytes": 299492,
+      "zipSha256": "afa0817291589ebcdcf9a94c4c2aa485dcf8b3a445d3ca98be5ba8c7d8570ff4"
     }
   },
   "core": {
-    "sourceRevision": "4feab878f650afaa18945de49e3307d07f860140",
-    "zipBytes": 1017842,
-    "zipSha256": "2b96b829b64b9a064b85dbed39ca12977ef3ca902d7b59c95410fc02e50be472"
+    "sourceRevision": "463e4e3640db26c53c378b261070023197e83942",
+    "zipBytes": 1101623,
+    "zipSha256": "10a572ba92baa73f80717519450b1c06b649cd77c663210e320ac911b826b603"
   },
-  "coreManifestSha256": "80ad7c29417cd1b5e9d1657250be3a508fa47cc31642ceb92b03bc570373ea27",
+  "coreManifestSha256": "6bc3af9d16b8da0e0f2315b18b7faf6b0819dae447438bb98f933b850394bf2a",
   "formatVersion": 1,
   "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb"
 }

@@ -150,6 +150,15 @@ def _fields(value, required, allowed, path):
         raise ValueError(f'{path} 需要 {sorted(required)}，仅支持 {sorted(allowed)}')
 
 
+def _rails(c, row, path):
+    rails = row.get('rails', {})
+    known = {r['rail'] for r in c.raw.values() if r['rail']}
+    if not isinstance(rails, dict) or any(k not in known or type(v) not in (float, int) or
+            not 0 <= v <= 1000 or not isfinite(v) or (k == 'GND' and v) for k, v in rails.items()):
+        raise ValueError(f'{path}/rails 需要实际轨名、有限非负电压和零参考地')
+    return rails
+
+
 def _modes(c, spec, path):
     states = {}
     if not isinstance(spec, dict) or not spec:
@@ -389,11 +398,7 @@ def phases(c, conditions, loads):
         _fields(row, {'source', 'pins'}, {'source', 'pins', 'rails'}, path)
         if not isinstance(row['source'], str) or not row['source'].strip():
             raise ValueError(f'{path}/source 缺少声明来源')
-        rails = row.get('rails', {})
-        known = {r['rail'] for r in c.raw.values() if r['rail']}
-        if not isinstance(rails, dict) or any(k not in known or type(v) not in (float, int) or
-                not 0 <= v <= 1000 or not isfinite(v) or (k == 'GND' and v) for k, v in rails.items()):
-            raise ValueError(f'{path}/rails 需要实际轨名、有限非负电压和零参考地')
+        rails = _rails(c, row, path)
         states = _modes(c, row['pins'], path + '/pins')
         start, c.phase = len(c.assessments), name
         keys = sorted({c.on[ep] for ep in states})

@@ -1,6 +1,6 @@
 """Pure simulation-time step evaluator. One millisecond is 10**9 ps.
 
-An action is returned unchanged. The caller applies it (press defaults to
+Legacy actions are returned unchanged. The caller applies them (press defaults to
 40 ms, serial input to RX) and acknowledges dispatch by calling advance again.
 Events are deltas, in wire order for equal timestamps. GPIO traces are cumulative
 within one session. Both restart and reopen start a new simulation clock.
@@ -12,6 +12,7 @@ from heapq import merge
 from itertools import groupby
 from math import isfinite
 
+from .interaction import Interactions
 from .stimulus import assess, compile_batch, pot_steps
 
 _MS = 10**9
@@ -207,6 +208,7 @@ class Engine:
         self._steps = []
         self._batches = {}
         self._inputs = plan.get("inputs", {})
+        self.interactions = Interactions(plan)
         for index, step in enumerate(plan["steps"]):
             try:
                 expanded = (
@@ -215,8 +217,13 @@ class Engine:
                     else [step]
                 )
                 for action in expanded:
-                    op, spec = _validate(action, index)
-                    if op == "stimulus":
+                    if isinstance(action, dict) and "interact" in action:
+                        op, spec = "interact", self.interactions.compile(action)
+                        if spec:
+                            _validate(spec, index)
+                    else:
+                        op, spec = _validate(action, index)
+                    if "stimulus" in spec:
                         self._batches[len(self._steps)] = compile_batch(
                             spec, self._inputs, plan.get("channels", {})
                         )
@@ -257,11 +264,15 @@ class Engine:
         if self.index == len(self._steps):
             self.status = "pass"
 
-    def advance(self, now_ps: int, events: list[dict], channels: dict) -> list[dict]:
+    def advance(
+        self, now_ps: int, events: list[dict], channels: dict, *, analog=None
+    ) -> list[dict]:
         if self.status != "running":
             return []
         if self._pending:
-            restart = self._steps[self.index][0] == "action"
+            op, spec, original = self._steps[self.index]
+            restart = op == "action"
+            status, evidence = "pass", {}
             if self.index in self._batches:
                 edges, duration = self._batches[self.index]
                 if now_ps < self._now + duration:
@@ -272,6 +283,19 @@ class Engine:
                 # As for press/serial, let subsequent conditions consume feedback
                 # collected during the action. A new dispatch still uses now_ps.
                 evidence["verifiedPs"] = now_ps
+            if op == "interact":
+                observed, details = self.interactions.observe(
+                    original,
+                    now_ps,
+                    channels,
+                    analog,
+                    command=spec,
+                    dispatched=self._now,
+                )
+                evidence.update(details)
+                if status == "pass":
+                    status = observed
+            if evidence:
                 self._finish(
                     self._now if status == "pass" else now_ps, status, evidence=evidence
                 )
@@ -289,10 +313,15 @@ class Engine:
             op, spec, original = self._steps[self.index]
             if op == "action" and spec[op] == "start":
                 self._finish(0)
-            elif op in _ACTIONS:
+            elif op == "interact" and not spec:
+                status, evidence = self.interactions.observe(
+                    original, now_ps, channels, analog
+                )
+                self._finish(now_ps, status, evidence=evidence)
+            elif op in _ACTIONS or op == "interact":
                 # Everything already observed in this batch predates dispatch.
                 self._pending = True
-                return [original]
+                return [spec if op == "interact" else original]
             elif op == "delayMs":
                 end = self._since + _time(spec[op], op)
                 if now_ps < end:

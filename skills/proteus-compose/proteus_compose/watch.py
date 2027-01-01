@@ -1,4 +1,4 @@
-"""Offline CPU state at bounded simulation times, with raw cold-start controls."""
+"""CPU state from bounded offline runs or calibrated Proteus debug windows."""
 from pathlib import Path
 import subprocess
 
@@ -16,10 +16,12 @@ from .ucsim_backend import UcsimEngine
 
 
 def register(sub):
-    p = sub.add_parser('watch', help='离线读 SRAM、8051 片内存储器与 CPU 寄存器，含无观察点对照')
-    p.add_argument('manifest', type=Path)
-    p.add_argument('--scenario', type=Path, required=True, help='与 simulate 相同的场景，提供时长和激励')
-    p.add_argument('--plan', type=Path, required=True, help='观察点 v1 JSON')
+    p = sub.add_parser('watch', help='离线读 CPU 和存储器，或用 Proteus 原生窗口观测断点、寄存器与 SRAM')
+    p.add_argument('manifest', type=Path, metavar='INPUT', help='离线清单或 --native 的 .pdsprj 工程')
+    backend = p.add_mutually_exclusive_group(required=True)
+    backend.add_argument('--scenario', type=Path, help='与 simulate 相同的离线场景，提供时长和激励')
+    backend.add_argument('--native', action='store_true', help='Proteus 8.17 中文版 STM32F103C8 暂停帧')
+    p.add_argument('--plan', type=Path, required=True, help='离线 v1 或原生 v2 观察计划 JSON')
     p.add_argument('--firmware', '--hex', type=Path, dest='firmware')
     p.add_argument('-o', '--out', '--output', type=Path, required=True, help='新的采集或复判目录')
     mode = p.add_mutually_exclusive_group()
@@ -199,12 +201,15 @@ def execute(args, report):
         ('input', 'structure', 'calibration', 'offlineExecution', 'offlineInput', 'offlineObservation', 'control',
          'offlineFunction', 'nativeState', 'execution', 'function'), 'untested'))
     try:
+        if args.native:
+            from . import watch_native
+            return watch_native.execute(args, report)
         return _work(args, report)
     except ValueError:
         if report['stage'] == 'input':
             report['checks']['input'] = 'fail'
         elif report['stage'] in ('review', 'replay'):
-            report['checks']['offlineObservation'] = 'fail'
+            report['checks']['nativeState' if args.native else 'offlineObservation'] = 'fail'
         raise
     except (Incomplete, subprocess.SubprocessError) as exc:
         report['reason'] = str(exc)

@@ -444,24 +444,24 @@
       "sourceSha256": "2ae6aad93ff4b60c5cf1c4f3592476db91a3d84e81e6d11604d79ad51f87cc8b"
     },
     {
-      "bytes": 5483,
+      "bytes": 6429,
       "license": "project (no additional grant)",
       "path": "README.md",
       "purpose": "distribution",
       "required": false,
-      "sha256": "82812cab88337b5cd83c3adb25238f180cd126abe2b3d93f97a8a66294586634",
+      "sha256": "987f7cca63348648fd57b158b33ca51ea0b8e9cf098b78843982f8b3c414a545",
       "source": "distribution/core/README.md",
-      "sourceSha256": "82812cab88337b5cd83c3adb25238f180cd126abe2b3d93f97a8a66294586634"
+      "sourceSha256": "987f7cca63348648fd57b158b33ca51ea0b8e9cf098b78843982f8b3c414a545"
     },
     {
-      "bytes": 4657,
+      "bytes": 5393,
       "license": "project (no additional grant)",
       "path": "SKILL.md",
       "purpose": "entry",
       "required": true,
-      "sha256": "4f5a021654a74be09d00809a166d695cbefc4eb43a58fb4ac5377c194bc26c96",
+      "sha256": "02ea379ced7b2148e614393ed57b177c01a0c4a354ca9faf36f8fadab84edc64",
       "source": "SKILL.md",
-      "sourceSha256": "4f5a021654a74be09d00809a166d695cbefc4eb43a58fb4ac5377c194bc26c96"
+      "sourceSha256": "02ea379ced7b2148e614393ed57b177c01a0c4a354ca9faf36f8fadab84edc64"
     },
     {
       "bytes": 902,
@@ -514,44 +514,44 @@
       "sourceSha256": "4e81675efefa2807f14f790ffe4f87ce69507437383c1d562db2dff6f3b9c9dc"
     },
     {
-      "bytes": 19654,
+      "bytes": 21819,
       "license": "project (no additional grant)",
       "path": "proteus_compose/analog.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "34f5c96944b29acdefa431b2a852c4914b43b9290930a5b33155a724442998bb",
+      "sha256": "46f5b43180f47224b13f5c3c8acff86308a04fef162b9d6539e2d57850279159",
       "source": "proteus_compose/analog.py",
-      "sourceSha256": "34f5c96944b29acdefa431b2a852c4914b43b9290930a5b33155a724442998bb"
+      "sourceSha256": "46f5b43180f47224b13f5c3c8acff86308a04fef162b9d6539e2d57850279159"
     },
     {
-      "bytes": 18570,
+      "bytes": 30273,
       "license": "project (no additional grant)",
       "path": "proteus_compose/analog_stats.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "13f4962fe580af28c84eb454476f236c09c700046d5a91157b709b5b9f0a98e8",
+      "sha256": "f08cc6f9125b7463c127ad42873e9d8ed5923223a2726e6d83ceb1ed3c38e715",
       "source": "proteus_compose/analog_stats.py",
-      "sourceSha256": "13f4962fe580af28c84eb454476f236c09c700046d5a91157b709b5b9f0a98e8"
+      "sourceSha256": "f08cc6f9125b7463c127ad42873e9d8ed5923223a2726e6d83ceb1ed3c38e715"
     },
     {
-      "bytes": 17539,
+      "bytes": 17682,
       "license": "project (no additional grant)",
       "path": "proteus_compose/arm_backend.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "a54fd4e8f93a501dd6a57ee89e60388db2296a0b7fc8ff176fe28367bf8a3fc4",
+      "sha256": "025374f2403507523841c06392ea3d5c19e5b0b39ee585b5d25c33b01ee6fcff",
       "source": "proteus_compose/arm_backend.py",
-      "sourceSha256": "a54fd4e8f93a501dd6a57ee89e60388db2296a0b7fc8ff176fe28367bf8a3fc4"
+      "sourceSha256": "025374f2403507523841c06392ea3d5c19e5b0b39ee585b5d25c33b01ee6fcff"
     },
     {
-      "bytes": 26783,
+      "bytes": 32014,
       "license": "project (no additional grant)",
       "path": "proteus_compose/arm_bus.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "4bcf4301ec4d2c54c83f932abfb5cd50292d38ea36b43b49f4ba4d653aeb100b",
+      "sha256": "11dab9d3616696f0482d5f9166b32fd0c710f3f6dc63d3f7f718092d9774b621",
       "source": "proteus_compose/arm_bus.py",
-      "sourceSha256": "4bcf4301ec4d2c54c83f932abfb5cd50292d38ea36b43b49f4ba4d653aeb100b"
+      "sourceSha256": "11dab9d3616696f0482d5f9166b32fd0c710f3f6dc63d3f7f718092d9774b621"
     },
     {
       "bytes": 6451,
@@ -624,24 +624,24 @@
       "sourceSha256": "92917de6f66c530af46dfc859827bd6e410d85f1a77a587e0ab97cd40091e049"
     },
     {
-      "bytes": 12665,
+      "bytes": 13152,
       "license": "project (no additional grant)",
       "path": "proteus_compose/arm_review.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "feef9ed44a01f9f62ec5737f40ff1f76e1d0a180a7b2c034919aba76e7763f83",
+      "sha256": "a7ef36e9f98a4ba0d8256c2643006d6b9b837ba5128fd024dbfc6659c6af91f7",
       "source": "proteus_compose/arm_review.py",
-      "sourceSha256": "feef9ed44a01f9f62ec5737f40ff1f76e1d0a180a7b2c034919aba76e7763f83"
+      "sourceSha256": "a7ef36e9f98a4ba0d8256c2643006d6b9b837ba5128fd024dbfc6659c6af91f7"
     },
     {
-      "bytes": 10596,
+      "bytes": 11034,
       "license": "project (no additional grant)",
       "path": "proteus_compose/arm_scenario.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "057fa788bfe0b37a7d4701462098ed990028c15b8535afecb73b6cf3bce2ade1",
+      "sha256": "7242914118f9b0aeb720425440eb966f01fd429e6ff1d1ab028c2c98d1e1ec7d",
       "source": "proteus_compose/arm_scenario.py",
-      "sourceSha256": "057fa788bfe0b37a7d4701462098ed990028c15b8535afecb73b6cf3bce2ade1"
+      "sourceSha256": "7242914118f9b0aeb720425440eb966f01fd429e6ff1d1ab028c2c98d1e1ec7d"
     },
     {
       "bytes": 25295,
@@ -654,14 +654,14 @@
       "sourceSha256": "a2c6634e5c6c0ff47f65a50cf46fd2ef822e787c4686fb057e81669cf575a1b1"
     },
     {
-      "bytes": 4314,
+      "bytes": 4507,
       "license": "project (no additional grant)",
       "path": "proteus_compose/arm_simulation.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "e94c503ee1ccd9d4989cc01b8e7646f18c74f4849c2f32e6a8ee210ebca6f365",
+      "sha256": "84b97b2107ca389b75b40287cf354daaaddbdfe91d7ffea20da2da8e25f94bb5",
       "source": "proteus_compose/arm_simulation.py",
-      "sourceSha256": "e94c503ee1ccd9d4989cc01b8e7646f18c74f4849c2f32e6a8ee210ebca6f365"
+      "sourceSha256": "84b97b2107ca389b75b40287cf354daaaddbdfe91d7ffea20da2da8e25f94bb5"
     },
     {
       "bytes": 10366,
@@ -712,6 +712,16 @@
       "sha256": "4845889901cf158f9a7c312adc05a80c26863c0d9507bec857276a2be015e2d8",
       "source": "proteus_compose/calibration.py",
       "sourceSha256": "4845889901cf158f9a7c312adc05a80c26863c0d9507bec857276a2be015e2d8"
+    },
+    {
+      "bytes": 13028,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/capabilities.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "fd147243211e5439c41bf9add6b971dd364e0443f04ccf8aadde7ab7dfd66db0",
+      "source": "proteus_compose/capabilities.py",
+      "sourceSha256": "fd147243211e5439c41bf9add6b971dd364e0443f04ccf8aadde7ab7dfd66db0"
     },
     {
       "bytes": 9131,
@@ -774,14 +784,14 @@
       "sourceSha256": "7d9e8c20b755c12762d1ba4b4c0cdf9ab3d9d4fbee44b56b4deb1b29d8d09784"
     },
     {
-      "bytes": 11377,
+      "bytes": 11471,
       "license": "project (no additional grant)",
       "path": "proteus_compose/cli.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "9982a9e781bcf9e68950aaf56038cf95c9b9018b199a0998c9cf55d611680312",
+      "sha256": "40e8ff1c40f917683c4a6ad1c90a17af6cf03d43c49b1ddddd7e997ff3721b68",
       "source": "proteus_compose/cli.py",
-      "sourceSha256": "9982a9e781bcf9e68950aaf56038cf95c9b9018b199a0998c9cf55d611680312"
+      "sourceSha256": "40e8ff1c40f917683c4a6ad1c90a17af6cf03d43c49b1ddddd7e997ff3721b68"
     },
     {
       "bytes": 5802,
@@ -834,6 +844,16 @@
       "sourceSha256": "f3ad604439d9443aa89e62592418eccd15f50b118d52746e086028db88733f10"
     },
     {
+      "bytes": 6020,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/desktop_activation.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "ce6ab7f422ee4f1066b47e0fe3bde755c5b3c3d94a05290d221b3f99c625774e",
+      "source": "proteus_compose/desktop_activation.py",
+      "sourceSha256": "ce6ab7f422ee4f1066b47e0fe3bde755c5b3c3d94a05290d221b3f99c625774e"
+    },
+    {
       "bytes": 7452,
       "license": "project (no additional grant)",
       "path": "proteus_compose/diagnostics.py",
@@ -852,6 +872,16 @@
       "sha256": "d083d2beee7ff4c6d21b77df3d5984bde5cc956aeb156f497985407e89a5a145",
       "source": "proteus_compose/digital_wave.py",
       "sourceSha256": "d083d2beee7ff4c6d21b77df3d5984bde5cc956aeb156f497985407e89a5a145"
+    },
+    {
+      "bytes": 18592,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/dynamic_erc.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "431beea54367c7a4b5864882332d8d19d43d0196408aff2bd1e020c02f35fbbd",
+      "source": "proteus_compose/dynamic_erc.py",
+      "sourceSha256": "431beea54367c7a4b5864882332d8d19d43d0196408aff2bd1e020c02f35fbbd"
     },
     {
       "bytes": 16408,
@@ -954,6 +984,16 @@
       "sourceSha256": "f635d310b73fc837bf7c0b9dc7beb9216dda6017e2ab3327298a81bcc039e171"
     },
     {
+      "bytes": 16295,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/fault.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "cfce6b258329d4864854c864c2f79d84875dc9facb2fa397006a0e6c06840276",
+      "source": "proteus_compose/fault.py",
+      "sourceSha256": "cfce6b258329d4864854c864c2f79d84875dc9facb2fa397006a0e6c06840276"
+    },
+    {
       "bytes": 6376,
       "license": "project (no additional grant)",
       "path": "proteus_compose/firmware.py",
@@ -964,14 +1004,14 @@
       "sourceSha256": "b4366d47033daf3366ade6f4723f0afe99301cc42225bd004719e4c041bd3a8e"
     },
     {
-      "bytes": 16026,
+      "bytes": 16086,
       "license": "project (no additional grant)",
       "path": "proteus_compose/health.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "a98a922e4b966f96329116142d4a429afabcc30fce2c2feab2082c6f46c372cc",
+      "sha256": "f3ef8ffb4ac5ed931b1d9a72c081c7655f1e8da26d495e84b06f3271dc733e02",
       "source": "proteus_compose/health.py",
-      "sourceSha256": "a98a922e4b966f96329116142d4a429afabcc30fce2c2feab2082c6f46c372cc"
+      "sourceSha256": "f3ef8ffb4ac5ed931b1d9a72c081c7655f1e8da26d495e84b06f3271dc733e02"
     },
     {
       "bytes": 44703,
@@ -984,14 +1024,14 @@
       "sourceSha256": "000cd24c3d044a382b4b37920b369da8bb5d0468292b0cc71bf9ba23c4a0b35a"
     },
     {
-      "bytes": 7119,
+      "bytes": 8133,
       "license": "project (no additional grant)",
       "path": "proteus_compose/i2c_desktop.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "7972fd92849e1e8d4475def4d9b1b58ac560cd0b994d055e401ad5c777c54d7e",
+      "sha256": "c93f5730393f2cf6f2e7941a46351f1889f52b067b8070b1c46309177cbe5f53",
       "source": "proteus_compose/i2c_desktop.py",
-      "sourceSha256": "7972fd92849e1e8d4475def4d9b1b58ac560cd0b994d055e401ad5c777c54d7e"
+      "sourceSha256": "c93f5730393f2cf6f2e7941a46351f1889f52b067b8070b1c46309177cbe5f53"
     },
     {
       "bytes": 3955,
@@ -1074,6 +1114,16 @@
       "sourceSha256": "ab15987eae921b9d287cb95ccf2709171718ba6c3069a2881ee90a9835917ab2"
     },
     {
+      "bytes": 13948,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/interaction.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "5a9637d0a722bc8ade62f75075d3be9d323289e9068532196b2291b288e97419",
+      "source": "proteus_compose/interaction.py",
+      "sourceSha256": "5a9637d0a722bc8ade62f75075d3be9d323289e9068532196b2291b288e97419"
+    },
+    {
       "bytes": 5983,
       "license": "project (no additional grant)",
       "path": "proteus_compose/keypad.py",
@@ -1092,6 +1142,16 @@
       "sha256": "3ed7b0501455c5a254096f7272315521929a6054272f79e8524fe4e1799b1744",
       "source": "proteus_compose/layout_review.py",
       "sourceSha256": "3ed7b0501455c5a254096f7272315521929a6054272f79e8524fe4e1799b1744"
+    },
+    {
+      "bytes": 13309,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/logic_analyzer.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "4c85ad369a733b1452e4a8062c4f1f9abcc1b71a49e41c8cf85e84d67afae4a1",
+      "source": "proteus_compose/logic_analyzer.py",
+      "sourceSha256": "4c85ad369a733b1452e4a8062c4f1f9abcc1b71a49e41c8cf85e84d67afae4a1"
     },
     {
       "bytes": 7110,
@@ -1124,14 +1184,14 @@
       "sourceSha256": "c1464805bc67de879befe2146efcd3d194b4b1a1c1a8881cb5ac807b6f4d0bb0"
     },
     {
-      "bytes": 7090,
+      "bytes": 7747,
       "license": "project (no additional grant)",
       "path": "proteus_compose/meters.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "1442a98ee95a2f2c920896b97453dbf1292d4a3f78c99976a25a732e7657a236",
+      "sha256": "c0ec7f8f58ad0ca91cd6004e93854610551c0a7a1b404035bdefe2b6e65d13a2",
       "source": "proteus_compose/meters.py",
-      "sourceSha256": "1442a98ee95a2f2c920896b97453dbf1292d4a3f78c99976a25a732e7657a236"
+      "sourceSha256": "c0ec7f8f58ad0ca91cd6004e93854610551c0a7a1b404035bdefe2b6e65d13a2"
     },
     {
       "bytes": 31197,
@@ -1174,24 +1234,24 @@
       "sourceSha256": "2d026d0c03a94aadb5c5c80d4d976e8c1f75f13acdc2022eba3ac275010aa5e3"
     },
     {
-      "bytes": 16125,
+      "bytes": 17424,
       "license": "project (no additional grant)",
       "path": "proteus_compose/native.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "a08c3464f39b542301e515b19a0c22a4ce7b718a1a8a4a7aa96a8458fb5abbf3",
+      "sha256": "d2062897bf120815b754a96b4289599bf4780d6c12f53c5e53db689411ac50d3",
       "source": "proteus_compose/native.py",
-      "sourceSha256": "a08c3464f39b542301e515b19a0c22a4ce7b718a1a8a4a7aa96a8458fb5abbf3"
+      "sourceSha256": "d2062897bf120815b754a96b4289599bf4780d6c12f53c5e53db689411ac50d3"
     },
     {
-      "bytes": 8224,
+      "bytes": 11549,
       "license": "project (no additional grant)",
       "path": "proteus_compose/native_desktop.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "649aca274f6f8fe0f74afd895b959de615276ef8363f25ec585b6c9123db9406",
+      "sha256": "9765485f62864cfce09666169b5cea587e7a12284f9adce942ecbf242d19e5ca",
       "source": "proteus_compose/native_desktop.py",
-      "sourceSha256": "649aca274f6f8fe0f74afd895b959de615276ef8363f25ec585b6c9123db9406"
+      "sourceSha256": "9765485f62864cfce09666169b5cea587e7a12284f9adce942ecbf242d19e5ca"
     },
     {
       "bytes": 3479,
@@ -1224,34 +1284,34 @@
       "sourceSha256": "ada51b656e8cce417448a47b7ea5f8107d8419451525d3eeba84b50ec51a077f"
     },
     {
-      "bytes": 15191,
+      "bytes": 15921,
       "license": "project (no additional grant)",
       "path": "proteus_compose/pages.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "b68351a5a6e9c0c46af5b994e65364b3aa45e0aafc797fa1442a3f22df2cf26d",
+      "sha256": "2f9ff39884b583e068f788427db148beb9adcf8cde3d3686ce93697e2a5a1993",
       "source": "proteus_compose/pages.py",
-      "sourceSha256": "b68351a5a6e9c0c46af5b994e65364b3aa45e0aafc797fa1442a3f22df2cf26d"
+      "sourceSha256": "2f9ff39884b583e068f788427db148beb9adcf8cde3d3686ce93697e2a5a1993"
     },
     {
-      "bytes": 11252,
+      "bytes": 11574,
       "license": "project (no additional grant)",
       "path": "proteus_compose/pages_binary.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "a754af0d9630ad4787af2840b054b0303a42b01ad0f7b435709a239694dc9fd8",
+      "sha256": "90a265314690243a4fb65abe3b560fa8de5a84ee617059b3b05281e746664f94",
       "source": "proteus_compose/pages_binary.py",
-      "sourceSha256": "a754af0d9630ad4787af2840b054b0303a42b01ad0f7b435709a239694dc9fd8"
+      "sourceSha256": "90a265314690243a4fb65abe3b560fa8de5a84ee617059b3b05281e746664f94"
     },
     {
-      "bytes": 8052,
+      "bytes": 17421,
       "license": "project (no additional grant)",
       "path": "proteus_compose/pages_edit.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "dea28a27bf6849ef7a557f4dfa04eedd0721d193961a8f41492985f48aa95102",
+      "sha256": "3fdac8007f7a3cc50699690ae66d46f63fd6ab0431c2d9ba0141ca95bb5a34ec",
       "source": "proteus_compose/pages_edit.py",
-      "sourceSha256": "dea28a27bf6849ef7a557f4dfa04eedd0721d193961a8f41492985f48aa95102"
+      "sourceSha256": "3fdac8007f7a3cc50699690ae66d46f63fd6ab0431c2d9ba0141ca95bb5a34ec"
     },
     {
       "bytes": 14338,
@@ -1262,6 +1322,16 @@
       "sha256": "9e0268dae1666520b697c96f03de5dad57da5ca6346b1b248579363e91839596",
       "source": "proteus_compose/pages_net.py",
       "sourceSha256": "9e0268dae1666520b697c96f03de5dad57da5ca6346b1b248579363e91839596"
+    },
+    {
+      "bytes": 8489,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/peripheral_model.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "0c8adff92913da4a48293870d46e7ed55287b2c1a1b9bea6ad5634c2405573ac",
+      "source": "proteus_compose/peripheral_model.py",
+      "sourceSha256": "0c8adff92913da4a48293870d46e7ed55287b2c1a1b9bea6ad5634c2405573ac"
     },
     {
       "bytes": 5863,
@@ -1284,44 +1354,44 @@
       "sourceSha256": "5c1b2b8fd42b3267a57319eedb46e63b98cab8f89ef3421d32b4dca451ee2353"
     },
     {
-      "bytes": 5126,
+      "bytes": 5853,
       "license": "project (no additional grant)",
       "path": "proteus_compose/placement.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "e3385a8741cd8c5fea0fa4fab3ea06614e5fbbffe641c1f474244e77e5d141d8",
+      "sha256": "6e32d3d5b9aaab5ba36dc0657417e2b0f167cf66d6e99e83b9cf70bf3fa053e6",
       "source": "proteus_compose/placement.py",
-      "sourceSha256": "e3385a8741cd8c5fea0fa4fab3ea06614e5fbbffe641c1f474244e77e5d141d8"
+      "sourceSha256": "6e32d3d5b9aaab5ba36dc0657417e2b0f167cf66d6e99e83b9cf70bf3fa053e6"
     },
     {
-      "bytes": 8514,
+      "bytes": 16277,
       "license": "project (no additional grant)",
       "path": "proteus_compose/placement_constraints.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "41b964df34a48acfa54d2e49f2a42e339d8c816be6921a5b73268cfd93eda1f8",
+      "sha256": "67b22291a4ffec1a766098e5c91ce39b85586e7de99990e24d232ec0d4fe0f10",
       "source": "proteus_compose/placement_constraints.py",
-      "sourceSha256": "41b964df34a48acfa54d2e49f2a42e339d8c816be6921a5b73268cfd93eda1f8"
+      "sourceSha256": "67b22291a4ffec1a766098e5c91ce39b85586e7de99990e24d232ec0d4fe0f10"
     },
     {
-      "bytes": 11896,
+      "bytes": 12688,
       "license": "project (no additional grant)",
       "path": "proteus_compose/placement_geometry.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "9cbd40c8a2f923a033f3d2b1025487759f7fb9be0bad202990cc8dd8563ea006",
+      "sha256": "2a6a497f004033cafc5a3429945a7c4e618885b8ec34f4b4956662190e6900c2",
       "source": "proteus_compose/placement_geometry.py",
-      "sourceSha256": "9cbd40c8a2f923a033f3d2b1025487759f7fb9be0bad202990cc8dd8563ea006"
+      "sourceSha256": "2a6a497f004033cafc5a3429945a7c4e618885b8ec34f4b4956662190e6900c2"
     },
     {
-      "bytes": 14641,
+      "bytes": 20738,
       "license": "project (no additional grant)",
       "path": "proteus_compose/placement_project.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "b03c27cf69c7baae8504d725b75abc581579b70be36a8feabbf0f81a414dbdb6",
+      "sha256": "98cb31b1870d9c957fd27f7a519a1eb779e251d04131b94d961a153674178214",
       "source": "proteus_compose/placement_project.py",
-      "sourceSha256": "b03c27cf69c7baae8504d725b75abc581579b70be36a8feabbf0f81a414dbdb6"
+      "sourceSha256": "98cb31b1870d9c957fd27f7a519a1eb779e251d04131b94d961a153674178214"
     },
     {
       "bytes": 9567,
@@ -1334,14 +1404,14 @@
       "sourceSha256": "0e98a120d4addb21e1223194c677e558bff002586db3b3ef99b984195a9e44fe"
     },
     {
-      "bytes": 10375,
+      "bytes": 16883,
       "license": "project (no additional grant)",
       "path": "proteus_compose/probe.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "87c76ca4df3d9e868db7ce1b38a6725e108c0ffec7dde483c755d598e07c6612",
+      "sha256": "0209afa7d2ebd8450ee3c5adedeffb6c7ea0010c8067135ae86200bbce6333fa",
       "source": "proteus_compose/probe.py",
-      "sourceSha256": "87c76ca4df3d9e868db7ce1b38a6725e108c0ffec7dde483c755d598e07c6612"
+      "sourceSha256": "0209afa7d2ebd8450ee3c5adedeffb6c7ea0010c8067135ae86200bbce6333fa"
     },
     {
       "bytes": 6304,
@@ -1364,14 +1434,14 @@
       "sourceSha256": "4d1d4b199ab05dd276d48433f4491e9d896e64f13a7de489ee9702258b52a0b9"
     },
     {
-      "bytes": 17417,
+      "bytes": 23403,
       "license": "project (no additional grant)",
       "path": "proteus_compose/project_erc.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "cf3c46024ce1a779edde123d26706a862f9637b1258e0aadd0f15aa3396c78d9",
+      "sha256": "00687a431b9e6c238e5450fdceb45a1b2e0d2a3eaa16acb60e9649f9b726de97",
       "source": "proteus_compose/project_erc.py",
-      "sourceSha256": "cf3c46024ce1a779edde123d26706a862f9637b1258e0aadd0f15aa3396c78d9"
+      "sourceSha256": "00687a431b9e6c238e5450fdceb45a1b2e0d2a3eaa16acb60e9649f9b726de97"
     },
     {
       "bytes": 19696,
@@ -1384,14 +1454,14 @@
       "sourceSha256": "a6dffd4c06b86c9d60d090f24ef35c541bc295dc8ae507e96f5361d673a88c86"
     },
     {
-      "bytes": 22678,
+      "bytes": 22740,
       "license": "project (no additional grant)",
       "path": "proteus_compose/project_erc_rules.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "5615cceda503939ff683067a62939430813390661140c8d1ff13ee9915a2da62",
+      "sha256": "48e1203e35d20f64473f869c143bc8ecc349776a4093feb2eba3e6850de56aa3",
       "source": "proteus_compose/project_erc_rules.py",
-      "sourceSha256": "5615cceda503939ff683067a62939430813390661140c8d1ff13ee9915a2da62"
+      "sourceSha256": "48e1203e35d20f64473f869c143bc8ecc349776a4093feb2eba3e6850de56aa3"
     },
     {
       "bytes": 7980,
@@ -1624,24 +1694,24 @@
       "sourceSha256": "94b1ad485d28593acb98fa940e95dbb29f6b451b40c59329d28d05824df00b58"
     },
     {
-      "bytes": 19320,
+      "bytes": 19574,
       "license": "project (no additional grant)",
       "path": "proteus_compose/run_io.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "d381f5547a47d3d1abe75cc323d1165bb8841b263e7dd2958ff84cb9841147e9",
+      "sha256": "3e65fa9f5e39444b9883e4def352b894754ddb991e8d8f65819b6c9c61972186",
       "source": "proteus_compose/run_io.py",
-      "sourceSha256": "d381f5547a47d3d1abe75cc323d1165bb8841b263e7dd2958ff84cb9841147e9"
+      "sourceSha256": "3e65fa9f5e39444b9883e4def352b894754ddb991e8d8f65819b6c9c61972186"
     },
     {
-      "bytes": 16801,
+      "bytes": 18014,
       "license": "project (no additional grant)",
       "path": "proteus_compose/run_steps.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "d5d0b456d457093871e09e0010fae45ee3aed83c3f048a9c055c8b55595337a3",
+      "sha256": "a2627c06e3fa44418cfef13d73fb14a8c45edf5ca193ef86422e40383152e9b8",
       "source": "proteus_compose/run_steps.py",
-      "sourceSha256": "d5d0b456d457093871e09e0010fae45ee3aed83c3f048a9c055c8b55595337a3"
+      "sourceSha256": "a2627c06e3fa44418cfef13d73fb14a8c45edf5ca193ef86422e40383152e9b8"
     },
     {
       "bytes": 16688,
@@ -1654,14 +1724,14 @@
       "sourceSha256": "039711818dd3120d15172dac3d528d17a750f4c485d0806881c67eac8cde7802"
     },
     {
-      "bytes": 30350,
+      "bytes": 30504,
       "license": "project (no additional grant)",
       "path": "proteus_compose/scenario_run.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "e8da399a4e8def825bc729166ce505d5782517d9dceeb82bb709bddbc4256bde",
+      "sha256": "77aa38672ea21dc869066ffbafbdad8674067c1f37641c1ee8ab5f6c7ddc4a02",
       "source": "proteus_compose/scenario_run.py",
-      "sourceSha256": "e8da399a4e8def825bc729166ce505d5782517d9dceeb82bb709bddbc4256bde"
+      "sourceSha256": "77aa38672ea21dc869066ffbafbdad8674067c1f37641c1ee8ab5f6c7ddc4a02"
     },
     {
       "bytes": 2771,
@@ -1714,14 +1784,14 @@
       "sourceSha256": "61e3589e5ca1a1213a0b3bbd1d02b0c377cd8d86ea605a9c8b4ec7d5c928ae40"
     },
     {
-      "bytes": 14247,
+      "bytes": 14439,
       "license": "project (no additional grant)",
       "path": "proteus_compose/stimulus.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "35bd268e0195848ab8f1b2d10402291ef06e99af2a6c1c55a157d60df6ae19c6",
+      "sha256": "506913b68d8953b8ae01f5e80e606f8972111fb2dd8a69f800b16b330e7bf97f",
       "source": "proteus_compose/stimulus.py",
-      "sourceSha256": "35bd268e0195848ab8f1b2d10402291ef06e99af2a6c1c55a157d60df6ae19c6"
+      "sourceSha256": "506913b68d8953b8ae01f5e80e606f8972111fb2dd8a69f800b16b330e7bf97f"
     },
     {
       "bytes": 4886,
@@ -1754,6 +1824,36 @@
       "sourceSha256": "4cc67895534d14a55a83b36b51e92718611d1b88c2adee0e2694cab176c47675"
     },
     {
+      "bytes": 13676,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/timing.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "8811701ada3428f0dc02f7998ba99fa79a8366cbf0ed59d642867d4f80d7b4ec",
+      "source": "proteus_compose/timing.py",
+      "sourceSha256": "8811701ada3428f0dc02f7998ba99fa79a8366cbf0ed59d642867d4f80d7b4ec"
+    },
+    {
+      "bytes": 9916,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/timing_capture.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "4e3530df3b6236f10855e2cb75cc8ce5b3c84455a650e26995bc330aa40c37c7",
+      "source": "proteus_compose/timing_capture.py",
+      "sourceSha256": "4e3530df3b6236f10855e2cb75cc8ce5b3c84455a650e26995bc330aa40c37c7"
+    },
+    {
+      "bytes": 10767,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/timing_events.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "0c02b444dfaa8b8373274d561fa99787d3a49eb1de222cbb297e02e26016d346",
+      "source": "proteus_compose/timing_events.py",
+      "sourceSha256": "0c02b444dfaa8b8373274d561fa99787d3a49eb1de222cbb297e02e26016d346"
+    },
+    {
       "bytes": 10649,
       "license": "project (no additional grant)",
       "path": "proteus_compose/ucsim.py",
@@ -1784,14 +1884,14 @@
       "sourceSha256": "a33970b16547e9027c6b1cb86352a8b5ebea14479f04ee8eba8d5362006be846"
     },
     {
-      "bytes": 11126,
+      "bytes": 11543,
       "license": "project (no additional grant)",
       "path": "proteus_compose/watch.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "76b94942edc3332791a128b901adbcaa67aa2b641e49f00f2db697961afd1cae",
+      "sha256": "2775da6e3e46196ebe04499d8c1c17e0eaa6447ef7914b81869bb6794ae78d0a",
       "source": "proteus_compose/watch.py",
-      "sourceSha256": "76b94942edc3332791a128b901adbcaa67aa2b641e49f00f2db697961afd1cae"
+      "sourceSha256": "2775da6e3e46196ebe04499d8c1c17e0eaa6447ef7914b81869bb6794ae78d0a"
     },
     {
       "bytes": 5797,
@@ -1812,6 +1912,36 @@
       "sha256": "0c63d1029d6714a78bfb6e84c4193ed638f619389a8aeae42b4e23b16f16e7a3",
       "source": "proteus_compose/watch_arm.py",
       "sourceSha256": "0c63d1029d6714a78bfb6e84c4193ed638f619389a8aeae42b4e23b16f16e7a3"
+    },
+    {
+      "bytes": 10355,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/watch_desktop.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "6e8687e860cb411cf85ed9b080feff66ac6fe45daab125b9c4edd29928e06ff2",
+      "source": "proteus_compose/watch_desktop.py",
+      "sourceSha256": "6e8687e860cb411cf85ed9b080feff66ac6fe45daab125b9c4edd29928e06ff2"
+    },
+    {
+      "bytes": 27766,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/watch_native.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "51ed80c9f55eef6fbbe08e33d1b5b845395ffa3dfb971ee81ebbf799ee270446",
+      "source": "proteus_compose/watch_native.py",
+      "sourceSha256": "51ed80c9f55eef6fbbe08e33d1b5b845395ffa3dfb971ee81ebbf799ee270446"
+    },
+    {
+      "bytes": 7878,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/watch_pixels.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "eb8245be7b7c55aa95cfd4f1dec8efe734f17168503abd8699b1072970fa1910",
+      "source": "proteus_compose/watch_pixels.py",
+      "sourceSha256": "eb8245be7b7c55aa95cfd4f1dec8efe734f17168503abd8699b1072970fa1910"
     },
     {
       "bytes": 13213,
@@ -2206,7 +2336,7 @@
     2
   ],
   "snapshotGenerator": "0.2.0",
-  "sourceRevision": "4feab878f650afaa18945de49e3307d07f860140",
-  "sourceSha256": "f03d4fa3a82321c5008dcb4f22ab7c80fd8d530525e977c68797b548434ad003",
+  "sourceRevision": "463e4e3640db26c53c378b261070023197e83942",
+  "sourceSha256": "e9b0f6b53e1b50e2a0421c29a2897094cd5706c139352f17ad56755511e08a6d",
   "sourceType": "commit"
 }

@@ -45,7 +45,7 @@ def validate(plan):
     keys(
         plan,
         {"schemaVersion", "channels", "steps"},
-        {"inputs", "decoders", "timeoutMs", "tickMs"},
+        {"inputs", "decoders", "timeoutMs", "tickMs", "interactions"},
         "run",
     )
     require(integer(plan["schemaVersion"], 1, 1), "需要 schemaVersion=1")
@@ -130,7 +130,7 @@ class Controller:
         actions = (
             []
             if self.restart_pending
-            else self.engine.advance(now, self.buffer, s.channels)
+            else self.engine.advance(now, self.buffer, s.channels, analog=s.analog)
         )
         self.buffer = []
         for r in self.engine.results[count:]:
@@ -533,6 +533,9 @@ def _capture(desk, project, raw, ctrl, binding, after, taps, unchanged, report, 
 
 
 def _step_difference(last, channels):
+    if 'interact' in last['step']:
+        from .interaction import difference
+        return difference(last, channels)
     signal = f"steps[{last['index']}]"
     evidence = last.get('evidence')
     common = dict(session=last['session'], ps=last['endPs'])

@@ -204,6 +204,26 @@ def heading(a, b):
     return (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
 
 
+def _crossing(a, b, c, d):
+    axis = int(a[0] == b[0])
+    if axis != int(c[0] == d[0]):
+        p = (a[0], c[1]) if axis else (c[0], a[1])
+        if ((p[axis]-a[axis])*(p[axis]-b[axis]) < 0 and
+                (p[1-axis]-c[1-axis])*(p[1-axis]-d[1-axis]) < 0):
+            return p
+
+
+def route_cost(paths, selected, joints, pitch):
+    """Score only the selected branches, including their crossings with the fixed drawing."""
+    spans = [(k, a, b) for k, path in paths.items() for a, b in _points(path)]
+    local = [(k, a, b) for k, a, b in spans if k in selected]
+    length = sum(abs(a[0]-b[0])+abs(a[1]-b[1]) for _, a, b in local)
+    bends = len(local)-len({k for k, _, _ in local})
+    crossings = {p for _, a, b in local for _, c, d in spans if (p := _crossing(a, b, c, d)) and p not in joints}
+    return dict(lengthGrid=length/UNIT, bends=bends, crossings=len(crossings),
+                costDsn=length+pitch*(4*bends+12*len(crossings)))
+
+
 def metrics(layout):
     """Describe visible paths. Geometry never joins, splits or renames a network."""
     direction, mismatches, exits, through = Counter(), [], [], []
@@ -252,11 +272,8 @@ def metrics(layout):
             if a[1-axis] == c[1-axis] and max(min(a[axis], b[axis]), min(c[axis], d[axis])) < min(
                     max(a[axis], b[axis]), max(c[axis], d[axis])):
                 duplicates.append([k, l])
-        else:
-            p = (a[0], c[1]) if axis else (c[0], a[1])
-            if ((p[axis]-a[axis])*(p[axis]-b[axis]) < 0 and
-                    (p[1-axis]-c[1-axis])*(p[1-axis]-d[1-axis]) < 0 and p not in layout.joints):
-                crosses.add(p)
+        elif (p := _crossing(a, b, c, d)) and p not in layout.joints:
+            crosses.add(p)
     for a, b in combinations(layout.shapes, 2):
         if (a.ref and a.ref == b.ref) or not svg.overlaps(a.area, b.area):
             continue

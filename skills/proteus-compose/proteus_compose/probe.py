@@ -1,7 +1,7 @@
 """Passive I²C transaction capture, with independently replayable native records."""
-from pathlib import Path
 import re
 import shutil
+from pathlib import Path
 
 from .instrument_cli import desktop_arg, desktop_path
 from .instruments import load_plan, read_json, require, verify_instrument_sdf
@@ -19,21 +19,27 @@ def register(sub):
     p.add_argument('--timeout', type=int, default=12, help='等待事务的最长墙钟秒数，1–60')
     p.add_argument('--expect-ack', action='store_true', help='额外断言写事务的每个字节均收到 ACK')
     desktop_arg(p)
+    p.add_argument('--count', type=int, help='同一暂停树中连续读取的根节点数，默认 1，复判默认使用原数量')
+    p.add_argument('--expect-restart', action='store_true', help='要求所读事务中至少有一次重复 START')
 
 
-def _us(stamp):
+def _timestamp(stamp, *, nanoseconds=False):
     match = re.fullmatch(r'(\d+)(?:\.(\d+))?(s|ms|us|µs|μs)', stamp)
     if not match:
         raise EvidenceMissing(f'不支持的仪表时间 {stamp!r}')
     whole, part, unit = match.groups()
-    digits = {'s': 6, 'ms': 3}.get(unit, 0)
+    digits = {'s': 6, 'ms': 3}.get(unit, 0) + (3 if nanoseconds else 0)
     if len(part or '') > digits:
-        raise EvidenceMissing('时间精度小于 1 µs')
+        raise EvidenceMissing('时间精度小于 1 ns' if nanoseconds else '时间精度小于 1 µs')
     return int(whole + (part or '').ljust(digits, '0'))
 
 
+def _us(stamp):
+    return _timestamp(stamp)
+
+
 def decode(rows):
-    """Cross-check summary, byte rows and all nine samples. Scope is a simple S … P packet."""
+    """Cross-check one S … [Sr …] P root against its child rows and all nine samples."""
     if not isinstance(rows, list) or not 1 <= len(rows) <= 4096:
         raise EvidenceMissing('未取得完整的仪表树')
     pos = 0
@@ -49,19 +55,70 @@ def decode(rows):
             raise EvidenceMissing(f'仪表行 {pos} 缺失或层级不同')
         return row['text'].split()
 
+    def boundary(marker, cursor, end):
+        row = take(1)
+        if len(row) != 3 or row[2] != marker:
+            raise EvidenceMissing(f'缺少完整 {marker} 边界记录')
+        lo, hi = map(_us, row[:2])
+        require(cursor <= lo <= hi <= end, f'{marker} 时间不一致')
+        tail = take(2)
+        if marker == 'Sr' and tail[1:3] != ['Bit', '7']:
+            raise EvidenceMissing('重复 START 缺少 SDA 高电平建立采样')
+        if tail[1:3] == ['Bit', '7']:
+            # The 8.17 tree may show the setup sample before the actual transition.
+            level, strengths = ('0', ('(SLO)', '(WLO)')) if marker == 'P' else ('1', ('(SHI)', '(WHI)'))
+            require(len(tail) == 5 and tail[3] == 'SDA=' + level and tail[4] in strengths
+                    and _us(tail[0]) == lo, f'{marker} 建立电平不一致')
+            tail = take(2)
+        require(tail == [row[1], marker], f'{marker} 结束时间不一致')
+        return hi
+
     root = take(0)
-    if len(root) < 6 or root[2] != 'S' or root[-1] != 'P' or (len(root) - 4) % 2 or 'S' in root[3:]:
-        raise EvidenceMissing('只支持包含完整 START、字节及 STOP 的单次事务')
-    start, end = map(_us, root[:2])
+    # The tree can put SCL noise and the following transaction in the same root.
+    # Only explicit pre-START Noise rows may account for leading '?' tokens.
+    noise = []
+    i = 2
+    while i < len(root) and root[i] == '?':
+        row = take(1)
+        if len(row) != 4 or row[1] != 'Noise' or row[2] not in ('SCL=0', 'SCL=1'):
+            raise EvidenceMissing('START 前的 ? 缺少对应的 SCL Noise 记录')
+        stamp = _timestamp(row[0], nanoseconds=True)
+        level = int(row[2][-1])
+        require(row[3] in (('(SLO)', '(WLO)') if level == 0 else ('(SHI)', '(WHI)')), 'SCL 噪声强度与电平不符')
+        if noise:
+            require(stamp >= noise[-1]['atNs'], 'START 前的噪声时间倒退')
+        noise.append({'atNs': stamp, 'scl': level, 'strength': row[3][1:-1], 'line': pos})
+        i += 1
+    if len(root) - i < 4 or root[i] != 'S' or root[-1] != 'P':
+        raise EvidenceMissing('需要同一根节点内的完整 START、字节及 STOP')
     first = take(1)
-    require(len(first) == 2 and first[1] == 'S' and _us(first[0]) == start <= end, 'START 时间不一致')
+    if len(first) != 2 or first[1] != 'S':
+        raise EvidenceMissing('缺少 START 明细行')
+    start, end = _us(first[0]), _us(root[1])
+    if noise:
+        require(noise[0]['atNs'] == _timestamp(root[0], nanoseconds=True), '噪声时间与根节点不符')
+    require(start <= end and (noise[-1]['atNs'] < start * 1000 if noise else _us(root[0]) == start),
+            'START 时间不一致')
     cursor = start
-    data = []
-    for i in range(3, len(root) - 1, 2):
+    data, segments = [], []
+    summary = ' '.join(root[i:])
+    i, offset, segment_start = i + 1, 0, start
+    while i < len(root) - 1:
+        if root[i] == 'Sr':
+            if offset == len(data):
+                raise EvidenceMissing('重复 START 前缺少地址字节')
+            cursor = boundary('Sr', cursor, end)
+            segments.append(_segment(data, offset, segment_start, cursor))
+            offset, segment_start = len(data), cursor
+            i += 1
+            continue
+        if not re.fullmatch('[0-9a-fA-F]{2}', root[i]) or root[i+1] not in ('A', 'N'):
+            raise EvidenceMissing('仪表摘要有未完成或不支持的字节、应答或边界')
         row = take(1)
         if len(row) != 4 or not re.fullmatch('[0-9a-fA-F]{2}', row[2]) or row[3] not in ('A', 'N'):
             raise EvidenceMissing(f'未取得第 {len(data)+1} 个完整字节')
         require(root[i:i+2] == row[2:], '事务摘要与字节不同')
+        i += 2
         lo, hi = map(_us, row[:2])
         require(cursor <= lo <= hi <= end, '字节时钟越界或倒退')
         bits = []
@@ -73,28 +130,54 @@ def decode(rows):
             level, stamp = int(text[-2][-1]), _us(text[0])
             require(cursor <= stamp and lo <= stamp <= hi, 'SDA 采样时间不在字节内')
             require(text[-1] in (('(SLO)', '(WLO)') if level == 0 else ('(SHI)', '(WHI)')), 'SDA 强度与电平不符')
-            bits.append(dict(atUs=stamp, sda=level, strength=text[-1][1:-1], line=pos))
+            bits.append({'atUs': stamp, 'sda': level, 'strength': text[-1][1:-1], 'line': pos})
             cursor = stamp
         value = sum(b['sda'] << (7-j) for j, b in enumerate(bits[:8]))
         require(bits[0]['atUs'] == lo and cursor == hi, '首拍或第九拍与字节时间不一致')
         require(int(row[2], 16) == value and (row[3] == 'A') == (bits[8]['sda'] == 0), '逐位值或第九拍与字节不一致')
-        data.append(dict(value=value, ack=row[3] == 'A', atUs=lo, endUs=hi, bits=bits))
-    stop = take(1)
-    if len(stop) != 3 or stop[2] != 'P':
-        raise EvidenceMissing('缺少 STOP 记录')
-    require(cursor <= _us(stop[0]) <= _us(stop[1]) == end, 'STOP 时间不一致')
-    # The 8.17 model also shows the SDA-low setup sample just before STOP.
-    tail = take(2)
-    if tail[1:3] == ['Bit', '7']:
-        require(tail[3:] in (['SDA=0', '(SLO)'], ['SDA=0', '(WLO)']) and _us(tail[0]) == _us(stop[0]),
-                'STOP 建立电平不一致')
-        tail = take(2)
-    require(tail == [stop[1], 'P'], '结束时间不一致')
+        data.append({'value': value, 'ack': row[3] == 'A', 'atUs': lo, 'endUs': hi, 'bits': bits})
+    if offset == len(data):
+        raise EvidenceMissing('末段缺少地址字节')
+    require(boundary('P', cursor, end) == end, 'STOP 时间不一致')
     require(pos == len(rows), 'STOP 后存在未知记录')
+    extra = {}
+    if noise:
+        extra.update(preStartNoise=noise, rawSummary=' '.join(root[2:]))
+    if segments:
+        segments.append(_segment(data, offset, segment_start, end))
+        extra.update(segments=segments, repeatedStarts=len(segments) - 1)
     return dict(kind='i2c', source='proteus.msaa', atUs=start, endUs=end, timeUnit='us',
                 addressByte=data[0]['value'], address7=data[0]['value'] >> 1,
                 direction='read' if data[0]['value'] & 1 else 'write', addressAck=data[0]['ack'],
-                bytes=data, summary=' '.join(root[2:]))
+                bytes=data, summary=summary, **extra)
+
+
+def _segment(data, offset, start, end):
+    address = data[offset]['value']
+    return {'atUs': start, 'endUs': end, 'start': 'Sr' if offset else 'S', 'byteOffset': offset,
+            'byteCount': len(data) - offset, 'addressByte': address, 'address7': address >> 1,
+            'direction': 'read' if address & 1 else 'write', 'addressAck': data[offset]['ack']}
+
+
+def _packets(rows, count):
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 4096:
+        raise EvidenceMissing('仪表树为空或超过 4096 行上限')
+    roots = [i for i, row in enumerate(rows) if isinstance(row, dict) and row.get('depth') == 0]
+    if not roots or roots[0] != 0:
+        raise EvidenceMissing('缺失仪表起始根节点')
+    require(len(roots) <= count, '仪表根节点多于记录声明')
+    end = -1
+    for lo, hi in zip(roots, roots[1:] + [len(rows)]):
+        event = decode(rows[lo:hi])
+        require(event['atUs'] >= end, '相邻事务重叠或时间倒退')
+        for noise in event.get('preStartNoise', []):
+            require(noise['atNs'] >= end * 1000, 'START 前的噪声时间与上一笔重叠')
+            noise['line'] += lo
+        end = event['endUs']
+        for byte in event['bytes']:
+            for bit in byte['bits']:
+                bit['line'] += lo
+        yield event
 
 
 def _original(folder, name, expected=None):
@@ -109,13 +192,14 @@ def _original(folder, name, expected=None):
 def execute(args, report):
     report['stage'] = 'binding'
     require(args.transaction is None or 0 <= args.transaction < 128, '事务序号须为 0–127')
+    require(args.count is None or 1 <= args.count <= 128 - (args.transaction or 0), '读取范围须在 0–127 内')
     require(1 <= args.timeout <= 60, '超时须为 1–60 秒')
     project = args.project.resolve()
     plan = load_plan(args.plan)
     observers = [i for i in plan.instruments if i.kind == 'i2cDebugger']
     require(plan.base is not None and len(observers) == 1, '需要完整基准和一个被动 I²C 调试器')
     fw = program_file(project)
-    paths = dict(project=project, firmware=fw, plan=args.plan)
+    paths = {'project': project, 'firmware': fw, 'plan': args.plan}
     inputs = report['inputs'] = {k: digest(v) for k, v in paths.items()}
     dest = args.out.resolve()
     source = args.replay.resolve() if args.replay else dest
@@ -131,10 +215,17 @@ def execute(args, report):
                 '复判来源与工程、固件、仪表清单不符')
         _original(source, capture_path.name, receipt.get('traceSha256') or '')
         trace = read_json(capture_path)
-        require(isinstance(trace, dict) and type(trace.get('version')) is int and trace['version'] == 1 and trace.get('inputs') == inputs,
+        require(isinstance(trace, dict) and type(trace.get('version')) is int and trace['version'] in (1, 2)
+                and trace.get('inputs') == inputs,
                 '仪表记录版本或输入不符')
         index = trace.get('transaction')
         require(type(index) is int and 0 <= index < 128 and args.transaction in (None, index), '事务序号不同')
+        if trace['version'] == 2:
+            require(type(trace.get('count')) is int and 1 <= trace['count'] <= 128 - index
+                    and type(trace.get('rowLimitReached')) is bool, '多笔仪表记录的范围或读取上限标记缺失')
+        else:
+            require('count' not in trace and 'rowLimitReached' not in trace, '单笔记录含多笔字段')
+        require(args.count is None or trace.get('count', 1) <= args.count <= 128 - index, '复判读取范围与原记录不符')
         sdf = _original(source, name, trace.get('sdfSha256') or '')
         _original(source, 'instrument.png', trace.get('imageSha256') or '')
     else:
@@ -153,7 +244,7 @@ def execute(args, report):
         _original(dest, project.name, inputs['project'])
     report['stage'] = 'compare'
     comparison = verify_instrument_sdf(sdf, plan, design=project.name)
-    report['result'] = result = dict(comparison=comparison, continuous=False, events=[])
+    report['result'] = result = {'comparison': comparison, 'continuous': False, 'events': []}
     report['checks']['nativeSdf'] = 'pass' if comparison['matched'] else 'fail'
     if not comparison['matched']:
         return 1
@@ -161,9 +252,9 @@ def execute(args, report):
     ref = comparison['instruments'][observer.ref]
     report.update(stage='sample', source='replay' if args.replay else 'desktop')
     if not args.replay:
-        sample = collect(desk, dest/project.name, ref, index, args.timeout)
-        trace = dict(version=1, inputs=inputs, transaction=index, instrument=ref, sdfSha256=digest(sdf),
-                     imageSha256=digest(dest/'instrument.png'), **sample)
+        sample = collect(desk, dest/project.name, ref, index, args.timeout, args.count or 1)
+        trace = dict(version=2 if 'count' in sample else 1, inputs=inputs, transaction=index, instrument=ref,
+                     sdfSha256=digest(sdf), imageSha256=digest(dest/'instrument.png'), **sample)
         dump(capture_path, trace)
         _original(dest, project.name, inputs['project'])
         _original(dest, fw.name, inputs['firmware'])
@@ -174,20 +265,47 @@ def execute(args, report):
     report['traceSha256'] = digest(capture_path)
     if args.replay:
         require(report['traceSha256'] == receipt['traceSha256'], '复判期间原始记录发生变化')
-    event = decode(trace.get('rows'))
-    event.update(transaction=index, pins={k: '.'.join(v) for k, v in observer.pins.items() if v},
-                 evidence={'file': capture_path.name, 'sha256': report['traceSha256'],
-                           'image': 'instrument.png', 'imageSha256': trace['imageSha256'], 'sdfSha256': trace['sdfSha256']})
-    result.update(record=str(source), events=[event])
+    count = trace.get('count', 1)
+    requested = args.count or count
+    result.update(record=str(source))
+    events = result['events']
+    if requested > 1 or trace['version'] == 2:
+        result.update(source='proteus.msaa', firstTransaction=index, requestedCount=requested,
+                      consecutive=False, bufferTruncation='unknown', rowLimitReached=trace.get('rowLimitReached', False))
+        report['checks']['transaction'] = 'untested'
+    for number, event in enumerate(_packets(trace.get('rows'), count), index):
+        event.update(transaction=number, pins={k: '.'.join(v) for k, v in observer.pins.items() if v},
+                     evidence={'file': capture_path.name, 'sha256': report['traceSha256'],
+                               'image': 'instrument.png', 'imageSha256': trace['imageSha256'], 'sdfSha256': trace['sdfSha256']})
+        events.append(event)
+    if trace.get('rowLimitReached') or len(events) < requested:
+        raise EvidenceMissing(f'需要相邻 {requested} 笔，仅取得 {len(events)} 笔完整事务，请检查树记录与读取上限')
+    if requested > 1:
+        result.update(consecutive=True, repeatedStarts=sum(e.get('repeatedStarts', 0) for e in events))
     report['checks']['transaction'] = 'pass'
+    if args.expect_restart:
+        report['stage'] = 'restart'
+        if not any(e.get('repeatedStarts') for e in events):
+            report['checks']['restart'] = 'fail'
+            report['evaluation'] = {'firstDifference': {
+                'signal': 'SDA', 'expected': 'Sr', 'actual': 0, 'message': '所选完整事务中未见重复 START',
+            }}
+            return 1
+        report['checks']['restart'] = 'pass'
     if args.expect_ack:
-        require(event['direction'] == 'write', '--expect-ack 只适用于写事务，读取末字节可由主机 NACK')
+        require(all(s['direction'] == 'write' for e in events for s in e.get('segments', [e])),
+                '--expect-ack 只适用于写事务，读取末字节可由主机 NACK')
         report['stage'] = 'ack'
-        for i, byte in enumerate(event['bytes']):
-            if not byte['ack']:
-                report['checks']['ack'] = 'fail'
-                report['evaluation'] = dict(firstDifference=dict(signal='SDA', expected='ACK', actual='NACK',
-                    byteIndex=i, atUs=byte['endUs'], message='写事务第九拍 SDA 为高'))
-                return 1
+        for event in events:
+            for i, byte in enumerate(event['bytes']):
+                if not byte['ack']:
+                    report['checks']['ack'] = 'fail'
+                    report['evaluation'] = {'firstDifference': {
+                        'signal': 'SDA', 'expected': 'ACK', 'actual': 'NACK', 'byteIndex': i,
+                        'atUs': byte['endUs'], 'message': '写事务第九拍 SDA 为高',
+                    }}
+                    if requested > 1:
+                        report['evaluation']['firstDifference']['transaction'] = event['transaction']
+                    return 1
         report['checks']['ack'] = 'pass'
     return 0

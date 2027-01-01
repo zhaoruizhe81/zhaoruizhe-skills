@@ -1,8 +1,8 @@
 """Review a native instrument capture or undo a single verified injection batch."""
 
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import diagnostics, injection
@@ -25,6 +25,11 @@ def register(sub):
         mode.add_argument('--base', type=Path, required=True, help='该次注入的未改动原件')
         mode.add_argument('--plan', type=Path, required=True, help='该次注入的清单')
         mode.add_argument('--receipt', type=Path, help='缺省读取副本旁的 instrument.report.json')
+    capture = modes.add_parser('capture', help='用软件逻辑分析仪复判已有数字波形，按触发点取窗')
+    capture.add_argument('capture', type=Path, help='wave 目录、单组 PRQ1 .raw 或 .vcd')
+    capture.add_argument('--plan', type=Path, required=True, help='总线、触发窗、软件缓存和 I²C 设置')
+    capture.add_argument('--pins', nargs='+', help='仅单组 .raw 按 A–D 顺序命名')
+    capture.add_argument('-o', '--output', type=Path, help='新的 JSON 报告')
 
 
 def bind(project, base, plan, receipt):
@@ -54,7 +59,7 @@ def bind(project, base, plan, receipt):
     description, positions, records = planner(plan, before)
     expected = inject(original, list(description.instruments), injection._router(before, positions, records))
     require(list(modified) == list(original) and modified == expected, '接表副本存在额外变更')
-    members = {name: dict(changed=data != modified[name], sourceSha256=sha(data), projectSha256=sha(modified[name]))
+    members = {name: {'changed': data != modified[name], 'sourceSha256': sha(data), 'projectSha256': sha(modified[name])}
                for name, data in original.items()}
     require(members == result.get('members') and before['counts'] == result.get('before') and
             after['counts'] == result.get('after') and after['firmware'] == result.get('firmware'),
@@ -82,14 +87,17 @@ def restore(project, base, before, out):
                 '撤表副本与原工程不一致')
         require(not os.path.lexists(out), f'撤表输出目录已存在 {out}')
         staged.rename(out)
-    return dict(mode='restoreBatch', project=str(out / base.name), projectSha256=restored['source']['sha256'],
-                measuredSha256=digest(project), counts=restored['counts'], byteIdentical=True)
+    return {'mode': 'restoreBatch', 'project': str(out / base.name), 'projectSha256': restored['source']['sha256'],
+            'measuredSha256': digest(project), 'counts': restored['counts'], 'byteIdentical': True}
 
 
 def execute(args, report):
     report.update(operation=args.operation, stage='binding')
+    if args.operation == 'capture':
+        from .logic_analyzer import execute as capture
+        return capture(args, report)
     receipt = args.receipt or args.project.with_name('instrument.report.json')
-    sources = dict(project=args.project, base=args.base, plan=args.plan, receipt=receipt)
+    sources = {'project': args.project, 'base': args.base, 'plan': args.plan, 'receipt': receipt}
     for name in ('capture', 'calibration'):
         if getattr(args, name, None):
             sources[name] = getattr(args, name)

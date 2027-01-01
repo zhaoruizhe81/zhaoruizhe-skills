@@ -25,6 +25,7 @@ def register(sub):
     p = sub.add_parser('analog', help='在副本记录 SPICE 接受的解算点，导出电压 CSV 与测量结果')
     p.add_argument('project', type=Path)
     p.add_argument('--plan', required=True, type=Path)
+    p.add_argument('--analysis', type=Path, help='仅随 --replay 使用，在原计划复核后追加测量与断言')
     p.add_argument('-o', '--out', required=True, type=Path)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--replay', type=Path)
@@ -262,6 +263,16 @@ def _receipt(folder, inputs, digital):
     return old
 
 
+def additional_plan(capture, analysis):
+    """沿用已绑定的接线、激励与步长，独立声明要复算的统计窗及判据。"""
+    keys(analysis, {'schemaVersion'}, {'startPs', 'measure', 'derive', 'assertions'}, 'analysis')
+    require(analysis.get('measure') or analysis.get('assertions'), '追加分析需要测量或断言')
+    start = analysis.get('startPs', capture.get('startPs', 0))
+    require(type(start) is int and start >= capture.get('startPs', 0), '追加窗口不得早于原计划')
+    return settings({**{k: v for k, v in capture.items() if k not in ('measure', 'derive', 'assertions')},
+                     **analysis})
+
+
 def execute(args, report):
     from . import analog_stats
 
@@ -273,6 +284,13 @@ def execute(args, report):
     inputs = report['inputs'] = {k: digest(p) for k, p in paths.items()}
     data = settings(read_json(args.plan))
     analog_stats.validate(data)
+    extra = None
+    if getattr(args, 'analysis', None):
+        require(args.replay, '--analysis 仅用于 --replay，实采请在 --plan 内声明测量')
+        paths['analysis'] = args.analysis.absolute()
+        inputs['analysis'] = digest(paths['analysis'])
+        extra = additional_plan(data, read_json(paths['analysis']))
+        analog_stats.validate(extra)
     checks = report['checks']
     checks.update(
         readback='untested',
@@ -288,7 +306,7 @@ def execute(args, report):
         out.mkdir(parents=True)
         report['reportPath'] = str(out / 'analog.report.json')
         folder = args.replay.absolute()
-        old = _receipt(folder, inputs, 'digital' in data)
+        old = _receipt(folder, {k: inputs[k] for k in ('project', 'plan')}, 'digital' in data)
         binding = old['binding']
         session = binding['session']
         project = evidence_file(folder, args.project.name, binding['projectSha256'])
@@ -410,6 +428,7 @@ def execute(args, report):
     report['stage'] = 'analysis'
     evaluation = analog_stats.analyze(points, data)
     report['evaluation'] = evaluation
+    report['startup'] = analog_stats.startup(points, data)
     result.update(channels=evaluation['channels'], groups=groups)
     if args.replay:
         require(
@@ -423,10 +442,20 @@ def execute(args, report):
             old.get('evaluation') == evaluation and all(old['result'].get(k) == v for k, v in result.items()),
             '重算的采样窗口、接线或测量结果不符',
         )
+        require('startup' not in old or old['startup'] == report['startup'], '重算的启动间隙不符')
         require(
             evidence_file(folder, 'analog.csv', old['traceSha256']).read_bytes() == csv_bytes,
             '重算的模拟 CSV 不符',
         )
+    if extra:
+        additional = analog_stats.analyze(points, extra)
+        additional['startup'] = analog_stats.startup(points, extra)
+        checks['additionalAnalysis'] = additional['status']
+        # 追加窗口通过也保留原计划的失败或缺证，诊断仍指向最高优先级的首个偏差。
+        first = min((dict(d, plan=key) for key, item in [('capture', evaluation), ('analysis', additional)]
+                     if (d := item['firstDifference'])), key=lambda d: (d['status'] != 'fail', d['atPs']), default=None)
+        evaluation.update(captureStatus=evaluation['status'], captureFirstDifference=evaluation['firstDifference'],
+                          additional=additional, status=first['status'] if first else 'pass', firstDifference=first)
     for name, sha in {
         **bound['files'],
         **bound['firmware'],
@@ -442,7 +471,7 @@ def execute(args, report):
         stream.write(csv_bytes)
     report['traceSha256'] = digest(out / 'analog.csv')
     checks['waveform'] = 'pass'
-    if data.get('assertions'):
+    if data.get('assertions') or extra and extra.get('assertions'):
         checks['function'] = evaluation['status']
     report['stage'] = 'complete'
     return {'pass': 0, 'fail': 1, 'untested': 3}[evaluation['status']]

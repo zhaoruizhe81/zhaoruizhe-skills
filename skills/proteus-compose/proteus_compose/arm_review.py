@@ -3,7 +3,7 @@ from collections import defaultdict
 import struct
 
 from . import arm_bus, arm_display, arm_motors, arm_sensors, peripherals
-from .arm_backend import flash_data
+from .arm_backend import flash_data, touches_word
 from .arm_gpio import label
 from .engine import require, sha
 
@@ -30,7 +30,8 @@ def validate(events, plan, *, require_activity=True):
             require(f4clock and e[key] == f4clock[key], 'F401 计时器与输入时钟不符')
         if e['kind'] == 'store':
             address, size, value = e['address'], e['size'], e['value']
-            require(size in (1,2,4) and address & ~3 in plan.watch and 0 <= value < 1 << (size*8),
+            require(size in (1,2,4) and any(touches_word(address, size, p) for p in plan.watch)
+                    and 0 <= value < 1 << (size*8),
                     'RAM 写入记录无效')
             writes.update(enumerate(value.to_bytes(size, 'little'), address))
         if e['kind'] == 'gpio':
@@ -56,6 +57,7 @@ def validate(events, plan, *, require_activity=True):
         require(full == r['written'] and all(writes.get(p+i, v) == v
                 for i, v in enumerate(r['value'].to_bytes(4,'little'))), 'RAM 终值与实际写入不符')
     require(not require_activity or any(r['kind'] in ('port','store','irq') for r in events), '缺少启动证据')
+    arm_bus.verify_models(plan.bus, events, f401=plan.f401)
 
 
 def _waves(events):
@@ -210,6 +212,12 @@ def _judge(r, events, waves):
         return _exti(r,events,waves)
     if kind == 'ram':
         e = next((e for e in events if e['kind']=='ram' and e['address']==r['address']), None)
+        if e and r.get('written') is False:
+            store = next((s for s in events if s['kind'] == 'store' and
+                          touches_word(s['address'], s['size'], r['address'])), None)
+            if store:
+                return _result(dict(e, firstStore=store), _difference(store['atUs'], 'written', False, True))
+            return _result(e)
         if not e or not e['written']:
             return _result(e, gap='固件未完整写入被观察的 RAM 字')
         return _result(e, _compare(r,e,('value',)))

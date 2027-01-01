@@ -6,6 +6,7 @@ from .arm_image import load_arm_image
 from .arm_review import review
 from .arm_scenario import compile_plan
 from .engine import Incomplete, require, save, sha
+from .peripheral_model import VERSION, modeled_buses
 from .profiles import profile_for
 from .snapshots import fingerprint, load, read_json
 
@@ -39,6 +40,9 @@ def simulate_arm(args, manifest, engine, report):
             require(sha(args.electrical.read_bytes()) == electrical, '验证期间快照发生变化')
         model = dict(engine.capabilities, profile=mapping.profile['id'], profileDigest=fingerprint(mapping.profile),
                      hseHz=plan.hse, availablePads=sorted(plan.pads), pulls=plan.pulls)
+        buses = modeled_buses(plan.bus)
+        if buses:
+            model['peripheralModel'] = dict(version=VERSION, buses=sorted(buses))
         report.update(model=model, scenario=spec['name'], input=dict(file=path.name, sha256=sha(raw),
                       override=bool(args.hex), loadedBytes=len(image)),
                       binding=dict(manifest=fingerprint(manifest), scenario=fingerprint(spec), firmware=sha(raw),

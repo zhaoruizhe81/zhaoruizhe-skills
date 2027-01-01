@@ -7,9 +7,10 @@ from pathlib import Path
 
 from . import injection, wave
 from .instruments import InstrumentPlan, RunFixture, keys, require
+from .interaction import Interactions
 from .net_targets import Targets
 from .pipeline import EvidenceMissing
-from .stimulus import LIMIT, MAX_PS, compile_batch, pin_sample, pot_steps
+from .stimulus import LIMIT, MAX_PS, compile_batch, pin_sample, pot_mv, pot_steps
 from .wave_raw import _LEVEL
 
 MS = 10**9
@@ -138,14 +139,21 @@ class Wiring:
         require(
             len(self.digital) <= 64 and len(self.analog) <= 16, "超出输入通道数量限制"
         )
-        self._stimuli = [step for step in plan["steps"] if "stimulus" in step]
-        self.traced = any(
-            set(step) & {"stimulus", "potSequence"} for step in plan["steps"]
-        ) or any(
-            d.keys() & {"openDrain", "releaseLevel", "settleTimeoutMs"}
-            for d in self.inputs.values()
+        self.interactions = Interactions(plan)
+        steps = [
+            self.interactions.compile(s) if "interact" in s else s
+            for s in plan["steps"]
+        ]
+        self._stimuli = [step for step in steps if "stimulus" in step]
+        self.traced = (
+            bool(self.interactions.devices)
+            or any(set(step) & {"stimulus", "potSequence"} for step in steps)
+            or any(
+                d.keys() & {"openDrain", "releaseLevel", "settleTimeoutMs"}
+                for d in self.inputs.values()
+            )
         )
-        for step in plan["steps"]:
+        for step in steps:
             if "potSequence" in step:
                 for point in pot_steps(step, self.tick):
                     self.action(point, 0)
@@ -161,6 +169,8 @@ class Wiring:
         return out
 
     def action(self, step, now):
+        if "interact" in step:
+            step = self.interactions.compile(step)
         if "stimulus" in step:
             batch, duration = compile_batch(step, self.inputs, self.channels)
             require(now + duration <= MAX_PS, "批次结束时刻超出 VSM 范围")
@@ -180,9 +190,7 @@ class Wiring:
             require(d and d["type"] == typ, f"缺少匹配的输入 {name} ({typ})")
             base = now + 2
             if key == "setPot":
-                p = step["value"]
-                require(type(p) in (float, int) and 0 <= p <= 100, "电位器百分比越界")
-                mv = round(d.get("fullScaleMv", 3300) * p / 100)
+                mv = pot_mv(d, step["value"])
                 require(
                     d.get("minMv", 0) <= mv <= d.get("maxMv", 12000),
                     f"{name} 滑端设定值 {mv} mV 超限",
@@ -258,6 +266,7 @@ class Wiring:
             )
         for name, n in self.analog.items():
             add(200 + n - 64, {"A": endpoint(name), "B": None, "C": None, "D": None})
+        self.interactions.bind(targets, driven)
         for step in self._stimuli:
             for track in step["stimulus"]:
                 observed = list(track.get("response", {}).get("gpio", {}))

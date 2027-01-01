@@ -21,10 +21,12 @@ class Parser(argparse.ArgumentParser):
 def parse_args(argv):
     from . import catalog, inspection, instrument_cli, observations, probe, wave, scenario_run
     from . import edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages, case_cli
+    from . import timing, fault, capabilities
     parser = Parser(prog='prq', description='Proteus 8.17 工程、电路与仿真工具')
     sub = parser.add_subparsers(dest='command', required=True)
     for module in (catalog, inspection, instrument_cli, observations, probe, wave, scenario_run, diagnostics,
-                   edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages, case_cli):
+                   edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages, case_cli,
+                   timing, fault, capabilities):
         registered = set(sub.choices)
         module.register(sub)
         for name in sub.choices.keys() - registered:

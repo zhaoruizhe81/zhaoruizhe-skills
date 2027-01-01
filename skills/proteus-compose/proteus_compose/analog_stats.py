@@ -13,7 +13,12 @@ _VALUE = itemgetter(1)
 _LEVELS = {'min', 'max', 'initial', 'final', 'mean', 'rms', 'peakToPeak', 'ripple'}
 _TIMES = {'minGapPs', 'maxGapPs', 'crossingPs', 'riseTimePs', 'alignmentErrorPs'}
 _OPTIONS = {'startPs', 'endPs', 'triggerPs', 'steadyStartPs', 'minPulsePs',
-            'low', 'high', 'threshold', 'edge'}
+            'low', 'high', 'threshold', 'edge', 'tone', 'probeLoad'}
+_TONE = {'tonePeakV': 'V', 'tonePhaseDeg': 'deg', 'toneOffsetV': 'V', 'toneResidualRmsV': 'V'}
+_TRANSFER = {'gain': 'V/V', 'gainDb': 'dB', 'phaseDeg': 'deg'}
+_LOAD = {'loadedV': 'V', 'loadingDropV': 'V', 'loadingPercent': '%'}
+_ANGLES = {'tonePhaseDeg', 'phaseDeg'}
+_PS = 10**12
 
 
 def _finite(x):
@@ -32,6 +37,46 @@ def _bounds(rule):
         v, tol = rule['value'], rule['tolerance']
         return v - tol, v + tol
     return rule.get('min', -math.inf), rule.get('max', math.inf)
+
+
+def _extra_units(cfg):
+    units = {}
+    if 'tone' in cfg:
+        units.update(_TONE)
+        if 'reference' in cfg['tone']:
+            units.update(_TRANSFER)
+    if 'probeLoad' in cfg:
+        units.update(_LOAD)
+        if 'openCircuitV' in cfg['probeLoad']:
+            units['loadErrorV'] = 'V'
+        if 'baselineV' in cfg['probeLoad']:
+            units['baselineDeltaV'] = 'V'
+    return units
+
+
+def _validate_extra(name, cfg, raw, path):
+    if 'tone' in cfg:
+        tone = cfg['tone']
+        keys(tone, {'frequencyHz'}, {'reference', 'minPeakV', 'maxResidualRatio'}, path + '.tone')
+        require(name in raw and _finite(tone['frequencyHz']) and 0 < tone['frequencyHz'] <= _PS,
+                f'{path}.tone 需要原始电压通道和正频率（Hz）')
+        if 'reference' in tone:
+            ref = tone['reference']
+            require(isinstance(ref, str) and ref in raw and ref != name,
+                    f'{path}.tone.reference 须为另一路实测电压')
+        require(_finite(tone.get('minPeakV', 0)) and tone.get('minPeakV', 0) >= 0
+                and _finite(tone.get('maxResidualRatio', .05)) and 0 < tone.get('maxResidualRatio', .05) <= 1,
+                f'{path}.tone 需要非负峰值下限及 (0, 1] 范围内的残差比上限')
+    if 'probeLoad' in cfg:
+        load = cfg['probeLoad']
+        keys(load, {'sourceOhms', 'inputOhms'}, {'count', 'openCircuitV', 'baselineV', 'resolutionV'},
+             path + '.probeLoad')
+        require(name in raw and all(_finite(x) for x in load.values()) and load['sourceOhms'] >= 0
+                and load['inputOhms'] > 0 and type(load.get('count', 1)) is int and load.get('count', 1) > 0
+                and load['inputOhms'] / load.get('count', 1) > 0,
+                f'{path}.probeLoad 需要实测电压、非负源阻、正输入电阻与正整数并联数量')
+        require(('baselineV' in load) == ('resolutionV' in load) and load.get('resolutionV', 1) > 0,
+                f'{path}.probeLoad 需同时给出零路示值与正分辨率')
 
 
 def validate(plan: dict) -> None:
@@ -71,19 +116,21 @@ def validate(plan: dict) -> None:
                 f'{path} 须成对指定 low < high')
         require('edge' not in cfg or 'threshold' in cfg and cfg['edge'] in ('rising', 'falling'),
                 f'{path}.edge 需要 threshold 和 rising 或 falling')
+        _validate_extra(name, cfg, raw, path)
     rules = plan.get('assertions', [])
     require(isinstance(rules, list), 'assertions 需要数组')
     for i, rule in enumerate(rules):
         path = f'assertions[{i}]'
         keys(rule, {'channel', 'metric'}, {'value', 'tolerance', 'min', 'max', 'unit'}, path)
         name, metric = rule['channel'], rule['metric']
-        require(isinstance(name, str) and name in units and isinstance(metric, str)
-                and metric in _LEVELS | _TIMES, f'{path} 通道或指标未知')
+        require(isinstance(name, str) and name in units and isinstance(metric, str), f'{path} 通道或指标未知')
         cfg = measure.get(name, {})
+        extra = _extra_units(cfg)
+        require(metric in _LEVELS | _TIMES or metric in extra, f'{path} 指标未知或未配置相应测量')
         require(metric != 'crossingPs' or 'threshold' in cfg, f'{path} 需要 threshold')
         require(metric != 'riseTimePs' or 'low' in cfg, f'{path} 需要 low 和 high')
         require(metric != 'alignmentErrorPs' or name in derive, f'{path} 需要推导通道')
-        unit = 'ps' if metric in _TIMES else units[name]
+        unit = 'ps' if metric in _TIMES else extra.get(metric, units[name])
         require(rule.get('unit', unit) == unit, f'{path}.unit 应为 {unit}')
         limits = rule.keys() - {'channel', 'metric', 'unit'}
         require((limits == {'value', 'tolerance'} or limits and limits <= {'min', 'max'})
@@ -91,6 +138,9 @@ def validate(plan: dict) -> None:
                 f'{path} 需要 value 和非负绝对 tolerance，或 min/max')
         lo, hi = _bounds(rule)
         require(lo <= hi and ('value' not in rule or _finite(lo) and _finite(hi)), f'{path} 界限无效')
+        if metric in _ANGLES:
+            require(all(-180 <= rule[k] <= 180 for k in limits) and rule.get('tolerance', 0) <= 180,
+                    f'{path} 相位限于 ±180°')
 
 
 def _missing(code, reason, at, expected, actual, **details):
@@ -285,23 +335,185 @@ def _measure(rows, plan, cfg, result, pwl):
     return issue
 
 
+def startup(channels, plan):
+    """首个不同皮秒间隔即使在统计窗前也要披露。只定位缺口，不移动窗口。"""
+    details = {}
+    for name, rows in channels.items():
+        cfg = plan.get('measure', {}).get(name, {})
+        start, end = _window(plan, cfg)
+        pulse = cfg.get('minPulsePs')
+        if len(rows) < 2 or rows[0][0] != 0:
+            details[name] = {'status': 'untested', 'code': 'missingStartup',
+                             'firstPs': rows[0][0] if rows else None, 'windowPs': [start, end]}
+            continue
+        gap = rows[1][0]
+        step = plan['maxStepPs']
+        hidden = pulse is not None and gap >= pulse
+        source = plan.get('source', {})
+        if name == source.get('channel'):
+            hidden = hidden or bool(_hidden_pulse(rows, source['pwl'], 0, gap))
+        details[name] = {
+            'status': 'untested' if gap > step or hidden else 'pass',
+            'firstIntervalPs': [0, gap], 'firstGapPs': gap, 'maxStepPs': step,
+            'exceedsStep': gap > step, 'minPulsePs': pulse, 'pulseAtRisk': hidden,
+            'windowPs': [start, end], 'overlapsWindow': start < gap,
+        }
+    return details
+
+
+def _angle(degrees):
+    # 输入为主值或两个主值之差，已在范围内时保留近零角的小数精度。
+    if degrees >= 180:
+        return degrees - 360
+    if degrees < -180:
+        return degrees + 360
+    return degrees
+
+
+def _fit(rows, first, last, origin, hz):
+    # 仅使用窗内实测点。每点权重为相邻两段各一半，消除自适应密采样的偏重。
+    base = rows[first][1]
+    scale = max(abs(rows[i][1] - base) for i in range(first, last + 1)) or 1
+    if not _finite(scale):
+        return None
+    floor = max(abs(rows[i][1]) for i in range(first, last + 1)) * 1e-12
+    span = rows[last][0] - rows[first][0]
+
+    def samples():
+        for i in range(first, last + 1):
+            t, v = rows[i]
+            dt = rows[min(i + 1, last)][0] - rows[max(i - 1, first)][0]
+            theta = math.tau * ((t - origin) * hz / _PS)
+            yield dt / (2 * span), math.sin(theta), math.cos(theta), (v - base) / scale
+
+    s = c = y = ss = cc = sc = sy = cy = 0.
+    for w, u, v, x in samples():
+        s += w * u
+        c += w * v
+        y += w * x
+        ss += w * u * u
+        cc += w * v * v
+        sc += w * u * v
+        sy += w * u * x
+        cy += w * v * x
+    # 由常数项消元，解正弦、余弦的二元加权正规方程。
+    ss, cc, sc, sy, cy = ss - s*s, cc - c*c, sc - s*c, sy - s*y, cy - c*y
+    det = ss * cc - sc * sc
+    if det <= 1e-12:
+        return None
+    a, b = (cc * sy - sc * cy) / det, (ss * cy - sc * sy) / det
+    offset = y - a*s - b*c
+    error = math.fsum(w * (x - offset - a*u - b*v)**2 for w, u, v, x in samples())
+    # 严格回放需消除不同平台数学函数的末位噪声。仅量化归一化拟合结果，不动原始电压。
+    peak = scale * round(math.hypot(a, b), 12)
+    fit = {'peakV': peak, 'offsetV': base + scale * round(offset, 12),
+           'residualRmsV': scale * round(math.sqrt(error), 12), 'scaleV': scale, 'floorV': floor}
+    if not all(map(_finite, fit.values())):
+        return None
+    fit['phaseDeg'] = _angle(round(math.degrees(math.atan2(b, a)), 9)) if peak > floor else None
+    return fit
+
+
+def _tone(name, channels, invalid, plan, cfg, result):
+    ref, hz = cfg.get('reference'), cfg['frequencyHz']
+    rows = channels[name]
+    start, end = result['startPs'], result['endPs']
+    if ref:
+        issue = invalid[ref] or _alignment(rows, channels[ref], start)
+        if issue:
+            return dict(issue, reference=ref, reason='频响参考通道缺证或未逐点对齐')
+        source = plan.get('source', {})
+        if ref == source.get('channel'):
+            issue = _hidden_pulse(rows, source['pwl'], start, end)
+            if issue:
+                return dict(issue, reference=ref)
+    first = bisect_left(rows, start, key=_TIME)
+    last = bisect_right(rows, end, key=_TIME) - 1
+    cycles = (rows[last][0] - rows[first][0]) * hz / _PS
+    limit = cfg.get('maxResidualRatio', .05)
+    fit = result['toneFit'] = {
+        'method': 'timeWeightedSineFit', 'frequencyHz': hz, 'originPs': start,
+        'sampleIndices': [first, last], 'cycles': cycles, 'maxResidualRatio': limit,
+        'minPeakV': cfg.get('minPeakV', 0), 'reference': ref,
+    }
+    if cycles < 1:
+        return _missing('shortToneWindow', '窗内实测点未覆盖一个周期', start, 1, cycles)
+    if result['maxGapPs'] * hz * 8 > _PS:
+        a, b = result['maxGapWindowPs']
+        return _missing('sparseTone', '原始间隔超过八分之一周期', a, _PS / (8*hz), b-a, missingPs=[a, b])
+    for key, channel in [('signal', name), ('input', ref)]:
+        if not channel:
+            continue
+        item = fit[key] = _fit(channels[channel], first, last, start, hz)
+        if item is None:
+            return _missing('illConditionedFit', '拟合病态或超出数值范围', start, '有限可解', None)
+        peak = item['peakV']
+        threshold = max(item['floorV'], fit['minPeakV'])
+        if peak <= threshold:
+            item['phaseDeg'] = None
+            return _missing('weakTone', '指定频率的峰值不足以判定相位', start, threshold, peak,
+                            fitChannel=channel)
+        if item['residualRmsV'] > limit * peak:
+            return _missing('poorToneFit', '单频拟合残差过大', start, limit * peak, item['residualRmsV'],
+                            fitChannel=channel)
+    output = fit['signal']
+    result.update(tonePeakV=output['peakV'], toneOffsetV=output['offsetV'],
+                  toneResidualRmsV=output['residualRmsV'], tonePhaseDeg=output['phaseDeg'])
+    if ref:
+        gain = output['peakV'] / fit['input']['peakV']
+        if not _finite(gain) or gain <= 0:
+            return _missing('invalidGain', '增益超出数值范围', start, '有限正值', None)
+        result.update(gain=gain, gainDb=round(20 * math.log10(gain), 10),
+                      phaseDeg=round(_angle(output['phaseDeg'] - fit['input']['phaseDeg']), 9))
+
+
+def _loading(cfg, result):
+    # 输入阻抗由计划声明，记录器数量本身不代表加载电阻数量。
+    source, load = cfg['sourceOhms'], cfg['inputOhms'] / cfg.get('count', 1)
+    scale = max(source, load)
+    total = source / scale + load / scale
+    drop = (source / scale) / total
+    mean = result['mean']
+    opened = cfg.get('openCircuitV', mean)
+    values = {'loadedV': opened * ((load / scale) / total), 'loadingDropV': opened * drop,
+              'loadingPercent': 100 * drop}
+    if 'openCircuitV' in cfg:
+        values['loadErrorV'] = mean - values['loadedV']
+    if 'baselineV' in cfg:
+        delta = values['baselineDeltaV'] = mean - cfg['baselineV']
+        half = cfg['resolutionV'] / 2
+        bounds = [delta - half, delta + half]
+        if not all(map(_finite, bounds)) or not bounds[0] < delta < bounds[1]:
+            return _missing('invalidResolution', '零路示值区间超出数值分辨率', result['startPs'],
+                            '可分辨的量化区间', cfg['resolutionV'])
+        result['baselineDeltaRangeV'] = bounds
+    if not all(map(_finite, values.values())):
+        return _missing('invalidLoading', '负载计算超出数值范围', result['startPs'], '有限值', None)
+    result.update(values, probeModel={'method': 'theveninDC', 'parallelOhms': load, 'openCircuitV': opened,
+                                     'basis': 'declaredOpen' if 'openCircuitV' in cfg else 'measuredOpen'})
+
+
 def _assertion(i, rule, channel):
     metric = rule['metric']
     value = channel[metric]
-    unit = 'ps' if metric in _TIMES else channel['unit']
+    unit = 'ps' if metric in _TIMES else _extra_units(channel['measure']).get(metric, channel['unit'])
     start, end = channel['startPs'], channel['endPs']
     expected = {k: v for k, v in rule.items() if k in ('value', 'tolerance', 'min', 'max')}
     check = dict(index=i, channel=rule['channel'], metric=metric, unit=unit, expected=expected,
                  actual=value, windowPs=[start, end], atPs=channel.get(metric + 'AtPs', end))
     if value is None:
-        issue = channel['firstDifference']
+        issue = channel.get('metricIssues', {}).get(metric, channel['firstDifference'])
         return dict(check, status=issue['status'], code=issue['code'], reason=issue['reason'], atPs=issue['atPs'])
     if 'value' in rule:
         reference = rule['value']
-        error = abs(value - reference)
-        relative = error / abs(reference) if reference else None
+        error = abs(_angle(value - reference)) if metric in _ANGLES else abs(value - reference)
+        relative = error / abs(reference) if reference and metric not in _ANGLES else None
         check.update(absoluteError=error if _finite(error) else None,
                      relativeError=relative if _finite(relative) else None)
+        if metric in _ANGLES:
+            if error <= rule['tolerance']:
+                return dict(check, status='pass')
+            return dict(check, status='fail', code='outOfRange', reason='相位差超出容差')
     lo, hi = _bounds(rule)
     a, b = channel.get(metric.removesuffix('Ps') + 'RangePs', [value, value])
     if metric in ('crossingPs', 'riseTimePs'):
@@ -313,10 +525,14 @@ def _assertion(i, rule, channel):
         check['atPs'] = start
     elif metric == 'maxGapPs':
         check['atPs'] = channel['maxGapWindowPs'][0]
+    elif metric == 'baselineDeltaV':
+        a, b = check['rangeV'] = channel['baselineDeltaRangeV']
     if lo <= a and b <= hi:
         return dict(check, status='pass')
     if b < lo or a > hi:
         return dict(check, status='fail', code='outOfRange', reason='测量值超出断言范围')
+    if metric == 'baselineDeltaV':
+        return dict(check, status='untested', code='uncertainLoading', reason='零路示值量化区间跨越容差边界')
     return dict(check, status='untested', code='uncertainTiming', reason='采样区间跨越容差边界')
 
 
@@ -334,8 +550,10 @@ def analyze(channels: dict[str, list[tuple[int, float]]], plan: dict) -> dict:
         left, right = _window(plan, cfg)
         spec = derive.get(name)
         result = dict.fromkeys(sorted((_LEVELS | _TIMES) - {'alignmentErrorPs'}))
+        result.update(dict.fromkeys(_extra_units(cfg)))
         result.update(startPs=left, endPs=right, steadyStartPs=cfg.get('steadyStartPs', left),
-                      triggerPs=cfg.get('triggerPs', left), measure=dict(cfg), sampleCount=0,
+                      triggerPs=cfg.get('triggerPs', left), sampleCount=0,
+                      measure={k: dict(v) if isinstance(v, dict) else v for k, v in cfg.items()},
                       unit='V', kind='measured', pin=raw.get(name))
         rows, issue = channels.get(name), invalid.get(name)
         if spec:
@@ -353,6 +571,18 @@ def analyze(channels: dict[str, list[tuple[int, float]]], plan: dict) -> dict:
         if not issue:
             pwl = source.get('pwl') if name == source.get('channel') else None
             issue = _measure(rows, plan, cfg, result, pwl)
+        if result['mean'] is not None:
+            extra_issues = []
+            if 'probeLoad' in cfg:
+                extra_issues.append(('probeLoad', _loading(cfg['probeLoad'], result)))
+            if 'tone' in cfg:
+                extra_issues.append(('tone', _tone(name, channels, invalid, plan, cfg['tone'], result)))
+            for key, extra in extra_issues:
+                if extra:
+                    for metric in _extra_units({key: cfg[key]}):
+                        if result[metric] is None:
+                            result.setdefault('metricIssues', {})[metric] = extra
+                    issue = issue or extra
         result['status'] = issue['status'] if issue else 'pass'
         if issue:
             result['firstDifference'] = dict(issue, channel=name)

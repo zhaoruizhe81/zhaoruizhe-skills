@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import time
+from pathlib import Path
 
 from .pipeline import EvidenceMissing
 
@@ -53,7 +53,7 @@ def _names(tree, pid, offset, count):
     ps = Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     try:
         proc = subprocess.run([str(ps), '-NoProfile', '-NonInteractive', '-Command', command],
-                              timeout=15, capture_output=True)
+                              timeout=15, capture_output=True, check=False)
         if proc.returncode:
             raise EvidenceMissing('MSAA 仪表读取失败 ' + proc.stderr.decode('utf-8', 'replace')[:360])
         names = json.loads(proc.stdout.decode('utf-8-sig'))
@@ -85,8 +85,42 @@ def _window(desktop, pid, ref):
         return panes[0], trees[0]
 
 
-def _packet(desktop, pid, tree, index):
-    """Count nodes in display order. A missing or truncated transaction is never assumed OK."""
+def _tree_slice(tv, index, count, *, expand):
+    """Read adjacent roots of one paused tree, in preorder as exposed by MSAA."""
+    def walk(item, depth, items, selected):
+        if depth > 3 or len(items) >= 4096:
+            return False
+        items.append((item, depth))
+        child = tv(0x110A, 4, item)  # TVM_GETNEXTITEM, TVGN_CHILD
+        if child and selected and expand:
+            tv(0x1102, 2, item)    # TVM_EXPAND, TVE_EXPAND
+        while child:
+            if not walk(child, depth + 1, items, selected):
+                return False
+            child = tv(0x110A, 1, child)
+        return True
+
+    root = tv(0x110A)
+    skipped, items = [], []
+    for _ in range(index):
+        if not root or not walk(root, 0, skipped, False):
+            raise EvidenceMissing('仪表前缀缺失或超过读取上限')
+        root = tv(0x110A, 1, root)
+    if not root:
+        raise EvidenceMissing('暂停后事务已消失')
+    first = root
+    for _ in range(count):
+        if not root:
+            break
+        if not walk(root, 0, items, True):
+            return skipped, items, True
+        root = tv(0x110A, 1, root)
+    if expand:
+        tv(0x1114, 0, first)  # TVM_ENSUREVISIBLE
+    return skipped, items, False
+
+
+def _packet(desktop, pid, tree, index, count=1):
     import ctypes
     send = ctypes.windll.user32.SendMessageTimeoutW
     send.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t,
@@ -98,35 +132,17 @@ def _packet(desktop, pid, tree, index):
             raise EvidenceMissing('树窗口失效或超时')
         return out.value
 
-    def walk(item, depth, levels, expand):
-        if depth > 3 or len(levels) >= 4096:
-            raise EvidenceMissing('仪表记录超出单次读取上限')
-        levels.append(depth)
-        child = tv(0x110A, 4, item)  # TVM_GETNEXTITEM, TVGN_CHILD
-        if child and expand:
-            tv(0x1102, 2, item)    # TVM_EXPAND, TVE_EXPAND
-        while child:
-            walk(child, depth + 1, levels, expand)
-            child = tv(0x110A, 1, child)
-
-    root = tv(0x110A)
-    skipped = []
-    for _ in range(index):
-        if not root:
-            break
-        walk(root, 0, skipped, False)
-        root = tv(0x110A, 1, root)
-    if not root:
-        return None
-    levels = []
-    walk(root, 0, levels, True)
-    tv(0x1114, 0, root)  # TVM_ENSUREVISIBLE
-    names = _names(tree, pid, len(skipped), len(levels))
-    return [dict(depth=d, text=t) for d, t in zip(levels, names)]
+    selection = _tree_slice(tv, index, count, expand=True)
+    skipped, items, clipped = selection
+    names = _names(tree, pid, len(skipped), len(items))
+    if _tree_slice(tv, index, count, expand=False) != selection:
+        raise EvidenceMissing('MSAA 读取期间仪表树发生变化')
+    return [{'depth': d, 'text': t} for (_, d), t in zip(items, names)], clipped
 
 
-def collect(desktop, project, ref, index, timeout):
-    from core.driver import CMD_RUN_SIM, CMD_STOP_SIM, CMD_PAUSE_SIM
+def collect(desktop, project, ref, index, timeout, count=1):
+    from core.driver import CMD_PAUSE_SIM, CMD_RUN_SIM, CMD_STOP_SIM
+
     from .verify import capture
     g, c = desktop.gui, desktop.con
     with desktop.open(project) as (h, pid):
@@ -136,32 +152,40 @@ def collect(desktop, project, ref, index, timeout):
         g.PostMessage(h, c.WM_COMMAND, CMD_RUN_SIM, 0)
         try:
             deadline = time.monotonic() + timeout
+            available = None
             while time.monotonic() < deadline:
                 time.sleep(.15)
                 pair = _window(desktop, pid, ref)
                 if pair and g.SendMessage(pair[1], 0x1105, 0, 0) > index:
-                    # Let the currently queued byte/STOP complete before freezing the tree.
-                    time.sleep(.45)
                     pane, tree = pair
                     item = g.SendMessage(tree, 0x110A, 0, 0)
-                    for _ in range(index):
-                        if item:
-                            item = g.SendMessage(tree, 0x110A, 1, item)
+                    for n in range(index + count):
+                        if not item:
+                            break
+                        if n == index:
+                            available = pair
+                        if n == index + count - 1:
+                            break
+                        item = g.SendMessage(tree, 0x110A, 1, item)
                     if item:
+                        # Allow the last byte and STOP to reach the display before pausing.
+                        time.sleep(.45)
                         break
-            else:
+            if not available:
                 raise EvidenceMissing('等待指定 I²C 事务超时，请检查仪表窗口和固件')
             g.PostMessage(h, c.WM_COMMAND, CMD_PAUSE_SIM, 0)
             time.sleep(.35)
-            if _window(desktop, pid, ref) != pair:
+            if _window(desktop, pid, ref) != available:
                 raise EvidenceMissing('暂停时仪表窗口已变化')
+            pane, tree = available
             g.SetWindowPos(pane, c.HWND_TOPMOST, 48, 80, 1000, 590, c.SWP_NOACTIVATE)
-            rows = _packet(desktop, pid, tree, index)
-            if not rows:
-                raise EvidenceMissing('暂停后事务已消失')
+            rows, clipped = _packet(desktop, pid, tree, index, count)
             time.sleep(.2)
             capture(pane, pid, project.parent / 'instrument.png')
-            return dict(pid=pid, rows=rows)
+            sample = {'pid': pid, 'rows': rows}
+            if count > 1 or clipped:
+                sample.update(count=count, rowLimitReached=clipped)
+            return sample
         finally:
             if desktop.owner(h) == pid:
                 g.PostMessage(h, c.WM_COMMAND, CMD_STOP_SIM, 0)

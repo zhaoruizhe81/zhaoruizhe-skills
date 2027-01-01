@@ -170,6 +170,26 @@ def review(root, plan, trace):
     steps = plan['steps']
     frames = trace.get('samples')
     _require(isinstance(frames,list) and len(frames) <= len(steps), '记录格式错误或有额外记录')
+    discarded = trace.get('unclocked', [])
+    _require(isinstance(discarded, list) and len(discarded) <= 8 * len(steps), '时钟缺失帧记录格式错误')
+    attempts = {}
+    for row in discarded:
+        _require(isinstance(row, dict) and isinstance(row.get('image'), str), '缺少时钟缺失帧名称')
+        match = re.fullmatch(r'((?:frame|after)-(\d{2}))-unclocked-([0-3])\.png', row['image'])
+        _require(match and int(match[2]) < len(steps) and int(match[3]) == attempts.get(match[1], 0),
+                 '时钟缺失帧序号不符')
+        attempts[match[1]] = int(match[3]) + 1
+        with Image.open(_file(root, row['image'], row.get('sha256'))) as image:
+            size = plan['size'] if match[1].startswith('frame') else [min(plan['size'][0], 820), 32]
+            _require(list(image.size) == size and image.format == 'PNG', '时钟缺失帧尺寸或格式不符')
+            try:
+                clock_us(image)
+            except EvidenceMissing as exc:
+                _require(str(exc) == row.get('reason'), '时钟缺失原因不符')
+            else:
+                raise ValueError('可读时钟帧不得丢弃')
+    _require({p.name for p in root.glob('*-unclocked-*.png')} == {r['image'] for r in discarded},
+             '时钟缺失帧集合不符')
     samples, errors, gaps = [], [], []
     last = -1
     pending = False

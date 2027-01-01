@@ -23,7 +23,9 @@ python -BS prq.py session-review samples/counter/raw
 
 ## 从自己的工程开始
 
-本包提供 33 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。对根图先用 `query` 核对引脚和邻接网络，`diff` 比较副本，`check-project` 查条件规则。`edit` 要求源文件 SHA-256 和旧值，先用 `--preview`。涉及多页时用 `pages` 列出实例和缺口。共享定义与 PCB 联动保留只读。`placement check` 与电气核对分别给出结论。
+本包提供 36 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。用 `python -B prq.py capabilities --action run --project samples/counter/counter.pdsprj` 预查桌面依赖与工程。缺少 Windows 桌面时此项预期退出 2。`python -BS prq.py capabilities --backend offline` 可单查离线操作。预检不启动仿真。
+
+对根图先用 `query` 核对引脚和邻接网络，`diff` 比较副本，`check-project --dynamic` 对照工况与波形。`edit` 要求源文件 SHA-256 和旧值，先用 `--preview`。`pages` 可在已验证的结构上按根页、独立实例或共享定义修改电阻值。共享改值必须列全影响路径，跨页改线和 PCB 联动保留只读。`placement route` 可按分区、操作空间与线距约束搜索布局。调整后核对电气等价。
 
 `python -BS prq.py case search STM32 PWM` 离线检索案例。按[案例管理说明](CASES.md)选用配套发行清单，按需安装。Core 本身可在没有案例、网络或开发仓的环境中运行。
 
@@ -38,7 +40,9 @@ python -B prq.py analog divider.pdsprj --plan mid.json -o ../out/live
 python -BS prq.py analog divider.pdsprj --plan mid.json --replay ../out/live -o ../out/review
 ```
 
-`meters` 处理有标定依据的仪表帧与撤表，`decode` 对数字原始记录或 VCD 解码，`watch` 读取单机离线状态。`batch` 先加 `--preview` 核对变量和预算，续跑时传 `--resume` 和新输出目录。`library-index` 导出的器件声明可供异机 `device --index` 使用。本机能否执行由 `doctor` 和本次实采分别确认。
+`run` 的 `interactions` 把位号关联到输入及回读端点。`probe --count 2 --expect-restart` 检查连续 I²C 事务。`meters capture` 和 `decode` 从原始记录或 VCD 重建软件触发窗与协议事件。`timing` 对同一会话做跨信号断言。模拟复判可用 `--analysis` 追加负载和单频幅相测量，启动间隙不足以判定的部分保留缺证。
+
+`watch` 读取单机离线状态。`watch --native` 读取已标定的 Proteus 8.17 中文桌面上 F103C8 的暂停帧，源码断点需匹配符号。ARM 离线场景可设置 I²C、SPI 应答与异常。`fault` 在独立副本上注入断线、短接、传感器、通信或供电异常，`--recover` 恢复工程，功能需要另验。`batch` 先加 `--preview` 核对变量和预算，续跑时传 `--resume` 和新输出目录。`library-index` 导出的器件声明可供异机 `device --index` 使用。
 
 ## 执行环境
 

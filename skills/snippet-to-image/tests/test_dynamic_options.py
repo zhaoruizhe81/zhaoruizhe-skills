@@ -75,7 +75,7 @@ class PlotOptions:
         keys = ('text', 'dv', 'demo_value', 'mode', 'help', 'batch', 'base', 'index',
                 'origins', 'supplied', 'origin', 'from_values', 'cli_heading')
         entries = [dict(name=key) for key in keys]
-        entries.extend(dict(name='another', aliases=[a]) for a in ('demo-value', 'input', 'pr', 'help', 'dv'))
+        entries.extend(dict(name='another', aliases=[a]) for a in ('demo-value', 'input', 'pro', 'help', 'dv'))
         for entry in entries:
             with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, 'two.*duplicate option'):
                 validate_groups([one, plugin('two', entry)])

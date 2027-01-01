@@ -3,9 +3,10 @@ import unittest
 from pathlib import Path
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content.windows_server import snapshot
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -19,13 +20,13 @@ def configure(request):
 
 class WindowsServer(unittest.TestCase):
     def test_manifest_and_aliases(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'windows-server.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'windows-server.json', make_parser())
         scenes = [configure(request) for request in requests]
         self.assertEqual(len(scenes), 19)
         self.assertEqual({s['view'] for s in scenes},
                          {'dashboard', 'roles', 'dns', 'dhcp', 'ad', 'gpo', 'iis', 'ipv4', 'sharing'})
         for alias in ('winserver', 'windows-server', 'server'):
-            request = next(read_requests(['--preset', alias, '--text', SCHOOL, '--output', 'a.png'], make_parser()))
+            request = next(read_requests(['--app', alias, '--text', SCHOOL, '--output', 'a.png'], make_parser()))
             self.assertEqual(configure(request), scenes[0])
         self.assertEqual(scenes[0]['fqdn'], 'LAB-DC01.school.example')
         self.assertNotIn('sites', scenes[0])
@@ -116,7 +117,7 @@ class WindowsServer(unittest.TestCase):
                      ('--ui-version', '2022'), ('--width', '479'), ('--view', 'ipv4', '--width', '399'),
                      ('--ui-os', 'linux'), ('--ansi',), ('--decode-escapes',)):
             with self.subTest(args=args), self.assertRaises(ValueError):
-                configure(next(read_requests(['--preset', 'server', '--text', SCHOOL, *args,
+                configure(next(read_requests(['--app', 'server', '--text', SCHOOL, *args,
                                               '--output', 'a.png'], make_parser())))
 
     def test_batch_selector_inheritance(self):

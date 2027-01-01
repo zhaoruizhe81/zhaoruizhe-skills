@@ -2,7 +2,7 @@
 
 这组插图用同一份[成绩库目录](../examples/ssms/gradebook.json)，展示从连接实例、建表到查询、权限和备份的 42 个画面。所有记录、消息和计划都是教学示例。渲染器只读本地文件，未连接数据库或执行 SQL。
 
-在项目根目录运行 `python3 -B scripts/render_snippet.py --batch examples/ssms.json` 可重建全部图片。要替换某一步的内容，按文件名在[出图清单](../examples/ssms.json)中找到对应项，修改它的 `input`、`result` 或 `text`。字段、命令和局部截图见[使用说明](../references/renderer-selection.md#sql-server-management-studio)。点击图片可看原尺寸。
+在项目根目录运行 `snip batch examples/ssms.json` 可重建全部图片。要替换某一步的内容，按文件名在[出图清单](../examples/ssms.json)中找到对应项，修改它的 `input`、`result` 或 `text`。字段、命令和局部截图见[使用说明](../references/renderer-selection.md#sql-server-management-studio)。点击图片可看原尺寸。
 
 ## 连接实例，建立 GradeBook
 

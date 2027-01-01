@@ -10,7 +10,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from scripts.inspect_cli import main
+from scripts.snip import main
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,11 +102,11 @@ class InspectCliTests(unittest.TestCase):
         self.assertIn('max_columns', document)
         self.assertNotIn('width', document)
         self.assertNotIn('ui_scale', document)
-        self.assertEqual(self.query('options', 'vscode')['options']['preset']['choices'],
-                         ['vscode-dark', 'vscode-light'])
+        self.assertEqual(self.query('options', 'vscode')['options']['app']['choices'],
+                         ['vscode', 'vscode-dark', 'vscode-light'])
 
     def test_all_declared_candidates_are_preserved(self):
-        from scripts.doctor import capabilities
+        from scripts.diagnostics import capabilities
 
         data = capabilities()
         for app in data['plugins']:
@@ -139,13 +139,13 @@ class InspectCliTests(unittest.TestCase):
                 self.assertEqual(process.returncode, 0, process.stderr)
                 return process.stdout
 
-            builtins = json.loads(run('scripts/inspect_cli.py', 'list', '--json'))['apps']
+            builtins = json.loads(run('scripts/snip.py', 'list', '--json'))['apps']
             self.assertEqual(len(builtins), 37)
             self.assertEqual(len({item['id'] for item in builtins}), 37)
             shutil.copytree(ROOT / 'references' / 'lab-log', Path(home) / 'plugins' / 'lab-log')
             (Path(home) / 'disabled.json').write_text('["keil"]', encoding='utf-8')
             output = run('-c', '''import sys
-from scripts.inspect_cli import main
+from scripts.snip import main
 for argv in (['list'], ['info', 'pt'], ['views', 'vscode'], ['regions', 'lab-log'], ['options', 'lab-log']):
     assert main(argv) == 0
 loaded = [m for m in sys.modules if m.startswith(('gui.', '_snippet_provider_', 'playwright', 'scripts.engines.'))]

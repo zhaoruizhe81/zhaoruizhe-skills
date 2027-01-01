@@ -96,7 +96,9 @@ def sample_request(plugin):
     from scripts.cli import make_parser
     from scripts.core.request import Request
     sample = plugin.data.get('sample', {'text': 'OK'})
-    item = {'preset': plugin.id, **sample, 'output': 'unused.png'}
+    item = {**sample, 'output': 'unused.png'}
+    if 'preset' not in item:
+        item.setdefault('app', plugin.id)
     # Give example files, typed options and resets the same semantics as a V2 batch.
     batch = batch_items(plugin.path / 'plugin.json', make_parser(), data={'version': 2, 'items': [item]})
     _, values, origins = next(batch)

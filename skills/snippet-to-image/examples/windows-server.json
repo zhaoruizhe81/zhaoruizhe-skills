@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "windows-server", "input": "windows-server/school.json"},
+  "defaults": {"app": "windows-server", "input": "windows-server/school.json"},
   "items": [
     {"view": "dashboard", "output": "ws-dashboard.png"},
     {"view": "dashboard", "panel": "events", "input": "windows-server/events.csv", "output": "ws-events.png"},

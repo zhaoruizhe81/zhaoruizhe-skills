@@ -27,19 +27,19 @@ class PacketTracerGuiMixin:
         text = '<img src="https://example.invalid/">'
         data = {'devices': [{'id': 'a', 'name': text, 'model': 'PC', 'x': 0, 'y': 0}],
                 'notes': [{'text': 'Line 1\nLine 2', 'x': 0, 'y': 100}]}
-        with self.page('--preset', 'pt', '--frame', 'none', '--text', json.dumps(data)) as page:
+        with self.page('--app', 'pt', '--frame', 'none', '--text', json.dumps(data)) as page:
             self.assertFalse(page.locator('.toolbar, .palette, .logical-bar, .mode-bar').count())
             self.assertEqual(page.locator('.device-name').text_content(), text)
             self.assertEqual(page.locator('.note tspan').count(), 2)
         page_data = {'url': 'https://example.invalid/', 'title': 'Example', 'text': text}
-        with self.page('--preset', 'cisco', '--view', 'browser', '--text', json.dumps(page_data),
+        with self.page('--app', 'cisco', '--view', 'browser', '--text', json.dumps(page_data),
                        '--frame', 'session', '--width', '480') as page:
             self.assertFalse(page.locator('.pt-tabs').count())
             self.assertEqual(page.locator('.pt-url').text_content(), page_data['url'])
             self.assertEqual(page.locator('.pt-web-text').text_content(), text)
 
     def test_packet_tracer_desktop_and_dual_stack(self):
-        with self.page('--preset', 'pt', '--view', 'desktop', '--width', '480', '--locale', 'zh-CN') as page:
+        with self.page('--app', 'pt', '--view', 'desktop', '--width', '480', '--locale', 'zh-CN') as page:
             self.assertEqual(page.locator('.pt-tab.active').inner_text(), '桌面')
             self.assertEqual(page.locator('.desktop-icon').count(), 24)
             self.assertIn('命令提示符', page.locator('[data-tool=command]').text_content())
@@ -52,7 +52,7 @@ class PacketTracerGuiMixin:
             self.assertEqual(page.locator('.ipv4 [data-field=ip]').text_content(), '')
 
     def test_packet_tracer_command_prompt_and_ios(self):
-        with self.page('--preset', 'pt', '--view', 'terminal', '--text', 'hidden\nC:\\>ipconfig\ndone\nC:\\>',
+        with self.page('--app', 'pt', '--view', 'terminal', '--text', 'hidden\nC:\\>ipconfig\ndone\nC:\\>',
                        '--rows', '3', '--box', 'done') as page:
             self.assertEqual(page.locator('.pt-banner').inner_text(), 'Command Prompt')
             lines = page.locator('.xterm-rows')
@@ -61,7 +61,7 @@ class PacketTracerGuiMixin:
             self.assertEqual(lines.evaluate('n => getComputedStyle(n).color'), 'rgb(255, 255, 255)')
             box = page.locator('.mark').bounding_box()
             self.assertLessEqual(box['x'] + box['width'], page.locator('.pt-tty-scroll').bounding_box()['x'])
-        with self.page('--preset', 'pt', '--view', 'console', '--text', 'R1#show interfaces') as page:
+        with self.page('--app', 'pt', '--view', 'console', '--text', 'R1#show interfaces') as page:
             self.assertEqual(page.locator('.pt-tab.active').inner_text(), 'CLI')
             self.assertEqual(page.locator('.pt-button').all_inner_texts(), ['Copy', 'Paste'])
             self.assertEqual(page.locator('.xterm-rows').evaluate('n => getComputedStyle(n).color'), 'rgb(0, 0, 0)')

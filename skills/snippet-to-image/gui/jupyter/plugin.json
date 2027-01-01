@@ -76,7 +76,7 @@
     "components/rich.js"
   ],
   "sample": {
-    "preset": "jupyter",
+    "app": "jupyter",
     "view": "notebook",
     "frame": "workspace",
     "text": "OK"

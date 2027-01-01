@@ -6,7 +6,7 @@ from workspace_case import WorkspaceCase
 class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
     def test_pycharm_editor_tracks_the_active_file_and_line(self):
         code = 'def average(scores):\n    return sum(scores) / len(scores)\n\nprint(average([9, 7]))'
-        with self.page('--preset', 'pycharm', '--view', 'editor', '--frame', 'workspace',
+        with self.page('--app', 'pycharm', '--view', 'editor', '--frame', 'workspace',
                        '--project', r'D:\Code\School', '--tabs', 'tests/grades.py,src/grades.py',
                        '--active-tab', '2', '--project-tree', 'README.md', '--current-line', '2',
                        '--interpreter', 'Python 3.11 (School)', '--text', code) as page:
@@ -25,7 +25,7 @@ class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
         literal = '<img src="https://example.invalid/">'
         code = 'def show(x):\n    # ' + '长注释' * 42 + '\n    print(x)\nshow(7)'
         tabs = ','.join(f'app/model/unit_{i:02}.py' for i in range(40))
-        with self.page('--preset', 'pycharm', '--view', 'debug', '--width', '560',
+        with self.page('--app', 'pycharm', '--view', 'debug', '--width', '560',
                        '--tabs', tabs, '--active-tab', '40', '--editor-text', code,
                        '--current-line', '3', '--breakpoints', '3,4', '--text', '暂停',
                        '--variable', 'x=7', '--variable', 'tag=' + literal) as page:
@@ -48,7 +48,7 @@ class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
     def test_pycharm_run_and_terminal_without_source(self):
         literal = '<script>alert(1)</script>'
         for view, frame in [('run', 'workspace'), ('terminal', 'session')]:
-            with self.subTest(view=view), self.page('--preset', 'pycharm', '--view', view, '--frame', frame,
+            with self.subTest(view=view), self.page('--app', 'pycharm', '--view', view, '--frame', frame,
                                                     '--text', '\033[32mOK\033[0m\n' + literal) as page:
                 self.assertFalse(page.locator('.editor, .project, .menubar, .status-bar, #workspace script').count())
                 self.assertEqual(page.locator('.tool-title').text_content(), view.title() + ':')
@@ -58,7 +58,7 @@ class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
                 self.assertNotEqual(colors[0], colors[-1])
 
     def test_pycharm_session_pairs_code_with_run_output(self):
-        with self.page('--preset', 'pycharm', '--view', 'run', '--frame', 'session', '--run-name', 'Grades',
+        with self.page('--app', 'pycharm', '--view', 'run', '--frame', 'session', '--run-name', 'Grades',
                        '--editor-text', 'print(7)', '--text', '7\nProcess finished with exit code 0') as page:
             self.assertFalse(page.locator('.project, .toolbar, .menubar').count())
             self.assertEqual(page.locator('.source .line-text').text_content(), 'print(7)')
@@ -69,7 +69,7 @@ class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
 
     def test_pycharm_project_interpreter_and_package_table(self):
         path = r'D:\School\.venv\Scripts\python.exe'
-        args = ('--preset', 'pycharm', '--view', 'interpreter', '--project', 'School', '--interpreter', path,
+        args = ('--app', 'pycharm', '--view', 'interpreter', '--project', 'School', '--interpreter', path,
                 '--text', 'numpy 1.26.0 1.26.4\npip 24.0 24.0', '--width', '560')
         with self.page(*args) as page:
             self.assertEqual(page.locator('.settings-tree .selected').text_content(), 'Project Interpreter')
@@ -84,7 +84,7 @@ class PyCharmWorkspaces(WorkspaceCase, unittest.TestCase):
             self.assertTrue(page.locator('.packages').is_visible())
 
     def test_pycharm_debug_region_capture(self):
-        args = ('--preset', 'pycharm', '--view', 'debug', '--text', 'total = 42', '--current-line', '1',
+        args = ('--app', 'pycharm', '--view', 'debug', '--text', 'total = 42', '--current-line', '1',
                 '--variable', 'total=42', '--region', 'variables', '--annotations', '[{"target":"variables"}]')
         plan = self.plan(*args)
         template = plan.spec.template

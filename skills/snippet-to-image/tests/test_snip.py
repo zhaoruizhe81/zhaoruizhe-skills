@@ -12,7 +12,7 @@ from PIL import Image
 
 from scripts import __version__, snip
 from scripts.cli import make_parser
-from scripts.render_snippet import main as legacy
+from scripts.commands.render import read_requests
 from tools.visual_diff import fingerprint, compare_fingerprint
 
 
@@ -47,10 +47,10 @@ class SnipTests(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.call(*argv, status=2)
 
-    def test_workspace_and_preset_defaults(self):
-        parser = make_parser(unified=True)
+    def test_workspace_and_document_defaults(self):
+        parser = make_parser()
         def request(*args):
-            return snip._request(vars(parser.parse_args(['demo.py', *args])), parser)
+            return next(read_requests(['demo.py', *args], parser))
         for app in ('vscode', 'idea', 'navicat'):
             job = request('--app', app)
             self.assertEqual((job.view, job.frame), ('editor', 'workspace'))
@@ -59,19 +59,27 @@ class SnipTests(unittest.TestCase):
                              job.frame)
         self.assertEqual(request('--app', 'vscode', '--ansi').view, 'terminal')
         self.assertEqual(request('--app', 'vscode', '--frame', 'none').frame, 'none')
-        self.assertIsNone(request('--preset', 'vscode-dark').view)
+        self.assertIsNone(request('--app', 'vscode-dark', '--frame', 'none').view)
         self.assertEqual(request('--app', 'vscode-light').preset, 'vscode-light')
-        self.assertEqual(snip._request({'_file': Path('img.PNG')}, parser).output, Path('img-snippet.png'))
+        self.assertEqual(next(read_requests(['img.PNG'], parser)).output, Path('img-snippet.png'))
+
+    def test_only_snip_is_executable(self):
+        scripts = Path(snip.__file__).parent
+        for old in ('render_snippet', 'plugin', 'doctor', 'inspect_cli'):
+            self.assertFalse((scripts / f'{old}.py').exists())
+        for flag in ('--preset', '--pr', '--batch'):
+            self.call('render', flag, 'idea', '-o', self.work / 'bad.png', status=2)
 
     def test_default_output_matches_existing_workspace(self):
         source = self.work / '数字 demo.py'
         source.write_text('print(123)', encoding='utf-8')
-        target = self.work / 'legacy.png'
+        target = self.work / 'batch.png'
         data = self.call('render', source, '--app', 'vscode', '--view', 'editor')
         self.assertEqual(data['outputs'], [str(source.with_suffix('.png'))])
-        with redirect_stdout(io.StringIO()):
-            legacy(['--input', str(source), '--preset', 'vscode-dark', '--view', 'editor',
-                    '--frame', 'workspace', '--output', str(target)])
+        manifest = self.work / 'app.json'
+        manifest.write_text(json.dumps(dict(version=2, defaults=dict(app='vscode'),
+                                            items=[dict(input=source.name, output=target.name)])))
+        self.call('batch', manifest)
         self.assertEqual(target.read_bytes(), source.with_suffix('.png').read_bytes())
 
     def test_batch_relative_paths_and_protection(self):

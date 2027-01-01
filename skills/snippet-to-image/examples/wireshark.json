@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "wireshark", "input": "wireshark/dns.json"},
+  "defaults": {"app": "wireshark", "input": "wireshark/dns.json"},
   "items": [
     {"output": "wireshark.png"},
     {"frame": "none", "width": 1090, "packet_number": 7, "packet_field": "dns.qry.name", "output": "wireshark-query.png"},

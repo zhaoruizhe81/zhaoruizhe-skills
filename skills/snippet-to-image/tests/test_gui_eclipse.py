@@ -5,7 +5,7 @@ class EclipseGuiMixin:
     def test_eclipse_java_workbench_matches_windows_panes(self):
         folder = Path(__file__).resolve().parents[1] / 'examples/eclipse'
         source = folder / 'src/demo/grades/ScoreReport.java'
-        with self.page('--preset', 'eclipse', '--view', 'run', '--project', 'GradeBook',
+        with self.page('--app', 'eclipse', '--view', 'run', '--project', 'GradeBook',
                        '--editor-input', str(source), '--current-line', '19',
                        '--input', str(folder / 'run.txt')) as page:
             for selector in ('.menubar', '.main-toolbar', '.package-explorer', '.outline', '.status-bar'):
@@ -26,7 +26,7 @@ class EclipseGuiMixin:
     def test_eclipse_debug_location_and_variables_on_narrow_window(self):
         source = 'class Main {\n  void run() {\n    // ' + '说明' * 50 + '\n    int n = 2;\n  }\n}'
         html = '<img src="https://example.invalid/">'
-        with self.page('--preset', 'eclipse', '--view', 'debug', '--width', '480',
+        with self.page('--app', 'eclipse', '--view', 'debug', '--width', '480',
                        '--editor-text', source, '--breakpoints', '2,4', '--current-line', '4',
                        '--variable', 'n=2', '--variable', 'tag=' + html, '--text', '暂停') as page:
             self.assertTrue(page.locator('.debug-view').is_visible())
@@ -41,23 +41,23 @@ class EclipseGuiMixin:
             self.assertEqual(page.locator('.console .line-text').text_content(), '暂停')
 
     def test_eclipse_standalone_explorer_and_console(self):
-        with self.page('--preset', 'eclipse', '--view', 'project', '--width', '240', '--project', 'Demo',
+        with self.page('--app', 'eclipse', '--view', 'project', '--width', '240', '--project', 'Demo',
                        '--project-tree', 'src/x/y/Entry.java', '--project-tree', 'src/x/y/z/Util.java') as page:
             self.assertEqual(page.locator('.view-tab.active .label').text_content(), 'Package Explorer')
             packages = page.locator('.tree-row[data-kind="package"]')
             self.assertEqual(packages.all_text_contents(), ['x.y', 'x.y.z'])
             self.assertEqual(packages.evaluate_all('rows => rows.map(r => r.dataset.depth)'), ['2', '2'])
             self.assertFalse(page.locator('.editor, .tool-window').count())
-        with self.page('--preset', 'eclipse', '--view', 'run', '--run-name', 'Tests',
+        with self.page('--app', 'eclipse', '--view', 'run', '--run-name', 'Tests',
                        '--text', '\033[31m错误\033[0m <img>') as page:
             self.assertEqual(page.locator('.console-title').text_content(), 'Tests [Java Application]')
             self.assertEqual(page.locator('.console .line-text').text_content(), '错误 <img>')
             self.assertFalse(page.locator('.menubar, .editor').count())
 
     def test_eclipse_editor_only_and_unframed_source(self):
-        with self.page('--preset', 'eclipse', '--text', 'class App {}') as page:
+        with self.page('--app', 'eclipse', '--text', 'class App {}') as page:
             self.assertTrue(page.locator('.problem-header').is_visible())
             self.assertFalse(page.locator('.console').count())
-        with self.page('--preset', 'eclipse', '--frame', 'none', '--text', 'class App {}') as page:
+        with self.page('--app', 'eclipse', '--frame', 'none', '--text', 'class App {}') as page:
             self.assertEqual(page.locator('.source .line-text').text_content(), 'class App {}')
             self.assertFalse(page.locator('.menubar, .editor-tab, .outline, .tool-window').count())

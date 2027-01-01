@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 HERE = Path(__file__).resolve().parents[1]
@@ -19,7 +20,7 @@ class Eclipse(unittest.TestCase):
         self.parser = make_parser()
 
     def config(self, *args):
-        req = next(read_requests(['--pr', 'eclipse', '--output', 'unused.png', *args], self.parser))
+        req = next(read_requests(['--app', 'eclipse', '--output', 'unused.png', *args], self.parser))
         plan = next(make_plans(req))
         self.assertEqual((plan.spec.engine, plan.ui_os), ('browser', 'windows'))
         return plan.spec.template.configure(plan)
@@ -67,7 +68,7 @@ class Eclipse(unittest.TestCase):
         self.assertEqual(joined(plain['code']), source)
 
     def test_real_workbench_data_and_debug_state(self):
-        requests = read_requests(['--batch', str(HERE / 'examples/eclipse.json')], self.parser)
+        requests = manifest_requests(HERE / 'examples/eclipse.json', self.parser)
         configs = []
         for req in requests:
             plan = next(make_plans(req))
@@ -125,7 +126,7 @@ class Eclipse(unittest.TestCase):
             path = Path(tmp) / 'batch.json'
             items = [dict(output=f'{i}.png', **item) for i, item in enumerate(changes)]
             path.write_text(json.dumps(dict(version=2, defaults=defaults, items=items)), encoding='utf8')
-            requests = list(read_requests(['--batch', str(path)], self.parser))
+            requests = list(manifest_requests(path, self.parser))
         self.assertEqual([req.variable for req in requests], [('a=1', 'data=x=y'), (), (), (), (), (), ('b=2',)])
         for req in requests:
             plan = next(make_plans(req))

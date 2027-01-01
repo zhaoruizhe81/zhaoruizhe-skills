@@ -26,7 +26,7 @@ def main(argv=None):
     if (args.report or args.strict_bytes) and not args.baseline:
         parser.error('--report and --strict-bytes require --baseline')
     if (run('tools/plugin_manifest.py', '--check') or run('tools/capabilities.py', '--check')
-            or run('tools/fingerprints.py', '--check') or run('scripts/doctor.py', '--gui')):
+            or run('tools/fingerprints.py', '--check') or run('scripts/snip.py', 'doctor', '--gui')):
         return 1
     sys.path.insert(0, str(ROOT))
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'))
@@ -37,7 +37,7 @@ def main(argv=None):
         print('Skipped tests require review. See the test log above.', file=sys.stderr)
         return 1
     if args.baseline:
-        compare = ['tools/verify.py', '--baseline', args.baseline.expanduser().resolve()]
+        compare = ['scripts/snip.py', 'verify', '--baseline', args.baseline.expanduser().resolve()]
         if args.report:
             compare.extend(['--report', args.report.expanduser().resolve()])
         if args.strict_bytes:

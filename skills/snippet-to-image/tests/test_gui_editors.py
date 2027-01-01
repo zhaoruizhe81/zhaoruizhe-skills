@@ -31,7 +31,7 @@ class EditorsGuiMixin:
             grid = Path(tmp) / 'wide.csv'
             number = '12345678901234567890.00100'
             grid.write_text(','.join(f'c{i}' for i in range(16)) + '\n' + '0,' * 15 + number, encoding='utf-8')
-            args = ('--view', 'query', '--preset', 'navicat-dark', '--width', '640', '--text', 'SELECT * FROM data;',
+            args = ('--view', 'query', '--app', 'navicat-dark', '--width', '640', '--text', 'SELECT * FROM data;',
                     '--select-cell', '1,16', '--result', str(grid), '--frame', 'none', '--scale', '2')
             with self.page(*args) as page:
                 self.assertFalse(page.locator('#toolbar').is_visible())
@@ -48,7 +48,7 @@ class EditorsGuiMixin:
 
     def test_debug_toolbar_and_logical_lines(self):
         source = 'class Main {\n  public static void main(String[] args) {\n    // ' + '长注释' * 32 + '\n  }\n}'
-        with self.page('--preset', 'idea', '--view', 'debug', '--frame', 'workspace', '--project', 'GradeBook',
+        with self.page('--app', 'idea', '--view', 'debug', '--frame', 'workspace', '--project', 'GradeBook',
                        '--editor-text', source, '--tabs', 'Util.java,Main.java', '--active-tab', '2',
                        '--current-line', '3', '--breakpoints', '2,3', '--text', '等待输入') as page:
             self.assertEqual(page.locator('.project-root .label').text_content(), 'GradeBook')
@@ -63,7 +63,7 @@ class EditorsGuiMixin:
 
     def test_standalone_run_console_preserves_ansi_and_literal_markup(self):
         message = '<img src="https://example.invalid/">'
-        args = ('--preset', 'idea', '--view', 'run', '--text', '\033[32mOK\033[0m\n' + message,
+        args = ('--app', 'idea', '--view', 'run', '--text', '\033[32mOK\033[0m\n' + message,
                 '--run-name', 'Demo', '--width', '480')
         for frame in ('session', 'none'):
             with self.subTest(frame=frame), self.page(*args, '--frame', frame) as page:
@@ -75,7 +75,7 @@ class EditorsGuiMixin:
                 self.assertEqual(first.evaluate('s => getComputedStyle(s).color'), 'rgb(92, 150, 44)')
 
     def test_project_folders_and_unopened_entries(self):
-        with self.page('--preset', 'idea', '--view', 'run', '--frame', 'workspace',
+        with self.page('--app', 'idea', '--view', 'run', '--frame', 'workspace',
                        '--project', r'D:\Code\HelloWorld', '--editor-text', 'class HelloWorld {}',
                        '--tabs', r'src\HelloWorld.java', '--project-tree', '.idea/', '--project-tree', 'out/',
                        '--project-tree', 'src/Main.java', '--project-tree', '.gitignore', '--text', 'OK') as page:
@@ -97,7 +97,7 @@ class EditorsGuiMixin:
 
     def test_project_selection_and_disambiguated_tabs(self):
         tabs = 'src/main/java/demo/first/Main.java,src/main/java/demo/second/Main.java'
-        args = ('--preset', 'idea', '--view', 'editor', '--frame', 'workspace', '--text', 'class Main {}',
+        args = ('--app', 'idea', '--view', 'editor', '--frame', 'workspace', '--text', 'class Main {}',
                 '--tabs', tabs, '--active-tab', '2', '--project-tree', 'src/<img src=x>.xml')
         with self.page(*args) as page:
             self.assertEqual(page.locator('.editor-tab .label').all_text_contents(), ['Main.java', 'Main.java'])
@@ -110,7 +110,7 @@ class EditorsGuiMixin:
 
     def test_narrow_long_tree_keeps_selection_inside_scroll_area(self):
         paths = [f'src/main/java/school/classroom/reports/Unit{n}.java' for n in range(40)]
-        with self.page('--preset', 'idea', '--view', 'debug', '--frame', 'workspace', '--width', '480',
+        with self.page('--app', 'idea', '--view', 'debug', '--frame', 'workspace', '--width', '480',
                        '--editor-text', 'class Unit39 {}', '--tabs', ','.join(paths), '--active-tab', '40') as page:
             selected = page.locator('.project-file.selected')
             self.assertEqual(selected.get_attribute('data-path'), paths[-1])
@@ -126,7 +126,7 @@ class EditorsGuiMixin:
     def test_standalone_maven_project_geometry_and_file_states(self):
         fixture = Path(__file__).resolve().parents[1] / 'examples' / 'finance-tree.json'
         project = '~/Desktop/project/S/个人财务管理系统的设计与实现'
-        with self.page('--preset', 'idea', '--view', 'project', '--input', str(fixture),
+        with self.page('--app', 'idea', '--view', 'project', '--input', str(fixture),
                        '--project', project) as page:
             self.assertFalse(page.locator('.editor, .stripe, .tool-window, .project-header, .project-group').count())
             self.assertEqual(page.locator('.tree > *').count(), 26)
@@ -156,7 +156,7 @@ class EditorsGuiMixin:
         tree = [{'path': 'archive', 'expanded': False, 'children': ['Hidden.java']},
                 {'path': 'lib', 'module': '<img src=x>', 'children': [
                     {'path': 'Main.java', 'selected': True, 'status': 'added'}]}]
-        with self.page('--preset', 'idea', '--view', 'project', '--text', json.dumps(tree),
+        with self.page('--app', 'idea', '--view', 'project', '--text', json.dumps(tree),
                        '--width', '240', '--font-size', '16', '--line-gap', '2') as page:
             self.assertEqual(page.locator('.tree > *').count(), 4)
             self.assertNotIn('Hidden', page.locator('.tree').text_content())
@@ -167,7 +167,7 @@ class EditorsGuiMixin:
     def test_framed_editors_do_not_invent_results_or_output(self):
         for preset, editor, hidden in (('idea', '.source .line-text', '.tool-window'),
                                        ('navicat', '#editor .sql-code', '#results')):
-            with self.subTest(preset=preset), self.page('--view', 'editor', '--preset', preset,
+            with self.subTest(preset=preset), self.page('--view', 'editor', '--app', preset,
                                                        '--frame', 'session', '--text', 'a\n\nb') as page:
                 self.assertEqual(page.locator(editor).all_text_contents(), ['a', '', 'b'])
                 self.assertFalse(page.locator(hidden).is_visible())

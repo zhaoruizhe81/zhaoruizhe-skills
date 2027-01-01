@@ -3,10 +3,6 @@ import argparse
 import json
 import sys
 from dataclasses import fields
-from pathlib import Path
-
-if not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 COMMANDS = {
@@ -164,7 +160,7 @@ def _view_fields(row):
 
 
 def _options(rows, presets, surfaces):
-    from scripts.cli import SECTIONS, make_parser
+    from scripts.cli import SECTIONS, make_parser, public_name
     from scripts.core import limits
     from scripts.core.presentation import parse_annotations
 
@@ -179,7 +175,7 @@ def _options(rows, presets, surfaces):
     bounds = dict(dpi=(1, limits.MAX_DPI), tab_size=(1, limits.MAX_TAB_SIZE))
     if all('template' in r for r in rows):
         bounds.update(font_size=(6, 96), line_gap=(0, 96))
-    actions = make_parser(unified=True).option_specs
+    actions = make_parser().option_specs
     result = {}
     for group in SECTIONS:
         for field in fields(group):
@@ -205,14 +201,15 @@ def _options(rows, presets, surfaces):
                     item['minimum'] = max(minimum, item['minimum'])
                 if high is not None:
                     item['maximum'] = high
-            result[key] = item
+            if key == 'preset':
+                item['type'] = 'str'
+            result[public_name(key)] = item
     return result
 
 
 def _query(command, args):
-    from scripts.arguments import app_frame
-    from scripts.apps.catalog import app_name, lookup
-    from scripts.doctor import capabilities
+    from scripts.apps.catalog import app_name
+    from scripts.diagnostics import capabilities
 
     data = capabilities()
     apps = {key: dict(id=key, name=p['name'], version=p['version'], builtin=p['builtin'], presets=[])
@@ -236,11 +233,7 @@ def _query(command, args):
                       ui_versions=_unique(v for s in surfaces for v in s.get('ui_versions', [s['ui_version']])),
                       locales=_unique(v for s in surfaces for v in s['locales']))
     elif command == 'views':
-        result['views'] = []
-        for row in rows:
-            framed = row['frames'] != lookup(app, row['view']).frames
-            frame = app_frame(row['frames']) if framed else row['default_frame']
-            result['views'].append(dict(row, framed=framed, default_frame=frame))
+        result['views'] = rows
     elif command == 'regions':
         groups = _region_groups(rows, data)
         result.update(groups=groups, regions=_unique(v for group in groups for v in group['regions']),
@@ -248,7 +241,7 @@ def _query(command, args):
         if 'line-N' in result['regions']:
             result['note'] += '文档的 line-N 从本页第 1 个显示行算起，组合图中指查询行。'
     else:
-        result.update(options=_options(rows, result['presets'], surfaces),
+        result.update(options=_options(rows, _unique([app, *result['presets']]), surfaces),
                       note='列出匹配视图声明的候选参数并集。实际组合还受输入内容、窗口模式和插件校验限制。' + RENDER_HINT)
     return result
 
@@ -271,7 +264,7 @@ def _describe(item):
 
 def _display(command, data):
     if command == 'list':
-        print(f"已启用 {len(data['apps'])} 款软件    软件 ID  名称  可用预设（--preset）")
+        print(f"已启用 {len(data['apps'])} 款软件    软件 ID  名称  可用样式（--app）")
         for app in data['apps']:
             print(f"{app['id']:<17} {app['name']}  {'、'.join(app['presets'])}")
         return
@@ -308,8 +301,7 @@ def _display(command, data):
         print(data['note'])
 
 
-def main(argv=None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+def main(argv) -> int:
     as_json = '--json' in argv
     args = [arg for arg in argv if arg != '--json']
     command = args[0] if args else ''
@@ -329,7 +321,3 @@ def main(argv=None) -> int:
     else:
         _display(command, data)
     return 0
-
-
-if __name__ == '__main__':
-    raise SystemExit(main())

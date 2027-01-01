@@ -36,6 +36,20 @@ class BatchItems(unittest.TestCase):
         self.assertEqual(origins.keys(), values.keys())
         return values
 
+    def test_app_selects_windows_without_changing_legacy_presets(self):
+        self.assertEqual(self.one({}, {'app': 'vscode'}),
+                         dict(preset='vscode-dark', view='editor', frame='workspace'))
+        self.assertEqual(self.one({'app': 'vscode'}, {'ansi': True})['view'], 'terminal')
+        self.assertEqual(self.one({'app': 'vscode'}, {'frame': 'none'}),
+                         dict(preset='vscode-dark', frame='none'))
+        self.assertEqual(self.one({'app': 'idea', 'frame': 'none'}, {'app': 'vscode'})['frame'], 'workspace')
+        self.assertEqual(self.one({'app': 'idea'}, {'app': None}), {})
+        self.assertEqual(self.one({}, {'preset': 'vscode-dark'}), dict(preset='vscode-dark'))
+        self.assertEqual(self.one({'app': 'idea'}, {'preset': 'vscode-dark'}), dict(preset='vscode-dark'))
+        for bad in (dict(app=7), dict(app='idea', preset='cmd'), dict(app='not-installed')):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'item 1'):
+                self.one({}, bad)
+
     def test_shape_versions_and_first_error(self):
         for data in ([], {}, {'items': []}, {'items': [1]}, {'items': [{}], 'defaults': []},
                      {'items': [{}], 'extra': True}):

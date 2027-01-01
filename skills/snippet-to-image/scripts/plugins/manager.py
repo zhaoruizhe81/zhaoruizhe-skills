@@ -18,7 +18,7 @@ from . import discovery
 
 
 MAX_ENTRIES = 4096
-CLI = Path(__file__).resolve().parents[1] / 'plugin.py'
+CLI = Path(__file__).resolve().parents[1] / 'snip.py'
 
 
 def _find(plugins, name):
@@ -44,7 +44,7 @@ def info(name):
     return {**plugin.data, **_summary(plugin, disabled)}
 
 
-def check(name=None, *, render=False):
+def check(name=None, *, render=False, preview=None):
     disabled = discovery.disabled_ids()
     plugins = discovery.discover(disabled=disabled)
     if name is not None:
@@ -56,7 +56,7 @@ def check(name=None, *, render=False):
 
     def verify(key):
         try:
-            result = check_plugin(key, render=render)
+            result = check_plugin(key, render=render, preview=preview)
             if result.get('ok') is False:
                 raise ValueError(result.get('error', '检查失败'))
             return {**result, 'id': key}
@@ -171,7 +171,7 @@ def _stage(source, destination, *, exclude=None):
     return discovery.read_plugin(destination)
 
 
-def _preflight(work, plugins, disabled, name, *, isolated=False, command=None):
+def _preflight(work, plugins, disabled, name, *, isolated=False, preview=None):
     """Run normal discovery against a temporary home. Do not run plugin test scripts."""
     _save_disabled(work, disabled)
     for plugin in plugins:
@@ -186,8 +186,8 @@ def _preflight(work, plugins, disabled, name, *, isolated=False, command=None):
         else:
             # The temporary home shares a volume with existing external dependencies.
             shutil.copytree(plugin.path, target, copy_function=os.link, symlinks=True)
-    command = command or [CLI, 'check', name, '--json']
-    proc = subprocess.run([sys.executable, '-I', '-B', *command],
+    action = ['test', name, '-o', preview] if preview else ['check', name]
+    proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'plugin', *action, '--json'],
                           cwd=work, env={**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())},
                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     try:

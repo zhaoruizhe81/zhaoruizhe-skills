@@ -8,7 +8,7 @@ class WindowsServerGuiMixin:
             self.assertEqual(page.locator('.sm-alert-count').all_text_contents(), ['2', '2'])
             self.assertTrue(page.locator('.manager-nav').is_visible())
         roles = json.dumps(dict(roles=['file'], install=['dns', 'ad'], server='LAB-DC01'))
-        with self.page('--preset', 'server', '--view', 'roles', '--text', roles, '--node', 'dns',
+        with self.page('--app', 'server', '--view', 'roles', '--text', roles, '--node', 'dns',
                        '--locale', 'en-US', '--width', '480') as page:
             self.assertIn('DNS Server', page.locator('.role-tree .sm-selected').inner_text())
             self.assertEqual(page.locator('.role-tree .sm-box svg').count(), 3)
@@ -19,12 +19,12 @@ class WindowsServerGuiMixin:
     def test_windows_server_event_details_are_text_only(self):
         msg = '<img src="https://example.invalid/pixel">\n第二行'
         event = dict(TimeCreated='08:04', Id=0, ProviderName='DNS', Message=msg)
-        with self.page('--preset', 'server', '--panel', 'events', '--text', json.dumps([event]),
+        with self.page('--app', 'server', '--panel', 'events', '--text', json.dumps([event]),
                        '--width', '480') as page:
             self.assertEqual(page.locator('.event-row.selected > div').all_text_contents(),
                              ['', '0', '', 'DNS', '', '08:04'])
             self.assertEqual(page.locator('.event-text').text_content(), msg)
-        with self.page('--preset', 'server', '--panel', 'events', '--text', '时间,来源,事件 ID\n10:00,DNS,1',
+        with self.page('--app', 'server', '--panel', 'events', '--text', '时间,来源,事件 ID\n10:00,DNS,1',
                        '--frame', 'none') as page:
             self.assertFalse(page.locator('.event-message, .event-tools').count())
 

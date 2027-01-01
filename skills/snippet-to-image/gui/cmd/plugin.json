@@ -159,7 +159,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "cmd",
+    "app": "cmd",
     "view": "console",
     "frame": "workspace",
     "text": "OK"

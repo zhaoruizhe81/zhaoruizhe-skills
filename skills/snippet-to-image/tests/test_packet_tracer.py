@@ -6,10 +6,11 @@ import unittest
 from unittest.mock import patch
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content import packet_tracer as pt
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -22,13 +23,13 @@ def configure(request):
 
 
 def render(*args):
-    return configure(next(read_requests(['--preset', 'pt', *args, '--output', 'unused.png'], make_parser())))
+    return configure(next(read_requests(['--app', 'pt', *args, '--output', 'unused.png'], make_parser())))
 
 
 class PacketTracerTest(unittest.TestCase):
     def test_all_views_with_no_optional_packages(self):
         with patch.object(pt, 'import_module', side_effect=AssertionError('unexpected dependency')):
-            items = [configure(r) for r in read_requests(['--batch', str(EXAMPLES / 'packet-tracer.json')], make_parser())]
+            items = [configure(r) for r in manifest_requests(EXAMPLES / 'packet-tracer.json', make_parser())]
         self.assertEqual([item['view'] for item in items], ['topology'] * 3 + ['desktop', 'config', 'config',
                          'terminal', 'terminal', 'console', 'browser', 'setup'])
         self.assertEqual((items[0]['locale'], items[1]['showPorts'], items[2]['selected']), ('en-US', True, 'R1'))

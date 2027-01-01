@@ -157,8 +157,8 @@ def validate_names(entries):
 
 def validate_skill(root, entries, *, development=False):
     validate_names(entries)
-    if not entries.get('SKILL.md') or not entries.get('scripts/render_snippet.py'):
-        raise ValueError(f'缺少技能说明或渲染入口 {root}')
+    if not entries.get('SKILL.md') or not entries.get(CLI_ENTRY):
+        raise ValueError(f'缺少 SKILL.md 或命令入口 {CLI_ENTRY}，请检查 {root}')
     lines = (root / 'SKILL.md').read_text(encoding='utf-8-sig').splitlines()
     if lines[:1] != ['---'] or '---' not in lines[1:] or f'name: {NAME}' not in lines[1:lines.index('---', 1)]:
         raise ValueError(f'技能名称与 {NAME} 不符 {root}')
@@ -290,9 +290,7 @@ def read_launcher(path):
         return stream.read(65536), info.st_mode
 
 
-def plan_launcher(args, target, files, backup_dir):
-    if not files.get(CLI_ENTRY):
-        raise ValueError(f'发布文件缺少命令入口 {CLI_ENTRY}')
+def plan_launcher(args, target, backup_dir):
     path = checked((args.bin_dir or Path.home() / '.local/bin') / 'snip')
     protected = (ROOT, target, args.expect, args.restore, backup_dir)
     if (any(p and (inside(path, checked(p)) or inside(checked(p), path)) for p in protected) or
@@ -349,7 +347,7 @@ def run(args):
         if paths:
             print(f'{label} {len(paths)} 项  {", ".join(paths)}')
     backup_dir = args.backup_dir or parent / f'{NAME}-backups'
-    launcher = plan_launcher(args, target, files, backup_dir) if args.cli else None
+    launcher = plan_launcher(args, target, backup_dir) if args.cli else None
     if args.check:
         if files == present:
             print('文件一致')

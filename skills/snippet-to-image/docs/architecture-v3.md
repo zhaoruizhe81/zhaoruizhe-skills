@@ -1,5 +1,7 @@
 # snippet-to-image 3.7.0 工程规划与验收
 
+> 本文记录 V3 的行为和命令。当前版本请看 [snip 使用指南与迁移表](../references/cli.md)。
+
 V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和数据表，Playwright 按需启动离线 Chromium。重构围绕三个实际问题展开。写图失败时如何保住原件，混合批量任务怎样避免继承错误，以及换一台机器后怎样定位出图差异。
 
 日常操作见[技能说明](../SKILL.md)和[参数与输入格式](../references/renderer-selection.md)。本页记录迁移决策、扩展方法与验证结果。[V2 设计稿](architecture-v2.html)保留作历史对照。
@@ -54,7 +56,7 @@ V3 保留原来的渲染命令和两套引擎。Pillow 处理文字、日志和�
 | `ipv4` | [网络连接](../examples/ws-connections.png) · [IPv4 属性](../examples/ws-ipv4.png) | 第一块网卡使用静态地址和本机 DNS。第二块网卡自动获取 IP 和 DNS。 |
 | `sharing` | [共享](../examples/ws-sharing.png) · [安全](../examples/ws-security.png) · [权限表局部](../examples/ws-permissions.png) | 学生组有三项读取相关权限，机房管理员另有修改和写入权限。勾选项来自输入，不计算最终有效权限。 |
 
-[应用注册](../scripts/apps/windows_server.py)按视图检查 `--panel`，更换数据或子页时清除继承的选中项。[数据解析](../scripts/content/windows_server.py)只向页面传递所需的显示字段。事件导出保留记录顺序、原始消息和换行。[管理器](../gui/windows-server/manager.js)、[MMC 控制台](../gui/windows-server/mmc.js)、[IIS](../gui/windows-server/iis.js)和[属性对话框](../gui/windows-server/properties.js)共用本地 SVG 图标。页面离线排版，不读取服务器或修改配置。见[字段和命令](../references/renderer-selection.md#windows-server-2019)。
+[应用注册](../scripts/apps/windows_server.py)按视图检查 `--panel`，更换数据或子页时清除继承的选中项。[数据解析](../scripts/content/windows_server.py)只向页面传递所需的显示字段。事件导出保留记录顺序、原始消息和换行。[管理器](../gui/windows-server/manager.js)、[MMC 控制台](../gui/windows-server/mmc.js)、[IIS](../gui/windows-server/iis.js)和[属性对话框](../gui/components/windows-properties.js)共用本地 SVG 图标。页面离线排版，不读取服务器或修改配置。见[字段和命令](../references/renderer-selection.md#windows-server-2019)。
 
 ## 3.3 新增 Cisco Packet Tracer
 
@@ -144,7 +146,7 @@ CLI / JSON → 参数定义与类型转换 → 来源明确的只读请求
 
 ### 参数与应用的边界
 
-渲染命令保留单一入口 [render_snippet.py](../scripts/render_snippet.py)。[options.py](../scripts/core/options.py) 将输入、样式、窗口、终端、Xshell、数据库、Java、Notebook、数据包、虚拟机、网络和集群参数分成十二组。每个选项声明一次类型、默认值和互斥组，命令行和清单共享这些信息。最终的只读 `Request` 保留字段来源，报错时能区分命令、`defaults` 和 `items`。
+V3 的渲染入口为 `render_snippet.py`，V8 起由 [snip](../scripts/snip.py) 分发命令。[options.py](../scripts/core/options.py) 将输入、样式、窗口、终端、Xshell、数据库、Java、Notebook、数据包、虚拟机、网络和集群参数分成十二组。每个选项声明一次类型、默认值和互斥组，命令行和清单共享这些信息。最终的只读 `Request` 保留字段来源，报错时能区分命令、`defaults` 和 `items`。
 
 `version` 仍然指清单格式。V3 程序继续读取无版本清单和版本 2，新增选项使用版本 2。`ui_version` 指 GUI 模板所模拟的软件版本。缺省、显式关闭和清除继承值分别处理。必要时按下列顺序排查。
 

@@ -1,6 +1,7 @@
 """Compose software registrations once without launching Chromium."""
 from scripts.apps.document import register_document
 from scripts.apps.registry import Registry, ViewSpec
+from scripts.arguments import app_frame
 from scripts.plugins.discovery import active, by_id
 from scripts.plugins.runtime import register_plugins
 
@@ -36,6 +37,34 @@ def app_name(preset):
 def metadata(preset):
     plugin = by_id().get(app_name(preset))
     return plugin.data if plugin else {}
+
+
+def canonical_style(name, choices):
+    if name in choices:
+        return name
+    styles = metadata(name).get('document', {}).get('presets', ())
+    if styles:
+        return styles[0]
+    raise ValueError(f'未启用或未知的软件 {name}，用 snip list 查看可用软件')
+
+
+def application_defaults(values):
+    """Choose a window for an explicit app, leaving document auto-detection intact."""
+    preset = values.get('preset')
+    if not preset or values.get('frame') == 'none':
+        return
+    key = app_name(preset)
+    view = values.get('view') or DEFAULT_VIEWS.get(preset)
+    if not view and not any(values.get(k) for k in ('grid', 'structure', 'messages', 'layout', 'sql_file')):
+        views = [name for owner, name in REGISTRY.framed if owner == key]
+        if values.get('ansi') or values.get('mysql_table') or values.get('command') is not None:
+            view = 'terminal' if has_view(preset, 'terminal') else None
+        elif views:
+            view = views[0]
+        if view:
+            values['view'] = view
+    if alternative := REGISTRY.framed.get((key, view)):
+        values.setdefault('frame', app_frame(alternative.frames))
 
 
 def default_style(system, shell):

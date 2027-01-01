@@ -5,8 +5,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 class Creative(unittest.TestCase):
@@ -25,7 +26,7 @@ class Creative(unittest.TestCase):
             path = self.dir / '场景.json'
             path.write_text(json.dumps(data), encoding='utf-8')
             args = (*args, '--input', str(path))
-        plan = self.plan('--preset', preset, *args)
+        plan = self.plan('--app', preset, *args)
         return plan.spec.template.configure(plan)
 
     def test_defaults_and_text(self):
@@ -65,7 +66,7 @@ class Creative(unittest.TestCase):
         manifest.write_text(json.dumps({'version':2,'defaults':{'preset':'haimian','view':'agent'},
             'items':[{'preset':'coze','text':'讲解员','output':'chat.png'},
                      {'preset':'coze','view':'workflow','text':'讲解','output':'flow.png'}]}))
-        configs = [p.spec.template.configure(p) for req in read_requests(['--batch', str(manifest)], self.parser)
+        configs = [p.spec.template.configure(p) for req in manifest_requests(manifest, self.parser)
                    for p in make_plans(req)]
         self.assertEqual([c['view'] for c in configs], ['chat', 'workflow'])
         self.assertEqual(configs[1]['title'], '讲解')
@@ -103,7 +104,7 @@ class Creative(unittest.TestCase):
         manifest = self.dir / 'manifest.json'
         manifest.write_text(json.dumps({'version':2,'defaults':{'preset':'jupyter','cells':'1','lexer':'java'},
                                         'items':[{'preset':'jimeng','input':'assets/data.json','output':'out.png'}]}))
-        req = next(read_requests(['--batch', str(manifest)], self.parser))
+        req = next(manifest_requests(manifest, self.parser))
         self.assertIsNone(req.lexer)
         self.assertIsNone(req.cells)
         plan = next(make_plans(req))

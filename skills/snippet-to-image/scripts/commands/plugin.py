@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Manage local snippet-to-image plugins without importing the rendering stack at startup."""
 import argparse
 import json
@@ -6,23 +5,16 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-if not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
+from scripts.arguments import SnipParser
 from scripts.plugins import manager
 
 
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        raise ValueError(message)
-
-
-def parser(prog=None):
-    common = Parser(add_help=False, allow_abbrev=False)
+def parser():
+    common = SnipParser(add_help=False)
     common.add_argument('--json', action='store_true', default=argparse.SUPPRESS, help='输出 JSON')
     trust = '仅对可信本地插件执行检查、试绘、打包和安装。检查会执行 Python 入口，子进程不限制代码权限。'
-    cli = Parser(prog=prog, parents=[common], allow_abbrev=False, description='离线开发和管理 snippet-to-image 插件。',
-                 epilog=trust)
+    cli = SnipParser(prog='snip plugin', parents=[common], description='离线开发和管理 snippet-to-image 插件。',
+                     epilog=trust)
     commands = cli.add_subparsers(dest='command', required=True)
     defaults = {'create': 'ID', 'build': 'ID-preview.png', 'pack': 'ID.zip'}
     for name, help_text in (
@@ -36,14 +28,15 @@ def parser(prog=None):
             ('build', '在临时目录试绘本地目录或 ZIP 的样例，导出第一页 PNG'),
             ('pack', '检查本地目录或 ZIP，导出可安装的 ZIP')):
         sub = commands.add_parser(name, parents=[common], help=help_text, description=help_text,
-                                  epilog=trust if name in ('install', 'validate', 'build', 'pack') else None,
-                                  allow_abbrev=False)
+                                  epilog=trust if name in ('install', 'validate', 'build', 'pack') else None)
         if name in ('install', 'validate', 'build', 'pack'):
             sub.add_argument('source', type=Path, metavar='PATH')
         elif name != 'list':
             sub.add_argument('id', nargs='?' if name == 'check' else None, metavar='ID')
         if name in defaults:
             sub.add_argument('-o', '--output', type=Path, metavar='PATH', help=f'输出路径，默认当前目录下的 {defaults[name]}')
+        elif name == 'test':
+            sub.add_argument('-o', '--output', type=Path, metavar='PNG', help='将试绘结果的第一页保存为 PNG')
     return cli
 
 
@@ -57,6 +50,9 @@ def run(args):
         return {'plugins': manager.list_plugins()}
     if args.command == 'info':
         return manager.info(args.id)
+    if args.command == 'test' and args.output:
+        from scripts.plugins import scaffold
+        return scaffold.preview(args.id, args.output)
     if args.command in ('check', 'test'):
         return manager.check(args.id, render=args.command == 'test')
     if args.command == 'install':
@@ -87,6 +83,8 @@ def display(command, result):
                 print(f"{item['id']}  检查通过  {item['views']} 项视图注册")
         if result.get('disabled'):
             print('跳过已禁用插件  ' + ', '.join(result['disabled']))
+        if result.get('output'):
+            print(f"已保存  {result['output']}")
     elif command == 'create':
         print(f"已创建 {result['id']}  {result['path']}")
     elif command == 'build':
@@ -101,10 +99,9 @@ def display(command, result):
             print(f"原目录备份  {result['backup']}")
 
 
-def main(argv=None, *, prog=None):
-    argv = sys.argv[1:] if argv is None else argv
+def main(argv) -> int:
     try:
-        args = parser(prog).parse_args(argv)
+        args = parser().parse_args(argv)
         # Keep plugin diagnostics and render progress out of the JSON stream.
         with redirect_stdout(sys.stderr):
             result = run(args)
@@ -120,7 +117,3 @@ def main(argv=None, *, prog=None):
     else:
         display(args.command, result)
     return 0
-
-
-if __name__ == '__main__':
-    raise SystemExit(main())

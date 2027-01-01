@@ -185,7 +185,7 @@
     "components/font.js"
   ],
   "sample": {
-    "preset": "navicat",
+    "app": "navicat",
     "view": "terminal",
     "frame": "none",
     "text": "OK"

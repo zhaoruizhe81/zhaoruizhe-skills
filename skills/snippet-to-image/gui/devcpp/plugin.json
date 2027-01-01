@@ -152,7 +152,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "devcpp",
+    "app": "devcpp",
     "view": "editor",
     "frame": "workspace",
     "text": "OK"

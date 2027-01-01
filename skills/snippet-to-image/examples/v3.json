@@ -2,7 +2,7 @@
   "version": 2,
   "items": [
     {
-      "preset": "vmware", "view": "summary", "input": "vmware/lab.json",
+      "app": "vmware", "view": "summary", "input": "vmware/lab.json",
       "ui_version": "17", "ui_scale": 1.25, "locale": "zh-CN", "region": "summary",
       "annotations": [
         {"target": "start-button", "type": "arrow", "label": "启动虚拟机"},
@@ -11,13 +11,13 @@
       "output": "v3-summary.png"
     },
     {
-      "preset": "xshell", "input": "hive.txt", "tabs": ["master", "slave1", "slave2"],
+      "app": "xshell", "input": "hive.txt", "tabs": ["master", "slave1", "slave2"],
       "right_tabs": "master", "right_text": "[root@master ~]# date\n2026年 11月 19日 星期四 09:43:08\n[root@master ~]# ",
       "rows": 4, "region": "right", "annotations": [{"target": "right-terminal"}],
       "output": "v3-terminal.png"
     },
     {
-      "preset": "wireshark", "input": "wireshark/dns.json", "locale": "en-US",
+      "app": "wireshark", "input": "wireshark/dns.json", "locale": "en-US",
       "packet_number": 8, "packet_field": "dns.a", "region": "details",
       "annotations": [{"target": "selected-field", "color": "#d02030"}],
       "output": "v3-details.png"

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "jupyter", "input": "scores.ipynb", "width": 1040},
+  "defaults": {"app": "jupyter", "input": "scores.ipynb", "width": 1040},
   "items": [
     {"notebook_name": "班级成绩分析", "active_cell": 2, "output": "jupyter.png"},
     {"frame": "none", "cells": [2, 3], "width": 760, "output": "jupyter-cells.png"},

@@ -197,7 +197,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "powershell",
+    "app": "powershell",
     "view": "console",
     "frame": "workspace",
     "text": "OK"

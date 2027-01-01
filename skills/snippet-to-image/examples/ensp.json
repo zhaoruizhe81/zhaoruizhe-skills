@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "ensp", "input": "ensp/campus.json"},
+  "defaults": {"app": "ensp", "input": "ensp/campus.json"},
   "items": [
     {"output": "ensp-workspace.png"},
     {"frame": "none", "width": 940, "icon_color": "orange", "show_ports": true, "output": "ensp-ports.png"},

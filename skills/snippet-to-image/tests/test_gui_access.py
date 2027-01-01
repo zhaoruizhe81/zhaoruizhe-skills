@@ -58,10 +58,10 @@ class AccessGuiMixin:
 
     def test_access_sql_and_cell_text_are_inert(self):
         value = '<img src="https://example.invalid/x">'
-        with self.page('--preset', 'msaccess', '--view', 'query', '--text', f"SELECT '{value}'\nFROM T;",
+        with self.page('--app', 'msaccess', '--view', 'query', '--text', f"SELECT '{value}'\nFROM T;",
                        '--highlight-lines', '1', '--frame', 'none') as page:
             self.assertIn(value, page.locator('.sql-selection').text_content())
-        with self.page('--preset', 'access', '--text', json.dumps([{'内容': value}])) as page:
+        with self.page('--app', 'access', '--text', json.dumps([{'内容': value}])) as page:
             self.assertEqual(page.locator('.sheet-cell.selected').text_content(), value)
 
     def test_access_form_parent_child_and_boolean(self):

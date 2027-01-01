@@ -3,97 +3,97 @@
   "defaults": {"frame": "workspace"},
   "items": [
     {
-      "preset": "vscode-dark", "view": "editor", "project": "weather-station",
+      "app": "vscode-dark", "view": "editor", "project": "weather-station",
       "tabs": ["README.md", "src/summary.py", "src/sensors.py"], "active_tab": 2,
       "project_tree": [".vscode/settings.json", "data/observations.csv", "tests/test_summary.py", "requirements.txt"],
       "input": "summary.py", "current_line": 8, "breakpoints": [6, 8], "output": "vscode-workspace.png"
     },
     {
-      "preset": "vscode-light", "view": "editor", "project": "weather-station",
+      "app": "vscode-light", "view": "editor", "project": "weather-station",
       "tabs": ["src/summary.py", "tests/test_summary.py"], "project_tree": ["README.md", "data/observations.csv"],
       "input": "summary.py", "current_line": 6, "output": "vscode-light.png"
     },
     {
-      "preset": "vscode-dark", "view": "terminal", "project": "weather-station",
+      "app": "vscode-dark", "view": "terminal", "project": "weather-station",
       "tabs": ["src/summary.py", "README.md"], "project_tree": ["data/observations.csv", "tests/test_summary.py"],
       "editor_input": "summary.py", "cwd": "D:\\Lab\\weather-station", "command": "python src/summary.py",
       "text": "温度均值  22.5 °C\n温度范围  20.0 – 25.0 °C\nPS D:\\Lab\\weather-station> ", "output": "vscode-terminal.png"
     },
     {
-      "preset": "vscode-dark", "view": "debug", "project": "weather-station", "tabs": ["src/summary.py", "README.md"],
+      "app": "vscode-dark", "view": "debug", "project": "weather-station", "tabs": ["src/summary.py", "README.md"],
       "editor_input": "summary.py", "run_name": "Python: 当前文件", "current_line": 8, "breakpoints": [6, 8],
       "variable": ["readings=[20.0, 23.0, 22.0, 25.0]", "average=22.5"], "text": "> average\n22.5", "output": "vscode-debug.png"
     },
     {
-      "preset": "vscode-light", "view": "problems", "project": "weather-station",
+      "app": "vscode-light", "view": "problems", "project": "weather-station",
       "tabs": ["src/summary.py", "src/sensors.py"], "project_tree": ["tests/test_summary.py", "README.md"],
       "editor_text": "from statistics import mean\nimport sys\n\n\ndef report(readings):\n    average = mean(readings)\n    print(average)\n    print(maximum)\n\n\nreport([20, 23, 22, 25])",
       "text": "src/summary.py:8:11: error: 未定义“maximum”  Pylance(reportUndefinedVariable)\nsrc/summary.py:2:8: warning: 未使用导入“sys”  Ruff(F401)",
       "output": "vscode-problems.png"
     },
     {
-      "preset": "pycharm", "view": "editor", "project": "WeatherLab", "tabs": ["weather/summary.py", "tests/test_summary.py"],
+      "app": "pycharm", "view": "editor", "project": "WeatherLab", "tabs": ["weather/summary.py", "tests/test_summary.py"],
       "input": "summary.py", "project_tree": ["data/observations.csv", "weather/__init__.py", "requirements.txt"],
       "interpreter": "Python 3.12 (WeatherLab)", "current_line": 7, "output": "pycharm-editor.png"
     },
     {
-      "preset": "pycharm", "view": "run", "project": "WeatherLab", "tabs": ["weather/summary.py", "README.md"],
+      "app": "pycharm", "view": "run", "project": "WeatherLab", "tabs": ["weather/summary.py", "README.md"],
       "editor_input": "summary.py", "project_tree": ["tests/test_summary.py", "requirements.txt"],
       "text": "D:\\WeatherLab\\.venv\\Scripts\\python.exe D:\\WeatherLab\\weather\\summary.py\n温度均值  22.5 °C\n温度范围  20.0 – 25.0 °C\n\nProcess finished with exit code 0",
       "interpreter": "Python 3.12 (WeatherLab)", "output": "pycharm-run.png"
     },
     {
-      "preset": "pycharm", "view": "terminal", "project": "WeatherLab", "tabs": ["weather/summary.py", "README.md"],
+      "app": "pycharm", "view": "terminal", "project": "WeatherLab", "tabs": ["weather/summary.py", "README.md"],
       "editor_input": "summary.py", "text": "(.venv) PS D:\\WeatherLab> python -V\nPython 3.12.4\n(.venv) PS D:\\WeatherLab> ",
       "interpreter": "Python 3.12 (WeatherLab)", "output": "pycharm-terminal.png"
     },
     {
-      "preset": "pycharm", "view": "debug", "project": "WeatherLab", "tabs": ["weather/summary.py", "tests/test_summary.py"],
+      "app": "pycharm", "view": "debug", "project": "WeatherLab", "tabs": ["weather/summary.py", "tests/test_summary.py"],
       "editor_input": "summary.py", "current_line": 8, "breakpoints": [8], "variable": ["readings=[20.0, 23.0, 22.0, 25.0]", "average=22.5"],
       "interpreter": "Python 3.12 (WeatherLab)", "run_name": "summary", "text": "Connected to pydev debugger", "output": "pycharm-debug.png"
     },
     {
-      "preset": "pycharm", "view": "interpreter", "project": "WeatherLab", "interpreter": "Python 3.12 (WeatherLab)  D:\\WeatherLab\\.venv\\Scripts\\python.exe",
+      "app": "pycharm", "view": "interpreter", "project": "WeatherLab", "interpreter": "Python 3.12 (WeatherLab)  D:\\WeatherLab\\.venv\\Scripts\\python.exe",
       "text": "iniconfig 2.0.0 2.0.0\nnumpy 2.1.0 2.1.1\npackaging 24.1 24.1\npandas 2.2.2 2.2.3\npip 24.2 24.2\npluggy 1.5.0 1.5.0\npytest 8.3.2 8.3.3\npython-dateutil 2.9.0 2.9.0\npytz 2024.1 2024.2\nsix 1.16.0 1.16.0",
       "output": "pycharm-interpreter.png"
     },
     {
-      "preset": "devcpp", "view": "editor", "project": "Temperature", "tabs": ["main.cpp", "stats.h"],
+      "app": "devcpp", "view": "editor", "project": "Temperature", "tabs": ["main.cpp", "stats.h"],
       "project_tree": ["stats.cpp"], "input": "temperature.cpp", "current_line": 8, "output": "devcpp-editor.png"
     },
     {
-      "preset": "devcpp", "view": "build", "project": "Temperature", "tabs": ["main.cpp", "stats.h"], "project_tree": ["stats.cpp"],
+      "app": "devcpp", "view": "build", "project": "Temperature", "tabs": ["main.cpp", "stats.h"], "project_tree": ["stats.cpp"],
       "editor_text": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int count = 4;\n    double sum = 90;\n    double average = sum / count;\n    cout << averge << endl;\n    return 0;\n}",
       "text": "编译单个文件...\n文件名: D:\\Lab\\Temperature\\main.cpp\ng++.exe -c main.cpp -o main.o -Wall\nmain.cpp:8:13: error: 'averge' was not declared in this scope\nmain.cpp:7:12: warning: unused variable 'average' [-Wunused-variable]",
       "output": "devcpp-build.png"
     },
     {
-      "preset": "devcpp", "view": "run", "project": "Temperature", "tabs": ["main.cpp", "stats.h"],
+      "app": "devcpp", "view": "run", "project": "Temperature", "tabs": ["main.cpp", "stats.h"],
       "editor_input": "temperature.cpp", "text": "Average: 22.5 C\n\n--------------------------------\nProcess exited after 0.018 seconds with return value 0\n请按任意键继续. . .", "output": "devcpp-run.png"
     },
     {
-      "preset": "keil", "view": "editor", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"],
+      "app": "keil", "view": "editor", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"],
       "project_tree": ["Source/board.c", "Startup/startup_stm32f4xx.s"], "run_name": "Target 1", "input": "sampler.c", "current_line": 10, "output": "keil-editor.png"
     },
     {
-      "preset": "keil", "view": "build", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"],
+      "app": "keil", "view": "build", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"],
       "project_tree": ["Source/board.c", "Startup/startup_stm32f4xx.s"], "run_name": "Target 1", "editor_input": "sampler.c",
       "text": "Build target 'Target 1'\ncompiling main.c...\ncompiling board.c...\nlinking...\nProgram Size: Code=816 RO-data=296 RW-data=8 ZI-data=1032\n\".\\Objects\\Sampler.axf\" - 0 Error(s), 0 Warning(s).\nBuild Time Elapsed:  00:00:01", "output": "keil-build.png"
     },
     {
-      "preset": "keil", "view": "debug", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"], "run_name": "Target 1",
+      "app": "keil", "view": "debug", "project": "Sampler", "tabs": ["Source/main.c", "Include/board.h"], "run_name": "Target 1",
       "editor_input": "sampler.c", "current_line": 11, "breakpoints": [11], "variable": ["index=2", "samples[0]=65", "samples[1]=66"],
       "register": ["R0=0x20000000", "R1=0x00000002", "R2=0x00000042", "R3=0x00000000", "SP=0x200003F0", "LR=0x08000139", "PC=0x080002A8", "xPSR=0x01000000"],
       "memory": ["0x20000000: 41 42 00 00 00 00 00 00 02 00 00 00 00 00 00 00", "0x20000010: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"], "output": "keil-debug.png"
     },
     {
-      "preset": "keil", "view": "registers", "region": "registers", "text": "R0=0x20000000\nR1=0x00000002\nR2=0x00000042\nR3=0x00000000\nR4=0x20000008\nSP=0x200003F0\nLR=0x08000139\nPC=0x080002A8\nxPSR=0x01000000", "output": "keil-registers.png"
+      "app": "keil", "view": "registers", "region": "registers", "text": "R0=0x20000000\nR1=0x00000002\nR2=0x00000042\nR3=0x00000000\nR4=0x20000008\nSP=0x200003F0\nLR=0x08000139\nPC=0x080002A8\nxPSR=0x01000000", "output": "keil-registers.png"
     },
     {
-      "preset": "keil", "view": "watch", "region": "watch", "text": "index=2\nsamples[0]=65\nsamples[1]=66\nsamples[2]=0", "output": "keil-watch.png"
+      "app": "keil", "view": "watch", "region": "watch", "text": "index=2\nsamples[0]=65\nsamples[1]=66\nsamples[2]=0", "output": "keil-watch.png"
     },
     {
-      "preset": "keil", "view": "memory", "region": "memory", "text": "0x20000000: 41 42 00 00 00 00 00 00 02 00 00 00 00 00 00 00\n0x20000010: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "output": "keil-memory.png"
+      "app": "keil", "view": "memory", "region": "memory", "text": "0x20000000: 41 42 00 00 00 00 00 00 02 00 00 00 00 00 00 00\n0x20000010: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "output": "keil-memory.png"
     }
   ]
 }

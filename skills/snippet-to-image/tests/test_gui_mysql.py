@@ -2,13 +2,14 @@ import json
 from pathlib import Path
 import unittest
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 from workspace_case import WorkspaceCase
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
-MYSQL = ('--preset', 'mysql')
+MYSQL = ('--app', 'mysql')
 CLIENT = (*MYSQL, '--view', 'client')
 CONNECT = (*MYSQL, '--view', 'connection')
 TERMINAL = (*MYSQL, '--view', 'terminal', '--frame', 'workspace')
@@ -24,9 +25,11 @@ class MySQLPlans(unittest.TestCase):
         return plan.spec.template.configure(plan)
 
     def test_mysql_document_and_framed_routes(self):
-        for flags in [(), ('--view', 'terminal'), ('--view', 'terminal', '--frame', 'none'), ('--mysql-table',)]:
+        for flags in [(), ('--view', 'terminal'), ('--mysql-table',)]:
             with self.subTest(flags=flags):
-                self.assertIsNone(self.plan(*MYSQL, *flags, '--text', 'id\n1').spec.template)
+                args = (*MYSQL, *flags, '--text', 'id\n1')
+                self.assertEqual(self.plan(*args).frame, 'workspace')
+                self.assertIsNone(self.plan(*args, '--frame', 'none').spec.template)
         for frame in ('session', 'workspace'):
             plan = self.plan(*MYSQL, '--view', 'terminal', '--frame', frame)
             self.assertEqual(plan.spec.template.folder, 'mysql')
@@ -66,7 +69,7 @@ class MySQLPlans(unittest.TestCase):
             self.config(*CONNECT, '--text', '{"port":65536}')
 
     def test_mysql_example_manifest(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'mysql.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'mysql.json', make_parser())
         plans = [next(make_plans(req)) for req in requests]
         self.assertTrue(all(p.output.name.startswith('mysql-') for p in plans))
         self.assertEqual([p.output.name for p in plans if p.request.mysql_table], ['mysql-client-table.png'])

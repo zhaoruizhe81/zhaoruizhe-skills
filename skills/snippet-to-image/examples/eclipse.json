@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "eclipse", "project": "GradeBook"},
+  "defaults": {"app": "eclipse", "project": "GradeBook"},
   "items": [
     {
       "view": "run", "current_line": 19,

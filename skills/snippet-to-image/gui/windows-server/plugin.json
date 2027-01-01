@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "windows-server",
+    "app": "windows-server",
     "view": "dashboard",
     "frame": "workspace",
     "text": "{}"

@@ -3,9 +3,10 @@ import unittest
 from pathlib import Path
 
 from scripts.apps.creative import VIEWS as CREATIVE_VIEWS
+from scripts.cli import make_parser
+from scripts.commands.render import read_requests
 from scripts.core.plan import make_plans
 from scripts.engines.browser import Browser, GUI_ROOT
-from scripts.render_snippet import make_parser, read_requests
 
 
 class WorkspaceCase:
@@ -52,18 +53,18 @@ class WorkspaceCase:
 
     def scene(self, preset, name, *args):
         folder = Path(__file__).resolve().parents[1] / 'examples' / 'creative'
-        return self.page('--preset', preset, '--input', str(folder / (name + '.json')), *args)
+        return self.page('--app', preset, '--input', str(folder / (name + '.json')), *args)
 
     def access(self, view, *args):
         catalog = Path(__file__).resolve().parents[1] / 'examples' / 'access' / 'school.json'
-        return self.page('--preset', 'access', '--catalog-file', str(catalog), '--view', view, *args)
+        return self.page('--app', 'access', '--catalog-file', str(catalog), '--view', view, *args)
 
     def ssms(self, view, *args, preset='ssms', source=None, results=()):
         folder = Path(__file__).resolve().parents[1] / 'examples' / 'ssms'
         files = ['--input', str(folder / source)] if source else []
         for name in results:
             files.extend(['--result', str(folder / name)])
-        return self.page('--preset', preset, '--catalog-file', str(folder / 'gradebook.json'),
+        return self.page('--app', preset, '--catalog-file', str(folder / 'gradebook.json'),
                          '--view', view, *files, *args)
 
     def client(self, view, *args, preset='win11'):

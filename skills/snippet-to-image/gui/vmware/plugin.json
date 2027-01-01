@@ -141,7 +141,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "vmware",
+    "app": "vmware",
     "view": "console",
     "frame": "workspace"
   },

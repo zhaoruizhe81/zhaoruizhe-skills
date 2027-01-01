@@ -126,7 +126,7 @@ def _state(line):
 def _session(text, panel, table):
     text = text.replace('\r', '\n').removesuffix('\n')
     if re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', text):
-        raise ValueError('MySQL GUI expects a plain session. Use --preset mysql --ansi for ANSI logs')
+        raise ValueError('MySQL GUI expects a plain session. Use --app mysql --frame none --ansi for ANSI logs')
     last = text.rstrip().rsplit('\n', 1)[-1]
     state = panel or _state(last)
     if state == 'password':

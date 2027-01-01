@@ -72,7 +72,7 @@ def console(plan, clock=None):
     if request.os or request.ansi or request.decode_escapes:
         raise ValueError('Navicat terminal takes a plain database transcript without --os, --ansi or --decode-escapes')
     if re.search(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', plan.raw):
-        raise ValueError('Navicat terminal expects plain text. For ANSI logs use --preset mysql --ansi')
+        raise ValueError('Navicat terminal expects plain text. For ANSI logs use --app mysql --frame none --ansi')
     text = plan.raw.replace('\r\n', '\n').replace('\r', '\n').removesuffix('\n')
     # Keep ASCII compact. Non-ASCII clusters carry their terminal width across the browser boundary.
     lines = [line if line.isascii() else [g if g.isascii() else (g, max(0, wcswidth(g)))

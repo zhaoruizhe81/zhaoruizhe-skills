@@ -5,11 +5,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content import access_native
 from scripts.content.access import PANELS, snapshot
 from scripts.core.output import Output, Page
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 LAB = Path(__file__).resolve().parents[1] / 'examples' / 'access'
@@ -18,7 +19,7 @@ SCENE = CATALOG.read_text(encoding='utf-8')
 
 
 def request(*args, preset='access', output='unused.png'):
-    return next(read_requests(['--preset', preset, *args, '--output', output], make_parser()))
+    return next(read_requests(['--app', preset, *args, '--output', output], make_parser()))
 
 
 def render(*args, **options):
@@ -28,7 +29,7 @@ def render(*args, **options):
 
 class AccessTests(unittest.TestCase):
     def test_examples_cover_all_views_and_panels(self):
-        requests = list(read_requests(['--batch', str(LAB.with_suffix('.json'))], make_parser()))
+        requests = list(manifest_requests(LAB.with_suffix('.json'), make_parser()))
         self.assertEqual(len(requests), 34)
         seen = set()
         for req in requests:

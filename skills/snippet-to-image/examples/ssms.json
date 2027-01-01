@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "defaults": {"preset":"ssms", "catalog_file":"ssms/gradebook.json"},
+  "defaults": {"app":"ssms", "catalog_file":"ssms/gradebook.json"},
   "items": [
     {"view":"connect", "output":"ssms-connect.png"},
-    {"view":"connect", "preset":"ssms18", "text":"{\"auth\":\"sql\",\"login\":\"report_reader\"}", "output":"ssms-sql-login.png"},
+    {"view":"connect", "app":"ssms18", "text":"{\"auth\":\"sql\",\"login\":\"report_reader\"}", "output":"ssms-sql-login.png"},
     {"view":"database", "output":"ssms-database.png"},
     {"view":"database", "region":"files", "output":"ssms-files.png"},
     {"view":"database", "panel":"options", "output":"ssms-options.png"},
@@ -42,7 +42,7 @@
     {"view":"backup", "locale":"en-US", "text":"{\"backup\":{\"kind\":\"differential\",\"path\":\"E:\\\\SQLBackup\\\\GradeBook_diff.bak\",\"name\":\"GradeBook-Differential\"}}", "output":"ssms-differential.png"},
     {"view":"restore", "output":"ssms-restore.png"},
     {"view":"restore", "region":"sets", "output":"ssms-sets.png"},
-    {"view":"query", "preset":"ssms18", "locale":"en-US", "text":"SELECT StudentID, StudentName, ClassName, Email\nFROM dbo.Student\nORDER BY StudentID;", "result":"ssms/students.csv", "select_cell":"2,2", "output":"ssms18-query.png"},
+    {"view":"query", "app":"ssms18", "locale":"en-US", "text":"SELECT StudentID, StudentName, ClassName, Email\nFROM dbo.Student\nORDER BY StudentID;", "result":"ssms/students.csv", "select_cell":"2,2", "output":"ssms18-query.png"},
     {"view":"query", "input":"ssms/query.sql", "line_numbers":true, "result":["ssms/grades.csv","ssms/summary.tsv"], "active_result":2, "select_cell":"2,3", "region":"results", "output":"ssms-multiple.png"}
   ]
 }

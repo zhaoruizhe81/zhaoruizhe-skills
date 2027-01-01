@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "packet-tracer"},
+  "defaults": {"app": "packet-tracer"},
   "items": [
     {"input": "packet-tracer/branch.json", "output": "pt-workspace.png"},
     {"input": "packet-tracer/branch.json", "frame": "none", "width": 1040, "show_ports": true, "output": "pt-ports.png"},

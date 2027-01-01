@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-安装 [snip](cli.md) 后可在任意工作目录运行 `snip plugin`。在技能根目录也可用 `python3 scripts/plugin.py`。内置软件默认启用，已有的 `--preset`、`--view` 和批量清单可以继续使用。`snip plugin list` 显示实际安装状态，[能力清单](capabilities.md)记录发布时的内置配置。
+V8.0.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -15,26 +15,26 @@ snip plugin test matlab
 
 `matlab` 是示例 ID。创建命令生成 `plugin.json`、`plugin.py` 和 `index.html`，初始内容为记录列表。按需修改这三个文件后再试绘。`create` 可用 `-o DIR` 指定新目录，已有目录会保留。`validate`、`build`、`pack` 都可读取本地目录或 ZIP，无需先安装。检查和试绘会以当前用户权限执行 Python 入口，只使用可信来源。
 
-`build` 读取 `sample` 并在当前目录输出 `matlab-preview.png`，多页只预览第一页。`pack` 默认生成 `matlab.zip`。两者都可用 `-o` 指定源目录外的输出路径。打包后仍需 `install` 才能通过 `snip render --app matlab` 使用该插件。
+`build` 读取 `sample` 并在当前目录输出 `matlab-preview.png`，多页只预览第一页。`pack` 默认生成 `matlab.zip`。两者都可用 `-o` 指定源目录外的输出路径。安装后可在 `snip render` 中用 `--app matlab` 选择该插件。
 
 ## 试装一个新软件
 
-附带的 `lab-log` 将时间和记录排成两列。下面在临时目录里安装，命令只影响当前子 Shell 的插件配置。将括号内的命令放在一起执行。输出图留在当前目录。
+附带的 `lab-log` 将时间和记录排成两列。在技能根目录执行括号内的整组命令，临时安装只影响当前子 Shell 的插件配置。输出图留在当前目录。
 
 ```sh
 (
   set -e
   export SNIPPET_PLUGIN_HOME="$(mktemp -d)"
-  python3 scripts/plugin.py install references/lab-log
-  python3 scripts/plugin.py test lab-log
-  python3 scripts/render_snippet.py --preset lab-log --log-caption '实验一' \
+  snip plugin install references/lab-log
+  snip plugin test lab-log
+  snip render --app lab-log --log-caption '实验一' \
     --text '09:12:01 校准传感器\n09:12:05 温度 23.4 °C' --decode-escapes \
     --width 480 --scale 2 --output lab-log.png
-  python3 scripts/plugin.py uninstall lab-log
+  snip plugin uninstall lab-log
 )
 ```
 
-日常安装时，在常用环境里直接执行 `python3 scripts/plugin.py install references/lab-log`。以后启动渲染器就能使用这个预设。插件入口是有当前用户权限的 Python 代码，安装检查也会导入入口。**仅安装信任的本地插件**。Chromium 离线绘图，Python 子进程仍可访问用户有权访问的文件和服务。
+日常安装时，在技能根目录执行 `snip plugin install references/lab-log`。之后用 `snip info lab-log` 查看软件信息，`snip options lab-log` 查看参数。插件入口是有当前用户权限的 Python 代码，安装检查也会导入入口。**仅安装信任的本地插件**。Chromium 离线绘图，Python 子进程仍可访问用户有权访问的文件和服务。
 
 ## 管理命令
 
@@ -43,7 +43,7 @@ snip plugin test matlab
 | `list` | 列出内置和外接插件的 ID、版本、来源与启用状态。 |
 | `info keil --json` | 查看安装位置、视图、模板、选项、依赖和试绘输入。 |
 | `check` 或 `check keil` | 检查启用集合和 Python 入口。省略 ID 时遍历全部已启用插件。 |
-| `test keil` | 用插件的 `sample` 实际渲染第一页，返回像素尺寸，图片留在内存中。 |
+| `test keil` | 用插件的 `sample` 实际渲染第一页，返回像素尺寸。默认只在内存中试绘，加 `-o keil.png` 可保存图片。 |
 | `install ./lab-log.zip` | 从本地 ZIP 或目录预检、安装、同版本重装或升级外接插件。 |
 | `disable lab-log` | 保留安装目录，下次启动移除该插件的路由和独占选项。 |
 | `enable lab-log` | 复核依赖、选项冲突和入口后重新启用。 |
@@ -75,13 +75,15 @@ snip plugin test matlab
 
 ### 批量与发布
 
-`log_caption` 在终端中写成 `--log-caption`，在 V2 中保留下划线。`path` 字段随清单目录解析并参与输出覆盖检查。安装 `lab-log` 后，可用这份清单各输出一张完整图和一张记录区域图。
+`log_caption` 在终端中写成 `--log-caption`，在 V2 中保留下划线。`path` 字段随清单目录解析并参与输出覆盖检查。旧插件若声明了 `app` 或 `json` 专属参数，在 `snip render` 中分别用 `--plugin.app` 或 `--plugin.json`，在新 V2 清单中写 `plugin.app` 或 `plugin.json`。命令行的 `--app` 选择软件，`--json` 控制结果格式。
+
+安装 `lab-log` 后，用 `snip batch manifest.json` 读取下面的 V2 清单，生成完整图和记录区域图各一张。
 
 ```json
 {
   "version": 2,
   "defaults": {
-    "preset": "lab-log", "width": 480, "log_caption": "实验一",
+    "app": "lab-log", "width": 480, "log_caption": "实验一",
     "text": "09:12:01 校准传感器\n09:12:05 温度 23.4 °C"
   },
   "items": [
@@ -91,4 +93,4 @@ snip plugin test matlab
 }
 ```
 
-发布前先用 `check` 检查注册，再用 `test` 验证试绘。ZIP 根目录应直接包含 `plugin.json` 或仅有一个插件文件夹。包内容最多 4096 项，解包总量和 ZIP 文件各至多 64 MiB，清单最多 1 MiB。使用普通文件和目录，去掉软链接、加密条目和重复路径。安装时会跳过 Python 字节码缓存。
+发布前先用 `snip plugin check lab-log` 检查注册，再用 `snip plugin test lab-log` 验证试绘。ZIP 根目录应直接包含 `plugin.json` 或仅有一个插件文件夹。包内容最多 4096 项，解包总量和 ZIP 文件各至多 64 MiB，清单最多 1 MiB。使用普通文件和目录，去掉软链接、加密条目和重复路径。安装时会跳过 Python 字节码缓存。

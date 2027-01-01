@@ -5,8 +5,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -18,7 +19,7 @@ def configure(request):
 
 
 def scene(*args, preset='vmware'):
-    argv = ['--preset', preset, *args, '--output', 'unused.png']
+    argv = ['--app', preset, *args, '--output', 'unused.png']
     return configure(next(read_requests(argv, make_parser())))
 
 
@@ -33,7 +34,7 @@ class Workstation(unittest.TestCase):
         return scene('--input', str(self.path), *args)
 
     def test_reference_and_device_consistency(self):
-        items = read_requests(['--batch', str(EXAMPLES / 'vmware.json')], make_parser())
+        items = manifest_requests(EXAMPLES / 'vmware.json', make_parser())
         start, summary, desktop, tty, *settings = map(configure, items)
         self.assertEqual((start['name'], start['state']), ('Ubuntu 64 位', 'off'))
         self.assertTrue(start['annotateStart'])
@@ -90,7 +91,7 @@ class Workstation(unittest.TestCase):
                  dict(output='d.png', view='settings', vm_device='cpu'),
                  dict(output='e.png', preset='xshell', text='log')]
         self.path.write_text(json.dumps(dict(version=2, defaults=defaults, items=items)), encoding='utf-8')
-        a, b, c, d, e = read_requests(['--batch', str(self.path)], make_parser())
+        a, b, c, d, e = manifest_requests(self.path, make_parser())
         self.assertEqual(configure(a)['name'], 'Two')
         self.assertEqual(configure(a), configure(b))
         self.assertEqual(configure(c)['name'], 'Guest')

@@ -1,5 +1,6 @@
 {
-  "defaults": {"preset": "xshell"},
+  "version": 2,
+  "defaults": {"app": "xshell"},
   "items": [
     {
       "tabs": ["master", "slave1", "slave2"],

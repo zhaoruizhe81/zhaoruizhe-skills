@@ -1,7 +1,8 @@
 import unittest
 
+from scripts.cli import make_parser
+from scripts.commands.render import read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 class IDEInputs(unittest.TestCase):
@@ -10,14 +11,14 @@ class IDEInputs(unittest.TestCase):
         cls.parser = make_parser()
 
     def plan(self, preset, view, *args):
-        command = ['--preset', preset, '--view', view, '--output', 'unused.png', *args]
+        command = ['--app', preset, '--view', view, '--output', 'unused.png', *args]
         return next(make_plans(next(read_requests(command, self.parser))))
 
     def data(self, preset, view, *args):
         plan = self.plan(preset, view, *args)
         return plan.spec.template.configure(plan)
 
-    def test_window_is_opt_in_for_every_legacy_view(self):
+    def test_app_defaults_to_workspace_for_views_with_document_variants(self):
         views = {'vscode-light': ('editor', 'terminal'), 'vscode-dark': ('editor', 'terminal'),
                  'pycharm': ('editor', 'terminal', 'run'), 'keil': ('build',), 'devcpp': ('run',),
                  'python-idle': ('editor', 'terminal'), 'ubuntu': ('terminal',), 'cmd': ('terminal',),
@@ -25,7 +26,8 @@ class IDEInputs(unittest.TestCase):
         for preset, names in views.items():
             for view in names:
                 with self.subTest(preset=preset, view=view):
-                    self.assertIsNone(self.plan(preset, view, '--text', 'ok').spec.template)
+                    self.assertEqual(self.plan(preset, view, '--text', 'ok').frame, 'workspace')
+                    self.assertIsNone(self.plan(preset, view, '--text', 'ok', '--frame', 'none').spec.template)
                     for frame in ('session', 'workspace'):
                         plan = self.plan(preset, view, '--text', 'ok', '--frame', frame)
                         self.assertIsNotNone(plan.spec.template)

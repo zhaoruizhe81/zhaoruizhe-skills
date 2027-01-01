@@ -5,12 +5,13 @@ from pathlib import Path
 from workspace_case import WorkspaceCase
 
 
-IDLE = ('--preset', 'python-idle')
+IDLE = ('--app', 'python-idle')
 
 
 class IdleWindows(WorkspaceCase, unittest.TestCase):
     def test_idle_keeps_document_routes_and_adds_framed_variants(self):
-        self.assertIsNone(self.plan(*IDLE, '--text', 'x = 2').spec.template)
+        self.assertEqual(self.plan(*IDLE, '--text', 'x = 2').frame, 'workspace')
+        self.assertIsNone(self.plan(*IDLE, '--frame', 'none', '--text', 'x = 2').spec.template)
         for view in ('editor', 'terminal'):
             args = (*IDLE, '--view', view, '--text', 'print(2)')
             for frame in ('none', 'session', 'workspace'):

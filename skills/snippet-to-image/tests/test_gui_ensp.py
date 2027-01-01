@@ -24,7 +24,7 @@ class EnspGuiMixin:
         label = '<b>PC</b>'
         data = {'devices': [{'name': label, 'model': 'PC'}, {'name': 'SW', 'model': 'S5700'}],
                 'links': [{'a': label, 'b': 'SW'}, {'a': 'SW', 'b': label}]}
-        with self.page('--preset', 'ensp', '--frame', 'none', '--text', json.dumps(data)) as page:
+        with self.page('--app', 'ensp', '--frame', 'none', '--text', json.dumps(data)) as page:
             self.assertFalse(page.locator('.toolbar, .palette, .rail, .status, b').count())
             self.assertEqual(page.locator('.device-name').first.text_content(), label)
             self.assertEqual(page.locator('.link[data-status="unknown"]').count(), 2)
@@ -42,14 +42,14 @@ class EnspGuiMixin:
             self.assertEqual(page.locator('.dns [data-field=dns1]').text_content(), '192.168.20.53')
         data = {'url': 'https://example.invalid/', 'response': '<img src="https://example.invalid/">',
                 'download': True, 'filename': 'lab.html'}
-        with self.page('--preset', 'ensp', '--view', 'client', '--text', json.dumps(data),
+        with self.page('--app', 'ensp', '--view', 'client', '--text', json.dumps(data),
                        '--locale', 'en-US', '--width', '480') as page:
             self.assertEqual(page.locator('.tab.active').inner_text(), 'Client Info')
             self.assertEqual(page.locator('.http-text').text_content(), data['response'])
             self.assertIn('lab.html', page.locator('.download-dialog').inner_text())
 
     def test_ensp_terminal_tail_and_vrp(self):
-        with self.page('--preset', 'ensp', '--view', 'terminal', '--text', 'hidden\nPC>status\ndone\nPC>',
+        with self.page('--app', 'ensp', '--view', 'terminal', '--text', 'hidden\nPC>status\ndone\nPC>',
                        '--rows', '3', '--box', 'done') as page:
             self.assertEqual(page.locator('.tab.active').inner_text(), '命令行')
             lines = page.locator('.xterm-rows')
@@ -58,7 +58,7 @@ class EnspGuiMixin:
             self.assertEqual(lines.evaluate('n => getComputedStyle(n).color'), 'rgb(255, 255, 255)')
             box = page.locator('.mark').bounding_box()
             self.assertLessEqual(box['x'] + box['width'], page.locator('.tty-scroll').bounding_box()['x'])
-        with self.page('--preset', 'ensp', '--view', 'console', '--text', '<AR1>') as page:
+        with self.page('--app', 'ensp', '--view', 'console', '--text', '<AR1>') as page:
             self.assertFalse(page.locator('.tabs, .tty-scroll').count())
             lines = page.locator('.xterm-rows')
             self.assertIn('<AR1>', lines.inner_text())

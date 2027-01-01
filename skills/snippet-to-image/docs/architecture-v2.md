@@ -1,5 +1,7 @@
 # snippet-to-image V2 架构与用法
 
+> 本文记录 V2 的行为和命令。当前版本请看 [snip 使用指南与迁移表](../references/cli.md)。
+
 **VMware Workstation 17 中文版** 用[示例清单](../examples/vmware.json)生成九张图。对照[带开机箭头的摘要](../examples/vmware-start.png)、[虚拟机库](../examples/vmware-summary.png)、[Ubuntu 桌面](../examples/vmware-ubuntu.png)和[终端红框](../examples/vmware-console.png)。同一份硬件配置可切换[内存](../examples/vmware-memory.png)、[处理器](../examples/vmware-cpu.png)、[硬盘](../examples/vmware-disk.png)、[光驱](../examples/vmware-cdrom.png)和[网络适配器](../examples/vmware-network.png)。参见[场景字段与输入方式](../references/renderer-selection.md#vmware-workstation)。
 
 **Wireshark 三窗格** 用[示例清单](../examples/wireshark.json)重建[完整工作区](../examples/wireshark.png)、[跨行字段高亮](../examples/wireshark-query.png)、[数据包列表](../examples/wireshark-list.png)、[协议详情](../examples/wireshark-details.png)和[字节区](../examples/wireshark-bytes.png)。画面参考官方的[主窗口](https://www.wireshark.org/docs/wsug_html_chunked/ChUseMainWindowSection.html)、[数据包查看说明](https://www.wireshark.org/docs/wsug_html_chunked/ChapterWork.html#ChWorkViewPacketsSection)及[中文 Windows 实图](https://www.cnblogs.com/bosins/p/11321569.html)。示例使用虚构数据。参见[输入格式与选择规则](../references/renderer-selection.md#wireshark-三窗格)。
@@ -95,7 +97,7 @@ Eclipse 参考 Windows 版 Eclipse IDE for Java Developers 2026-03 的英文浅�
 
 | 已核对的现象 | 继续扩展的风险 | 这次怎么处理 |
 | --- | --- | --- |
-| 入口用 `preset == 'xshell'` 切换引擎，又在后面推断预设、字体、语言并修改参数 | 每加一个软件，单图、批量和参数校验都要再改一次 | [计划生成](../scripts/core/plan.py#L159) 统一选择视图和样式。[入口](../scripts/render_snippet.py#L15) 只做请求转换和调度。 |
+| 入口用 `preset == 'xshell'` 切换引擎，又在后面推断预设、字体、语言并修改参数 | 每加一个软件，单图、批量和参数校验都要再改一次 | [计划生成](../scripts/core/plan.py) 统一选择视图和样式。入口只做请求转换和调度，现行实现见[渲染命令](../scripts/commands/render.py)。 |
 | Xshell 把 `frame` 当作专属参数，Navicat 连 `--frame none` 都会失败 | 隐藏标签、切换终端和选择引擎容易混为一谈 | `frame` 成为通用选项，由[每个视图](../scripts/apps/catalog.py#L53)声明支持的外框。 |
 | [预设字体](../scripts/presets.py#L126) 和 [提示符](../scripts/prompts.py#L26) 都读 `--os` | 远程系统会影响本地外观，宿主机也容易被误当作客户系统 | 客户端环境、终端环境、实际渲染环境分别判断。旧命令保留原先的字体选择。 |
 | 批量合并把 JSON 拼回命令行，再靠删除特例处理继承 | 默认 `cmd + split_lines` 切到 Xshell 会报错，反过来却可以。关掉右侧时也可能留下右侧标签。 | [V2 合并](../scripts/batch.py#L202)记录字段来源，按互斥组覆盖，再按最终视图判断是否继承。显式矛盾报错。 |

@@ -2,14 +2,13 @@
 """Single command for rendering, discovery, plugins and diagnostics."""
 import json
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import __version__
-from scripts.arguments import SnipParser, app_frame
+from scripts.arguments import SnipParser
 
 
 HELP = '''snip  离线生成代码、终端和软件界面 PNG
@@ -21,7 +20,7 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
   batch MANIFEST          按 JSON 清单批量出图，路径相对清单目录
 
 查软件
-  list                    列出可用软件和预设
+  list                    列出可用软件和样式
   info APP                软件概览
   views APP               查看视图和窗口布局
   regions APP             查看可截图和标注的区域
@@ -43,93 +42,19 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
 用 snip <命令> --help 查看详细说明。'''
 
 
-def _application(values, choices):
-    from scripts.apps.catalog import REGISTRY, app_name, metadata
-    app = values.pop('_app')
-    preset = app
-    if app not in choices:
-        names = metadata(app).get('document', {}).get('presets', [])
-        if not names:
-            raise ValueError(f'未启用或未知的软件 {app}，用 snip list 查看可用软件')
-        preset = names[0]
-    values['preset'] = preset
-    key = app_name(preset)
-    view = values.get('view') or REGISTRY.defaults.get(preset)
-    if not view and not any(k in values for k in ('grid', 'structure', 'messages', 'layout', 'sql_file')):
-        views = [name for owner, name in REGISTRY.framed if owner == key]
-        if 'terminal' in views and any(k in values for k in ('ansi', 'command', 'mysql_table')):
-            view = 'terminal'
-        elif views:
-            view = views[0]
-        if view:
-            values['view'] = view
-    if (key, view) in REGISTRY.framed:
-        frames = REGISTRY.framed[key, view].frames
-        values.setdefault('frame', app_frame(frames))
-
-
-def _request(values, parser):
-    from scripts.core.manifest import cli_values
-    from scripts.core.request import Request
-    if '_file' in values:
-        if any(k in values for k in ('input', 'text', 'sql_file')):
-            raise ValueError('FILE 与 --input、--text、--sql-file 只能选一个')
-        values['input'] = values.pop('_file')
-    if '_app' in values:
-        _application(values, parser.option_specs['preset'].choices)
-    if 'output' not in values and 'output_dir' not in values:
-        source = values.get('input') or values.get('sql_file')
-        if source is None:
-            raise ValueError('没有输入文件名，请用 -o 指定输出 PNG')
-        target = source.with_suffix('.png')
-        if source.suffix.lower() == '.png':
-            target = source.with_name(source.stem + '-snippet.png')
-        values['output'] = target
-    return Request.from_values(cli_values(values, parser.option_specs))
-
-
-def _render(command, argv):
-    from scripts.render_snippet import RenderSession, make_parser, manifest_requests
-    if command == 'batch':
-        parser = SnipParser(prog='snip batch', description='按 JSON 清单生成 PNG，路径相对清单所在目录。')
-        parser.add_argument('manifest', type=Path, metavar='MANIFEST')
-        parser.add_argument('--json', action='store_true', help='列出生成的 PNG 绝对路径')
-        args = parser.parse_args(argv)
-        as_json = args.json
-    else:
-        parser = make_parser(unified=True)
-        values = vars(parser.parse_args(argv))
-        as_json = values.pop('_json', False)
-    with RenderSession() as session:
-        if command == 'batch':
-            requests = manifest_requests(args.manifest, make_parser(), protect=session.output.protect_paths)
-        else:
-            requests = (_request(values, parser),)
-        for request in requests:
-            session.render(request)
-    if as_json:
-        outputs = sorted(map(str, session.output.written))
-        return dict(ok=True, command=command, count=len(outputs), outputs=outputs)
-
-
-def _dispatch(command, argv, as_json):
+def _dispatch(command, argv):
     if command in ('render', 'batch'):
-        if as_json:
-            with redirect_stdout(sys.stderr):
-                data = _render(command, argv)
-            print(json.dumps(data, ensure_ascii=False))
-        else:
-            _render(command, argv)
-        return 0
+        from scripts.commands import render
+        return render.main(argv, batch=command == 'batch')
     if command in ('list', 'info', 'views', 'regions', 'options'):
-        from scripts import inspect_cli
-        return inspect_cli.main([command, *argv])
+        from scripts.commands import inspect
+        return inspect.main([command, *argv])
     if command == 'plugin':
-        from scripts import plugin
-        return plugin.main(argv, prog='snip plugin')
+        from scripts.commands import plugin
+        return plugin.main(argv)
     if command == 'doctor':
-        from scripts import doctor
-        return doctor.main(argv, prog='snip doctor', parser_class=SnipParser)
+        from scripts.commands import doctor
+        return doctor.main(argv)
     if command in ('verify', 'benchmark'):
         if command == 'verify':
             from tools import verify as tool
@@ -152,11 +77,10 @@ def main(argv=None):
     if not argv or argv[0] in ('-h', '--help'):
         print(HELP)
         return 0
-    as_json = '--json' in (argv[:argv.index('--')] if '--' in argv else argv)
     try:
-        return _dispatch(argv[0], argv[1:], as_json)
+        return _dispatch(argv[0], argv[1:])
     except (OSError, RuntimeError, ValueError, ImportError) as exc:
-        if as_json:
+        if '--json' in (argv[:argv.index('--')] if '--' in argv else argv):
             print(json.dumps(dict(ok=False, command=argv[0], error=str(exc)), ensure_ascii=False))
         else:
             print(f'snip {argv[0]}  {exc}', file=sys.stderr)

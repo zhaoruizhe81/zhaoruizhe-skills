@@ -1,14 +1,14 @@
 # 软件、视图和截图区域
 
-版本 7.0.0。共 37 个插件，153 种软件与视图组合，另有 15 种带框变体，38 套 GUI 模板，90 个公开参数。
+版本 8.0.0。共 37 个插件，153 种软件与视图组合，另有 15 种带框变体，38 套 GUI 模板，89 个公开参数。
 
 本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。
 
 ## 预设与别名
 
-`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。
+`--app` 可填应用 ID 或样式名。`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。
 
-| `--preset` | 应用 | 默认视图 | 固定版本 |
+| `--app` | 应用 | 默认视图 | 固定版本 |
 |---|---|---|---|
 | `access` | `access` | `datasheet` | — |
 | `bailian` | `bailian` | `workflow` | — |
@@ -47,6 +47,7 @@
 | `ubuntu` | `ubuntu` | `auto` | — |
 | `vm` | `vmware` | `console` | — |
 | `vmware` | `vmware` | `console` | — |
+| `vscode` | `vscode` | `auto` | — |
 | `vscode-dark` | `vscode` | `auto` | — |
 | `vscode-light` | `vscode` | `auto` | — |
 | `wanxiang` | `wanxiang` | `image` | — |
@@ -108,7 +109,7 @@
 | haimian | `custom` | haimian | `workspace`、`session`、`none` | `workspace` | `width` |
 | idea | `debug` | idea | `session`、`workspace`、`none` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name` |
 | idea | `editor` | 文档 | `none` | `none` | — |
-| idea | `editor` | idea | `session`、`workspace` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
+| idea | `editor` | idea | `session`、`workspace` | `workspace` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints` |
 | idea | `project` | idea | `none` | `none` | `width`、`project`、`project_tree` |
 | idea | `run` | idea | `session`、`workspace`、`none` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name` |
 | idea | `terminal` | 文档 | `none` | `none` | — |
@@ -130,7 +131,7 @@
 | mysql | `terminal` | 文档 | `none` | `none` | — |
 | mysql | `terminal` | mysql | `workspace`、`session` | `workspace` | `width`、`rows`、`connection`、`database`、`panel` |
 | navicat | `editor` | 文档 | `none` | `none` | — |
-| navicat | `editor` | navicat/query | `session`、`workspace` | `session` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables` |
+| navicat | `editor` | navicat/query | `session`、`workspace` | `workspace` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables` |
 | navicat | `messages` | 文档 | `none` | `none` | — |
 | navicat | `query` | navicat/query | `workspace`、`session`、`none` | `workspace` | `width`、`tabs`、`active_tab`、`connection`、`database`、`tables`、`active_result` |
 | navicat | `result` | 文档 | `none` | `none` | — |
@@ -284,12 +285,12 @@
 | `xshell` | `5` | `zh-CN` | `workspace`、`left`、`right`、`left-terminal`、`right-terminal`、`left-tabs`、`right-tabs` |
 | `yuanbao` | `default` | `zh-CN` | `workspace`、`sidebar`、`main`、`topbar`、`thread`、`composer`、`draft`、`tools`、`model`、`search-button`、`send-button` |
 
-## 命令行参数
+## 渲染参数
 
-同一字段的历史缩写不另计。`--batch` 仅用于命令行。
+以下字段用于 `snip render`。批量出图使用 `snip batch 清单.json`。
 
-- `InputOptions`　`--batch`、`--input`、`--text`、`--sql-file`、`--output`、`--output-dir`、`--lexer`、`--ansi`、`--plain-text`、`--grid`、`--structure`、`--messages`、`--mysql-table`、`--decode-escapes`
-- `StyleOptions`　`--theme`、`--preset`、`--view`、`--font`、`--font-size`、`--line-gap`、`--max-columns`、`--split-lines`、`--line-numbers`、`--tab-size`、`--scale`、`--dpi`、`--ui-os`
+- `InputOptions`　`--input`、`--text`、`--sql-file`、`--output`、`--output-dir`、`--lexer`、`--ansi`、`--plain-text`、`--grid`、`--structure`、`--messages`、`--mysql-table`、`--decode-escapes`
+- `StyleOptions`　`--theme`、`--app`、`--view`、`--font`、`--font-size`、`--line-gap`、`--max-columns`、`--split-lines`、`--line-numbers`、`--tab-size`、`--scale`、`--dpi`、`--ui-os`
 - `WindowOptions`　`--frame`、`--width`、`--tabs`、`--active-tab`、`--ui-version`、`--locale`、`--ui-scale`、`--region`、`--annotations`
 - `TerminalOptions`　`--os`、`--command`、`--shell`、`--username`、`--hostname`、`--cwd`、`--rows`、`--box`
 - `XshellOptions`　`--right-input`、`--right-text`、`--clock`、`--right-tabs`、`--right-active-tab`、`--focus`、`--split`、`--right-box`

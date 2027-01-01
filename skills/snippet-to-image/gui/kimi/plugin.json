@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "kimi",
+    "app": "kimi",
     "view": "chat",
     "frame": "workspace"
   },

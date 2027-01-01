@@ -10,27 +10,29 @@ ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from scripts import __version__, doctor
-from scripts.cli import SECTIONS, make_parser
+from scripts import __version__, diagnostics
+from scripts.cli import SECTIONS, make_parser, public_name
 from scripts.core.presentation import parse_annotations
 
 
 def inventory():
     parser = make_parser()
-    options = {'batch': dict(flag='--batch', group='InputOptions', type='path', cli_only=True,
-                             exclusive='source', repeated=False)}
+    options = {}
     for group in SECTIONS:
         for field in fields(group):
             action = parser.option_specs[field.name]
             kind = 'bool' if action.nargs == 0 else (action.type or str).__name__.lower()
             if action.type is parse_annotations:
                 kind = 'json'
-            info = dict(flag=action.option_strings[0], group=group.__name__, type=kind,
+            if field.name == 'preset':
+                kind = 'str'
+            info = dict(flag=action.option_strings[-1], group=group.__name__, type=kind,
                         repeated=field.metadata['arg'].get('action') == 'append')
             if action.choices is not None:
                 info['choices'] = list(action.choices)
-            if 'aliases' in field.metadata:
-                info['aliases'] = ['--' + s for s in field.metadata['aliases']]
+            aliases = action.option_strings[:-1] + ['--' + s for s in field.metadata.get('aliases', ())]
+            if aliases:
+                info['aliases'] = aliases
             if field.metadata['exclusive']:
                 info['exclusive'] = field.metadata['exclusive']
             if 'bounds' in field.metadata:
@@ -41,8 +43,11 @@ def inventory():
                 info['tab_names'] = field.metadata['tab_names']
             if 'clear_explicitly' in field.metadata:
                 info['clear_explicitly'] = True
-            options[field.name] = info
-    return dict(version=__version__, options=options, **doctor.capabilities())
+            options[public_name(field.name)] = info
+    data = diagnostics.capabilities()
+    # The parser accepts software IDs as well as the styles it normalizes them to.
+    options['app']['choices'] = list(dict.fromkeys([*options['app']['choices'], *data['plugins']]))
+    return dict(version=__version__, options=options, **data)
 
 
 def _codes(values):
@@ -56,9 +61,10 @@ def markdown(data):
              f"版本 {data['version']}。共 {len(data['plugins'])} 个插件，{total} 种软件与视图组合，另有 {len(views)-total} 种带框变体，"
              f"{len(data['templates'])} 套 GUI 模板，{len(data['options'])} 个公开参数。", '',
              '本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。', '',
-             '## 预设与别名', '', '`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。', '',
-             '| `--preset` | 应用 | 默认视图 | 固定版本 |', '|---|---|---|---|']
-    for name, info in data['presets'].items():
+             '## 预设与别名', '', '`--app` 可填应用 ID 或样式名。`auto` 按内容判定视图。固定版本的别名优先使用表中的版本。', '',
+             '| `--app` | 应用 | 默认视图 | 固定版本 |', '|---|---|---|---|']
+    for name in sorted(data['options']['app']['choices']):
+        info = data['presets'].get(name, {'app': name, 'default_view': 'auto'})
         lines.append(f"| `{name}` | `{info['app']}` | `{info['default_view']}` | {info.get('ui_version', '—')} |")
     lines += ['', '## 视图', '', '通用行适用于未选预设的内容。窗口模式按 `--frame` 列出。'
               '默认模式有两项时，第二项用于同时提供源代码和日志的窗口。专属字段使用清单中的拼写。', '',
@@ -75,7 +81,7 @@ def markdown(data):
     for name, item in sorted(data['templates'].items()):
         versions = item.get('ui_versions', [item['ui_version']])
         lines.append(f"| `{name}` | {_codes(versions)} | {_codes(item['locales'])} | {_codes(item['targets'])} |")
-    lines += ['', '## 命令行参数', '', '同一字段的历史缩写不另计。`--batch` 仅用于命令行。', '']
+    lines += ['', '## 渲染参数', '', '以下字段用于 `snip render`。批量出图使用 `snip batch 清单.json`。', '']
     groups = {}
     for option in data['options'].values():
         groups.setdefault(option['group'], []).append(option['flag'])

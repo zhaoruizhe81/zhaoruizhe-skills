@@ -62,4 +62,4 @@
 | --- | --- |
 | ![CPU 采样曲线](../examples/win-cpu.png) | ![启动应用状态](../examples/win-startup.png) |
 
-在项目根目录运行 `python3 -B scripts/render_snippet.py --batch examples/windows-client.json` 即可重建整组图片。自定义内容可参考[机房快照](../examples/windows-client/school.json)和[视图字段说明](../references/renderer-selection.md#windows-10-和-11)。
+在项目根目录运行 `snip batch examples/windows-client.json` 即可重建整组图片。自定义内容可参考[机房快照](../examples/windows-client/school.json)和[视图字段说明](../references/renderer-selection.md#windows-10-和-11)。

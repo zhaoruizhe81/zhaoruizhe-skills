@@ -7,10 +7,11 @@ from pathlib import Path
 from PIL import Image
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content.windows_client import PANELS, snapshot
 from scripts.core.output import Output, Page
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -23,12 +24,12 @@ def configure(request):
 
 
 def render(preset, *args):
-    return configure(next(read_requests(['--preset', preset, *args, '--output', 'unused.png'], make_parser())))
+    return configure(next(read_requests(['--app', preset, *args, '--output', 'unused.png'], make_parser())))
 
 
 class WindowsClient(unittest.TestCase):
     def test_examples_cover_every_panel(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'windows-client.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'windows-client.json', make_parser())
         scenes = [configure(req) for req in requests]
         self.assertEqual(len(scenes), 37)
         views = {'login', 'browser', 'disks', 'registry', 'events', 'policy', *PANELS}
@@ -148,7 +149,7 @@ class WindowsClient(unittest.TestCase):
             image = path.with_name('page.png')
             Image.new('RGB', (10, 5), 'green').save(image)
             path.write_text('{"screen":"page.png"}', encoding='utf-8')
-            req = next(read_requests(['--preset', 'win11', '--view', 'browser', '--input', str(path),
+            req = next(read_requests(['--app', 'win11', '--view', 'browser', '--input', str(path),
                                       '--output', str(image)], make_parser()))
             self.assertTrue(configure(req)['screen'].startswith('data:image/png;base64,'))
             output = Output()

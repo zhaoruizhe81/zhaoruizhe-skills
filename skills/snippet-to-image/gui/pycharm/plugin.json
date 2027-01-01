@@ -239,7 +239,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "pycharm",
+    "app": "pycharm",
     "view": "debug",
     "frame": "workspace",
     "text": "OK"

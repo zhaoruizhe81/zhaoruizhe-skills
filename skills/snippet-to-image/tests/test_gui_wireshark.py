@@ -5,7 +5,7 @@ from pathlib import Path
 class WiresharkGuiMixin:
     def test_wireshark_linked_field(self):
         source = Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json'
-        with self.page('--preset', 'wireshark', '--input', str(source), '--packet-number', '7',
+        with self.page('--app', 'wireshark', '--input', str(source), '--packet-number', '7',
                        '--packet-field', 'dns.qry.name') as page:
             for selector in ('.menubar', '.toolbar', '.filter-bar', '.status-bar',
                              '#packet-list', '#packet-details', '#packet-bytes'):
@@ -24,7 +24,7 @@ class WiresharkGuiMixin:
         source = Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json'
         for view in ('list', 'details', 'bytes'):
             args = [] if view == 'list' else ['--packet-field', 'dns.a']
-            with self.subTest(view=view), self.page('--preset', 'wireshark', '--input', str(source),
+            with self.subTest(view=view), self.page('--app', 'wireshark', '--input', str(source),
                     '--view', view, '--width', '480', *args) as page:
                 for pane in ('list', 'details', 'bytes'):
                     self.assertEqual(page.locator('#packet-' + pane).is_visible(), pane == view)
@@ -38,7 +38,7 @@ class WiresharkGuiMixin:
     def test_wireshark_literal_session(self):
         raw = json.dumps({'language': 'en', 'filter': 'dns', 'packets': [
             {'info': '<img src="x">', 'details': ['<b>字段</b>'], 'bytes': '00 3c 3e 41'}]})
-        with self.page('--preset', 'wireshark', '--frame', 'session', '--text', raw) as page:
+        with self.page('--app', 'wireshark', '--frame', 'session', '--text', raw) as page:
             self.assertFalse(page.locator('.toolbar').is_visible())
             self.assertTrue(page.locator('.filter-bar').is_visible())
             self.assertIn('<img src="x">', page.locator('.packet-row').inner_text())

@@ -169,7 +169,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "ubuntu",
+    "app": "ubuntu",
     "view": "desktop",
     "frame": "workspace"
   }

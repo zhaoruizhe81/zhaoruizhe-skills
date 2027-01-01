@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -16,13 +17,13 @@ def configure(request):
 
 
 def scene(*args):
-    argv = ['--preset', 'wireshark', *args, '--output', 'unused.png']
+    argv = ['--app', 'wireshark', *args, '--output', 'unused.png']
     return configure(next(read_requests(argv, make_parser())))
 
 
 class PacketViews(unittest.TestCase):
     def test_batch_switches_packet_and_opens_collapsed_answer(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'wireshark.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'wireshark.json', make_parser())
         response, query, summary, details, octets = map(configure, requests)
         self.assertEqual(response['frame'], 'workspace')
         self.assertEqual(response['highlight'], [42, 44])
@@ -67,7 +68,7 @@ class PacketViews(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             manifest = Path(folder) / 'demo.json'
             manifest.write_text(json.dumps(dict(version=2, defaults=defaults, items=items)), encoding='utf-8')
-            first, other, csv, cmd = read_requests(['--batch', str(manifest)], make_parser())
+            first, other, csv, cmd = manifest_requests(manifest, make_parser())
             self.assertEqual(configure(first)['highlight'], [83, 87])
             self.assertEqual(configure(other)['highlight'], [42, 44])
             self.assertTrue(configure(csv)['packets'][0]['selected'])

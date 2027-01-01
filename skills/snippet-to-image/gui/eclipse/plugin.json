@@ -163,7 +163,7 @@
     "components/font.js"
   ],
   "sample": {
-    "preset": "eclipse",
+    "app": "eclipse",
     "view": "editor",
     "frame": "workspace",
     "text": "OK"

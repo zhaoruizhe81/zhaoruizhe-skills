@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "ubuntu", "ui_os": "linux", "ui_version": "22.04"},
+  "defaults": {"app": "ubuntu", "ui_os": "linux", "ui_version": "22.04"},
   "items": [
     {
       "view": "desktop", "text": "{\"time\":\"4月21日  10:24\"}",

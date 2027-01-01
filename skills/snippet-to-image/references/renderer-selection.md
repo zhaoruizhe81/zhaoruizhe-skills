@@ -11,10 +11,12 @@
 
 ## 软件和视图
 
-| `--preset` | 可显式选择的 `--view` | 如何选择 |
+V8.0.0 用 `snip render` 出图。`snip list` 列出软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+
+| `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
 | 不指定 | `editor`、`terminal` | 高亮源文件或显示日志。终端视图跳过文件名语言推断。 |
-| `vscode-light`、`vscode-dark` | `editor`、`terminal`、`debug`、`problems` | 浅色或深色 VS Code，带活动栏、资源管理器、文件标签和状态栏。 |
+| `vscode`、`vscode-light`、`vscode-dark` | `editor`、`terminal`、`debug`、`problems` | VS Code 默认深色，带活动栏、资源管理器、文件标签和状态栏。 |
 | `idea` | `editor`、`terminal`、`run`、`debug`、`project` | `project` 只截项目树。终端为普通文字，Run 和 Debug 为 Windows 工具窗口，可带源码。 |
 | `eclipse` | `editor`、`run`、`debug`、`project` | Windows 浅色 Java 工作区。默认 `editor`，`project` 单独显示 Package Explorer。 |
 | `jupyter` | `notebook` | Notebook 7 浅色工作区、选中单元格及已保存的输出。也可显示一段代码和单独传入的输出。 |
@@ -48,7 +50,9 @@
 | `hadoop` | `namenode`、`datanodes`、`datanode`、`yarn` | 默认 NameNode 概览。节点列表含用量直方图，单节点显示块池和磁盘卷，YARN 显示集群资源及应用。 |
 | `spark` | `jobs`、`job`、`stages`、`stage`、`executors`、`sql` | 默认 Jobs。按 ID 选择作业、阶段或 SQL 查询，复用同一份应用快照。 |
 
-`--frame none` 隐藏外围控件。Navicat 和 IDEA 的 `--view editor` 默认只显示源码，显式加 `--frame session` 或 `--frame workspace` 可进入带标签的 Windows 编辑器。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。旧的 `--grid`、`--messages`、`--structure` 继续有效。
+文档和窗口共用视图名时，`--app` 优先显示 `workspace`。例如 Navicat 和 IDEA 的 `--view editor` 默认带工作区，`--frame session` 精简外围控件，`--frame none` 只显示 SQL 或源码。各软件共用的视图见[选图表](cli.md#选择窗口内容和输出)。要从 Navicat 编辑区切到命令列，指定 `--view terminal`。
+
+`--grid`、`--structure`、`--layout`、`--messages` 和 `--sql-file` 沿用原规则。普通 `--layout query-result` 中的 `--view` 选择下半区，可用 `result`、`messages`、`structure`。用 `--app navicat --grid` 可直接生成结果表格。
 
 窗口由离线 Chromium 排版。`--width` 上限 8192 CSS 像素。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。窗口自行换行，省略 `--max-columns` 和 `--split-lines`。SSMS 查询、IDLE 编辑器及带源码的 IDLE 运行窗口可用 `--line-numbers`。`--lexer` 只指定源码语言。
 
@@ -56,16 +60,16 @@
 
 ### 开发工具与终端窗口
 
-已有的 `editor`、`terminal`、`run` 和 `build` 内容图沿用原来的默认外观。要显示工具栏或项目树，显式指定相应的 `--view` 并加 `--frame workspace`。新视图如 `problems`、`interpreter`、`ise` 和 `connection` 可直接指定。所有输入都用来绘图。项目路径、解释器、连接地址和调试值只作展示。
+对同名的 `editor`、`terminal`、`run` 和 `build` 视图，纯内容图显式用 `--frame none`。例如 `snip render run.log --app pycharm --view run --frame none -o run.png` 只画运行日志。`problems`、`interpreter`、`ise` 和 `connection` 等独立视图可直接指定。项目路径、解释器、连接地址和调试值只作展示。
 
 **源码、日志和调试**
 
 ```sh
-python3 scripts/render_snippet.py --preset vscode-light --view problems --tabs src/main.py,tests/main.py \
+snip render --app vscode-light --view problems --tabs src/main.py,tests/main.py \
   --editor-text 'print(total)' --text 'src/main.py:1:7: error: 未定义 total' --output problems.png
-python3 scripts/render_snippet.py --preset pycharm --view interpreter --project Lab \
+snip render --app pycharm --view interpreter --project Lab \
   --interpreter 'Python 3.12 (Lab)' --text 'pytest 8.3.2 8.3.3' --output packages.png
-python3 scripts/render_snippet.py --preset keil --view memory --text '0x20000000: 41 42 00 FF' --output memory.png
+snip render --app keil --view memory --text '0x20000000: 41 42 00 FF' --output memory.png
 ```
 
 - VS Code、PyCharm、Dev-C++ 和 Keil 的 `--tabs` 接受逗号分隔的项目相对路径。`--active-tab` 从 1 开始。用可重复的 `--project-tree` 补充其他文件和目录。`--input` 或 `--text` 给编辑器提供源码。要同屏展示输出，将源码移到 `--editor-input` 或 `--editor-text`，主输入放日志。
@@ -77,22 +81,22 @@ python3 scripts/render_snippet.py --preset keil --view memory --text '0x20000000
 **系统终端和桌面**
 
 ```sh
-python3 scripts/render_snippet.py --preset cmd --view windows-terminal --tabs 'CMD,Build' \
+snip render --app cmd --view windows-terminal --tabs 'CMD,Build' \
   --text 'C:\Lab> dir' --right-text 'Build succeeded' --split 60 --focus right --output panes.png
-python3 scripts/render_snippet.py --preset ubuntu --view files --panel list \
+snip render --app ubuntu --view files --panel list \
   --text '{"files":["main.py","report.csv"]}' --node main.py --output files.png
 ```
 
-CMD 和 PowerShell 用 `console` 显示传统控制台，用 `windows-terminal` 显示标签窗口。旧 `terminal` 加 `--frame session` 或 `--frame workspace` 分别选择这两种外观。分屏时 `--right-input` 提供第二份日志，`--split` 指定左侧宽度占比，范围 20–80。PowerShell `ise` 用 `--editor-input` 指定 `.ps1`，主输入提供控制台输出。
+CMD 和 PowerShell 用 `console` 显示传统控制台，用 `windows-terminal` 显示标签窗口。`terminal` 默认选择 `workspace` 标签窗口，`--frame session` 选择传统控制台，`--frame none` 只保留日志。分屏时 `--right-input` 提供第二份日志，`--split` 指定左侧宽度占比，范围 20–80。PowerShell `ise` 用 `--editor-input` 指定 `.ps1`，主输入提供控制台输出。
 
 Ubuntu `terminal` 的 `session` 保留标签，`workspace` 包含 GNOME 桌面。`files` 的 `--panel` 可选 `icons` 或 `list`，`settings` 可选 `about` 或 `network`。这两个窗口默认单独显示，加 `--frame workspace` 可置于桌面上。省略输入时使用示例配置，硬件和网络字段来自场景数据。
 
 **MySQL 客户端**
 
 ```sh
-python3 scripts/render_snippet.py --preset mysql --view connection --connection Local \
+snip render --app mysql --view connection --connection Local \
   --text '{"host":"127.0.0.1","port":3306,"user":"reader"}' --output connection.png
-python3 scripts/render_snippet.py --preset mysql --view terminal --frame workspace \
+snip render --app mysql --view terminal --frame workspace \
   --panel continuation --text 'mysql> SELECT id, name' --output continuation.png
 ```
 
@@ -105,14 +109,14 @@ python3 scripts/render_snippet.py --preset mysql --view terminal --frame workspa
 普通文档与软件窗口都能按区域裁切和标注。文档中的 `workspace` 表示整页，`text` 是正文，`grid` 是表格，`messages` 是执行消息。SQL 组合图用 `query` 选择上半区，按下半区内容选择 `grid` 或 `messages`。`line-N` 以折行后的当前页为准，从 1 开始，组合图中指上方查询。若按页输出，指定的行须在每一页上可见。
 
 ```sh
-python3 scripts/render_snippet.py --input run.log --annotations '[{"target":"line-2","label":"耗时"}]' --output log.png
-python3 scripts/render_snippet.py --input query.sql --layout query-result --result result.csv --region grid --output grid.png
+snip render --input run.log --annotations '[{"target":"line-2","label":"耗时"}]' --output log.png
+snip render --input query.sql --layout query-result --result result.csv --region grid --output grid.png
 ```
 
-先用 `python3 scripts/doctor.py --preset vm` 查看可用名称。`--view` 选择构图，`--frame` 选择要显示的外围控件，`--region` 从排版完成的图里截取一个可见区域。区域名与标注目标都按软件登记。下例保留摘要，箭头指向启动按钮，红框圈出设备列表。
+先用 `snip regions vm` 查看可用名称。`--view` 选择构图，`--frame` 选择要显示的外围控件，`--region` 从排版完成的图里截取一个可见区域。区域名与标注目标都按软件登记。下例保留摘要，箭头指向启动按钮，红框圈出设备列表。
 
 ```sh
-python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
+snip render --app vm --view summary --vm-name Linux \
   --ui-version 17 --locale zh-CN --ui-scale 1.25 --region summary \
   --annotations '[{"target":"start-button","type":"arrow","label":"启动虚拟机"},{"target":"devices"}]' \
   --output summary.png
@@ -121,12 +125,12 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 - `--region` 省略时保留整个工作区。`--annotations` 接收最多 64 项的 JSON 数组。每项必填 `target`，可选 `type` 为 `box`（默认）或 `arrow`，`color` 为 `#RRGGBB`（默认 `#e60012`），`label` 最多 80 个可打印字符。标签用于短说明，密集标注可能重叠。
 - 只接受预设的名称。控件被隐藏、控件在截取范围以外、标签放不下都会报错。双屏 Xshell 可用 `--region right` 和目标 `right-terminal`。选中日志文字仍用 `--box` 或 `--right-box`。Wireshark 可用 `--region details` 和目标 `selected-field`。
 - `--ui-scale` 范围为 0.5 到 3。按 `round(width / ui_scale)` 排版，结果要达到该模板最小宽度。整窗导出宽度仍由 `--width` 和 `--scale` 决定，局部截图按实际区域缩小。`--dpi` 仅写入 PNG 元数据。
-- `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`。Dev-C++ 和 Keil 接受 `5`，Ubuntu 为 `22.04`，MySQL 为 `8.0`。可用 `python3 scripts/doctor.py --preset mysql` 查询各模板支持的版本和语言。CMD、PowerShell、Ubuntu、MySQL、Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可切换 `zh-CN` 和 `en-US`。语言选项仅作用于界面控件。
+- `--ui-version` 用于核对模板外观。Access 和 Windows Server 接受 `2019`，SSMS 接受 `18` 和 `19`，Windows 客户端接受 `10` 和 `11`。Packet Tracer、eNSP、Hadoop、Spark、VMware、Xshell、Jupyter 分别接受 `8.2.0`、`1.3.00.200T`、`3.4.2`、`3.5.7`、`17`、`5`、`7`。Dev-C++ 和 Keil 接受 `5`，Ubuntu 为 `22.04`，MySQL 为 `8.0`。可用 `snip info mysql` 查询各模板支持的版本和语言。CMD、PowerShell、Ubuntu、MySQL、Access、SSMS、Windows 客户端、Windows Server、Packet Tracer、eNSP 和 Wireshark 可切换 `zh-CN` 和 `en-US`。语言选项仅作用于界面控件。
 - 批量清单仍写 `"version": 2`。单项里用 `"ui_version": "17"`、`"ui_scale": 1.25`、`"region": "summary"` 等，`annotations` 直接传数组。切换软件会清除继承的版本、语言、区域和标注。普通文档省略 `ui_version`、`ui_scale` 和 `locale`。
 
 ### Microsoft Access 2019
 
-只有一张表时，用 `--preset access --input 学生.csv` 直接画数据表。支持带表头的 CSV、TSV、JSON 对象数组或含 `columns`、`rows` 的 JSON。`--node 学生` 命名表，`--select-cell 2,3` 选中第 2 条记录的第 3 列。`--region grid` 只截可见列、记录和总计，排除新建行和空白网格。长表按选中单元格调整可见范围。表格最多 255 列、2000 行、50000 个数据单元格。
+只有一张表时，用 `--app access --input 学生.csv` 直接画数据表。支持带表头的 CSV、TSV、JSON 对象数组或含 `columns`、`rows` 的 JSON。`--node 学生` 命名表，`--select-cell 2,3` 选中第 2 条记录的第 3 列。`--region grid` 只截可见列、记录和总计，排除新建行和空白网格。长表按选中单元格调整可见范围。表格最多 255 列、2000 行、50000 个数据单元格。
 
 有原生数据库时，用 `--input 教学管理.accdb` 或 `--input 教学管理.mdb`。需在 PATH 中安装 MDB Tools 的 `mdb-schema`、`mdb-export` 和 `mdb-queries`，macOS 可用 `brew install mdbtools`。限本地、未加密、64 MiB 以内且工具可读的库。先用 `--view explorer` 看对象名，再用 `--node` 指定表或保存的查询。可读本地表、字段类型、主键、关系和工具能导出的查询文本。二进制内容省略。原生库的窗体与报表按所选表重绘，不提取原有控件位置或 VBA。需要指定控件、分组和子窗体时使用 JSON。
 
@@ -154,13 +158,13 @@ python3 scripts/render_snippet.py --preset vm --view summary --vm-name Linux \
 ```
 
 ```sh
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --node 学生 --select-cell 2,2 --output students.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view designer --node 成绩 --text '{"field":"分数"}' --output design.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view relationships --panel edit --region relation --output link.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view query --node 高分 --region qbe --output query.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view query --node 高分 --panel result --output result.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view form --node 学生档案 --record 2 --output form.png
-python3 scripts/render_snippet.py --preset access --catalog-file school.json --view report --node 学生名册 --region page --output page.png
+snip render --app access --catalog-file school.json --node 学生 --select-cell 2,2 --output students.png
+snip render --app access --catalog-file school.json --view designer --node 成绩 --text '{"field":"分数"}' --output design.png
+snip render --app access --catalog-file school.json --view relationships --panel edit --region relation --output link.png
+snip render --app access --catalog-file school.json --view query --node 高分 --region qbe --output query.png
+snip render --app access --catalog-file school.json --view query --node 高分 --panel result --output result.png
+snip render --app access --catalog-file school.json --view form --node 学生档案 --record 2 --output form.png
+snip render --app access --catalog-file school.json --view report --node 学生名册 --region page --output page.png
 ```
 
 | `--view` | `--panel` 与输入要点 |
@@ -173,11 +177,11 @@ python3 scripts/render_snippet.py --preset access --catalog-file school.json --v
 | `form` | `view`、`design`、`layout` 分别为窗体、设计、布局视图。`source` 指表或已有结果的查询。`control` 选中字段。`--record` 从 1 开始，子窗体按 `master` 和 `child` 的相同值联动。 |
 | `report` | `preview`、`design`、`layout` 分别为打印预览、设计、布局视图。`group` 按字段分组，`footer` 和 `date` 指定页脚和日期。多页时按页给出记录，`page` 和 `pages` 仅显示页码和总页数。 |
 
-查询设计条件、SQL 文本和结果分别取自输入。渲染器不运行 SQL、宏或外部连接。`--tabs 学生,成绩` 指定文档顺序，`--active-tab` 从 1 开始，并须与 `--node` 指向同一文档。`--frame session` 精简外围控件，`--frame none` 仅留主体。用 `python3 scripts/doctor.py --preset access` 查看所有可裁切和可标注区域。
+查询设计条件、SQL 文本和结果分别取自输入。渲染器不运行 SQL、宏或外部连接。`--tabs 学生,成绩` 指定文档顺序，`--active-tab` 从 1 开始，并须与 `--node` 指向同一文档。`--frame session` 精简外围控件，`--frame none` 仅留主体。用 `snip regions access` 查看所有可裁切和可标注区域。
 
 ### SQL Server Management Studio
 
-`--preset ssms` 和 `sqlserver` 默认显示 SSMS 19 中文查询窗口。`ssms18`、`ssms19` 固定界面版本，`--locale en-US` 切换英文标签。`serverVersion` 是对象树里显示的数据库引擎版本。窗口离线排版，连接名、数据库文件和备份路径都只作文字显示。密码框留空。报告中的执行结果、耗时、错误和计划请用实际导出数据。
+`--app ssms` 和 `sqlserver` 默认显示 SSMS 19 中文查询窗口。`ssms18`、`ssms19` 固定界面版本，`--locale en-US` 切换英文标签。`serverVersion` 是对象树里显示的数据库引擎版本。窗口离线排版，连接名、数据库文件和备份路径都只作文字显示。密码框留空。报告中的执行结果、耗时、错误和计划请用实际导出数据。
 
 #### 一份目录供多张图使用
 
@@ -203,12 +207,12 @@ python3 scripts/render_snippet.py --preset access --catalog-file school.json --v
 在技能目录可用以下命令生成对象树、标识列、关系图、查询结果、消息和执行计划。后三条使用内联演示数据。
 
 ```sh
-python3 scripts/render_snippet.py --preset ssms --catalog-file gradebook.json --view explorer --node dbo.Grade.StudentID --output tree.png
-python3 scripts/render_snippet.py --preset ssms --catalog-file gradebook.json --view designer --node dbo.Student --region properties --output identity.png
-python3 scripts/render_snippet.py --preset ssms --catalog-file gradebook.json --view diagram --node dbo.Grade --output diagram.png
-python3 scripts/render_snippet.py --preset ssms --catalog-file gradebook.json --text '{"sql":"SELECT StudentID, Score\nFROM dbo.Grade", "results":[{"columns":["StudentID","Score"],"rows":[[1001,92.00],[1002,null]]}]}' --line-numbers --highlight-lines 1-2 --select-cell 1,2 --output query.png
-python3 scripts/render_snippet.py --preset ssms --view messages --text '(2 行受影响)' --frame none --output messages.png
-python3 scripts/render_snippet.py --preset ssms18 --locale en-US --view plan --text '{"sql":"SELECT * FROM dbo.Student", "root":{"id":0,"operator":"Clustered Index Scan","object":"[Student].[PK_Student]","cost":100}}' --node 0 --output plan.png
+snip render --app ssms --catalog-file gradebook.json --view explorer --node dbo.Grade.StudentID --output tree.png
+snip render --app ssms --catalog-file gradebook.json --view designer --node dbo.Student --region properties --output identity.png
+snip render --app ssms --catalog-file gradebook.json --view diagram --node dbo.Grade --output diagram.png
+snip render --app ssms --catalog-file gradebook.json --text '{"sql":"SELECT StudentID, Score\nFROM dbo.Grade", "results":[{"columns":["StudentID","Score"],"rows":[[1001,92.00],[1002,null]]}]}' --line-numbers --highlight-lines 1-2 --select-cell 1,2 --output query.png
+snip render --app ssms --view messages --text '(2 行受影响)' --frame none --output messages.png
+snip render --app ssms18 --locale en-US --view plan --text '{"sql":"SELECT * FROM dbo.Student", "root":{"id":0,"operator":"Clustered Index Scan","object":"[Student].[PK_Student]","cost":100}}' --node 0 --output plan.png
 ```
 
 #### 查询、数据与消息
@@ -233,11 +237,11 @@ python3 scripts/render_snippet.py --preset ssms18 --locale en-US --view plan --t
 | `security` | `--panel login`、`user`、`roles`、`membership`、`permissions` 切换页面。`security` 中的 `roles` 为服务器角色，`membership` 为数据库角色。`object` 指定对象，`permissions` 每项用 `name`、`grant`、`withGrant`、`deny`。 |
 | `backup`、`restore` | 共用 `backup` 对象。`kind` 选 `full`、`differential` 或 `log`，还可设 `name`、`path`、`copyOnly`、`source`、`destination`。`sets` 每项可设 `name`、`kind`、`server`、`database`、`size`、`start`、`finish` 和 `selected`。 |
 
-工作区用 `--frame workspace`，减去外围控件用 `session`，只看主体用 `none`。`--region results` 截整个结果区，`grid` 只截活动表格，`cell` 截选中单元格。其他常用区域有 `selection`、`object`、`properties`、`error`、`operator`、`permissions`、`sets`。用 `python3 scripts/doctor.py --preset ssms` 查全表。区域须在当前页面可见。
+工作区用 `--frame workspace`，减去外围控件用 `session`，只看主体用 `none`。`--region results` 截整个结果区，`grid` 只截活动表格，`cell` 截选中单元格。其他常用区域有 `selection`、`object`、`properties`、`error`、`operator`、`permissions`、`sets`。用 `snip regions ssms` 查全表。区域须在当前页面可见。
 
 ### Windows 10 和 11
 
-`--preset win10` 和 `--preset win11` 固定系统外观。`windows` 和 `windows-client` 默认选 11，也可加 `--ui-version 10`。`--locale en-US` 切换控件文字。桌面和登录页可以省略输入。其他视图读取本地 JSON、导出的事件或终端日志。页面中的文件名、域名、路径、命令和 URL 只作显示。登录框留空，无需提供密码。
+`--app win10` 和 `--app win11` 固定系统外观。`windows` 和 `windows-client` 默认选 11，也可加 `--ui-version 10`。`--locale en-US` 切换控件文字。桌面和登录页可以省略输入。其他视图读取本地 JSON、导出的事件或终端日志。页面中的文件名、域名、路径、命令和 URL 只作显示。登录框留空，无需提供密码。
 
 下面几张图可共用一份 `client.json`。例如，先用 `domain` 显示计算机加入的域，再用 `ipv4` 核对地址，用 `explorer` 展示映射盘。
 
@@ -254,15 +258,15 @@ python3 scripts/render_snippet.py --preset ssms18 --locale en-US --view plan --t
 ```
 
 ```sh
-python3 scripts/render_snippet.py --preset win11 --view domain --panel join --input client.json --output join.png
-python3 scripts/render_snippet.py --preset win11 --view ipv4 --input client.json --node 以太网 --region details --output details.png
-python3 scripts/render_snippet.py --preset win10 --view explorer --panel map --input client.json --output map.png
-python3 scripts/render_snippet.py --preset win11 --view browser --input client.json --output portal.png
-python3 scripts/render_snippet.py --preset windows --ui-version 10 --view terminal --command hostname --text PC-101 --output host.png
-python3 scripts/render_snippet.py --preset win11 --view tasks --panel performance --region cpu --text '{"stats":{"history":[4,7,32,15,9,6,8,12]}}' --output cpu.png
+snip render --app win11 --view domain --panel join --input client.json --output join.png
+snip render --app win11 --view ipv4 --input client.json --node 以太网 --region details --output details.png
+snip render --app win10 --view explorer --panel map --input client.json --output map.png
+snip render --app win11 --view browser --input client.json --output portal.png
+snip render --app windows --ui-version 10 --view terminal --command hostname --text PC-101 --output host.png
+snip render --app win11 --view tasks --panel performance --region cpu --text '{"stats":{"history":[4,7,32,15,9,6,8,12]}}' --output cpu.png
 ```
 
-`--view` 选工具，`--panel` 选子页，每行首项为默认页。`--node` 按原文精确选中一条记录，同名多条时先在输入中筛选。要看全部可截取的区域，用 `python3 scripts/doctor.py --preset win11`。常用区域包括 `start`、`files`、`selected`、`ip`、`permissions`、`service`、`message`、`cpu` 和 `page`。
+`--view` 选工具，`--panel` 选子页，每行首项为默认页。`--node` 按原文精确选中一条记录，同名多条时先在输入中筛选。要看全部可截取的区域，用 `snip regions win11`。常用区域包括 `start`、`files`、`selected`、`ip`、`permissions`、`service`、`message`、`cpu` 和 `page`。
 
 | 视图 | 子页 | 输入内容与选择方法 |
 |---|---|---|
@@ -288,14 +292,14 @@ python3 scripts/render_snippet.py --preset win11 --view tasks --panel performanc
 
 ### Windows Server 2019
 
-`--preset server` 默认显示中文服务器管理器。用 `--view` 选管理工具，`--panel` 选子页，`--node` 按原文精确选中一项。英文界面加 `--locale en-US`。这些命令只读取本地文件，生成静态示意图。服务器名称、路径和域名只用于显示。
+`--app server` 默认显示中文服务器管理器。用 `--view` 选管理工具，`--panel` 选子页，`--node` 按原文精确选中一项。英文界面加 `--locale en-US`。这些命令只读取本地文件，生成静态示意图。服务器名称、路径和域名只用于显示。
 
 ```sh
-python3 scripts/render_snippet.py --preset server --view roles --text '{"server":"LAB-DC01","roles":["file"],"install":["ad","dns"]}' --node dns --output roles.png
-python3 scripts/render_snippet.py --preset server --view dns --input school.json --node www --region result --output zone.png
-python3 scripts/render_snippet.py --preset server --view dhcp --input school.json --panel options --node 006 --output dns-option.png
-python3 scripts/render_snippet.py --preset server --view iis --input school.json --panel bindings --node 'School Portal' --region bindings --output ports.png
-python3 scripts/render_snippet.py --preset server --panel events --input events.csv --output events.png
+snip render --app server --view roles --text '{"server":"LAB-DC01","roles":["file"],"install":["ad","dns"]}' --node dns --output roles.png
+snip render --app server --view dns --input school.json --node www --region result --output zone.png
+snip render --app server --view dhcp --input school.json --panel options --node 006 --output dns-option.png
+snip render --app server --view iis --input school.json --panel bindings --node 'School Portal' --region bindings --output ports.png
+snip render --app server --panel events --input events.csv --output events.png
 ```
 
 | `--view` | 子页（第一项为默认） | 输入字段和选中方式 |
@@ -337,21 +341,21 @@ python3 scripts/render_snippet.py --preset server --panel events --input events.
 
 `--panel events` 接受 1 至 500 条 CSV、TSV 记录或 JSON 对象数组。必需列为 `TimeCreated`、`Id`、`ProviderName`，也识别事件查看器的“日期和时间”“事件 ID”“来源”。可附 `LogName`、`LevelDisplayName`、`MachineName`、`Message`。保留导出顺序、消息换行和字面值 `NULL`、`\N`。需要展示某条详情时将该条放到首行。缺少消息时仅显示列表。
 
-用 `python3 scripts/doctor.py --preset server` 查询可截取的区域。例如 `--region selected` 单独截取 MMC 选中行，`--region permissions` 只保留权限表。批量使用版本 2，切换视图时会清除继承的 `panel` 和 `node`，切换子页或替换输入时会清除继承的 `node`。
+用 `snip regions server` 查询可截取的区域。例如 `--region selected` 单独截取 MMC 选中行，`--region permissions` 只保留权限表。批量使用版本 2，切换视图时会清除继承的 `panel` 和 `node`，切换子页或替换输入时会清除继承的 `node`。
 
 ### Cisco Packet Tracer
 
-`--preset pt`、`--preset packet-tracer` 和 `--preset cisco` 指向同一个 Windows 模板。默认英文，中文用 `--locale zh-CN`。模板按 8.2.0 外观绘制，输入文件的版本不会切换外观。渲染器只生成 PNG，不启动 PT、运行命令、打开网址或执行连通性测试。
+`--app pt`、`--app packet-tracer` 和 `--app cisco` 指向同一个 Windows 模板。默认英文，中文用 `--locale zh-CN`。模板按 8.2.0 外观绘制，输入文件的版本不会切换外观。渲染器只生成 PNG，不启动 PT、运行命令、打开网址或执行连通性测试。
 
 ```sh
-python3 scripts/render_snippet.py --preset pt --input lab.pkt --show-ports --output logical.png
-python3 scripts/render_snippet.py --preset pt --input plan.json --frame none --node SW0 --output canvas.png
-python3 scripts/render_snippet.py --preset pt --view desktop --output desktop.png
-python3 scripts/render_snippet.py --preset pt --view config --input lab.pkt --node PC0 --region ipv4 --output ipv4.png
-python3 scripts/render_snippet.py --preset pt --view terminal --input pc.txt --rows 20 --box 'Ping statistics..loss' --output pc.png
-python3 scripts/render_snippet.py --preset pt --view console --input ios.txt --output cli.png
-python3 scripts/render_snippet.py --preset pt --view browser --input page.json --output web.png
-python3 scripts/render_snippet.py --preset pt --view setup --input plan.json --node WRT0 --output router.png
+snip render --app pt --input lab.pkt --show-ports --output logical.png
+snip render --app pt --input plan.json --frame none --node SW0 --output canvas.png
+snip render --app pt --view desktop --output desktop.png
+snip render --app pt --view config --input lab.pkt --node PC0 --region ipv4 --output ipv4.png
+snip render --app pt --view terminal --input pc.txt --rows 20 --box 'Ping statistics..loss' --output pc.png
+snip render --app pt --view console --input ios.txt --output cli.png
+snip render --app pt --view browser --input page.json --output web.png
+snip render --app pt --view setup --input plan.json --node WRT0 --output router.png
 ```
 
 `topology`、`config` 和 `setup` 共用工程数据。带坐标的 JSON 只需 GUI 依赖。读取本地 `.pkt`（最多 64 MiB）、展开 `design` 或为 `schema: 1` 规划补坐标时，当前 Python 需能导入 `pkt_compose` 及其依赖。也可在 `~/.config/opencode/skills/packet-compose/scripts` 安装配套技能并为当前 Python 安装它的依赖。可先用 `pkt-compose import` 导出 JSON。活动文件 `.pka` 请先在配套工具中确认作答网络，再提供相应的工程或显示数据。
@@ -379,15 +383,15 @@ python3 scripts/render_snippet.py --preset pt --view setup --input plan.json --n
 
 ### 华为 eNSP
 
-用 `--preset ensp` 选择 Windows 版 eNSP 1.3.00.200T。默认中文，`--locale en-US` 切换界面文字。只需本地文件和 GUI 渲染依赖。设备、命令行和 HTTP 页均为静态模拟，渲染时不会启动 eNSP、下发命令或访问 URL。
+用 `--app ensp` 选择 Windows 版 eNSP 1.3.00.200T。默认中文，`--locale en-US` 切换界面文字。只需本地文件和 GUI 渲染依赖。设备、命令行和 HTTP 页均为静态模拟，渲染时不会启动 eNSP、下发命令或访问 URL。
 
 ```sh
-python3 scripts/render_snippet.py --preset ensp --input Lab.topo --show-ports --output lab.png
-python3 scripts/render_snippet.py --preset ensp --input plan.json --frame none --icon-color orange --output map.png
-python3 scripts/render_snippet.py --preset ensp --view config --input Lab.topo --node PC1 --output config.png
-python3 scripts/render_snippet.py --preset ensp --view terminal --input PC1.txt --rows 25 --box 'packet loss' --output pc.png
-python3 scripts/render_snippet.py --preset ensp --view console --input AR1.log --output ar.png
-python3 scripts/render_snippet.py --preset ensp --view client --input http.json --locale en-US --output http.png
+snip render --app ensp --input Lab.topo --show-ports --output lab.png
+snip render --app ensp --input plan.json --frame none --icon-color orange --output map.png
+snip render --app ensp --view config --input Lab.topo --node PC1 --output config.png
+snip render --app ensp --view terminal --input PC1.txt --rows 25 --box 'packet loss' --output pc.png
+snip render --app ensp --view console --input AR1.log --output ar.png
+snip render --app ensp --view client --input http.json --locale en-US --output http.png
 ```
 
 **拓扑**。默认 `topology` 宽 1230。`workspace` 包含工具栏、左侧设备栏和状态栏，`session` 保留画布、滚动条及状态栏，`none` 只留白底拓扑。`--node AR1` 选中指定设备。需要局部图可用 `--region canvas`、`--region selected-device` 或 `--region palette`。
@@ -423,10 +427,10 @@ python3 scripts/render_snippet.py --preset ensp --view client --input http.json 
 这两款英文 Web UI 使用本地 JSON 快照。将实际数据按下面的字段整理成 UTF-8 文件，或用 `--text` 传入整个 JSON 对象。出图不连接集群，不读取原始事件日志。默认 `workspace` 显示导航和内容，`session` 隐藏导航，`none` 仅保留主体。HDFS 默认宽 1280，YARN 和 Spark 默认宽 1440。表格较宽时可用 `--width 1560`。
 
 ```sh
-python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --output overview.png
-python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view datanodes --output nodes.png
-python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view datanode --node worker02 --region volumes --output disks.png
-python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view yarn --output resources.png
+snip render --app hadoop --input hadoop.json --output overview.png
+snip render --app hadoop --input hadoop.json --view datanodes --output nodes.png
+snip render --app hadoop --input hadoop.json --view datanode --node worker02 --region volumes --output disks.png
+snip render --app hadoop --input hadoop.json --view yarn --output resources.png
 ```
 
 最小的 HDFS 和 YARN 联合示例包含一台节点和一个应用。
@@ -449,9 +453,9 @@ python3 scripts/render_snippet.py --preset hadoop --input hadoop.json --view yar
 Spark 的 `jobs` 与 `stages` 分别展示全部作业和阶段，单数 `job` 和 `stage` 显示详情。`executors` 展示执行器资源。`sql` 在查询列表下显示所选查询的执行计划。
 
 ```sh
-python3 scripts/render_snippet.py --preset spark --input spark.json --view job --job-id 0 --output job.png
-python3 scripts/render_snippet.py --preset spark --input spark.json --view stage --stage-id 2 --region tasks --output tasks.png
-python3 scripts/render_snippet.py --preset spark --input spark.json --view sql --query-id 0 --output plan.png
+snip render --app spark --input spark.json --view job --job-id 0 --output job.png
+snip render --app spark --input spark.json --view stage --stage-id 2 --region tasks --output tasks.png
+snip render --app spark --input spark.json --view sql --query-id 0 --output plan.png
 ```
 
 ```json
@@ -475,13 +479,13 @@ python3 scripts/render_snippet.py --preset spark --input spark.json --view sql -
 
 ### VMware Workstation
 
-`--preset vm` 是 `--preset vmware` 的简写。模拟 Windows 中文版 Workstation Pro 17。控制台与摘要默认宽 1280，`workspace` 显示菜单、工具栏、虚拟机库、标签和状态栏，`session` 只保留标签与状态栏，`none` 只留客户机画面或摘要。硬件设置默认宽 880，`session` 与 `workspace` 显示完整设置面板，`none` 只显示右侧设备选项。
+`--app vm` 是 `--app vmware` 的简写。模拟 Windows 中文版 Workstation Pro 17。控制台与摘要默认宽 1280，`workspace` 显示菜单、工具栏、虚拟机库、标签和状态栏，`session` 只保留标签与状态栏，`none` 只留客户机画面或摘要。硬件设置默认宽 880，`session` 与 `workspace` 显示完整设置面板，`none` 只显示右侧设备选项。
 
 ```sh
-python3 scripts/render_snippet.py --preset vm --view summary --input lab.json --output summary.png
-python3 scripts/render_snippet.py --preset vm --view settings --vm-device network --input lab.json --output network.png
-python3 scripts/render_snippet.py --preset vm --vm-name 'Ubuntu Server' --input run.log --rows 24 --box 'Average' --output console.png
-python3 scripts/render_snippet.py --preset vmware --vm-name 'Windows 11' --input desktop.png --output guest.png
+snip render --app vm --view summary --input lab.json --output summary.png
+snip render --app vm --view settings --vm-device network --input lab.json --output network.png
+snip render --app vm --vm-name 'Ubuntu Server' --input run.log --rows 24 --box 'Average' --output console.png
+snip render --app vmware --vm-name 'Windows 11' --input desktop.png --output guest.png
 ```
 
 将以下内容用作 `lab.json`，可以隐藏左侧虚拟机库，并用红箭头指向“开启此虚拟机”。把 `annotate_start` 设为 `false` 就得到无标注的摘要。
@@ -502,13 +506,13 @@ python3 scripts/render_snippet.py --preset vmware --vm-name 'Windows 11' --input
 
 ### Wireshark 三窗格
 
-`--preset wireshark` 默认用 `packets` 视图和 `workspace` 外框显示菜单、工具栏、过滤栏、三窗格和状态栏。`--frame session` 保留过滤栏和状态栏，`--frame none` 只保留内容。独立窗格默认 `none`。默认宽 1280，独立字节区宽 760，字号 14。
+`--app wireshark` 默认用 `packets` 视图和 `workspace` 外框显示菜单、工具栏、过滤栏、三窗格和状态栏。`--frame session` 保留过滤栏和状态栏，`--frame none` 只保留内容。独立窗格默认 `none`。默认宽 1280，独立字节区宽 760，字号 14。
 
 ```sh
-python3 scripts/render_snippet.py --preset wireshark --input packets.json --output all.png
-python3 scripts/render_snippet.py --preset wireshark --view list --input summary.csv --packet-number 18 --output list.png
-python3 scripts/render_snippet.py --preset wireshark --view details --input packets.json --packet-field dns.id --output tree.png
-python3 scripts/render_snippet.py --preset wireshark --view bytes --text '4a 72 01 00 00 01' --output hex.png
+snip render --app wireshark --input packets.json --output all.png
+snip render --app wireshark --view list --input summary.csv --packet-number 18 --output list.png
+snip render --app wireshark --view details --input packets.json --packet-field dns.id --output tree.png
+snip render --app wireshark --view bytes --text '4a 72 01 00 00 01' --output hex.png
 ```
 
 列表接受 Wireshark 导出的 CSV 或 TSV，表头需包含 `No.`、`Time`、`Source`、`Destination`、`Protocol`、`Length`、`Info`，顺序不限。仅有列表时，三窗格下方留空。独立字节区接受十六进制字节对，可用空格、冒号或换行隔开，不带地址栏或 ASCII 栏。
@@ -536,21 +540,21 @@ python3 scripts/render_snippet.py --preset wireshark --view bytes --text '4a 72 
 ### 中文创作界面
 
 ```sh
-python3 scripts/render_snippet.py --preset qwen --input brief.json --output qwen.png
-python3 scripts/render_snippet.py --preset yuanbao --input research.json --output yuanbao.png
-python3 scripts/render_snippet.py --preset wenxin --view agent --input copywriter.json --output writer.png
-python3 scripts/render_snippet.py --preset xinghuo --view knowledge --input library.json --output library.png
-python3 scripts/render_snippet.py --preset bailian --input config.json --output flow.png
-python3 scripts/render_snippet.py --preset wanxiang --input posters.json --output posters.png
-python3 scripts/render_snippet.py --preset kling --input motion.json --output motion.png
-python3 scripts/render_snippet.py --preset deepseek --frame session --output home.png
-python3 scripts/render_snippet.py --preset kimi --input chat.json --output kimi.png
-python3 scripts/render_snippet.py --preset coze --input chat.json --output coze.png
-python3 scripts/render_snippet.py --preset doubao --input chat.json --output chat.png
-python3 scripts/render_snippet.py --preset jimeng --view image --text '雨后的街角，木刻版画' --output image.png
-python3 scripts/render_snippet.py --preset jimeng --view video --input film.json --output film.png
-python3 scripts/render_snippet.py --preset haimian --input music.json --output music.png
-python3 scripts/render_snippet.py --preset haimian --view agent --text '一段安静的木吉他' --output agent.png
+snip render --app qwen --input brief.json --output qwen.png
+snip render --app yuanbao --input research.json --output yuanbao.png
+snip render --app wenxin --view agent --input copywriter.json --output writer.png
+snip render --app xinghuo --view knowledge --input library.json --output library.png
+snip render --app bailian --input config.json --output flow.png
+snip render --app wanxiang --input posters.json --output posters.png
+snip render --app kling --input motion.json --output motion.png
+snip render --app deepseek --frame session --output home.png
+snip render --app kimi --input chat.json --output kimi.png
+snip render --app coze --input chat.json --output coze.png
+snip render --app doubao --input chat.json --output chat.png
+snip render --app jimeng --view image --text '雨后的街角，木刻版画' --output image.png
+snip render --app jimeng --view video --input film.json --output film.png
+snip render --app haimian --input music.json --output music.png
+snip render --app haimian --view agent --text '一段安静的木吉他' --output agent.png
 ```
 
 这 13 款界面都可以省略输入来画初始页面。单条内容用 `--text` 或普通文本文件，复杂内容用 `--input 场景.json`。批量清单使用版本 2，`input` 相对清单目录，场景内的图片相对场景文件目录。图片仅使用本机 PNG 或 JPEG，不读取外链。网页文字、作品、时长与模型名称都是静态展示数据，渲染不依赖账号或联网。
@@ -594,8 +598,8 @@ DeepSeek 和 Kimi 可设 `"appearance":"light"` 或默认的 `"dark"`。DeepSeek
 #### 扣子智能体和工作流
 
 ```sh
-python3 scripts/render_snippet.py --preset coze --view agent --input guide.json --output agent.png
-python3 scripts/render_snippet.py --preset coze --view workflow --input route.json --output route.png
+snip render --app coze --view agent --input guide.json --output agent.png
+snip render --app coze --view workflow --input route.json --output route.png
 ```
 
 `agent` 的 `workspace` 展示人设、编排和预览三栏，`session` 只显示预览与调试，`none` 只保留消息内容。`--text` 填人设。JSON 用 `title`、`persona`、`model`、`avatar`、`opening` 和 `prompt` 设置名称、人设、模型、本地头像、开场白和草稿。`plugins`、`workflows`、`knowledge`、`suggestions` 是字符串数组。`messages` 与对话页格式相同，留空时预览显示开场白。
@@ -617,7 +621,7 @@ python3 scripts/render_snippet.py --preset coze --view workflow --input route.js
 
 #### 阿里云百炼
 
-`--preset bailian` 默认 `workflow`，沿用上面的 `nodes`、`edges`、`selected` 和 `trial`。节点另支持 `api`、`mcp`、`parameter`、`assign`、`document`、`batch`、`multimodal`、`agent`。在选中节点放 `config` 对象，键与值均写成字符串。展示试运行时传入 `trial`，用 `--frame none` 可单独取画布。这里不连接云端或执行节点。
+`--app bailian` 默认 `workflow`，沿用上面的 `nodes`、`edges`、`selected` 和 `trial`。节点另支持 `api`、`mcp`、`parameter`、`assign`、`document`、`batch`、`multimodal`、`agent`。在选中节点放 `config` 对象，键与值均写成字符串。展示试运行时传入 `trial`，用 `--frame none` 可单独取画布。这里不连接云端或执行节点。
 
 ```json
 {"title":"展签生成","selected":"writer","nodes":[
@@ -652,12 +656,12 @@ python3 scripts/render_snippet.py --preset coze --view workflow --input route.js
 ### Jupyter Notebook
 
 ```sh
-python3 scripts/render_snippet.py --input analysis.ipynb --active-cell 2 --output all.png
-python3 scripts/render_snippet.py --preset jupyter --input analysis.ipynb --cells 1,3-5 --frame none --split-cells 2 --output page.png
-python3 scripts/render_snippet.py --preset jupyter --text 'print(42)' --execution-count 7 --cell-output '42' --frame session --output snippet.png
+snip render --input analysis.ipynb --active-cell 2 --output all.png
+snip render --app jupyter --input analysis.ipynb --cells 1,3-5 --frame none --split-cells 2 --output page.png
+snip render --app jupyter --text 'print(42)' --execution-count 7 --cell-output '42' --frame session --output snippet.png
 ```
 
-直接输入 `.ipynb`（nbformat 4）会套用 Notebook 7 的浅色界面。`workspace` 包含笔记本名、菜单和工具栏，`session` 保留工具栏，`none` 只留单元格及输出。默认宽 1120、字号 14。可用 `--notebook-name` 改显示名称。要显示 JSON 原文用 `--plain-text`。单独指定词法分析器也会走普通代码路径，覆盖笔记本内的代码语言时同时指定 `--preset jupyter --lexer python`。
+直接输入 `.ipynb`（nbformat 4）会套用 Notebook 7 的浅色界面。`workspace` 包含笔记本名、菜单和工具栏，`session` 保留工具栏，`none` 只留单元格及输出。默认宽 1120、字号 14。可用 `--notebook-name` 改显示名称。要显示 JSON 原文用 `--plain-text`。单独指定词法分析器也会走普通代码路径，覆盖笔记本内的代码语言时同时指定 `--app jupyter --lexer python`。
 
 - `--cells` 按文件位置从 1 开始，Markdown 和原始文本单元也计入，去重后按文档顺序显示。`--active-cell` 指定其中一个原始位置，默认选中首个。方括号里的执行编号独立取自已保存的 `execution_count`。
 - `--split-cells N` 每 N 个选中单元格生成一张 `page-001.png`、`page-002.png`，输出紧跟代码，不拆单个单元格。超长单元格需要降低缩放或缩短内容。
@@ -668,11 +672,11 @@ python3 scripts/render_snippet.py --preset jupyter --text 'print(42)' --executio
 ### Navicat 查询
 
 ```sh
-python3 scripts/render_snippet.py --preset navicat --view query --input queries.sql \
+snip render --app navicat --view query --input queries.sql \
   --connection 'MySQL 8.0' --database school --tables classes,scores,students \
   --tabs 学生信息,课程成绩 --active-tab 2 --result scores.csv --result averages.csv \
   --active-result 2 --select-cell 1,3 --output summary.png
-python3 scripts/render_snippet.py --preset navicat-dark --view query --frame session \
+snip render --app navicat-dark --view query --frame session \
   --sql-file queries.sql --result scores.csv --result averages.csv --output-dir out
 ```
 
@@ -683,12 +687,12 @@ python3 scripts/render_snippet.py --preset navicat-dark --view query --frame ses
 ### Eclipse Java 工作区
 
 ```sh
-python3 scripts/render_snippet.py --preset eclipse --input Main.java --project Demo --output editor.png
-python3 scripts/render_snippet.py --preset eclipse --view run --input run.txt --run-name Main --width 910 --output console.png
-python3 scripts/render_snippet.py --preset eclipse --view run --editor-input Main.java --input run.txt --output run.png
-python3 scripts/render_snippet.py --preset eclipse --view debug --editor-input Main.java --input paused.txt \
+snip render --app eclipse --input Main.java --project Demo --output editor.png
+snip render --app eclipse --view run --input run.txt --run-name Main --width 910 --output console.png
+snip render --app eclipse --view run --editor-input Main.java --input run.txt --output run.png
+snip render --app eclipse --view debug --editor-input Main.java --input paused.txt \
   --current-line 18 --breakpoints 18 --variable 'scores=double[4]' --variable sum=357.0 --output debug.png
-python3 scripts/render_snippet.py --preset eclipse --view project --project Demo \
+snip render --app eclipse --view project --project Demo \
   --project-tree src/demo/grades/Main.java --project-tree src/demo/io/Reader.java --output packages.png
 ```
 
@@ -702,11 +706,11 @@ python3 scripts/render_snippet.py --preset eclipse --view project --project Demo
 ### IDEA 运行和调试
 
 ```sh
-python3 scripts/render_snippet.py --preset idea --view run --input run.log --run-name Main --output run.png
-python3 scripts/render_snippet.py --preset idea --view debug --frame workspace --project GradeBook \
+snip render --app idea --view run --input run.log --run-name Main --output run.png
+snip render --app idea --view debug --frame workspace --project GradeBook \
   --editor-input Main.java --input debug.log --tabs Score.java,Main.java --active-tab 2 \
   --breakpoints 4,8 --current-line 8 --output paused.png
-python3 scripts/render_snippet.py --preset idea --view editor --frame session --input Main.java --output source.png
+snip render --app idea --view editor --frame session --input Main.java --output source.png
 ```
 
 默认使用深色新界面，宽 1080、字号 14。`run` 和 `debug` 的 `--input` 或 `--text` 只读日志。可选 `--editor-input` 或 `--editor-text` 提供上方源码。程序暂停在首次输出前时可只传源码，控制台留空。`--lexer` 指定源码语言，`--ansi`、`--plain-text` 和 `--decode-escapes` 用于日志。只画编辑器时改用 `--view editor`，此时 `--input` 或 `--text` 直接提供源码。
@@ -718,7 +722,7 @@ python3 scripts/render_snippet.py --preset idea --view editor --frame session --
 **单独截取。** `--view project` 只保留项目根和可见节点，默认选中根节点。宽 472、字号 13、高度随可见行数变化。`--scale 2` 得到 944 像素宽的图片。`--project` 可传项目名、Windows 路径或原样显示的 `~/...` 路径。使用 `~` 时给参数加单引号，避免 Shell 展开本机家目录。
 
 ```sh
-python3 scripts/render_snippet.py --preset idea --view project --project Demo \
+snip render --app idea --view project --project Demo \
   --project-tree src/main/java/com/demo/App.java --project-tree src/test/ \
   --project-tree pom.xml --scale 2 --output project-tree.png
 ```
@@ -750,7 +754,7 @@ python3 scripts/render_snippet.py --preset idea --view project --project Demo \
 `--view editor`、`run` 和 `debug` 在 `--frame workspace` 下共用 Project 侧栏。`--tabs` 列出已打开的文件，`--active-tab` 同时选中对应的编辑器标签和树中节点。目录来自路径，编辑器标签保留文件名。同名标签会附上可区分它们的父目录。
 
 ```sh
-python3 scripts/render_snippet.py --preset idea --view editor --frame workspace \
+snip render --app idea --view editor --frame workspace \
   --project 'D:\Code\IdeaProjects\HelloWorld' --input HelloWorld.java \
   --tabs src/HelloWorld.java --project-tree .idea/ --project-tree out/ \
   --project-tree src/Main.java --project-tree .gitignore --project-tree HelloWorld.iml \
@@ -766,15 +770,15 @@ python3 scripts/render_snippet.py --preset idea --view editor --frame workspace 
 ### Navicat 命令列
 
 ```sh
-python3 scripts/render_snippet.py --preset navicat --view terminal --input session.txt --width 600 --output console.png
-python3 scripts/render_snippet.py --preset navicat-dark --view terminal --frame session --text 'mysql> SELECT 1;' --scale 2 --output dark.png
+snip render --app navicat --view terminal --frame none --input session.txt --width 600 --output console.png
+snip render --app navicat-dark --view terminal --frame session --text 'mysql> SELECT 1;' --scale 2 --output dark.png
 ```
 
-使用真实换行和制表符。保留会话原文和中间空行，忽略文件末尾的一个换行，按显示列自动折行。默认宽 600、字号 13。`none` 保留右侧滚动条，`session` 增加 58 像素的中文菜单和工具栏。白底参考经典 Windows 界面，深色为配色适配。只接收 `--input` 或 `--text`，不补提示符或查询结果。带 ANSI 的会话用 `--preset mysql --ansi`。要画系统提示符，选 Xshell 或普通系统终端。
+使用真实换行和制表符。保留会话原文和中间空行，忽略文件末尾的一个换行，按显示列自动折行。默认宽 600、字号 13。`none` 保留右侧滚动条，`session` 增加 58 像素的中文菜单和工具栏。白底参考经典 Windows 界面，深色为配色适配。输入文件或用 `--text` 传入会话，不补提示符或查询结果。带 ANSI 的会话用 `--app mysql --view terminal --frame none --ansi`。要画系统提示符，选 Xshell 或普通系统终端。
 
 ## 终端环境
 
-`--ui-os` 指客户端，`--os` 指命令运行的系统。Ubuntu 窗口的客户端为 `linux`，其余窗口为 `windows`，均可省略 `--ui-os`。Xshell 和 VMware 文本控制台可显示 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--preset` 的普通输出。
+`--ui-os` 指客户端，`--os` 指命令运行的系统。Ubuntu 窗口的客户端为 `linux`，其余窗口为 `windows`，均可省略 `--ui-os`。Xshell 和 VMware 文本控制台可显示 Linux、macOS 或 Windows 的提示符。Navicat、IDEA 和 Eclipse 的 GUI 省略 `--os`。普通文字图支持三个客户端值，仅影响字体和默认配色。下表适用于省略 `--ui-os`、`--theme` 和 `--app` 的普通输出。
 
 | `--os` | 默认外观 | 首选系统字体 | 默认命令行示例 |
 | --- | --- | --- | --- |
@@ -782,21 +786,21 @@ python3 scripts/render_snippet.py --preset navicat-dark --view terminal --frame 
 | `linux` | Ubuntu 紫底 | Ubuntu Mono | `admin@ubuntu:~$ java Main` |
 | `macos` | 浅色 | Menlo | `admin@Mac ~ % java Main` |
 
-`--preset` 或 `--theme` 覆盖系统配色。`--font` 优先级最高。IDEA 和 PyCharm 优先用 JetBrains Mono。Dev-C++ 的 Windows 控制台依次尝试 Consolas、Lucida Console、Sarasa Mono SC、Courier New。未指定系统也未模拟命令时沿用预设。不同机器安装的字体会影响字形和宽度。
+`--app` 或 `--theme` 覆盖系统配色。`--font` 优先级最高。IDEA 和 PyCharm 优先用 JetBrains Mono。Dev-C++ 的 Windows 控制台依次尝试 Consolas、Lucida Console、Sarasa Mono SC、Courier New。未指定系统也未模拟命令时沿用预设。不同机器安装的字体会影响字形和宽度。
 
 `--command` 可单独成图，也可在 `--input` 或 `--text` 的输出前插入一行。配套参数有 `--shell cmd|powershell|bash|zsh`、`--username`、`--hostname` 和 `--cwd`。目录只用于显示，无需在本机存在。命令按字面显示，`--decode-escapes` 只处理输出。多条命令请直接传完整会话文本。
 
 生成提示符时依次按 `--os`、`--cwd`（盘符或 UNC、`/home`、`/Users`）、Shell、预设判断系统。`cmd` 和 `powershell` 默认 Windows，`ubuntu`、`xshell`、`vmware` 和 `vm` 默认 Linux。判断不出时需指定 `--os`。Windows 使用 CMD 或 PowerShell，目录统一用反斜杠，主机名不显示。Linux 和 macOS 可选 Bash 或 Zsh，家目录缩写为 `~`，root 使用 `#`。路径或 Shell 与目标系统明显冲突时会报错。
 
 ```sh
-python3 scripts/render_snippet.py --os windows --preset vscode-dark --shell powershell --cwd 'D:\JavaProject\demo' --command 'java Main' --text 'OK' --output win.png
-python3 scripts/render_snippet.py --os linux --preset mysql --username dev --hostname lab --command 'mysql -u dev -p' --text 'Enter password:' --output db.png
-python3 scripts/render_snippet.py --os macos --preset idea --shell zsh --command './gradlew test' --text 'BUILD SUCCESSFUL' --output mac.png
+snip render --os windows --app vscode --view terminal --frame none --shell powershell --cwd 'D:\JavaProject\demo' --command 'java Main' --text 'OK' --output win.png
+snip render --os linux --app ubuntu --view terminal --frame none --username dev --hostname lab --command 'mysql -u dev -p' --text 'Enter password:' --output db.png
+snip render --os macos --app idea --view terminal --frame none --shell zsh --command './gradlew test' --text 'BUILD SUCCESSFUL' --output mac.png
 ```
 
 ## Xshell 会话
 
-`--preset xshell` 使用本地 HTML、CSS 和 xterm.js，由 Playwright 启动无头 Chromium 截取整个会话区。日志直接传给终端，保留 ANSI 颜色、光标移动和末尾换行。末行是提示符时，若希望光标停在提示符后，末尾不要再加换行。`--command` 默认使用 Linux 提示符，主机名取当前标签，可用 `--hostname` 覆盖。
+`--app xshell` 使用本地 HTML、CSS 和 xterm.js，由 Playwright 启动无头 Chromium 截取整个会话区。日志直接传给终端，保留 ANSI 颜色、光标移动和末尾换行。末行是提示符时，若希望光标停在提示符后，末尾不要再加换行。`--command` 默认使用 Linux 提示符，主机名取当前标签，可用 `--hostname` 覆盖。
 
 | 选项 | 效果 |
 | --- | --- |
@@ -810,11 +814,12 @@ python3 scripts/render_snippet.py --os macos --preset idea --shell zsh --command
 
 用 `--font` 指定 Chromium 可用的本机等宽字体。`--font-size`、`--line-gap`、`--tab-size` 和 `--decode-escapes` 对左右两侧同时生效。Xshell 模式无需指定 `--ansi`，不与代码高亮、数据库模式、行号或分页混用。
 
-批量时每项独立渲染，共用一个浏览器进程。标签和红框可以写成数组。
+用 `snip batch manifest.json` 批量出图时，每项独立渲染，共用一个浏览器进程。标签和红框可以写成数组。
 
 ```json
 {
-  "defaults": {"preset": "xshell", "tabs": ["master", "slave1", "slave2"]},
+  "version": 2,
+  "defaults": {"app": "xshell", "tabs": ["master", "slave1", "slave2"]},
   "items": [
     {"input": "hive.log", "right_input": "date.log", "box": ["hive> load..Time taken:", "select count"], "right_box": "# date..星期", "output": "load.png"},
     {"input": "slave.log", "active_tab": 2, "output": "node.png"}
@@ -825,8 +830,8 @@ python3 scripts/render_snippet.py --os macos --preset idea --shell zsh --command
 ## 结果网格
 
 ```sh
-python3 scripts/render_snippet.py --grid --input result.tsv --preset navicat-dark --select-cell 2,3 --output result.png
-python3 scripts/render_snippet.py --grid --text '[{"姓名":"李明","成绩":87.00,"备注":null}]' --output row.png
+snip render --grid --input result.tsv --app navicat-dark --select-cell 2,3 --output result.png
+snip render --grid --text '[{"姓名":"李明","成绩":87.00,"备注":null}]' --output row.png
 ```
 
 - CSV 和 TSV 的第一行是字段名。值恰为 `NULL` 或 `\N` 时显示灰色 `(NULL)`，空串保留为空白。需显示字面 `NULL` 时使用 JSON 字符串。
@@ -849,28 +854,28 @@ python3 scripts/render_snippet.py --grid --text '[{"姓名":"李明","成绩":87
 表结构至少提供 `字段名,类型` 或 `Field,Type`。可选列为 `长度,主键,非空,默认值,注释`，对应 `length,primary_key,not_null,default,comment`。`Key=PRI` 表示主键，`Null=NO` 表示非空。未给非空标志时只勾选主键字段。`varchar(32)` 和 `decimal(5,2)` 会拆出长度和精度，CSV 中含逗号的类型需用双引号包围。
 
 ```sh
-python3 scripts/render_snippet.py --layout query-result --messages --text 'UPDATE scores SET grade=90 WHERE id=1;' --result update.json --preset navicat-dark --output update.png
-python3 scripts/render_snippet.py --sql-file two.sql --layout query-result --result first.csv --result second.json --output-dir out
+snip render --layout query-result --messages --text 'UPDATE scores SET grade=90 WHERE id=1;' --result update.json --app navicat-dark --output update.png
+snip render --sql-file two.sql --layout query-result --result first.csv --result second.json --output-dir out
 ```
 
 `--sql-file` 忽略空语句、纯注释和引号内的分号，支持 MySQL `DELIMITER` 指令及常见 PostgreSQL 美元引用。它按文本分隔语句，不校验 SQL 语法。组合时结果文件数量必须与语句数相同，按出现顺序配对。不同语句要分别显示表格和执行消息时，在批量清单中分项设置。
 
 ## 批量
 
-新清单推荐使用版本 2。无版本清单沿用原有合并方式，新增的 `view`、`ui_os` 和非 Xshell 的 `frame` 需使用版本 2。`--batch` 单独运行，通用参数放入 `defaults`。
+用 `snip batch manifest.json` 读取清单，通用参数放入 `defaults`。新建清单用 `"version": 2`，用 `app` 选软件。同名视图默认显示工作区，纯内容图加 `"frame": "none"`。已有清单仍保留原来的选图方式。无版本清单沿用原有合并规则，使用 `app`、`view`、`ui_os` 或非 Xshell 的 `frame` 时请用版本 2。
 
 ```json
 {
   "version": 2,
   "defaults": {"scale": 2, "line_gap": 3},
   "items": [
-    {"input": "main.py", "preset": "vscode-dark", "line_numbers": true, "output": "out/code.png"},
-    {"input": "run.log", "preset": "cmd", "split_lines": 40, "output": "out/run.png"},
-    {"input": "session.txt", "preset": "navicat", "view": "terminal", "frame": "session", "output": "out/db.png"},
-    {"input": "run.log", "preset": "xshell", "ui_os": "windows", "output": "out/session.png"},
-    {"input": "result.csv", "view": "result", "preset": "navicat", "output": "out/grid.png"},
-    {"preset": "navicat", "view": "query", "input": "two.sql", "result": ["first.csv", "second.json"], "active_result": 2, "tables": ["students", "scores"], "output": "out/query.png"},
-    {"preset": "idea", "view": "debug", "editor_input": "Main.java", "input": "debug.log", "breakpoints": [3], "current_line": 3, "output": "out/debug.png"},
+    {"input": "main.py", "app": "vscode", "frame": "none", "line_numbers": true, "output": "out/code.png"},
+    {"input": "run.log", "app": "cmd", "frame": "none", "split_lines": 40, "output": "out/run.png"},
+    {"input": "session.txt", "app": "navicat", "view": "terminal", "frame": "session", "output": "out/db.png"},
+    {"input": "run.log", "app": "xshell", "ui_os": "windows", "output": "out/session.png"},
+    {"input": "result.csv", "view": "result", "app": "navicat", "output": "out/grid.png"},
+    {"app": "navicat", "view": "query", "input": "two.sql", "result": ["first.csv", "second.json"], "active_result": 2, "tables": ["students", "scores"], "output": "out/query.png"},
+    {"app": "idea", "view": "debug", "editor_input": "Main.java", "input": "debug.log", "breakpoints": [3], "current_line": 3, "output": "out/debug.png"},
     {"sql_file": "two.sql", "layout": "query-result", "result": ["first.csv", "second.json"], "output_dir": "out"},
     {"text": "实验结束", "mode": "plain", "output": "out/note.png"}
   ]
@@ -888,7 +893,7 @@ SSMS 查询的 `result` 在结果页指向表格，在消息页指向日志。�
 ```json
 {
   "version": 2,
-  "defaults": {"preset": "ssms", "input": "query.sql", "result": "grades.csv"},
+  "defaults": {"app": "ssms", "input": "query.sql", "result": "grades.csv"},
   "items": [
     {"output": "grades.png"},
     {"panel": "messages", "result": "query.log", "output": "messages.png"}

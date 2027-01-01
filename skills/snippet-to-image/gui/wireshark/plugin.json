@@ -124,7 +124,7 @@
     "components/font.js"
   ],
   "sample": {
-    "preset": "wireshark",
+    "app": "wireshark",
     "view": "packets",
     "frame": "workspace",
     "text": "{\"packets\":[{\"bytes\":\"00 01 02 03\"}]}"

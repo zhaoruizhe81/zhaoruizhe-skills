@@ -1,5 +1,3 @@
-import contextlib
-import io
 import json
 import tempfile
 import unittest
@@ -9,8 +7,8 @@ from PIL import Image, ImageChops, ImageColor
 
 from scripts.grid import GRIDS
 from scripts.presets import PRESETS
-from scripts.render_snippet import main
 from scripts.sql_output import message_lines
+from cli_case import run_cli
 
 
 class SqlWorkflows(unittest.TestCase):
@@ -24,35 +22,31 @@ class SqlWorkflows(unittest.TestCase):
         path.write_text(text, encoding='utf-8')
         return str(path)
 
-    def run_cli(self, *args):
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            main(list(args))
-
     def load(self, name):
         with Image.open(self.root / name) as image:
             return image.copy()
 
     def render(self, *args):
-        self.run_cli(*args, '--output', str(self.root / 'test.png'))
+        run_cli('render', *args, '--output', str(self.root / 'test.png'))
         return self.load('test.png')
 
     def test_console_modes(self):
         for preset, text in [('keil', 'main.c(9): error: #65'), ('pycharm', 'ValueError: input')]:
-            args = ['--preset', preset, '--input', self.source('run.log', text)]
+            args = ['--app', preset, '--frame', 'none', '--input', self.source('run.log', text)]
             plain = self.render(*args, '--plain-text')
             self.assertNotEqual(self.render(*args).tobytes(), plain.tobytes())
             self.assertEqual(self.render(*args, '--lexer', 'text').tobytes(), plain.tobytes())
-            colored = ['--preset', preset, '--text', '\x1b[32m' + text + '\x1b[0m']
+            colored = ['--app', preset, '--frame', 'none', '--text', '\x1b[32m' + text + '\x1b[0m']
             self.assertEqual(self.render(*colored).tobytes(), self.render(*colored, '--ansi').tobytes())
 
     def test_query_grid_repeats_query_and_fits_both_widths(self):
         source = self.source('rows.tsv', 'n\n1\n2')
         for preset, colors in GRIDS.items():
             for sql in ['SELECT 1;', 'SELECT n FROM student_scores ORDER BY n;']:
-                opts = ['--preset', preset, '--scale', '2', '--line-numbers', '--text', sql]
+                opts = ['--app', preset, '--frame', 'none', '--scale', '2', '--line-numbers', '--text', sql]
                 query = self.render(*opts)
-                self.run_cli(*opts, '--layout', 'query-result', '--result', source, '--split-lines', '1',
-                             '--output', str(self.root / 'pair.png'), '--select-cell', '2,1')
+                run_cli('render', *opts, '--layout', 'query-result', '--result', source, '--split-lines', '1',
+                        '--output', str(self.root / 'pair.png'), '--select-cell', '2,1')
                 for n in (1, 2):
                     image = self.load(f'pair-{n:03}.png')
                     self.assertGreaterEqual(image.width, query.width)
@@ -77,8 +71,8 @@ class SqlWorkflows(unittest.TestCase):
         self.assertEqual([row[0].text for row in message_lines(text, '', theme)], text.splitlines())
         src = self.source('status.json', json.dumps(messages))
         combined = self.render('--layout', 'query-result', '--result', src, '--messages',
-                               '--text', 'UPDATE t SET n=1;', '--preset', 'navicat-dark')
-        standalone = self.render('--input', src, '--messages', '--preset', 'navicat-dark')
+                               '--text', 'UPDATE t SET n=1;', '--app', 'navicat-dark')
+        standalone = self.render('--input', src, '--messages', '--app', 'navicat-dark')
         self.assertEqual(combined.crop((0, combined.height - standalone.height, standalone.width,
                                         combined.height)).tobytes(), standalone.tobytes())
 
@@ -97,21 +91,21 @@ class SqlWorkflows(unittest.TestCase):
              'result': ['a.csv', 'b.json']},
             {'mode': 'structure', 'text': 'Field,Type,Key\nid,int,PRI', 'output': 'fields.png'},
             {'mode': 'mysql_table', 'text': 'n\n1\n2', 'split_lines': 1, 'output': 'mysql.png'}]}
-        self.run_cli('--batch', self.source('jobs.json', json.dumps(config)))
+        run_cli('batch', self.source('jobs.json', json.dumps(config)))
         for n, (query, file) in enumerate([("SELECT ';';", 'a.csv'), ('SELECT 22;', 'b.json')], 1):
             expected = self.render('--text', query, '--layout', 'query-result', '--result', str(self.root / file))
             self.assertEqual(self.load(f'sql/input-{n:03}.png').tobytes(), expected.tobytes())
         self.assertGreater(self.load('fields.png').width, self.load('mysql-001.png').width)
         for n, footer in [(1, ''), (2, '\n2 rows in set')]:
             table = f'+---+\n| n |\n+---+\n| {n} |\n+---+' + footer
-            expected = self.render('--preset', 'mysql', '--plain-text', '--text', table)
+            expected = self.render('--app', 'mysql', '--frame', 'none', '--plain-text', '--text', table)
             self.assertEqual(self.load(f'mysql-{n:03}.png').tobytes(), expected.tobytes())
 
     def test_sql_file_numbering_and_errors(self):
         sql = self.source('source.sql', "SELECT 1; SELECT 'abc;';")
         out = str(self.root / 'sql.png')
-        self.run_cli('--sql-file', sql, '--output', out)
-        expected = self.render('--text', "SELECT 'abc;';", '--preset', 'navicat')
+        run_cli('render', '--sql-file', sql, '--output', out)
+        expected = self.render('--text', "SELECT 'abc;';", '--app', 'navicat', '--frame', 'none')
         self.assertEqual(self.load('sql-002.png').tobytes(), expected.tobytes())
         result = self.source('one.csv', 'n\n1')
         for options in [('--sql-file', sql, '--layout', 'query-result', '--result', result),
@@ -120,5 +114,5 @@ class SqlWorkflows(unittest.TestCase):
                         ('--text', 'x', '--mysql-table', '--select-cell', '1,1'),
                         ('--sql-file', sql, '--decode-escapes'), ('--sql-file', sql, '--plain-text')]:
             with self.subTest(options=options), self.assertRaises(SystemExit):
-                self.run_cli(*options, '--output', str(self.root / 'bad.png'))
+                run_cli('render', *options, '--output', str(self.root / 'bad.png'))
         self.assertFalse(list(self.root.glob('bad*.png')))

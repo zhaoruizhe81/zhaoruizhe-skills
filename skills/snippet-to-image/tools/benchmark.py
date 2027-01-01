@@ -15,10 +15,10 @@ from threading import Event
 import PIL
 
 if __package__:
-    from .verify import ROOT, render_env
+    from .verify import ROOT, render_env, skill_entry
     from .visual_diff import read_png
 else:
-    from verify import ROOT, render_env
+    from verify import ROOT, render_env, skill_entry
     from visual_diff import read_png
 
 PAGE_SIZE = 50
@@ -39,13 +39,13 @@ def prepare(work, case, count):
                     for i in range(1, count + 1)]
             if count == 1:
                 job = jobs[0]
-                return ['--plain-text', '--text', job['text'], '--output', work / job['output']], {job['output']}
+                return ['render', '--plain-text', '--text', job['text'], '--output', work / job['output']], {job['output']}
         else:
-            jobs = [{'preset': 'xshell', 'text': f'job {i}\n\x1b[32mOK\x1b[0m', 'output': f'gui-{i}.png'}
+            jobs = [{'app': 'xshell', 'text': f'job {i}\n\x1b[32mOK\x1b[0m', 'output': f'gui-{i}.png'}
                     for i in range(1, count + 1)]
         batch = work / 'batch.json'
         batch.write_text(json.dumps({'version': 2, 'items': jobs}), encoding='utf-8')
-        return ['--batch', batch], {job['output'] for job in jobs}
+        return ['batch', batch], {job['output'] for job in jobs}
 
     tabular = case in ('grid', 'mysql')
     source = work / ('input.csv' if tabular else 'input.log')
@@ -60,8 +60,10 @@ def prepare(work, case, count):
                     stream.write('\n')
                 stream.write(f'[{i + 1:06d}] \x1b[32mINFO\x1b[0m processed batch {i % 100:02d}')
     pages = (count + PAGE_SIZE - 1) // PAGE_SIZE
-    mode = {'grid': '--grid', 'mysql': '--mysql-table', 'log': '--ansi'}[case]
-    return ([mode, '--input', source, '--split-lines', str(PAGE_SIZE),
+    mode = {'grid': ['--app', 'navicat', '--frame', 'none', '--grid'],
+            'mysql': ['--app', 'mysql', '--frame', 'none', '--mysql-table'],
+            'log': ['--ansi']}[case]
+    return (['render', *mode, '--input', source, '--split-lines', str(PAGE_SIZE),
              '--output', work / 'page.png'], {f'page-{i:03d}.png' for i in range(1, pages + 1)})
 
 
@@ -128,7 +130,7 @@ def sample(entry, case, count, memory, psutil=None):
 def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
     parser = parser_class(prog=prog, description=__doc__)
     parser.add_argument('--json', action='store_true', help='默认输出 JSON，参数错误也使用 JSON（snip）')
-    parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/render_snippet.py')
+    parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/snip.py')
     parser.add_argument('--case', choices=['log', 'grid', 'mysql', 'gui', 'text'], action='append',
                         help='Repeat to select cases (default: log, grid, gui)')
     parser.add_argument('--text-count', type=positive, default=1,
@@ -142,9 +144,7 @@ def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
                         help='Sample root, recursive children and tree RSS with psutil. Short peaks may be missed '
                              'and shared pages counted multiple times.')
     args = parser.parse_args(argv)
-    entry = args.skill.expanduser().resolve() / 'scripts' / 'render_snippet.py'
-    if not entry.is_file():
-        parser.error('skill is missing scripts/render_snippet.py')
+    entry = skill_entry(args.skill, parser)
     if args.memory and (not hasattr(os, 'wait4') or sys.platform not in ('darwin', 'linux')):
         parser.error('--memory requires wait4 on macOS or Linux')
     psutil = None

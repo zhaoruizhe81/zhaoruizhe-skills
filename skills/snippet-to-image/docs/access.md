@@ -2,7 +2,7 @@
 
 这组 34 张静态图用一份[教学管理目录](../examples/access/school.json)串起 6 名学生、2 门课和 12 条成绩记录。两条缺考记录保留空值。点击图片可看原尺寸。
 
-在项目根目录运行 `python3 -B scripts/render_snippet.py --batch examples/access.json` 可重新生成全部图片。[出图清单](../examples/access.json)给出了每张图的视图、当前对象、选区和输出名。替换成自己的 CSV、JSON、`.mdb` 或 `.accdb` 时，请参阅[输入格式和命令示例](../references/renderer-selection.md#microsoft-access-2019)。
+在项目根目录运行 `snip batch examples/access.json` 可重新生成全部图片。[出图清单](../examples/access.json)给出了每张图的视图、当前对象、选区和输出名。替换成自己的 CSV、JSON、`.mdb` 或 `.accdb` 时，请参阅[输入格式和命令示例](../references/renderer-selection.md#microsoft-access-2019)。
 
 ## 浏览对象和记录
 
@@ -25,7 +25,7 @@
 做实验报告时，可以只截取“编辑关系”对话框，用红框标出“实施参照完整性”。
 
 ```sh
-python3 scripts/render_snippet.py --preset access --catalog-file examples/access/school.json \
+snip render --app access --catalog-file examples/access/school.json \
   --view relationships --panel edit --region relation \
   --annotations '[{"target":"integrity"}]' --output relation.png
 ```

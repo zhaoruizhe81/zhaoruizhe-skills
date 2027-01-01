@@ -184,7 +184,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "python-idle",
+    "app": "python-idle",
     "view": "shell",
     "frame": "workspace"
   }

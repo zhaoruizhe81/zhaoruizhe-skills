@@ -42,7 +42,7 @@ class JupyterGuiMixin:
                 self.assertFalse(page.locator('.toolbar').is_visible())
 
     def test_jupyter_session_and_snippet(self):
-        with self.page('--preset', 'jupyter', '--frame', 'session', '--width', '480', '--text', 'print(123)',
+        with self.page('--app', 'jupyter', '--frame', 'session', '--width', '480', '--text', 'print(123)',
                        '--cell-output', '123', '--execution-count', '9') as page:
             self.assertFalse(page.locator('.menubar').is_visible())
             self.assertTrue(page.locator('.toolbar').is_visible())

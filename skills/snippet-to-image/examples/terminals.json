@@ -1,6 +1,7 @@
 {
+  "version": 2,
   "defaults": {
-    "preset": "idea", "scale": 2, "username": "student", "command": "java Main",
+    "app": "idea", "frame": "none", "scale": 2, "username": "student", "command": "java Main",
     "text": "请输入学生姓名：张三\n\u001b[92m录入成功！\u001b[0m"
   },
   "items": [

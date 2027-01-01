@@ -25,7 +25,7 @@ class InstallTests(unittest.TestCase):
         self.target = self.config / 'skills/snippet-to-image'
         self.backups = self.config / 'snippet-to-image-backups'
         self.baseline = self.root / 'old copy'
-        self.entry = Path('scripts/render_snippet.py')
+        self.entry = Path('scripts/snip.py')
         self.write(self.source / 'SKILL.md', b'---\nname: snippet-to-image\n---\n# Test\n')
         for name in ('requirements.txt', 'requirements-gui.txt', 'agents/openai.yaml',
                      'references/manual.md', self.entry, 'scripts/version.py', 'gui/vendor/LICENSE'):
@@ -81,7 +81,7 @@ class InstallTests(unittest.TestCase):
         self.call('--apply')
         self.assertEqual({p.name for p in self.target.iterdir()}, {
             'SKILL.md', 'requirements.txt', 'requirements-gui.txt', 'agents', 'references', 'scripts', 'gui'})
-        self.assertEqual({p.name for p in (self.target / 'scripts').iterdir()}, {'render_snippet.py', 'version.py'})
+        self.assertEqual({p.name for p in (self.target / 'scripts').iterdir()}, {'snip.py', 'version.py'})
         self.assertEqual({p.name for p in (self.target / 'gui').iterdir()}, {'vendor'})
         cache = self.target / 'scripts/__pycache__/compiled.pyc'
         self.write(cache)
@@ -101,7 +101,7 @@ class InstallTests(unittest.TestCase):
         (self.target / 'empty').mkdir()
         before = install.inventory(self.target)
         output = self.call('--check', code=1)
-        for name in ('render_snippet.py', 'requirements.txt', 'my notes.txt', 'empty'):
+        for name in ('snip.py', 'requirements.txt', 'my notes.txt', 'empty'):
             self.assertIn(name, output)
         self.assertEqual(install.inventory(self.target), before)
         self.assertFalse(self.backups.exists())

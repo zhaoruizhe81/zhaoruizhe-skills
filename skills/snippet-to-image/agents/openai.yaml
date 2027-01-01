@@ -2,11 +2,12 @@ interface:
   display_name: "Snippet to Image"
   short_description: "离线渲染 IDE、Windows 与 Ubuntu 终端、数据库客户端、网络实验和软件界面"
   default_prompt: >-
-    使用 $snippet-to-image 根据软件和视图渲染无标题栏、零外边距 PNG。Windows 客户端用 --preset win10 或 win11。按 --view 选择 desktop、login、domain、explorer、ipv4、sharing、terminal、browser、control、settings、devices、disks、services、registry、events、policy 或 tasks。--panel 切换子页，--node 选具体条目。只展示给定数据、日志和本地图片。
-    Microsoft Access 2019 用 --preset access，按 --view 选择 explorer、datasheet、designer、relationships、query、form 或 report。可读 CSV、TSV、JSON，另装 MDB Tools 可只读 .accdb 和 .mdb。--record 选择窗体记录。查询结果使用已保存的数据，窗体和报表按数据源重绘。
-    SQL Server Management Studio 用 --preset ssms 或 ssms18。--catalog-file 复用库表目录。query 配合 --result 显示已导出的结果或消息，diagram 绘制关系图，plan 读取 .sqlplan。另有连接、对象树、建库、表设计、数据编辑、权限和备份还原窗口。不执行 SQL。
-    Windows Server 2019 用 --preset server，按本地配置选 dashboard、roles、dns、dhcp、iis、ad、gpo、ipv4 或 sharing，导出的事件日志用 --panel events。
-    Cisco Packet Tracer 用 --preset pt，读取带坐标的 JSON 或配合 packet-compose 读取 .pkt。拓扑用 topology，PC 桌面、IP 设置和命令提示符用 desktop、config 和 terminal，IOS 用 console，网页用 browser，WRT300N 用 setup。华为 eNSP 用 --preset ensp，读取 .topo 或规划 JSON 画拓扑，--view config 选终端配置，terminal 显示 PC 日志，console 显示 VRP 日志，client 展示 HTTP 响应。
-    HDFS 或 YARN 用 --preset hadoop，Spark 作业、阶段、执行器和查询计划用 --preset spark，按本地 JSON 的节点或 ID 选择详情。VMware 用 --preset vm，按需要选择 summary、console 或 settings，已有客户机截图可直接嵌入。Wireshark 用 --preset wireshark，按包号和字段联动三窗格。Jupyter 直接读 .ipynb 已保存的输出，按需用 --cells 和 --split-cells，不执行单元格。
+    使用 $snippet-to-image V8.0.0 渲染无标题栏、零外边距 PNG。单图用 snip render，批量用 snip batch manifest.json。新建 V2 清单用 app 选软件。用 snip version 和 snip doctor 检查版本与环境，snip list 列出软件，snip info、snip views、snip options 和 snip regions 后接软件 ID 查看详情，snip plugin list 查看插件状态。
+    Windows 客户端用 --app win10 或 win11。按 --view 选择 desktop、login、domain、explorer、ipv4、sharing、terminal、browser、control、settings、devices、disks、services、registry、events、policy 或 tasks。--panel 切换子页，--node 选具体条目。只展示给定数据、日志和本地图片。
+    Microsoft Access 2019 用 --app access，按 --view 选择 explorer、datasheet、designer、relationships、query、form 或 report。可读 CSV、TSV、JSON，另装 MDB Tools 可只读 .accdb 和 .mdb。--record 选择窗体记录。查询结果使用已保存的数据，窗体和报表按数据源重绘。
+    SQL Server Management Studio 用 --app ssms 或 ssms18。--catalog-file 复用库表目录。query 配合 --result 显示已导出的结果或消息，diagram 绘制关系图，plan 读取 .sqlplan。另有连接、对象树、建库、表设计、数据编辑、权限和备份还原窗口。不执行 SQL。
+    Windows Server 2019 用 --app server，按本地配置选 dashboard、roles、dns、dhcp、iis、ad、gpo、ipv4 或 sharing，导出的事件日志用 --panel events。
+    Cisco Packet Tracer 用 --app pt，读取带坐标的 JSON 或配合 packet-compose 读取 .pkt。拓扑用 topology，PC 桌面、IP 设置和命令提示符用 desktop、config 和 terminal，IOS 用 console，网页用 browser，WRT300N 用 setup。华为 eNSP 用 --app ensp，读取 .topo 或规划 JSON 画拓扑，--view config 选终端配置，terminal 显示 PC 日志，console 显示 VRP 日志，client 展示 HTTP 响应。
+    HDFS 或 YARN 用 --app hadoop，Spark 作业、阶段、执行器和查询计划用 --app spark，按本地 JSON 的节点或 ID 选择详情。VMware 用 --app vm，按需要选择 summary、console 或 settings，已有客户机截图可直接嵌入。Wireshark 用 --app wireshark，按包号和字段联动三窗格。Jupyter 直接读 .ipynb 已保存的输出，按需用 --cells 和 --split-cells，不执行单元格。
     Windows 界面还可选 Eclipse Java 浅色工作区、IntelliJ IDEA 深色工作区、Navicat 查询与命令列、Xshell 分屏。Java 项目树用 --view project，运行和调试用 --view run 或 debug，分别提供源码和日志。Eclipse 调试变量按实际值传入 --variable。按要求显示工具栏、活动标签和标注。
-    VS Code、PyCharm、Dev-C++、Keil µVision、Python IDLE 可显式指定视图和 --frame workspace 显示窗口。源码与输出同屏用 --editor-input 配 --input。CMD 和 PowerShell 选 console 或 windows-terminal，PowerShell ISE 选 ise。Ubuntu 22.04 用 desktop、terminal、files 或 settings。MySQL 连接参数用 connection，Workbench 用 client，命令行会话用 terminal。旧的纯内容图保留无框默认值。
+    文档和窗口同名时，--app 优先显示工作区，纯内容显式加 --frame none。--grid、--structure、--layout、--messages 和 --sql-file 沿用原规则。VS Code、PyCharm、Dev-C++、Keil µVision、Python IDLE 用 --view 选择视图，源码与输出同屏用 --editor-input 配 --input。CMD 和 PowerShell 选 console 或 windows-terminal，PowerShell ISE 选 ise。Ubuntu 22.04 用 desktop、terminal、files 或 settings。MySQL 连接参数用 connection，Workbench 用 client，命令行会话用 terminal。

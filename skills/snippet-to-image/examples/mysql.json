@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "mysql", "ui_os": "windows"},
+  "defaults": {"app": "mysql", "ui_os": "windows"},
   "items": [
     {
       "view": "connection", "connection": "Local instance MySQL80", "database": "school",

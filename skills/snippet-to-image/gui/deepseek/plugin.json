@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "deepseek",
+    "app": "deepseek",
     "view": "chat",
     "frame": "workspace"
   },

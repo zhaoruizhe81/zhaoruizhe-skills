@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from scripts import plugin
+from scripts import snip
 from scripts.plugins import manager
 
 
@@ -55,7 +55,7 @@ class PluginHome(unittest.TestCase):
         return path
 
     def cli(self, *args, error=False):
-        run = subprocess.run([sys.executable, '-B', manager.CLI, *args, '--json'], cwd=self.root,
+        run = subprocess.run([sys.executable, '-B', snip.__file__, 'plugin', *args, '--json'], cwd=self.root,
                              capture_output=True, text=True, timeout=90)
         self.assertEqual(run.returncode, 2 if error else 0, run.stdout + run.stderr)
         data = json.loads(run.stdout)
@@ -162,7 +162,7 @@ class Probe(PluginHome):
     def test_preflight_uses_private_home_and_only_publishes_on_success(self):
         def probe(args, *, cwd, env, **kwargs):
             self.assertIn('-B', args)
-            self.assertEqual(args[-3:], ['check', 'matlab', '--json'])
+            self.assertEqual(args[-5:], [Path(snip.__file__), 'plugin', 'check', 'matlab', '--json'])
             home = Path(env['SNIPPET_PLUGIN_HOME'])
             self.assertEqual(home, cwd)
             self.assertNotEqual(home, self.home)
@@ -208,7 +208,8 @@ class Filesystem(PluginHome):
         manager.set_enabled('matlab', False)
         calls = []
 
-        def check_plugin(key, *, render):
+        def check_plugin(key, *, render, preview):
+            self.assertIsNone(preview)
             calls.append((key, render))
             print('plugin output')
             return {'value': 'tested'}
@@ -218,7 +219,7 @@ class Filesystem(PluginHome):
                          ['install', '--json']):
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                    code = plugin.main(args)
+                    code = snip.main(['plugin', *args])
                 result = json.loads(out.getvalue())
                 self.assertIs(result['ok'], code == 0)
                 if 'check' in args:

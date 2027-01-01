@@ -1,5 +1,7 @@
 # 技术附录 · 参数、模块与迁移验收
 
+> 本文记录 V2 的接口约定。当前版本请看 [snip 使用指南与迁移表](../references/cli.md)。
+
 回到[架构与用法](architecture-v2.md)。本文记录 V2 实现、旧命令兼容约定与复验方法。GUI 仅模拟 Windows 外观。Linux 和 macOS 仍可用作会话系统或普通文字的字体风格。
 
 1. [选项归属与兼容](#options)
@@ -251,7 +253,7 @@ gui/
 | `RenderSession` | 本次调用共享的已写路径、可替换时钟、按需启动的浏览器 | 生命周期只覆盖一次调用。不同清单之间不共享页面、光标和已写路径。 |
 | `Page` | 可选页号、按需绘制本页的方法 | 先查重，再调用 `draw()` 取得 Pillow 图像。绘制函数不拼文件名、不打印成功信息。 |
 
-下面是[入口](../scripts/render_snippet.py#L27)和[调度器](../scripts/core/session.py#L31)的交接顺序，省略错误处理。对外接口为 CLI 和清单。
+下面是 V2 入口和调度器的交接顺序，省略错误处理。对外接口为 CLI 和清单。现行实现见[渲染命令](../scripts/commands/render.py)与[调度器](../scripts/core/session.py)。
 
 ```python
 with RenderSession() as session:

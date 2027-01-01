@@ -62,7 +62,7 @@ class OptionGroups(unittest.TestCase):
             req.job_id = 0
 
     def test_exact_aliases_are_cli_only(self):
-        cases = [('username', 'u', 'sam'), ('view', 'v', 'editor'), ('preset', 'pr', 'idea'),
+        cases = [('username', 'u', 'sam'), ('view', 'v', 'editor'),
                  ('command', 'co', 'pwd'), ('project', 'pro proj proje projec', 'Demo'),
                  ('split_lines', 'split-', '12'), ('active_tab', 'ac act acti activ active active-', '2'),
                  ('ansi', 'an', None), ('result', 're', 'a.csv'), ('ui_os', 'ui ui-', 'linux'),

@@ -11,7 +11,7 @@ class CreativeGuiMixin:
             self.assertEqual(page.locator('.user img').count(), 2)
             self.assertEqual(page.locator('.action').count(), 14)
             self.assertEqual(page.locator('.bubble').first.evaluate('el=>getComputedStyle(el).borderRadius'), '12px')
-        with self.page('--preset', 'doubao', '--frame', 'session') as page:
+        with self.page('--app', 'doubao', '--frame', 'session') as page:
             self.assertIn('有什么我能帮你的', page.locator('.greeting').inner_text())
             self.assertTrue(page.locator('.composer').is_visible())
 
@@ -81,7 +81,7 @@ class CreativeGuiMixin:
             self.assertIn('预约人数', page.locator('.thinking').inner_text())
             self.assertTrue(page.locator('.think-tool.active').is_visible())
             self.assertFalse(page.locator('.globe-tool.active').count())
-        with self.page('--preset','deepseek','--frame','session') as page:
+        with self.page('--app','deepseek','--frame','session') as page:
             self.assertTrue(page.locator('.greeting').is_visible())
             self.assertFalse(page.locator('.sidebar').count())
 
@@ -91,7 +91,7 @@ class CreativeGuiMixin:
                 self.assertEqual(page.locator('.user img').count(), 2)
                 self.assertEqual(page.locator('.assistant strong').count(), 3)
                 self.assertFalse(page.locator('.sidebar, .cz-sidebar, .composer, .cz-composer').count())
-        with self.page('--preset','kimi','--text','<iframe>') as page:
+        with self.page('--app','kimi','--text','<iframe>') as page:
             self.assertEqual(page.locator('.bubble').inner_text(), '<iframe>')
             self.assertEqual(page.locator('#workspace').get_attribute('data-appearance'), 'dark')
 
@@ -133,7 +133,7 @@ class CreativeGuiMixin:
             path = Path(folder) / 'chat.json'
             text = '| 城市 | 描述 |\n|---|---|\n|港口|' + 'x' * 200 + '|\n\n```py\nprint(3)\n```\n<script>1</script>'
             path.write_text(json.dumps({'messages':[{'role':'assistant','text':text}]}))
-            with self.page('--preset','doubao','--input',str(path),'--width','480','--frame','none') as page:
+            with self.page('--app','doubao','--input',str(path),'--width','480','--frame','none') as page:
                 self.assertEqual(page.locator('td').count(), 2)
                 self.assertIn('print(3)',page.locator('pre').inner_text())
                 self.assertFalse(page.locator('.composer, .markdown script').count())

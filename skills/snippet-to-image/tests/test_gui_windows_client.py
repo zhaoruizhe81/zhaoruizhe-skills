@@ -45,14 +45,14 @@ class WindowsClientGuiMixin:
             self.assertEqual(page.locator('.permission-tick').count(), 3)
 
     def test_windows_client_terminals(self):
-        with self.page('--preset', 'win11', '--view', 'terminal', '--panel', 'powershell', '--text',
+        with self.page('--app', 'win11', '--view', 'terminal', '--panel', 'powershell', '--text',
                        'old\nsecond\nthird\nPC-101', '--rows', '2', '--box', 'PC-101') as page:
             self.assertEqual(page.locator('.wt-name').inner_text(), 'Windows PowerShell')
             self.assertEqual(page.locator('.client-tty .mark').count(), 1)
             text = page.locator('.xterm-rows').text_content()
             self.assertNotIn('second', text)
             self.assertIn('PC-101', text)
-        with self.page('--preset', 'win10', '--view', 'terminal', '--panel', 'powershell',
+        with self.page('--app', 'win10', '--view', 'terminal', '--panel', 'powershell',
                        '--command', 'hostname', '--text', 'PC-101') as page:
             self.assertFalse(page.locator('.wt-bar').count())
             self.assertIn('hostname', page.locator('.xterm-rows').text_content())
@@ -62,7 +62,7 @@ class WindowsClientGuiMixin:
     def test_windows_client_edge_is_offline(self):
         markup = '<img src="https://example.org/pixel">'
         scene = {'browser': {'url': 'https://example.org/', 'body': markup, 'title': 'Test'}}
-        with self.page('--preset', 'win11', '--view', 'browser', '--text', json.dumps(scene)) as page:
+        with self.page('--app', 'win11', '--view', 'browser', '--text', json.dumps(scene)) as page:
             self.assertEqual(page.locator('.edge-url').text_content(), scene['browser']['url'])
             self.assertEqual(page.locator('.edge-body').text_content(), markup)
             self.assertFalse(page.locator('img, a').count())
@@ -71,7 +71,7 @@ class WindowsClientGuiMixin:
             path = Path(tmp) / 'client.json'
             Image.new('RGB', (80, 50), 'blue').save(path.with_name('local.jpg'))
             path.write_text('{"screen":"local.jpg"}', encoding='utf-8')
-            with self.page('--preset', 'win10', '--view', 'browser', '--frame', 'none', '--input', str(path)) as page:
+            with self.page('--app', 'win10', '--view', 'browser', '--frame', 'none', '--input', str(path)) as page:
                 self.assertFalse(page.locator('.edge-address').count())
                 self.assertEqual(page.locator('.edge-screen').evaluate('n=>n.naturalWidth'), 80)
 
@@ -91,7 +91,7 @@ class WindowsClientGuiMixin:
             self.assertIn('0x00000000 (0)', page.locator('.admin-row.selected').inner_text())
             self.assertIn('Explorer\\Advanced', page.locator('.registry-path').text_content())
         events = GUI_ROOT.parent / 'examples/windows-client/events.csv'
-        with self.page('--preset', 'windows', '--view', 'events', '--input', str(events), '--node', '7036') as page:
+        with self.page('--app', 'windows', '--view', 'events', '--input', str(events), '--node', '7036') as page:
             self.assertIn('7036', page.locator('.event-table .selected').text_content())
             self.assertIn('Print Spooler', page.locator('.admin-event-message').text_content())
         with self.client('policy', '--node', '禁止用户更改“我的文档”的路径') as page:

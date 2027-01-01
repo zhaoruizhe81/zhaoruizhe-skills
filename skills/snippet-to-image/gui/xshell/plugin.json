@@ -76,7 +76,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "xshell",
+    "app": "xshell",
     "view": "terminal",
     "frame": "session",
     "text": "OK"

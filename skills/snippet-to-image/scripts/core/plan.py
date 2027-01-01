@@ -53,7 +53,7 @@ def _route(req):
     spec = spec or lookup(None, 'editor')
     if not spec.allow_empty and not any(getattr(req, k) for k in spec.alternate_inputs) and all(
             value is None for value in (req.text, req.input, req.sql_file, req.command, req.editor_input, req.editor_text)):
-        raise ValueError('supply --text, --input, --sql-file, --command, editor content or --batch')
+        raise ValueError('supply --text, --input, --sql-file, --command, editor content or use snip batch')
     if req.ui_os and req.ui_os not in spec.platforms:
         raise ValueError(f'{preset} {spec.view} supports --ui-os {spec.platforms[0]} only. Use --os for the terminal system')
     if spec.validate:
@@ -62,7 +62,7 @@ def _route(req):
     return preset, spec
 
 
-def _legacy_spec(req, source, preset):
+def _document_spec(req, source, preset):
     if source and source.diagnostics and app_name(preset) in DIAGNOSTICS:
         return lookup(preset, DIAGNOSTICS[app_name(preset)])
     terminal = req.mysql_table or req.command is not None or source.ansi
@@ -116,7 +116,7 @@ def make_plans(request):
             default_lexer = (metadata(preset).get('sql_lexer', 'sql') if request.sql_file or results
                              else getattr(PRESETS.get(preset), 'default_lexer', None))
             source = classify(raw, request, default_lexer)
-        resolved = spec if request.view or panel or spec.template else _legacy_spec(request, source, preset)
+        resolved = spec if request.view or panel or spec.template else _document_spec(request, source, preset)
         client, style, theme, size, gap, width = _appearance(request, resolved, preset, system)
         has_editor = request.editor_input is not None or request.editor_text is not None
         yield RenderPlan(request, resolved, request.frame or resolved.default_frame(has_editor), system, client, style, theme,

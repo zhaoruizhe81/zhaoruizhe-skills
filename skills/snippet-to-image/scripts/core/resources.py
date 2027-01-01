@@ -35,6 +35,8 @@ def recover_inputs(defaults, item, base, *, strict):
     values = {}
     for key in ('preset', 'view', 'frame'):
         value = item.get(key, defaults.get(key))
+        if strict and key == 'preset' and 'preset' not in item:
+            value = item.get('app', value)
         if isinstance(value, str):
             values[key] = value
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()

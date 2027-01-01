@@ -3,7 +3,7 @@
   "defaults": {"ui_os": "windows"},
   "items": [
     {
-      "preset": "navicat", "view": "query", "frame": "workspace",
+      "app": "navicat", "view": "query", "frame": "workspace",
       "connection": "MySQL 8.0", "database": "school",
       "tables": ["classes", "courses", "scores", "students"],
       "tabs": ["学生信息", "课程成绩"], "active_tab": 2,
@@ -11,18 +11,18 @@
       "select_cell": "3,5", "output": "navicat-query.png"
     },
     {
-      "preset": "navicat-dark", "view": "query", "frame": "session", "width": 920,
+      "app": "navicat-dark", "view": "query", "frame": "session", "width": 920,
       "connection": "MySQL 8.0", "database": "school", "tabs": ["课程成绩"],
       "input": "queries.sql", "result": ["result.csv", "class-averages.csv"],
       "active_result": 2, "select_cell": "1,3", "output": "navicat-query-dark.png"
     },
     {
-      "preset": "idea", "view": "run", "editor_input": "ScoreReport.java",
+      "app": "idea", "view": "run", "editor_input": "ScoreReport.java",
       "tabs": ["Student.java", "ScoreReport.java"], "active_tab": 2,
       "input": "score-run.txt", "output": "idea-run.png"
     },
     {
-      "preset": "idea", "view": "debug", "frame": "workspace", "width": 1190,
+      "app": "idea", "view": "debug", "frame": "workspace", "width": 1190,
       "project": "GradeBook", "editor_input": "ScoreReport.java",
       "tabs": ["Student.java", "ScoreReport.java"], "active_tab": 2,
       "breakpoints": [12], "current_line": 12,
@@ -30,7 +30,7 @@
       "output": "idea-debug.png"
     },
     {
-      "preset": "idea", "view": "run", "width": 800, "run_name": "ScoreReport",
+      "app": "idea", "view": "run", "width": 800, "run_name": "ScoreReport",
       "input": "score-run.txt", "output": "idea-run-console.png"
     }
   ]

@@ -83,7 +83,7 @@ class StyleOptions:
     cli_heading = 'Style and layout'
 
     theme: str | None = option(exclusive='colors')
-    preset: str | None = option(exclusive='colors', aliases=('pr',))
+    preset: str | None = option('Software ID or style name', exclusive='colors')
     view: str | None = option('Application view or bottom panel in a query layout', aliases=('v',))
     font: str | None = option('Installed font family')
     font_size: int | None = option(type=int)

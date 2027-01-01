@@ -16,9 +16,10 @@ def _units(fields):
 class Validation:
     """Discard inapplicable defaults while reporting explicit conflicts with their origin."""
 
-    def __init__(self, values, item=None):
+    def __init__(self, values, item=None, *, app=False):
         self.values = values
         self.merging = item is not None
+        self.app = app or not self.merging
         self.item = item if self.merging else values
         self.preset, self.view, self.spec = catalog.resolve(values)
         self.query = self.spec.query if self.spec else None
@@ -26,9 +27,10 @@ class Validation:
         self.paired = bool(self.spec and self.spec.log_frame and EDITOR.intersection(values))
 
     def field(self, key):
+        label = 'app' if key == 'preset' and self.app else key
         if not self.merging:
-            return '--' + key.replace('_', '-')
-        return f'{"item" if key in self.item else "defaults"}.{key}'
+            return ('--plugin.' if key in ('app', 'json') else '--') + label.replace('_', '-')
+        return f'{"item" if key in self.item else "defaults"}.{label}'
 
     def exclude(self, keys, reason):
         for key in list(self.values):
@@ -66,7 +68,7 @@ class Validation:
         if not self.spec:
             style = self.field('preset' if preset else 'theme') if preset or theme else 'generic style'
             key = 'view' if 'view' in self.values else catalog.DATABASE_VIEWS.get(view, 'view')
-            raise ValueError(f'{self.field(key)} {view} conflicts with {style}. Specify a compatible preset')
+            raise ValueError(f'{self.field(key)} {view} conflicts with {style}. Specify a compatible app')
         return self.spec
 
     def _view_options(self, spec):

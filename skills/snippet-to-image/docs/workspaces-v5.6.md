@@ -2,11 +2,11 @@
 
 这 42 张示例覆盖九款软件。每组都附有输入清单，可以替换其中的源码、日志或导出数据。所有图片均由离线 Chromium 绘制，示例中的断点、编译结果、连接状态和系统配置仅用于演示。
 
-只要代码或终端内容时，原来的命令可以继续使用。要把文件树和工具栏一起放进图里，在已有内容视图上加 `--frame workspace`。例如，在项目根目录运行下列命令即可用同一份源码生成两张图。
+本图册保留 5.6 的样图。以下复现命令使用 [V8.0.0 统一入口](../references/cli.md#v8-迁移)。文档和窗口共用视图名时，`--app` 默认显示工作区。只要代码或终端内容时加 `--frame none`。在项目根目录运行下面两条命令，可对照同一份源码的两种外观。
 
 ```sh
-python3 -B scripts/render_snippet.py --preset vscode-dark --view editor --input examples/summary.py --output source.png
-python3 -B scripts/render_snippet.py --preset vscode-dark --view editor --frame workspace \
+snip render examples/summary.py --app vscode --view editor --frame none -o source.png
+snip render --app vscode --view editor \
   --project weather-station --tabs src/summary.py,README.md --project-tree data/observations.csv \
   --input examples/summary.py --current-line 8 --output workspace.png
 ```
@@ -68,6 +68,6 @@ python3 -B scripts/render_snippet.py --preset vscode-dark --view editor --frame 
 
 ## 复现与核对
 
-从项目根目录运行 `python3 -B scripts/render_snippet.py --batch examples/ide.json` 重建第一组。替换清单名即可重建其余各组。若只想核对图片并保留原图，在相同字体和 Chromium 环境中运行 `python3 -B tools/verify.py --strict-bytes`。
+从项目根目录运行 `snip batch examples/ide.json` 重建第一组。替换清单名即可重建其余各组。若只想核对图片并保留原图，在相同字体和 Chromium 环境中运行 `snip verify --strict-bytes`。
 
 [窗口参数和输入格式](../references/renderer-selection.md#开发工具与终端窗口) · [全部视图与可截取区域](../references/capabilities.md) · [5.6 视觉回归报告](verification-v5.6.json)

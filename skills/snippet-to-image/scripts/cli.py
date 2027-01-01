@@ -23,19 +23,14 @@ for _entry in fields(Request):
         CHOICES[_entry.name] = _entry.metadata['arg']['choices']
 
 
-def make_parser(*, unified=False):
-    parser_class = SnipParser if unified else argparse.ArgumentParser
-    parser = parser_class(prog='snip render' if unified else None,
-                                     usage='snip render [FILE] [-o PNG] [--app APP] [--view VIEW] [选项]' if unified else None,
-                                     description=('生成无外边距 PNG。用 snip options 软件名 查看适用参数。' if unified else
-                                                  'Render snippets or a JSON batch as borderless PNGs.'),
-                                     argument_default=argparse.SUPPRESS)
+def make_parser():
+    parser = SnipParser(prog='snip render',
+                        usage='snip render [FILE] [-o PNG] [--app APP] [--view VIEW] [选项]',
+                        description='生成无外边距 PNG。用 snip options 软件名 查看适用参数。',
+                        argument_default=argparse.SUPPRESS)
     exclusive = {'source': parser.add_mutually_exclusive_group()}
-    if unified:
-        parser.add_argument('_file', metavar='FILE', nargs='?', type=Path, help='输入文件，等同于 --input')
-        parser.add_argument('--json', dest='_json', action='store_true', help='列出生成的 PNG 绝对路径')
-    else:
-        exclusive['source'].add_argument('--batch', type=Path, help='JSON manifest with defaults and items')
+    parser.add_argument('_file', metavar='FILE', nargs='?', type=Path, help='输入文件，等同于 --input')
+    parser.add_argument('--json', dest='_json', action='store_true', help='列出生成的 PNG 绝对路径')
     parser.option_specs = {}
     for group, heading in SECTIONS.items():
         section = parser.add_argument_group(heading) if heading else parser
@@ -48,22 +43,34 @@ def make_parser(*, unified=False):
             kwargs = dict(entry.metadata['arg'])
             if name in CHOICES:
                 kwargs['choices'] = CHOICES[name]
-            flags = [_flag(name, unified)]
-            if unified:
-                kwargs['dest'] = name
-            if unified and name == 'output':
+            flags = [_flag(name)]
+            kwargs['dest'] = name
+            if name == 'output':
                 flags.insert(0, '-o')
-            if unified and name == 'preset':
-                target.add_argument('--app', dest='_app', metavar='APP', help='软件 ID 或预设，优先显示工作区')
+            if name == 'preset':
+                kwargs.update(metavar='APP', help='软件 ID 或样式名，优先显示工作区')
+                kwargs['type'] = application_name
             parser.option_specs[name] = target.add_argument(*flags, **kwargs)
             if name in ALIASES:
                 kwargs['help'] = argparse.SUPPRESS
                 kwargs['dest'] = name
-                target.add_argument(*(_flag(s, unified) for s in ALIASES[name]), **kwargs)
+                target.add_argument(*(_flag(s) for s in ALIASES[name]), **kwargs)
     return parser
 
 
-def _flag(name, unified):
-    # Pre-existing plugins can own these names in legacy commands and manifests.
-    prefix = '--plugin.' if unified and name in ('app', 'json') else '--'
-    return prefix + name.replace('_', '-')
+def application_name(name):
+    from .apps.catalog import canonical_style
+    try:
+        return canonical_style(name, CHOICES['preset'])
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def public_name(name):
+    return _flag(name)[2:].replace('-', '_')
+
+
+def _flag(name):
+    if name == 'preset':
+        return '--app'
+    return ('--plugin.' if name in ('app', 'json') else '--') + name.replace('_', '-')

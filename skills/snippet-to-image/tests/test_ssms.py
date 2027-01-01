@@ -5,11 +5,12 @@ from pathlib import Path
 
 from scripts.apps.catalog import VIEWS
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content.ssms import PANELS, snapshot
 from scripts.core.output import Output, Page, numbered
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
-from scripts.render_snippet import make_parser, read_requests
 from scripts.sql_split import split_tsql
 
 
@@ -19,7 +20,7 @@ SCENE = CATALOG.read_text(encoding='utf-8')
 
 
 def request(*args, preset='ssms', output='unused.png'):
-    return next(read_requests(['--preset', preset, *args, '--output', output], make_parser()))
+    return next(read_requests(['--app', preset, *args, '--output', output], make_parser()))
 
 
 def render(*args, **options):
@@ -33,7 +34,7 @@ def sql(config):
 
 class SsmsTests(unittest.TestCase):
     def test_example_inventory_and_catalog_paths(self):
-        requests = list(read_requests(['--batch', str(LAB.with_suffix('.json'))], make_parser()))
+        requests = list(manifest_requests(LAB.with_suffix('.json'), make_parser()))
         self.assertEqual(len(requests), 42)
         panels = {key: set() for key in PANELS}
         for req in requests:

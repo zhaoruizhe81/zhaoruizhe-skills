@@ -4,10 +4,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
 from scripts.core.session import RenderSession
 from scripts.engines.browser import Browser
-from scripts.render_snippet import make_parser, read_requests
 
 
 def content(rows):
@@ -32,15 +33,16 @@ class Workspaces(unittest.TestCase):
     def batch(self, defaults, *items):
         data = {'version': 2, 'defaults': defaults, 'items': items}
         path = self.file('batch.json', json.dumps(data))
-        return list(read_requests(['--batch', path], self.parser))
+        return list(manifest_requests(Path(path), self.parser))
 
     def config(self, *args):
         plan = next(make_plans(self.request(*args)))
         return plan.spec.template.configure(plan)
 
-    def test_framed_editor_is_opt_in_and_windows_only(self):
+    def test_framed_editor_defaults_to_workspace_and_is_windows_only(self):
         for preset in ('idea', 'navicat', 'navicat-dark'):
-            args = ('--view', 'editor', '--preset', preset, '--text', 'x')
+            args = ('--view', 'editor', '--app', preset, '--text', 'x')
+            self.assertEqual(next(make_plans(self.request(*args))).frame, 'workspace')
             for frame in ('none', 'session', 'workspace'):
                 with self.subTest(preset=preset, frame=frame):
                     plan = next(make_plans(self.request(*args, '--frame', frame)))
@@ -76,7 +78,7 @@ class Workspaces(unittest.TestCase):
 
     def test_idea_runnable_lines_breakpoints_and_ansi(self):
         source = '// class Other { void main() {} }\r\nclass Main {\r\n  public static void main(String[] args) {}\r\n}\r\n'
-        cfg = self.config('--preset', 'idea', '--view', 'debug', '--editor-text', source,
+        cfg = self.config('--app', 'idea', '--view', 'debug', '--editor-text', source,
                           '--lexer', 'java', '--current-line', '3', '--breakpoints', '2,3,3',
                           '--tabs', 'Helper.java,Main.java', '--active-tab', '2', '--text',
                           'wait\r\033[2K\033[32mOK\033[0m\nC:\\new\\test', '--ansi')
@@ -85,13 +87,13 @@ class Workspaces(unittest.TestCase):
         self.assertEqual((cfg['runName'], cfg['activeTab']), ('Main', 2))
         self.assertEqual(content(cfg['console']), 'OK\nC:\\new\\test')
         self.assertEqual(cfg['console'][0][0]['fg'], '#5c962c')
-        standalone = self.config('--preset', 'idea', '--view', 'run', '--text', 'hello', '--run-name', 'App')
+        standalone = self.config('--app', 'idea', '--view', 'run', '--text', 'hello', '--run-name', 'App')
         self.assertIsNone(standalone['code'])
         self.assertEqual(content(standalone['console']), 'hello')
         self.assertEqual(standalone['runName'], 'App')
 
     def test_debug_before_first_output(self):
-        cfg = self.config('--preset', 'idea', '--view', 'debug', '--editor-text', 'class Main {}',
+        cfg = self.config('--app', 'idea', '--view', 'debug', '--editor-text', 'class Main {}',
                           '--current-line', '1', '--breakpoints', '1')
         self.assertEqual(content(cfg['console']), '')
         self.assertEqual(cfg['currentLine'], 1)
@@ -145,7 +147,7 @@ class Workspaces(unittest.TestCase):
     def test_bad_fields_stop_before_chromium(self):
         result = self.file('grid.csv', 'id\n1')
         nav = ('--view', 'query', '--text', 'SELECT 1')
-        idea = ('--preset', 'idea', '--view', 'debug', '--text', 'ok')
+        idea = ('--app', 'idea', '--view', 'debug', '--text', 'ok')
         cases = [(*nav, '--width', '639'), (*nav, '--active-result', '1'), (*nav, '--tables', 'a,,b'),
                  (*nav, '--select-cell', '1,1'), (*nav, '--breakpoints', '1'), (*nav, '--ansi'),
                  (*nav, '--result', result, '--select-cell', '2,1'), (*nav, '--active-tab', '0'),
@@ -159,7 +161,9 @@ class Workspaces(unittest.TestCase):
                     session.render(self.request(*args))
             self.assertFalse(session.output.written)
 
-    def test_earlier_abbreviations_remain_unambiguous(self):
+    def test_declared_active_tab_aliases(self):
         for prefix in ('--ac', '--act', '--acti', '--activ', '--active', '--active-'):
-            req = self.request('--pr=xshell', '--co', 'pwd', '--tabs', 'one,two', prefix, '2')
+            req = self.request('--app=xshell', '--co', 'pwd', '--tabs', 'one,two', prefix, '2')
             self.assertEqual((req.preset, req.command, req.active_tab), ('xshell', 'pwd', 2))
+        with self.assertRaisesRegex(ValueError, '--active-t'):
+            self.request('--app=xshell', '--co', 'pwd', '--tabs', 'one,two', '--active-t', '2')

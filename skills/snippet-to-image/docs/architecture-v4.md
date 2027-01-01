@@ -1,5 +1,7 @@
 # snippet-to-image · V4 架构与验收
 
+> 本文记录 V4 的行为和命令。当前版本请看 [snip 使用指南与迁移表](../references/cli.md)。
+
 4.2.0 把四阶段改动合在一次升级中。已有命令、无版本清单和 V2 清单继续使用，渲染入口仍为 `scripts/render_snippet.py`。软件、视图、版本和局部截图名称以[自动生成的能力表](../references/capabilities.md)为准。脚本可读取 [JSON 清单](../references/capabilities.json)。[上一版记录](architecture-v3.md)保留了历史测量和各模板的样图。
 
 ## 升级时要注意的行为

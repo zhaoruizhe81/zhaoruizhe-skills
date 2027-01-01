@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from scripts import plugin
+from scripts import snip
 from scripts.plugins import manager, scaffold
 from test_plugin_manager import ENTRY, PluginHome
 
@@ -38,12 +38,12 @@ class Development(PluginHome):
         output = io.StringIO()
         target = self.root / 'custom dir'
         with contextlib.redirect_stdout(output):
-            code = plugin.main(['--json', 'create', 'plot-log', '--output', str(target)], prog='snip plugin')
+            code = snip.main(['plugin', '--json', 'create', 'plot-log', '--output', str(target)])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(output.getvalue())['path'], str(target))
         help_text = io.StringIO()
         with contextlib.redirect_stdout(help_text), self.assertRaises(SystemExit) as exit_status:
-            plugin.main(['build', '--help'], prog='snip plugin')
+            snip.main(['plugin', 'build', '--help'])
         self.assertEqual(exit_status.exception.code, 0)
         self.assertIn('snip plugin build', help_text.getvalue())
         self.cli('validate', target)

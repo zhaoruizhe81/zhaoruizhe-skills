@@ -4,7 +4,7 @@ import math
 from dataclasses import fields as option_fields
 from pathlib import Path
 
-from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, LEGACY_FRAME, LEGACY_OPTIONS, is_grid
+from ..apps.catalog import DATABASE_VIEWS, VIEW_OPTIONS, LEGACY_FRAME, LEGACY_OPTIONS, canonical_style, is_grid
 from . import limits, presentation
 from .request import Request
 
@@ -167,10 +167,25 @@ def legacy_item(defaults, item, actions, base):
     return {key: value for key, value in values.items() if value is not False}, explicit
 
 
-def layer(raw, actions, base, origin):
+def layer(raw, actions, base, origin, *, legacy_app=False):
     """Validate a V2 layer before merging, retaining item nulls as explicit resets."""
     try:
-        fields = _typed({k: v for k, v in raw.items() if k != 'mode'}, actions, base, strict=True)
+        fields = {k: v for k, v in raw.items() if k != 'mode'}
+        # V7 permitted an external plugin field named app alongside the software selector.
+        if 'app' in fields and not legacy_app:
+            if 'preset' in fields:
+                raise ValueError('app conflicts with preset')
+            name = fields.pop('app')
+            if name is not None and not isinstance(name, str):
+                raise ValueError('app requires a string')
+            fields['preset'] = canonical_style(name, actions['preset'].choices) if name is not None else None
+        for name in ('app', 'json'):
+            key = 'plugin.' + name
+            if key in fields and name in actions:
+                if name in fields:
+                    raise ValueError(f'{key} conflicts with {name}')
+                fields[name] = fields.pop(key)
+        fields = _typed(fields, actions, base, strict=True)
         if 'mode' in raw:
             fields['mode'] = raw['mode']
             _expand_mode(fields, True)

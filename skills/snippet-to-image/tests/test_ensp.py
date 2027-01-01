@@ -3,10 +3,11 @@ from pathlib import Path
 import unittest
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content.ensp import pc_config, snapshot, topology
 from scripts.core.plan import make_plans
 from scripts.core.request import Request
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -18,13 +19,13 @@ def configure(request):
 
 
 def config(*args):
-    argv = ['--preset', 'ensp', *args, '--output', 'unused.png']
+    argv = ['--app', 'ensp', *args, '--output', 'unused.png']
     return configure(next(read_requests(argv, make_parser())))
 
 
 class EnspTest(unittest.TestCase):
     def test_manifest_and_native_equivalence(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'ensp.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'ensp.json', make_parser())
         items = [configure(request) for request in requests]
         self.assertEqual([row['view'] for row in items], ['topology'] * 3 + ['config'] * 2 +
                          ['terminal', 'terminal', 'console', 'client'])

@@ -273,7 +273,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "keil",
+    "app": "keil",
     "view": "editor",
     "frame": "workspace",
     "text": "OK"

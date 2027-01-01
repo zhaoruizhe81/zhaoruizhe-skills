@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "doubao",
+    "app": "doubao",
     "view": "chat",
     "frame": "workspace"
   },

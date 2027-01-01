@@ -43,6 +43,13 @@ def load_suites(path):
 SUITES = load_suites(Path(__file__).with_name('suites.json'))
 
 
+def skill_entry(skill, parser):
+    entry = skill.expanduser().resolve() / 'scripts' / 'snip.py'
+    if not entry.is_file():
+        parser.error('skill is missing scripts/snip.py')
+    return entry
+
+
 def render_env(work):
     env = os.environ.copy()
     browsers = env.get('PLAYWRIGHT_BROWSERS_PATH')
@@ -107,7 +114,7 @@ def verify_suite(name, entry, baseline, report, strict_bytes, *, fingerprints=No
             copy_inputs(folder)
             inputs = png_names(folder)
             check_targets(manifest)
-            run = subprocess.run([sys.executable, '-B', entry, '--batch', manifest], cwd=folder,
+            run = subprocess.run([sys.executable, '-B', entry, 'batch', manifest], cwd=folder,
                                  env=render_env(work), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             row['returncode'] = run.returncode
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
@@ -148,16 +155,14 @@ def summarize(rows):
 def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
     parser = parser_class(prog=prog, description=__doc__)
     parser.add_argument('--json', action='store_true', help='默认输出 JSON，参数错误也使用 JSON（snip）')
-    parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/render_snippet.py')
+    parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/snip.py')
     parser.add_argument('--baseline', type=Path, help='PNG 基准目录，省略时使用仓库原图或安装包内的像素摘要')
     parser.add_argument('--report', type=Path, help='Directory for report.json and difference masks (default: new temporary directory)')
     parser.add_argument('--strict-bytes', action='store_true', help='Fail even if only the PNG encoding differs')
     parser.add_argument('--suite', choices=SUITES, action='append', help='Repeat to select multiple suites (default: all)')
     args = parser.parse_args(argv)
-    entry = args.skill.expanduser().resolve() / 'scripts' / 'render_snippet.py'
+    entry = skill_entry(args.skill, parser)
     baseline = (args.baseline or EXAMPLES).expanduser().resolve()
-    if not entry.is_file():
-        parser.error('skill is missing scripts/render_snippet.py')
     selected = dict.fromkeys(args.suite or SUITES)
     report = (args.report.expanduser() if args.report else Path(tempfile.mkdtemp(prefix='snippet-report-'))).resolve()
     try:

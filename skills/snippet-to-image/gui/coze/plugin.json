@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "coze",
+    "app": "coze",
     "view": "chat",
     "frame": "workspace"
   },

@@ -24,15 +24,15 @@ class BenchmarkTests(unittest.TestCase):
             work = Path(tmp)
             args, names = benchmark.prepare(work, 'text', 1)
             self.assertEqual(names, {'text-1.png'})
-            self.assertEqual(args[:2], ['--plain-text', '--text'])
-            self.assertEqual(args[3:], ['--output', work / 'text-1.png'])
-            flag, manifest = benchmark.prepare(work, 'text', 3)[0]
-            self.assertEqual(flag, '--batch')
+            self.assertEqual(args[:3], ['render', '--plain-text', '--text'])
+            self.assertEqual(args[4:], ['--output', work / 'text-1.png'])
+            command, manifest = benchmark.prepare(work, 'text', 3)[0]
+            self.assertEqual(command, 'batch')
             batch = json.loads(manifest.read_text(encoding='utf-8'))
             self.assertEqual(batch['version'], 2)
             jobs = batch['items']
             self.assertEqual([job['output'] for job in jobs], ['text-1.png', 'text-2.png', 'text-3.png'])
-            self.assertEqual(jobs[0]['text'], args[2])
+            self.assertEqual(jobs[0]['text'], args[3])
             self.assertTrue(all(job['plain_text'] and '\x1b' not in job['text'] for job in jobs))
 
     def test_defaults_and_optional_dependency(self):
@@ -76,17 +76,22 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_text_cli_with_temporary_renderer_and_available_memory_counters(self):
         with tempfile.TemporaryDirectory() as tmp:
-            entry = Path(tmp) / 'scripts' / 'render_snippet.py'
+            entry = Path(tmp) / 'scripts' / 'snip.py'
             entry.parent.mkdir()
             entry.write_text('''import json, subprocess, sys
 from pathlib import Path
 from PIL import Image
-if sys.argv[1] == '--batch':
-    jobs = json.loads(Path(sys.argv[2]).read_text())['items']
-    assert len(jobs) == 3
+work = Path.cwd()
+if sys.argv[1] == 'batch':
+    assert sys.argv[2:] == [str(work / 'batch.json')]
+    batch = json.loads(Path(sys.argv[2]).read_text())
+    jobs = batch['items']
+    assert batch['version'] == 2 and len(jobs) == 3
+    assert all(job['plain_text'] and job['output'] == f'text-{i}.png' for i, job in enumerate(jobs, 1))
     subprocess.run([sys.executable, '-c', 'import time; time.sleep(0.2)'], check=True)
 else:
-    assert sys.argv[1:3] == ['--plain-text', '--text']
+    assert sys.argv[1:] == ['render', '--plain-text', '--text', 'Job 000001\\nProcessed 24 records.',
+                           '--output', str(work / 'text-1.png')]
     jobs = [{'output': sys.argv[-1]}]
 for job in jobs:
     Image.new('RGB', (4, 4)).save(job['output'])

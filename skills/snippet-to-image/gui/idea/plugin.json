@@ -180,7 +180,7 @@
     "components/font.js"
   ],
   "sample": {
-    "preset": "idea",
+    "app": "idea",
     "view": "project",
     "frame": "none",
     "text": "OK"

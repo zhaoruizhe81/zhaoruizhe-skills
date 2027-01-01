@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "idea", "frame": "workspace", "width": 1160},
+  "defaults": {"app": "idea", "frame": "workspace", "width": 1160},
   "items": [
     {
       "view": "run",

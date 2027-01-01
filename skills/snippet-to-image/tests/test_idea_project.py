@@ -3,8 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 class IdeaProject(unittest.TestCase):
@@ -15,20 +16,20 @@ class IdeaProject(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def config(self, *args, view='editor', frame='workspace'):
-        argv = ['--preset', 'idea', '--view', view, '--frame', frame, '--output', 'out.png',
+        argv = ['--app', 'idea', '--view', view, '--frame', frame, '--output', 'out.png',
                 '--text', 'class Main {}', *args]
         plan = next(make_plans(next(read_requests(argv, self.parser))))
         return plan.spec.template.configure(plan)
 
     def project(self, *args):
-        argv = ['--preset', 'idea', '--view', 'project', '--output', 'tree.png', *args]
+        argv = ['--app', 'idea', '--view', 'project', '--output', 'tree.png', *args]
         plan = next(make_plans(next(read_requests(argv, self.parser))))
         return plan.spec.template.configure(plan)
 
     def batch(self, defaults, *items):
         path = self.root / 'manifest.json'
         path.write_text(json.dumps(dict(version=2, defaults=defaults, items=items)), encoding='utf-8')
-        return list(read_requests(['--batch', str(path)], self.parser))
+        return list(manifest_requests(path, self.parser))
 
     def test_windows_root_shared_parents_and_same_name_tabs(self):
         cfg = self.config('--project', r'D:\代码\Demo', '--tabs',
@@ -84,7 +85,7 @@ class IdeaProject(unittest.TestCase):
             self.assertNotIn('Unrelated', str(cfg))
             self.assertNotIn(str(self.root), str(cfg))
 
-    def test_tree_inheritance_and_earlier_project_abbreviations(self):
+    def test_tree_inheritance_and_declared_project_aliases(self):
         defaults = dict(preset='idea', view='editor', frame='workspace', text='x', project='A',
                         project_tree=['src/Main.java', 'tests/'])
         jobs = self.batch(defaults, {}, {'project_tree': None}, {'project': 'B'}, {'frame': 'session'},

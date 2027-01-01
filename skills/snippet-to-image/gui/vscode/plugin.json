@@ -211,7 +211,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "vscode-dark",
+    "app": "vscode-dark",
     "view": "debug",
     "frame": "workspace",
     "text": "OK"

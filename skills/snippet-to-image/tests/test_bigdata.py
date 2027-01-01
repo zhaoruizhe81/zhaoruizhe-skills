@@ -3,10 +3,11 @@ from pathlib import Path
 import unittest
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.content.hadoop import hadoop_snapshot
 from scripts.content.spark import spark_snapshot
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -17,7 +18,7 @@ def snapshot(name):
 
 
 def config(preset, *args):
-    argv = ['--preset', preset, '--input', str(EXAMPLES / 'bigdata' / (preset + '.json')),
+    argv = ['--app', preset, '--input', str(EXAMPLES / 'bigdata' / (preset + '.json')),
             *args, '--output', 'unused.png']
     plan = next(make_plans(next(read_requests(argv, make_parser()))))
     return plan.spec.template.configure(plan)
@@ -25,7 +26,7 @@ def config(preset, *args):
 
 class BigDataTest(unittest.TestCase):
     def test_manifest_and_defaults(self):
-        requests = read_requests(['--batch', str(EXAMPLES / 'bigdata.json')], make_parser())
+        requests = manifest_requests(EXAMPLES / 'bigdata.json', make_parser())
         configs = []
         for request in requests:
             plan = next(make_plans(request))
@@ -134,7 +135,7 @@ class BigDataTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown executor'):
             spark_snapshot(data, 'jobs')
 
-    def test_view_boundaries_and_legacy_abbreviations(self):
+    def test_view_boundaries_and_declared_aliases(self):
         for args in [('--stage-id', '0'), ('--node', 'worker02'), ('--view', 'sql', '--job-id', '1'),
                      ('--locale', 'zh-CN'), ('--ansi',), ('--ui-version', '3.4.2')]:
             with self.subTest(args=args), self.assertRaises(ValueError):

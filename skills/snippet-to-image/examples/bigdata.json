@@ -1,16 +1,16 @@
 {
   "version": 2,
-  "defaults": {"preset": "hadoop", "input": "bigdata/hadoop.json"},
+  "defaults": {"app": "hadoop", "input": "bigdata/hadoop.json"},
   "items": [
     {"view": "namenode", "output": "hadoop-namenode.png"},
     {"view": "datanodes", "output": "hadoop-datanodes.png", "width": 1540},
     {"view": "datanode", "node": "worker02", "output": "hadoop-datanode.png"},
     {"view": "yarn", "output": "hadoop-yarn.png", "width": 1560},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "jobs", "output": "spark-jobs.png"},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "job", "job_id": 1, "output": "spark-job.png"},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "stages", "output": "spark-stages.png"},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "stage", "stage_id": 2, "output": "spark-stage.png"},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "executors", "width": 1540, "output": "spark-executors.png"},
-    {"preset": "spark", "input": "bigdata/spark.json", "view": "sql", "query_id": 0, "output": "spark-sql.png"}
+    {"app": "spark", "input": "bigdata/spark.json", "view": "jobs", "output": "spark-jobs.png"},
+    {"app": "spark", "input": "bigdata/spark.json", "view": "job", "job_id": 1, "output": "spark-job.png"},
+    {"app": "spark", "input": "bigdata/spark.json", "view": "stages", "output": "spark-stages.png"},
+    {"app": "spark", "input": "bigdata/spark.json", "view": "stage", "stage_id": 2, "output": "spark-stage.png"},
+    {"app": "spark", "input": "bigdata/spark.json", "view": "executors", "width": 1540, "output": "spark-executors.png"},
+    {"app": "spark", "input": "bigdata/spark.json", "view": "sql", "query_id": 0, "output": "spark-sql.png"}
   ]
 }

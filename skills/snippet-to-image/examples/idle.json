@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset": "python-idle", "width": 740, "font_size": 16},
+  "defaults": {"app": "python-idle", "width": 740, "font_size": 16},
   "items": [
     {
       "view": "editor", "frame": "workspace", "line_numbers": true, "current_line": 7,

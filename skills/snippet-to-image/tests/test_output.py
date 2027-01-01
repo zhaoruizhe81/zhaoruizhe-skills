@@ -10,10 +10,10 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
+from scripts import snip
 from scripts.core.output import Output, Page, numbered, output_path, save_png
 from scripts.core.request import Request
 from scripts.engines.browser import Browser
-from scripts.render_snippet import main
 
 
 class OutputTests(unittest.TestCase):
@@ -74,14 +74,13 @@ class OutputTests(unittest.TestCase):
         jobs = [{'preset': 'vm', 'output': 'out/book.png'},
                 {'preset': 'vmware', 'input': 'scene.json', 'output': 'view.png'}]
         manifest.write_text(json.dumps({'version': 2, 'items': jobs}), encoding='utf-8')
-        for args in (['--preset', 'vm', '--input', str(self.target), '--output', str(self.target)],
-                     ['--batch', str(manifest)]):
+        for args in (['render', '--app', 'vm', '--input', str(self.target), '--output', str(self.target)],
+                     ['batch', str(manifest)]):
             with self.subTest(args=args), patch.object(Browser, 'image', side_effect=AssertionError), \
-                    patch('sys.stderr', new_callable=io.StringIO) as err, self.assertRaises(SystemExit) as failure:
-                main(args)
-            self.assertEqual(failure.exception.code, 2)
+                    patch('sys.stderr', new_callable=io.StringIO) as err:
+                self.assertEqual(snip.main(args), 2)
             self.assertIn('overwrite an input file', err.getvalue())
-            if '--batch' in args:
+            if args[0] == 'batch':
                 self.assertIn('item 1:', err.getvalue())
             self.assertEqual(self.target.read_bytes(), original)
             self.assertFalse(self.log.getvalue())
@@ -130,7 +129,7 @@ class OutputTests(unittest.TestCase):
                         items=[{'text': 'replacement', 'output': 'out/book.png'}])
             manifest.write_text(json.dumps(data), encoding='utf-8')
             with self.subTest(version=version):
-                main(['--batch', str(manifest)])
+                self.assertEqual(snip.main(['batch', str(manifest)]), 0)
                 with Image.open(self.target) as image:
                     image.verify()
 
@@ -141,8 +140,8 @@ class OutputTests(unittest.TestCase):
             data = dict(version=2, items=[{'text': 'keep', 'output': 'out/book.png'},
                                           {'input': source, 'output': 'other.png', 'rows': -1}])
             manifest.write_text(json.dumps(data), encoding='utf-8')
-            with patch('sys.stderr', new_callable=io.StringIO) as err, self.assertRaises(SystemExit):
-                main(['--batch', str(manifest)])
+            with patch('sys.stderr', new_callable=io.StringIO) as err:
+                self.assertEqual(snip.main(['batch', str(manifest)]), 2)
             if source == 'out/book.png':
                 self.assertIn('item 1: output would overwrite an input file', err.getvalue())
                 self.assertEqual(self.target.read_bytes(), b'original')
@@ -158,9 +157,8 @@ class OutputTests(unittest.TestCase):
                                {'text': 'two', 'unknown_setting': True, 'output': 'other.png'}])
             manifest.write_text(json.dumps(data), encoding='utf-8')
             self.target.write_bytes(b'old')
-            with self.subTest(version=version), patch('sys.stderr', new_callable=io.StringIO) as err, \
-                    self.assertRaises(SystemExit):
-                main(['--batch', str(manifest)])
+            with self.subTest(version=version), patch('sys.stderr', new_callable=io.StringIO) as err:
+                self.assertEqual(snip.main(['batch', str(manifest)]), 2)
             self.assertIn('item 2:', err.getvalue())
             with Image.open(self.target) as image:
                 image.verify()

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from tools import benchmark, verify, visual_diff
+from tools import benchmark, ci, verify, visual_diff
 
 
 class ToolTests(unittest.TestCase):
@@ -23,12 +23,28 @@ class ToolTests(unittest.TestCase):
         self.mask = self.root / 'mask.png'
 
     def cli(self, tool, *args, code=0):
-        path = verify.ROOT / 'tools' / (tool + '.py')
-        result = subprocess.run([sys.executable, '-B', path, *args], cwd=self.root,
+        command = ([verify.ROOT / 'tools/visual_diff.py'] if tool == 'visual_diff' else
+                   [verify.ROOT / 'scripts/snip.py', tool])
+        result = subprocess.run([sys.executable, '-B', *command, *args], cwd=self.root,
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, code, (result.stdout, result.stderr))
         self.assertEqual(result.stderr, '')
         return json.loads(result.stdout)
+
+    def test_ci_checks_gui_through_snip_before_running_tests(self):
+        with patch.object(ci, 'run', side_effect=[0, 0, 0, 1]) as run, \
+                patch.object(unittest.defaultTestLoader, 'discover') as discover:
+            self.assertEqual(ci.main([]), 1)
+        run.assert_called_with('scripts/snip.py', 'doctor', '--gui')
+        discover.assert_not_called()
+
+    def test_verify_and_benchmark_require_snip_in_selected_skill(self):
+        for tool in (verify, benchmark):
+            with self.subTest(tool=tool.__name__), contextlib.redirect_stderr(io.StringIO()) as err, \
+                    self.assertRaises(SystemExit) as error:
+                tool.main(['--skill', str(self.root)])
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn('scripts/snip.py', err.getvalue())
 
     def test_inventory_includes_each_example_batch_and_sql_output(self):
         batches = {}
@@ -162,13 +178,14 @@ class ToolTests(unittest.TestCase):
                 verify.check_targets(manifest)
 
     def test_partial_failure_and_unexpected_png_do_not_leak_renderer_logs(self):
-        entry = self.root / 'scripts' / 'render_snippet.py'
+        entry = self.root / 'scripts' / 'snip.py'
         entry.parent.mkdir()
         entry.write_text('''import os, sys
 from pathlib import Path
 from PIL import Image
-folder = Path(sys.argv[-1]).parent
-assert folder == Path.cwd() and not list(folder.glob('*.png'))
+folder = Path.cwd()
+assert sys.argv[1:] == ['batch', str(folder / 'terminals.json')]
+assert (folder / 'terminals.json').is_file() and not list(folder.glob('*.png'))
 assert (folder / 'creative' / 'coast-1.jpg').is_file()
 for key in ('XDG_CACHE_HOME', 'SNIPPET_CACHE_HOME'):
     assert Path(os.environ[key]).is_relative_to(folder.parent)
@@ -199,11 +216,19 @@ sys.exit(7)
         self.assertEqual(list(report.rglob('*.png')), [report / suite['files'][0]['mask']])
 
     def test_successful_process_must_produce_expected_files(self):
-        entry = self.root / 'scripts' / 'render_snippet.py'
+        entry = self.root / 'scripts' / 'snip.py'
         entry.parent.mkdir()
-        entry.write_text('pass\n', encoding='utf-8')
+        entry.write_text('''import sys
+from pathlib import Path
+work = Path.cwd()
+if sys.argv[1] == 'batch':
+    assert sys.argv[2:] == [str(work / 'terminals.json')]
+else:
+    assert sys.argv[1:] == ['render', '--ansi', '--input', str(work / 'input.log'),
+                           '--split-lines', '50', '--output', str(work / 'page.png')]
+''', encoding='utf-8')
         summary = self.cli('verify', '--suite', 'terminals', '--skill', self.root, '--report', self.root / 'report', code=1)
-        self.assertEqual((summary['generated'], summary['passed']), (0, 0))
+        self.assertEqual((summary['generated'], summary['passed'], summary['render_failures']), (0, 0, 0))
         result = self.cli('benchmark', '--case', 'log', '--skill', self.root, '--lines', '51', '--repeat', '2', code=1)
         self.assertEqual([s['expected_pngs'] for s in result['samples']], [2, 2])
         self.assertTrue(all(s['returncode'] == 0 and not s['ok'] for s in result['samples']))
@@ -212,11 +237,19 @@ sys.exit(7)
         for case, count in [('log', 2), ('grid', 3), ('mysql', 3), ('gui', 2)]:
             args, names = benchmark.prepare(self.root, case, count)
             if case == 'gui':
+                self.assertEqual(args, ['batch', self.root / 'batch.json'])
                 batch = json.loads(args[1].read_text(encoding='utf-8'))
-                self.assertEqual({job['output'] for job in batch['items']}, {'gui-1.png', 'gui-2.png'})
-                self.assertEqual(len(names), 2)
+                self.assertEqual(batch, {'version': 2, 'items': [
+                    {'app': 'xshell', 'text': f'job {i}\n\x1b[32mOK\x1b[0m', 'output': f'gui-{i}.png'}
+                    for i in (1, 2)]})
+                self.assertEqual(names, {'gui-1.png', 'gui-2.png'})
             else:
-                lines = args[2].read_text(encoding='utf-8').splitlines()
+                source = self.root / ('input.log' if case == 'log' else 'input.csv')
+                expected = {'log': ['--ansi'], 'grid': ['--app', 'navicat', '--frame', 'none', '--grid'],
+                            'mysql': ['--app', 'mysql', '--frame', 'none', '--mysql-table']}[case]
+                self.assertEqual(args, ['render', *expected, '--input', source, '--split-lines', '50',
+                                        '--output', self.root / 'page.png'])
+                lines = source.read_text(encoding='utf-8').splitlines()
                 self.assertEqual(len(lines), count + int(case in ('grid', 'mysql')))
                 self.assertEqual(names, {'page-001.png'})
 

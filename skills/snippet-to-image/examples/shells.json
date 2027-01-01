@@ -3,19 +3,19 @@
   "defaults": {"ui_os": "windows", "locale": "zh-CN"},
   "items": [
     {
-      "preset": "cmd", "view": "console", "width": 738, "rows": 19,
+      "app": "cmd", "view": "console", "width": 738, "rows": 19,
       "text": "Microsoft Windows [版本 10.0.19045.5131]\n(c) Microsoft Corporation。保留所有权利。\n\nC:\\Users\\Chen>cd /d D:\\Projects\\Weather\n\nD:\\Projects\\Weather>dir /a-d\n 驱动器 D 中的卷是 Data\n 卷的序列号是 A438-15CB\n\n D:\\Projects\\Weather 的目录\n\n2026/05/11  09:32             3,782 daily.csv\n2026/05/11  09:47             1,205 report.ps1\n2026/05/11  09:53               384 summary.txt\n               3 个文件          5,371 字节\n               0 个目录  94,835,339,264 可用字节\n\nD:\\Projects\\Weather>",
       "output": "shells-cmd-console.png"
     },
     {
-      "preset": "cmd", "view": "windows-terminal", "width": 880, "rows": 14,
+      "app": "cmd", "view": "windows-terminal", "width": 880, "rows": 14,
       "tabs": ["Windows PowerShell", "命令提示符", "PowerShell 7"], "active_tab": 2,
       "command": "tree /f", "cwd": "D:\\Projects\\Weather",
       "text": "卷 Data 的文件夹 PATH 列表\n卷序列号为 A438-15CB\nD:.\n│  README.md\n│  report.ps1\n│\n├─data\n│      daily.csv\n│\n└─out\n        summary.txt\n\nD:\\Projects\\Weather>",
       "output": "shells-cmd-tabs.png"
     },
     {
-      "preset": "cmd", "view": "terminal", "frame": "workspace", "width": 1080,
+      "app": "cmd", "view": "terminal", "frame": "workspace", "width": 1080,
       "tabs": ["命令提示符", "Windows PowerShell"], "split": 48, "focus": "right", "rows": 13,
       "command": "type data\\daily.csv", "cwd": "D:\\Weather",
       "text": "Date,Station,High,Low\n2026-05-07,East,22,15\n2026-05-08,East,23,16\n2026-05-09,East,25,17\n2026-05-10,East,26,17\n2026-05-11,East,24,15\n\nD:\\Weather>dir out /b\nsummary.txt\n\nD:\\Weather>",
@@ -23,19 +23,19 @@
       "output": "shells-cmd-split.png"
     },
     {
-      "preset": "powershell", "view": "console", "width": 814, "rows": 16,
+      "app": "powershell", "view": "console", "width": 814, "rows": 16,
       "text": "Windows PowerShell\n版权所有 (C) Microsoft Corporation。保留所有权利。\n\nPS C:\\Users\\Chen> \u001b[93mSet-Location\u001b[0m D:\\Weather\nPS D:\\Weather> \u001b[93mGet-ChildItem\u001b[0m .\\data\\\n\n\n    目录: D:\\Weather\\data\n\n\nMode                 LastWriteTime         Length Name\n----                 -------------         ------ ----\n-a----         2026/5/11      9:32           3782 daily.csv\n\n\nPS D:\\Weather> ",
       "output": "shells-powershell-console.png"
     },
     {
-      "preset": "powershell", "view": "windows-terminal", "width": 1140, "rows": 12,
+      "app": "powershell", "view": "windows-terminal", "width": 1140, "rows": 12,
       "tabs": ["命令提示符", "Windows PowerShell", "PowerShell 7"], "active_tab": 2,
       "split": 54, "text": "PS D:\\Weather> \u001b[93mImport-Csv\u001b[0m .\\data\\daily.csv | \u001b[93mFormat-Table\u001b[0m\n\nDate       Station High Low\n----       ------- ---- ---\n2026-05-07 East    22   15\n2026-05-08 East    23   16\n2026-05-09 East    25   17\n2026-05-10 East    26   17\n2026-05-11 East    24   15\n\n\nPS D:\\Weather> ",
       "right_text": "PS D:\\Weather> \u001b[93m.\\report.ps1\u001b[0m\n\nCount    : 5\nAverage  : 24\nSum      :\nMaximum  : 26\nMinimum  : 22\nProperty : High\n\n\nPS D:\\Weather> ",
       "output": "shells-powershell-terminal.png"
     },
     {
-      "preset": "powershell", "view": "ise", "width": 916, "rows": 12,
+      "app": "powershell", "view": "ise", "width": 916, "rows": 12,
       "tabs": ["collect.ps1", "report.ps1"], "active_tab": 2, "current_line": 7,
       "editor_text": "# 统计东站每日最高气温\n$path = Join-Path $PSScriptRoot 'data\\daily.csv'\n$records = Import-Csv -Path $path\n\n$east = $records | Where-Object { $_.Station -eq 'East' }\nif ($east) {\n    $east | Measure-Object -Property High -Average -Maximum -Minimum\n}",
       "command": "D:\\Weather\\report.ps1", "cwd": "D:\\Weather",

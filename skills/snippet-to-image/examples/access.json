@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "defaults": {"preset":"access", "catalog_file":"access/school.json"},
+  "defaults": {"app":"access", "catalog_file":"access/school.json"},
   "items": [
     {"view":"explorer", "node":"学生", "output":"access-explorer.png"},
     {"view":"explorer", "node":"按班级查成绩", "region":"navigation", "output":"access-navigation.png"},

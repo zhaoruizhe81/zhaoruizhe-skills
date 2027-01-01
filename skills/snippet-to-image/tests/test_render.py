@@ -7,12 +7,12 @@ from pathlib import Path
 from PIL import Image, ImageChops
 from pygments.lexers import get_lexer_by_name
 
+from scripts import snip
 from scripts.content.source import prepare_text
 from scripts.core.output import save_png
 from scripts.engines.browser import Browser
 from scripts.fonts import FontSet
 from scripts.parsers import Span, THEMES, parse_lines
-from scripts.render_snippet import main
 from scripts.renderer import cells, crop_to_content, text_block
 
 
@@ -32,8 +32,8 @@ class InputTests(unittest.TestCase):
             src = Path(tmp, 'example.py')
             src.write_text('print("中文")\n', encoding='utf-16')
             a, b = Path(tmp, 'a.png'), Path(tmp, 'b.png')
-            main(['--input', str(src), '--output', str(a)])
-            main(['--text', 'print("中文")', '--lexer', 'python', '--output', str(b)])
+            self.assertEqual(snip.main(['render', str(src), '-o', str(a)]), 0)
+            self.assertEqual(snip.main(['render', '--text', 'print("中文")', '--lexer', 'python', '-o', str(b)]), 0)
             self.assertEqual(a.read_bytes(), b.read_bytes())
 
 

@@ -1,5 +1,7 @@
 # snippet-to-image 5.5.0 · 离线 Chromium 渲染与验收
 
+> 本文记录 V5 的行为和命令。当前版本请看 [snip 使用指南与迁移表](../references/cli.md)。
+
 代码、终端、数据库结果和软件窗口共用一个离线 Chromium 会话。132 条视图注册中有 111 条窗口视图、21 条文档视图，沿用 87 个公开参数。完整列表见[能力表](../references/capabilities.md)和 [JSON](../references/capabilities.json)。
 
 ## 从 4.2 升级

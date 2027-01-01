@@ -8,7 +8,7 @@ class VSCodeGuiTests(WorkspaceCase, unittest.TestCase):
         source = 'def answer():\n\treturn 42'
         for mode, color in [('dark', 'rgb(30, 30, 30)'), ('light', 'rgb(255, 255, 255)')]:
             with self.subTest(mode=mode), self.page(
-                    '--preset', 'vscode-' + mode, '--view', 'editor', '--frame', 'workspace',
+                    '--app', 'vscode-' + mode, '--view', 'editor', '--frame', 'workspace',
                     '--project', 'Demo', '--project-tree', 'README.md', '--tabs', r'test/app.py,src\app.py',
                     '--active-tab', '2', '--current-line', '2', '--text', source) as page:
                 root = page.locator('#workspace')
@@ -27,7 +27,7 @@ class VSCodeGuiTests(WorkspaceCase, unittest.TestCase):
 
     def test_terminal_only_and_paired_session(self):
         markup = '<img src="https://example.invalid/">'
-        args = ('--preset', 'vscode-dark', '--view', 'terminal', '--width', '540',
+        args = ('--app', 'vscode-dark', '--view', 'terminal', '--width', '540',
                 '--text', '\033[32mOK\033[0m\n' + markup)
         with self.page(*args, '--frame', 'workspace') as page:
             self.assertFalse(page.locator('.sidebar, .activity, .editor, .status').count())
@@ -46,7 +46,7 @@ class VSCodeGuiTests(WorkspaceCase, unittest.TestCase):
     def test_debug_narrow_workspace_and_literal_values(self):
         source = '# ' + '检查' * 45 + '\nn = 2\nprint(n)'
         markup = '<b>literal</b>'
-        args = ('--preset', 'vscode-light', '--view', 'debug', '--width', '540',
+        args = ('--app', 'vscode-light', '--view', 'debug', '--width', '540',
                 '--tabs', 'constants.py,helpers.py,src/main.py', '--active-tab', '3',
                 '--breakpoints', '2,3', '--current-line', '2', '--run-name', 'Python: 当前文件',
                 '--variable', 'n=2', '--variable', 'tag=' + markup, '--editor-text', source, '--text', '暂停')
@@ -72,7 +72,7 @@ class VSCodeGuiTests(WorkspaceCase, unittest.TestCase):
             self.assertEqual(page.locator('.console .line-text').text_content(), '暂停')
 
     def test_problems_respect_locations_and_active_path(self):
-        args = ('--preset', 'vscode-light', '--view', 'problems', '--tabs', 'test/app.py,src/app.py',
+        args = ('--app', 'vscode-light', '--view', 'problems', '--tabs', 'test/app.py,src/app.py',
                 '--active-tab', '2', '--editor-text', 'import os\nprint(count, avg)')
         other = 'test/app.py:1:1: error: 其他文件\nsrc/app.py:9:1: warning: 越界\n普通日志 <b>提示</b>'
         with self.page(*args, '--text', other) as page:
@@ -93,7 +93,7 @@ class VSCodeGuiTests(WorkspaceCase, unittest.TestCase):
             self.assertEqual(page.locator('.problem-row.selected .location').text_content(), '[行 1, 列 8]')
 
     def test_region_capture_follows_the_source_selection(self):
-        args = ('--preset', 'vscode-dark', '--view', 'debug', '--text', 'a = 1\nb = 2',
+        args = ('--app', 'vscode-dark', '--view', 'debug', '--text', 'a = 1\nb = 2',
                 '--current-line', '2', '--breakpoints', '2', '--region', 'current-line')
         with self.page(*args) as page:
             row = page.locator('.source-line.current').bounding_box()

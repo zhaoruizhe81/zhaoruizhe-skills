@@ -9,11 +9,13 @@ from unittest.mock import patch
 
 from PIL import ImageChops
 
+from scripts import snip
+from scripts.cli import make_parser
+from scripts.commands.render import read_requests
 from scripts.core.plan import make_plans
 from scripts.core.presentation import Annotation, parse_annotations
 from scripts.core.request import Request
 from scripts.engines.browser import Browser
-from scripts.render_snippet import main, make_parser, read_requests
 
 
 def plan(*args):
@@ -22,7 +24,7 @@ def plan(*args):
 
 
 class RequestTests(unittest.TestCase):
-    def test_legacy_prefixes_keep_their_meaning(self):
+    def test_declared_aliases_accept_separate_and_attached_values(self):
         args = make_parser().parse_args(['--ui', 'windows', '--an', '--re', 'data.csv', '--u', 'test', '--v', 'editor'])
         self.assertEqual(vars(args), dict(ui_os='windows', ansi=True, result=[Path('data.csv')],
                                          username='test', view='editor'))
@@ -50,21 +52,19 @@ class RequestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_CACHE_HOME=temp), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
             folder = Path(temp)
-            args = ['--output', str(folder / 'doc.png'), '--split-lines', '2', '--text']
-            main([*args, '1\n2\n3\n4\n5'])
+            args = ['render', '--output', str(folder / 'doc.png'), '--split-lines', '2', '--text']
+            self.assertEqual(snip.main([*args, '1\n2\n3\n4\n5']), 0)
             first, last = folder / 'doc-001.png', folder / 'doc-003.png'
             original = first.read_bytes()
-            with self.assertRaises(SystemExit):
-                main([*args, 'x', '--dpi', '110000000'])
+            self.assertEqual(snip.main([*args, 'x', '--dpi', '110000000']), 2)
             self.assertIn('--dpi must be at most', errors.getvalue())
             self.assertEqual(first.read_bytes(), original)
             batch = folder / 'jobs.json'
             batch.write_text(json.dumps({'items': [dict(text='x', output='doc.png', split_lines=2),
                                                   dict(input='missing.txt', output='oops.png')]}))
-            with self.assertRaises(SystemExit):
-                main(['--batch', str(batch)])
+            self.assertEqual(snip.main(['batch', str(batch)]), 2)
             old = last.read_bytes()
-            main([*args, 'x'])
+            self.assertEqual(snip.main([*args, 'x']), 0)
             self.assertEqual(list(folder.glob('*.png')), [first])
             archived, = folder.glob('.snippet-to-image-archive/pages-*/doc-003.png')
             self.assertEqual(archived.read_bytes(), old)
@@ -88,7 +88,7 @@ class CaptureTests(unittest.TestCase):
         return self.gui.image(t, t.configure(p, clock=None), p.request.scale, request=p.request)
 
     def test_region_matches_split_and_hidden_targets_fail(self):
-        args = ['--preset', 'xshell', '--text', 'left', '--right-text', 'right', '--width', '810']
+        args = ['--app', 'xshell', '--text', 'left', '--right-text', 'right', '--width', '810']
         with self.render(*args) as full, self.render(*args, '--region', 'right') as right:
             self.assertLess(right.width, full.width / 2)
             expected = full.crop((full.width - right.width, 0, full.width, full.height))
@@ -100,7 +100,7 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(self.gui.browser.contexts, [])
 
     def test_zoom_and_export_scale_are_independent(self):
-        args = ['--preset', 'xshell', '--text', 'ok', '--width', '801', '--rows', '2']
+        args = ['--app', 'xshell', '--text', 'ok', '--width', '801', '--rows', '2']
         with self.render(*args) as original, self.render(*args, '--ui-scale', '1.25') as zoomed, \
                 self.render(*args, '--scale', '2') as doubled:
             self.assertEqual(zoomed.width, 801)
@@ -108,7 +108,7 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(doubled.size, tuple(2 * s for s in original.size))
 
     def test_arrow_and_box_track_scaled_target(self):
-        args = ['--preset', 'vm', '--view', 'summary', '--ui-version', '17', '--text', 'Demo',
+        args = ['--app', 'vm', '--view', 'summary', '--ui-version', '17', '--text', 'Demo',
                 '--ui-scale', '1.25', '--region', 'summary']
         for kind, target in (('arrow', 'start-button'), ('box', 'devices')):
             annotation = json.dumps([dict(type=kind, target=target, color='#e60012')])
@@ -125,7 +125,7 @@ class CaptureTests(unittest.TestCase):
                 self.assertIn((230, 0, 18), (color for _, color in colors))
 
     def test_interface_language_changes_menus_only(self):
-        args = ['--preset', 'wireshark', '--input', str(Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json')]
+        args = ['--app', 'wireshark', '--input', str(Path(__file__).resolve().parents[1] / 'examples/wireshark/dns.json')]
         locales = ('zh-CN', 'en-US')
         for region in ('workspace', 'bytes'):
             with self.render(*args, '--region', region, '--locale', locales[0]) as zh, \

@@ -1,14 +1,9 @@
 """Develop trusted local plugins without publishing them to the user's plugin home."""
 import json
 import shutil
-import sys
 import tempfile
 import zipfile
-from contextlib import redirect_stdout
 from pathlib import Path
-
-if not __package__:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.core.artifacts import atomic_writer
 from scripts.plugins import discovery, manager
@@ -106,32 +101,24 @@ def prepare(command, source, output=None):
                 raise ValueError(f'输出文件名应以 {suffix} 结尾')
 
         # The child sees a second copy, so import-time side effects never enter the archive.
-        probe = [Path(__file__).resolve(), name] if command == 'build' else None
-        report = manager._preflight(work, plugins, checking, name, isolated=True, command=probe)
+        preview = work / 'preview.png' if command == 'build' else None
+        report = manager._preflight(work, plugins, checking, name, isolated=True, preview=preview)
         result = dict(id=name, version=candidate.version, path=str(source), views=report['views'])
         if command == 'validate':
             return result
         with atomic_writer(_destination(target, source)) as stream:
             if command == 'build':
-                with (work / 'preview.png').open('rb') as preview:
-                    shutil.copyfileobj(preview, stream)
+                with preview.open('rb') as image:
+                    shutil.copyfileobj(image, stream)
                 result.update(width=report['width'], height=report['height'])
             else:
                 _archive(candidate.path, stream)
         return {**result, 'output': str(target)}
 
 
-def _preview(name):
-    try:
-        with redirect_stdout(sys.stderr):
-            from scripts.plugins.runtime import check_plugin
-            report = check_plugin(name, render=True, preview=Path.cwd() / 'preview.png')
-    except (Exception, SystemExit) as exc:
-        print(json.dumps(dict(ok=False, error=f'{name} 试绘失败，{str(exc) or type(exc).__name__}')))
-        return 2
-    print(json.dumps(dict(ok=True, **report)))
-    return 0
-
-
-if __name__ == '__main__':
-    raise SystemExit(_preview(sys.argv[1]))
+def preview(name, output):
+    target = _destination(output)
+    if target.suffix.lower() != '.png':
+        raise ValueError('输出文件名应以 .png 结尾')
+    report = manager.check(name, render=True, preview=target)
+    return {**report, 'output': str(target)}

@@ -8,9 +8,10 @@ from unittest.mock import patch
 
 from PIL import Image, ImageChops
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
 from scripts.core.session import RenderSession
-from scripts.render_snippet import make_parser, read_requests
 
 
 class WindowsConsole(unittest.TestCase):
@@ -26,8 +27,8 @@ class WindowsConsole(unittest.TestCase):
                 raise unittest.SkipTest(str(exc).splitlines()[0]) from exc
             raise
 
-    def render(self, text, *options):
-        args = ['--preset', 'navicat', '--view', 'terminal', '--text', text, '--output', 'unused.png', *options]
+    def render(self, text, *options, app='navicat'):
+        args = ['--app', app, '--view', 'terminal', '--text', text, '--output', 'unused.png', *options]
         plan = next(make_plans(next(read_requests(args, make_parser()))))
         template = plan.spec.template
         with self.gui.image(template, template.configure(plan), plan.request.scale) as image:
@@ -41,7 +42,7 @@ class WindowsConsole(unittest.TestCase):
         self.assertIsNone(ImageChops.difference(plain, full.crop((0, 58, 600, full.height))).getbbox())
         self.assertEqual(plain.getpixel((0, 0)), (255, 255, 255))
         self.assertEqual(plain.getpixel((584, 0)), (241, 241, 241))
-        dark = self.render(text, '--preset', 'navicat-dark', '--scale', '2', '--width', '480')
+        dark = self.render(text, '--scale', '2', '--width', '480', app='navicat-dark')
         self.assertEqual(dark.size, (960, plain.height * 2))
         self.assertEqual(dark.getpixel((0, 0)), (32, 33, 36))
 
@@ -92,7 +93,7 @@ class WindowsConsole(unittest.TestCase):
 
     def test_mixed_manifest_reuses_process_and_closes_pages(self):
         manifest = Path(__file__).resolve().parents[1] / 'examples' / 'windows.json'
-        requests = read_requests(['--batch', str(manifest)], make_parser())
+        requests = manifest_requests(manifest, make_parser())
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
                 patch.object(self.gui, '_launch', side_effect=AssertionError), \
                 patch.object(self.gui.browser, 'new_page', wraps=self.gui.browser.new_page) as open_page:

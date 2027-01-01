@@ -1,0 +1,77 @@
+"""Render a single request or a batch with one session and a shared output policy."""
+import json
+import sys
+from contextlib import nullcontext, redirect_stdout
+from pathlib import Path
+
+from scripts.apps.catalog import application_defaults
+from scripts.arguments import SnipParser
+from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.core.manifest import cli_values, read_manifest
+from scripts.core.resources import dependencies
+from scripts.core.request import Request
+from scripts.core.session import RenderSession
+
+
+def _manifest_inputs(manifest, data, parser):
+    # Preflight the effective jobs, never the unmerged defaults. Keep errors in render order.
+    for _, values, _ in batch_items(manifest, parser, data=data, indexing=True):
+        yield from dependencies(values)
+
+
+def _request(values, parser):
+    if '_file' in values:
+        if any(k in values for k in ('input', 'text', 'sql_file')):
+            raise ValueError('FILE 与 --input、--text、--sql-file 只能选一个')
+        values['input'] = values.pop('_file')
+    application_defaults(values)
+    if 'output' not in values and 'output_dir' not in values:
+        source = values.get('input') or values.get('sql_file')
+        if source is None:
+            raise ValueError('没有输入文件名，请用 -o 指定输出 PNG')
+        suffix = '-snippet.png' if source.suffix.lower() == '.png' else '.png'
+        values['output'] = source.with_name(source.stem + suffix)
+    return Request.from_values(cli_values(values, parser.option_specs))
+
+
+def _parse_render(argv, parser):
+    values = vars(parser.parse_args(argv))
+    as_json = values.pop('_json', False)
+    return _request(values, parser), as_json
+
+
+def read_requests(argv, parser):
+    request, _ = _parse_render(argv, parser)
+    yield request
+
+
+def manifest_requests(path, parser, *, protect=None):
+    manifest = path.expanduser()
+    data = read_manifest(manifest)
+    if protect is not None:
+        protect(_manifest_inputs(manifest, data, parser), manifest=manifest)
+    for index, fields, origins in batch_items(manifest, parser, data=data):
+        yield Request.from_values(fields, origins=origins, index=index, base=manifest.parent)
+
+
+def main(argv, *, batch=False):
+    parser = make_parser()
+    if batch:
+        command = SnipParser(prog='snip batch', description='按 JSON 清单生成 PNG，路径相对清单所在目录。')
+        command.add_argument('manifest', type=Path, metavar='MANIFEST')
+        command.add_argument('--json', action='store_true', help='列出生成的 PNG 绝对路径')
+        args = command.parse_args(argv)
+        as_json = args.json
+    else:
+        request, as_json = _parse_render(argv, parser)
+    with redirect_stdout(sys.stderr) if as_json else nullcontext(), RenderSession() as session:
+        requests = (manifest_requests(args.manifest, parser, protect=session.output.protect_paths)
+                    if batch else (request,))
+        for request in requests:
+            session.render(request)
+    if as_json:
+        outputs = sorted(map(str, session.output.written))
+        print(json.dumps(dict(ok=True, command='batch' if batch else 'render', count=len(outputs),
+                              outputs=outputs), ensure_ascii=False))
+    return 0

@@ -261,7 +261,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "access",
+    "app": "access",
     "view": "datasheet",
     "frame": "workspace",
     "text": "OK"

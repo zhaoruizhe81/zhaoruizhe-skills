@@ -28,12 +28,14 @@ def _application(values):
     return catalog.app_name(catalog.resolve(values)[0])
 
 
-def _switch_view(inherited, defaults, item, active, paired):
+def _switch_view(inherited, defaults, item, active, paired, app):
     preset, _, previous = catalog.resolve(defaults)
     old_app = catalog.app_name(preset)
     if (active & STYLES or 'preset' in item) and old_app != catalog.app_name(item.get('preset')):
         if old_app:
             _drop(inherited, ('tabs', 'active_tab', 'project_tree', 'node', 'panel', 'catalog_file'))
+            if app:
+                inherited.pop('frame', None)
             _drop(inherited, DATABASE)
         if old_app or not catalog.has_view(item.get('preset'), inherited.get('view')):
             inherited.pop('view', None)
@@ -55,7 +57,7 @@ def _switch_view(inherited, defaults, item, active, paired):
         _drop(inherited, APP_PRESENTATION)
 
 
-def inherit(defaults, item, *, mode_given):
+def inherit(defaults, item, *, mode_given, app=False):
     # False and null replace just the named key. Only active alternatives reset a group.
     active = {k for k, v in item.items() if v is not None and v is not False}
     inherited = {k: v for k, v in defaults.items() if k not in item}
@@ -69,6 +71,8 @@ def inherit(defaults, item, *, mode_given):
     if mode_given or active & FLAGS or ('lexer' in active and not paired):
         _drop(inherited, FLAGS if paired else MODES)
     _sql(inherited, defaults, item, active)
-    _switch_view(inherited, defaults, item, active, paired)
+    _switch_view(inherited, defaults, item, active, paired, app)
     inherited.update((k, v) for k, v in item.items() if v is not None)
+    if app:
+        catalog.application_defaults(inherited)
     return inherited

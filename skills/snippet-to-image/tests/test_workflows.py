@@ -1,5 +1,3 @@
-import contextlib
-import io
 import json
 import tempfile
 import unittest
@@ -12,7 +10,7 @@ from scripts.fonts import FontSet
 from scripts.pages import pages, wrap_line
 from scripts.parsers import Span, THEMES, parse_lines
 from scripts.presets import PRESETS, font_candidates
-from scripts.render_snippet import main
+from cli_case import run_cli
 
 
 class Workflows(unittest.TestCase):
@@ -21,13 +19,9 @@ class Workflows(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def invoke(self, *args):
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            main(list(args))
-
     def image(self, *args):
         path = self.root / 'check.png'
-        self.invoke(*args, '--output', str(path))
+        run_cli('render', *args, '--output', str(path))
         with Image.open(path) as image:
             return image.copy()
 
@@ -61,7 +55,7 @@ class Workflows(unittest.TestCase):
             {'text': 'abcdefghij', 'max_columns': 4, 'split_lines': 2,
              'preset': 'cmd', 'mode': 'plain', 'output': 'pages.png'}]}
         manifest.write_text(json.dumps(config))
-        self.invoke('--batch', str(manifest))
+        run_cli('batch', str(manifest))
         self.assertEqual(sorted(p.name for p in self.root.rglob('*.png')),
                          ['log.png', 'pages-001.png', 'pages-002.png'])
         with Image.open(self.root / 'sub/log.png') as result:
@@ -70,14 +64,14 @@ class Workflows(unittest.TestCase):
         config['items'].append(config['items'][0])
         manifest.write_text(json.dumps(config))
         with self.assertRaises(SystemExit):
-            self.invoke('--batch', str(manifest))
+            run_cli('batch', str(manifest))
 
     def test_environment_fonts_and_log_preservation(self):
         font = FontSet('abc', None, 14).primary.getname()[0]
         for system, family in [('windows', 'Consolas'), ('linux', 'Ubuntu Mono'), ('macos', 'Menlo')]:
             self.assertEqual(font_candidates(system, 'vscode-dark')[0], family)
             self.assertEqual(font_candidates(system, 'idea')[:2], ('JetBrains Mono', family))
-            log = ['--text', 'PS C:\\new\\test> echo OK\nOK', '--preset', 'idea', '--font', font]
+            log = ['--text', 'PS C:\\new\\test> echo OK\nOK', '--app', 'idea', '--frame', 'none', '--font', font]
             self.assertEqual(self.image(*log, '--os', system).tobytes(), self.image(*log).tobytes())
 
     def test_system_defaults_and_overrides(self):
@@ -85,13 +79,14 @@ class Workflows(unittest.TestCase):
                                        ('linux', 'bash', 'ubuntu'), ('macos', 'zsh', 'light')]:
             opts = ['--os', system, '--command', 'java Main', '--shell', shell]
             actual = self.image(*opts)
-            explicit = self.image(*opts, '--theme' if default == 'light' else '--preset', default)
+            style = ('--theme', default) if default == 'light' else ('--app', default, '--frame', 'none')
+            explicit = self.image(*opts, *style)
             self.assertEqual(actual.tobytes(), explicit.tobytes())
             custom = self.image(*opts, '--theme', 'graphite')
             self.assertEqual(max(custom.getcolors(10000))[1], THEMES['graphite'].background)
 
     def test_prompt_separate_from_decoding(self):
-        opts = ['--os', 'windows', '--preset', 'idea', '--ansi']
+        opts = ['--os', 'windows', '--app', 'idea', '--frame', 'none', '--ansi']
         actual = self.image(*opts, '--command', r'type C:\new\test', '--cwd', r'D:\temp',
                             '--decode-escapes', '--text', r'0%\r\033[32mOK\033[0m\n完成')
         expected = self.image(*opts, '--text', r'PS D:\temp> type C:\new\test' + '\n\x1b[32mOK\x1b[0m\n完成')
@@ -104,13 +99,13 @@ class Workflows(unittest.TestCase):
                              'output': 'linux.png', 'text': 'OK'},
                             {'os': 'windows', 'shell': 'cmd', 'output': 'win.png', 'split_lines': 1}]}
         manifest.write_text(json.dumps(config))
-        self.invoke('--batch', str(manifest))
+        run_cli('batch', str(manifest))
         self.assertFalse((self.root / 'win-002.png').exists())
         for name, system, text in [('linux.png', 'linux', 'dev@vm:~/demo$ java Main\nOK'),
                                    ('win-001.png', 'windows', r'C:\Users\dev>java Main')]:
             with Image.open(self.root / name) as result:
-                self.assertEqual(result.tobytes(), self.image('--os', system, '--preset', 'idea',
-                                                              '--text', text).tobytes())
+                self.assertEqual(result.tobytes(), self.image('--os', system, '--app', 'idea',
+                                                              '--frame', 'none', '--text', text).tobytes())
 
     def test_environment_errors(self):
         for args in [(), ('--text', 'ok', '--cwd', '/tmp'), ('--command', 'ls'),
@@ -127,7 +122,7 @@ class Workflows(unittest.TestCase):
             ('navicat-dark', '252526', '70b7ff', 'd6a6ff'),
         ]:
             with self.subTest(preset=preset):
-                opts = ['--preset', preset, '--scale', '2']
+                opts = ['--app', preset, '--frame', 'none', '--scale', '2']
                 image = self.image(*opts, '--text', sql)
                 colors = {color for count, color in image.getcolors(100000)}
                 for color in (background, keyword, function):
@@ -140,7 +135,7 @@ class Workflows(unittest.TestCase):
 
     def test_presets_and_gap(self):
         for name, preset in PRESETS.items():
-            img = self.image('--text', 'print(42)\nprint(43)', '--lexer', 'python', '--preset', name)
+            img = self.image('--text', 'print(42)\nprint(43)', '--lexer', 'python', '--app', name, '--frame', 'none')
             self.assertEqual(max(img.getcolors(10000))[1], preset.background)
             diff = ImageChops.difference(img, Image.new('RGB', img.size, preset.background))
             self.assertEqual(diff.getbbox(), (0, 0, *img.size))

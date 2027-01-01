@@ -18,7 +18,7 @@ class VmwareGuiMixin:
             self.assertEqual(page.locator('.tab.active .tab-name').inner_text(), 'Ubuntu 22.04')
 
     def test_vmware_tty_boxes_and_ubuntu(self):
-        with self.page('--preset', 'vmware', '--text', 'progress\r\033[2K完成\n第二行\n$ ',
+        with self.page('--app', 'vmware', '--text', 'progress\r\033[2K完成\n第二行\n$ ',
                        '--rows', '3', '--box', '完成..第二行', '--frame', 'session') as page:
             self.assertFalse(page.locator('.library, .menubar').count())
             self.assertTrue(page.locator('.tabs').is_visible())
@@ -44,7 +44,7 @@ class VmwareGuiMixin:
                 panel = page.locator('.device-panel')
                 self.assertEqual(panel.get_attribute('data-device'), key)
                 self.assertIn(label, panel.inner_text())
-        with self.page('--preset', 'vm', '--view', 'settings', '--vm-device', 'cpu',
+        with self.page('--app', 'vm', '--view', 'settings', '--vm-device', 'cpu',
                        '--frame', 'none', '--width', '480') as page:
             self.assertFalse(page.locator('.device-row, .vm-tabs').count())
             self.assertEqual(page.locator('.vm-total').inner_text(), '4')
@@ -55,7 +55,7 @@ class VmwareGuiMixin:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'desktop.png'
             Image.new('RGB', (80, 45), '#112233').save(path)
-            with self.page('--preset', 'vm', '--input', str(path), '--frame', 'none', '--width', '640') as page:
+            with self.page('--app', 'vm', '--input', str(path), '--frame', 'none', '--width', '640') as page:
                 self.assertFalse(page.locator('.tabs, .status-bar, .vm-tty, .library').count())
                 self.assertEqual(page.locator('.guest-screen').bounding_box(),
                                  dict(x=0, y=0, width=640, height=360))

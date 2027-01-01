@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "defaults": {"preset": "vmware", "input": "vmware/lab.json"},
+  "defaults": {"app": "vmware", "input": "vmware/lab.json"},
   "items": [
     {"view": "summary", "input": "vmware/start.json", "output": "vmware-start.png"},
     {"view": "summary", "output": "vmware-summary.png"},
     {"input": "vmware/desktop.json", "rows": 25, "font_size": 17, "line_gap": 2, "output": "vmware-ubuntu.png"},
-    {"preset": "vm", "input": "vmware/tty.txt", "vm_name": "Ubuntu Server 22.04", "width": 1120,
+    {"app": "vm", "input": "vmware/tty.txt", "vm_name": "Ubuntu Server 22.04", "width": 1120,
      "rows": 18, "line_gap": 2, "box": "python3 grades.py..Average", "output": "vmware-console.png"},
     {"view": "settings", "vm_device": "memory", "output": "vmware-memory.png"},
     {"view": "settings", "vm_device": "cpu", "output": "vmware-cpu.png"},

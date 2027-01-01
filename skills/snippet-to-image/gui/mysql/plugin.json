@@ -165,7 +165,7 @@
     "vendor/xterm/lib/xterm.js"
   ],
   "sample": {
-    "preset": "mysql",
+    "app": "mysql",
     "view": "client",
     "frame": "workspace"
   }

@@ -10,19 +10,21 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from scripts import snip
 from scripts.apps import xshell
 from scripts.apps.catalog import lookup
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
 from scripts.core.session import RenderSession
 from scripts.engines.browser import Browser, GUI_ROOT
-from scripts.render_snippet import main, make_parser, read_requests
 
 
 TEMPLATE = lookup('xshell', 'terminal').template
 
 
 def configuration(*options, clock=datetime.now):
-    args = ['--preset', 'xshell', '--output', 'unused.png', *options]
+    args = ['--app', 'xshell', '--output', 'unused.png', *options]
     request = next(read_requests(args, make_parser()))
     return xshell.configuration(next(make_plans(request)), clock)
 
@@ -55,7 +57,7 @@ class XshellOptions(unittest.TestCase):
                     'items': [{'text': 'a\nb', 'right_input': 'date.txt', 'box': ['1', '2'], 'output': 'a.png'},
                               {'text': 'b', 'preset': 'cmd', 'output': 'b.png'}]}
             manifest.write_text(json.dumps(data), encoding='utf-8')
-            left, plain = read_requests(['--batch', str(manifest)], make_parser())
+            left, plain = manifest_requests(manifest, make_parser())
             panes = xshell.configuration(next(make_plans(left)), datetime.now)['panes']
             self.assertEqual(panes[0]['boxes'], ['1', '2'])
             self.assertEqual(panes[0]['tabs'], ['n1', 'n2'])
@@ -67,21 +69,23 @@ class XshellOptions(unittest.TestCase):
         with patch.object(Browser, '_launch', side_effect=AssertionError), \
                 contextlib.redirect_stderr(io.StringIO()):
             for options in [('--tabs', 'node'), ('--clock',), ('--rows', '2'), ('--box', '1')]:
-                with self.subTest(options=options), self.assertRaises(SystemExit):
-                    main(['--text', 'test', '--output', 'unused.png', *options])
+                with self.subTest(options=options):
+                    self.assertEqual(snip.main(['render', '--text', 'test', '-o', 'unused.png', *options]), 2)
             for options in [('--right-input', 'a', '--clock'), ('--right-box', 'date'), ('--active-tab', '2'),
                             ('--tabs', 'a,,b'), ('--rows', '0'), ('--split', '81', '--clock'), ('--focus', 'right'),
                             ('--width', '10'), ('--scale', 'nan'), ('--split-lines', '4'), ('--grid',),
                             ('--lexer', 'python'), ('--plain-text',), ('--font-size', '0'), ('--box', '')]:
-                with self.subTest(options=options), self.assertRaises(SystemExit):
-                    main(['--preset', 'xshell', '--text', 'test', '--output', 'unused.png', *options])
+                with self.subTest(options=options):
+                    args = ['render', '--app', 'xshell', '--text', 'test', '-o', 'unused.png', *options]
+                    self.assertEqual(snip.main(args), 2)
 
     def test_missing_playwright_diagnosed_for_both_page_types(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict('sys.modules', {'playwright.sync_api': None}), \
                 contextlib.redirect_stdout(io.StringIO()):
             path = Path(tmp) / 'plain.png'
-            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
-                main(['--text', 'OK', '--preset', 'cmd', '--output', str(path)])
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                args = ['render', '--text', 'OK', '--app', 'cmd', '--frame', 'none', '-o', str(path)]
+                self.assertEqual(snip.main(args), 2)
             self.assertIn('requirements.txt', err.getvalue())
             self.assertIn('install chromium', err.getvalue())
             self.assertFalse(path.exists())
@@ -110,7 +114,7 @@ class XshellBrowser(unittest.TestCase):
     def test_example_dual_and_single(self):
         manifest = Path(__file__).resolve().parents[1] / 'examples' / 'xshell.json'
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
-            for request in read_requests(['--batch', str(manifest)], make_parser()):
+            for request in manifest_requests(manifest, make_parser()):
                 args = replace(request, output=Path(tmp) / request.output.name)
                 self.session.render(args)
             self.assertEqual(len(self.session.output.written), 2)

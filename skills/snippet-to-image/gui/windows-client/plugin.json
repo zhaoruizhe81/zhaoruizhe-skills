@@ -12,7 +12,7 @@
   "requires": {},
   "provider": "registry",
   "sample": {
-    "preset": "windows-client",
+    "app": "windows-client",
     "view": "desktop",
     "frame": "workspace"
   },

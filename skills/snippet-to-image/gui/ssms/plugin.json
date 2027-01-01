@@ -415,7 +415,7 @@
     "components/ui.js"
   ],
   "sample": {
-    "preset": "ssms",
+    "app": "ssms",
     "view": "query",
     "frame": "workspace"
   },

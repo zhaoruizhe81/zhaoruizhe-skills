@@ -1,8 +1,5 @@
-#!/usr/bin/env python3
-"""Inspect a local installation. Only --gui launches an offline browser."""
-import argparse
+"""Read registered capabilities and inspect the local rendering environment."""
 import importlib.metadata
-import json
 import platform
 import shutil
 import sys
@@ -10,16 +7,11 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if not __package__:
-    sys.path.insert(0, str(ROOT))
-
-from scripts import __version__
-
 
 def capabilities(preset=None):
     from scripts.apps.catalog import ALL_SPECS, DEFAULT_VIEWS, REGISTRY, app_name
     from scripts.apps.surfaces import SURFACES
+    from scripts.arguments import app_frame
     from scripts.core.presentation import DOCUMENT_TARGETS
     from scripts.plugins.discovery import active
     from scripts.presets import PRESETS
@@ -34,8 +26,10 @@ def capabilities(preset=None):
     for spec in ALL_SPECS:
         if preset and spec.app not in apps:
             continue
-        row = dict(app=spec.app, view=spec.view, engine=spec.engine, frames=spec.frames,
-                   platforms=spec.platforms, options=spec.options, default_frame=spec.default_frame(False),
+        framed = REGISTRY.framed.get((spec.app, spec.view)) is spec
+        frame = app_frame(spec.frames) if framed else spec.default_frame(False)
+        row = dict(app=spec.app, view=spec.view, engine=spec.engine, frames=spec.frames, framed=framed,
+                   platforms=spec.platforms, options=spec.options, default_frame=frame,
                    assets=spec.assets, modes=spec.modes, allow_empty=spec.allow_empty, prompt=spec.prompt,
                    grid='conditional' if callable(spec.grid) else spec.grid)
         if spec.panel_flag:
@@ -46,7 +40,7 @@ def capabilities(preset=None):
             row['query'] = dict(multiple_results=spec.query.multiple, sql_file=bool(spec.query.splitter),
                                 from_catalog=spec.query.from_catalog, literal=spec.query.literal)
         if spec.log_frame:
-            row['with_editor'] = spec.default_frame(True)
+            row['with_editor'] = frame if framed else spec.default_frame(True)
         if spec.template:
             row['template'] = spec.template.folder
             row['min_width'] = spec.template.min_width
@@ -132,7 +126,7 @@ def inspect(gui=False):
     if not errors:
         try:
             from scripts.cli import make_parser
-            result['options'] = len(make_parser().option_specs) + 1
+            result['options'] = len(make_parser().option_specs)
             result['fonts'] = _fonts()
             if gui:
                 result['gui'] = _gui()
@@ -142,48 +136,3 @@ def inspect(gui=False):
         result['install'] = 'python3 -m pip install -r requirements.txt'
         result['browser_install'] = 'python3 -m playwright install chromium'
     return result
-
-
-def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
-    parser = parser_class(prog=prog, description=__doc__, allow_abbrev=False)
-    parser.add_argument('--version', action='version', version=__version__)
-    parser.add_argument('--gui', action='store_true', help='Check Chromium, templates and an offline screenshot')
-    parser.add_argument('--json', action='store_true')
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--list', action='store_true', help='List available presets and views')
-    mode.add_argument('--preset', help='Describe one preset and its named capture targets')
-    args = parser.parse_args(argv)
-    result = dict(version=__version__, **inspect(args.gui))
-    if (args.list or args.preset) and not result['errors']:
-        try:
-            result.update(capabilities(args.preset))
-        except ValueError as exc:
-            result['errors'].append(str(exc))
-    result['ok'] = not result['errors']
-    if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-    else:
-        print(f"snippet-to-image {__version__}  Python {result['python']}  {result['platform']}")
-        for name in ('packages', 'fonts', 'gui'):
-            if name in result:
-                print('  '.join(f'{key}={value}' for key, value in result[name].items()))
-        for name, info in result.get('presets', {}).items():
-            views = [f"{v['view']}({','.join(v['frames'])})" for v in result['views'] if v['app'] == info['app']]
-            print(f"{name}  默认 {info['default_view']}  {' '.join(views)}")
-        if args.preset:
-            if result.get('document_targets'):
-                print('文档区域  ' + ', '.join(result['document_targets']))
-            for key, surface in result.get('templates', {}).items():
-                versions = surface.get('ui_versions', [surface['ui_version']])
-                print(f"{key}  {' / '.join(versions)}  {', '.join(surface['locales'])}")
-                print('可选区域  ' + ', '.join(surface['targets']))
-        for error in result['errors']:
-            print(error, file=sys.stderr)
-        for key in ('install', 'browser_install'):
-            if key in result:
-                print(result[key], file=sys.stderr)
-    return int(not result['ok'])
-
-
-if __name__ == '__main__':
-    raise SystemExit(main())

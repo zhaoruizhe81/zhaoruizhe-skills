@@ -3,24 +3,27 @@ import unittest
 from pathlib import Path
 
 from scripts.batch import batch_items
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 from workspace_case import WorkspaceCase
 
 
 class UbuntuGui(WorkspaceCase, unittest.TestCase):
     def ubuntu(self, view, *args):
-        return self.page('--preset', 'ubuntu', '--view', view, *args)
+        return self.page('--app', 'ubuntu', '--view', view, *args)
 
-    def test_document_is_still_the_default(self):
-        for args in [(), ('--view', 'terminal'), ('--view', 'terminal', '--frame', 'none')]:
+    def test_terminal_defaults_to_workspace_and_none_preserves_document_prompt(self):
+        for args in [(), ('--view', 'terminal')]:
             with self.subTest(args=args):
-                plan = self.plan('--preset', 'ubuntu', '--command', 'pwd', '--text', '/home/admin', *args)
+                flags = ('--app', 'ubuntu', '--command', 'pwd', '--text', '/home/admin', *args)
+                self.assertEqual(self.plan(*flags).frame, 'workspace')
+                plan = self.plan(*flags, '--frame', 'none')
                 self.assertIsNone(plan.spec.template)
                 self.assertEqual(plan.prompt, 'admin@ubuntu:~$ pwd')
                 self.assertEqual(plan.boundary, 'ink')
         for frame in ('workspace', 'session'):
-            plan = self.plan('--preset', 'ubuntu', '--view', 'terminal', '--frame', frame, '--text', 'ok')
+            plan = self.plan('--app', 'ubuntu', '--view', 'terminal', '--frame', frame, '--text', 'ok')
             self.assertEqual(plan.ui_os, 'linux')
             self.assertEqual(plan.spec.template.folder, 'ubuntu')
 
@@ -86,7 +89,7 @@ class UbuntuGui(WorkspaceCase, unittest.TestCase):
         with self.ubuntu('settings', *args) as page:
             self.assertEqual(page.locator('.current').inner_text(), '网络')
             self.assertEqual(page.locator('.selected .value').inner_text(), '有线连接 1')
-        plan = self.plan('--preset', 'ubuntu', '--view', 'settings', *args, '--region', 'settings-panel',
+        plan = self.plan('--app', 'ubuntu', '--view', 'settings', *args, '--region', 'settings-panel',
                          '--annotations', '[{"target":"selected-setting","color":"#ee0011"}]')
         template = plan.spec.template
         with self.gui.image(template, template.configure(plan), 1, request=plan.request) as image:
@@ -100,7 +103,7 @@ class UbuntuGui(WorkspaceCase, unittest.TestCase):
                 self.assertTrue(page.locator('.selected').is_visible())
                 self.assertTrue(page.locator('.window').evaluate('el => el.scrollWidth === el.clientWidth'))
                 self.assertTrue(page.locator('.toolbar').evaluate('el => el.scrollWidth === el.clientWidth'))
-        args = ('--preset', 'ubuntu', '--view', 'terminal', '--frame', 'session', '--width', '640',
+        args = ('--app', 'ubuntu', '--view', 'terminal', '--frame', 'session', '--width', '640',
                 '--ui-scale', '1.25', '--tabs', 'one,two,three', '--active-tab', '3', '--rows', '2')
         plan = self.plan(*args, '--region', 'tabs', '--annotations', '[{"target":"active-tab"}]')
         template = plan.spec.template
@@ -120,7 +123,7 @@ class UbuntuGui(WorkspaceCase, unittest.TestCase):
             ('terminal', ('--frame', 'session', '--os', 'windows'), 'linux'),
         ]:
             with self.subTest(view=view, args=args), self.assertRaisesRegex(ValueError, reason):
-                plan = self.plan('--preset', 'ubuntu', '--view', view, *args)
+                plan = self.plan('--app', 'ubuntu', '--view', view, *args)
                 plan.spec.template.configure(plan)
 
     def test_batch_view_changes_clear_inherited_selection(self):
@@ -137,7 +140,7 @@ class UbuntuGui(WorkspaceCase, unittest.TestCase):
 
     def test_version_two_examples(self):
         path = Path(__file__).resolve().parents[1] / 'examples' / 'ubuntu.json'
-        requests = read_requests(['--batch', str(path)], make_parser())
+        requests = manifest_requests(path, make_parser())
         plans = [next(make_plans(req)) for req in requests]
         self.assertEqual({p.spec.view for p in plans}, {'desktop', 'files', 'settings', 'terminal'})
         self.assertEqual({p.frame for p in plans if p.spec.view == 'terminal'}, {'session', 'workspace'})

@@ -4,8 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.cli import make_parser
+from scripts.commands.render import manifest_requests, read_requests
 from scripts.core.plan import make_plans
-from scripts.render_snippet import make_parser, read_requests
 
 
 def text(lines):
@@ -35,7 +36,7 @@ class Notebook(unittest.TestCase):
     def batch(self, defaults, *items):
         file = self.folder / 'data.json'
         file.write_text(json.dumps(dict(version=2, defaults=defaults, items=items)), encoding='utf-8')
-        return list(read_requests(['--batch', str(file)], self.parser))
+        return list(manifest_requests(file, self.parser))
 
     def test_file_dispatch_and_literal_override(self):
         args = self.notebook(dict(cell_type='code', source=['x = ', '1\n', 'x'], execution_count=18),
@@ -81,7 +82,7 @@ class Notebook(unittest.TestCase):
         self.assertEqual(pages[1][1]['cells'][0]['nodes'][0]['tag'], 'h1')
 
     def test_snippet_output_and_escape_boundaries(self):
-        args = ('--preset', 'jupyter', '--text', r'print("C:\new\test")')
+        args = ('--app', 'jupyter', '--text', r'print("C:\new\test")')
         cell = self.config(*args)['cells'][0]
         self.assertEqual((cell['count'], cell['outputs'], text(cell['lines'])), (None, [], args[-1]))
         cfg = self.config('--view', 'notebook', '--text', r'x=3\nprint(x)', '--decode-escapes',
@@ -95,7 +96,7 @@ class Notebook(unittest.TestCase):
         for opts, msg in [(('--cells', '1-0'), 'cells'), (('--cells', '2-999999999'), 'cells'),
                           (('--active-cell', '2'), 'active-cell'), (('--split-cells', '0'), 'split-cells'),
                           (('--cell-output', 'a'), 'snippet'), (('--decode-escapes',), 'snippet'),
-                          (('--preset', 'jupyter', '--ansi'), 'Jupyter'), ((), 'cell 1: execution_count')]:
+                          (('--app', 'jupyter', '--ansi'), 'Jupyter'), ((), 'cell 1: execution_count')]:
             with self.subTest(opts=opts), self.assertRaisesRegex(ValueError, msg):
                 self.config(*args, *opts)
         args = self.notebook(dict(cell_type='code', source='', outputs=[

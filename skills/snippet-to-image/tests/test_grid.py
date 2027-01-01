@@ -1,5 +1,3 @@
-import contextlib
-import io
 import json
 import tempfile
 import unittest
@@ -8,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageColor
 
 from scripts.grid import GRIDS, cell_lines
-from scripts.render_snippet import main
+from cli_case import run_cli
 
 
 class GridTests(unittest.TestCase):
@@ -17,23 +15,19 @@ class GridTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def invoke(self, *args):
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            main(list(args))
-
     def image(self, name='grid.png'):
         with Image.open(self.root / name) as image:
             return image.copy()
 
     def render(self, *args):
-        self.invoke('--grid', *args, '--output', str(self.root / 'grid.png'))
+        run_cli('render', '--grid', *args, '--output', str(self.root / 'grid.png'))
         return self.image()
 
     def test_borders_selection_and_alignment(self):
         for preset, colors in GRIDS.items():
             with self.subTest(preset=preset):
                 image = self.render('--text', 'value,description\n1,A\n1000,ABCD\n2,NULL',
-                                    '--preset', preset, '--select-cell', '3,1')
+                                    '--app', preset, '--select-cell', '3,1')
                 rule = ImageColor.getrgb(colors.rule)
                 xs = [x for x in range(image.width) if image.getpixel((x, 1)) == rule]
                 ys = [y for y in range(image.height) if image.getpixel((1, y)) == rule]
@@ -57,9 +51,9 @@ class GridTests(unittest.TestCase):
                               ('x.json', '[{"id":"001","备注":"中文"},{"id":"002","备注":null}]')]:
             path = self.root / name
             path.write_text(content, encoding='utf-8')
-            image = self.render('--input', str(path), '--preset', 'navicat')
+            image = self.render('--input', str(path), '--app', 'navicat')
             self.assertEqual((image.size, image.tobytes()), (csv.size, csv.tobytes()))
-        self.invoke('--grid', '--text', 'id,备注', '--split-lines', '2', '--output', str(self.root / 'empty.png'))
+        run_cli('render', '--grid', '--text', 'id,备注', '--split-lines', '2', '--output', str(self.root / 'empty.png'))
         self.assertLess(self.image('empty-001.png').height, csv.height)
 
     def test_batch_pages_and_selection(self):
@@ -67,7 +61,7 @@ class GridTests(unittest.TestCase):
         manifest.write_text(json.dumps({'defaults': {'mode': 'grid', 'select_cell': '2,1'}, 'items': [
             {'text': 'msg\nOK\nlongest string', 'split_lines': 1, 'output': 'page.png'},
             {'mode': 'plain', 'text': 'ok', 'output': 'text.png'}]}))
-        self.invoke('--batch', str(manifest))
+        run_cli('batch', str(manifest))
         first, last = self.image('page-001.png'), self.image('page-002.png')
         self.assertEqual(first.size, last.size)
         self.assertEqual(first.crop((0, 0, first.width, first.height//2)).tobytes(),
@@ -81,6 +75,6 @@ class GridTests(unittest.TestCase):
         self.assertEqual(cell_lines('中a\u0301B\nC', 4, 3), ['中a\u0301', 'B', 'C'])
         self.assertEqual(cell_lines('中\tA', 4, None), ['中  A'])
         for args in [('--select-cell', '0,1'), ('--select-cell', '1,2'), ('--select-cell', 'x'),
-                     ('--preset', 'mysql'), ('--decode-escapes',), ('--ansi',)]:
+                     ('--app', 'mysql'), ('--decode-escapes',), ('--ansi',)]:
             with self.subTest(args=args), self.assertRaises(SystemExit):
                 self.render('--text', 'a\nx', *args)

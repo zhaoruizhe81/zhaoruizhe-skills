@@ -1,5 +1,5 @@
 {
-  "version": "9.0.0",
+  "version": "9.3.0",
   "options": {
     "input": {
       "flag": "--input",
@@ -6819,6 +6819,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ],
       "modes": [],
@@ -6851,6 +6852,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ],
       "modes": [],
@@ -6885,6 +6887,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ],
       "modes": [],
@@ -6919,6 +6922,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ],
       "modes": [],
@@ -6953,6 +6957,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ],
       "modes": [],

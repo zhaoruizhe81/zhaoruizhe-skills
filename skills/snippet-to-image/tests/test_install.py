@@ -72,6 +72,24 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((self.target / self.entry).read_bytes(), b'v1')
         self.assertFalse(self.backups.exists())
 
+    def test_check_ignores_volatile_bytecode_but_backup_keeps_it(self):
+        self.call('--apply')
+        caches = {base / 'scripts/__pycache__' for base in (self.source, self.target)}
+        for folder in caches:
+            self.write(folder / 'version.cpython-314.pyc.12345')
+        original = Path.iterdir
+
+        def concurrent_import(folder):
+            if folder in caches:
+                raise FileNotFoundError('temporary bytecode was renamed')
+            return original(folder)
+
+        with patch.object(Path, 'iterdir', concurrent_import):
+            self.call('--check')
+            self.write(self.target / self.entry, b'changed')
+            self.call('--check', code=1)
+        self.assertIn('scripts/__pycache__/version.cpython-314.pyc.12345', install.current(self.target))
+
     def test_release_allowlist_caches_and_idempotence(self):
         for name in ('README.md', 'AGENTS.md', 'output.png', 'tools/install.py', 'tests/test.py',
                      'examples/test.json', 'docs/notes.md', 'scripts/__pycache__/x.pyc',

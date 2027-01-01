@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Single command for rendering, discovery, plugins and diagnostics."""
-import json
 import sys
 from pathlib import Path
 
@@ -9,6 +8,7 @@ if not __package__:
 
 from scripts import __version__
 from scripts.arguments import SnipParser
+from scripts.commands.streams import write_json
 
 
 HELP = '''snip  离线生成代码、终端和软件界面 PNG
@@ -63,12 +63,12 @@ def _dispatch(command, argv):
             from tools import verify as tool
         else:
             from tools import benchmark as tool
-        return tool.main(argv, prog='snip ' + command, parser_class=SnipParser)
+        return tool.main(argv, prog='snip ' + command, parser_class=SnipParser, emit=write_json)
     if command in ('version', '--version', '-V'):
         parser = SnipParser(prog='snip version', description='显示本机 snip 版本')
         parser.add_argument('--json', action='store_true')
         if parser.parse_args(argv).json:
-            print(json.dumps(dict(ok=True, command='version', version=__version__)))
+            write_json(dict(ok=True, command='version', version=__version__))
         else:
             print(f'snip {__version__}')
         return 0
@@ -82,11 +82,11 @@ def main(argv=None):
         return 0
     try:
         from scripts.plugins.lifecycle import generation
-        with generation().use():
+        with generation().bind():
             return _dispatch(argv[0], argv[1:])
     except (OSError, RuntimeError, ValueError, ImportError) as exc:
         if '--json' in (argv[:argv.index('--')] if '--' in argv else argv):
-            print(json.dumps(dict(ok=False, command=argv[0], error=str(exc)), ensure_ascii=False))
+            write_json(dict(ok=False, command=argv[0], error=str(exc)))
         else:
             print(f'snip {argv[0]}  {exc}', file=sys.stderr)
         return 2

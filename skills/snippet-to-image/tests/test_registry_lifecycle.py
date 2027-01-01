@@ -3,8 +3,11 @@ import contextlib
 import gc
 import io
 import json
+import os
 import weakref
 from concurrent.futures import ThreadPoolExecutor
+from itertools import product
+from threading import Barrier
 from unittest.mock import patch
 
 from scripts import diagnostics
@@ -18,6 +21,47 @@ from test_plugin_manager import PluginHome
 
 
 class RegistryLifecycle(PluginHome):
+    def test_disable_after_entry_keeps_cold_and_warm_readers_on_their_generation(self):
+        for entry, warm in product(('registry', 'session'), (False, True)):
+            home = self.root / f'{entry}-{warm}'
+            with self.subTest(entry=entry, warm=warm), patch.dict(os.environ, SNIPPET_PLUGIN_HOME=str(home)):
+                registry = generation().owner
+                scope = registry.use() if entry == 'registry' else RenderSession()
+                with ThreadPoolExecutor(max_workers=1) as pool, scope:
+                    if warm:
+                        self.assertIn('vscode', discovery.by_id())
+                    disabled = pool.submit(manager.set_enabled, 'vscode', False).result(10)
+                    self.assertFalse(disabled['enabled'])
+                    self.assertIn('vscode', catalog.REGISTRY.applications)
+                with registry.use():
+                    self.assertNotIn('vscode', catalog.REGISTRY.applications)
+
+    def test_command_binding_and_supplied_snapshot_do_not_scan(self):
+        supplied = discovery.Snapshot((), (), frozenset(), ())
+        with patch.object(discovery, 'snapshot') as scan, contextlib.redirect_stdout(io.StringIO()):
+            registry = PluginRegistry(self.home)
+            for arg in ('--help', 'version', '--version', '-V'):
+                self.assertEqual(registry.run([arg]), 0)
+            with PluginRegistry(snapshot=supplied).use(), RenderSession():
+                self.assertIs(discovery.report(), supplied)
+            scan.assert_not_called()
+
+    def test_simultaneous_first_sessions_share_one_snapshot(self):
+        ready = Barrier(4, timeout=10)
+
+        def read():
+            ready.wait()
+            with RenderSession():
+                return discovery.report(), request_type()
+
+        with patch.object(discovery, 'snapshot', wraps=discovery.snapshot) as scan, ThreadPoolExecutor(4) as pool:
+            tasks = [pool.submit(read) for _ in range(4)]
+            first, *rest = [task.result(10) for task in tasks]
+            scan.assert_called_once_with()
+            for snapshot, request in rest:
+                self.assertIs(snapshot, first[0])
+                self.assertIs(request, first[1])
+
     def test_two_homes_and_simultaneous_first_read(self):
         self.place('charts')
         self.state.write_text('["vscode"]')
@@ -41,17 +85,33 @@ class RegistryLifecycle(PluginHome):
         registry = PluginRegistry(self.home)
         with registry.use(), RenderSession():
             old = weakref.ref(generation())
+            before = discovery.report()
             self.assertNotIn('charts', discovery.by_id())
             self.place('charts')
+            pending = registry.use()
             registry.refresh()
-            with registry.use():
+            with pending:
                 self.assertIn('charts', discovery.by_id())
                 self.assertIn('charts', catalog.REGISTRY.applications)
                 self.assertIsNot(generation(), old())
             self.assertIs(generation(), old())
+            discovery.report.cache_clear()
+            discovery.by_id.cache_clear()
+            self.assertIs(discovery.report(), before)
+            self.assertNotIn('charts', discovery.by_id())
             self.assertNotIn('charts', catalog.REGISTRY.applications)
         gc.collect()
         self.assertIsNone(old())
+
+    def test_failed_entry_restores_context_and_allows_retry(self):
+        previous = generation()
+        registry = PluginRegistry(self.home)
+        with patch.object(discovery, 'snapshot', side_effect=OSError('cannot scan')), self.assertRaises(OSError):
+            with registry.use():
+                self.fail('entered a session without a snapshot')
+        self.assertIs(generation(), previous)
+        with registry.use():
+            self.assertIn('vscode', discovery.by_id())
 
     def test_failed_refresh_keeps_last_snapshot(self):
         registry = PluginRegistry(self.home)

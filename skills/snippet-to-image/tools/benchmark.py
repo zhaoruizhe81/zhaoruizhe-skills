@@ -127,7 +127,7 @@ def sample(entry, case, count, memory, psutil=None):
                     output_bytes=sum(p.stat().st_size for p in outputs), **peaks)
 
 
-def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
+def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser, emit=None):
     parser = parser_class(prog=prog, description=__doc__)
     parser.add_argument('--json', action='store_true', help='默认输出 JSON，参数错误也使用 JSON（snip）')
     parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/snip.py')
@@ -167,7 +167,10 @@ def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
                                      method='Sampled peak RSS for the Python CLI, all descendants combined and '
                                             'their per-sample sum. The interval is a pause between scans. '
                                             'Short peaks may be missed and shared pages counted multiple times.')
-    print(json.dumps(result))
+    if emit is None:
+        print(json.dumps(result))
+    else:
+        emit(result)
     return int(not result['ok'])
 
 

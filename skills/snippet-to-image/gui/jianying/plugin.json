@@ -43,6 +43,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ]
     },
@@ -70,6 +71,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ]
     },
@@ -99,6 +101,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ]
     },
@@ -128,6 +131,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ]
     },
@@ -157,6 +161,7 @@
         "preview",
         "media.image",
         "tracks.clips.image",
+        "captions.image",
         "drafts.image"
       ]
     }

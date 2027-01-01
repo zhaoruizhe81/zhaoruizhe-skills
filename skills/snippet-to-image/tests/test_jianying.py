@@ -98,10 +98,11 @@ class JianyingScenes(unittest.TestCase):
     def test_all_nested_assets_are_reserved_before_render(self):
         scene = self.root / 'scene.json'
         scene.write_text(json.dumps(dict(media=[dict(image='source.png')], preview='preview.png',
+                                         captions=[dict(text='对白', image='caption.png')],
                                          drafts=[dict(image='cover.png')], tracks=[dict(clips=[dict(image='clip.png')])])),
                          encoding='utf-8')
         batch = self.root / 'batch.json'
-        for name in ('source.png', 'preview.png', 'cover.png', 'clip.png'):
+        for name in ('source.png', 'preview.png', 'cover.png', 'clip.png', 'caption.png'):
             with self.subTest(name=name):
                 batch.write_text(json.dumps(dict(version=2, items=[dict(text='first', output=name),
                                                                      dict(app='jy', input='scene.json', output='other.png')])),

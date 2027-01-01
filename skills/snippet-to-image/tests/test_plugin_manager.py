@@ -377,7 +377,7 @@ class Filesystem(PluginHome):
         def check_plugin(key, *, render, preview):
             self.assertIsNone(preview)
             calls.append((key, render))
-            print('plugin output')
+            print('plugin output', file=sys.stderr)
             return {'value': 'tested'}
 
         with patch.dict(sys.modules, {'scripts.plugins.runtime': SimpleNamespace(check_plugin=check_plugin)}):

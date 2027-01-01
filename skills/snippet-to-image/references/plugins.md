@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.0.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.3.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -94,6 +94,20 @@ snip plugin test lab-log
 
 发现阶段核对静态引用、版本、缺失文件和循环依赖。共享组件故障时按 `component_issues` 中的路径修复文件，再运行 `snip doctor --json`。实际脚本执行和控件是否可见用 `snip plugin test ID` 或针对相应视图的 `snip render` 验证。
 
+### 场景图片声明
+
+本地 `.json` 场景引用的 PNG 和 JPEG 用 `ViewSpec.assets` 声明。字段名用点分隔，省略数组下标。例如字幕项 `captions[0].image` 需要 `assets=('captions.image',)`。使用三文件插件时，在对应视图的 JSON 中写 `"assets": ["captions.image"]`。这些字段由批量预检读取，与页面自带的静态 `resources` 分开登记。
+
+```python
+from scripts.content.scene import local_image
+
+def caption_image(plan, caption, index):
+    return local_image(caption['image'], plan.request.input.parent,
+                       f'captions[{index}].image', field='captions.image')
+```
+
+`local_image` 在打开文件或复用缓存前检查字段与路径。字段须在本视图声明，且原场景中该字段确实引用了这张图。若报错包含 `ViewSpec.assets`，核对字段和相对路径，更新注册代码后重新生成清单。内置和外接插件的配置及分页都使用这项检查。插件直接调用 Python 文件接口的读取不在检查范围内。
+
 ### 超时与恢复
 
 外接 Python 入口及每次钩子调用各用一个子进程。`SNIPPET_PLUGIN_TIMEOUT` 指定每次调用的上限，默认 10 秒，限正的有限秒数。外接网页单步等待上限为该值与 5 秒中的较小值。超时或崩溃时本次调用失败，下一次调用使用新进程。POSIX 会清理同进程组的辅助进程，Windows 只终止直接子进程。插件仍以当前用户身份运行。
@@ -115,7 +129,9 @@ with registry.use():
     request_class = request_type()
 ```
 
-`use()` 内固定注册表快照，已开始的批次沿用原声明。刷新后重新进入 `use()` 取得新版请求类、路由和组件索引。插件文件仍在磁盘上，运行中请避免直接替换正在使用的代码和素材。
+进入 `use()` 或渲染会话时便固定注册表快照，即使尚未首次查询插件也会沿用这份声明。刷新后重新进入 `use()` 取得新版请求类、路由和组件索引。插件文件仍在磁盘上，运行中请避免直接替换正在使用的代码和素材。
+
+同进程并发调用 `registry.run()` 时，`--json` 的每份响应会完整写入标准输出，渲染进度写入标准错误，命令不会重定向宿主的标准流。多个响应按完成时的写入顺序出现，带缩进的 JSON 可能跨多行。需要分别收集每条命令的输出时，可用独立子进程。
 
 ## 三个文件接入新软件
 

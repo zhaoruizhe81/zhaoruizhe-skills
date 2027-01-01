@@ -22,6 +22,17 @@
 | 8.7 | [PluginRegistry](../scripts/plugins/lifecycle.py) | 不同插件目录可在同一进程中共存。刷新时整体切换声明与缓存，已进入的会话保留原有快照。 |
 | 8.8 | [外接进程](../scripts/plugins/worker.py)与[数据协议](../scripts/plugins/_protocol.py) | 外接入口和钩子在独立进程中运行，结果用 JSON 回传。某次调用崩溃或超时，下一次调用可重新启动。 |
 | 9.0 | [注册接口](../scripts/apps/registry.py)与[脚手架](../scripts/plugins/scaffold.py) | 内置和外接窗口使用 API 1 的 `register(registry)`。`snip plugin manifest` 根据开发目录重新生成声明，`--check` 只比较差异。 |
+| 9.1 | [批量预检](../scripts/batch.py)与[素材索引](../scripts/core/resources.py) | 后项从 CMD 切换到剪映时，即使有无效参数，也会保留可识别的预览图和字幕图片，避免前项覆盖它们。 |
+| 9.2 | [命令输出](../scripts/commands/streams.py)与[会话快照](../scripts/plugins/lifecycle.py) | 并发命令逐份写出完整 JSON。进入会话时固定声明，首次查询的时机不再改变结果。 |
+| 9.3 | [图片读取检查](../scripts/capabilities/media.py) | 配置和分页阶段通过 `local_image` 读取 JSON 场景图片时，核对字段、路径和声明，命中缓存也要核对。 |
+
+### 批量写入与素材读取
+
+预检先解析每项实际使用的输入。某个参数格式错误时，仍逐字段恢复可用的值，按正常继承规则选择软件和视图。软件已知但视图无效时，只合并该软件声明的素材字段。输出若与保留的输入冲突，写入该页前即停止。若没有冲突，仍按清单顺序报告原始错误，已写完的页面会保留。
+
+预检与运行期共用点分字段名和本地路径解析规则。`captions[0].image` 对应 `captions.image`，与 `tracks.clips.image` 分开声明。配置钩子和分页迭代器各自绑定读取检查，首次读取时从计划中的 JSON 建立字段与路径索引。检查覆盖内置插件及外接进程使用的[共享图片接口](../scripts/content/scene.py)，插件自行打开的文件不经过这一接口。
+
+[场景回归](../tests/test_scene_assets.py)用真实 PNG 逐视图比对预检结果与读取记录，覆盖 15 款软件的 28 个视图。另见[输出冲突测试](../tests/test_output.py)和[命令并发测试](../tests/test_command_streams.py)。
 
 ### 参数隔离的边界
 
@@ -51,6 +62,6 @@
 
 ## 验证方法
 
-开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9 回归报告](verification-v9.json)记录 27 份清单、300 张 PNG 与 V8.2 原图的同机比较，字体或 Chromium 版本变化可能改变像素。
+开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9.3 回归报告](verification-v9.3.json)对照 V9.0 的 27 份清单、300 张 PNG。[V9.0 报告](verification-v9.json)保留与 V8.2 的比较。字体或 Chromium 版本变化可能改变像素。
 
 接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

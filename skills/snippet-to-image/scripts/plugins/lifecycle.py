@@ -27,12 +27,21 @@ class _Generation:
         self.lock = RLock()
 
     @contextmanager
-    def use(self):
+    def bind(self):
+        """Select a home and cache scope without forcing discovery."""
         token = _current.set(self)
         try:
             yield self
         finally:
             _current.reset(token)
+
+    @contextmanager
+    def use(self):
+        with self.bind():
+            if self.snapshot is None:
+                from .discovery import report
+                report()
+            yield self
 
 
 _current = ContextVar('snip_registry', default=None)
@@ -51,32 +60,31 @@ class PluginRegistry:
         self._lock = RLock()
         self._state = _Generation(self, snapshot)
 
+    @contextmanager
     def use(self):
-        return self._state.use()
+        with self._state.use() as state:
+            yield state
 
     @property
     def snapshot(self):
-        from .discovery import report
-        with self.use():
-            return report()
+        with self.use() as state:
+            return state.snapshot
 
     def refresh(self):
         """Rescan manifests, then publish all dependent caches as a unit."""
-        from .discovery import report
         with self._lock:
-            next_state = _Generation(self)
-            with next_state.use():
-                result = report()
-            self._state = next_state
-            return result
+            with _Generation(self).use() as next_state:
+                self._state = next_state
+                return next_state.snapshot
 
     def run(self, argv):
         from scripts.snip import main
-        with self.use():
+        with self._state.bind():
             return main(argv)
 
 
 default_registry = PluginRegistry()
+_override_lock = RLock()
 
 
 @lru_cache(maxsize=1)
@@ -88,7 +96,11 @@ def generation():
     if state := _current.get():
         return state
     home = _home()
-    return (default_registry if home == default_registry.home else _override(home))._state
+    if home == default_registry.home:
+        return default_registry._state
+    # lru_cache alone can construct several registries on concurrent misses.
+    with _override_lock:
+        return _override(home)._state
 
 
 def scoped(function):
@@ -103,7 +115,8 @@ def scoped(function):
             # Concurrent first readers must receive the same dynamically built classes.
             if _current.get() is state:
                 return cached(*args, **kwargs)
-            with state.use():
+            # Discovery itself uses scoped helpers when validating assets.
+            with state.bind():
                 return cached(*args, **kwargs)
 
     def clear():

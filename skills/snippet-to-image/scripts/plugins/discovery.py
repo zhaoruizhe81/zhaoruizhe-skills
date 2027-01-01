@@ -225,7 +225,11 @@ def validate_change(before, after, *, required=None, removed=None):
 
 @scoped
 def report():
-    return generation().snapshot or snapshot()
+    # The generation owns the snapshot even if a derived cache is cleared.
+    state = generation()
+    if state.snapshot is None:
+        state.snapshot = snapshot()
+    return state.snapshot
 
 
 def active():

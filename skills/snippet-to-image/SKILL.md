@@ -5,7 +5,7 @@ description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面
 
 # 文本转图片
 
-V9.0.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
+V9.3.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
 
 所有图片都在本机离线 Chromium 中绘制。首次使用时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
@@ -38,7 +38,7 @@ snip render --grid --input result.csv --app navicat --scale 2 --output result.pn
 - 长日志用 `--max-columns 100 --split-lines 35 --line-numbers` 按显示列折行，每 35 个显示行输出一张 `名称-001.png`、`名称-002.png`，行号跨图连续。按需单独使用任一参数。
 - 多图用 `snip batch manifest.json`，整批只启动一次浏览器。新清单顶层写 `"version": 2`，用 `app` 选软件，纯内容图加 `"frame": "none"`。已有清单仍按原规则选图，见[批量示例](references/renderer-selection.md#批量)。
 - 用 `--region line-2` 单独截取本页第 2 个显示行。给代码或日志加框可用 `--annotations '[{"target":"line-2"}]'`。SQL 组合图可截 `query`、`grid` 或 `messages`，行号指上方查询。
-- 输出路径与输入和素材分开。同名输出会在单页写完后替换。分页变少时，确认由本工具生成且未被改动的多余页会在整批成功后移入输出旁的 `.snippet-to-image-archive/`。[输出和恢复](references/renderer-selection.md#输出和恢复)说明了旧页仍在原处时如何处理。
+- 输出路径与输入和素材分开。批量任务会先保护后项引用的场景图片，包括剪映字幕图片。出现文件冲突时请更换输出名。分页变少时，确认由本工具生成且未被改动的多余页会在整批成功后移入输出旁的 `.snippet-to-image-archive/`。详见[输出和恢复](references/renderer-selection.md#输出和恢复)。
 
 ## 软件界面
 

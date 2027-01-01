@@ -219,7 +219,7 @@ raise SystemExit(status)
 
         def window(plugin):
             if plugin.id == 'xshell':
-                print('window startup')
+                print('window startup', file=sys.stderr)
                 raise SystemExit('sample failure')
             return plugin.id
 

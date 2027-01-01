@@ -1,10 +1,9 @@
 """Report installation diagnostics for snip doctor."""
-import json
 import sys
-from contextlib import redirect_stdout
 
 from scripts import __version__, diagnostics
 from scripts.arguments import SnipParser
+from scripts.commands.streams import write_json
 
 
 def main(argv) -> int:
@@ -12,11 +11,10 @@ def main(argv) -> int:
     parser.add_argument('--gui', action='store_true', help='启动 Chromium，离线试绘文档和可用的内置插件')
     parser.add_argument('--json', action='store_true', help='输出 JSON')
     args = parser.parse_args(argv)
-    with redirect_stdout(sys.stderr):
-        result = dict(version=__version__, **diagnostics.inspect(args.gui))
+    result = dict(version=__version__, **diagnostics.inspect(args.gui))
     result['ok'] = not result['errors']
     if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        write_json(result, indent=2)
     else:
         print(f"snippet-to-image {__version__}  Python {result['python']}  {result['platform']}")
         for name in ('packages', 'fonts', 'gui'):

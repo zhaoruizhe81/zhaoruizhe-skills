@@ -1,24 +1,22 @@
 """Validate static workspace data without coercing JSON values."""
-from pathlib import Path
-
+from ..capabilities.media import IMAGE_MIMES, check_image, image_path
 from ..core.limits import read_bytes
 
 
-IMAGE_MIMES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
-
-
-def local_image(name, base, label):
+def local_image(name, base, label, *, field=None, cache=None):
     from .notebook_rich import image_url
 
-    path = Path(name)
-    mime = IMAGE_MIMES.get(path.suffix.lower())
-    if not mime or '://' in name or name.startswith(('//', '\\\\')):
-        raise ValueError(f'{label}: expected a local PNG or JPEG')
     try:
-        path = base / path.expanduser()
+        path = image_path(name, base)
+        check_image(field or label, path)
+        if cache is not None and path in cache:
+            return cache[path]
         if not path.is_file():
             raise ValueError(f'file not found: {path}')
-        return image_url(mime, read_bytes(path))
+        url = image_url(IMAGE_MIMES[path.suffix.lower()], read_bytes(path))
+        if cache is not None:
+            cache[path] = url
+        return url
     except (OSError, ValueError) as exc:
         raise ValueError(f'{label}: {name}: {exc}') from None
 

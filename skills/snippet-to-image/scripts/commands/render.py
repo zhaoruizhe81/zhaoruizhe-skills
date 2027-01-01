@@ -1,13 +1,12 @@
 """Render a single request or a batch with one session and a shared output policy."""
-import json
 import sys
-from contextlib import nullcontext, redirect_stdout
 from pathlib import Path
 
 from scripts.apps.catalog import application_defaults
 from scripts.arguments import SnipParser
 from scripts.batch import batch_items
 from scripts.cli import make_parser
+from scripts.commands.streams import write_json
 from scripts.core.manifest import cli_values, read_manifest
 from scripts.core.resources import dependencies
 from scripts.core.request import request_type
@@ -66,7 +65,8 @@ def main(argv, *, batch=False):
         as_json = args.json
     else:
         request, as_json = _parse_render(argv, parser)
-    with redirect_stdout(sys.stderr) if as_json else nullcontext(), RenderSession() as session:
+    with RenderSession() as session:
+        session.output.progress_to_stderr = as_json
         requests = (manifest_requests(args.manifest, parser, protect=session.output.protect_paths)
                     if batch else (request,))
         for request in requests:
@@ -77,7 +77,7 @@ def main(argv, *, batch=False):
         result = dict(ok=True, command='batch' if batch else 'render', count=len(outputs), outputs=outputs)
         if issues:
             result['issues'] = issues
-        print(json.dumps(result, ensure_ascii=False))
+        write_json(result)
     elif issues:
         print(f'已跳过 {len(issues)} 项插件故障，用 snip doctor 查看原因和修复建议。', file=sys.stderr)
     return 0

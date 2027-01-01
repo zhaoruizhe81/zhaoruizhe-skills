@@ -1,11 +1,10 @@
 """Manage local snippet-to-image plugins without importing the rendering stack at startup."""
 import argparse
-import json
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 from scripts.arguments import SnipParser
+from scripts.commands.streams import write_json
 from scripts.plugins import manager
 
 
@@ -128,19 +127,17 @@ def display(command, result):
 def main(argv) -> int:
     try:
         args = parser().parse_args(argv)
-        # Keep plugin diagnostics and render progress out of the JSON stream.
-        with redirect_stdout(sys.stderr):
-            result = run(args)
+        result = run(args)
     except Exception as exc:
         message = str(exc) or type(exc).__name__
         if '--json' in argv:
-            print(json.dumps(dict(ok=False, error=message), ensure_ascii=False))
+            write_json(dict(ok=False, error=message))
         else:
             print(f'错误  {message}', file=sys.stderr)
         return 2
     ok = args.command != 'check' or result.get('ok') is not False
     if getattr(args, 'json', False):
-        print(json.dumps({**result, 'ok': ok, 'command': args.command}, ensure_ascii=False, indent=2))
+        write_json({**result, 'ok': ok, 'command': args.command}, indent=2)
     else:
         display(args.command, result)
     return 0 if ok else 2

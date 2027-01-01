@@ -1,5 +1,6 @@
 """Naming, duplicate checks and atomic PNG output for every page."""
 import stat
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -51,6 +52,7 @@ def _identity(path):
 
 class Output:
     def __init__(self, cache_dir=None):
+        self.progress_to_stderr = False
         self.written = set()
         self._written_ids = set()
         self._inputs = set()
@@ -119,7 +121,9 @@ class Output:
             self._written_ids.add(identity)
         self._history[target] = history
         history.record(target.with_name(path.name))
-        print(f'Rendered {path}')
+        stream = sys.stderr if self.progress_to_stderr else sys.stdout
+        if stream is not None:
+            stream.write(f'Rendered {path}\n')
 
     def finish_request(self, request):
         if self._active is request:

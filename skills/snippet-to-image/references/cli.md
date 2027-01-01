@@ -1,4 +1,4 @@
-# snip 命令指南 · V9.0.0
+# snip 命令指南 · V9.3.0
 
 ```sh
 snip render main.py -o code.png
@@ -95,7 +95,7 @@ snip options keil --view debug --frame workspace --json
 }
 ```
 
-更多清单示例和继承规则见[批量](renderer-selection.md#批量)。
+出图前会检查整批输入和场景图片。即使后项有参数错误，前项也不能覆盖已识别的素材。遇到 `output would overwrite an input file` 时，给报错的输出换个文件名，再运行同一清单。更多示例见[批量](renderer-selection.md#批量)和[输出与恢复](renderer-selection.md#输出和恢复)。
 
 ## 插件、自动化和回归
 

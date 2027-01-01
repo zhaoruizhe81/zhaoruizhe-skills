@@ -1,0 +1,121 @@
+"""Overlapping registry commands must leave the embedding process's streams alone."""
+import io
+import json
+import os
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import patch
+
+from PIL import Image
+
+from scripts import diagnostics
+from scripts.engines.browser import Browser
+from scripts.plugins import PluginRegistry, worker
+from test_plugin_manager import ENTRY, PluginHome
+
+
+class CommandStreams(PluginHome):
+    def setUp(self):
+        super().setUp()
+        self.registry = PluginRegistry(self.home)
+        self.out, self.err = io.StringIO(), io.StringIO()
+        for capture in (patch.object(sys, 'stdout', self.out), patch.object(sys, 'stderr', self.err),
+                        patch.dict(os.environ, XDG_CACHE_HOME=str(self.root / 'cache'))):
+            capture.start()
+            self.addCleanup(capture.stop)
+        self.entered = [Event(), Event()]
+        self.resume = [Event(), Event()]
+
+    def pause(self, index):
+        self.entered[index].set()
+        if not self.resume[index].wait(10):
+            raise TimeoutError(f'command {index} was not released')
+
+    def overlap(self, first, second):
+        # A enters, B enters, A returns, B returns. Nested calls would hide a bad restore.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            try:
+                a = pool.submit(self.registry.run, first)
+                self.assertTrue(self.entered[0].wait(10), first)
+                b = pool.submit(self.registry.run, second)
+                self.assertTrue(self.entered[1].wait(10), second)
+                during = sys.stdout
+                print('host')
+                self.resume[0].set()
+                self.assertEqual(a.result(10), 0, self.err.getvalue())
+                first_output = self.out.getvalue()
+                self.resume[1].set()
+                self.assertEqual(b.result(10), 0, self.err.getvalue())
+            finally:
+                for event in self.resume:
+                    event.set()
+        self.assertIs(during, self.out)
+        self.assertIs(sys.stdout, self.out)
+        self.assertIs(sys.stderr, self.err)
+        self.assertTrue(first_output.startswith('host\n'))
+        second_output = self.out.getvalue()[len(first_output):]
+        start = self.out.tell()
+        self.assertEqual(self.registry.run(['version', '--json']), 0)
+        self.assertEqual(json.loads(self.out.getvalue()[start:])['command'], 'version')
+        self.assertIs(sys.stdout, self.out)
+        return json.loads(first_output.removeprefix('host\n')), json.loads(second_output)
+
+    def test_overlapping_plugin_checks_keep_both_worker_replies(self):
+        names = ('previewa', 'previewb')
+        for name in names:
+            self.place(name, entry="print('plugin startup')\n" + ENTRY)
+        exchange = worker._exchange
+
+        def check(payload, timeout):
+            self.pause(names.index(json.loads(payload)['data']['id']))
+            return exchange(payload, timeout)
+
+        with patch.object(worker, '_exchange', check):
+            replies = self.overlap(['plugin', 'check', names[0], '--json'], ['plugin', '--json', 'check', names[1]])
+        for name, reply in zip(names, replies):
+            self.assertEqual((reply['command'], reply['id'], reply['views'], reply['ok']), ('check', name, 1, True))
+        self.assertEqual(self.err.getvalue(), '')
+
+    def test_render_progress_while_doctor_is_running(self):
+        target = self.root / 'render.png'
+
+        def draw(page):
+            self.pause(0)
+            return Image.new('RGB', (4, 2))
+
+        def fonts():
+            self.pause(1)
+            return {'M': 'sample'}
+
+        with (patch.object(Browser, 'render', side_effect=draw), patch.object(diagnostics, '_fonts', fonts),
+              patch.object(diagnostics.shutil, 'which', return_value='fc')):
+            rendered, doctor = self.overlap(['render', '--text', 'OK', '-o', str(target), '--json'],
+                                            ['doctor', '--json'])
+        self.assertEqual(rendered, dict(command='render', ok=True, count=1, outputs=[str(target)]))
+        self.assertTrue(target.is_file())
+        self.assertTrue(doctor['ok'])
+        self.assertEqual(doctor['fonts'], {'M': 'sample'})
+        self.assertEqual(self.err.getvalue(), f'Rendered {target}\n')
+
+    def test_missing_stderr_does_not_send_progress_to_json(self):
+        target = self.root / 'quiet.png'
+        with patch.object(sys, 'stderr', None), patch.object(Browser, 'render', return_value=Image.new('RGB', (4, 2))):
+            self.assertEqual(self.registry.run(['render', '--text', 'OK', '-o', str(target), '--json']), 0)
+        self.assertEqual(json.loads(self.out.getvalue())['outputs'], [str(target)])
+
+    def test_batch_error_after_progress_and_plain_render(self):
+        manifest = self.root / 'jobs.json'
+        item = dict(text='OK', output='batch.png')
+        manifest.write_text(json.dumps(dict(version=2, items=[item, item])), encoding='utf-8')
+        with patch.object(Browser, 'render', side_effect=lambda page: Image.new('RGB', (4, 2))):
+            self.assertEqual(self.registry.run(['batch', str(manifest), '--json']), 2)
+            result = json.loads(self.out.getvalue())
+            self.assertFalse(result['ok'])
+            self.assertIn('duplicate batch output', result['error'])
+            start = self.out.tell()
+            target = self.root / 'plain.png'
+            self.assertEqual(self.registry.run(['render', '--text', 'OK', '-o', str(target)]), 0)
+        self.assertEqual(self.out.getvalue()[start:], f'Rendered {target}\n')
+        self.assertEqual(self.err.getvalue(), f'Rendered {self.root / "batch.png"}\n')
+        self.assertIs(sys.stdout, self.out)

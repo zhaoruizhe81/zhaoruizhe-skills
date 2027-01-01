@@ -3,7 +3,7 @@ from scripts.apps.registry import Template, ViewSpec, WORKBENCH
 from scripts.content.scene import IMAGE_MIMES
 
 
-ASSETS = ('preview', 'media.image', 'tracks.clips.image', 'drafts.image')
+ASSETS = ('preview', 'media.image', 'tracks.clips.image', 'captions.image', 'drafts.image')
 
 
 def is_image(path):

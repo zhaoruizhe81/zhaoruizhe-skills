@@ -67,14 +67,15 @@ def _request(values):
 def invoke(spec, hook, params):
     """Only the worker reconstructs types. The host never decodes type tags from a reply."""
     if hook in ('template.configure', 'template.paginate'):
+        from scripts.capabilities.media import scene_call
         from scripts.core.plan import RenderPlan
         values = _unpack(params['plan'])
         values['request'] = _request(values['request'])
         plan = RenderPlan(spec=spec, **values)
         if hook == 'template.paginate':
-            return spec.template.paginate(plan, params['config'])
+            return scene_call(spec.template.paginate, plan, params['config'], paginate=True)
         now = _unpack(params['now'])
-        return spec.template.configure(plan, clock=None if now is None else lambda: now)
+        return scene_call(spec.template.configure, plan, clock=None if now is None else lambda: now)
     args = _unpack(params['args'])
     if hook == 'inherit':
         inherited, defaults, item = args

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from functools import partial
 
 from scripts.apps.registry import QueryInput, Template, ViewSpec
+from scripts.capabilities.media import scene_call
 from .declarations import GENERATED, compile_entry
 from .discovery import by_id
 from .lifecycle import scoped
@@ -65,6 +66,8 @@ def _hook(plugin, view, framed, path):
             spec = (impl.framed if framed else impl.views)[name, view]
             for part in path.split('.'):
                 spec = getattr(spec, part)
+            if path in ('template.configure', 'template.paginate'):
+                return scene_call(spec, *args, paginate=path == 'template.paginate', **kwargs)
             return spec(*args, **kwargs)
     return invoke
 

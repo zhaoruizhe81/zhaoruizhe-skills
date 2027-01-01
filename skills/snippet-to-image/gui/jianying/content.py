@@ -61,19 +61,19 @@ def _images(base):
     cache = {}
     budget = MAX_INPUT_BYTES
 
-    def image(row, key='image'):
+    def image(row, field):
         nonlocal budget
+        key = field.rsplit('.', 1)[-1]
         name = _string(row.get(key, ''), key)
         if not name:
             return ''
         if base is None:
             raise ValueError('剪映图片路径只能在本地 .json 场景文件中指定')
-        if name not in cache:
-            cache[name] = local_image(name, base, f'剪映 {key}')
-        budget -= len(cache[name])
+        url = local_image(name, base, f'剪映 {field}', field=field, cache=cache)
+        budget -= len(url)
         if budget < 0:
             raise ValueError('剪映图片数据总量过大，请用缩略图并通过 media ID 复用')
-        return cache[name]
+        return url
 
     return image
 
@@ -111,7 +111,7 @@ def _media(data, image):
         if kind not in ('video', 'audio', 'image'):
             raise ValueError('剪映 media.kind 应为 video、audio 或 image')
         items[key] = dict(id=key, kind=kind, name=_string(row.get('name', key), 'media.name'),
-                          duration=_number(row.get('duration', 0), 'media.duration'), image=image(row))
+                          duration=_number(row.get('duration', 0), 'media.duration'), image=image(row, 'media.image'))
     return items
 
 
@@ -135,7 +135,8 @@ def _timeline(data, media, image):
     if len(rows) > 128:
         raise ValueError('剪映轨道总数超过 128')
     end = 0
-    for row in rows:
+    for index, row in enumerate(rows):
+        image_field = 'captions.image' if lines and index == 0 else 'tracks.clips.image'
         kind = _string(row.get('kind', 'video'), 'tracks.kind')
         if kind not in KINDS:
             raise ValueError('剪映轨道类型应为 video、audio、text 或 effect')
@@ -155,7 +156,8 @@ def _timeline(data, media, image):
             length = _number(entry.get('duration', source.get('duration') or 3), 'clip.duration', SECONDS, 0.000001)
             end = max(end, round(start + length, 6))
             clip = dict(id=key, name=_string(entry.get('name', label), 'clip.name'), start=start, duration=length,
-                        text=text, media=ref, image=image(entry), volume=_number(entry.get('volume', 100), 'volume', 200),
+                        text=text, media=ref, image=image(entry, image_field),
+                        volume=_number(entry.get('volume', 100), 'volume', 200),
                         scale=_number(entry.get('scale', 100), 'scale', 1000),
                         opacity=_number(entry.get('opacity', 100), 'opacity', 100))
             clips[key] = clip
@@ -180,7 +182,7 @@ def _export(data, project, fps):
 
 
 def _drafts(data, image):
-    return [dict(name=_string(row.get('name', '未命名草稿'), 'draft.name'), image=image(row),
+    return [dict(name=_string(row.get('name', '未命名草稿'), 'draft.name'), image=image(row, 'drafts.image'),
                  duration=_number(row.get('duration', 0), 'draft.duration'), ratio=_ratio(row.get('ratio', '16:9')),
                  size=_string(row.get('size', ''), 'draft.size'), updated=_string(row.get('updated', ''), 'draft.updated'))
             for row in _rows(data, 'drafts', 256)]

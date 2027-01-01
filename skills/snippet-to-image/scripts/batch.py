@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .core.inheritance import inherit
 from .core.manifest import layer, legacy_item, read_manifest, unpack
-from .core.resources import recover_inputs
+from .core.resources import recover_inputs, recover_layer
 from .core.validation import Validation
 
 
@@ -21,12 +21,20 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
         except ValueError as exc:
             raise ValueError(f'item 1: {exc}') from None
     for index, raw in enumerate(items, 1):
+        item = raw
+        values = None
         try:
             if not isinstance(raw, dict):
                 raise ValueError('must be an object')
             if strict:
-                item = layer(raw, actions, manifest.parent, 'item', legacy_app=legacy_default,
-                             inherited=defaults.get('preset'))
+                try:
+                    item = layer(raw, actions, manifest.parent, 'item', legacy_app=legacy_default,
+                                 inherited=defaults.get('preset'))
+                except ValueError:
+                    if not indexing:
+                        raise
+                    item = recover_layer(raw, actions, manifest.parent, legacy_app=legacy_default,
+                                         inherited=defaults.get('preset'))
                 modern = 'preset' not in raw and ('preset' in item or app_default)
                 values = inherit(defaults, item, mode_given='mode' in raw, app=modern)
                 Validation(values, item, app=modern).resolve(defaults)
@@ -34,10 +42,14 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
             else:
                 values, explicit = legacy_item(defaults, raw, actions, manifest.parent)
         except ValueError as exc:
-            if indexing:
-                if isinstance(raw, dict):
-                    yield index, recover_inputs(defaults, raw, manifest.parent, strict=strict), {}
-                continue
-            raise ValueError(f'item {index}: {exc}') from None
+            if not indexing:
+                raise ValueError(f'item {index}: {exc}') from None
+            if values is not None:
+                # Validation may fail after the merge has already removed stale inputs.
+                yield index, values, {}
+            elif isinstance(raw, dict):
+                for inputs in recover_inputs(defaults, item, manifest.parent, strict=strict):
+                    yield index, inputs, {}
+            continue
         origins = {k: 'item' if k in explicit else 'defaults' for k in values}
         yield index, {k: v.copy() if isinstance(v, list) else v for k, v in values.items()}, origins

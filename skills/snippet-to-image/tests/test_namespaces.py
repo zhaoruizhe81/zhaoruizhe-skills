@@ -155,6 +155,45 @@ class Namespaces(unittest.TestCase):
             main([str(path)], batch=True)
         self.assertEqual(target.read_bytes(), b'original')
 
+    def test_invalid_item_keeps_owner_specific_path_semantics(self):
+        from scripts.commands.render import _manifest_inputs
+
+        path = self.home / 'jobs.json'
+        source = self.home / 'still.png'
+        for defaults, item, paths in [
+            ({'app': 'second', 'asset': source.name}, {'app': 'logs'}, []),
+            ({'app': 'logs', 'asset': source.name}, {'app': 'second', 'asset': source.name}, []),
+            ({'app': 'logs', 'asset': source.name}, {'lab-log.asset': None}, []),
+            ({'app': 'logs'}, {'lab-log.asset': source.name, 'asset': 'copy.png'}, [source, self.home / 'copy.png']),
+            ({'app': 'logs'}, {'lab-log.asset': [None, source.name, 'bad\0path']}, [source]),
+            ({'preset': 'logs'}, {'app': 'v1', 'asset': source.name}, [source]),
+            ({'preset': 'logs'}, {'app': 'jy', 'input': source.name}, [source]),
+            ({}, {'lab-log.local_value': -1, 'asset': source.name}, [source]),
+            ({}, {'lab_two.local_value': 'bad', 'asset': source.name}, []),
+            ({}, {'lab_two.asset': source.name, 'lab-log.toggle': True}, []),
+            ({}, {'lab-log.asset': source.name, 'lab_two.toggle': ['x']}, [source]),
+        ]:
+            with self.subTest(defaults=defaults, item=item):
+                data = dict(version=2, defaults=defaults, items=[dict(item, rows=-1)])
+                self.assertEqual([r.path for r in _manifest_inputs(path, data, self.parser)], paths)
+
+    def test_foreign_field_cannot_hide_an_uncleared_input_on_a_failed_switch(self):
+        from scripts.commands.render import _manifest_inputs
+
+        install(self.home, 'source-app', [dict(name='slot', type='path', clear_explicitly='requires source')], 'src')
+        install(self.home, 'other-app', [dict(name='slot', type='int')], 'dest')
+        self.registry.refresh()
+        with self.registry.use():
+            parser = cli.make_parser()
+            source = self.home / 'source.png'
+            scene = self.home / 'scene.json'
+            for fields, expected in [({}, [source, scene]), ({'slot': None}, [scene]), ({'slot': 2}, [scene])]:
+                with self.subTest(fields=fields):
+                    item = dict(fields, app='dest', input=scene.name, rows=-1)
+                    data = dict(version=2, defaults=dict(app='src', slot=source.name), items=[item])
+                    inputs = _manifest_inputs(self.home / 'jobs.json', data, parser)
+                    self.assertCountEqual([r.path for r in inputs], expected)
+
     def test_request_defaults_pickle_and_inspection_use_each_group(self):
         for app, default, kind, help_text in [('lab-log', False, 'int', 'Number'), ('lab_two', (), 'str', 'Letter')]:
             req = request.Request.from_values({'preset': app})

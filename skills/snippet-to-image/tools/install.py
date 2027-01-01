@@ -104,8 +104,8 @@ def include_verification(root, entries):
         entries[key] = None if directory else digest(path)
 
 
-def inventory(root, *, development=False, installed=False):
-    """Include empty directories and caches, never follow links or open devices."""
+def inventory(root, *, development=False, installed=False, checking=False):
+    """Keep full inventories for backup and restore, without following links."""
     if not stat.S_ISDIR(root.lstat().st_mode):
         raise ValueError(f'需要普通目录 {root}')
     entries = {}
@@ -128,6 +128,9 @@ def inventory(root, *, development=False, installed=False):
                     allowed.get(key) != stat.S_ISDIR(mode)):
                 raise ValueError(f'未知回归资料或类型不符 {item}')
             if stat.S_ISDIR(mode):
+                # A concurrent interpreter can rename .pyc temporary files mid-scan.
+                if (development or checking) and item.name == '__pycache__':
+                    continue
                 entries[key] = None
                 visit(item)
             elif stat.S_ISREG(mode):
@@ -241,7 +244,7 @@ def current(target, *, checking=False):
     checked(target)
     if not target.exists():
         return None
-    return inventory(target, installed=not checking)
+    return inventory(target, installed=not checking, checking=checking)
 
 
 def publish(source, files, target, before, parent, backup_dir):

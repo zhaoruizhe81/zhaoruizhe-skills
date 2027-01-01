@@ -1,8 +1,9 @@
 """Read the active render declarations without loading providers or a browser."""
 import argparse
-import json
 import sys
 from dataclasses import fields
+
+from .streams import write_json
 
 
 COMMANDS = {
@@ -338,12 +339,12 @@ def main(argv) -> int:
         data = _query(command, _parse(command, args[1:]))
     except (ValueError, OSError, ImportError) as exc:
         if as_json:
-            print(json.dumps(dict(ok=False, command=command, error=str(exc)), ensure_ascii=False))
+            write_json(dict(ok=False, command=command, error=str(exc)))
         else:
             print(f'错误  {exc}', file=sys.stderr)
         return 2
     if as_json:
-        print(json.dumps(dict(ok=True, command=command, **data), ensure_ascii=False, indent=2))
+        write_json(dict(ok=True, command=command, **data), indent=2)
     else:
         _display(command, data)
     return 0

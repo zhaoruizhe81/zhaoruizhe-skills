@@ -149,6 +149,74 @@ class OutputTests(unittest.TestCase):
                 self.assertIn('item 2: item.rows', err.getvalue())
                 self.assertNotEqual(self.target.read_bytes(), b'original')
 
+    def test_invalid_app_switch_protects_scene_before_drawing(self):
+        manifest = self.root / 'jobs.json'
+        scene = self.root / 'scene.json'
+        scene.write_text('{"preview":"out/book.png"}', encoding='utf-8')
+        with self.draw() as image:
+            save_png(image, self.target, 144)
+        original = self.target.read_bytes()
+        for fields in (dict(app='jy', rows=-1), dict(preset='jy', rows=2),
+                       dict(app='jy', view='console'), dict(app='jy', view='missing'),
+                       {'app': 'jy', 'jianying.playhead': -1}, {'app': 'jy', 'unknown.field': 1}):
+            jobs = [dict(text='new', output='out/book.png'),
+                    dict(fields, input=scene.name, output='render.png')]
+            data = dict(version=2, defaults=dict(app='cmd', view='console'), items=jobs)
+            manifest.write_text(json.dumps(data), encoding='utf-8')
+            with self.subTest(fields=fields), patch.object(Browser, 'render', side_effect=AssertionError), \
+                    patch('sys.stderr', new_callable=io.StringIO) as err:
+                self.assertEqual(snip.main(['batch', str(manifest)]), 2)
+                self.assertIn('item 1: output would overwrite an input file', err.getvalue())
+                self.assertEqual(self.target.read_bytes(), original)
+                self.assertFalse(self.log.getvalue())
+
+    def test_invalid_job_indexes_the_same_inputs_as_its_valid_counterpart(self):
+        from scripts.batch import batch_items
+        from scripts.cli import make_parser
+        from scripts.commands.render import _manifest_inputs
+        from scripts.core.resources import dependencies
+
+        parser = make_parser()
+        manifest = self.root / 'jobs.json'
+        cases = [
+            (dict(app='cmd', view='console', input='scene.json'), dict(app='jy')),
+            (dict(app='vm', view='console', input='scene.json'), dict(view='settings')),
+            (dict(app='vm', input='book.png'), dict(view='summary')),
+            (dict(app='idea', view='project', input='book.png'), dict(view='editor')),
+            (dict(app='ssms', catalog_file='book.png'), dict(app='access')),
+            (dict(app='xshell', right_input='book.png'), {'xshell.right_text': 'new'}),
+            (dict(app='xshell', right_input='book.png'), {'xshell.right_input': None}),
+            (dict(input='a.sql', layout='query-result', result='book.png'), dict(layout=None, text='new')),
+        ]
+        for defaults, item in cases:
+            with self.subTest(defaults=defaults, item=item):
+                data = dict(version=2, defaults=defaults, items=[item])
+                _, valid, _ = next(batch_items(manifest, parser, data=data))
+                data['items'] = [dict(item, rows=-1, unknown=True)]
+                self.assertEqual(list(_manifest_inputs(manifest, data, parser)), list(dependencies(valid)))
+
+        legacy = dict(defaults=dict(preset='xshell', right_input='book.png'),
+                      items=[dict(preset='cmd', unknown=True, input='log.txt')])
+        self.assertEqual([r.path for r in _manifest_inputs(manifest, legacy, parser)], [self.root / 'log.txt'])
+
+    def test_invalid_view_limits_fallback_to_the_known_application(self):
+        from scripts.cli import make_parser
+        from scripts.commands.render import _manifest_inputs
+
+        scene = self.root / 'scene.json'
+        scene.write_text('{"preview":"out/book.png","screen":"out/book-001.png"}', encoding='utf-8')
+        manifest = self.root / 'jobs.json'
+        data = dict(version=2, items=[dict(app='vm', view='settings', input=scene.name),
+                                      dict(app='jy', view='console', input=scene.name),
+                                      dict(result=['out/book-002.png', None, 'bad\0path', 'out/book-003.png'])])
+        batch = Output(cache_dir=self.cache)
+        batch.protect_paths(_manifest_inputs(manifest, data, make_parser()))
+        for page in (None, 2, 3):
+            with self.subTest(page=page), self.assertRaisesRegex(ValueError, 'input'):
+                self.render(page, output=batch)
+        self.render(1, output=batch)
+        self.assertEqual(batch.written, {numbered(self.target, page=1).resolve()})
+
     def test_invalid_item_does_not_revive_replaced_file_defaults(self):
         manifest = self.root / 'invalid.json'
         for version in ({}, {'version': 2}):

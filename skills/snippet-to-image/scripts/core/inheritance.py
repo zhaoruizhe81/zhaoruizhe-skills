@@ -11,7 +11,14 @@ def _drop(fields, keys):
         fields.pop(key, None)
 
 
-def _isolate(inherited, old_app, new_app):
+def drop_alternatives(inherited, active, groups):
+    for group in groups:
+        if group & active:
+            _drop(inherited, group)
+
+
+def isolate(inherited, old_app, new_app, *, blocked=None):
+    """Keep incompatible inputs with their original owner during preflight recovery."""
     if not old_app or old_app == new_app:
         return
     protected = manifest.options_for(old_app).EXPLICIT_CLEAR
@@ -21,7 +28,9 @@ def _isolate(inherited, old_app, new_app):
         # Identical built-in subsets may share a transcript. Two unrelated
         # declarations with the same spelling must never exchange input data.
         if key not in private_names(new_app) or fields_for(old_app)[key] is not fields_for(new_app)[key]:
-            raise ValueError(f'defaults.{key} {reason}, set {key}:null to remove it')
+            if blocked is None:
+                raise ValueError(f'defaults.{key} {reason}, set {key}:null to remove it')
+            blocked[key] = inherited.pop(key)
     _drop(inherited, inherited.keys() - PORTABLE - protected.keys())
     _drop(inherited, manifest.APP_PRESENTATION)
 
@@ -57,10 +66,8 @@ def inherit(defaults, item, *, mode_given, app=False):
 
     # A different owner's exclusive groups must never erase a protected input.
     if item.get('preset'):
-        _isolate(inherited, old_app, target)
-    for group in options.GROUPS:
-        if group & active:
-            _drop(inherited, group)
+        isolate(inherited, old_app, target)
+    drop_alternatives(inherited, active, options.GROUPS)
     paired = False
     if options.EDITOR & (inherited.keys() | active):
         spec = catalog.resolve({**inherited, **item})[2]
@@ -71,7 +78,7 @@ def inherit(defaults, item, *, mode_given, app=False):
     resolved, spec = _switch_view(inherited, item, active, paired, options)
     if not item.get('preset'):
         # An implicit owner may change only after replacing a source or mode.
-        _isolate(inherited, old_app, resolved)
+        isolate(inherited, old_app, resolved)
     if previous != spec and any(s and s.isolated_source for s in (previous, spec)):
         _drop(inherited, options.SOURCES)
     if old_app and old_app != resolved:

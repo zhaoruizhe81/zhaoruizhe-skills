@@ -1,0 +1,130 @@
+{
+  "calls": [
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "sensors",
+  "checks": {
+    "反例首差": {
+      "dht11-absent": "absent",
+      "dht11-badChecksum": "checksum",
+      "dht11-timeout": "timeout",
+      "ds18b20-absent": "absent",
+      "ds18b20-badChecksum": "crc",
+      "ds18b20-timeout": "timeout",
+      "wrong-byte": "tx",
+      "wrong-i2c": "address",
+      "wrong-spi": "mode",
+      "wrong-vref": "vrefMv"
+    },
+    "核对断言数": 134,
+    "正例数": 3,
+    "离线读数": {
+      "ADC": [
+        0,
+        2048,
+        4094,
+        1024
+      ],
+      "DHT11 (°C)": 24.0,
+      "DS18B20 (°C)": 23.5,
+      "原应答": {
+        "I²C 读取": "BE EF",
+        "SPI 读取": "36 C3",
+        "UART 发送": "55 01 5A"
+      },
+      "替换应答": {
+        "I²C 读取": "12 34",
+        "SPI 读取": "AB CD",
+        "UART 发送": "55 01 ED"
+      },
+      "相对湿度 (%)": 61.0
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

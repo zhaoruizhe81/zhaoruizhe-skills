@@ -1,0 +1,37 @@
+{
+  "calls": [
+    {
+      "command": "inspect",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "matrix",
+  "checks": {
+    "全键按下与释放次数": 32,
+    "反例": "wrong-key",
+    "正例断言数": 56,
+    "逐键显示与消隐": "0–F",
+    "首次偏差微秒": 1110
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

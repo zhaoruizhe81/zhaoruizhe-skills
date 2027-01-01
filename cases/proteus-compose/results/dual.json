@@ -1,0 +1,1512 @@
+{
+  "calls": [],
+  "case": "dual",
+  "checks": {
+    "board": {
+      "component_count": 44,
+      "ground_pin_count": 38,
+      "junction_count": 12,
+      "power_pin_count": 30,
+      "property_count": 50,
+      "signal_net_count": 34,
+      "terminal_count": 66,
+      "wire_count": 124
+    },
+    "cases": {
+      "base": {
+        "durationMs": 2465.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "F0",
+              "K0",
+              "D0",
+              "M90,300;-60,240",
+              "O"
+            ],
+            "edges": 260,
+            "frames": 493,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "C",
+              "O"
+            ],
+            "edges": 250,
+            "frames": 493,
+            "maxIntervalMs": 5.010875,
+            "maxPositionDifference": 1
+          }
+        ],
+        "trajectory": {
+          "accelerating": {
+            "mean": -3.82,
+            "peak": 11,
+            "rms": 5.136,
+            "windowMs": [
+              410,
+              510
+            ]
+          },
+          "cruising": {
+            "mean": -17.575,
+            "peak": 19,
+            "rms": 17.678,
+            "windowMs": [
+              510,
+              710
+            ]
+          },
+          "final": [
+            -61,
+            -60
+          ],
+          "forwardOvershoot": 0,
+          "offset": 0,
+          "overall": {
+            "mean": 2.573,
+            "peak": 19,
+            "rms": 12.585,
+            "windowMs": [
+              410,
+              1800
+            ]
+          },
+          "reverseOvershoot": 0,
+          "reversing": {
+            "mean": 4.63,
+            "peak": 12,
+            "rms": 6.262,
+            "windowMs": [
+              906,
+              1006
+            ]
+          },
+          "speed": [
+            300,
+            -240
+          ]
+        }
+      },
+      "both": {
+        "durationMs": 1195.0,
+        "homeMs": [
+          [
+            100.000001,
+            970.000001
+          ],
+          [
+            155.000001,
+            1025.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 223,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420",
+              "U",
+              "O",
+              "H"
+            ],
+            "edges": 81,
+            "frames": 224,
+            "maxIntervalMs": 79.97425,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 223,
+            "bad": 0,
+            "commands": [
+              "C",
+              "U",
+              "O"
+            ],
+            "edges": 72,
+            "frames": 224,
+            "maxIntervalMs": 79.97925,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            35.192797,
+            25.68177
+          ],
+          "reason": 3,
+          "skewMs": 1.0005,
+          "slipDeg": [
+            8,
+            7
+          ],
+          "stopDelayMs": [
+            31.884035,
+            30.883535
+          ],
+          "triggerMs": 538.170478,
+          "tripMs": [
+            570.0532,
+            569.052637
+          ]
+        }
+      },
+      "brief": {
+        "durationMs": 1180.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 235,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 320,
+            "frames": 236,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 235,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 318,
+            "frames": 236,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "response": {
+          "mean": -8.526,
+          "peak": 32,
+          "rms": 12.902,
+          "windowMs": [
+            420,
+            1180
+          ]
+        }
+      },
+      "conflict": {
+        "durationMs": 345.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 68,
+            "bad": 0,
+            "commands": [
+              "H"
+            ],
+            "edges": 8,
+            "frames": 69,
+            "maxIntervalMs": 5.00575,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 68,
+            "bad": 0,
+            "commands": [],
+            "edges": 7,
+            "frames": 69,
+            "maxIntervalMs": 5.005937,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            0.0,
+            0.0
+          ],
+          "reason": 5,
+          "slipDeg": [
+            0,
+            0
+          ],
+          "tripMs": [
+            296.073013,
+            295.072763
+          ]
+        }
+      },
+      "corrupt": {
+        "durationMs": 1185.0,
+        "homeMs": [
+          [
+            100.000001,
+            960.000001
+          ],
+          [
+            155.000001,
+            1015.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 236,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420",
+              "U",
+              "O",
+              "H"
+            ],
+            "edges": 78,
+            "frames": 237,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 222,
+            "bad": 14,
+            "commands": [
+              "C",
+              "U",
+              "O"
+            ],
+            "edges": 75,
+            "frames": 223,
+            "maxIntervalMs": 74.982625,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            26.7927,
+            27.805222
+          ],
+          "reason": 3,
+          "skewMs": 0.987187,
+          "slipDeg": [
+            8,
+            9
+          ],
+          "stopDelayMs": [
+            30.905722,
+            31.89291
+          ],
+          "triggerMs": 538.161665,
+          "tripMs": [
+            569.066075,
+            570.0532
+          ]
+        }
+      },
+      "cross": {
+        "coupling": {
+          "maxDuty": [
+            585,
+            951
+          ],
+          "mean": -6.804,
+          "meanDuty": [
+            388.667,
+            286.4
+          ],
+          "peak": 25,
+          "rms": 10.021,
+          "trackingRms": [
+            4.048,
+            13.692
+          ],
+          "windowMs": [
+            420,
+            1135
+          ]
+        },
+        "durationMs": 1135.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 226,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "K1",
+              "M380,420"
+            ],
+            "edges": 298,
+            "frames": 227,
+            "maxIntervalMs": 5.014563,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 226,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 296,
+            "frames": 227,
+            "maxIntervalMs": 5.011188,
+            "maxPositionDifference": 1
+          }
+        ]
+      },
+      "feed": {
+        "durationMs": 2465.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "F1",
+              "K0",
+              "D0",
+              "M90,300;-60,240",
+              "O"
+            ],
+            "edges": 260,
+            "frames": 493,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "C",
+              "O"
+            ],
+            "edges": 273,
+            "frames": 493,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "trajectory": {
+          "accelerating": {
+            "mean": -2.0,
+            "peak": 5,
+            "rms": 2.506,
+            "windowMs": [
+              410,
+              510
+            ]
+          },
+          "cruising": {
+            "mean": -1.77,
+            "peak": 5,
+            "rms": 2.304,
+            "windowMs": [
+              510,
+              710
+            ]
+          },
+          "final": [
+            -61,
+            -61
+          ],
+          "forwardOvershoot": 6,
+          "offset": 0,
+          "overall": {
+            "mean": 0.111,
+            "peak": 5,
+            "rms": 1.858,
+            "windowMs": [
+              410,
+              1800
+            ]
+          },
+          "reverseOvershoot": 6,
+          "reversing": {
+            "mean": 2.51,
+            "peak": 5,
+            "rms": 2.872,
+            "windowMs": [
+              936,
+              1036
+            ]
+          },
+          "speed": [
+            300,
+            -240
+          ]
+        }
+      },
+      "home_timeout": {
+        "durationMs": 730.0,
+        "homeMs": [
+          [],
+          []
+        ],
+        "nodes": [
+          {
+            "acks": 145,
+            "bad": 0,
+            "commands": [
+              "H",
+              "M380,420"
+            ],
+            "edges": 75,
+            "frames": 146,
+            "maxIntervalMs": 5.00575,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 145,
+            "bad": 0,
+            "commands": [],
+            "edges": 0,
+            "frames": 146,
+            "maxIntervalMs": 5.005937,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            22.006323,
+            0.0
+          ],
+          "reason": 4,
+          "slipDeg": [
+            -2,
+            0
+          ],
+          "tripMs": [
+            642.074263,
+            643.068512
+          ]
+        }
+      },
+      "incomplete": {
+        "durationMs": 585.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 116,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 8,
+            "frames": 117,
+            "maxIntervalMs": 5.00575,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 116,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 7,
+            "frames": 117,
+            "maxIntervalMs": 5.005937,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            0.0,
+            0.0
+          ],
+          "reason": 5,
+          "slipDeg": [
+            0,
+            0
+          ],
+          "tripMs": [
+            552.0747,
+            551.058887
+          ]
+        }
+      },
+      "invalid": {
+        "durationMs": 540.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 107,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M2000,300",
+              "M50,0",
+              "M60,200;",
+              "M40,300"
+            ],
+            "edges": 8,
+            "frames": 108,
+            "maxIntervalMs": 5.015688,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 107,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 7,
+            "frames": 108,
+            "maxIntervalMs": 5.005937,
+            "maxPositionDifference": 0
+          }
+        ]
+      },
+      "jam": {
+        "durationMs": 840.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 167,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 111,
+            "frames": 168,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 167,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 54,
+            "frames": 168,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            23.744582,
+            0.0
+          ],
+          "reason": 6,
+          "silentMs": 110.559315,
+          "slipDeg": [
+            4,
+            0
+          ],
+          "tripMs": [
+            683.065888,
+            682.080762
+          ]
+        }
+      },
+      "jog": {
+        "durationMs": 315.0,
+        "nodes": [
+          {
+            "acks": 62,
+            "bad": 0,
+            "commands": [
+              "J240",
+              "J-380",
+              "J0"
+            ],
+            "edges": 28,
+            "frames": 63,
+            "maxIntervalMs": 5.014125,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 62,
+            "bad": 0,
+            "commands": [
+              "J360",
+              "J-240",
+              "J0"
+            ],
+            "edges": 38,
+            "frames": 63,
+            "maxIntervalMs": 5.014188,
+            "maxPositionDifference": 0
+          }
+        ]
+      },
+      "load": {
+        "coupling": {
+          "maxDuty": [
+            517,
+            951
+          ],
+          "mean": -8.982,
+          "meanDuty": [
+            443.2,
+            281.733
+          ],
+          "peak": 32,
+          "rms": 13.292,
+          "trackingRms": [
+            1.109,
+            12.874
+          ],
+          "windowMs": [
+            420,
+            1135
+          ]
+        },
+        "durationMs": 1135.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 226,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "K0",
+              "M380,420"
+            ],
+            "edges": 299,
+            "frames": 227,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 226,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 297,
+            "frames": 227,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ]
+      },
+      "lost": {
+        "durationMs": 700.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420"
+            ],
+            "edges": 59,
+            "frames": 140,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 56,
+            "frames": 140,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            37.263438,
+            68.38205
+          ],
+          "reason": 5,
+          "skewMs": 0.998437,
+          "slipDeg": [
+            9,
+            9
+          ],
+          "stopDelayMs": [
+            0.060512,
+            1.058949
+          ],
+          "triggerMs": 540.000001,
+          "tripMs": [
+            540.0592,
+            541.057575
+          ]
+        }
+      },
+      "master_limit": {
+        "durationMs": 700.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420"
+            ],
+            "edges": 59,
+            "frames": 140,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 56,
+            "frames": 140,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            37.206062,
+            68.401227
+          ],
+          "reason": 1,
+          "skewMs": 1.000938,
+          "slipDeg": [
+            9,
+            9
+          ],
+          "stopDelayMs": [
+            0.058012,
+            1.058949
+          ],
+          "triggerMs": 540.000001,
+          "tripMs": [
+            540.0567,
+            541.057575
+          ]
+        }
+      },
+      "offset": {
+        "durationMs": 2465.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "F1",
+              "K0",
+              "D12",
+              "M90,300;-60,240",
+              "O"
+            ],
+            "edges": 260,
+            "frames": 493,
+            "maxIntervalMs": 5.0145,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 492,
+            "bad": 0,
+            "commands": [
+              "C",
+              "O"
+            ],
+            "edges": 285,
+            "frames": 493,
+            "maxIntervalMs": 5.010937,
+            "maxPositionDifference": 1
+          }
+        ],
+        "trajectory": {
+          "accelerating": {
+            "mean": -8.6,
+            "peak": 12,
+            "rms": 8.898,
+            "windowMs": [
+              410,
+              510
+            ]
+          },
+          "cruising": {
+            "mean": -2.095,
+            "peak": 6,
+            "rms": 2.799,
+            "windowMs": [
+              510,
+              710
+            ]
+          },
+          "final": [
+            -61,
+            -49
+          ],
+          "forwardOvershoot": 6,
+          "offset": 12,
+          "overall": {
+            "mean": -0.411,
+            "peak": 12,
+            "rms": 3.009,
+            "windowMs": [
+              410,
+              1800
+            ]
+          },
+          "reverseOvershoot": 6,
+          "reversing": {
+            "mean": 2.52,
+            "peak": 5,
+            "rms": 2.888,
+            "windowMs": [
+              936,
+              1036
+            ]
+          },
+          "speed": [
+            300,
+            -240
+          ]
+        }
+      },
+      "one": {
+        "durationMs": 1185.0,
+        "homeMs": [
+          [
+            100.000001,
+            960.000001
+          ],
+          [
+            155.000001,
+            1015.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 222,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420",
+              "U",
+              "O",
+              "H"
+            ],
+            "edges": 81,
+            "frames": 223,
+            "maxIntervalMs": 74.97375,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 236,
+            "bad": 0,
+            "commands": [
+              "C",
+              "U",
+              "O"
+            ],
+            "edges": 72,
+            "frames": 237,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            35.294117,
+            25.673877
+          ],
+          "reason": 3,
+          "skewMs": 1.0005,
+          "slipDeg": [
+            8,
+            7
+          ],
+          "stopDelayMs": [
+            31.884035,
+            30.883535
+          ],
+          "triggerMs": 538.170478,
+          "tripMs": [
+            570.0532,
+            569.052637
+          ]
+        }
+      },
+      "recover": {
+        "durationMs": 1230.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 245,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 236,
+            "frames": 246,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 245,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 223,
+            "frames": 246,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "response": {
+          "alarmMs": [
+            776.061012,
+            834.071825
+          ],
+          "clearMs": [
+            1179.05645,
+            1145.032637
+          ],
+          "firstOverMs": 788.149504,
+          "localErrorDeg": [
+            -39,
+            -39
+          ],
+          "mean": -24.04,
+          "peak": 39,
+          "rms": 26.875,
+          "slowFrameMs": [
+            776.088825,
+            781.0862
+          ],
+          "speedDegS": [
+            [
+              360,
+              350
+            ],
+            [
+              170,
+              220
+            ]
+          ],
+          "windowMs": [
+            420,
+            1230
+          ]
+        }
+      },
+      "resync": {
+        "durationMs": 2150.0,
+        "homeMs": [
+          [
+            100.000001,
+            960.000001
+          ],
+          [
+            155.000001,
+            1015.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 415,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420",
+              "U",
+              "O",
+              "H",
+              "C",
+              "M45,200"
+            ],
+            "edges": 131,
+            "frames": 416,
+            "maxIntervalMs": 74.97375,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 429,
+            "bad": 0,
+            "commands": [
+              "C",
+              "U",
+              "O",
+              "C"
+            ],
+            "edges": 128,
+            "frames": 430,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            35.223597,
+            25.690466
+          ],
+          "reason": 3,
+          "skewMs": 1.0005,
+          "slipDeg": [
+            8,
+            7
+          ],
+          "stopDelayMs": [
+            31.884035,
+            30.883535
+          ],
+          "triggerMs": 538.170478,
+          "tripMs": [
+            570.0532,
+            569.052637
+          ]
+        }
+      },
+      "slave_limit": {
+        "durationMs": 700.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420",
+              "M380,420"
+            ],
+            "edges": 59,
+            "frames": 140,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 139,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 54,
+            "frames": 140,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 0
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            29.141493,
+            31.647407
+          ],
+          "reason": 1,
+          "skewMs": 1.003375,
+          "slipDeg": [
+            9,
+            9
+          ],
+          "stopDelayMs": [
+            1.058887,
+            0.055512
+          ],
+          "triggerMs": 540.000001,
+          "tripMs": [
+            541.057575,
+            540.054138
+          ]
+        }
+      },
+      "slave_timeout": {
+        "durationMs": 780.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          []
+        ],
+        "nodes": [
+          {
+            "acks": 155,
+            "bad": 0,
+            "commands": [
+              "H",
+              "M380,420"
+            ],
+            "edges": 8,
+            "frames": 156,
+            "maxIntervalMs": 5.00575,
+            "maxPositionDifference": 0
+          },
+          {
+            "acks": 155,
+            "bad": 0,
+            "commands": [],
+            "edges": 75,
+            "frames": 156,
+            "maxIntervalMs": 5.005937,
+            "maxPositionDifference": 1
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            0.0,
+            22.051225
+          ],
+          "reason": 4,
+          "slipDeg": [
+            0,
+            -2
+          ],
+          "tripMs": [
+            705.04745,
+            704.070263
+          ]
+        }
+      },
+      "slow": {
+        "durationMs": 1350.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 269,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 200,
+            "frames": 270,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 269,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 150,
+            "frames": 270,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "response": {
+          "alarmMs": [
+            776.061012,
+            804.073825
+          ],
+          "firstOverMs": 788.149651,
+          "localErrorDeg": [
+            -39,
+            -40
+          ],
+          "mean": -35.947,
+          "peak": 54,
+          "rms": 40.117,
+          "slowFrameMs": [
+            776.088825,
+            781.086325
+          ],
+          "speedDegS": [
+            [
+              360,
+              350
+            ],
+            [
+              170,
+              170
+            ]
+          ],
+          "windowMs": [
+            420,
+            1350
+          ]
+        },
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            27.520044,
+            19.871465
+          ],
+          "reason": 7,
+          "slipDeg": [
+            3,
+            4
+          ],
+          "tripMs": [
+            1000.040138,
+            1001.028825
+          ]
+        }
+      },
+      "sync": {
+        "durationMs": 1670.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 333,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M380,420"
+            ],
+            "edges": 200,
+            "frames": 334,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 333,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 135,
+            "frames": 334,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "response": {
+          "alarmMs": [
+            776.061012,
+            804.073825
+          ],
+          "firstOverMs": 788.149632,
+          "localErrorDeg": [
+            -39,
+            -40
+          ],
+          "mean": -47.694,
+          "peak": 64,
+          "rms": 52.539,
+          "slowFrameMs": [
+            776.088825,
+            781.086325
+          ],
+          "speedDegS": [
+            [
+              360,
+              350
+            ],
+            [
+              170,
+              80
+            ]
+          ],
+          "windowMs": [
+            420,
+            1670
+          ]
+        },
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            27.470669,
+            5.838915
+          ],
+          "reason": 7,
+          "slipDeg": [
+            3,
+            1
+          ],
+          "tripMs": [
+            1000.040138,
+            1001.02895
+          ]
+        }
+      },
+      "track": {
+        "durationMs": 1080.0,
+        "homeMs": [
+          [
+            100.000001
+          ],
+          [
+            155.000001
+          ]
+        ],
+        "nodes": [
+          {
+            "acks": 215,
+            "bad": 0,
+            "commands": [
+              "H",
+              "C",
+              "M600,600"
+            ],
+            "edges": 161,
+            "frames": 216,
+            "maxIntervalMs": 5.014312,
+            "maxPositionDifference": 1
+          },
+          {
+            "acks": 215,
+            "bad": 0,
+            "commands": [
+              "C"
+            ],
+            "edges": 159,
+            "frames": 216,
+            "maxIntervalMs": 5.011,
+            "maxPositionDifference": 1
+          }
+        ],
+        "stop": {
+          "lastEdgeAfterTripMs": [
+            31.054793,
+            24.404359
+          ],
+          "reason": 8,
+          "slipDeg": [
+            6,
+            5
+          ],
+          "trackingErrorDeg": 99,
+          "tripMs": [
+            879.072325,
+            880.033825
+          ]
+        }
+      }
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

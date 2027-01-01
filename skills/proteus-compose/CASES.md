@@ -1,4 +1,25 @@
-# 可选实验与历史版本
+# 可选案例管理
+
+`case list` 读取随包索引与本机安装收据。`case search` 的多个词须全部命中。使用精简构建或新增案例时，给查询命令加 `--release` 即可读取另一份目录。查目录不会下载、安装或运行案例。
+
+以下示例在 Core 根目录运行。准备与该 Core 同批的可信 `../release/release.json` 和 `../release/archives/counter.zip`。单独下载的 ZIP 可在 `install` 时通过 `--archive 路径` 指定。
+
+```sh
+python -BS prq.py case list
+python -BS prq.py case search STM32 PWM
+python -BS prq.py case info counter --release ../release/release.json
+python -BS prq.py case install counter --release ../release/release.json
+python -BS prq.py case verify counter
+python -BS prq.py case review counter -o ../counter-result.json
+python -BS prq.py case doctor
+python -BS prq.py case remove counter
+```
+
+默认存储在用户主目录的 `.local/share/proteus-compose/cases`。各操作均可用同一个 `--store 目录` 指向独立位置。回执用新的 JSON 路径，放在 Core 和存储目录外。`doctor` 可加案例编号。`remove` 校验成功后把目录移到 `backupPath`，原位置空闲时可改名回 `restorePath`。同编号换版前先备份或另选存储目录。
+
+安装会核对发行清单、ZIP、案例原件和 Core 绑定。复判前重新校验，可再给 `verify` 和 `review` 传入 `--release` 对照可信来源。复判会在本机执行案例提供的 Python 脚本。只选用可信清单与配套包。历史包需通过 `--core` 指定当时的 Core，换版后清单摘要通常会变化。
+
+## 历史发行与手工复判
 
 [14 个案例与下载说明](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/main/cases/proteus-compose) · [11 个案例合集，内含配套 Core](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-cases.zip)
 

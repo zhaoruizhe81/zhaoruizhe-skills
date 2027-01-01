@@ -11,6 +11,7 @@ description: 查询 Proteus 器件、封装和引脚，生成、检查和局部�
 
 | 要做的事 | 命令与选择依据 |
 | --- | --- |
+| 查找和复判可选案例 | `case list`、`case search STM32 PWM`、`case info` 查目录。用 `case install 编号 --release 可信发行目录/release.json` 安装配套单包，再用 `case verify`、`case review`。`case doctor` 查缺损，`case remove` 移入备份。案例存储独立于 Core |
 | 找器件、确认封装和引脚 | `search`、`device` 查询真实器件库。可用 `library-index` 导出指定型号，异机用 `--index` 查声明。核对同名来源、隐藏供电和未引出脚 |
 | 读已有工程 | `inspect` 查覆盖范围，`extract` 查位号和网络。`query` 追踪端点，`pages` 区分页与实例。先核实 `complete` 和 `omissions` |
 | 改工程 | `diff` 分列属性、端点、固件和几何差异。`edit` 绑定源摘要和旧值，先 `--preview`，再用新目录写副本。Windows 加 `--verify` 做另存、重开和两次网表核对 |

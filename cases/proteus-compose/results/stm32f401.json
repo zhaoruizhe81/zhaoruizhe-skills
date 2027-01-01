@@ -1,0 +1,160 @@
+{
+  "calls": [
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    }
+  ],
+  "case": "stm32f401",
+  "checks": {
+    "原生回调": {
+      "I²C 0x3C": "NACK",
+      "PA6 周期 (µs)": 19999,
+      "串口": "F401 NATIVE HSI16",
+      "高电平 (µs)": 1500
+    },
+    "反例首差": {
+      "wrong-apb": "pclk1Hz",
+      "wrong-digits": "display",
+      "wrong-duty": "dutyPercent",
+      "wrong-edge": "edge",
+      "wrong-led": "state",
+      "wrong-step": "steps"
+    },
+    "工程与 SDF 匹配网数": {
+      "blink": 90,
+      "button": 90,
+      "pll": 91,
+      "pll25": 90
+    },
+    "核对断言数": 124,
+    "正例数": 8,
+    "离线读数": {
+      "HCLK (MHz)": {
+        "pll": 84,
+        "pll25": 84
+      },
+      "PA1 PWM (Hz)": {
+        "pll": 1000.0,
+        "pll25": 1000.0
+      },
+      "数码管": "12",
+      "正反向步进脉冲": [
+        8,
+        8
+      ],
+      "矩阵锁存": 4
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

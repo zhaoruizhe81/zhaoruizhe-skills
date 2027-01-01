@@ -1,0 +1,59 @@
+{
+  "calls": [
+    {
+      "command": "validate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "check",
+      "diagnostics": [
+        "NET.PIN_TYPE",
+        "NET.PIN_TYPE",
+        "EVIDENCE.MISSING"
+      ],
+      "exitCode": 3
+    },
+    {
+      "command": "render",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "instrument",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    }
+  ],
+  "case": "counter",
+  "checks": {
+    "nets": 10,
+    "offlineErc": "untested",
+    "parts": 5,
+    "waveform": {
+      "clockHz": 2,
+      "countAtReset": 7,
+      "dutyPercent": 50,
+      "q0DelayPs": 13000,
+      "resetLowPs": 29000,
+      "settledCounts": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0
+      ]
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

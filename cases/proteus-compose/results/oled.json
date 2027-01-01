@@ -1,0 +1,57 @@
+{
+  "calls": [
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "check",
+      "diagnostics": [
+        "NET.CONDITIONAL",
+        "NET.INPUT_DRIVE",
+        "NET.INPUT_DRIVE",
+        "STM32.IO_5V",
+        "STM32.IO_5V",
+        "EVIDENCE.MISSING"
+      ],
+      "exitCode": 3
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "probe",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "oled",
+  "checks": {
+    "事务数": 24,
+    "写地址字节": "0x78",
+    "应答字节数": 1515,
+    "开屏命令": true,
+    "文字页": [
+      1,
+      4,
+      7
+    ],
+    "旧工程地址未应答时刻（µs）": 120212,
+    "清屏页数": 8,
+    "离线 ERC 待测项": 5,
+    "边界": "核对静态上电序列和旧工程首笔写入，屏幕截图供人工对照，未测连续刷新。"
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

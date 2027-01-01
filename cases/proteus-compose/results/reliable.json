@@ -1,0 +1,62 @@
+{
+  "calls": [
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "run",
+      "diagnostics": [],
+      "exitCode": 0
+    }
+  ],
+  "case": "reliable",
+  "checks": {
+    "J1 原版预警对照": {
+      "假设保持时间（ms）": 21.78,
+      "四组预警至回读范围（ms）": [
+        15.505,
+        16.401
+      ],
+      "预算结论": "四组均可完成回读，均来不及发完串口确认。前页忙写最坏模型超出回读预算。",
+      "高速正反向保存后位移（°）": [
+        142,
+        -139
+      ]
+    },
+    "加固版回放步骤数": {
+      "abrupt": 14,
+      "calibration": 24,
+      "encoder": 19,
+      "fault": 18,
+      "moving": 20,
+      "recovery": 25
+    },
+    "加固版观测": "静止恢复 449°，运动标记回读 0xD1。正转预警和反转直接重启均要求寻零。限位联锁、无沿及单相告警、超长帧隔离和 180 PPR、−5° 校准通过。",
+    "验证范围": "复算 Proteus 记录与同窗口重启。C99 主机测试另跑，实物断电、忙写中断和机械停稳未验证。"
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

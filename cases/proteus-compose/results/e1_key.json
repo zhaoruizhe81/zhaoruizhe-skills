@@ -1,0 +1,95 @@
+{
+  "calls": [
+    {
+      "command": "inspect",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "e1_key",
+  "checks": {
+    "故障固件首次偏差微秒": {
+      "constant": 255390,
+      "half_time": 126379,
+      "wrong_dir": 3011692
+    },
+    "正例场景数": 9,
+    "正例断言数": 20,
+    "短脉冲有效读取次数": 1,
+    "首响应微秒": {
+      "K1": 11686,
+      "K2": 11691,
+      "K3": 11690,
+      "K4": 11695
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

@@ -1,0 +1,865 @@
+{
+  "calls": [],
+  "case": "demo",
+  "checks": {
+    "desktop": {
+      "alternate": {
+        "close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00001",
+        "limit": "M-00062 S-00064?E-00002?GRIP CC F21?CHECK K6?G?+00001",
+        "master": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER",
+        "negative": "M-00044 S-00042?E+00002?GRIP CC F00?G ENDS LOOP",
+        "positive": "M+00044 S+00042?E-00002?GRIP CC F00?G ENDS LOOP?G?+0000",
+        "single": "M-00002 S-00002?E+00000?GRIP CO F00?CLOSE BOTH?G?+00001",
+        "slave": "M-00002 S-00015?E-00013?GRIP OO F00?PRESS K5 SLAVE",
+        "stopped": "M-00062 S-00064?E-00002?GRIP CC F21?SEND U?G?+0000",
+        "zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C"
+      },
+      "standalone": {
+        "again": "M-00075 S-00059?E+00016?GRIP OO F00?PRESS K1 MASTER?H?+00004",
+        "close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00001",
+        "limit": "M-00059 S-00059?E+00000?GRIP CC F21?CHECK K6?G?+00001",
+        "master": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER",
+        "negative": "M-00034 S-00032?E+00002?GRIP CC F00?G ENDS LOOP?G?+00001",
+        "opened": "M-00059 S-00059?E+00000?GRIP OO F00?SEND H OR G?O?+00003",
+        "positive": "M+00032 S+00031?E-00001?GRIP CC F00?G ENDS LOOP?G?",
+        "release": "M-00059 S-00059?E+00000?GRIP CC F00?SEND H OR G?O?+00003",
+        "reopen": "M-00001 S+00000?E+00001?GRIP OO F00?PRESS K1 MASTER",
+        "restart": "M+00000 S+00000?E+00000?GRIP CC F00?OPEN BOTH",
+        "second-close": "M-00002 S-00002?E+00000?GRIP OO F00?CLOSE BOTH?G?+00005",
+        "second-motion": "M+00056 S+00054?E-00002?GRIP CC F00?G ENDS LOOP?G?+00",
+        "second-slave": "M-00002 S-00064?E-00062?GRIP OO F00?PRESS K5 SLAVE?H?+00004",
+        "second-zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C?H?+00004",
+        "single": "M-00002 S-00002?E+00000?GRIP CO F00?CLOSE BOTH?G?+00001",
+        "slave": "M-00002 S-00013?E-00011?GRIP OO F00?PRESS K5 SLAVE",
+        "stopped": "M-00059 S-00059?E+00000?GRIP CC F21?SEND U?G?+00001",
+        "unlock": "M-00059 S-00059?E+00000?GRIP CC F00?SEND H OR G?U?+00002",
+        "zero": "M-00002 S-00002?E+00000?GRIP OO F00?SEND G OR C"
+      }
+    },
+    "layout": {
+      "equivalent": true,
+      "moved": [
+        "K1",
+        "R1",
+        "K2",
+        "R2",
+        "R3",
+        "R4",
+        "K5",
+        "R5",
+        "K6",
+        "R6",
+        "R7",
+        "R8",
+        "SW1",
+        "D1",
+        "R9",
+        "D2",
+        "R10",
+        "SW2",
+        "D3",
+        "R11",
+        "D4",
+        "R12"
+      ],
+      "nets": 180,
+      "parts": 54,
+      "rerouted": [
+        [
+          "K1.2",
+          "R1.2",
+          "U1.PB3"
+        ],
+        [
+          "K2.2",
+          "R2.2",
+          "U1.PB4"
+        ],
+        [
+          "K5.2",
+          "R5.2",
+          "U2.PB3"
+        ],
+        [
+          "K6.2",
+          "R6.2",
+          "U2.PB4"
+        ],
+        [
+          "OLED1.SCL",
+          "R13.2",
+          "U1.PB13"
+        ],
+        [
+          "R10.1",
+          "U1.PB10"
+        ],
+        [
+          "R11.1",
+          "U2.PB9"
+        ],
+        [
+          "R12.1",
+          "U2.PB10"
+        ],
+        [
+          "R3.2",
+          "SW1.NO",
+          "U1.PB5"
+        ],
+        [
+          "R4.2",
+          "SW1.NC",
+          "U1.PB8"
+        ],
+        [
+          "R7.2",
+          "SW2.NO",
+          "U2.PB5"
+        ],
+        [
+          "R8.2",
+          "SW2.NC",
+          "U2.PB8"
+        ],
+        [
+          "R9.1",
+          "U1.PB9"
+        ],
+        [
+          "U1.PA15",
+          "U2.PB15"
+        ],
+        [
+          "U1.PB0",
+          "U3.IN1"
+        ],
+        [
+          "U1.PB1",
+          "U3.IN2"
+        ],
+        [
+          "U1.PB15",
+          "U2.PA15"
+        ],
+        [
+          "U1.PB6",
+          "U2.PB7"
+        ],
+        [
+          "U1.PB7",
+          "U2.PB6"
+        ],
+        [
+          "U2.PB0",
+          "U4.IN1"
+        ],
+        [
+          "U2.PB1",
+          "U4.IN2"
+        ]
+      ],
+      "terminals": 80
+    },
+    "runs": {
+      "diagnosis": {
+        "checks": [
+          "同场景原始输入一致",
+          "三组长轨迹从机固件相同",
+          "六组主机固件可区分",
+          "启动变体双端首控提前 0.5 μs",
+          "启动变体首屏内容不变",
+          "三组长轨迹首控和双端首帧一致",
+          "逐条快照文字和符号清除一致",
+          "复制版快照位置及误差与基线一致",
+          "局部刷新首屏更早且传输量更小"
+        ],
+        "copyMismatches": {
+          "alarm": 8,
+          "error": 0,
+          "fault": 9,
+          "grip": 11,
+          "master": 0,
+          "slave": 0
+        },
+        "fullMinusBaseBytes": 10998,
+        "fullMinusBasePs": 41734375000,
+        "startupControlDeltaPs": {
+          "Master": -500000,
+          "Slave": -500000
+        }
+      },
+      "held": "GRIP CC F00|OPEN BOTH",
+      "limit": "GRIP OO F21|CHECK K6",
+      "oled": {
+        "full": {
+          "baseline": {
+            "ack": 1160,
+            "bytes": 1160,
+            "errors": 0,
+            "firstCompletePs": 68436450000,
+            "fullScreens": 0,
+            "matched": 11,
+            "nack": 0,
+            "signChanges": 9,
+            "snapshots": 11,
+            "tailClears": 2,
+            "transactions": 105
+          },
+          "candidate": {
+            "ack": 12158,
+            "bytes": 12158,
+            "errors": 0,
+            "firstCompletePs": 110170825000,
+            "fullScreens": 11,
+            "matched": 11,
+            "nack": 0,
+            "signChanges": 9,
+            "snapshots": 11,
+            "tailClears": 2,
+            "transactions": 181
+          },
+          "delta": {
+            "ack": 10998,
+            "bytes": 10998,
+            "errors": 0,
+            "firstCompletePs": 41734375000,
+            "fullScreens": 11,
+            "matched": 0,
+            "nack": 0,
+            "signChanges": 0,
+            "snapshots": 0,
+            "tailClears": 0,
+            "transactions": 76
+          }
+        },
+        "resistor": {
+          "baseline": {
+            "ack": 1160,
+            "bytes": 1160,
+            "errors": 0,
+            "firstCompletePs": 68436450000,
+            "fullScreens": 0,
+            "matched": 11,
+            "nack": 0,
+            "signChanges": 9,
+            "snapshots": 11,
+            "tailClears": 2,
+            "transactions": 105
+          },
+          "candidate": {
+            "ack": 1160,
+            "bytes": 1160,
+            "errors": 0,
+            "firstCompletePs": 68436450699,
+            "fullScreens": 0,
+            "matched": 11,
+            "nack": 0,
+            "signChanges": 9,
+            "snapshots": 11,
+            "tailClears": 2,
+            "transactions": 105
+          },
+          "delta": {
+            "ack": 0,
+            "bytes": 0,
+            "errors": 0,
+            "firstCompletePs": 699,
+            "fullScreens": 0,
+            "matched": 0,
+            "nack": 0,
+            "signChanges": 0,
+            "snapshots": 0,
+            "tailClears": 0,
+            "transactions": 0
+          }
+        }
+      },
+      "overlay": {
+        "axis": [
+          {
+            "frames": 258,
+            "load": [
+              [
+                0.0,
+                0
+              ]
+            ],
+            "node": 1,
+            "period": {
+              "count": 1829,
+              "maxJitterUs": 11.75,
+              "maxUs": 1011.3125,
+              "minUs": 988.25
+            },
+            "stopMs": 30.445011798,
+            "stopStartup": {
+              "highZDurationPs": 562500,
+              "highZStartPs": 475513500,
+              "lowPs": 476076000
+            },
+            "telemetry": {
+              "beforeMute": {
+                "controlPriority": 2,
+                "controlWords": 385,
+                "delayMs": 12,
+                "depth": 4,
+                "drops": 802,
+                "ioPriority": 1,
+                "ioWords": 385,
+                "jitterCycles": 0,
+                "missed": 0,
+                "node": 1,
+                "ticks": 1175,
+                "waitMs": 18
+              },
+              "count": 7,
+              "last": {
+                "controlPriority": 2,
+                "controlWords": 385,
+                "delayMs": 12,
+                "depth": 4,
+                "drops": 1152,
+                "ioPriority": 1,
+                "ioWords": 385,
+                "jitterCycles": 0,
+                "missed": 0,
+                "node": 1,
+                "ticks": 1693,
+                "waitMs": 18
+              }
+            },
+            "tripMs": 30.443449298
+          },
+          {
+            "frames": 366,
+            "load": [
+              [
+                0.0,
+                0
+              ],
+              [
+                565.000000702,
+                1
+              ],
+              [
+                680.000000702,
+                0
+              ]
+            ],
+            "node": 2,
+            "period": {
+              "count": 1829,
+              "maxJitterUs": 13.4375,
+              "maxUs": 1013.4375,
+              "minUs": 987.0
+            },
+            "stopMs": 29.436386798,
+            "stopStartup": {
+              "highZDurationPs": 562500,
+              "highZStartPs": 470138500,
+              "lowPs": 470701000
+            },
+            "telemetry": {
+              "beforeMute": {
+                "controlPriority": 2,
+                "controlWords": 385,
+                "delayMs": 12,
+                "depth": 4,
+                "drops": 764,
+                "ioPriority": 1,
+                "ioWords": 385,
+                "jitterCycles": 0,
+                "missed": 0,
+                "node": 2,
+                "ticks": 1145,
+                "waitMs": 12
+              },
+              "count": 7,
+              "last": {
+                "controlPriority": 2,
+                "controlWords": 385,
+                "delayMs": 12,
+                "depth": 4,
+                "drops": 1102,
+                "ioPriority": 1,
+                "ioWords": 385,
+                "jitterCycles": 0,
+                "missed": 0,
+                "node": 2,
+                "ticks": 1651,
+                "waitMs": 12
+              }
+            },
+            "tripMs": 29.434761798
+          }
+        ],
+        "bothOffMs": 30.445011798,
+        "commandMs": 446.614584035,
+        "commands": [
+          "c",
+          "M90,240;-60,220",
+          "M4"
+        ],
+        "lastValidMs": 1288.556602777,
+        "lastValidToOffMs": 31.888409723,
+        "mode": "stress",
+        "muteMs": 1290.000000702,
+        "offsetDeg": 0,
+        "oled": {
+          "motionWrites": 17,
+          "nackBytes": 0,
+          "overlapMs": [
+            [
+              1297.0461375,
+              1298.1467625
+            ],
+            [
+              1309.9567625,
+              1310.9950125
+            ]
+          ],
+          "status": "observed",
+          "stopWindowWrites": 2
+        },
+        "peakDeg": 13,
+        "rmsDeg": 4.558812015239416,
+        "samples": 824
+      },
+      "rtos": {
+        "deltaFromBare": {
+          "normal": {
+            "bothOffMs": 0.36531249999999815,
+            "lastValidToOffMs": -0.001187500000000341,
+            "peakDeg": 0,
+            "rmsDeg": -0.012228831067677248
+          },
+          "stress": {
+            "bothOffMs": 0.36581250000000054,
+            "lastValidToOffMs": -0.001187500000000341,
+            "peakDeg": 0,
+            "rmsDeg": -0.00970459989072392
+          }
+        },
+        "jitterDeltaUs": {
+          "normal": [
+            5.097316,
+            7.6875
+          ],
+          "stress": [
+            8.534816,
+            10.625
+          ]
+        },
+        "runs": [
+          {
+            "axis": [
+              {
+                "frames": 276,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ]
+                ],
+                "node": 1,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 3.215184,
+                  "maxUs": 1003.215184,
+                  "minUs": 997.6875
+                },
+                "stopMs": 30.069949298,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 57013500,
+                  "lowPs": 57576000
+                },
+                "telemetry": null,
+                "tripMs": 30.068386798
+              },
+              {
+                "frames": 384,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ],
+                  [
+                    565.000000702,
+                    1
+                  ],
+                  [
+                    680.000000702,
+                    0
+                  ]
+                ],
+                "node": 2,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 2.9375,
+                  "maxUs": 1002.40625,
+                  "minUs": 997.0625
+                },
+                "stopMs": 29.065636798,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 51638500,
+                  "lowPs": 52201000
+                },
+                "telemetry": null,
+                "tripMs": 29.064011798
+              }
+            ],
+            "bothOffMs": 30.069949298,
+            "commandMs": 446.614584035,
+            "commands": [
+              "c",
+              "M90,240;-60,220",
+              "M4"
+            ],
+            "lastValidMs": 1378.183977777,
+            "lastValidToOffMs": 31.885972223,
+            "mode": "bare",
+            "muteMs": 1380.000000702,
+            "offsetDeg": 0,
+            "oled": {
+              "motionWrites": 19,
+              "nackBytes": 0,
+              "overlapMs": [],
+              "status": "observed",
+              "stopWindowWrites": 0
+            },
+            "peakDeg": 13,
+            "rmsDeg": 4.345323701912005,
+            "samples": 914
+          },
+          {
+            "axis": [
+              {
+                "frames": 276,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ]
+                ],
+                "node": 1,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 8.3125,
+                  "maxUs": 1008.25,
+                  "minUs": 991.6875
+                },
+                "stopMs": 30.435261798,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 475513500,
+                  "lowPs": 476076000
+                },
+                "telemetry": {
+                  "beforeMute": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 0,
+                    "depth": 4,
+                    "drops": 3,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 1,
+                    "ticks": 1129,
+                    "waitMs": 6
+                  },
+                  "count": 7,
+                  "last": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 0,
+                    "depth": 4,
+                    "drops": 5,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 1,
+                    "ticks": 1631,
+                    "waitMs": 6
+                  }
+                },
+                "tripMs": 30.433699298
+              },
+              {
+                "frames": 384,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ],
+                  [
+                    565.000000702,
+                    1
+                  ],
+                  [
+                    680.000000702,
+                    0
+                  ]
+                ],
+                "node": 2,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 10.625,
+                  "maxUs": 1010.625,
+                  "minUs": 990.1875
+                },
+                "stopMs": 29.430261798,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 470138500,
+                  "lowPs": 470701000
+                },
+                "telemetry": {
+                  "beforeMute": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 0,
+                    "depth": 1,
+                    "drops": 0,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 2,
+                    "ticks": 1129,
+                    "waitMs": 0
+                  },
+                  "count": 7,
+                  "last": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 0,
+                    "depth": 1,
+                    "drops": 0,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 2,
+                    "ticks": 1631,
+                    "waitMs": 0
+                  }
+                },
+                "tripMs": 29.428636798
+              }
+            ],
+            "bothOffMs": 30.435261798,
+            "commandMs": 446.614584035,
+            "commands": [
+              "c",
+              "M90,240;-60,220",
+              "M4"
+            ],
+            "lastValidMs": 1378.550477777,
+            "lastValidToOffMs": 31.884784723,
+            "mode": "normal",
+            "muteMs": 1380.000000702,
+            "offsetDeg": 0,
+            "oled": {
+              "motionWrites": 19,
+              "nackBytes": 0,
+              "overlapMs": [],
+              "status": "observed",
+              "stopWindowWrites": 0
+            },
+            "peakDeg": 13,
+            "rmsDeg": 4.333094870844327,
+            "samples": 914
+          },
+          {
+            "axis": [
+              {
+                "frames": 276,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ]
+                ],
+                "node": 1,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 11.75,
+                  "maxUs": 1011.3125,
+                  "minUs": 988.25
+                },
+                "stopMs": 30.435761798,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 475513500,
+                  "lowPs": 476076000
+                },
+                "telemetry": {
+                  "beforeMute": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 12,
+                    "depth": 4,
+                    "drops": 802,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 1,
+                    "ticks": 1175,
+                    "waitMs": 18
+                  },
+                  "count": 7,
+                  "last": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 12,
+                    "depth": 4,
+                    "drops": 1152,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 1,
+                    "ticks": 1693,
+                    "waitMs": 18
+                  }
+                },
+                "tripMs": 30.434199298
+              },
+              {
+                "frames": 384,
+                "load": [
+                  [
+                    0.0,
+                    0
+                  ],
+                  [
+                    565.000000702,
+                    1
+                  ],
+                  [
+                    680.000000702,
+                    0
+                  ]
+                ],
+                "node": 2,
+                "period": {
+                  "count": 1919,
+                  "maxJitterUs": 13.5625,
+                  "maxUs": 1013.5625,
+                  "minUs": 987.0
+                },
+                "stopMs": 29.432074298,
+                "stopStartup": {
+                  "highZDurationPs": 562500,
+                  "highZStartPs": 470138500,
+                  "lowPs": 470701000
+                },
+                "telemetry": {
+                  "beforeMute": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 12,
+                    "depth": 4,
+                    "drops": 764,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 2,
+                    "ticks": 1145,
+                    "waitMs": 12
+                  },
+                  "count": 7,
+                  "last": {
+                    "controlPriority": 2,
+                    "controlWords": 385,
+                    "delayMs": 12,
+                    "depth": 4,
+                    "drops": 1102,
+                    "ioPriority": 1,
+                    "ioWords": 385,
+                    "jitterCycles": 0,
+                    "missed": 0,
+                    "node": 2,
+                    "ticks": 1651,
+                    "waitMs": 12
+                  }
+                },
+                "tripMs": 29.430449298
+              }
+            ],
+            "bothOffMs": 30.435761798,
+            "commandMs": 446.614584035,
+            "commands": [
+              "c",
+              "M90,240;-60,220",
+              "M4"
+            ],
+            "lastValidMs": 1378.550977777,
+            "lastValidToOffMs": 31.884784723,
+            "mode": "stress",
+            "muteMs": 1380.000000702,
+            "offsetDeg": 0,
+            "oled": {
+              "motionWrites": 20,
+              "nackBytes": 0,
+              "overlapMs": [],
+              "status": "observed",
+              "stopWindowWrites": 0
+            },
+            "peakDeg": 13,
+            "rmsDeg": 4.335619102021281,
+            "samples": 914
+          }
+        ]
+      },
+      "sequence": {
+        "ack": 1564,
+        "limitMs": 2340.000000702,
+        "matches": 18,
+        "singleMs": 180.0,
+        "tripDelayMs": [
+          2.028886798,
+          1.005074298
+        ]
+      },
+      "slow": {
+        "afterLastNs": 3151208900,
+        "beforeFirstNs": 25187825500,
+        "simPs": 280000000000,
+        "slowBelow": 0.01,
+        "speed": 0.007041762900111019,
+        "state": "slow",
+        "ticks": 57,
+        "totalNs": 68101804600,
+        "wallNs": 39762770200
+      },
+      "stall": {
+        "afterLastNs": 935928100,
+        "beforeFirstNs": 26520560800,
+        "simPs": 100000000000,
+        "slowBelow": 0.01,
+        "speed": 0.021257193806384973,
+        "state": "stalled",
+        "ticks": 22,
+        "totalNs": 32160778700,
+        "wallNs": 4704289800
+      },
+      "typing": {
+        "accepted": 3,
+        "bytes": "'g\\r\\nG\\no\\rM9'",
+        "delayMs": 420
+      }
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

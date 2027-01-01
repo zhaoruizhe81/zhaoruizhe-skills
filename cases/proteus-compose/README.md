@@ -1,12 +1,21 @@
 # Proteus Compose 案例库
 
-**想一次跑通多个实验**，下载 [11 个案例合集，含配套 Core，约 5.19 MiB](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-cases.zip)。解压后进入 `proteus-cases/`，用 Python 3.10 或更高版本运行以下命令。复判使用包内记录，无需安装 Proteus。
+**想一次跑通多个实验**，下载 [11 个案例合集，含配套 Core，约 5.21 MiB](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-cases.zip)。解压后进入 `proteus-cases/`，用 Python 3.10 或更高版本运行以下命令。复判使用包内记录，无需安装 Proteus。
 
 ```sh
 python -IBS review_all.py
 ```
 
-**只想使用一个案例**，下载 [Core ZIP](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-compose.zip) 和表中对应的 ZIP。解压到同一个目录，让 `proteus-compose/` 和案例目录并排放置。在上级目录运行 `python -IBS matrix/review.py --core proteus-compose`，把 `matrix` 换成案例编号。安装 Skill 只需 [Core 目录](../../skills/proteus-compose/README.md)，可将所有实验留在项目目录中。
+**按需安装一个案例**，下载同一版本的 [Core ZIP](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-compose.zip)、[发行清单](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/release.json) 和下表中的案例 ZIP。将三个文件放在同一目录，只解压 Core。在该目录中以矩阵键盘为例运行以下命令。
+
+```sh
+python -IBS proteus-compose/prq.py case list
+python -IBS proteus-compose/prq.py case search STM32 PWM
+python -IBS proteus-compose/prq.py case install matrix --release release.json --archive matrix.zip
+python -IBS proteus-compose/prq.py case review matrix --release release.json
+```
+
+安装会校验配套 Core 和案例包。复判会执行案例提供的 Python 脚本，只使用可信来源。搜索只读取本地索引。案例与 Core 分开存放，另见[校验、诊断和移除](../../skills/proteus-compose/CASES.md)。也可手动解压 `matrix.zip`，在同一目录运行 `python -IBS matrix/review.py --core proteus-compose`。
 
 ## 合集中的 11 个案例
 
@@ -42,6 +51,6 @@ python -IB demo/review.py --core proteus-compose --pixels -o demo.json
 
 ## 版本与证据
 
-使用[下载文件摘要](SHA256SUMS)核对 ZIP。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `004089c78afa8531e53da337a707ff63f838ace4`，配套 Core 的 `manifest.json` 摘要为 `66fd6d4a1702227696074681cdecfc73a6cc0b635513579a849210bcc50a6568`。版本不符时请从同一提交取回两个压缩包。使用上一版 Core 时，可下载[上一版配套案例](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/d00c7e4a529e64a740cd5d62b3a2dd8bc0c2e2f9/cases/proteus-compose)。
+使用[文件摘要](SHA256SUMS)核对 ZIP、发行清单和[逐例复判记录](results/)。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `1384f2fe2085c13070ef073179af1bac8e18ce2b`，配套 Core 的 `manifest.json` 摘要为 `94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe`。版本不符时请从同一提交取回配套文件。使用上一版 Core 时，可下载[上一版配套案例](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/b49ac6ac7cb6af4692c8f833135fd5055357a109/cases/proteus-compose)。
 
 `pass` 表示记录与预定判据相符，包括能识别指定故障和缺失证据。重放不会重新启动 Proteus。要实采需 Windows、Proteus 8.17 与对应后端。完整旧工程和原始记录可从[历史资料索引](legacy.md)取得。

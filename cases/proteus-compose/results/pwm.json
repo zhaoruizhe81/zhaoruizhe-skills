@@ -1,0 +1,34 @@
+{
+  "calls": [
+    {
+      "command": "inspect",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "pwm",
+  "checks": {
+    "占空比%": 24.9501,
+    "反例": "wrong-hz",
+    "完整周期数": 27,
+    "有源使能与无源脉冲": "按下开启，释放关断",
+    "正例断言数": 10,
+    "频率Hz": 998.004,
+    "首次偏差微秒": 7015
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

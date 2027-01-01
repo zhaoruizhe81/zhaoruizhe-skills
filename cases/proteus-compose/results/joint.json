@@ -1,0 +1,3067 @@
+{
+  "calls": [],
+  "case": "joint",
+  "checks": {
+    "builds": {
+      "bad": "566e16c144f85b8e9c8532ffb940ffe7c1f442a66882b6b43877435bb5cb521f",
+      "cache": "c06de58124774526acaaee20ac00d74d6fda1f9cac45e8dd267bcd65bb99a06e",
+      "constant": "a945aedcbbc24293e85c3bb1bba738c6c51ff84bb9179b54cabec638bdea2fdd",
+      "hal": "eec0fe05ff738487eef1330a36c508796a472c04ec8f5edd823832156d1d257b",
+      "no_i": "a8b9e752932b91211dd84f55d80397ff910af8f1f46074f872e89da0f6a04e50",
+      "original": "7a121fbec4cd556b5ef41fd8017441c893495eddf2bdd475d65e7ec9354ac52c",
+      "stop": "5000b1ecbd64208a5b737ad428cf731d6474a931502aa6d493a913122a8db9d1",
+      "strcmp": "35ccbd56b9f63d2846aab0c162907d92e2e90e30d5ba6f1bab4b9713c719e0f6"
+    },
+    "compatibility": {
+      "cache": {
+        "display": {
+          "acknowledgedBytes": 28,
+          "checks": {
+            "cache": false,
+            "continuous": false,
+            "fourRows": false,
+            "initialization": true,
+            "longToShort": false,
+            "partialUpdate": false,
+            "protocol": true
+          },
+          "completedTransactions": 1,
+          "errors": [
+            "未通过或证据不足 fourRows, cache, continuous, longToShort, partialUpdate"
+          ],
+          "frames": [],
+          "rows": [],
+          "startupStopPs": 354575467,
+          "tail": null
+        },
+        "expectedFailure": true,
+        "rx": "Q-1000\rQ0\rQ",
+        "targets": [
+          0,
+          -1000,
+          -1000,
+          0,
+          0
+        ],
+        "tx": "JOINT 9600  Q C R / ANGLE\r\nNO VALID FRAME  SEEK HOME K1\r\nHOME ZERO SAVED\r\nRUN POS -8 TURN -1 DEG 352 SET 0 PWM 102 ADC 3276\r\nRUN POS -6 TURN -1 DEG 354 SET -1000 PWM 96 ADC 3276\r\nRUN POS -47 TURN -1 DEG 313 SET -1000 PWM -950 ADC 3276\r\nRUN POS -134 TURN -1 DEG 226 SET 0 PWM -950 ADC 3276\r\nRUN POS -177 TURN -1 DEG 183 SET 0 PWM 950 ADC 3276\r\n"
+      },
+      "hal": {
+        "display": {
+          "acknowledgedBytes": 0,
+          "checks": {
+            "cache": false,
+            "continuous": false,
+            "fourRows": false,
+            "initialization": false,
+            "longToShort": false,
+            "partialUpdate": false,
+            "protocol": false
+          },
+          "completedTransactions": 0,
+          "errors": [
+            "缺少 OSCL/OSDA 或未观察到 OLED 写入",
+            "未通过或证据不足 fourRows, cache, continuous, longToShort, partialUpdate, initialization, protocol"
+          ],
+          "frames": [],
+          "rows": [],
+          "startupStopPs": null,
+          "tail": null
+        },
+        "expectedFailure": true,
+        "rx": "Q-1000\rQ0\rQ",
+        "targets": [],
+        "tx": ""
+      },
+      "original": {
+        "display": {
+          "acknowledgedBytes": 1648,
+          "checks": {
+            "cache": true,
+            "continuous": true,
+            "fourRows": true,
+            "initialization": true,
+            "longToShort": true,
+            "partialUpdate": true,
+            "protocol": true
+          },
+          "completedTransactions": 25,
+          "errors": [],
+          "frames": [
+            {
+              "changed": false,
+              "endPs": 199927450467,
+              "lines": [
+                "POS 0 SET 0",
+                "TURN 0 DEG 0",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 6,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 239929950467,
+              "lines": [
+                "POS -8 SET 0",
+                "TURN 0 DEG 0",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 317308469217,
+              "lines": [
+                "POS -8 SET 0",
+                "TURN -1 DEG 352",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 465934387967,
+              "lines": [
+                "POS -23 SET -1000",
+                "TURN -1 DEG 352",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 519486637967,
+              "lines": [
+                "POS -23 SET -1000",
+                "TURN -1 DEG 314",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 722129948383,
+              "lines": [
+                "POS -171 SET 0",
+                "TURN -1 DEG 314",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": true,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 761919700467,
+              "lines": [
+                "POS -171 SET 0",
+                "TURN -1 DEG 181",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 908900012967,
+              "lines": [
+                "POS -141 SET 0",
+                "TURN -1 DEG 181",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 948904637967,
+              "lines": [
+                "POS -141 SET 0",
+                "TURN -1 DEG 241",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            }
+          ],
+          "rows": [
+            {
+              "dataPs": 75747201197,
+              "endPs": 80363012967,
+              "page": 0,
+              "startPs": 75563701197,
+              "text": "POS 0 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 115330201197,
+              "endPs": 119934200467,
+              "page": 2,
+              "startPs": 115146701197,
+              "text": "TURN 0 DEG 0",
+              "valid": true
+            },
+            {
+              "dataPs": 155322951197,
+              "endPs": 159926700467,
+              "page": 4,
+              "startPs": 155139451197,
+              "text": "EE OK REC 0",
+              "valid": true
+            },
+            {
+              "dataPs": 195323326197,
+              "endPs": 199927450467,
+              "page": 6,
+              "startPs": 195139826197,
+              "text": "RUN ADC 3276",
+              "valid": true
+            },
+            {
+              "dataPs": 235325638697,
+              "endPs": 239929950467,
+              "page": 0,
+              "startPs": 235142138697,
+              "text": "POS -8 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 312695844947,
+              "endPs": 317308469217,
+              "page": 2,
+              "startPs": 312512344947,
+              "text": "TURN -1 DEG 352",
+              "valid": true
+            },
+            {
+              "dataPs": 461321826197,
+              "endPs": 465934387967,
+              "page": 0,
+              "startPs": 461138326197,
+              "text": "POS -23 SET -1000",
+              "valid": true
+            },
+            {
+              "dataPs": 514865576197,
+              "endPs": 519486637967,
+              "page": 2,
+              "startPs": 514682076197,
+              "text": "TURN -1 DEG 314",
+              "valid": true
+            },
+            {
+              "dataPs": 717503011613,
+              "endPs": 722129948383,
+              "page": 0,
+              "startPs": 717319511613,
+              "text": "POS -171 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 757305076197,
+              "endPs": 761919700467,
+              "page": 2,
+              "startPs": 757121576197,
+              "text": "TURN -1 DEG 181",
+              "valid": true
+            },
+            {
+              "dataPs": 904289076197,
+              "endPs": 908900012967,
+              "page": 0,
+              "startPs": 904105576197,
+              "text": "POS -141 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 944293388697,
+              "endPs": 948904637967,
+              "page": 2,
+              "startPs": 944109888697,
+              "text": "TURN -1 DEG 241",
+              "valid": true
+            }
+          ],
+          "startupStopPs": 354575467,
+          "tail": null
+        },
+        "expectedFailure": false,
+        "rx": "Q-1000\rQ0\rQ",
+        "targets": [
+          0,
+          -1000,
+          -1000,
+          0,
+          0
+        ],
+        "tx": "JOINT 9600  Q C R / ANGLE\r\nNO VALID FRAME  SEEK HOME K1\r\nHOME ZERO SAVED\r\nRUN POS -8 TURN -1 DEG 352 SET 0 PWM 102 ADC 3276\r\nRUN POS -6 TURN -1 DEG 354 SET -1000 PWM 96 ADC 3276\r\nRUN POS -49 TURN -1 DEG 311 SET -1000 PWM -950 ADC 3276\r\nRUN POS -134 TURN -1 DEG 226 SET 0 PWM -950 ADC 3276\r\nRUN POS -177 TURN -1 DEG 183 SET 0 PWM 950 ADC 3276\r\n"
+      },
+      "strcmp": {
+        "display": {
+          "acknowledgedBytes": 1648,
+          "checks": {
+            "cache": true,
+            "continuous": true,
+            "fourRows": true,
+            "initialization": true,
+            "longToShort": false,
+            "partialUpdate": true,
+            "protocol": true
+          },
+          "completedTransactions": 25,
+          "errors": [
+            "未通过或证据不足 longToShort"
+          ],
+          "frames": [
+            {
+              "changed": false,
+              "endPs": 199927137967,
+              "lines": [
+                "POS 0 SET 0",
+                "TURN 0 DEG 0",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 6,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 239929637967,
+              "lines": [
+                "POS -8 SET 0",
+                "TURN 0 DEG 0",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 317308219217,
+              "lines": [
+                "POS -8 SET 0",
+                "TURN -1 DEG 352",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 465934075467,
+              "lines": [
+                "POS -23 SET -1000",
+                "TURN -1 DEG 352",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 519486325467,
+              "lines": [
+                "POS -23 SET -1000",
+                "TURN -1 DEG 314",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 727131573383,
+              "lines": [
+                "POS -187 SET -1000",
+                "TURN -1 DEG 314",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 766921325467,
+              "lines": [
+                "POS -187 SET -1000",
+                "TURN -1 DEG 141",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            },
+            {
+              "changed": true,
+              "endPs": 955914325467,
+              "lines": [
+                "POS -380 SET -1000",
+                "TURN -1 DEG 141",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 0,
+              "shortened": false,
+              "skipped": true
+            },
+            {
+              "changed": true,
+              "endPs": 995902887967,
+              "lines": [
+                "POS -380 SET -1000",
+                "TURN -2 DEG 304",
+                "EE OK REC 0",
+                "RUN ADC 3276"
+              ],
+              "page": 2,
+              "shortened": false,
+              "skipped": false
+            }
+          ],
+          "rows": [
+            {
+              "dataPs": 75746888697,
+              "endPs": 80362700467,
+              "page": 0,
+              "startPs": 75563388697,
+              "text": "POS 0 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 115329888697,
+              "endPs": 119933887967,
+              "page": 2,
+              "startPs": 115146388697,
+              "text": "TURN 0 DEG 0",
+              "valid": true
+            },
+            {
+              "dataPs": 155322638697,
+              "endPs": 159926387967,
+              "page": 4,
+              "startPs": 155139138697,
+              "text": "EE OK REC 0",
+              "valid": true
+            },
+            {
+              "dataPs": 195323013697,
+              "endPs": 199927137967,
+              "page": 6,
+              "startPs": 195139513697,
+              "text": "RUN ADC 3276",
+              "valid": true
+            },
+            {
+              "dataPs": 235325326197,
+              "endPs": 239929637967,
+              "page": 0,
+              "startPs": 235141826197,
+              "text": "POS -8 SET 0",
+              "valid": true
+            },
+            {
+              "dataPs": 312695594947,
+              "endPs": 317308219217,
+              "page": 2,
+              "startPs": 312512094947,
+              "text": "TURN -1 DEG 352",
+              "valid": true
+            },
+            {
+              "dataPs": 461321513697,
+              "endPs": 465934075467,
+              "page": 0,
+              "startPs": 461138013697,
+              "text": "POS -23 SET -1000",
+              "valid": true
+            },
+            {
+              "dataPs": 514865263697,
+              "endPs": 519486325467,
+              "page": 2,
+              "startPs": 514681763697,
+              "text": "TURN -1 DEG 314",
+              "valid": true
+            },
+            {
+              "dataPs": 722505886613,
+              "endPs": 727131573383,
+              "page": 0,
+              "startPs": 722322386613,
+              "text": "POS -187 SET -1000",
+              "valid": true
+            },
+            {
+              "dataPs": 762304451197,
+              "endPs": 766921325467,
+              "page": 2,
+              "startPs": 762120951197,
+              "text": "TURN -1 DEG 141",
+              "valid": true
+            },
+            {
+              "dataPs": 951295638697,
+              "endPs": 955914325467,
+              "page": 0,
+              "startPs": 951109326197,
+              "text": "POS -380 SET -1000",
+              "valid": true
+            },
+            {
+              "dataPs": 991286013697,
+              "endPs": 995902887967,
+              "page": 2,
+              "startPs": 991102513697,
+              "text": "TURN -2 DEG 304",
+              "valid": true
+            }
+          ],
+          "startupStopPs": 354575467,
+          "tail": null
+        },
+        "expectedFailure": true,
+        "rx": "Q-1000\rQ0\rQ",
+        "targets": [
+          0,
+          -1000,
+          -1000,
+          -1000,
+          -1000
+        ],
+        "tx": "JOINT 9600  Q C R / ANGLE\r\nNO VALID FRAME  SEEK HOME K1\r\nHOME ZERO SAVED\r\nRUN POS -8 TURN -1 DEG 352 SET 0 PWM 102 ADC 3276\r\nRUN POS -6 TURN -1 DEG 354 SET -1000 PWM 96 ADC 3276\r\nRUN POS -49 TURN -1 DEG 311 SET -1000 PWM -950 ADC 3276\r\nRUN POS -134 TURN -1 DEG 226 SET -1000 PWM -950 ADC 3276\r\nRUN POS -251 TURN -1 DEG 109 SET -1000 PWM -950 ADC 3276\r\n"
+      }
+    },
+    "frames": {
+      "firstRow": [
+        {
+          "endPs": 80363012967,
+          "index": 3,
+          "text": "POS 0 SET 0",
+          "timeNs": 120727920
+        },
+        {
+          "endPs": 239929950467,
+          "index": 8,
+          "text": "POS -8 SET 0",
+          "timeNs": 312839848
+        },
+        {
+          "endPs": 465934387967,
+          "index": 12,
+          "text": "POS -23 SET -1000",
+          "timeNs": 514337785
+        },
+        {
+          "endPs": 722129948383,
+          "index": 16,
+          "text": "POS -171 SET 0",
+          "timeNs": 757898215
+        },
+        {
+          "endPs": 908900012967,
+          "index": 19,
+          "text": "POS -141 SET 0",
+          "timeNs": 943679365
+        }
+      ],
+      "pixels": "untested"
+    },
+    "memory": {
+      "cases": {
+        "bad": {
+          "boot": {
+            "badSlots": [
+              1
+            ],
+            "clear": false,
+            "endPs": 69325075699,
+            "fallback": true,
+            "position": -364,
+            "restored": true,
+            "seq": 7,
+            "slot": 0,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 166,
+                "empty": false,
+                "faults": [],
+                "position": -364,
+                "raw": "a507fe6401005aa6",
+                "seq": 7,
+                "valid": true
+              },
+              {
+                "clear": false,
+                "crc": 51,
+                "empty": false,
+                "faults": [
+                  "crc"
+                ],
+                "position": null,
+                "raw": "a508015900005a32",
+                "seq": 8,
+                "valid": false
+              }
+            ],
+            "startPs": 65274138203
+          },
+          "lastEdgePs": 233490968750,
+          "rx": [
+            {
+              "command": "Q",
+              "readyPs": 165989583333,
+              "startPs": 165000000000
+            }
+          ],
+          "seeds": [
+            {
+              "changedRequest": null,
+              "clear": false,
+              "crc": 166,
+              "empty": false,
+              "endPs": 19529013199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -364,
+              "raw": "a507fe6401005aa6",
+              "readback": {
+                "clear": false,
+                "crc": 166,
+                "empty": false,
+                "faults": [],
+                "position": -364,
+                "raw": "a507fe6401005aa6",
+                "seq": 7,
+                "valid": true
+              },
+              "readyPs": 17491575699,
+              "seq": 7,
+              "slot": 0,
+              "startPs": 5138575703,
+              "stopPs": 7250138199,
+              "unchanged": null,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": null,
+              "clear": false,
+              "crc": 51,
+              "empty": false,
+              "endPs": 33982013199,
+              "faults": [
+                "crc"
+              ],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": null,
+              "raw": "a508015900005a32",
+              "readback": {
+                "clear": false,
+                "crc": 51,
+                "empty": false,
+                "faults": [
+                  "crc"
+                ],
+                "position": null,
+                "raw": "a508015900005a32",
+                "seq": 8,
+                "valid": false
+              },
+              "readyPs": 31945138199,
+              "seq": 8,
+              "slot": 1,
+              "startPs": 19592138203,
+              "stopPs": 21703700699,
+              "unchanged": null,
+              "valid": false,
+              "verified": true,
+              "wrapped": false
+            }
+          ],
+          "startupStop": {
+            "atPs": 354200699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 34100262500,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 69510075000,
+              "text": "CRC OK  RESTORED"
+            },
+            {
+              "query": {
+                "ab": -364,
+                "adc": 3276,
+                "deg": 356,
+                "delta": 0,
+                "moving": false,
+                "pos": -364,
+                "pwm": 0,
+                "rxPs": 165989583333,
+                "sampleFromPs": 165989583333,
+                "state": "RUN",
+                "target": -364,
+                "turn": -2,
+                "txPs": 166290031250
+              },
+              "startPs": 166290031250,
+              "text": "RUN POS -364 TURN -2 DEG 356 SET -364 PWM 0 ADC 3276"
+            }
+          ],
+          "writes": []
+        },
+        "cycle": {
+          "alarmPs": 1020539950705,
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40419825699,
+            "fallback": false,
+            "position": null,
+            "restored": false,
+            "seq": 0,
+            "slot": null,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              }
+            ],
+            "startPs": 36363575703
+          },
+          "brakePs": 926036387500,
+          "emergency": {
+            "adcBefore": 3276,
+            "adcLow": 2,
+            "adcRecovered": 3276,
+            "blockedCommand": null,
+            "finalQueryPosition": -80,
+            "lastAbPosition": -79,
+            "locked": true,
+            "plannedLowPs": 925000000000,
+            "plannedReleasePs": 1050000000000,
+            "position": -83,
+            "startPs": 926089388203
+          },
+          "homePs": 120000000700,
+          "lastEdgePs": 1217242889855,
+          "periodic": [
+            {
+              "atPs": 500000000000,
+              "position": -80,
+              "previous": 0,
+              "written": true
+            }
+          ],
+          "releasePs": 160000000700,
+          "rx": [
+            {
+              "command": "-90",
+              "readyPs": 274114583333,
+              "startPs": 270000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 790989583333,
+              "startPs": 790000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 1100989583333,
+              "startPs": 1100000000000
+            }
+          ],
+          "seekPulses": 70,
+          "startupStop": {
+            "atPs": 354575699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 5189700000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602137500,
+              "text": "NO VALID FRAME  SEEK HOME K1"
+            },
+            {
+              "startPs": 134716575000,
+              "text": "HOME ZERO SAVED"
+            },
+            {
+              "query": {
+                "ab": -9,
+                "adc": 3276,
+                "deg": 351,
+                "delta": 0,
+                "moving": true,
+                "pos": -9,
+                "pwm": 115,
+                "rxPs": 274114583333,
+                "sampleFromPs": 274114583333,
+                "state": "RUN",
+                "target": -90,
+                "turn": -1,
+                "txPs": 274421468750
+              },
+              "startPs": 274421468750,
+              "text": "RUN POS -9 TURN -1 DEG 351 SET -90 PWM 115 ADC 3276"
+            },
+            {
+              "query": {
+                "ab": -95,
+                "adc": 3276,
+                "deg": 265,
+                "delta": 0,
+                "moving": true,
+                "pos": -95,
+                "pwm": 39,
+                "rxPs": 790989583333,
+                "sampleFromPs": 790989583333,
+                "state": "RUN",
+                "target": -90,
+                "turn": -1,
+                "txPs": 791288718750
+              },
+              "startPs": 791288718750,
+              "text": "RUN POS -95 TURN -1 DEG 265 SET -90 PWM 39 ADC 3276"
+            },
+            {
+              "startPs": 940625262500,
+              "text": "LOW VOLT SAVED"
+            },
+            {
+              "query": {
+                "ab": -83,
+                "adc": 2,
+                "deg": 277,
+                "delta": 0,
+                "moving": false,
+                "pos": -83,
+                "pwm": 0,
+                "rxPs": 940625262500,
+                "sampleFromPs": 958629262500,
+                "state": "LOCK",
+                "target": -90,
+                "turn": -1,
+                "txPs": 960629262500
+              },
+              "startPs": 960629262500,
+              "text": "LOCK POS -83 TURN -1 DEG 277 SET -90 PWM 0 ADC 2"
+            },
+            {
+              "query": {
+                "ab": -80,
+                "adc": 3276,
+                "deg": 280,
+                "delta": 0,
+                "moving": false,
+                "pos": -80,
+                "pwm": 0,
+                "rxPs": 1100989583333,
+                "sampleFromPs": 1103310012500,
+                "state": "LOCK",
+                "target": -90,
+                "turn": -1,
+                "txPs": 1105310012500
+              },
+              "startPs": 1105310012500,
+              "text": "LOCK POS -80 TURN -1 DEG 280 SET -90 PWM 0 ADC 3276"
+            }
+          ],
+          "writes": [
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 109,
+              "empty": false,
+              "endPs": 134596388199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": 0,
+              "raw": "a501000000005a6d",
+              "readback": {
+                "clear": false,
+                "crc": 109,
+                "empty": false,
+                "faults": [],
+                "position": 0,
+                "raw": "a501000000005a6d",
+                "seq": 1,
+                "valid": true
+              },
+              "readyPs": 132550388199,
+              "seq": 1,
+              "slot": 0,
+              "startPs": 120149263203,
+              "stopPs": 122267325699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 147,
+              "empty": false,
+              "endPs": 517580638199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -80,
+              "raw": "a502ff1801005a93",
+              "readback": {
+                "clear": false,
+                "crc": 147,
+                "empty": false,
+                "faults": [],
+                "position": -80,
+                "raw": "a502ff1801005a93",
+                "seq": 2,
+                "valid": true
+              },
+              "readyPs": 515534138199,
+              "seq": 2,
+              "slot": 1,
+              "startPs": 503119138203,
+              "stopPs": 505239888199,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 68,
+              "empty": false,
+              "endPs": 940505075699,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -83,
+              "raw": "a503ff1501005a44",
+              "readback": {
+                "clear": false,
+                "crc": 68,
+                "empty": false,
+                "faults": [],
+                "position": -83,
+                "raw": "a503ff1501005a44",
+                "seq": 3,
+                "valid": true
+              },
+              "readyPs": 938464138199,
+              "seq": 3,
+              "slot": 0,
+              "startPs": 926089388203,
+              "stopPs": 928204575699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            }
+          ],
+          "zeroPs": 120087762500,
+          "zeroRaw": 0
+        },
+        "reopen": {
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40419825699,
+            "fallback": false,
+            "position": null,
+            "restored": false,
+            "seq": 0,
+            "slot": null,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              }
+            ],
+            "startPs": 36363575703
+          },
+          "lastEdgePs": 1319400137500,
+          "rx": [
+            {
+              "command": "Q",
+              "readyPs": 175989583333,
+              "startPs": 175000000000
+            },
+            {
+              "command": "90",
+              "readyPs": 328072916666,
+              "startPs": 325000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 1170989583333,
+              "startPs": 1170000000000
+            }
+          ],
+          "seekPulses": 996,
+          "startupStop": {
+            "atPs": 354575699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 5189700000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602137500,
+              "text": "NO VALID FRAME  SEEK HOME K1"
+            },
+            {
+              "query": {
+                "ab": -8,
+                "adc": 3276,
+                "deg": 352,
+                "delta": 0,
+                "moving": true,
+                "pos": -8,
+                "pwm": -360,
+                "rxPs": 175989583333,
+                "sampleFromPs": 175989583333,
+                "state": "HOME",
+                "target": 0,
+                "turn": -1,
+                "txPs": 176286531250
+              },
+              "startPs": 176286531250,
+              "text": "HOME POS -8 TURN -1 DEG 352 SET 0 PWM -360 ADC 3276"
+            },
+            {
+              "startPs": 328190700000,
+              "text": "INTERLOCK"
+            },
+            {
+              "query": {
+                "ab": -322,
+                "adc": 3276,
+                "deg": 39,
+                "delta": 1,
+                "moving": true,
+                "pos": -321,
+                "pwm": -360,
+                "rxPs": 1170989583333,
+                "sampleFromPs": 1170989583333,
+                "state": "HOME",
+                "target": 0,
+                "turn": -1,
+                "txPs": 1171291281250
+              },
+              "startPs": 1171291281250,
+              "text": "HOME POS -321 TURN -1 DEG 39 SET 0 PWM -360 ADC 3276"
+            }
+          ],
+          "writes": []
+        },
+        "restart": {
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40414825699,
+            "fallback": false,
+            "position": -83,
+            "restored": true,
+            "seq": 3,
+            "slot": 0,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 68,
+                "empty": false,
+                "faults": [],
+                "position": -83,
+                "raw": "a503ff1501005a44",
+                "seq": 3,
+                "valid": true
+              },
+              {
+                "clear": false,
+                "crc": 147,
+                "empty": false,
+                "faults": [],
+                "position": -80,
+                "raw": "a502ff1801005a93",
+                "seq": 2,
+                "valid": true
+              }
+            ],
+            "startPs": 36363575703
+          },
+          "lastEdgePs": 1319043137500,
+          "motion": {
+            "displacement": 163,
+            "forwardPulses": 502,
+            "position": 80,
+            "pwm": 131,
+            "settled": "untested",
+            "target": 90
+          },
+          "periodic": [
+            {
+              "atPs": 500000000000,
+              "position": -31,
+              "previous": -83,
+              "written": true
+            },
+            {
+              "atPs": 1000000000000,
+              "position": 89,
+              "previous": -31,
+              "written": true
+            }
+          ],
+          "rx": [
+            {
+              "command": "Q",
+              "readyPs": 175989583333,
+              "startPs": 175000000000
+            },
+            {
+              "command": "90",
+              "readyPs": 328072916666,
+              "startPs": 325000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 1170989583333,
+              "startPs": 1170000000000
+            }
+          ],
+          "startupStop": {
+            "atPs": 354575699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 5189700000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602137500,
+              "text": "CRC OK  RESTORED"
+            },
+            {
+              "query": {
+                "ab": -83,
+                "adc": 3276,
+                "deg": 277,
+                "delta": 0,
+                "moving": false,
+                "pos": -83,
+                "pwm": 0,
+                "rxPs": 175989583333,
+                "sampleFromPs": 175989583333,
+                "state": "RUN",
+                "target": -83,
+                "turn": -1,
+                "txPs": 176286156250
+              },
+              "startPs": 176286156250,
+              "text": "RUN POS -83 TURN -1 DEG 277 SET -83 PWM 0 ADC 3276"
+            },
+            {
+              "query": {
+                "ab": -83,
+                "adc": 3276,
+                "deg": 277,
+                "delta": 0,
+                "moving": false,
+                "pos": -83,
+                "pwm": 0,
+                "rxPs": 328072916666,
+                "sampleFromPs": 328072916666,
+                "state": "RUN",
+                "target": 90,
+                "turn": -1,
+                "txPs": 328376137500
+              },
+              "startPs": 328376137500,
+              "text": "RUN POS -83 TURN -1 DEG 277 SET 90 PWM 0 ADC 3276"
+            },
+            {
+              "query": {
+                "ab": 80,
+                "adc": 3276,
+                "deg": 80,
+                "delta": 0,
+                "moving": true,
+                "pos": 80,
+                "pwm": 131,
+                "rxPs": 1170989583333,
+                "sampleFromPs": 1170989583333,
+                "state": "RUN",
+                "target": 90,
+                "turn": 0,
+                "txPs": 1171284343750
+              },
+              "startPs": 1171284343750,
+              "text": "RUN POS 80 TURN 0 DEG 80 SET 90 PWM 131 ADC 3276"
+            }
+          ],
+          "writes": [
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 143,
+              "empty": false,
+              "endPs": 514597763199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -31,
+              "raw": "a504ff4901005a8f",
+              "readback": {
+                "clear": false,
+                "crc": 143,
+                "empty": false,
+                "faults": [],
+                "position": -31,
+                "raw": "a504ff4901005a8f",
+                "seq": 4,
+                "valid": true
+              },
+              "readyPs": 512548325699,
+              "seq": 4,
+              "slot": 1,
+              "startPs": 500128388203,
+              "stopPs": 502251950699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 147,
+              "empty": false,
+              "endPs": 1014544075699,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": 89,
+              "raw": "a505005900005a93",
+              "readback": {
+                "clear": false,
+                "crc": 147,
+                "empty": false,
+                "faults": [],
+                "position": 89,
+                "raw": "a505005900005a93",
+                "seq": 5,
+                "valid": true
+              },
+              "readyPs": 1012500763199,
+              "seq": 5,
+              "slot": 0,
+              "startPs": 1000094263203,
+              "stopPs": 1002215013199,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            }
+          ]
+        },
+        "save": {
+          "alarmPs": 2698935888205,
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40419825699,
+            "fallback": false,
+            "position": null,
+            "restored": false,
+            "seq": 0,
+            "slot": null,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              }
+            ],
+            "startPs": 36363575703
+          },
+          "emergency": {
+            "adcBefore": 3276,
+            "adcLow": 2,
+            "adcRecovered": 3276,
+            "blockedCommand": true,
+            "finalQueryPosition": -364,
+            "lastAbPosition": -364,
+            "locked": true,
+            "plannedLowPs": 2600000000000,
+            "plannedReleasePs": 2760000000000,
+            "position": -364,
+            "startPs": 2601984700703
+          },
+          "homePs": 120000000700,
+          "lastEdgePs": 3169734968750,
+          "periodic": [
+            {
+              "atPs": 500000000000,
+              "position": -39,
+              "previous": 0,
+              "written": true
+            },
+            {
+              "atPs": 1000000000000,
+              "position": -388,
+              "previous": -39,
+              "written": true
+            },
+            {
+              "atPs": 1500000000000,
+              "position": -357,
+              "previous": -388,
+              "written": true
+            },
+            {
+              "atPs": 2000000000000,
+              "position": -366,
+              "previous": -357,
+              "written": true
+            },
+            {
+              "atPs": 2500000000000,
+              "position": -364,
+              "previous": -366,
+              "written": false
+            }
+          ],
+          "releasePs": 160000000700,
+          "rx": [
+            {
+              "command": "-365",
+              "readyPs": 355156249999,
+              "startPs": 350000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 2400989583333,
+              "startPs": 2400000000000
+            },
+            {
+              "command": "450",
+              "readyPs": 2854114583333,
+              "startPs": 2850000000000
+            },
+            {
+              "command": "Q",
+              "readyPs": 3100989583333,
+              "startPs": 3100000000000
+            }
+          ],
+          "seekPulses": 70,
+          "startupStop": {
+            "atPs": 354575699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 5189700000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602137500,
+              "text": "NO VALID FRAME  SEEK HOME K1"
+            },
+            {
+              "startPs": 134716575000,
+              "text": "HOME ZERO SAVED"
+            },
+            {
+              "query": {
+                "ab": -7,
+                "adc": 3276,
+                "deg": 353,
+                "delta": 0,
+                "moving": true,
+                "pos": -7,
+                "pwm": 96,
+                "rxPs": 355156249999,
+                "sampleFromPs": 355156249999,
+                "state": "RUN",
+                "target": -365,
+                "turn": -1,
+                "txPs": 355464572916
+              },
+              "startPs": 355464572916,
+              "text": "RUN POS -7 TURN -1 DEG 353 SET -365 PWM 96 ADC 3276"
+            },
+            {
+              "query": {
+                "ab": -364,
+                "adc": 3276,
+                "deg": 356,
+                "delta": 0,
+                "moving": false,
+                "pos": -364,
+                "pwm": 0,
+                "rxPs": 2400989583333,
+                "sampleFromPs": 2400989583333,
+                "state": "RUN",
+                "target": -365,
+                "turn": -2,
+                "txPs": 2401283031250
+              },
+              "startPs": 2401283031250,
+              "text": "RUN POS -364 TURN -2 DEG 356 SET -365 PWM 0 ADC 3276"
+            },
+            {
+              "startPs": 2616520700000,
+              "text": "LOW VOLT SAVED"
+            },
+            {
+              "query": {
+                "ab": -364,
+                "adc": 2,
+                "deg": 356,
+                "delta": 0,
+                "moving": false,
+                "pos": -364,
+                "pwm": 0,
+                "rxPs": 2616520700000,
+                "sampleFromPs": 2634524700000,
+                "state": "LOCK",
+                "target": -365,
+                "turn": -2,
+                "txPs": 2636524700000
+              },
+              "startPs": 2636524700000,
+              "text": "LOCK POS -364 TURN -2 DEG 356 SET -365 PWM 0 ADC 2"
+            },
+            {
+              "startPs": 2854231968750,
+              "text": "INTERLOCK"
+            },
+            {
+              "query": {
+                "ab": -364,
+                "adc": 3276,
+                "deg": 356,
+                "delta": 0,
+                "moving": false,
+                "pos": -364,
+                "pwm": 0,
+                "rxPs": 3100989583333,
+                "sampleFromPs": 3100989583333,
+                "state": "LOCK",
+                "target": -365,
+                "turn": -2,
+                "txPs": 3101283781250
+              },
+              "startPs": 3101283781250,
+              "text": "LOCK POS -364 TURN -2 DEG 356 SET -365 PWM 0 ADC 3276"
+            }
+          ],
+          "writes": [
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 109,
+              "empty": false,
+              "endPs": 134596388199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": 0,
+              "raw": "a501000000005a6d",
+              "readback": {
+                "clear": false,
+                "crc": 109,
+                "empty": false,
+                "faults": [],
+                "position": 0,
+                "raw": "a501000000005a6d",
+                "seq": 1,
+                "valid": true
+              },
+              "readyPs": 132550388199,
+              "seq": 1,
+              "slot": 0,
+              "startPs": 120149263203,
+              "stopPs": 122267325699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 201,
+              "empty": false,
+              "endPs": 514592825699,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -39,
+              "raw": "a502ff4101005ac9",
+              "readback": {
+                "clear": false,
+                "crc": 201,
+                "empty": false,
+                "faults": [],
+                "position": -39,
+                "raw": "a502ff4101005ac9",
+                "seq": 2,
+                "valid": true
+              },
+              "readyPs": 512546325699,
+              "seq": 2,
+              "slot": 1,
+              "startPs": 500128763203,
+              "stopPs": 502249513199,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 124,
+              "empty": false,
+              "endPs": 1014557013199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -388,
+              "raw": "a503fe4c01005a7c",
+              "readback": {
+                "clear": false,
+                "crc": 124,
+                "empty": false,
+                "faults": [],
+                "position": -388,
+                "raw": "a503fe4c01005a7c",
+                "seq": 3,
+                "valid": true
+              },
+              "readyPs": 1012510388199,
+              "seq": 3,
+              "slot": 0,
+              "startPs": 1000098075703,
+              "stopPs": 1002218825699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 227,
+              "empty": false,
+              "endPs": 1514514075699,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -357,
+              "raw": "a504ff0300005ae3",
+              "readback": {
+                "clear": false,
+                "crc": 227,
+                "empty": false,
+                "faults": [],
+                "position": -357,
+                "raw": "a504ff0300005ae3",
+                "seq": 4,
+                "valid": true
+              },
+              "readyPs": 1512470388199,
+              "seq": 4,
+              "slot": 1,
+              "startPs": 1500066513203,
+              "stopPs": 1502184450699,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 128,
+              "empty": false,
+              "endPs": 2014476450699,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -366,
+              "raw": "a505fe6201005a80",
+              "readback": {
+                "clear": false,
+                "crc": 128,
+                "empty": false,
+                "faults": [],
+                "position": -366,
+                "raw": "a505fe6201005a80",
+                "seq": 5,
+                "valid": true
+              },
+              "readyPs": 2012430075699,
+              "seq": 5,
+              "slot": 0,
+              "startPs": 2000032200703,
+              "stopPs": 2002150138199,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 143,
+              "empty": false,
+              "endPs": 2616400513199,
+              "faults": [],
+              "polls": [
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+              ],
+              "position": -364,
+              "raw": "a506fe6401005a8f",
+              "readback": {
+                "clear": false,
+                "crc": 143,
+                "empty": false,
+                "faults": [],
+                "position": -364,
+                "raw": "a506fe6401005a8f",
+                "seq": 6,
+                "valid": true
+              },
+              "readyPs": 2614359450699,
+              "seq": 6,
+              "slot": 1,
+              "startPs": 2601984700703,
+              "stopPs": 2604099888199,
+              "unchanged": false,
+              "valid": true,
+              "verified": true,
+              "wrapped": false
+            }
+          ],
+          "zeroPs": 120087762500,
+          "zeroRaw": 0
+        },
+        "stop": {
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40420200699,
+            "fallback": false,
+            "position": null,
+            "restored": false,
+            "seq": 0,
+            "slot": null,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              }
+            ],
+            "startPs": 36363950703
+          },
+          "lastEdgePs": 299593311745,
+          "rx": [
+            {
+              "command": "Q",
+              "readyPs": 165989583333,
+              "startPs": 165000000000
+            }
+          ],
+          "seekPulses": 117,
+          "startupStop": {
+            "atPs": 361138199,
+            "minimumPs": 4000000,
+            "setupPs": 6562500,
+            "status": "pass"
+          },
+          "tx": [
+            {
+              "startPs": 5190075000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602512500,
+              "text": "NO VALID FRAME  SEEK HOME K1"
+            },
+            {
+              "query": {
+                "ab": -6,
+                "adc": 3276,
+                "deg": 354,
+                "delta": 0,
+                "moving": true,
+                "pos": -6,
+                "pwm": -360,
+                "rxPs": 165989583333,
+                "sampleFromPs": 165989583333,
+                "state": "HOME",
+                "target": 0,
+                "turn": -1,
+                "txPs": 166286531250
+              },
+              "startPs": 166286531250,
+              "text": "HOME POS -6 TURN -1 DEG 354 SET 0 PWM -360 ADC 3276"
+            }
+          ],
+          "writes": []
+        },
+        "wp": {
+          "alarmPs": 143344200705,
+          "boot": {
+            "badSlots": [],
+            "clear": false,
+            "endPs": 40419825699,
+            "fallback": false,
+            "position": null,
+            "restored": false,
+            "seq": 0,
+            "slot": null,
+            "slots": [
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              }
+            ],
+            "startPs": 36363575703
+          },
+          "errorPage": {
+            "dataPs": 155324888697,
+            "endPs": 159929262967,
+            "page": 4,
+            "startPs": 155141388697,
+            "text": "EE FAIL REC 0",
+            "valid": true
+          },
+          "homePs": 120000000700,
+          "lastEdgePs": 646905075467,
+          "releasePs": 160000000700,
+          "rx": [
+            {
+              "command": "Q",
+              "readyPs": 300989583333,
+              "startPs": 300000000000
+            },
+            {
+              "command": "C",
+              "readyPs": 460989583333,
+              "startPs": 460000000000
+            }
+          ],
+          "startupStop": {
+            "atPs": 354575699,
+            "minimumPs": 4000000,
+            "setupPs": 0,
+            "status": "fail"
+          },
+          "tx": [
+            {
+              "startPs": 5189700000,
+              "text": "JOINT 9600  Q C R / ANGLE"
+            },
+            {
+              "startPs": 40602137500,
+              "text": "NO VALID FRAME  SEEK HOME K1"
+            },
+            {
+              "startPs": 124693137500,
+              "text": "HOME WRITE FAIL"
+            },
+            {
+              "query": {
+                "adc": 3276,
+                "pos": -8,
+                "pwm": 105,
+                "state": "RUN",
+                "target": 0
+              },
+              "startPs": 301284281250,
+              "text": "RUN POS -8 TURN -1 DEG 352 SET 0 PWM 105 ADC 3276"
+            },
+            {
+              "startPs": 465604593750,
+              "text": "WRITE FAIL"
+            }
+          ],
+          "writes": [
+            {
+              "changedRequest": true,
+              "clear": false,
+              "crc": 109,
+              "empty": false,
+              "endPs": 124578013199,
+              "faults": [],
+              "polls": [
+                true
+              ],
+              "position": 0,
+              "raw": "a501000000005a6d",
+              "readback": {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              "readyPs": 122528888199,
+              "seq": 1,
+              "slot": 0,
+              "startPs": 120149263203,
+              "stopPs": 122267325699,
+              "unchanged": true,
+              "valid": true,
+              "verified": false,
+              "wrapped": false
+            },
+            {
+              "changedRequest": true,
+              "clear": true,
+              "crc": 252,
+              "empty": false,
+              "endPs": 465489406949,
+              "faults": [],
+              "polls": [
+                true
+              ],
+              "position": null,
+              "raw": "c101000000005afc",
+              "readback": {
+                "clear": false,
+                "crc": 72,
+                "empty": true,
+                "faults": [
+                  "crc",
+                  "magic",
+                  "degrees",
+                  "travel",
+                  "offset",
+                  "ppr"
+                ],
+                "position": null,
+                "raw": "ffffffffffffffff",
+                "seq": 255,
+                "valid": false
+              },
+              "readyPs": 463443219449,
+              "seq": 1,
+              "slot": 0,
+              "startPs": 461056719453,
+              "stopPs": 463181656949,
+              "unchanged": true,
+              "valid": true,
+              "verified": false,
+              "wrapped": false
+            }
+          ]
+        }
+      },
+      "function": "pass",
+      "physicalPowerLoss": "untested",
+      "session": {
+        "afterMotion": 80,
+        "reopenHasRecord": false,
+        "reopenState": "emptySeekHome",
+        "restoredPosition": -83,
+        "savedPosition": -83
+      },
+      "startupStop": {
+        "minimumPs": 4000000,
+        "originalPs": 0,
+        "separatedPs": 6562500
+      },
+      "voltageEvidence": "simulatedAdcWarning"
+    },
+    "motion": {
+      "edges": 2181,
+      "function": "pass",
+      "limits": {
+        "MAX": {
+          "ab": -154,
+          "brakePs": 5900726325000,
+          "pressPs": 5900000000700,
+          "retries": [
+            {
+              "ab": -113,
+              "blockPs": 6105290322916,
+              "rxPs": 6105156249999,
+              "target": 1000
+            }
+          ],
+          "stopPs": 5900835325000
+        },
+        "MIN": {
+          "ab": -399,
+          "brakePs": 6900663762500,
+          "pressPs": 6900000000700,
+          "retries": [
+            {
+              "ab": -440,
+              "blockPs": 7106331864583,
+              "rxPs": 7106197916666,
+              "target": -1000
+            }
+          ],
+          "stopPs": 6900773200000
+        }
+      },
+      "moves": [
+        {
+          "brakePs": 2439947137500,
+          "correction": {
+            "driftPs": 2406525277191,
+            "drive": "FWD",
+            "drivePs": 2409951593750,
+            "pos": 448,
+            "pulses": 30
+          },
+          "direction": 1,
+          "displacement": 456,
+          "error": -1,
+          "overshoot": 33,
+          "pos": 449,
+          "pulses": 1056,
+          "queryPs": 2401277343750,
+          "rxPs": 354114583333,
+          "settledPs": 2439947137500,
+          "stableDurationPs": 165209112499,
+          "start": -7,
+          "target": 450,
+          "untilPs": 2439947137500
+        },
+        {
+          "brakePs": 5099782137500,
+          "direction": -1,
+          "displacement": -813,
+          "error": 1,
+          "overshoot": 33,
+          "pos": -364,
+          "pulses": 1461,
+          "queryPs": 5301283031250,
+          "rxPs": 2605156249999,
+          "settledPs": 5099782137500,
+          "stableDurationPs": 404332445833,
+          "start": 449,
+          "target": -365,
+          "untilPs": 5301283031250
+        },
+        {
+          "direction": 1,
+          "displacement": 210,
+          "limit": "MAX",
+          "pulses": 391,
+          "rxPs": 5504114583333,
+          "start": -364,
+          "target": 900,
+          "untilPs": 5900000000700
+        },
+        {
+          "direction": -1,
+          "displacement": -210,
+          "limit": "MIN",
+          "pulses": 381,
+          "rxPs": 6505156249999,
+          "start": -189,
+          "target": -900,
+          "untilPs": 6900000000700
+        }
+      ],
+      "queries": [
+        {
+          "ab": -7,
+          "adc": 3276,
+          "command": 450,
+          "deg": 353,
+          "delta": 0,
+          "moving": true,
+          "pos": -7,
+          "pwm": 96,
+          "rxPs": 354114583333,
+          "sampleFromPs": 354114583333,
+          "state": "RUN",
+          "target": 450,
+          "turn": -1,
+          "txPs": 354421468750
+        },
+        {
+          "ab": 449,
+          "adc": 3276,
+          "command": "Q",
+          "deg": 89,
+          "delta": 0,
+          "moving": false,
+          "pos": 449,
+          "pwm": 0,
+          "rxPs": 2400989583333,
+          "sampleFromPs": 2400989583333,
+          "state": "RUN",
+          "target": 450,
+          "turn": 1,
+          "txPs": 2401277343750
+        },
+        {
+          "ab": 449,
+          "adc": 3276,
+          "command": -365,
+          "deg": 89,
+          "delta": 0,
+          "moving": false,
+          "pos": 449,
+          "pwm": 0,
+          "rxPs": 2605156249999,
+          "sampleFromPs": 2605156249999,
+          "state": "RUN",
+          "target": -365,
+          "turn": 1,
+          "txPs": 2605461385416
+        },
+        {
+          "ab": -364,
+          "adc": 3276,
+          "command": "Q",
+          "deg": 356,
+          "delta": 0,
+          "moving": false,
+          "pos": -364,
+          "pwm": 0,
+          "rxPs": 5300989583333,
+          "sampleFromPs": 5300989583333,
+          "state": "RUN",
+          "target": -365,
+          "turn": -2,
+          "txPs": 5301283031250
+        },
+        {
+          "ab": -364,
+          "adc": 3276,
+          "command": 900,
+          "deg": 356,
+          "delta": 0,
+          "moving": false,
+          "pos": -364,
+          "pwm": 0,
+          "rxPs": 5504114583333,
+          "sampleFromPs": 5504114583333,
+          "state": "RUN",
+          "target": 900,
+          "turn": -2,
+          "txPs": 5504422781250
+        },
+        {
+          "ab": -157,
+          "adc": 3276,
+          "command": "Q",
+          "deg": 203,
+          "delta": 0,
+          "moving": true,
+          "pos": -157,
+          "pwm": 0,
+          "rxPs": 6250989583333,
+          "sampleFromPs": 6250989583333,
+          "state": "MAX",
+          "target": -154,
+          "turn": -1,
+          "txPs": 6251283093750
+        },
+        {
+          "ab": -189,
+          "adc": 3276,
+          "command": -900,
+          "deg": 171,
+          "delta": 0,
+          "moving": true,
+          "pos": -189,
+          "pwm": 0,
+          "rxPs": 6505156249999,
+          "sampleFromPs": 6514003887500,
+          "state": "RUN",
+          "target": -900,
+          "turn": -1,
+          "txPs": 6516003887500
+        },
+        {
+          "ab": -396,
+          "adc": 3276,
+          "command": "Q",
+          "deg": 324,
+          "delta": 0,
+          "moving": true,
+          "pos": -396,
+          "pwm": 0,
+          "rxPs": 7250989583333,
+          "sampleFromPs": 7250989583333,
+          "state": "MIN",
+          "target": -399,
+          "turn": -2,
+          "txPs": 7251282843750
+        }
+      ],
+      "span": 813,
+      "zeroPs": 120087762500,
+      "zeroRaw": 0
+    },
+    "startup": {
+      "maxShiftPs": {
+        "A": 35737,
+        "B": 77129,
+        "PWM": 0,
+        "SCL": 0,
+        "SDA": 0,
+        "TX": 0
+      },
+      "originalVcd": "0611d9eb0ba805ab1a4617d5414cecf06318e43b64a00bce7c408816108778a9",
+      "sdf": "b3be872fa41665e05e914b59143390a71de16de9f10d71bc3942fc20f7911ae8"
+    },
+    "steps": {
+      "differences": {
+        "constant": {
+          "changed": [
+            "start",
+            "pos",
+            "overshoot",
+            "reversals",
+            "driveReversals"
+          ],
+          "initialDelta": 8,
+          "maxDeltaPs": 1534114583333,
+          "maxSampleDelta": 13,
+          "visible": true
+        },
+        "no_i": {
+          "changed": [
+            "pos",
+            "overshoot",
+            "driveReversals",
+            "settled"
+          ],
+          "initialDelta": 0,
+          "maxDeltaPs": 1084114583333,
+          "maxSampleDelta": 3,
+          "visible": true
+        }
+      },
+      "endPs": 2300000000000,
+      "groups": {
+        "baseline": {
+          "brakePs": 2059972137500,
+          "displacement": 456,
+          "driveReversals": 7,
+          "error": -1,
+          "homePs": 120000000700,
+          "overshoot": 33,
+          "peak": 483,
+          "peakPs": 1139314706719,
+          "pos": 449,
+          "pulses": 1026,
+          "qPs": 2400000000000,
+          "queries": [
+            {
+              "ab": -7,
+              "adc": 3276,
+              "command": 450,
+              "deg": 353,
+              "delta": 0,
+              "moving": true,
+              "pos": -7,
+              "pwm": 96,
+              "rxPs": 354114583333,
+              "sampleFromPs": 354114583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": -1,
+              "txPs": 354421468750
+            },
+            {
+              "ab": 449,
+              "adc": 3276,
+              "command": "Q",
+              "deg": 89,
+              "delta": 0,
+              "moving": false,
+              "pos": 449,
+              "pwm": 0,
+              "rxPs": 2400989583333,
+              "sampleFromPs": 2400989583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": 1,
+              "txPs": 2401277343750
+            }
+          ],
+          "quietPs": 98795906186,
+          "releasePs": 160000000700,
+          "reversals": 3,
+          "rxPs": 354114583333,
+          "settled": false,
+          "settlingTimePs": null,
+          "start": -7,
+          "target": 450,
+          "zeroPs": 120087762500,
+          "zeroRaw": 0
+        },
+        "constant": {
+          "brakePs": null,
+          "displacement": 447,
+          "driveReversals": 16,
+          "error": -2,
+          "homePs": 120000000700,
+          "overshoot": 27,
+          "peak": 477,
+          "peakPs": 1137229112144,
+          "pos": 448,
+          "pulses": 1021,
+          "qPs": 2300000000000,
+          "queries": [
+            {
+              "ab": 1,
+              "adc": 3276,
+              "command": 450,
+              "deg": 1,
+              "delta": 0,
+              "moving": false,
+              "pos": 1,
+              "pwm": 0,
+              "rxPs": 354114583333,
+              "sampleFromPs": 354114583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": 0,
+              "txPs": 354411906250
+            },
+            {
+              "ab": 448,
+              "adc": 3276,
+              "command": "Q",
+              "deg": 88,
+              "delta": 0,
+              "moving": true,
+              "pos": 448,
+              "pwm": 265,
+              "rxPs": 2300989583333,
+              "sampleFromPs": 2300989583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": 1,
+              "txPs": 2301281843750
+            }
+          ],
+          "quietPs": 0,
+          "releasePs": 160000000700,
+          "reversals": 8,
+          "rxPs": 354114583333,
+          "settled": false,
+          "settlingTimePs": null,
+          "start": 1,
+          "target": 450,
+          "zeroPs": 120087762500,
+          "zeroRaw": 0
+        },
+        "no_i": {
+          "brakePs": 2069971137500,
+          "displacement": 457,
+          "driveReversals": 9,
+          "error": 0,
+          "homePs": 120000000700,
+          "overshoot": 31,
+          "peak": 481,
+          "peakPs": 1146926587119,
+          "pos": 450,
+          "pulses": 1019,
+          "qPs": 2300000000000,
+          "queries": [
+            {
+              "ab": -7,
+              "adc": 3276,
+              "command": 450,
+              "deg": 353,
+              "delta": 0,
+              "moving": true,
+              "pos": -7,
+              "pwm": 84,
+              "rxPs": 354114583333,
+              "sampleFromPs": 354114583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": -1,
+              "txPs": 354421468750
+            },
+            {
+              "ab": 450,
+              "adc": 3276,
+              "command": "Q",
+              "deg": 90,
+              "delta": 0,
+              "moving": false,
+              "pos": 450,
+              "pwm": 0,
+              "rxPs": 2300989583333,
+              "sampleFromPs": 2300989583333,
+              "state": "RUN",
+              "target": 450,
+              "turn": 1,
+              "txPs": 2301277343750
+            }
+          ],
+          "quietPs": 130360586413,
+          "releasePs": 160000000700,
+          "reversals": 3,
+          "rxPs": 354114583333,
+          "settled": true,
+          "settlingTimePs": 1815524830254,
+          "start": -7,
+          "target": 450,
+          "zeroPs": 120087762500,
+          "zeroRaw": 0
+        }
+      },
+      "minQuietPs": 100000000000,
+      "samplePeriodPs": 10000000000,
+      "startPs": 354114583333
+    },
+    "terminal": {
+      "actualNets": 97,
+      "actualParts": 36,
+      "addedTerminals": {},
+      "expectedNets": 97,
+      "expectedParts": 36,
+      "instruments": {
+        "VT": "$IVIRTUAL TERMINAL#0024"
+      },
+      "matched": true
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

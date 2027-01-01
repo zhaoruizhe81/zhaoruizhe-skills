@@ -1,0 +1,126 @@
+{
+  "calls": [
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "extract",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    }
+  ],
+  "case": "stm32f103",
+  "checks": {
+    "原生回调": {
+      "Blue Pill PC13 周期 (ms)": 500,
+      "边沿数": 6
+    },
+    "反例首差": {
+      "no-hse": "source",
+      "wrong-duty": "dutyPercent"
+    },
+    "工程与 SDF 匹配网数": {
+      "bare": 56,
+      "bare_blink": 56,
+      "board": 36,
+      "board_blink": 36,
+      "hse": 57
+    },
+    "核对断言数": 64,
+    "正例数": 9,
+    "离线读数": {
+      "HCLK (MHz)": {
+        "hsi": 8,
+        "pll": 72
+      },
+      "PA1 PWM (Hz)": {
+        "hsi": 1000.0,
+        "pll": 9000.58
+      }
+    }
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

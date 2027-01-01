@@ -1,0 +1,36 @@
+{
+  "calls": [
+    {
+      "command": "inspect",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "simulate",
+      "diagnostics": [
+        "ASSERT.MISMATCH"
+      ],
+      "exitCode": 1
+    }
+  ],
+  "case": "seven_segment",
+  "checks": {
+    "反例": "wrong-digit",
+    "各位选通次数": [
+      17,
+      16
+    ],
+    "最低刷新率Hz": 490.2,
+    "正例断言数": 1,
+    "解码显示": "1.2",
+    "首次偏差微秒": 2436
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

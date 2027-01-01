@@ -20,11 +20,11 @@ class Parser(argparse.ArgumentParser):
 
 def parse_args(argv):
     from . import catalog, inspection, instrument_cli, observations, probe, wave, scenario_run
-    from . import edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages
+    from . import edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages, case_cli
     parser = Parser(prog='prq', description='Proteus 8.17 工程、电路与仿真工具')
     sub = parser.add_subparsers(dest='command', required=True)
     for module in (catalog, inspection, instrument_cli, observations, probe, wave, scenario_run, diagnostics,
-                   edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages):
+                   edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages, case_cli):
         registered = set(sub.choices)
         module.register(sub)
         for name in sub.choices.keys() - registered:
@@ -149,6 +149,8 @@ def main(argv=None):
                     key = 'OUTPUT.EXISTS'
                     report.update(stage='publish', errorFile=str(path))
                     raise ValueError(f'输出已存在 {path}')
+                if args.command == 'case':
+                    tool.check_output(args)
                 output = path
             if getattr(args, 'manifest', None) and (args.command in ('run', 'wave') or getattr(args, 'operation', None) == 'inject'):
                 from . import multi

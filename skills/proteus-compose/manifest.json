@@ -1,4 +1,426 @@
 {
+  "caseIndex": {
+    "cases": {
+      "counter": {
+        "bundle": true,
+        "capabilities": [
+          "validate",
+          "check",
+          "render",
+          "instrument",
+          "wave"
+        ],
+        "description": "从两组原始回调重建五路波形，复算时钟、计数顺序与异步清零，另核对示波器接线。纯逻辑 ERC 覆盖不足是预期结果。",
+        "devices": [
+          "74LS160",
+          "74LS10",
+          "7SEG-BCD",
+          "CLOCK"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 80,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "3bd7ff5b2dadb830e3de359a2024297fc4420c30b787d14a0aeb8e7db1b16cd1",
+        "tags": [
+          "数字逻辑",
+          "计数器",
+          "示波器"
+        ],
+        "title": "74LS160 数字逻辑计数器",
+        "version": "1.0.0"
+      },
+      "demo": {
+        "bundle": false,
+        "capabilities": [
+          "motion",
+          "uart",
+          "run",
+          "pixels"
+        ],
+        "description": "核对两套布局、测量副本、串口操作及 OLED 画面，支持逐帧比对。",
+        "devices": [
+          "STM32F401CC",
+          "OLED12864I2C"
+        ],
+        "legacy": true,
+        "modules": [
+          "dual_trace",
+          "motion",
+          "serial_memory",
+          "toolchain"
+        ],
+        "order": 30,
+        "pixels": true,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "709a86034f801ddf51b1ec3cf4787395be40ad4506e788c257d13b573c5b917e",
+        "tags": [
+          "stm32f401",
+          "双轴",
+          "OLED",
+          "串口"
+        ],
+        "title": "双轴同步搬运独立演示",
+        "version": "1.0.0"
+      },
+      "dual": {
+        "bundle": false,
+        "capabilities": [
+          "motion",
+          "run"
+        ],
+        "description": "复判两颗控制器的编码器反馈、同步与故障响应，覆盖 24 组场景。",
+        "devices": [
+          "STM32F401CC",
+          "L293D",
+          "MOTOR-ENCODER"
+        ],
+        "legacy": true,
+        "modules": [
+          "dual_trace",
+          "motion"
+        ],
+        "order": 20,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "97cabf9cbd81951bf7151b9dbf77b9dc48f4d8cb83b3e205ad7aadebe804c510",
+        "tags": [
+          "stm32f401",
+          "PWM",
+          "限幅",
+          "双轴",
+          "同步",
+          "故障"
+        ],
+        "title": "双轴同步控制",
+        "version": "1.0.0"
+      },
+      "e1_key": {
+        "bundle": true,
+        "capabilities": [
+          "inspect",
+          "simulate"
+        ],
+        "description": "核对独立按键、短脉冲、切换以及错误固件对照。以端口电平判断灯的亮灭。",
+        "devices": [
+          "AT89C51"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 40,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "d1e86c019d2b34b288aea357470ebdeb489a90f8606598f27019a807ae4e09cd",
+        "tags": [
+          "8051",
+          "按键",
+          "LED"
+        ],
+        "title": "8051 四键八灯",
+        "version": "1.0.0"
+      },
+      "joint": {
+        "bundle": false,
+        "capabilities": [
+          "motion",
+          "i2c",
+          "wave",
+          "pixels"
+        ],
+        "description": "核对关节位置、串行通信、参数保存和重启，支持从原图复核 OLED 点阵。",
+        "devices": [
+          "STM32F401CC",
+          "L293D",
+          "MOTOR-ENCODER",
+          "OLED12864I2C",
+          "24C02B"
+        ],
+        "legacy": true,
+        "modules": [
+          "joint_display",
+          "joint_memory",
+          "motion",
+          "serial_memory"
+        ],
+        "order": 10,
+        "pixels": true,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "ce7ba129e332d9236d99ace49db38b6990ba1b9499f0ee3bbc855de1a0603bb1",
+        "tags": [
+          "stm32f401",
+          "PWM",
+          "制动",
+          "伺服",
+          "OLED",
+          "EEPROM"
+        ],
+        "title": "关节伺服 J1–J5",
+        "version": "1.0.0"
+      },
+      "matrix": {
+        "bundle": true,
+        "capabilities": [
+          "inspect",
+          "simulate",
+          "keypad"
+        ],
+        "description": "核对逐行扫描、列反馈和按键显示。十六键记录来自 Windows 的离线执行。",
+        "devices": [
+          "AT89C51",
+          "BUTTON",
+          "7SEG-COM-ANODE"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 50,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "919459720c6b1a5a6b4b1911b12428a3a7e4c0c589fae59ff3855109ac7a2085",
+        "tags": [
+          "8051",
+          "矩阵键盘",
+          "扫描"
+        ],
+        "title": "4×4 矩阵键盘",
+        "version": "1.0.0"
+      },
+      "oled": {
+        "bundle": true,
+        "capabilities": [
+          "extract",
+          "check",
+          "wave",
+          "probe",
+          "i2c"
+        ],
+        "description": "逐位核对地址、数据、应答、清屏和三行字模。保留早期无应答对照。动态刷新另见关节和演示案例。",
+        "devices": [
+          "STM32F401CC",
+          "OLED12864I2C"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 110,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "39ea5b1c6a51253a195a444472629d421a47965cda9893b06406ffd618a50c30",
+        "tags": [
+          "stm32f401",
+          "OLED",
+          "I2C"
+        ],
+        "title": "OLED 与 I²C",
+        "version": "1.0.0"
+      },
+      "pwm": {
+        "bundle": true,
+        "capabilities": [
+          "inspect",
+          "simulate",
+          "pwm"
+        ],
+        "description": "核对按键、指示灯、使能和脉冲时序。端口波形不代表实际声压或响度。",
+        "devices": [
+          "AT89C51",
+          "BUZZER",
+          "SOUNDER"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 70,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "ac75541256a7d60b631d93d48404ba696a0f14e200eb280f6b9707ed057a7c6a",
+        "tags": [
+          "8051",
+          "PWM",
+          "蜂鸣器"
+        ],
+        "title": "PWM 与蜂鸣器",
+        "version": "1.0.0"
+      },
+      "reliable": {
+        "bundle": true,
+        "capabilities": [
+          "run",
+          "motion",
+          "power_loss"
+        ],
+        "description": "复判闭环激励、联锁、保存与异常恢复。掉电预警和保持时间预算来自仿真和模型推算，实物断电仍需台架验证。",
+        "devices": [
+          "STM32F401CC",
+          "L293D",
+          "MOTOR-ENCODER"
+        ],
+        "legacy": false,
+        "modules": [
+          "joint_display",
+          "joint_memory",
+          "motion",
+          "serial_memory",
+          "power_loss"
+        ],
+        "order": 140,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "b1618ebb8e03a56012c49323faf7f754614f91c8ed488fb6148cd16b04e63ad9",
+        "tags": [
+          "stm32f401",
+          "PWM",
+          "制动",
+          "伺服",
+          "掉电",
+          "恢复"
+        ],
+        "title": "关节伺服加固版 J6–J15",
+        "version": "1.0.0"
+      },
+      "rtos": {
+        "bundle": true,
+        "capabilities": [
+          "wave",
+          "rtos"
+        ],
+        "description": "复核任务切换、节拍和队列传递。将特定故障与硬浮点记录不完整分开，结论仅适用于对应构建和模拟器。",
+        "devices": [
+          "STM32F401CC"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 120,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "abfc320af1c3cf850fc634d92b5409c4ac5ffa0953006cb8704e54edeaa35d0b",
+        "tags": [
+          "stm32f401",
+          "FreeRTOS",
+          "调度",
+          "队列"
+        ],
+        "title": "FreeRTOS 调度与队列",
+        "version": "1.0.0"
+      },
+      "sensors": {
+        "bundle": true,
+        "capabilities": [
+          "simulate",
+          "adc",
+          "uart",
+          "i2c",
+          "spi"
+        ],
+        "description": "本包用于虚拟外设实验，没有 `.pdsprj`。从 `sensors.json` 查看 ADC、DS18B20 和 DHT11 输入，从 `bus.json` 查看 UART、I²C 和 SPI 应答。传感器实物精度及电气性能未测。",
+        "devices": [
+          "STM32F103C8",
+          "DHT11",
+          "DS18B20"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 130,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "9c51b60d2f3641b3b5b8d81decb98ce3339b41f99cd52a66011f3b0514d3f5ef",
+        "tags": [
+          "stm32f103",
+          "传感器",
+          "虚拟外设"
+        ],
+        "title": "传感器与通信协议",
+        "version": "1.0.0"
+      },
+      "seven_segment": {
+        "bundle": true,
+        "capabilities": [
+          "inspect",
+          "simulate",
+          "seven_segment"
+        ],
+        "description": "从段选和位选信号复算双位显示与刷新。显示值由引脚解码，未据此判定画布发光。",
+        "devices": [
+          "AT89C51",
+          "7SEG-MPX2-CC"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 60,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "b8cfc659e0080aadf42f29e49a83add765c0dec87724611a5f12384225721048",
+        "tags": [
+          "8051",
+          "数码管",
+          "扫描"
+        ],
+        "title": "七段数码管动态扫描",
+        "version": "1.0.0"
+      },
+      "stm32f103": {
+        "bundle": true,
+        "capabilities": [
+          "simulate",
+          "extract",
+          "wave"
+        ],
+        "description": "先看 Blue Pill 的 PC13 闪灯，再对照裸片和开发板的按键工程。PA0 控制外接 D1，PC13 低有效。原生波形只覆盖 Blue Pill 闪灯，未测板载灯。",
+        "devices": [
+          "STM32F103C8",
+          "BLUEPILL"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 90,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "f9a884b4a97e4a91ccc07d4301284a38131b455e0ac7baf37332d8c1b9ff7f07",
+        "tags": [
+          "stm32f103",
+          "PWM",
+          "占空比",
+          "PA1",
+          "BluePill",
+          "时钟"
+        ],
+        "title": "STM32F103 与 Blue Pill",
+        "version": "1.0.0"
+      },
+      "stm32f401": {
+        "bundle": true,
+        "capabilities": [
+          "simulate",
+          "extract",
+          "wave",
+          "run"
+        ],
+        "description": "核对 F401 的时钟、引脚与外设信号。原始 I²C 无应答记录可与 oled 包独立对照。",
+        "devices": [
+          "STM32F401CC",
+          "STM32F401RE",
+          "STM32F401VE"
+        ],
+        "legacy": false,
+        "modules": [],
+        "order": 100,
+        "pixels": false,
+        "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
+        "publishedSha256": "060eb767efce4637351966ee2f48afc3abfc127871d47e99ffa929fe2b83fe23",
+        "tags": [
+          "stm32f401",
+          "PWM",
+          "占空比",
+          "PA1",
+          "PA6",
+          "时钟",
+          "PLL",
+          "外设"
+        ],
+        "title": "STM32F401 基础外设",
+        "version": "1.0.0"
+      }
+    },
+    "formatVersion": 1
+  },
   "engineVersion": "0.2.0",
   "files": [
     {
@@ -12,34 +434,34 @@
       "sourceSha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
     },
     {
-      "bytes": 2213,
+      "bytes": 3825,
       "license": "project (no additional grant)",
       "path": "CASES.md",
       "purpose": "distribution",
       "required": false,
-      "sha256": "6dcf2210811591cae050e1c89d19867f232fb3c451e13d40b02702ab9aeedf84",
+      "sha256": "2ae6aad93ff4b60c5cf1c4f3592476db91a3d84e81e6d11604d79ad51f87cc8b",
       "source": "distribution/core/CASES.md",
-      "sourceSha256": "6dcf2210811591cae050e1c89d19867f232fb3c451e13d40b02702ab9aeedf84"
+      "sourceSha256": "2ae6aad93ff4b60c5cf1c4f3592476db91a3d84e81e6d11604d79ad51f87cc8b"
     },
     {
-      "bytes": 5272,
+      "bytes": 5483,
       "license": "project (no additional grant)",
       "path": "README.md",
       "purpose": "distribution",
       "required": false,
-      "sha256": "c484f53e89e6c6fbfe953415ddc0e06f2e1de6ecb53c45643c08e6097823e195",
+      "sha256": "82812cab88337b5cd83c3adb25238f180cd126abe2b3d93f97a8a66294586634",
       "source": "distribution/core/README.md",
-      "sourceSha256": "c484f53e89e6c6fbfe953415ddc0e06f2e1de6ecb53c45643c08e6097823e195"
+      "sourceSha256": "82812cab88337b5cd83c3adb25238f180cd126abe2b3d93f97a8a66294586634"
     },
     {
-      "bytes": 4395,
+      "bytes": 4703,
       "license": "project (no additional grant)",
       "path": "SKILL.md",
       "purpose": "entry",
       "required": true,
-      "sha256": "8d8eda2a03e5cb3674c47bc34bb7cedfad9064d3bed217f759b7f7e8edecde1c",
+      "sha256": "ce0e5ad9bd3542e3b4a11e94af29dec99e2a777cdfde29dd4a7ce79609f1c7f6",
       "source": "SKILL.md",
-      "sourceSha256": "8d8eda2a03e5cb3674c47bc34bb7cedfad9064d3bed217f759b7f7e8edecde1c"
+      "sourceSha256": "ce0e5ad9bd3542e3b4a11e94af29dec99e2a777cdfde29dd4a7ce79609f1c7f6"
     },
     {
       "bytes": 902,
@@ -292,6 +714,36 @@
       "sourceSha256": "4845889901cf158f9a7c312adc05a80c26863c0d9507bec857276a2be015e2d8"
     },
     {
+      "bytes": 9131,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/case_cli.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "d0d364bc4fe14a29b62c81e4469fcefe16e2c60dca1b173be46eda71e9d75386",
+      "source": "proteus_compose/case_cli.py",
+      "sourceSha256": "d0d364bc4fe14a29b62c81e4469fcefe16e2c60dca1b173be46eda71e9d75386"
+    },
+    {
+      "bytes": 2728,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/case_review.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "205cf6441d9f33058be9316c0abcb04707d1fefa45bd18988fc72e3ce88c7469",
+      "source": "proteus_compose/case_review.py",
+      "sourceSha256": "205cf6441d9f33058be9316c0abcb04707d1fefa45bd18988fc72e3ce88c7469"
+    },
+    {
+      "bytes": 17652,
+      "license": "project (no additional grant)",
+      "path": "proteus_compose/case_store.py",
+      "purpose": "runtime",
+      "required": true,
+      "sha256": "6e548c3162f761a15a2e84e0e37564e801a5587de06955c8633c3d3d64866ac9",
+      "source": "proteus_compose/case_store.py",
+      "sourceSha256": "6e548c3162f761a15a2e84e0e37564e801a5587de06955c8633c3d3d64866ac9"
+    },
+    {
       "bytes": 29105,
       "license": "project (no additional grant)",
       "path": "proteus_compose/catalog.py",
@@ -322,14 +774,14 @@
       "sourceSha256": "7d9e8c20b755c12762d1ba4b4c0cdf9ab3d9d4fbee44b56b4deb1b29d8d09784"
     },
     {
-      "bytes": 11270,
+      "bytes": 11377,
       "license": "project (no additional grant)",
       "path": "proteus_compose/cli.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "c9e90ae3bf53b94b82d158b586c2aa12e0958a3a357f7ac3d1ca74c64c6d541f",
+      "sha256": "9982a9e781bcf9e68950aaf56038cf95c9b9018b199a0998c9cf55d611680312",
       "source": "proteus_compose/cli.py",
-      "sourceSha256": "c9e90ae3bf53b94b82d158b586c2aa12e0958a3a357f7ac3d1ca74c64c6d541f"
+      "sourceSha256": "9982a9e781bcf9e68950aaf56038cf95c9b9018b199a0998c9cf55d611680312"
     },
     {
       "bytes": 5802,
@@ -1399,14 +1851,14 @@
       "sourceSha256": "6c82fa0af0c26a8bc7415b04ae7f10897649b30929e2a82b5acd4d2ffb33512d"
     },
     {
-      "bytes": 389,
+      "bytes": 503,
       "license": "project (no additional grant)",
       "path": "prq.py",
       "purpose": "runtime",
       "required": true,
-      "sha256": "f1f31063851df6437dcd1839a61ff6a4eeb91ea978c0da2bd95ae32a35d5515d",
+      "sha256": "82bf86ce86d2bbc28ffe79d793563af27df8169fd9d75b4adfa4c2dea520dd46",
       "source": "prq.py",
-      "sourceSha256": "f1f31063851df6437dcd1839a61ff6a4eeb91ea978c0da2bd95ae32a35d5515d"
+      "sourceSha256": "82bf86ce86d2bbc28ffe79d793563af27df8169fd9d75b4adfa4c2dea520dd46"
     },
     {
       "bytes": 1473,
@@ -1771,7 +2223,7 @@
     2
   ],
   "snapshotGenerator": "0.2.0",
-  "sourceRevision": "004089c78afa8531e53da337a707ff63f838ace4",
-  "sourceSha256": "777f5bf412d6016d3efa791be08296659ac878c39d10cfff034aed85260bb5e6",
+  "sourceRevision": "1384f2fe2085c13070ef073179af1bac8e18ce2b",
+  "sourceSha256": "9baafca03fe2ac3d1703bab622c4658d0a9cb81f2b554b538f2327f55bb67595",
   "sourceType": "commit"
 }

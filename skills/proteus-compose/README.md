@@ -23,7 +23,9 @@ python -BS prq.py session-review samples/counter/raw
 
 ## 从自己的工程开始
 
-本包提供 32 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。对根图先用 `query` 核对引脚和邻接网络，`diff` 比较副本，`check-project` 查条件规则。`edit` 要求源文件 SHA-256 和旧值，先用 `--preview`。涉及多页时用 `pages` 列出实例和缺口。共享定义与 PCB 联动保留只读。`placement check` 与电气核对分别给出结论。
+本包提供 33 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。对根图先用 `query` 核对引脚和邻接网络，`diff` 比较副本，`check-project` 查条件规则。`edit` 要求源文件 SHA-256 和旧值，先用 `--preview`。涉及多页时用 `pages` 列出实例和缺口。共享定义与 PCB 联动保留只读。`placement check` 与电气核对分别给出结论。
+
+`python -BS prq.py case search STM32 PWM` 离线检索案例。按[案例管理说明](CASES.md)选用配套发行清单，按需安装。Core 本身可在没有案例、网络或开发仓的环境中运行。
 
 使用外部测量计划时，`analog` 接受如下最小 JSON，前提是目标工程有接地参考和 `R1.2`。未指定激励源时只观测。时间用整数皮秒，输出保留原始秒值。采样间隙过大时查 `evaluation.firstDifference`。
 

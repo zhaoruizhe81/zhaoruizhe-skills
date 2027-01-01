@@ -1,0 +1,98 @@
+{
+  "calls": [
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    },
+    {
+      "command": "wave",
+      "diagnostics": [],
+      "exitCode": 0
+    }
+  ],
+  "case": "rtos",
+  "checks": {
+    "queue 翻转次数": {
+      "FAIL": 0,
+      "FAST": 13,
+      "PEND": 1,
+      "PREEMPT": 6,
+      "QUEUE": 6,
+      "SLOW": 7,
+      "SVC": 1,
+      "TICK": 61
+    },
+    "复现反例": {
+      "masked": "无 SVC、任务或节拍翻转",
+      "priority": "无 SVC、任务或节拍翻转",
+      "runtime": "低优先级任务只翻转 1 次",
+      "simple": "无 SVC、任务或节拍翻转",
+      "wide": "第 5 拍抢占后 FAIL 置位（5282762500 ps）"
+    },
+    "完整波形组数": 11,
+    "缺少结束帧": [
+      "cm4f",
+      "fp",
+      "earlycm4f",
+      "earlyfp"
+    ],
+    "边界": "按 62 ms 内的 GPIO 标记判读，四组硬浮点采集不完整，浮点上下文未验证。",
+    "通过组": [
+      "probe",
+      "unmask",
+      "constant",
+      "queue",
+      "zero",
+      "bytes"
+    ]
+  },
+  "coreManifestSha256": "94f8dbd1cc617f78a477520cf67c2d7319f28a55f06e46aae5685ea2c00bffbe",
+  "source": "replay",
+  "status": "pass"
+}

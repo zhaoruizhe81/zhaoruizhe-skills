@@ -1,0 +1,216 @@
+"""Offline CPU state at bounded simulation times, with raw cold-start controls."""
+from pathlib import Path
+import subprocess
+
+from .arm_backend import ArmEngine, SRAM
+from .arm_image import load_arm_image
+from .arm_scenario import compile_plan
+from .engine import Incomplete, require, save
+from .manifest import _choice, _fields, load_manifest
+from .pipeline import digest, evidence_file
+from .profiles import profile_for
+from .program import load_program
+from .scenario import groups, load_scenario
+from .snapshots import fingerprint, read_json
+from .ucsim_backend import UcsimEngine
+
+
+def register(sub):
+    p = sub.add_parser('watch', help='离线读 SRAM、8051 片内存储器与 CPU 寄存器，含无观察点对照')
+    p.add_argument('manifest', type=Path)
+    p.add_argument('--scenario', type=Path, required=True, help='与 simulate 相同的场景，提供时长和激励')
+    p.add_argument('--plan', type=Path, required=True, help='观察点 v1 JSON')
+    p.add_argument('--firmware', '--hex', type=Path, dest='firmware')
+    p.add_argument('-o', '--out', '--output', type=Path, required=True, help='新的采集或复判目录')
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--sim', type=Path, help='uCsim 0.9.12 可执行文件')
+    mode.add_argument('--replay', type=Path, help='复判原始记录，不启动引擎')
+
+
+def _integer(value, lo, hi, where):
+    if type(value) is not int or not lo <= value <= hi:
+        raise ValueError(f'{where} 应为 {lo}..{hi} 的整数')
+
+
+def validate(doc, profile, duration_us):
+    _fields(doc, '', ('version', 'points'))
+    _integer(doc['version'], 1, 1, 'version')
+    points = doc['points']
+    if not isinstance(points, list) or not 1 <= len(points) <= 64:
+        raise ValueError('需要 1..64 个观察点')
+    c51 = profile['architecture'] == 'mcs51'
+    spaces = {'iram': (0, 128), 'rom': (0, 4096)} if c51 else {'sram': (SRAM, SRAM+profile['sramBytes'])}
+    registers = ['PC', 'SP', *(f'R{i}' for i in range(8 if c51 else 13))]
+    registers += ['ACC', 'B', 'PSW', 'DPTR'] if c51 else ['LR']
+    seen = set()
+    for i, p in enumerate(points):
+        where = f'/points/{i}'
+        register = isinstance(p, dict) and 'register' in p
+        fields = ('register',) if register else ('space', 'address', 'bits', 'endian')
+        _fields(p, where, ('id', 'atUs', *fields), ('expect',))
+        name = p['id']
+        if (not isinstance(name, str) or not 1 <= len(name) <= 64 or not name.strip()
+                or not name.isprintable() or name in seen):
+            raise ValueError(f'{where}/id 为空、过长或重复')
+        seen.add(name)
+        _integer(p['atUs'], int(c51), duration_us, f'{where}/atUs')
+        counted = False
+        if register:
+            _choice(p['register'], where+'/register', registers)
+            bits = 32 if not c51 else 16 if p['register'] in ('PC', 'DPTR') else 8
+        else:
+            _choice(p['space'], where+'/space', spaces)
+            _choice(p['endian'], where+'/endian', ('little', 'big'))
+            bits = p['bits']
+            if type(bits) is not int or bits not in (8, 16, 32):
+                raise ValueError(f'{where}/bits 应为 8、16 或 32')
+            start, end = spaces[p['space']]
+            _integer(p['address'], start, end-bits//8, f'{where}/address')
+            counted = not c51 or (p['space'] == 'iram' and p['address'] >= 0x30)
+        if 'expect' in p:
+            expected = p['expect']
+            _fields(expected, where+'/expect', (), ('value', 'writes', 'writtenBytes') if counted else ('value',))
+            if not expected:
+                raise ValueError(f'{where}/expect 不能为空')
+            for key, value in expected.items():
+                limit = {'value': (1 << bits)-1, 'writes': 0x7fffffff, 'writtenBytes': bits//8}[key]
+                _integer(value, 0, limit, f'{where}/expect/{key}')
+    if c51 and len({p['atUs'] for p in points}) > 12:
+        raise ValueError('8051 每个时刻两次冷启动，单次最多 12 个时刻')
+    return points
+
+
+def evaluate(points, samples):
+    results, first = [], None
+    for p in points:
+        actual = samples[p['id']]
+        expected = p.get('expect', {})
+        mismatch = {k: actual[k] for k, v in expected.items() if actual[k] != v}
+        if mismatch and (first is None or actual['atUs'] < first['atUs']):
+            first = dict(signal=p['id'], expected={k: expected[k] for k in mismatch}, actual=mismatch,
+                         evidence=actual['evidence'], atUs=actual['atUs'], reason='内部状态与预期不符')
+        results.append(dict(point=p, actual=actual, status='fail' if mismatch else 'pass' if expected else 'untested'))
+    return dict(firstDifference=first, results=results)
+
+
+def _work(args, report):
+    out = args.out
+    checks = report['checks']
+    report['stage'] = 'input'
+    report.setdefault('inputs', {})['manifest'] = digest(args.manifest)
+    manifest = load_manifest(args.manifest)
+    require('mcu' in manifest and 'nodes' not in manifest, '内部状态只支持清单中唯一的 MCU，禁止猜测同名节点')
+    profile = profile_for(manifest)
+    mcu = manifest['mcu']
+    fw = args.firmware or args.manifest.parent/mcu['firmware']
+    paths = dict(manifest=args.manifest, firmware=fw, plan=args.plan, scenario=args.scenario)
+    inputs = report['inputs']
+    inputs.update({k: digest(path) for k, path in paths.items() if k != 'manifest'})
+    doc = read_json(args.plan)
+    c51 = profile['architecture'] == 'mcs51'
+    if c51:
+        from . import watch_51 as backend
+        spec = load_scenario(args.scenario, manifest)
+        require(mcu['clockHz'] == 12000000 and not groups(spec, manifest),
+                '8051 内部观测已核定 12 MHz、无外部驱动的单步定时场景')
+        from .signals import CircuitMap
+        require(not CircuitMap(manifest).fixed, '8051 固定端口接线需联合仿真')
+        program = load_program(args.manifest, args.firmware, out, report, manifest)
+        engine = UcsimEngine()
+    else:
+        from . import watch_arm as backend
+        spec = read_json(args.scenario)
+        blob = fw.read_bytes()
+        image = load_arm_image(blob, fw.suffix, profile)
+        _, program = compile_plan(manifest, spec, image)
+        # A scenario supplies stimuli only. The A/B runs share no legacy RAM probes.
+        program.watch = []
+        engine = ArmEngine(profile)
+        (out/('input'+fw.suffix.lower())).write_bytes(blob)
+        save(out/'manifest.json', manifest)
+    points = validate(doc, profile, spec['durationMs']*1000)
+    checks['structure'] = 'pass'
+    save(out/'plan.json', doc)
+    save(out/'scenario.json', spec)
+    model = dict(version=1, capabilities=engine.capabilities, profile=profile['id'],
+                 profileSha256=fingerprint(profile), ref=mcu['ref'])
+    report.update(model=model, source='replay' if args.replay else 'offline')
+    checks['input'] = 'pass'
+    source = args.replay or out
+    path = source/'watch.raw.json'
+    if args.replay:
+        report['stage'] = 'replay'
+        receipt = read_json(evidence_file(source, 'watch.report.json'))
+        if (receipt['protocolVersion'] != 1 or receipt['command'] != 'watch'
+                or receipt['source'] != 'offline' or receipt['inputs'] != inputs or receipt['model'] != model):
+            raise ValueError('复判来源、清单、场景、观察点或固件不同版')
+        evidence_file(source, path.name, receipt['traceSha256'] or '')
+        raw = read_json(path)
+        if raw['inputs'] != inputs or raw['model'] != model or raw['engine'] != receipt['engine']:
+            raise ValueError('原始记录与输入、模型或引擎不一致')
+        if c51:
+            from .ucsim import ARGS, STDIN
+            identity = dict(cpu='51 CMOS', version='0.9.12', args=ARGS, stdin=STDIN.decode('ascii'))
+        else:
+            identity = dict(name='unicorn', version='2.1.4', core='Cortex-M4' if program.f401 else 'Cortex-M3')
+        if any(raw['engine'][k] != v for k, v in identity.items()):
+            raise ValueError('原始记录引擎版本未经核定')
+        report.update(sourceEngine=raw['engine'], replay=str(source))
+    else:
+        report['stage'] = 'engine'
+        report['engine'] = engine.identify(args.sim)
+        report['stage'] = 'calibration'
+        report['calibration'] = engine.calibrate(out)
+        checks['calibration'] = 'pass'
+        report['stage'] = 'offlineExecution'
+        data = backend.capture(engine, program[0] if c51 else program, points, out)
+        raw = dict(model=model, inputs=inputs, engine=report['engine'], data=data)
+        save(path, raw)
+        raw = read_json(path)
+        checks['offlineExecution'] = 'pass'
+    report['traceSha256'] = digest(path)
+    if args.replay and report['traceSha256'] != receipt['traceSha256']:
+        raise ValueError('复判期间原始记录变化')
+    report['stage'] = 'replay' if args.replay else 'review'
+    if c51:
+        samples, controls = backend.review(raw['data'], source, program, points)
+    else:
+        samples, controls = backend.review(raw['data'], program, points)
+        if program.actions:
+            from .arm_review import _inputs, _waves
+            trace = raw['data']['measured']
+            report['stimuli'] = _inputs(trace, program, _waves(trace))
+            require(all(row['confirmed'] for row in report['stimuli']), '存在未确认的 GPIO 输入')
+            checks['offlineInput'] = 'pass'
+    if any(digest(file) != inputs[k] for k, file in paths.items()) or digest(path) != report['traceSha256']:
+        raise ValueError('处理期间输入或记录变化')
+    report['comparison'] = controls
+    checks['offlineObservation'] = checks['control'] = 'pass'
+    result = report['evaluation'] = evaluate(points, samples)
+    if any('expect' in p for p in points):
+        checks['offlineFunction'] = 'fail' if result['firstDifference'] else 'pass'
+    report['stage'] = 'offlineFunction' if result['firstDifference'] else 'complete'
+    return int(bool(result['firstDifference']))
+
+
+def execute(args, report):
+    args.out.mkdir(parents=True, exist_ok=False)
+    report.update(reportPath=str(args.out/'watch.report.json'), checks=dict.fromkeys(
+        ('input', 'structure', 'calibration', 'offlineExecution', 'offlineInput', 'offlineObservation', 'control',
+         'offlineFunction', 'nativeState', 'execution', 'function'), 'untested'))
+    try:
+        return _work(args, report)
+    except ValueError:
+        if report['stage'] == 'input':
+            report['checks']['input'] = 'fail'
+        elif report['stage'] in ('review', 'replay'):
+            report['checks']['offlineObservation'] = 'fail'
+        raise
+    except (Incomplete, subprocess.SubprocessError) as exc:
+        report['reason'] = str(exc)
+        return 3
+    except (KeyError, TypeError, IndexError, AttributeError) as exc:
+        if report['stage'] not in ('input', 'replay', 'review'):
+            raise
+        report['reason'] = f'输入或原始记录字段不完整 {exc}'
+        return 1 if report['stage'] == 'input' else 3

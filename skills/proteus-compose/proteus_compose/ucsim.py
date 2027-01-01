@@ -96,10 +96,7 @@ def _execute(sim, directory, timeout):
                 proc.wait()
 
 
-def run(sim, out, name, firmware, commands, signals=(), *, timeout=30, details=None, setup=()):
-    directory = out / name
-    directory.mkdir()
-    (directory / 'input.hex').write_bytes(firmware)
+def script_bytes(commands, signals, setup):
     lines = ['conf', *setup]
     if signals:
         lines.append('set hw vcd[0] output "pins.vcd"')
@@ -108,8 +105,21 @@ def run(sim, out, name, firmware, commands, signals=(), *, timeout=30, details=N
     lines.extend(commands)
     if signals:
         lines.append('set hw vcd[0] stop')
-    (directory / 'run.sim').write_bytes(('\n'.join(lines + ['quit', ''])).encode('ascii'))
+    return ('\n'.join(lines + ['quit', ''])).encode('ascii')
+
+
+def run(sim, out, name, firmware, commands, signals=(), *, timeout=30, details=None, setup=()):
+    directory = out / name
+    directory.mkdir()
+    (directory / 'input.hex').write_bytes(firmware)
+    (directory / 'run.sim').write_bytes(script_bytes(commands, signals, setup))
     code = _execute(sim, directory, timeout)
+    data, output = decode_run(directory, name, code, firmware, commands, signals, details)
+    save(directory / 'observed.json', data)
+    return data, output
+
+
+def decode_run(directory, name, code, firmware, commands, signals, details=None):
     if details is not None:
         details['processExitCode'] = code
     output = (directory / 'console.log').read_text('ascii', errors='replace')
@@ -135,7 +145,6 @@ def run(sim, out, name, firmware, commands, signals=(), *, timeout=30, details=N
             data['signals'] = parse_vcd(path.read_text('ascii'), times[-1], signals)
         except UnicodeDecodeError:
             raise Incomplete('波形包含非法字符') from None
-    save(directory / 'observed.json', data)
     return data, output
 
 

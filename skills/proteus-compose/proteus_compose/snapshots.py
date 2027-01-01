@@ -42,6 +42,9 @@ def _pin_use(manifest):
 
 
 def _aliases(manifest):
+    if manifest.get('schemaVersion') == 3 and manifest.get('nodes'):
+        first = manifest['nodes'][0]
+        manifest = {'mcu': first, 'vccRail': first['vccRail']}
     if not is_arm(manifest):
         return SUPPLY_ALIASES
     if manifest.get('vccRail') == '3V3':

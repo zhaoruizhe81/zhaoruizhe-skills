@@ -72,7 +72,7 @@ class EmbeddedScanner(ProteusLibScanner):
 
     def get_pin_length(self, pin_symbol: str) -> float:
         markers, _ = self._parse_symbol_primitives(pin_symbol)
-        node = markers.get("$MKRNODE")
+        node = markers.get("$MKRBUSNODE" if pin_symbol == "$PINBUS" else "$MKRNODE")
         if not node or node[0] >= 0 or node[1] or markers.get("$MKRORIGIN") != (0, 0):
             raise ValueError(f"缺少或未支持的嵌入引脚符号 {pin_symbol}")
         return -node[0]
@@ -99,6 +99,15 @@ class EmbeddedScanner(ProteusLibScanner):
             raise ValueError(f"缺少嵌入 DEVICE {device_name}")
         off = self._offsets[device_name]
         fp = self._parse_device_entry(device_name, "ROOT.DSN", self._dsn, off, self._offsets, package)
+        bus = [p for p in fp.pins if p.pin_symbol == "$PINBUS"]
+        if bus or device_name == "$ILOGIC ANALYSER":
+            # Only the four disconnected 8-bit slots on the analyser have a known representation.
+            if (device_name != "$ILOGIC ANALYSER" or len(fp.pins) != 20 or
+                    [p.name for p in bus] != [f"B{i}[0..7]" for i in range(4)] or
+                    any(p.hidden or p.pin_type != 0 or p.length != 2 for p in bus) or
+                    any(p.name != f"A{i}" or p.hidden or p.pin_type != 1 or p.pin_symbol != "$PINDEFAULT"
+                        for i, p in enumerate(fp.pins[:16]))):
+                raise ValueError(f"{device_name} 未支持的总线引脚表")
         size, props, count, frames, first = struct.unpack_from("<IIHH4xI", self._dsn, off)
         if (len(fp.pins) != count or len({p.name for p in fp.pins}) != count or first < 12 or
                 not 16 + first <= props <= size - 4 or self._dsn[off + size - 1] != 0 or
@@ -652,6 +661,8 @@ class ProteusProjectInspector:
 
                 if strict and any(pin.hidden and ptr for pin, ptr in zip(fp.pins, pin_ptrs)):
                     raise ValueError(f"{ref_raw} 隐藏引脚存在导线指针 @ {pos}")
+                if strict and dev_name == "$ILOGIC ANALYSER" and any(pin_ptrs[16:]):
+                    raise IncompleteInspection(f"{ref_raw} 尚未支持原生总线接线 @ {pos}")
                 try:
                     properties = self._parse_props_dict(props_str, strict=strict)
                     if strict and "SUBPART" in properties:

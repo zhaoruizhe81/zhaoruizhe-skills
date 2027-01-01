@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proteus Compose v3 · 共用 3.3 V 的多 STM32 工程",
+  "type": "object",
+  "required": ["schemaVersion", "name", "vccRail", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": 3},
+    "name": {"$ref": "#/$defs/file"},
+    "vccRail": {"const": "3V3"},
+    "nodes": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/node"}},
+    "layout": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"stubLengthGrids": {"type": "number", "minimum": 1, "maximum": 16, "multipleOf": 0.5}}
+    },
+    "components": {"type": "array", "items": {"$ref": "#/$defs/component"}},
+    "power_pins": {"$ref": "#/$defs/supply"},
+    "ground_pins": {"$ref": "#/$defs/supply"},
+    "nets": {"type": "array", "items": {"oneOf": [
+      {"$ref": "#/$defs/pins"},
+      {
+        "type": "object", "required": ["name", "pins"], "additionalProperties": false,
+        "properties": {
+          "name": {"$ref": "#/$defs/text", "not": {"pattern": "^(N\\$|VCC_PWR|GND_GND|3V3_PWR|5V_PWR)"}},
+          "pins": {"$ref": "#/$defs/pins"}
+        }
+      }
+    ]}}
+  },
+  "$comment": "运行时另核重复键、整数写法、封装与 profile 精确对应、端口复用、保留脚、最小系统位号、供电、路径可达范围、发布文件冲突、逐节点映像及 SHA-256。",
+  "$defs": {
+    "ref": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 248,
+            "not": {"pattern": "^(?:(?:PWR|GND|VCC)(?:_?[0-9]+)?|POWER|GROUND)$"}},
+    "text": {"type": "string", "minLength": 1, "not": {"pattern": "^\\s|\\s$|[{}\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\ud800-\\udfff]"}},
+    "dsnText": {"$ref": "#/$defs/text", "pattern": "^[\\u0020-\\u007e\\u00a0-\\u00ff]+$"},
+    "file": {"$ref": "#/$defs/text", "not": {"pattern": "[<>:\"/\\\\|?*]|\\.$"}},
+    "point": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+    "pin": {"$ref": "#/$defs/text", "pattern": "^[A-Z][A-Z0-9_]*\\.[^\\s.](?:\\S*[^\\s.])?$"},
+    "rail": {"enum": ["VCC", "GND", "3V3", "5V"]},
+    "supply": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/pin"}},
+    "pins": {
+      "type": "array", "minItems": 2, "uniqueItems": true,
+      "items": {"oneOf": [{"$ref": "#/$defs/pin"}, {"$ref": "#/$defs/rail"}]},
+      "contains": {"$ref": "#/$defs/rail"}, "minContains": 0, "maxContains": 1
+    },
+    "node": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ref", "device", "profile", "package", "clockSource", "clockHz", "vccRail", "prefix", "at", "firmware", "firmwareSha256"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/ref", "not": {"pattern": "^SYS"}},
+        "device": {"type": "string", "pattern": "^STM32F(?:103C8|401[CRV][BCDE])$"},
+        "profile": {"type": "string", "pattern": "^stm32f(?:103c8t6|401(?:c[bcde]u6|[rv][bcde]t6))$"},
+        "package": {"$ref": "#/$defs/dsnText"},
+        "clockSource": {"enum": ["HSI", "HSE"]},
+        "clockHz": {"type": "integer"},
+        "vccRail": {"const": "3V3"},
+        "prefix": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 242},
+        "at": {"$ref": "#/$defs/point"},
+        "pinAliases": {
+          "type": "object", "propertyNames": {"pattern": "^[A-Z][A-Z0-9_]*$", "not": {"pattern": "^P[A-Z][0-9]+$"}},
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        },
+        "firmware": {
+          "$ref": "#/$defs/text", "pattern": "(^|/)[^/]+\\.(?:[Hh][Ee][Xx]|[Ee][Ll][Ff]|[Aa][Xx][Ff])$",
+          "not": {"pattern": "^/|[<>:\"\\\\|?*]|(^|/)[\\s/]|[\\s.](?:/|$)"}
+        },
+        "firmwareSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      },
+      "if": {"properties": {"device": {"const": "STM32F103C8"}}},
+      "then": {"properties": {
+        "profile": {"const": "stm32f103c8t6"}, "package": {"const": "QFP50P900X900X160-48"}, "clockHz": {"const": 8000000}
+      }},
+      "else": {
+        "oneOf": [
+          {"properties": {"device": {"pattern": "^STM32F401C"}, "profile": {"pattern": "^stm32f401c"}, "package": {"const": "QFN50P700X700X60-49"}}},
+          {"properties": {"device": {"pattern": "^STM32F401R"}, "profile": {"pattern": "^stm32f401r"}, "package": {"const": "SQFP64-10X10"}}},
+          {"properties": {"device": {"pattern": "^STM32F401V"}, "profile": {"pattern": "^stm32f401v"}, "package": {"const": "SQFP100-14X14"}}}
+        ],
+        "if": {"properties": {"clockSource": {"const": "HSI"}}},
+        "then": {"properties": {"clockHz": {"const": 16000000}}},
+        "else": {"properties": {"clockHz": {"minimum": 4000000, "maximum": 26000000}}}
+      }
+    },
+    "component": {
+      "type": "object", "required": ["ref", "device"], "additionalProperties": false,
+      "properties": {
+        "ref": {"$ref": "#/$defs/ref"},
+        "device": {"$ref": "#/$defs/dsnText", "maxLength": 250},
+        "package": {"$ref": "#/$defs/dsnText", "maxLength": 250},
+        "part": {"type": "string", "pattern": "^[A-Z]$"},
+        "at": {"$ref": "#/$defs/point"},
+        "rotation": {"enum": [0, 90, 180, 270]}, "layerHint": {"type": "integer"},
+        "value": {"$ref": "#/$defs/dsnText", "maxLength": 250},
+        "properties": {
+          "type": "object", "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+            "not": {"enum": ["REF", "REFERENCE", "DEVICE", "PART", "SUBPART", "PACKAGE", "SUBCKT", "PRIMITIVE", "MODEL", "MODFILE", "MODDLL", "DLL", "PROGRAM", "MANUALEDITS", "HIDDENPROPS", "EID", "ELEMENTS", "PINSWAP", "PRIMTYPE", "ITFMOD", "CODEGEN"]}},
+          "additionalProperties": {"$ref": "#/$defs/dsnText"}
+        }
+      }
+    }
+  }
+}

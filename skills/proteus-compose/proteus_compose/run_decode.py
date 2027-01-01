@@ -1,8 +1,11 @@
 """增量解码累计数字通道。时间和采样点均为绝对整数皮秒。"""
 
+from bisect import bisect_left, bisect_right
 from itertools import chain
+from operator import itemgetter
 from pathlib import Path
 
+from .decode_edges import Edge, Quadrature, SPI
 from .decoder_utils import load_font as _font, merge_changes as _changes
 
 _SECOND = 10**12
@@ -94,6 +97,14 @@ class _UART:
         if self.start is not None:
             return "UART 帧尚未采样完毕"
 
+    def proof(self, kind, at):
+        info = dict(startPs=self.start, samplesPs=[self.start + t for t in self.offsets if self.start + t <= at])
+        if kind == 'uart':
+            info['byte'] = self.value
+        else:
+            info['errorBit'] = self.index
+        return info
+
 
 class _PWM:
     def __init__(self, cfg):
@@ -125,6 +136,9 @@ class _PWM:
     def pending(self):
         if self.rise is not None:
             return "PWM 末周期未闭合"
+
+    def proof(self, kind, at):
+        return dict(startPs=self.rise if self.rise is not None else at, fallPs=self.fall)
 
 
 def _glyphs(font):
@@ -314,8 +328,44 @@ class _Bus:
         self.clock = self.data = None
         self.active = self.idle_high = False
         self.bits = ""
+        self.transaction = self.segment = -1
+        self.begin = self.low = None
+        self.samples, self.durations = [], []
+        self.ack_rise = None
+
+    def proof(self, kind, at):
+        info = dict(transaction=self.transaction, segment=self.segment,
+                    startPs=self.begin if self.begin is not None else at)
+        if kind in ('i2c', 'pixel', 'error', 'incomplete'):
+            if self.samples:
+                info.update(startPs=self.samples[0], samplesPs=self.samples, sclLowPs=self.durations)
+            if kind in ('i2c', 'pixel'):
+                info['ackBy'] = 'controller' if self.read and self.index > 0 else 'target'
+            else:
+                info.update(errorBit=min(8, len(self.samples)), byteIndex=self.index)
+                if self.ack_rise is not None:
+                    # SCL 高段直接遇 STOP/Sr，第九次上升可能只是边界建立沿。
+                    info.update(errorBit=8, byteIndex=self.index - 1, unclosedAckPs=self.ack_rise)
+        return info
+
+    def _boundary(self, at, start, emit):
+        repeated = self.active
+        if start:
+            self.transaction += int(not repeated)
+            self.segment = self.segment + 1 if repeated else 0
+            self.begin = at
+        if self.evidence and not self.display:
+            kind = ('restart' if repeated else 'start') if start else 'stop'
+            emit(at, kind, {'transaction': self.transaction, 'segment': self.segment})
+        self.active = start
+        self.index, self.bits = -1, ''
+        self.ack_rise = None
+        self.samples, self.durations = [], []
 
     def _bit(self, at, data, emit):
+        if self.evidence:
+            self.samples.append(at)
+            self.durations.append(at - self.low)
         if len(self.bits) < 8:
             self.bits += data
             return
@@ -331,10 +381,12 @@ class _Bus:
             "ack": data == "0",
         }
         self.index += 1
+        self.ack_rise = at
         if self.display:
             self.display.receive(at, value, emit)
         else:
             emit(at, "i2c", value)
+        self.samples, self.durations = [], []
 
     def _edge(self, at, clock, data, new_clock, new_data, emit):
         high = clock == new_clock == "1"
@@ -347,13 +399,16 @@ class _Bus:
                     raise ValueError("I²C 字节不完整或缺少第九拍")
                 if self.display:
                     self.display.finish(at, emit)
-            self.active = start
-            self.index, self.bits = -1, ""
+            if self.active or start:
+                self._boundary(at, start, emit)
         elif self.active:
             if new_clock not in _BINARY or (
                 new_clock == "1" and new_data not in _BINARY
             ):
                 raise ValueError("I²C 电平未知")
+            if clock == '1' and new_clock == '0':
+                self.low = at
+                self.ack_rise = None
             if clock == "0" and new_clock == "1":
                 if data != new_data:
                     raise ValueError("SCL 上升沿与 SDA 变化同刻")
@@ -372,8 +427,11 @@ class _Bus:
                 emit(at, "error", str(exc))
                 if self.display:
                     self.display.abort()
-                self.active = clock == nc == "1" and data == "1" and nd == "0"
-                self.index, self.bits = -1, ""
+                self.active = False
+                self.index, self.bits = -1, ''
+                self.samples, self.durations = [], []
+                if clock == nc == '1' and data == '1' and nd == '0':
+                    self._boundary(at, True, emit)
             self.clock, self.data = nc, nd
             self.idle_high = (
                 not self.active
@@ -391,18 +449,23 @@ class _Bus:
 class Decoder:
     """传入 decoders 名称映射。每次仅消费上次水位之后、now_ps 及以前的边沿。"""
 
-    def __init__(self, config: dict):
+    def __init__(self, config: dict, *, evidence=False):
         if not isinstance(config, dict):
             raise ValueError("decoders 须为名称映射")  # noqa: TRY004 - CLI input validation
+        self.config = config
         self.sources = {}
         self.positions = {}
         self.now = -1
         self.closed = False
-        types = {"uart": _UART, "pwm": _PWM, "i2c": _Bus, "oled": _Bus}
+        types = {"uart": _UART, "pwm": _PWM, "i2c": _Bus, "oled": _Bus,
+                 "spi": SPI, "quadrature": Quadrature, "edge": Edge}
         for name, cfg in config.items():
             if not isinstance(cfg, dict) or cfg.get("type") not in tuple(types):
                 raise ValueError(f"{name} 解码器类型错误")
             source = types[cfg["type"]](cfg)
+            if type(cfg.get('evidence', False)) is not bool:
+                raise ValueError('evidence 须为布尔值')
+            source.evidence = evidence or cfg.get('evidence', False)
             self.sources[_name(name)] = source
             for pin in source.pins:
                 self.positions[pin] = 0
@@ -433,24 +496,29 @@ class Decoder:
             new[pin] = rows[begin:end]
 
         events = []
+
+        def emit(ps, kind, value, **extra):
+            event = dict(ps=ps, source=name, kind=kind, value=value, **extra)
+            if source.evidence:
+                event.update(source.proof(kind, ps))
+                start = event.setdefault('startPs', ps)
+                event.update(endPs=ps, edgeRanges={})
+                for pin in source.pins:
+                    # 只在已确认的前缀中二分。保留起点前的基线，以便复算稳定电平。
+                    rows = channels.get(pin, [])
+                    limit = self.positions[pin] + len(new[pin])
+                    left = bisect_left(rows, start, hi=limit, key=itemgetter(0))
+                    right = bisect_right(rows, ps, hi=limit, key=itemgetter(0))
+                    event['edgeRanges'][pin] = [max(0, left - 1), right]
+            events.append(event)
+
         for name, source in self.sources.items():
-
-            def emit(ps, kind, value, name=name, **extra):
-                events.append(dict(ps=ps, source=name, kind=kind, value=value, **extra))
-
             source.update(*(new[pin] for pin in source.pins), now_ps, emit)
         if final:
             for name, source in self.sources.items():
                 pending = source.pending()
                 if pending:
-                    events.append(
-                        {
-                            "ps": now_ps,
-                            "source": name,
-                            "kind": "incomplete",
-                            "value": pending,
-                        }
-                    )
+                    emit(now_ps, 'incomplete', pending)
             self.closed = True
         for pin, rows in new.items():
             self.positions[pin] += len(rows)

@@ -9,6 +9,7 @@ from zipfile import BadZipFile
 
 from . import pipeline as p
 from . import diagnostics
+from .health_session import desktop_session
 from .manifest import load_manifest
 
 
@@ -19,9 +20,11 @@ class Parser(argparse.ArgumentParser):
 
 def parse_args(argv):
     from . import catalog, inspection, instrument_cli, observations, probe, wave, scenario_run
-    parser = Parser(prog='prq', description='Proteus 8.17 清单、电路与数字仿真工具')
+    from . import edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages
+    parser = Parser(prog='prq', description='Proteus 8.17 工程、电路与仿真工具')
     sub = parser.add_subparsers(dest='command', required=True)
-    for module in (catalog, inspection, instrument_cli, observations, probe, wave, scenario_run, diagnostics):
+    for module in (catalog, inspection, instrument_cli, observations, probe, wave, scenario_run, diagnostics,
+                   edit, project_erc, health, meters, decode, batch, placement, watch, analog, pages):
         registered = set(sub.choices)
         module.register(sub)
         for name in sub.choices.keys() - registered:
@@ -82,6 +85,9 @@ def execute(args, report, run):
     manifest = p.check(report, 'syntax', lambda: load_manifest(source))
     if getattr(args, 'syntax_only', False):
         return
+    if manifest.get('schemaVersion') == 3:
+        from . import multi
+        return multi.execute(args, report, run)
     fw = None
     if 'mcu' not in manifest:
         report['checks']['firmware']['reason'] = '无 MCU，固件检查不适用'
@@ -144,10 +150,14 @@ def main(argv=None):
                     report.update(stage='publish', errorFile=str(path))
                     raise ValueError(f'输出已存在 {path}')
                 output = path
+            if getattr(args, 'manifest', None) and (args.command in ('run', 'wave') or getattr(args, 'operation', None) == 'inject'):
+                from . import multi
+                multi.preflight(args, report)
             code = tool.execute(args, report) or 0
         elif args.command == 'native':
             from .native import run as run_native
-            report = run_native(args)
+            with desktop_session(args, report):
+                report = run_native(args)
             code = report['exitCode']
         elif args.command == 'simulate':
             from .simulation import simulate
@@ -158,7 +168,11 @@ def main(argv=None):
                 root = args.out if args.command == 'verify' else args.output.parent / '.prq'
                 run = root.absolute() / report['runId']
                 run.mkdir(parents=True)
-            code = execute(args, report, run) or 0
+            if args.command == 'verify':
+                with desktop_session(args, report, run):
+                    code = execute(args, report, run) or 0
+            else:
+                code = execute(args, report, run) or 0
     except Exception as exc:
         code = 1 if isinstance(exc, (ValueError, AssertionError, BadZipFile)) else 3 if isinstance(exc, p.EvidenceMissing) else 2
         if code == 3 and any(isinstance(c, dict) and c.get('status') == 'fail' for c in report['checks'].values()):
@@ -187,7 +201,7 @@ def main(argv=None):
                 report['reportError'] = str(exc)
                 code = 2
                 diagnostics.finish(report, code, error_code='OUTPUT.WRITE')
-    if (args.command in ('probe', 'wave', 'run') or getattr(args, 'operation', None) == 'inject') and 'reportPath' in report:
+    if (args.command in ('probe', 'wave', 'run', 'analog', 'edit', 'watch') or getattr(args, 'operation', None) == 'inject') and 'reportPath' in report:
         output = Path(report['reportPath'])
     if output:
         try:

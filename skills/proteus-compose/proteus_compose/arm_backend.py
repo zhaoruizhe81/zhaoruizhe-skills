@@ -71,12 +71,12 @@ class ArmEngine:
                 'Thumb 校准失败')
         return {'thumbR0': 12, 'pc': FLASH+4}
 
-    def capture(self, plan: ArmPlan, out, detail) -> list[dict]:
+    def capture(self, plan: ArmPlan, out, detail, *, observer=None, trace_start=False) -> list[dict]:
         require((plan.f401, plan.flash_bytes, plan.ram_bytes) ==
                 (self.f401, self.capabilities['flashBytes'], self.capabilities['sramBytes']), '芯片与引擎配置不符')
         import unicorn as u
         from unicorn import arm_const as a
-        machine = Machine(plan, u, a)
+        machine = Machine(plan, u, a, observer=observer, trace_start=trace_start)
         try:
             return machine.run(detail)
         except (u.UcError, Incomplete) as exc:
@@ -97,8 +97,10 @@ def _core(u, a, f401=False):
 
 
 class Machine:
-    def __init__(self, plan, u, a):
+    def __init__(self, plan, u, a, *, observer=None, trace_start=False):
         self.plan, self.a = plan, a
+        self.observer = observer
+        self.trace_start = trace_start
         self.uc = _core(u, a, plan.f401)
         self.events, self.devices = [], []
         self.time = None
@@ -161,6 +163,8 @@ class Machine:
         self.gpio.alternate(pin, level)
 
     def _ram(self, uc, access, address, size, value, user):
+        if self.observer is not None:
+            self.observer.store(self, address, size, value)
         for p in self.plan.watch:
             if p <= address < p+4:
                 self.writes.update(range(address, address+size))
@@ -282,7 +286,11 @@ class Machine:
         require(handler & 1 and handler-1 in self.plan.image, f'异常入口 {vector} 无效 {handler:#x}')
         sp = self.uc.reg_read(self.a.UC_ARM_REG_SP)-32
         require(SRAM <= sp <= SRAM+self.plan.ram_bytes-32, '中断栈超出 SRAM')
-        self.uc.mem_write(sp, FRAME.pack(*(self.uc.reg_read(r) for r in self.regs)))
+        frame = FRAME.pack(*(self.uc.reg_read(r) for r in self.regs))
+        self.uc.mem_write(sp, frame)
+        # Host mem_write bypasses Unicorn's instruction hooks. Keep MSP stacking distinct.
+        if self.observer is not None:
+            self.observer.store(self, sp, len(frame), int.from_bytes(frame, 'little'), 'exceptionFrame')
         self.uc.reg_write(self.a.UC_ARM_REG_SP, sp)
         self.uc.reg_write(self.a.UC_ARM_REG_LR, 0xfffffff9)
         self.uc.reg_write(self.a.UC_ARM_REG_IPSR, vector)
@@ -304,6 +312,8 @@ class Machine:
             self.cursor += 1
 
     def _step(self, uc, address, size, user):
+        if self.observer is not None and self.observer.next_us <= self.us:
+            self.observer.sample(self)
         if self.time.now >= self.deadline:
             self.stop = 'done'
         elif not self.current and self.pending and not uc.reg_read(self.a.UC_ARM_REG_PRIMASK):
@@ -314,6 +324,8 @@ class Machine:
             if self.instructions % 16384 == 0:
                 require(self.instructions < 5000000 and monotonic() < self.wall_limit, '指令或主机时间预算耗尽，采样提前结束')
             self._stimuli()
+            if self.trace_start and self.instructions < 2:
+                self.log('fetch', pc=address, data=uc.mem_read(address, size).hex(), tick=self.time.now)
             self.instructions += 1
             self.time.advance(min(self.deadline, self.time.now+self.time.unit))
             if self.flash[address-FLASH:address-FLASH+2] != b'\x30\xbf':
@@ -345,12 +357,18 @@ class Machine:
                     t = self.time.next(self.deadline)
                     if self.cursor < len(self.plan.actions):
                         t = min(t, self.plan.actions[self.cursor]['requestedUs']*self.us_unit)
+                    if self.observer is not None:
+                        t = min(t, self.observer.next_us*self.us_unit)
                     self.time.advance(max(t, self.time.now))
+                    if self.observer is not None and self.observer.next_us <= self.us:
+                        self.observer.sample(self)
                     self._stimuli()
             elif self.stop != 'done':
                 raise Incomplete(f'CPU 提前停机 PC={self.pc:#x}')
-        require(self.instructions > 0 and any(e['kind'] in ('port','store','irq') for e in self.events),
-                '缺少固件启动标记')
+        startup = ('fetch',) if self.trace_start else ('port', 'store', 'irq')
+        require(self.instructions > 0 and any(e['kind'] in startup for e in self.events), '缺少固件启动标记')
+        if self.observer is not None:
+            self.observer.sample(self)
         for p in self.plan.watch:
             value, = struct.unpack('<I', self.uc.mem_read(p, 4))
             self.log('ram', address=p, value=value, written=all(i in self.writes for i in range(p, p+4)))

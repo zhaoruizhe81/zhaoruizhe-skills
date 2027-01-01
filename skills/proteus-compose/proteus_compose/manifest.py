@@ -149,8 +149,12 @@ def load_manifest(path: Path) -> dict:
     if not isinstance(data, dict):
         raise ValueError("/: 必须是对象")
     version = data.get("schemaVersion")
+    if type(version) is int and version == 3:
+        from .multi import validate_v3
+        validate_v3(data, path.parent)
+        return data
     if type(version) is not int or version not in (1, 2):
-        raise ValueError("/schemaVersion: 仅支持整数版本 1 或 2")
+        raise ValueError("/schemaVersion: 仅支持整数版本 1、2 或 3")
     if version == 2:
         from .manifest_v2 import validate_v2
         validate_v2(data, path.parent)

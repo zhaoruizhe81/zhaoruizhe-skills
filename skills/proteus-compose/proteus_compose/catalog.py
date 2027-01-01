@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import csv
+from datetime import datetime, timezone
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import re
+import stat
 import struct
 
-from .pipeline import EvidenceMissing, ensure_bundled_core
+from .pipeline import EvidenceMissing, digest, ensure_bundled_core
 
 
 _PAGE = 25
@@ -28,6 +31,8 @@ def register(sub):
     device.add_argument('--package', help='选择库内的 *PINOUT 封装表')
     for parser in (search, device):
         parser.add_argument('--library', type=Path, help='器件库目录或单个 .LIB，默认使用 PROTEUS_HOME 下的库')
+        parser.add_argument('--index', type=Path, help='读取 library-index 导出的离线索引，可用 --library 复核源库')
+        parser.add_argument('--index-library', help='只查询索引中指定的 .LIB 文件名')
         parser.add_argument('-o', '--output', type=Path, help='输出 JSON 路径')
 
 
@@ -52,7 +57,7 @@ def _path(library, engine):
     return path
 
 
-def _libraries(path):
+def _libraries(path, limits=None):
     if path.is_dir():
         files = [p for p in path.iterdir() if p.suffix.lower() == '.lib' and p.is_file()]
     elif not path.is_file():
@@ -66,10 +71,26 @@ def _libraries(path):
     for file in sorted(files):
         with file.open('rb') as stream:
             header = stream.read(32)
+        info = file.stat()
+        attributes = getattr(info, 'st_file_attributes', 0)
+        if limits is not None and (file.name.startswith('.') or attributes & stat.FILE_ATTRIBUTE_HIDDEN):
+            limits.append(dict(library=file.name, reason='hiddenFile', scannedAsDevice=header.startswith(b'DEVICE LIBRARY')))
+        if limits is not None and attributes & stat.FILE_ATTRIBUTE_COMPRESSED:
+            limits.append(dict(library=file.name, reason='filesystemCompression'))
         if not header.startswith(b'DEVICE LIBRARY'):
+            if limits is not None:
+                kind = next((fmt for signature, fmt in ((b'PK\x03\x04', 'zip'), (b'\x1f\x8b', 'gzip'),
+                            (b'\x28\xb5\x2f\xfd', 'zstd'), (b'\xfd7zXZ\0', 'xz')) if header.startswith(signature)), None)
+                reason = 'compressedContainer' if kind else 'notDeviceLibrary' if header else 'emptyFile'
+                item = dict(library=file.name, reason=reason, header=header[:16].hex(), bytes=info.st_size)
+                if kind:
+                    item.update(format=kind, coverageGap=True)
+                elif header and not header.startswith((b'SYMBOL LIBRARY', b'PACKAGE LIBRARY')):
+                    item.update(reason='unknownLibraryFormat', coverageGap=True)
+                limits.append(item)
             continue  # 同一目录还会有 SYSTEM.LIB、封装库等。
-        # 扫描器会按容量一次读取索引，截断或损坏的容量须在分配前拦住。
-        if len(header) < 32 or 32 + 80 * struct.unpack_from('<I', header, 20)[0] > file.stat().st_size:
+        # 先校验完整槽区长度，截断的器件库可能隐藏同名候选。
+        if len(header) < 32 or 32 + 80 * struct.unpack_from('<I', header, 20)[0] > info.st_size:
             raise EvidenceMissing(f'{file} 的 DEVICE LIBRARY 索引截断')
         devices.append(file)
     if not devices:
@@ -79,17 +100,39 @@ def _libraries(path):
     return devices
 
 
-def _scanner(engine, files):
-    directory = files[0].parent
+def _device_slots(path, limits):
+    # The engine's default map silently skips I/O errors and overwrites equal names.
+    # Keep distinct (library, name, offset) triples, including unreadable device records.
+    with path.open('rb') as stream:
+        header = stream.read(32)
+        if len(header) != 32 or not header.startswith(b'DEVICE LIBRARY'):
+            raise EvidenceMissing(f'{path} 库文件头已变化')
+        # Like the bundled scanner, only use the capacity. The two words after it are opaque.
+        version, capacity, word24, word28 = struct.unpack_from('<4I', header, 16)
+        size = os.fstat(stream.fileno()).st_size
+        if 32 + capacity * 80 > size:
+            raise EvidenceMissing(f'{path} DEVICE LIBRARY 索引截断')
+        count = 0
+        for start in range(0, capacity, 4096):
+            length = min(4096, capacity - start) * 80
+            block = stream.read(length)
+            if len(block) != length:
+                raise EvidenceMissing(f'{path} 索引在槽 {start} 处截断')
+            for raw, offset in struct.iter_unpack('<64sI12x', block):
+                if raw[0]:
+                    count += 1
+                    yield raw.split(b'\0', 1)[0].decode('latin1'), offset
+        if not count:
+            tail = size - 32 - capacity * 80
+            gap = bool(tail or version >> 16 or word24 or word28)
+            limits.append(dict(library=path.name, reason='noReadableSlots' if gap else 'emptyDeviceIndex',
+                               coverageGap=gap, versionWord=version, capacity=capacity, word24=word24, word28=word28,
+                               nonemptySlots=0, trailingBytes=tail, visibility='unknown', compression='unknown'))
 
-    class SelectedFiles:
-        """让扫描器原有的 *.LIB 索引逻辑只看到已选文件，兼容大小写敏感的卷。"""
 
-        def glob(self, pattern):
-            return files
-
-        def __truediv__(self, name):
-            return directory / name
+def _scanner(engine, files, limits=None):
+    if limits is None:
+        limits = []
 
     class Scanner(engine.ProteusLibScanner):
         def _load_system_symbols(self):
@@ -97,18 +140,38 @@ def _scanner(engine, files):
             pass
 
         def _index_all_device_libraries(self):
-            self.lib_dir = SelectedFiles()
-            super()._index_all_device_libraries()
-            self.lib_dir = directory
+            self.catalog_rows = []
+            self.ambiguous_links = set()
+            for path in files:
+                entries = self._dev_lib_indexes[path.name] = {}
+                seen = set()
+                repeated = 0
+                for name, offset in _device_slots(path, limits):
+                    if (name, offset) in seen:
+                        repeated += 1
+                        continue
+                    seen.add((name, offset))
+                    if not name.startswith('['):
+                        self.catalog_rows.append((name, path.name, offset))
+                    elif name in entries:
+                        self.ambiguous_links.add((path.name, name))
+                    entries.setdefault(name, offset)
+                if repeated:
+                    limits.append(dict(library=path.name, reason='duplicateSlots', count=repeated))
 
-    scanner = Scanner(directory)
-    for path in files:
-        if path.name not in scanner._dev_lib_indexes:
-            raise OSError(f'扫描器未能读取器件库 {path}')
-    return scanner
+    return Scanner(files[0].parent)
+
+
+def _coverage(limits, selected=None):
+    gaps = [x['library'] for x in limits if x.get('coverageGap') and (not selected or x['library'] == selected)]
+    return dict(scope='readableDeviceSlots', gaps=gaps, complete=not gaps)
 
 
 def _matches(scanner, query, *, exact):
+    return _select(scanner.catalog_rows, query, exact)
+
+
+def _select(rows, query, exact):
     key = '' if query == '*' and not exact else query.casefold()
 
     def rank(item):
@@ -117,14 +180,7 @@ def _matches(scanner, query, *, exact):
         return value != key, not value.startswith(key), value, library.casefold(), name, library
 
     # _name_to_lib 会按库优先级折叠同名项，查询必须保留每个实际来源。
-    matches = []
-    for library, entries in scanner._dev_lib_indexes.items():
-        for name, offset in entries.items():
-            if name.startswith('['):  # [PINOUT] 是引脚表，不是独立器件。
-                continue
-            value = name.casefold()
-            if key in value and (not exact or value == key):
-                matches.append((name, library, offset))
+    matches = [r for r in rows if (r[0].casefold() == key if exact else key in r[0].casefold())]
     matches.sort(key=rank)
     return matches
 
@@ -288,6 +344,8 @@ def _details(scanner, engine, match, requested, inputs):
                               number=f'*PINOUT {package}' if package else 'DEVICE.$PIN'))
     linked = header.get('PINOUT')
     if linked:
+        if (library, f'[{linked}]') in scanner.ambiguous_links:
+            raise EvidenceMissing(f'{library} 中 {name} 的封装表 [{linked}] 存在多个偏移')
         source['pinout'] = _linked_pinout(data, entries, linked, library, name)
         source['fields']['subpartPins'] = source['pinout']['name']
 
@@ -309,6 +367,145 @@ def _details(scanner, engine, match, requested, inputs):
                 model=_model(sections, scanner.lib_dir))
 
 
+def _fingerprints(files):
+    result = {}
+    for file in files:
+        with file.open('rb') as stream:
+            header = stream.read(32)
+            stamp = sha256(header)
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                stamp.update(block)
+        result[file.name] = dict(sha256=stamp.hexdigest(), versionWord=struct.unpack_from('<I', header, 16)[0],
+                                 bytes=file.stat().st_size)
+    return result
+
+
+def _signature(index):
+    return sha256(json.dumps(index, sort_keys=True, allow_nan=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def export_index(args, report):
+    """Export the exact names requested, including every library and embedded pinout."""
+    from .instruments import require
+
+    report['stage'] = 'library'
+    engine = _engine()
+    path = _path(args.library, engine)
+    limits = []
+    files = _libraries(path, limits)
+    stamps = _fingerprints(files)
+    scanner = _scanner(engine, files, limits)
+    names = list(dict.fromkeys(n.strip().casefold() for n in args.names))
+    require(all(names) and '*' not in names, '请指定完整型号')
+    report['inputs'].update(names=names, library=str(path), scannerSha256=digest(Path(engine.__file__)))
+    report['inputs']['coverage'] = coverage = _coverage(limits)
+    report['stage'] = 'lookup'
+    records = []
+    missing = []
+    for query in names:
+        matches = _matches(scanner, query, exact=True)
+        if not matches and coverage['gaps']:
+            report['inputs']['libraryLimits'] = limits
+            raise EvidenceMissing(f'可读槽中未找到型号 {query!r}，另有未覆盖的库，见 inputs.coverage.gaps')
+        require(matches, f'未找到型号 {query!r}')
+        usable = False
+        for row in _page(scanner, matches, 0, len(matches)):
+            meta = {}
+            item = dict(match=row, packages={})
+            records.append(item)
+            try:
+                default = item['default'] = _details(scanner, engine, row, None, meta)
+            except (EvidenceMissing, ValueError) as exc:
+                item['unavailable'] = str(exc)
+                limits.append(dict(**row, reason='unsupportedDevice', detail=str(exc)))
+                continue
+            usable = True
+            require(meta['librarySha256'] == stamps[row['library']]['sha256'], '扫描期间库文件变化')
+            for pkg in default['package']['pinouts']:
+                try:
+                    item['packages'][pkg] = _details(scanner, engine, row, pkg, {})
+                except (EvidenceMissing, ValueError) as exc:
+                    item.setdefault('unavailablePackages', {})[pkg] = str(exc)
+                    limits.append(dict(**row, reason='unsupportedPackage', package=pkg, detail=str(exc)))
+        if not usable:
+            missing.append(query)
+    require(stamps == _fingerprints(_libraries(path)), '建索引期间器件库变化')
+    index = dict(schemaVersion=1, generatedUtc=datetime.now(timezone.utc).isoformat(),
+                 libraries=stamps, devices=records, limits=limits, scope=names, coverage=coverage,
+                 scannerSha256=report['inputs']['scannerSha256'])
+    report.update(result=index, indexSha256=_signature(index))
+    if missing:
+        raise EvidenceMissing(f'无可完整解析的候选 {missing}，请核对 result.limits 中的来源及封装')
+    report.update(stage='complete')
+    report['checks'].update(library='pass', execution='untested', calibration='untested')
+
+
+def _indexed(args, report, query, requested, exact):
+    from .instruments import read_json, require
+
+    path = args.index
+    inputs = report.setdefault('inputs', {})
+    inputs.update(indexSha256=digest(path), index=str(path))
+    data = read_json(path)
+    require(isinstance(data, dict) and data.get('command') == 'library-index' and data.get('exitCode') == 0
+            and data.get('protocolVersion') == 1 and data.get('status') == 'pass', '需要成功的 library-index 报告')
+    index = data.get('result')
+    require(isinstance(index, dict) and index.get('schemaVersion') == 1 and data.get('indexSha256') == _signature(index)
+            and digest(path) == inputs['indexSha256'], '器件索引版本或摘要不符')
+    stamps = index.get('libraries')
+    require(isinstance(stamps, dict) and isinstance(index.get('devices'), list), '索引缺少源库或器件')
+    if args.library:
+        require(_fingerprints(_libraries(args.library.resolve())) == stamps, '源库集合或摘要已变化，请重新导出索引')
+    selected = getattr(args, 'index_library', None)
+    if selected:
+        require(selected in stamps, '索引中没有指定的库文件')
+    limits = index.get('limits', [])
+    require(isinstance(limits, list) and all(isinstance(x, dict) and isinstance(x.get('library'), str) for x in limits),
+            '器件库限制记录无效')
+    inputs.update(generatedUtc=index.get('generatedUtc'), scope=index.get('scope'), libraryCount=len(stamps),
+                  libraryLimits=limits, coverage=_coverage(limits, selected))
+    report['source'] = 'index'
+    report.setdefault('checks', {}).update(index='pass', sourceLibrary='pass' if args.library else 'untested',
+                                           localModel='untested', execution='untested', calibration='untested')
+    report['stage'] = 'lookup'
+    records = {}
+    for device in index['devices']:
+        require(isinstance(device, dict) and isinstance(device.get('match'), dict), '索引记录不完整')
+        row = device['match']
+        key = (row.get('name'), row.get('library'), row.get('offset'))
+        require(isinstance(key[0], str) and isinstance(key[1], str) and key[1] in stamps and type(key[2]) is int
+                and key not in records, '源库、型号或偏移冲突')
+        if not selected or key[1] == selected:
+            records[key] = device
+    matches = _select(records, query, exact)
+    if not matches and inputs['coverage']['gaps'] and selected:
+        raise EvidenceMissing(f'{selected} 的器件槽未覆盖，请核对源库格式')
+    if not exact:
+        rows = [records[k]['match'] for k in matches[args.offset:args.offset + args.limit]]
+        end = args.offset + len(rows)
+        report['result'] = dict(query=query, total=len(matches), count=len(rows), matches=rows,
+                                offset=args.offset, limit=args.limit, nextOffset=end if end < len(matches) else None)
+        return
+    if len(matches) != 1:
+        report['result'] = dict(name=query, total=len(matches), candidates=[records[k]['match'] for k in matches[:_PAGE]])
+        if not matches:
+            raise ValueError(f'索引中未找到型号 {query!r}，请核对导出范围')
+        if len({m[1] for m in matches}) == 1:
+            raise ValueError('同一库内有多个同名记录，请核对候选偏移并更正源库')
+        raise ValueError('型号有多个候选，请用 --index-library 指定单个 .LIB')
+    report['stage'] = 'device'
+    item = records[matches[0]]
+    if item.get('unavailable') or requested in item.get('unavailablePackages', {}):
+        raise EvidenceMissing(item.get('unavailable') or item['unavailablePackages'][requested])
+    value = item.get('default') if requested is None else item.get('packages', {}).get(requested)
+    require(isinstance(value, dict) and value.get('name') == matches[0][0] and value.get('library') == matches[0][1]
+            and (requested is None or value.get('package', {}).get('selected') == requested),
+            f'索引中缺少匹配的器件或封装 {requested!r}')
+    inputs.update(librarySha256=stamps[value['library']]['sha256'], name=query, package=requested)
+    value['model'].update(fileEvidence='exportHost', localFiles='untested', execution='untested', calibration='untested')
+    report['result'] = value
+
+
 def execute(args, report):
     report['stage'] = 'arguments'
     exact = args.command == 'device'
@@ -320,6 +517,10 @@ def execute(args, report):
         raise ValueError(f'--limit 须在 1–{_MAX_PAGE} 之间，--offset 须为非负数')
 
     report['stage'] = 'library'
+    if getattr(args, 'index', None):
+        return _indexed(args, report, query, requested, exact)
+    if getattr(args, 'index_library', None):
+        raise ValueError('--index-library 需要同时指定 --index')
     engine = _engine()
     path = _path(args.library, engine)
     inputs = report.setdefault('inputs', {})
@@ -328,11 +529,17 @@ def execute(args, report):
         inputs.update(name=query, package=requested)
     else:
         inputs.update(query=query, limit=args.limit, offset=args.offset)
-    files = _libraries(path)
+    limits = []
+    files = _libraries(path, limits)
     inputs['libraryCount'] = len(files)
-    scanner = _scanner(engine, files)
+    scanner = _scanner(engine, files, limits)
+    if limits:
+        inputs['libraryLimits'] = limits
+        inputs['coverage'] = _coverage(limits)
     report['stage'] = 'lookup'
     matches = _matches(scanner, query, exact=exact)
+    if not matches and inputs.get('coverage', {}).get('gaps') and (exact or path.is_file()):
+        raise EvidenceMissing(f'可读槽中未找到型号 {query!r}，另有未覆盖的库，见 inputs.coverage.gaps')
     if not exact:
         rows = _page(scanner, matches, args.offset, args.limit)
         end = args.offset + len(rows)
@@ -345,6 +552,8 @@ def execute(args, report):
         report['result'] = dict(name=query, total=len(matches), candidates=candidates)
         if not matches:
             raise ValueError(f'{path} 未找到型号 {query!r}，请用 search 检索完整型号')
+        if len({m[1] for m in matches}) == 1:
+            raise ValueError('同一库内有多个同名记录，请核对候选偏移并更正源库')
         names = ', '.join(row['library'] for row in candidates)
         raise ValueError(f'{query!r} 有 {len(matches)} 个同名候选 {names}，请用 --library 指定单个 .LIB')
     report['stage'] = 'device'

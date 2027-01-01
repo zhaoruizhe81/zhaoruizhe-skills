@@ -12,6 +12,7 @@ import zlib
 
 from .arm_image import load_arm_image
 from .engine import sha
+from .instruments import AnalogTap
 from .instruments import (DEVICES, RAILS, DigitalTap, JointStimulus, RunFixture, _settings, decimal_value, extend_expected_networks, load_plan, read_json,
                           require, verify_instrument_sdf)
 from .pipeline import digest, ensure_bundled_core
@@ -330,6 +331,14 @@ def _instrument_properties(inst, metadata, *, defaults_only):
     defaults = ProteusProjectInspector._parse_props_dict(props, strict=True)
     require(defaults.pop('PACKAGE', 'NULL') == 'NULL', f'{model} 仪表封装异常')
     require(defaults.get('MODDLL', '').upper() == dll, f'{model} MODDLL 不符')
+    if isinstance(inst, AnalogTap):
+        require(not defaults_only and inst.kind == 'oscilloscope' and
+                set(inst.config) == {'PRQGROUP', 'PRQCOUNT', 'PRQSTOP', 'PRQSTEP', 'PRQSOURCE'} and
+                all(type(v) is int for v in inst.config.values()) and 0 <= inst.config['PRQGROUP'] < 16 and
+                1 <= inst.config['PRQCOUNT'] <= 4 and 0 <= inst.config['PRQSOURCE'] <= inst.config['PRQCOUNT'] and
+                0 < inst.config['PRQSTEP'] <= inst.config['PRQSTOP'] <= 3600 * 10**12, '模拟记录器配置无效')
+        props = dict(PRIMITIVE='ANALOG', MODDLL=inst.dll, **inst.config)
+        return ''.join(f'{{{key}={value}}}\n' for key, value in props.items()).encode('ascii')
     if isinstance(inst, RunFixture):
         group = inst.config.get('PRQGROUP')
         require(not defaults_only and set(inst.config) == {'PRQGROUP', 'PRQTICK'} and
@@ -360,28 +369,49 @@ def _instrument_properties(inst, metadata, *, defaults_only):
     elif inst.kind == 'oscilloscope':
         required['HORIZVAL'] = defaults.get('HORIZVAL')
     require(isinstance(inst.config, dict), f'{inst.ref}.config 需要属性字典')
-    if inst.config:
+    if inst.config or inst.kind in ('dcVoltmeter', 'dcAmmeter', 'logicAnalyser'):
         _settings(inst.kind, required | inst.config)
     for key, value in inst.config.items():
         require(key in defaults and key not in ('MODDLL', 'PRIMITIVE'), f'{inst.ref}.{key} 不是可配置属性')
         actual = defaults[key]
-        if inst.kind == 'oscilloscope' and type(value) is not bool:
+        if inst.kind in ('oscilloscope', 'logicAnalyser') and type(value) is not bool:
             number = decimal_value(value)
             if decimal_value(actual) == number:
                 continue  # Preserve the native spelling (e.g. 1.e-003) for unchanged settings.
             text = str(number)
         else:
-            text = str(value).upper()
+            text = value if key == 'LOAD' else str(value).upper()
         if actual != text:
             require(not defaults_only, f'{inst.ref}.{key} 仅支持内嵌默认值 {actual!r}')
             defaults[key] = text
     return ''.join(f'{{{key}={value}}}\n' for key, value in defaults.items()).encode('latin1')
 
 
+_METER_DEFINITIONS = {
+    '$IDC VOLTMETER': '3d7a91504296bd9de8d3ff4343fde3f02c7d01127099083529d88f817333e01a',
+    '$IDC AMMETER': 'bcbb8bd9c2fecee4ea8472bf4fea4b3752308ff274275ee0513b3b2b120ead17',
+    '$ILOGIC ANALYSER': 'a28bc6e093d5e14c1f89f6b8739b74e3f75709ca2be52c0d75885882eb847bab',
+}
+
+
+def _device_records(model, device):
+    if model in _METER_DEFINITIONS:
+        require(sha(device) == _METER_DEFINITIONS[model], f'{model} 8.17 仪表定义摘要不符')
+        if model.startswith('$IDC '):
+            # READOUT has seven animation frames between the two PINSHORT rows and the attributes.
+            # Parse a static view only. The embedded definition in the project stays byte-identical.
+            props, = struct.unpack_from('<I', device, 4)
+            end = 16 + struct.unpack_from('<I', device, 16)[0] + 2 * (16 + len(b'$PINSHORT\0+\0\0'))
+            view = bytearray(device[:end] + device[props:])
+            struct.pack_into('<IIHH', view, 0, len(view), end, 2, 0)
+            device = bytes(view)
+    return static_device_records(device)
+
+
 def _instrument(inst, device, uid, center, pointers, *, defaults_only=False):
     """Encode a fresh COMPONENT in embedded DEVICE pin order, retaining untouched defaults."""
     model, _, pins = DEVICES[inst.kind]
-    _, slots, metadata = static_device_records(device)
+    _, slots, metadata = _device_records(model, device)
     names = [name for _, name, _ in slots]
     require(len(names) == len(pins) and set(names) == pins.keys() == pointers.keys(), f'{model} 引脚集合不符')
     require(inst.sdf_ref in (None, f'{model}#{uid:04X}'), f'{inst.ref}.sdfRef 不符')

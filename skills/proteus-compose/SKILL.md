@@ -1,6 +1,6 @@
 ---
 name: proteus-compose
-description: 查询 Proteus 器件、封装与引脚，用 JSON 生成和核查 .pdsprj 电路、注入仪表、导出网表、ERC 与 SVG。支持 AT89C51、STM32F103、STM32F401 固件仿真、按仿真时间执行输入和断言、采集原生数字波形及离线复判 VCD 和协议记录。
+description: 查询 Proteus 器件、封装和引脚，生成、检查和局部修改 .pdsprj 工程，核对网表、ERC、布局和仪表读数。支持 AT89C51、STM32F103、STM32F401 固件仿真、多 MCU 清单、数字和模拟波形采集、协议解码、单变量批次和离线复判。
 ---
 
 # Proteus Compose
@@ -11,15 +11,20 @@ description: 查询 Proteus 器件、封装与引脚，用 JSON 生成和核查 
 
 | 要做的事 | 命令与选择依据 |
 | --- | --- |
-| 找器件、确认封装和引脚 | `search`、`device` 查询真实器件库，留意同名型号、隐藏供电和未引出脚 |
-| 读已有工程 | `inspect` 查覆盖范围，`extract` 查位号和网络。先核实 `complete` 和 `omissions` |
-| 新电路 | `validate --syntax-only` 初查，再用真库 `validate`、`compose` 和 `snapshot` |
+| 找器件、确认封装和引脚 | `search`、`device` 查询真实器件库。可用 `library-index` 导出指定型号，异机用 `--index` 查声明。核对同名来源、隐藏供电和未引出脚 |
+| 读已有工程 | `inspect` 查覆盖范围，`extract` 查位号和网络。`query` 追踪端点，`pages` 区分页与实例。先核实 `complete` 和 `omissions` |
+| 改工程 | `diff` 分列属性、端点、固件和几何差异。`edit` 绑定源摘要和旧值，先 `--preview`，再用新目录写副本。Windows 加 `--verify` 做另存、重开和两次网表核对 |
+| 新电路 | 单机沿用 v1/v2，多 MCU 用 v3 `nodes`。`validate --syntax-only` 初查，再用真库 `validate`、`compose` 和 `snapshot` |
+| 复核成品 | `check-project` 核对实际网络与条件规则，`placement` 检查版面或调整局部布线。分别报告电气和可读性 |
 | 离线检查和出图 | 同版电气快照用 `check`，场景快照用 `render`。保留未覆盖项和告警 |
 | 验证成品 | `verify` 重开副本，核对原生 SDF 与 ERC。额外帧可用 `--frames` |
 | 添加仪表 | `instrument inject` 按端点或网络添加，离线给 `--sdf`，Windows 重开给 `--verify`。旧版另有 `study`、`make`、`apply`、`review` |
-| 执行固件 | `simulate` 使用外部 uCsim 或 Unicorn。数字模型的结果与 Proteus 原生测量分别报告 |
+| 仪表读数 | `meters` 按指定仪表、接线和画面标定复核暂停帧。量程、分辨率或窗口归属不明时保留缺证 |
+| 执行固件 | `simulate` 使用外部 uCsim 或 Unicorn。`watch` 复查单 MCU 离线地址、寄存器或写入，标明后端和观测时刻 |
 | 采集 | `wave` 导出数字变化和 VCD，`run` 依场景操作、等待和断言，`probe` 检查单笔 I²C。`native` 和 `trace` 保留旧桌面记录流程 |
-| 查失败或复判 | `diagnose` 读回执。对支持的命令用 `--replay` 指向原始记录，新输出留在别处 |
+| 测电压或解码 | `analog` 记录 SPICE 接受的解算点。无 `source` 时被动测量，施加激励须声明量程、源阻抗及地。`decode` 从数字原始记录或 VCD 重算事件 |
+| 对照实验 | `batch --preview` 核对单一变量和预算。实测时每轮独立输出，`--resume` 先复核旧证据 |
+| 查失败或复判 | `doctor` 预检指定操作，`diagnose` 读回执，`session-review` 核对分段日志和原始记录。支持 `--replay` 的命令用新目录重算 |
 
 ## 环境与起步
 

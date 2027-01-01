@@ -1,6 +1,6 @@
 # Proteus Compose 案例库
 
-**想一次跑通多个实验**，下载 [11 个案例合集，含配套 Core，约 4.90 MiB](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-cases.zip)。解压后进入 `proteus-cases/`，用 Python 3.10 或更高版本运行以下命令。复判使用包内记录，无需安装 Proteus。
+**想一次跑通多个实验**，下载 [11 个案例合集，含配套 Core，约 5.19 MiB](https://github.com/zhaoruizhe81/zhaoruizhe-skills/raw/refs/heads/main/cases/proteus-compose/proteus-cases.zip)。解压后进入 `proteus-cases/`，用 Python 3.10 或更高版本运行以下命令。复判使用包内记录，无需安装 Proteus。
 
 ```sh
 python -IBS review_all.py
@@ -42,6 +42,6 @@ python -IB demo/review.py --core proteus-compose --pixels -o demo.json
 
 ## 版本与证据
 
-使用[下载文件摘要](SHA256SUMS)核对 ZIP。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `2ecadfd776f115496f5bd5767c660b91ed5911aa`，配套 Core 的 `manifest.json` 摘要为 `75dd4446d89da7e427c1dacd6fbd8844a0c9e5b048bec645ef140804ee098a76`。版本不符时请从同一提交取回两个压缩包。
+使用[下载文件摘要](SHA256SUMS)核对 ZIP。[发行清单](release.json)列出 14 个案例及执行包的绑定信息。开发提交为 `004089c78afa8531e53da337a707ff63f838ace4`，配套 Core 的 `manifest.json` 摘要为 `66fd6d4a1702227696074681cdecfc73a6cc0b635513579a849210bcc50a6568`。版本不符时请从同一提交取回两个压缩包。使用上一版 Core 时，可下载[上一版配套案例](https://github.com/zhaoruizhe81/zhaoruizhe-skills/tree/d00c7e4a529e64a740cd5d62b3a2dd8bc0c2e2f9/cases/proteus-compose)。
 
 `pass` 表示记录与预定判据相符，包括能识别指定故障和缺失证据。重放不会重新启动 Proteus。要实采需 Windows、Proteus 8.17 与对应后端。完整旧工程和原始记录可从[历史资料索引](legacy.md)取得。

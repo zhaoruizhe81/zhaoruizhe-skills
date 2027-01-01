@@ -44,36 +44,44 @@ def recording(hwnd, folder, trace, enabled):
 def collect(project, plan, trace, video):
     if sys.platform != 'win32':
         raise EvidenceMissing('实采需要 Windows 交互桌面，复判请指定 --replay')
-    import win32api as api
-    import win32con as c
-    import win32gui as gui
-    import win32process
-    from PIL import Image, ImageGrab
+    from .desktop import Desktop
+    from PIL import Image
     ensure_bundled_core()
-    from core.driver import ProteusDriver, CMD_RUN_SIM, CMD_STOP_SIM
+    from core.driver import ProteusDriver
 
-    folder = project.parent
-    driver = ProteusDriver()
-    proc = subprocess.Popen([str(driver.pds_exe),str(project)], cwd=folder)
-    trace['pid'] = proc.pid
-    hwnd = None
+    desk = Desktop(ProteusDriver().pds_exe)
+    with desk.open(project, kind='native') as (hwnd, pid):
+        trace.update(pid=pid, journal=desk.journal.path.name)
+        _sample(desk, hwnd, pid, project.parent, plan, trace, video)
+
+    # Decode after releasing the mouse so it cannot delay subsequent steps.
+    for i, raw in enumerate(trace['samples']):
+        if 'uartImage' in raw:
+            text = project.parent / f'uart-{i:02}.txt'
+            with Image.open(project.parent / f'uart-{i:02}.png') as image:
+                text.write_text(terminal_text(image), encoding='utf-8')
+            raw['uartText'] = digest(text)
+
+
+def _sample(desk, hwnd, pid, folder, plan, trace, video):
+    from PIL import Image, ImageGrab
+    from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
+
+    gui, c, api, log = desk.gui, desk.con, desk.api, desk.journal
     pressed = False
     cursor = api.GetCursorPos()
     last_point = None
 
-    def owned(h):
-        return h and gui.IsWindow(h) and win32process.GetWindowThreadProcessId(h)[1] == proc.pid
-
     def target(point):
         child = gui.WindowFromPoint(point)
-        if (not owned(gui.GetForegroundWindow()) or not owned(child) or not gui.IsChild(hwnd, child)
+        if (not gui.owned(hwnd) or not gui.owned(gui.GetForegroundWindow()) or not gui.owned(child) or not gui.IsChild(hwnd, child)
                 or gui.GetClassName(child) != 'LX_APPLN_OwnDC'):
             raise EvidenceMissing('操作位置不在本次工程画布中')
 
     def terminal(i, raw):
         matches = []
         def find(h, _):
-            if owned(h) and gui.IsWindowVisible(h) and 'virtual terminal' in gui.GetWindowText(h).lower():
+            if gui.owned(h) and gui.IsWindowVisible(h) and 'virtual terminal' in gui.GetWindowText(h).lower():
                 matches.append(h)
         gui.EnumWindows(find,None)
         if len(matches) != 1:
@@ -82,18 +90,17 @@ def collect(project, plan, trace, video):
         gui.SetWindowPos(window, c.HWND_TOPMOST, w-460, 112, 450, 250, c.SWP_NOACTIVATE)
         time.sleep(.08)
         path = folder/f'uart-{i:02}.png'
-        capture(window,proc.pid,path)
+        capture(gui.checked(window), pid, path)
         raw['uartImage'] = digest(path)
 
     try:
-        hwnd = driver._wait_main_window(proc,project.stem)
         gui.ShowWindow(hwnd, c.SW_MAXIMIZE)
         gui.SetWindowPos(hwnd,c.HWND_TOPMOST,0,0,0,0,3)
         time.sleep(1)
         w, h = gui.ClientToScreen(hwnd,gui.GetClientRect(hwnd)[2:])
         if [w,h] != plan['size']:
             raise EvidenceMissing(f'窗口尺寸为 {[w,h]}，请重新标定')
-        with recording(hwnd, folder, trace, video):
+        with recording(gui.checked(hwnd), folder, trace, video):
             gui.PostMessage(hwnd,c.WM_COMMAND,CMD_RUN_SIM,0)
             deadline = time.monotonic()+110
             readable_until = time.monotonic()+12
@@ -107,27 +114,39 @@ def collect(project, plan, trace, video):
                     api.SetCursorPos(point)
                     last_point = point
                 while True:
-                    if time.monotonic() >= deadline or proc.poll() is not None or not gui.IsWindowEnabled(hwnd):
-                        raise EvidenceMissing('仿真时间未到达目标或主窗口不可用')
+                    if desk.proc.poll() is not None:
+                        raise EvidenceMissing('SESSION.EXIT 仿真提前退出')
+                    if not gui.IsWindowEnabled(gui.checked(hwnd)):
+                        raise EvidenceMissing('SESSION.DIALOG 仿真主窗口被禁用')
+                    if time.monotonic() >= deadline:
+                        raise EvidenceMissing('SESSION.TIMEOUT 仿真时间未到达目标')
                     time.sleep(.04)
                     try:
                         now = clock_us(ImageGrab.grab((0,h-32,min(w,820),h)))
                     except EvidenceMissing:
                         if time.monotonic() > readable_until:
-                            raise
+                            code = 'FIRST_FRAME' if log.ps is None else 'STREAM_GAP'
+                            raise EvidenceMissing(f'SESSION.{code} 仿真时钟无法判读')
                         continue
+                    log.callback(now * 10**6, 'status-bar')
                     readable_until = time.monotonic()+5
                     if now >= step['atMs']*1000:
                         break
                 path = folder/f'frame-{i:02}.png'
-                capture(hwnd,proc.pid,path)
+                capture(gui.checked(hwnd), pid, path)
                 with Image.open(path) as frame:
                     now = clock_us(frame)
                 raw = dict(sha256=digest(path),atUs=now)
+                log.callback(now * 10**6, path.name)
+                log.mark('screenshot', image=path.name, sha256=raw['sha256'], requestedPs=step['atMs'] * 10**9,
+                         sampledPs=log.ps, pausedPs=None)
                 if op:
                     target(point)
                     if api.GetCursorPos()!=point or now > (step['atMs']+plan['toleranceMs'])*1000:
                         raise EvidenceMissing('鼠标位置变化或已错过操作时间窗')
+                    log.side_effects = True
+                    log.mark('dispatch', operation=op, step=i, point=point)
+                    target(point)
                     if op != 'release':
                         api.mouse_event(c.MOUSEEVENTF_LEFTDOWN,0,0,0,0)
                         pressed = True
@@ -146,10 +165,10 @@ def collect(project, plan, trace, video):
                     raw.update(afterUs=clock_us(bar), afterSha256=digest(after))
                 trace['samples'].append(raw)
     except Exception:
-        if owned(hwnd):
+        if gui.owned(hwnd):
             with suppress(Exception):
                 failure = folder/'failure.png'
-                capture(hwnd,proc.pid,failure)
+                capture(hwnd,pid,failure)
                 trace['failureImage'] = digest(failure)
         raise
     finally:
@@ -157,19 +176,6 @@ def collect(project, plan, trace, video):
             api.mouse_event(c.MOUSEEVENTF_LEFTUP,0,0,0,0)
         if last_point and api.GetCursorPos()==last_point:
             api.SetCursorPos(cursor)
-        if owned(hwnd):
+        if gui.owned(hwnd) and gui.running:
             gui.PostMessage(hwnd,c.WM_COMMAND,CMD_STOP_SIM,0)
             time.sleep(.6)
-            gui.PostMessage(hwnd,c.WM_CLOSE,0,0)
-        try:
-            proc.wait(timeout=6)
-        except subprocess.TimeoutExpired:
-            proc.terminate()
-            proc.wait(timeout=5)
-    # Decode after releasing the mouse so it cannot delay subsequent steps.
-    for i,raw in enumerate(trace['samples']):
-        if 'uartImage' in raw:
-            text = folder/f'uart-{i:02}.txt'
-            with Image.open(folder/f'uart-{i:02}.png') as image:
-                text.write_text(terminal_text(image), encoding='utf-8')
-            raw['uartText'] = digest(text)

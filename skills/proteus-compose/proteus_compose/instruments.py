@@ -7,10 +7,17 @@ from pathlib import Path
 import re
 
 
+DC_MODELS = {'dcVoltmeter': 'DCVMETER', 'dcAmmeter': 'DCIMETER'}
+LOGIC_INPUTS = {f'A{i}': 'IP' for i in range(16)}
+LOGIC_BUSES = {f'B{i}[0..7]': 'PS' for i in range(4)}
+LOGIC_SDF = LOGIC_INPUTS | {f'B{i}{bit}': 'PS' for i in range(4) for bit in range(8)}
 DEVICES = {
     'virtualTerminal': ('$IVIRTUAL TERMINAL', 'VTERM.DLL', dict(RXD='IP', RTS='OP', TXD='OP', CTS='IP')),
     'oscilloscope': ('$IOSCILLOSCOPE', 'DSO.DLL', dict.fromkeys('ABCD', 'IP')),
     'i2cDebugger': ('$II2C DEBUGGER', 'I2CDEBUG.DLL', dict(SDA='IO', SCL='IO', TRIG='IP')),
+    'dcVoltmeter': ('$IDC VOLTMETER', 'READOUT', {'-': 'PS', '+': 'PS'}),
+    'dcAmmeter': ('$IDC AMMETER', 'READOUT', {'+': 'PS', '-': 'PS'}),
+    'logicAnalyser': ('$ILOGIC ANALYSER', 'DLA', LOGIC_INPUTS | LOGIC_BUSES),
 }
 MARKERS = {'PR', 'PT', 'GT', 'IT', 'OT'}
 PIN_TYPES = {'IO', 'BI', 'IP', 'OP', 'PP', 'PS', 'TS', 'OC', 'OE', 'NC'}
@@ -42,6 +49,12 @@ class DigitalTap(Instrument):
     """Internal input-only VSM model using the four pins of the scope symbol."""
 
     dll = 'PRQ_WAVE.DLL'
+
+
+class AnalogTap(Instrument):
+    """Fixed SPICE callback model. An explicit plan may enable one PWL source."""
+
+    dll = 'PRQ_ANALOG.DLL'
 
 
 class RunFixture(Instrument):
@@ -98,6 +111,27 @@ def decimal_value(value):
 
 
 def _settings(kind, settings):
+    if kind in DC_MODELS:
+        keys(settings, {'STATE'}, {'LOAD'} if kind == 'dcVoltmeter' else set(), 'config')
+        require(type(settings['STATE']) is int and settings['STATE'] in (2, 3, 4, 5), 'invalid config.STATE')
+        if 'LOAD' in settings:
+            load = settings['LOAD']
+            require(isinstance(load, str) and re.fullmatch(r'[1-9][0-9]{0,8}(?:\.[0-9]{1,6})?[kM]?', load),
+                    'invalid config.LOAD')
+        return settings
+    if kind == 'logicAnalyser':
+        keys(settings, set(), {'HORIZVAL', 'HORIZSCALE', 'TRIGGERPOS'}, 'config')
+        if 'HORIZSCALE' in settings:
+            require(type(settings['HORIZSCALE']) is int and settings['HORIZSCALE'] in
+                    (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000), 'invalid config.HORIZSCALE')
+        if 'HORIZVAL' in settings:
+            value = decimal_value(settings['HORIZVAL'])
+            require(value in {Decimal(i).scaleb(p) for i in (1, 2, 5) for p in range(-10, 0)} and
+                    Decimal('5e-10') <= value <= Decimal('5e-4'), 'invalid config.HORIZVAL')
+        if 'TRIGGERPOS' in settings:
+            require(type(settings['TRIGGERPOS']) is int and 0 <= settings['TRIGGERPOS'] <= 100,
+                    'invalid config.TRIGGERPOS')
+        return settings
     if kind == 'i2cDebugger':
         require(settings == {}, 'passive i2cDebugger config must be empty')
         return settings
@@ -141,8 +175,18 @@ def _instruments(rows, *, resolve=endpoint, optional=()):
         require(isinstance(ref, str) and re.fullmatch(r'[A-Z][A-Z0-9_]*', ref), f'invalid instrument ref {ref!r}')
         require(isinstance(kind, str) and kind in DEVICES, f'unknown instrument kind {kind!r}')
         device, _, pins = DEVICES[kind]
-        keys(row['pins'], set(pins), set(), f'{ref}.pins')
-        connections = {pin: resolve(target) if target is not None else None for pin, target in row['pins'].items()}
+        requested = row['pins']
+        if kind == 'logicAnalyser':
+            keys(requested, set(), set(LOGIC_INPUTS), f'{ref}.pins')
+            requested = dict.fromkeys(pins) | requested
+        else:
+            keys(requested, set(pins), set(), f'{ref}.pins')
+        connections = {pin: resolve(target) if target is not None else None for pin, target in requested.items()}
+        if kind in DC_MODELS or kind == 'logicAnalyser':
+            require(all((p is None and kind == 'logicAnalyser') or (p and p[0] != '@LOCAL')
+                        for p in connections.values()), f'{ref} requires baseline targets')
+            if kind == 'dcAmmeter':
+                require(connections['+'] != connections['-'], f'{ref} requires a series connection')
         if kind == 'i2cDebugger':
             sda, scl = connections['SDA'], connections['SCL']
             require(sda != scl and all(p and p[0] not in {'@LOCAL', '@RAIL'} for p in (sda, scl)),
@@ -206,9 +250,19 @@ def extend_expected_networks(parts, nets, plan):
     local = {}
     for inst in plan.instruments:
         require(inst.ref not in parts, f'{inst.ref} collides with a baseline part')
+        if inst.kind == 'dcAmmeter':
+            pos, neg = inst.pins['+'], inst.pins['-']
+            require(pos in by_pin and neg in by_pin and extended[by_pin[pos]] == {pos, neg}
+                    and not any(p[0].startswith('@') for p in (pos, neg)), f'{inst.ref} requires a two-pin net')
+            extended[by_pin[pos]].remove(neg)
+            by_pin[neg] = len(extended)
+            extended.append({neg})
         for pin, target in inst.pins.items():
             pair = (inst.ref, pin)
-            if target is None:
+            if inst.kind == 'logicAnalyser' and pin in LOGIC_BUSES:
+                require(target is None, 'logicAnalyser bus wiring unsupported')
+                extended.extend({(inst.ref, pin[:2] + str(bit))} for bit in range(8))
+            elif target is None:
                 extended.append({pair})
             elif target[0] == '@LOCAL':
                 local.setdefault(target, set()).add(pair)
@@ -297,11 +351,11 @@ def _parse_sdf(path):
     return designs[0], parts, nets
 
 
-def _bindings(plan, parts, errors):
+def _bindings(plan, parts, errors, *, sdf=False):
     bindings = {}
     for inst in sorted(plan.instruments, key=lambda i: i.sdf_ref is None):
         device, dll, _ = DEVICES[inst.kind]
-        if isinstance(inst, (DigitalTap, JointStimulus, RunFixture)):
+        if isinstance(inst, (DigitalTap, JointStimulus, RunFixture, AnalogTap)):
             dll = inst.dll
         candidates = [ref for ref in parts if ref not in bindings and
                       re.fullmatch(re.escape(device) + r'#[0-9A-F]+', ref)]
@@ -322,16 +376,20 @@ def _bindings(plan, parts, errors):
                     errors.append(f'{inst.ref}.{key} must be unset for passive monitoring')
             if properties.get('AUTOLOAD', '').strip() != '0':
                 errors.append(f'{inst.ref}.AUTOLOAD: expected 0, found {properties.get("AUTOLOAD")!r}')
+        # 8.17 omits the internal READOUT model file from the logical SDF, but never from ROOT.DSN.
+        if inst.kind in DC_MODELS and (not sdf or 'MODFILE' in properties) and properties.get('MODFILE') != DC_MODELS[inst.kind]:
+            errors.append(f'{inst.ref}.MODFILE: expected {DC_MODELS[inst.kind]}')
         for key, expected in inst.config.items():
             actual = properties.get(key)
             if isinstance(expected, bool):
                 expected = str(expected).upper()
-            elif inst.kind == 'oscilloscope' and actual is not None:
+            elif inst.kind in ('oscilloscope', 'logicAnalyser') and actual is not None:
                 try:
                     actual, expected = decimal_value(actual), decimal_value(expected)
                 except ValueError:
                     pass
-            if actual is None or (str(actual).upper() != str(expected).upper() and actual != expected):
+            if actual is None or (str(actual).upper() != str(expected).upper() and actual != expected) or (
+                    key == 'LOAD' and actual != expected):
                 errors.append(f'{inst.ref}.{key}: expected {expected!r}, found {actual!r}')
     return bindings
 
@@ -353,7 +411,7 @@ def verify_instrument_sdf(path, plan, *, parts=None, nets=None, schematic=None, 
     if design is not None:
         require(observed_design.casefold() == design.casefold(), f'SDF Design mismatch: {observed_design!r}')
     errors = []
-    bindings = _bindings(plan, raw_parts, errors)
+    bindings = _bindings(plan, raw_parts, errors, sdf=True)
     refs = {raw: bindings[raw].ref if raw in bindings else raw.partition(':')[0] for raw in raw_parts}
     for raw in refs:
         ref, _, unit = raw.partition(':')
@@ -382,7 +440,7 @@ def verify_instrument_sdf(path, plan, *, parts=None, nets=None, schematic=None, 
             require(raw in refs, f'{name}: unknown SDF part {raw}')
             pair = (refs[raw], pin)
             if raw in bindings:
-                kinds = DEVICES[bindings[raw].kind][2]
+                kinds = LOGIC_SDF if bindings[raw].kind == 'logicAnalyser' else DEVICES[bindings[raw].kind][2]
                 if kinds.get(pin) != kind:
                     errors.append(f'{name}: unexpected instrument endpoint {raw},{kind},{pin}')
             if schematic is not None and not getattr(schematic, 'arm', False) and raw not in bindings:

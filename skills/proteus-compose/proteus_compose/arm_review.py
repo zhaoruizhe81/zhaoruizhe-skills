@@ -8,7 +8,7 @@ from .arm_gpio import label
 from .engine import require, sha
 
 
-def validate(events, plan):
+def validate(events, plan, *, require_activity=True):
     end = plan.duration_ms * 1000
     last = 0
     require(isinstance(events, list) and events, '事件为空')
@@ -55,7 +55,7 @@ def validate(events, plan):
         full = all(i in writes for i in range(p, p+4))
         require(full == r['written'] and all(writes.get(p+i, v) == v
                 for i, v in enumerate(r['value'].to_bytes(4,'little'))), 'RAM 终值与实际写入不符')
-    require(any(r['kind'] in ('port','store','irq') for r in events), '缺少启动证据')
+    require(not require_activity or any(r['kind'] in ('port','store','irq') for r in events), '缺少启动证据')
 
 
 def _waves(events):

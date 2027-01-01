@@ -1,8 +1,9 @@
 """Place and verify instruments on a new Proteus desktop project copy."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -10,7 +11,8 @@ import time
 from zipfile import ZipFile
 
 from .instruments import keys, read_json, require, verify_instrument_sdf
-from .pipeline import digest, ensure_bundled_core
+from .health_session import Journal, desktop_lock, stream_tails, wave_observation
+from .pipeline import EvidenceMissing, digest, ensure_bundled_core
 from .verify import wait_dialog
 
 
@@ -54,6 +56,123 @@ def _sdf_ready(path):
                     for header in (rb'\*PARTLIST', rb'\*NETLIST')))
 
 
+class _WindowMessages:
+    """Observe only this Desktop's simulation commands, including existing wave/probe callers."""
+    def __init__(self, desk, gui):
+        from core.driver import CMD_RUN_SIM, CMD_PAUSE_SIM, CMD_STOP_SIM
+
+        self.desk, self.gui = desk, gui
+        self.commands = {CMD_RUN_SIM: 'run', CMD_PAUSE_SIM: 'pause', CMD_STOP_SIM: 'stop'}
+        self.running = False
+
+    def __getattr__(self, name):
+        return getattr(self.gui, name)
+
+    def owned(self, hwnd):
+        desk = self.desk
+        try:
+            return bool(hwnd and desk.proc.poll() is None and self.gui.IsWindow(hwnd)
+                        and desk.owner(hwnd) == desk.proc.pid)
+        except Exception:
+            return False
+
+    def checked(self, hwnd):
+        if not self.owned(hwnd):
+            raise EvidenceMissing('SESSION.OWNERSHIP 窗口不再属于本轮进程')
+        return hwnd
+
+    def SetWindowPos(self, hwnd, *args):
+        return self.gui.SetWindowPos(self.checked(hwnd), *args)
+
+    def ShowWindow(self, hwnd, *args):
+        return self.gui.ShowWindow(self.checked(hwnd), *args)
+
+    def SetForegroundWindow(self, hwnd):
+        # Windows may deny activation without an error code. Check the actual foreground.
+        gui = self.gui
+        attempts = []
+
+        def foreground():
+            self.checked(hwnd)
+            if not gui.IsWindowEnabled(hwnd):
+                raise EvidenceMissing('SESSION.DIALOG 主窗口被禁用，未尝试激活')
+            current = gui.GetForegroundWindow()
+            self.checked(hwnd)
+            return current
+
+        for method in ('SetForegroundWindow', 'BringWindowToTop'):
+            if foreground() == hwnd:
+                break
+            action = getattr(gui, method, None)
+            if action is None:
+                continue
+            attempt = dict(method=method)
+            attempts.append(attempt)
+            self.checked(hwnd)
+            try:
+                action(hwnd)
+            except Exception as exc:
+                attempt['error'] = str(exc)
+                attempt['errorCode'] = getattr(exc, 'winerror', None)
+                if attempt['errorCode'] is None and exc.args and type(exc.args[0]) is int:
+                    attempt['errorCode'] = exc.args[0]
+            for _ in range(12):
+                if foreground() == hwnd:
+                    break
+                time.sleep(.05)
+        current = foreground()
+        verified = current == hwnd
+        self.desk.journal.mark('activate', target=hwnd, attempts=attempts, verified=verified,
+                               foreground=current)
+        if not verified:
+            raise EvidenceMissing('SESSION.FOREGROUND 本轮窗口未获得前台，停止发送输入')
+
+    def SendMessageTimeout(self, hwnd, *args):
+        return self.gui.SendMessageTimeout(self.checked(hwnd), *args)
+
+    def SendMessage(self, hwnd, message, *args):
+        result = self.gui.SendMessage(self.checked(hwnd), message, *args)
+        self.checked(hwnd)
+        # TVM_GETNEXTITEM returns the first readable I2C tree item, without a simulation timestamp.
+        log = self.desk.journal
+        if (self.running and message == 0x110A and result and log.last_record is None
+                and self.gui.GetClassName(hwnd) == 'SysTreeView32'):
+            log.callback(None, 'SysTreeView32:TVM_GETNEXTITEM')
+        return result
+
+    def IsWindow(self, hwnd):
+        valid = self.gui.IsWindow(hwnd)
+        log = self.desk.journal
+        if (valid and self.running and log.kind in ('wave', 'analog') and log.last_record is None
+                and hwnd == log.window and self.owned(hwnd)):
+            wave_observation(self.desk.raw, log)
+        return valid
+
+    def PostMessage(self, hwnd, msg, wparam, lparam):
+        desk = self.desk
+        self.checked(hwnd)
+        if msg == desk.con.WM_COMMAND and wparam in self.commands:
+            log = desk.journal
+            if hwnd != log.window or not self.IsWindow(hwnd):
+                raise EvidenceMissing('SESSION.OWNERSHIP 仿真窗口已变化')
+            op = self.commands[wparam]
+            if op == 'run' and not self.running:
+                log.started()
+                self.running = True
+            elif op == 'stop' and log.kind == 'analog':
+                streams = stream_tails(desk.raw, log.kind, desk.mixed)
+                samples = [s for s in streams if 'lastSequence' in s]
+                if samples and log.last_record is not None:
+                    last = next((s for s in samples if not s['end']), samples[0])
+                    log.callback(last['lastPs'], f"{last['file']}:{last['lastSequence'] + 2}")
+                log.mark('stop', streams=streams)
+            else:
+                log.mark('resume' if op == 'run' else op)
+            if op == 'stop':
+                self.running = False
+        return self.gui.PostMessage(self.checked(hwnd), msg, wparam, lparam)
+
+
 class Desktop:
     def __init__(self, exe):
         import ctypes
@@ -65,30 +184,108 @@ class Desktop:
         ensure_bundled_core()
         from core.driver import ProteusDriver
 
-        self.api, self.con, self.gui = win32api, win32con, win32gui
+        self.api, self.con, self.gui = win32api, win32con, _WindowMessages(self, win32gui)
         self.owner = lambda hwnd: win32process.GetWindowThreadProcessId(hwnd)[1] if hwnd else None
         self.wait_main = ProteusDriver._wait_main_window
         self.exe = exe
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
 
     @contextmanager
-    def open(self, project, *, env=None):
-        proc = subprocess.Popen([str(self.exe), str(project)], cwd=project.parent, env=env)
+    def open(self, project, *, env=None, kind='desktop'):
+        if env and 'PRQ_RUN_DIR' in env:
+            kind = 'run'
+        elif env and 'PRQ_ANALOG_DIR' in env:
+            # A meter's passive reference shares this DLL but keeps its own pause/screenshot protocol.
+            if not (project.parent / 'instrument.report.json').is_file():
+                kind = 'analog'
+        elif env and 'PRQ_WAVE_DIR' in env:
+            kind = 'wave'
+        raw = Path(env['PRQ_RUN_DIR']) if kind == 'run' else project.parent
+        journal = Journal(raw.parent if kind == 'run' else project.parent, project, kind)
+        with desktop_lock():
+            self.gui.running = False
+            self.raw, self.journal = raw, journal
+            self.mixed = kind == 'analog' and 'PRQ_WAVE_DIR' in (env or {})
+            with self._owned(project, env) as window:
+                yield window
+
+    def _close_state(self, hwnd):
+        # Collect only this child's windows. A dialog must never be dismissed speculatively.
+        windows = []
+
+        def observe(window, _):
+            if len(windows) < 32 and self.gui.owned(window) and self.gui.IsWindowVisible(window):
+                row = dict(hwnd=window, enabled=bool(self.gui.IsWindowEnabled(window)),
+                           windowClass=str(self.gui.GetClassName(window)), title=str(self.gui.GetWindowText(window))[:160])
+                if self.gui.owned(window):
+                    windows.append(row)
+            return True
+
+        self.gui.EnumWindows(observe, None)
+        return dict(mainOwned=self.gui.owned(hwnd), windows=windows)
+
+    @contextmanager
+    def _owned(self, project, env):
+        log = self.journal
+        proc = None
         hwnd = None
+        forced = False
+        stage = 'launch'
         try:
+            log.mark(stage)
+            proc = self.proc = subprocess.Popen([str(self.exe), str(project)], cwd=project.parent, env=env)
+            log.pid = proc.pid
+            log.mark('launched')
+            stage = 'open'
             hwnd = self.wait_main(proc, project.stem)
-            require(self.owner(hwnd) == proc.pid, 'Proteus main window PID mismatch')
+            self.gui.checked(hwnd)
+            log.window = hwnd
+            log.mark(stage)
+            stage = 'operate'
             yield hwnd, proc.pid
+            stage = 'close'
+            self.gui.checked(hwnd)
+            if not self.gui.IsWindowEnabled(hwnd):
+                raise EvidenceMissing('SESSION.DIALOG 退出时主窗口被禁用')
+            log.mark(stage)
             self.gui.PostMessage(hwnd, self.con.WM_CLOSE, 0, 0)
-            require(proc.wait(timeout=8) == 0, 'Proteus failed to close the project copy')
+            try:
+                status = proc.wait(timeout=8)
+            except subprocess.TimeoutExpired as exc:
+                with suppress(Exception):
+                    log.mark('closeTimeout', **self._close_state(hwnd))
+                raise EvidenceMissing('SESSION.EXIT 等待自有进程退出超时') from exc
+            if status != 0:
+                raise EvidenceMissing(f'SESSION.EXIT 自有进程退出码 {status}')
+        except BaseException as exc:
+            blocked = False
+            with suppress(Exception):
+                blocked = bool(hwnd and self.owner(hwnd) == proc.pid and not self.gui.IsWindowEnabled(hwnd))
+            with suppress(OSError):
+                streams = stream_tails(self.raw, log.kind, self.mixed) if log.kind == 'analog' and log.segment >= 0 else []
+                log.failure(exc, streams=streams, stage=stage, blocked=blocked)
+            # A failed check can leave a healthy editor open. Do not disturb a modal or recycled window.
+            if stage == 'operate' and not blocked and self.gui.owned(hwnd) and not self.gui.running:
+                with suppress(Exception):
+                    self.gui.PostMessage(hwnd, self.con.WM_CLOSE, 0, 0)
+                    proc.wait(timeout=6)
+            if isinstance(exc, KeyboardInterrupt):
+                raise EvidenceMissing('SESSION.CANCELLED 操作已取消，保留本轮记录') from exc
+            raise
         finally:
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait(timeout=5)
+            try:
+                if proc is not None and proc.poll() is None:
+                    forced = True
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait(timeout=5)
+            finally:
+                tails = stream_tails(self.raw, log.kind, self.mixed)
+                log.mark('cleanup', exited=proc is None or proc.poll() is not None,
+                         exitCode=proc.poll() if proc is not None else None, forced=forced, streams=tails)
 
     def place(self, hwnd, pid, profile):
         from core.driver import CMD_SAVE_PROJECT
@@ -106,6 +303,8 @@ class Desktop:
                 require(g.GetWindowText(window) == title, f'dialog title mismatch for {title!r}')
             require(tuple(profile['windows'][title]) == g.GetClientRect(window)[2:],
                     f'{title!r} client size differs from calibration')
+            self.journal.side_effects = True
+            self.journal.mark('dispatch', operation=next(k for k in action if k != 'window'), target=window)
             if 'key' in action:
                 named = {'ESC': c.VK_ESCAPE, 'ENTER': c.VK_RETURN, 'TAB': c.VK_TAB, 'BACKSPACE': c.VK_BACK,
                          'SPACE': c.VK_SPACE, 'HOME': c.VK_HOME, 'END': c.VK_END}
@@ -140,7 +339,8 @@ class Desktop:
         from core.driver import CMD_NETLIST_COMPILER
 
         g, c = self.gui, self.con
-        require(not path.exists() and self.owner(hwnd) == pid, 'SDF output exists or window PID differs')
+        require(not os.path.lexists(path) and self.owner(hwnd) == pid, 'SDF output exists or window PID differs')
+        self.journal.mark('export', file=path.name)
         start = time.time_ns()
         g.PostMessage(hwnd, c.WM_COMMAND, CMD_NETLIST_COMPILER, 0)
         dialog = wait_dialog(pid, 'Netlist Compiler', hwnd)
@@ -159,9 +359,11 @@ class Desktop:
         g.PostMessage(button, c.BM_CLICK, 0, 0)
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
-            if path.is_file() and not g.IsWindowVisible(save) and g.IsWindowEnabled(hwnd):
+            if path.is_file() and not path.is_symlink() and not g.IsWindowVisible(save) and g.IsWindowEnabled(hwnd):
                 require(path.stat().st_mtime_ns >= start - 20_000_000, 'SDF predates this export')
                 if _sdf_ready(path):
+                    require(self.owner(hwnd) == pid, 'export PID mismatch')
+                    self.journal.mark('sdf', file=path.name, sha256=digest(path))
                     return
             time.sleep(.15)
         raise TimeoutError('Proteus did not export a fresh logical SDF')

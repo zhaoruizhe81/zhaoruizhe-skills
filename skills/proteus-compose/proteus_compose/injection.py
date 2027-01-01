@@ -11,8 +11,9 @@ from zipfile import ZipFile
 
 from . import inspection
 from .engine import sha
-from .instruments import (DEVICES, RAILS, SCOPE_FLAGS, SCOPE_SETTINGS, InstrumentPlan, _bindings,
-                          _instruments, _parse_sdf, _read_plan, decimal_value, endpoint, keys, require)
+from .instruments import (DC_MODELS, DEVICES, LOGIC_BUSES, LOGIC_SDF, RAILS, SCOPE_FLAGS, SCOPE_SETTINGS, InstrumentPlan, _bindings,
+                          _fields, _instruments, _parse_sdf, _read_plan, _sdf_name, _unquote,
+                          decimal_value, endpoint, keys, require)
 from .net_targets import Targets, check_sdf
 from .pipeline import EvidenceMissing, digest
 
@@ -77,6 +78,7 @@ def _bind(rows, source):
                 for c in source[group]}
     uid = max((c['uid'] for c in source['components']), default=0)
     bound, positions, records = [], {}, []
+    touched, split = set(), set()
     for inst, row in zip(instruments, rows):
         require(inst.ref not in occupied, f'仪表位号与原图冲突 {inst.ref}')
         uid += 1
@@ -87,8 +89,11 @@ def _bind(rows, source):
             positions[inst.ref] = row['at']
         pins = {}
         for pin, target in inst.pins.items():
-            text = row['pins'][pin]
+            text = row['pins'].get(pin)
             net = targets.net(text) if target and target[0] != '@LOCAL' else None
+            if net and net['id'] in split:
+                require(text.upper() == '.'.join(target).upper(),
+                        f'{inst.ref}.{pin} 串入电流表后须用明确引脚指定分网端点')
             pins[pin] = dict(requested=text, endpoint='.'.join(target) if target else None,
                              sourceNet=net['id'] if net else None, rail=net['rail'] if net else None)
             if inst.kind == 'i2cDebugger' and pin in ('SDA', 'SCL'):
@@ -97,8 +102,43 @@ def _bind(rows, source):
                         f'{inst.ref}.{pin} 需要独立信号网，当前接到供电或 {other}')
         if inst.kind == 'i2cDebugger':
             require(pins['SDA']['sourceNet'] != pins['SCL']['sourceNet'], f'{inst.ref}.SDA 和 SCL 连接同一网络')
-        records.append(dict(ref=inst.ref, kind=inst.kind, sdfRef=sdf_ref, uid=uid, targets=pins))
+        record = dict(ref=inst.ref, kind=inst.kind, sdfRef=sdf_ref, uid=uid, targets=pins)
+        if inst.kind == 'dcAmmeter':
+            net = targets.net(pins['+']['requested'])
+            require(net['id'] not in touched and not net['rail'] and not net['terminals'] and
+                    len(net['wireOffsets']) == 1 and len(net['pins']) == 2 and
+                    set(net['pins']) == {p['endpoint'] for p in pins.values()} and
+                    all(p['requested'].upper() == p['endpoint'].upper() for p in pins.values()),
+                    f'{inst.ref} 仅支持在两脚直连的独立网上串入电流表，请先接电流表并明确指定两端引脚')
+            record['seriesCut'] = dict(sourceNet=net['id'], wireOffset=net['wireOffsets'][0], pins=net['pins'])
+            split.add(net['id'])
+        touched.update(p['sourceNet'] for p in pins.values())
+        records.append(record)
     return InstrumentPlan(tuple(bound), None), positions, records
+
+
+def _router(before, positions, records):
+    from .injection_route import make_router
+    router = make_router(before, positions)
+    cuts = {r['ref']: r['seriesCut'] for r in records if 'seriesCut' in r}
+    if not cuts:
+        return router
+
+    def route(objects, inst, device, uid):
+        if inst.kind == 'dcAmmeter':
+            cut = cuts[inst.ref]
+            ptr = cut['wireOffset']
+            wires = [o for o in objects if o.offset == ptr and o.points]
+            ends = [pin for o in objects for pin, link in zip(o.pins, o.pointers) if link == ptr]
+            require(len(wires) == 1 and len(ends) == 2 and set(ends) == set(inst.pins.values()),
+                    f'{inst.ref} 串入点的实际导线端点不符')
+            objects.remove(wires[0])
+            for obj in objects:
+                if ptr in obj.pointers:
+                    obj.pointers = tuple(0 if link == ptr else link for link in obj.pointers)
+        router(objects, inst, device, uid)
+
+    return route
 
 
 def _stable(row):
@@ -156,6 +196,7 @@ def _readback(before, after, plan, positions, records):
 
     # 基准网络、局部短接和各悬空脚分别分组，保留终端与供电标识，忽略网号重排。
     taps, isolated = defaultdict(list), defaultdict(list)
+    split = {r['seriesCut']['sourceNet']: r['seriesCut']['pins'] for r in records if 'seriesCut' in r}
     for inst, record, row in zip(plan.instruments, records, added):
         require(row['kind'] == 'instrument' and row['uid'] == record['uid'] and row['ref'] == inst.sdf_ref,
                 f'{inst.ref} 新仪表位号不符，应为 {inst.sdf_ref}')
@@ -170,12 +211,17 @@ def _readback(before, after, plan, positions, records):
             if target['rail'] in terminals:
                 target['terminal'] = terminals[target['rail']]['ref']
             member = f'{row["ref"]}.{pin}'
-            if target['sourceNet']:
+            if target['sourceNet'] in split:
+                taps[target['sourceNet'], target['endpoint']].append(member)
+            elif target['sourceNet']:
                 taps[target['sourceNet']].append(member)
             else:
                 isolated[target['endpoint'] or member].append(member)
 
-    expected = Counter(_network(net, taps[net['id']], terminals.get(net['rail'])) for net in before['nets'])
+    expected = Counter(_network(net, taps[net['id']], terminals.get(net['rail'])) for net in before['nets']
+                       if net['id'] not in split)
+    expected.update((None, (), tuple(sorted([ep, *taps[net_id, ep]])))
+                    for net_id, endpoints in split.items() for ep in endpoints)
     expected.update((None, (), tuple(sorted(group))) for group in isolated.values())
     observed = Counter(_network(net) for net in after['nets'])
     if expected != observed:
@@ -187,13 +233,63 @@ def _readback(before, after, plan, positions, records):
                 instruments={i.ref: i.sdf_ref for i in plan.instruments}, addedTerminals=terminals)
 
 
+def _meter_baseline(path, after, parts):
+    # Passive master values live in PARTLIST's third column, outside the KEY=VALUE property map.
+    values = {}
+    active = False
+    for line in Path(path).read_text(encoding='latin1').splitlines():
+        line = line.strip()
+        if line.startswith('*'):
+            active = line.startswith('*PARTLIST,')
+        elif active and line:
+            fields = _fields(line)
+            values[_sdf_name(_unquote(fields[0]))] = _unquote(fields[2])
+    for row in after['components']:
+        if row['kind'] == 'instrument':
+            continue
+        ref = row['ref']
+        props = parts[ref][1]
+        eid = props.get('EID', '')
+        require(re.fullmatch('[0-9A-Fa-f]+', eid) and int(eid, 16) == row['uid'], f'SDF {ref}.EID 不符')
+        for key, value in row['properties'].items():
+            if key in ('PRIMITIVE', 'MODFILE', 'ELEMENTS', 'PINSWAP') or key.startswith('PIN '):
+                if key not in props:
+                    continue
+            actual = values[ref] if key == 'VALUE' and row['device'] in ('RES', 'CAP', 'CRYSTAL', 'VSOURCE') else props.get(key)
+            require(value == actual, f'SDF {ref}.{key} 应为 {value!r}，读到 {actual!r}')
+
+
+def _sdf_projection(after):
+    # SDF exposes each floating bus bit individually. Never discard or merge these nets.
+    buses = {f"{c['ref']}.{pin}" for c in after['components'] if c['device'] == DEVICES['logicAnalyser'][0]
+             for pin in LOGIC_BUSES}
+    if not buses:
+        return after
+    nets = []
+    for net in after['nets']:
+        matches = buses.intersection(net['pins'])
+        if not matches:
+            nets.append(net)
+            continue
+        require(len(net['pins']) == 1 and not net['rail'] and not net['terminals'] and not net['wireOffsets'],
+                '尚未支持已接线的逻辑分析仪总线槽')
+        pin, = matches
+        buses.remove(pin)
+        nets.extend(dict(net, pins=[pin.partition('[')[0] + str(bit)]) for bit in range(8))
+    require(not buses, f'逻辑分析仪总线槽缺失 {sorted(buses)}')
+    return dict(after, nets=nets)
+
+
 def _compare_sdf(path, design, after, plan):
-    check_sdf(path, design, after)
+    check_sdf(path, design, _sdf_projection(after))
     _, parts, nets = _parse_sdf(path)
+    if any(i.kind in DC_MODELS or i.kind == 'logicAnalyser' for i in plan.instruments):
+        _meter_baseline(path, after, parts)
     errors = []
-    _bindings(plan, parts, errors)
+    _bindings(plan, parts, errors, sdf=True)
     require(not errors, 'SDF 仪表属性不符 ' + '，'.join(errors))
     models = {device: pins for device, _, pins in DEVICES.values()}
+    models[DEVICES['logicAnalyser'][0]] = LOGIC_SDF
     pin_types = {}
     for row in after['components']:
         if row['kind'] != 'instrument':
@@ -211,9 +307,12 @@ def _compare_sdf(path, design, after, plan):
         for key, value in row['properties'].items():
             if key == 'PRIMITIVE':  # 8.17 逻辑 SDF 省略该 DSN 内部属性。
                 continue
+            if key == 'MODFILE' and model in (DEVICES['dcVoltmeter'][0], DEVICES['dcAmmeter'][0]) and key not in props:
+                continue
             actual = props.get(key)
-            equal = actual is not None and actual.upper() == value.upper()
-            if not equal and model == DEVICES['oscilloscope'][0] and key in SCOPE_SETTINGS - SCOPE_FLAGS:
+            equal = actual is not None and (actual == value if key == 'LOAD' else actual.upper() == value.upper())
+            if not equal and ((model == DEVICES['oscilloscope'][0] and key in SCOPE_SETTINGS - SCOPE_FLAGS) or
+                              (model == DEVICES['logicAnalyser'][0] and key in {'HORIZVAL', 'HORIZSCALE'})):
                 require(actual is not None, f'SDF {ref} 缺少 {key}')
                 equal = decimal_value(actual) == decimal_value(value)
             require(equal, f'SDF {ref}.{key} 应为 {value!r}，读到 {actual!r}')
@@ -261,7 +360,6 @@ def _review(report, project, plan, after, exe, sdf):
 
 def _prepare(args, report, sources, planner):
     from .injection_binary import inject
-    from .injection_route import make_router
 
     source, out = args.project.absolute(), args.out.absolute()
     checks = report['checks']
@@ -275,7 +373,7 @@ def _prepare(args, report, sources, planner):
     report['stage'] = 'plan'
     plan, positions, records = planner(args.plan, before)
     report['stage'] = 'inject'
-    modified = inject(original.copy(), list(plan.instruments), make_router(before, positions))
+    modified = inject(original.copy(), list(plan.instruments), _router(before, positions, records))
     require(modified.keys() == original.keys(), '注入后 ZIP 成员集合变化')
     changed = {name for name in original if modified[name] != original[name]}
     require(changed == {'ROOT.DSN', 'ROOT.CDB'}, f'注入后 ZIP 成员变化异常 {sorted(changed)}')

@@ -19,6 +19,7 @@ MODEL_SHA256 = '4d4a5902d25393fde858061184520ba4ac40319a4bee3e735a9285a6126eafed
 def register(sub):
     cmd = sub.add_parser('wave', help='在工程副本连续采集 VSM 数字事件，或离线复判并输出 VCD')
     cmd.add_argument('project', type=Path, help='未加记录器的原工程')
+    cmd.add_argument('--manifest', type=Path, help='核对 v3 节点与工程绑定')
     cmd.add_argument('--plan', type=Path, required=True, help='数字通道和仿真时间窗口 JSON')
     cmd.add_argument('-o', '--out', '--output', type=Path, required=True, help='全新目录')
     source = cmd.add_mutually_exclusive_group()
@@ -84,18 +85,23 @@ def _finished(path):
     return b'\nEND ' in tail and tail.endswith(b'\n')
 
 
-def _capture(exe, project, sdf, paths, timeout, compare, report):
+def _capture(exe, project, sdf, paths, timeout, compare, report, *, recorder=None, digital=False):
     from .desktop import Desktop
     from core.driver import CMD_RUN_SIM, CMD_STOP_SIM
 
-    _file(MODEL.parent, MODEL.name, MODEL_SHA256)
     require(max(len(str(p)) for p in paths) < 260, 'Windows 记录路径过长')
-    model = project.parent / MODEL.name
-    with MODEL.open('rb') as src, model.open('xb') as dst:
-        shutil.copyfileobj(src, dst)
-    _file(project.parent, model.name, MODEL_SHA256)
+    models = [recorder] if recorder else []
+    if digital or not recorder:
+        models.append((MODEL, MODEL_SHA256, 'PRQ_WAVE_DIR'))
+    env = dict(os.environ)
+    for library, signature, variable in models:
+        _file(library.parent, library.name, signature)
+        model = project.parent / library.name
+        with library.open('rb') as src, model.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
+        _file(project.parent, model.name, signature)
+        env[variable] = str(project.parent)
     desk = Desktop(exe)
-    env = dict(os.environ, PRQ_WAVE_DIR=str(project.parent))
     report['stage'] = 'export'
     with desk.open(project, env=env) as (hwnd, pid):
         report['result']['verificationPid'] = pid
@@ -116,7 +122,8 @@ def _capture(exe, project, sdf, paths, timeout, compare, report):
             if desk.gui.IsWindow(hwnd) and desk.owner(hwnd) == pid:
                 desk.gui.PostMessage(hwnd, desk.con.WM_COMMAND, CMD_STOP_SIM, 0)
                 time.sleep(.5)
-    _file(project.parent, model.name, MODEL_SHA256)
+    for library, signature, _ in models:
+        _file(project.parent, library.name, signature)
 
 
 def _replay(args, report, folder, channels, end):

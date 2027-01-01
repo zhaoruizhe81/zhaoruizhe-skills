@@ -12,6 +12,7 @@ from pathlib import Path
 from . import injection
 from .instrument_cli import desktop_path
 from .digital_wave import to_vcd
+from .health_session import desktop_lock, paused_clock, read_journal
 from .instruments import keys, read_json, require
 from .pipeline import EvidenceMissing, digest, evidence_file
 from .run_decode import Decoder
@@ -23,6 +24,7 @@ def register(sub):
     p = sub.add_parser("run", help="按仿真时间闭环操作并验收工程，或离线复判")
     p.add_argument("project", type=Path)
     p.add_argument("--scenario", required=True, type=Path)
+    p.add_argument("--manifest", type=Path, help="核对 v3 节点与工程绑定")
     p.add_argument("-o", "--out", required=True, type=Path)
     g = p.add_mutually_exclusive_group()
     g.add_argument("--replay", type=Path)
@@ -54,7 +56,7 @@ def validate(plan):
     images = set()
     sources = {k: v["type"] for k, v in plan.get("decoders", {}).items()}
     for op, spec in engine.operations():
-        if op in ("uart", "expectPosition", "regex", "oled", "pixel", "i2c", "pwm"):
+        if op in ("uart", "expectPosition", "regex", "oled", "pixel", "i2c", "pwm", "spi", "quadrature"):
             kind = {"expectPosition": "uart", "regex": "uart", "pixel": "oled"}.get(
                 op, op
             )
@@ -87,6 +89,8 @@ class Controller:
         self.events = []
         self.sessions = []
         self.images = {}
+        self.pauses = {}
+        self.transitions = []
 
     def begin(self):
         self.decoder = Decoder(self.plan.get("decoders", {}))
@@ -109,10 +113,11 @@ class Controller:
         self.buffer.extend(events)
         if self.pot:
             name, target = self.pot
-            volts = s.analog[self.wiring.analog[name] - 64]
-            self.record(
-                [{"ps": now, "kind": "voltage", "source": name, "value": volts}]
-            )
+            sample = s.pot_sample(name, target)
+            self.record([sample])
+            if sample.get("status") == "waiting":
+                return [], None
+            volts = sample["value"]
             require(
                 abs(volts * 1000 - target)
                 <= self.wiring.inputs[name].get("toleranceMv", 20),
@@ -129,18 +134,21 @@ class Controller:
         )
         self.buffer = []
         for r in self.engine.results[count:]:
-            r["session"] = self.session - int(r["step"].get("action") == "restart")
+            r["session"] = self.session - int(r["step"].get("action") in ("restart", "reopen"))
         step = actions[0] if actions else {}
         if actions:
             self.record(
                 [{"ps": now, "kind": "action", "source": "controller", "value": step}]
             )
         # An immediate restart still needs a non-empty first VCD window.
-        self.restart_pending = self.restart_pending or step.get("action") == "restart"
+        if step.get("action") in ("restart", "reopen"):
+            self.restart_pending = step["action"]
         if now > 0 and (self.restart_pending or self.engine.status != "running"):
             require(not s.expected, "会话结束前仍有未执行输入")
             s.verify_inputs()
+            self.record(s.input_events())
             self.record(self.decoder.update(s.channels, now, final=True))
+            self.transitions.append(self.restart_pending or "stop")
             self.sessions.append(
                 {
                     "index": self.session,
@@ -260,8 +268,15 @@ class DesktopLink:
         self.folder = ctrl.out / "raw"
 
     def guard(self):
-        if time.monotonic() > self.deadline or self.desk.owner(self.h) != self.pid:
-            raise EvidenceMissing("仿真窗口退出或墙钟超时")
+        if self.desk.proc.poll() is not None or not self.desk.gui.IsWindow(self.h):
+            raise EvidenceMissing("SESSION.EXIT 仿真窗口提前关闭")
+        self.desk.gui.checked(self.h)
+        if time.monotonic() > self.deadline:
+            if not self.desk.gui.IsWindowEnabled(self.h):
+                raise EvidenceMissing("SESSION.DIALOG 主窗被禁用，请核对模态窗口")
+            if self.desk.journal.ps is None:
+                raise EvidenceMissing("SESSION.FIRST_FRAME 超时前未收到可判读首帧")
+            raise EvidenceMissing("SESSION.TIMEOUT 仿真墙钟超时")
 
     def cmd(self, code):
         self.desk.gui.PostMessage(self.h, self.desk.con.WM_COMMAND, code, 0)
@@ -269,6 +284,11 @@ class DesktopLink:
     def send(self, now, edges, image):
         from core.driver import CMD_PAUSE_SIM, CMD_RUN_SIM
 
+        log = self.desk.journal
+        log.callback(now, f"T {now}")
+        if edges:
+            log.side_effects = True
+            log.mark('dispatch', count=len(edges), step=self.ctrl.engine.index)
         if image:
             self.cmd(CMD_PAUSE_SIM)
         reply(self.folder, now, edges)
@@ -276,7 +296,12 @@ class DesktopLink:
             from .verify import capture_time, export_frame
 
             time.sleep(0.5)
-            capture_time(self.h, self.ctrl.out / "screenshots" / ("clock-" + image))
+            clock = self.ctrl.out / "screenshots" / ("clock-" + image)
+            capture_time(self.desk.gui.checked(self.h), clock)
+            timing = dict(requestedPs=now, **paused_clock(clock))
+            self.ctrl.pauses[image] = timing
+            log.mark('screenshot', image=image, clockSha256=digest(clock), **timing)
+            self.guard()
             p = export_frame(self.h, self.pid, self.project, len(self.ctrl.images))
             p.rename(self.ctrl.out / "screenshots" / image)
             self.cmd(CMD_RUN_SIM)
@@ -286,6 +311,8 @@ class DesktopLink:
 
         self.deadline = time.monotonic() + self.timeout
         path = self.folder / "stream.raw"
+        require(not any(os.path.lexists(self.folder / n) for n in ('stream.raw', 'reply.txt', 'reply.tmp')),
+                '会话目录有未归档输入或回调')
         self.cmd(CMD_RUN_SIM)
         try:
             # Proteus sometimes reopens in the debugger, paused at t=0.
@@ -301,6 +328,8 @@ class DesktopLink:
                         resumed = True
                 time.sleep(0.02)
             self.ctrl.pump(path, self)
+            self.desk.journal.mark('end', index=self.ctrl.session, transition=self.ctrl.transitions[-1],
+                                   verdict=self.ctrl.engine.status)
         finally:
             if (
                 path.exists()
@@ -309,8 +338,9 @@ class DesktopLink:
                 and len(self.ctrl.sessions) == getattr(self.ctrl, "session", -1)
             ):
                 reply(self.folder, self.ctrl.stream.now, None)
-            self.cmd(CMD_STOP_SIM)
-            time.sleep(0.7)
+            if self.desk.gui.owned(self.h):
+                self.cmd(CMD_STOP_SIM)
+                time.sleep(0.7)
         path.rename(self.folder / f"{len(self.ctrl.sessions) - 1}.raw")
 
 
@@ -318,7 +348,17 @@ def restore(src, out, project, binding):
     saved = read_json(evidence_file(src, "replay.json"))
     keys(saved, {"binding", "files", "result", "events", "waves"}, set(), "replay")
     recorded = saved["binding"]
-    keys(recorded, set(binding), set(), "binding")
+    keys(recorded, set(binding), {'windows'}, "binding")
+    if 'windows' in recorded:
+        windows = recorded['windows']
+        require(isinstance(windows, list) and windows, '原生窗口记录无效')
+        for window in windows:
+            keys(window, {'file', 'sha256'}, set(), 'window')
+            name = window['file']
+            require(isinstance(name, str) and re.fullmatch(r'desktop-[a-f0-9]{32}\.jsonl', name)
+                    and not (out / name).exists(), '原生窗口文件路径无效或重复')
+            shutil.copyfile(evidence_file(src, name, window['sha256'] or ''), out / name)
+        binding['windows'] = windows
     require(
         recorded == dict(binding, project=recorded["project"]),
         "工程、固件、场景或模型摘要不符",
@@ -382,7 +422,7 @@ def restore(src, out, project, binding):
     for name, sha in saved["files"].items():
         require(
             re.fullmatch(
-                r"raw/(?:project\.SDF|[0-9]+\.raw)|screenshots/[^/\\:]+\.[pP][nN][gG]",
+                r"raw/(?:project\.SDF|window-[1-9][0-9]*\.SDF|[0-9]+\.raw)|screenshots/[^/\\:]+\.[pP][nN][gG]",
                 name,
             )
             and isinstance(sha, str)
@@ -391,6 +431,138 @@ def restore(src, out, project, binding):
         )
         shutil.copyfile(evidence_file(src, name, sha), out / name)
     return saved
+
+
+def _sdf_name(i):
+    return 'project.SDF' if i == 0 else f'window-{i}.SDF'
+
+
+def verify_windows(folder, sessions, transitions, images, binding):
+    windows = binding.get('windows')
+    pauses = {}
+    if 'windows' not in binding:
+        require('reopen' not in transitions, '缺少关闭重开的原生进程记录')
+        return pauses
+    require(isinstance(windows, list) and len(sessions) == len(transitions) and
+            len(windows) == 1 + transitions.count('reopen'), '原生窗口数量不符')
+    index = 0
+    previous_pid = None
+    for i, window in enumerate(windows):
+        require(isinstance(window, dict) and isinstance(window.get('file'), str)
+                and re.fullmatch(r'desktop-[a-f0-9]{32}\.jsonl', window['file'])
+                and isinstance(window.get('sha256'), str), '窗口证据路径或摘要无效')
+        rows = read_journal(evidence_file(folder, window['file'], window['sha256']))
+        cleanup = rows[-1]
+        pid, hwnd = cleanup.get('pid'), cleanup.get('hwnd')
+        require(len(rows) >= 4 and type(pid) is int and pid > 0 and pid != previous_pid and type(hwnd) is int and hwnd > 0
+                and cleanup.get('exited') is True and cleanup.get('forced') is False and cleanup.get('exitCode') == 0
+                and rows[0].get('projectSha256') == binding['project'] and rows[0]['stage'] == 'queued'
+                and rows[0]['kind'] == 'run' and rows[2].get('pid') == pid
+                and all(r.get('pid') == pid and r.get('hwnd') == hwnd for r in rows[3:]), '窗口归属、工程摘要或退出状态异常')
+        previous_pid = pid
+        sdf = _sdf_name(i)
+        require([r.get('sha256') for r in rows if r['stage'] == 'sdf' and r.get('file') == sdf] ==
+                [digest(evidence_file(folder / 'raw', sdf))], '窗口与 SDF 不匹配')
+        expected = ['queued', 'launch', 'launched', 'open', 'export', 'sdf']
+        first = index
+        while index < len(sessions):
+            expected.extend(['run', 'firstCallback', 'end', 'stop'])
+            transition = transitions[index]
+            index += 1
+            if transition != 'restart':
+                break
+        expected.extend(['identity', 'close', 'cleanup'])
+        require([r['stage'] for r in rows if r['stage'] not in ('resume', 'dispatch', 'pause', 'screenshot')] == expected,
+                '原生会话动作顺序不符')
+        require([r.get('index') for r in rows if r['stage'] == 'end'] == list(range(first, index)),
+                '原生窗口内会话编号错位')
+        identity = rows[-3]
+        require(identity.get('projectSha256') == binding['project'] and identity.get('firmware') == binding['firmware'],
+                '窗口结束时的工程或固件不符')
+        expected_segment = -1
+        for r in rows:
+            if r['stage'] == 'run':
+                expected_segment += 1
+            require(r['segment'] == expected_segment, '窗口内会话编号不连续')
+            if r['stage'] == 'firstCallback':
+                require(r['simPs'] == 0, '会话未从零开始')
+            if r['stage'] == 'end':
+                j = r.get('index')
+                require(type(j) is int and 0 <= j < len(sessions) and r['simPs'] == sessions[j]['endPs']
+                        and r.get('transition') == transitions[j], '分段时刻或重启方式与原始记录不符')
+            if r['stage'] == 'screenshot':
+                image = r.get('image')
+                require(image in images and image not in pauses and images[image]['clockSha256'] == r.get('clockSha256')
+                        and images[image]['session'] == first + expected_segment
+                        and images[image]['requestedPs'] == r.get('requestedPs') == r['simPs'] and type(r.get('pausedPs')) is int
+                        and r.get('resolutionPs') in (1000, 10**6) and r['pausedPs'] + r['resolutionPs'] > r['requestedPs'],
+                        '暂停原图与截图请求不符')
+                pauses[image] = {key: r[key] for key in ('requestedPs', 'pausedPs', 'resolutionPs')}
+    require(index == len(sessions) and pauses.keys() == images.keys(), '会话或截图时刻记录缺失')
+    return pauses
+
+
+def _capture(desk, project, raw, ctrl, binding, after, taps, unchanged, report, timeout):
+    def identity():
+        require(unchanged() and digest(project) == binding['project'], '重开前后工程发生变化')
+        for name, signature in binding['firmware'].items():
+            evidence_file(project.parent, name, signature)
+        evidence_file(project.parent, MODEL.name, SHA)
+
+    windows = binding['windows'] = []
+    with desktop_lock():
+        while ctrl.engine.status == 'running':
+            identity()
+            sdf = raw / _sdf_name(len(windows))
+            report['stage'] = 'export'
+            with desk.open(project, env=dict(os.environ, PRQ_RUN_DIR=str(raw))) as (h, pid):
+                desk.export(h, pid, sdf)
+                injection._compare_sdf(sdf, project.name, after, taps)
+                report['checks']['nativeSdf'] = report['checks']['sdfComparison'] = 'pass'
+                report['stage'] = 'capture'
+                link = DesktopLink(desk, h, pid, project, ctrl, timeout)
+                while ctrl.engine.status == 'running':
+                    link.session()
+                    if ctrl.restart_pending == 'reopen':
+                        break
+                identity()
+                desk.journal.mark('identity', projectSha256=binding['project'], firmware=binding['firmware'])
+            identity()
+            path = desk.journal.path
+            windows.append(dict(file=path.name, sha256=digest(path)))
+
+
+def _step_difference(last, channels):
+    signal = f"steps[{last['index']}]"
+    evidence = last.get('evidence')
+    common = dict(session=last['session'], ps=last['endPs'])
+    if 'stimulus' not in last['step'] or not isinstance(evidence, dict) or not evidence.get('firstDifference'):
+        return dict(common, signal=signal, expected=last['step'], actual=evidence, reason='仿真等待超时')
+
+    event = evidence['firstDifference']
+    uncertain = last['status'] == 'untested'
+    common.update(step=last['index'], stage=evidence['stage'], event=event)
+    if evidence['stage'] == 'response':
+        response = event['response']
+        reason = response.get('reason') or ('响应缺少有效观测' if uncertain else '未在指定时间内观察到响应')
+        common['ps'] = response.get('responsePs') or min(last['endPs'], response.get('deadlinePs', last['endPs']))
+        return dict(common, signal=','.join(response['expected']), expected=response['expected'], actual=response.get('actual'),
+                    reason=reason)
+    if 'row' in event:
+        # Locate a late deselection without changing the historical replay receipt.
+        trace = channels.get(event['row'], [])
+        start = event['scheduledPs']
+        level = next((v for t, v in reversed(trace) if t <= start), None)
+        if level is None or event['rowLevels'] != ['0']:
+            common['ps'] = start
+            if level == '0':
+                common['ps'] = next(t for t, v in trace if t > start and v != '0')
+            return dict(common, signal=event['row'], expected=['0'], actual=event['rowLevels'] if level is not None else None,
+                        reason='行选通证据不足' if uncertain else '矩阵行未在整个驱动窗口内选通')
+    common['ps'] = event.get('violationPs', event['samplePs'])
+    return dict(common, signal=event['pin'], expected=event['expected'],
+                actual=event.get('violationLevel', event['observed']),
+                reason='输入电平缺少有效观测' if uncertain else '输入回读与驱动不符')
 
 
 def execute(args, report):
@@ -414,7 +586,6 @@ def execute(args, report):
         paths,
         ctrl.wiring.bind,
     )
-    sdf = raw / "project.SDF"
     checks = report["checks"]
     binding = {
         "version": 1,
@@ -426,7 +597,8 @@ def execute(args, report):
     if args.replay:
         report["stage"] = "replay"
         saved = restore(args.replay.resolve(), out, project, binding)
-        injection._compare_sdf(evidence_file(raw, sdf.name), project.name, after, taps)
+        for i in range(len(binding.get('windows', [None]))):
+            injection._compare_sdf(evidence_file(raw, _sdf_name(i)), project.name, after, taps)
         checks["sdfComparison"] = "pass"
         while ctrl.engine.status == "running":
             ctrl.pump(evidence_file(raw, f"{len(ctrl.sessions)}.raw"))
@@ -436,15 +608,20 @@ def execute(args, report):
         desk = Desktop(desktop_path(args.pds))
         model = evidence_file(MODEL.parent, MODEL.name, SHA)
         shutil.copyfile(model, project.parent / model.name)
-        with desk.open(project, env=dict(os.environ, PRQ_RUN_DIR=str(raw))) as (h, pid):
-            desk.export(h, pid, sdf)
-            injection._compare_sdf(sdf, project.name, after, taps)
-            checks["nativeSdf"] = checks["sdfComparison"] = "pass"
-            report["stage"] = "capture"
-            link = DesktopLink(desk, h, pid, project, ctrl, args.timeout)
-            while ctrl.engine.status == "running":
-                link.session()
+        try:
+            _capture(desk, project, raw, ctrl, binding, after, taps, unchanged, report, args.timeout)
+        except Exception as exc:
+            from .health_session import classify
+            completed = ctrl.sessions[:len(list(raw.glob('[0-9]*.raw')))]
+            report['partial'] = dict(completed=completed, fault=classify(exc, stage=report['stage']),
+                                     files={f"raw/{s['index']}.raw": digest(raw / f"{s['index']}.raw") for s in completed},
+                                     logs=sorted(p.name for p in out.glob('desktop-*.jsonl')))
+            save(out / 'partial-events.json', ctrl.events)
+            raise
         checks["execution"] = "pass"
+    ctrl.pauses = verify_windows(out, ctrl.sessions, ctrl.transitions, ctrl.images, binding)
+    if ctrl.pauses:
+        report['screenshotTimes'] = ctrl.pauses
     require(unchanged() and digest(project) == binding["project"], "工程发生变化")
     for name, signature in binding["firmware"].items():
         evidence_file(project.parent, name, signature)
@@ -454,6 +631,7 @@ def execute(args, report):
         for p in folder.iterdir()
     }
     expected = {"raw/project.SDF", *(f"raw/{i}.raw" for i in range(len(ctrl.sessions)))}
+    expected.update('raw/' + _sdf_name(i) for i in range(1, len(binding.get('windows', []))))
     for name in ctrl.images:
         expected.update((f"screenshots/{name}", f"screenshots/clock-{name}"))
     require(expected == files.keys(), "会话、原始回调或截图集合不符")
@@ -481,17 +659,10 @@ def execute(args, report):
     checks["function"] = ctrl.engine.status
     if ctrl.engine.status != "pass":
         last = ctrl.engine.results[-1]
-        report["evaluation"] = {
-            "firstDifference": {
-                "signal": f"steps[{last['index']}]",
-                "expected": last["step"],
-                "actual": last.get("evidence"),
-                "session": last["session"],
-                "ps": last["endPs"],
-                "reason": "仿真等待超时",
-            }
-        }
-        report.update(stage="assert", error=f"步骤 {ctrl.engine.index + 1} 条件超时")
+        diff = _step_difference(last, ctrl.stream.channels)
+        report["evaluation"] = {"firstDifference": diff}
+        reason = diff['reason'] if 'event' in diff else '条件超时'
+        report.update(stage="assert", error=f"步骤 {ctrl.engine.index + 1} {reason}")
         return 3 if ctrl.engine.status == "untested" else 1
     report["stage"] = "complete"
     return 0

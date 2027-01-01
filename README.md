@@ -68,7 +68,7 @@ cp -R "skills/$skill" "$skill_dir/"
 | 技能 | 用途 |
 | --- | --- |
 | [circ-compose](skills/circ-compose/SKILL.md) | 按元件和网络生成可编辑的 Logisim-evolution `.circ` 工程，支持分层仿真、内部信号追踪、旧工程修改和自动布局。[快速开始](skills/circ-compose/README.md) · [电路示例](skills/circ-compose/examples/) |
-| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成和核查 Proteus 工程，查询器件、检查接线、绘制 SVG、添加仪表、运行闭环场景，采集数字波形并导出 VCD。支持 AT89C51、STM32F103、Blue Pill 和 STM32F401。默认安装约 1.60 MiB，附计数器和四键八灯小样例。[快速开始](skills/proteus-compose/README.md) · [14 个可选案例与下载](cases/proteus-compose/README.md) · [旧版工程、报告与录像](cases/proteus-compose/legacy.md) |
+| [proteus-compose](skills/proteus-compose/SKILL.md) | 用 JSON 生成 Proteus 工程，比较和局部修改已有工程，检查接线与布局。支持多 MCU、仪表读数、数字和模拟波形采集、协议解码与单变量批次。32 个顶层命令，默认安装约 2.33 MiB，附计数器和四键八灯样例。[快速开始](skills/proteus-compose/README.md) · [14 个可选案例与下载](cases/proteus-compose/README.md) · [旧版工程、报告与录像](cases/proteus-compose/legacy.md) |
 
 ### 机器人与自动化
 

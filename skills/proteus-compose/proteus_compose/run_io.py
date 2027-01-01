@@ -9,6 +9,7 @@ from . import injection, wave
 from .instruments import InstrumentPlan, RunFixture, keys, require
 from .net_targets import Targets
 from .pipeline import EvidenceMissing
+from .stimulus import LIMIT, MAX_PS, compile_batch, pin_sample, pot_steps
 from .wave_raw import _LEVEL
 
 MS = 10**9
@@ -74,8 +75,16 @@ class Wiring:
             allowed = {
                 "button": {"active"},
                 "serial": {"baud", "dataBits", "parity", "stopBits"},
-                "digital": {"idle"},
-                "pot": {"fullScaleMv", "toleranceMv"},
+                "digital": {"idle", "openDrain", "releaseLevel"},
+                "pot": {
+                    "fullScaleMv",
+                    "toleranceMv",
+                    "settleTimeoutMs",
+                    "sourceOhm",
+                    "reference",
+                    "minMv",
+                    "maxMv",
+                },
             }
             require(isinstance(typ, str) and typ in allowed, "未知输入类型")
             keys(d, {"type", "pin"}, allowed[typ], name)
@@ -84,15 +93,42 @@ class Wiring:
                 f"{name} 需要 channels 中的引脚",
             )
             if typ == "pot":
+                full_scale = d.get("fullScaleMv", 3300)
                 require(
-                    integer(d.get("fullScaleMv", 3300), 1, 12000)
-                    and integer(d.get("toleranceMv", 20), 1, 250),
+                    integer(full_scale, 1, 12000)
+                    and integer(d.get("toleranceMv", 20), 1, 250)
+                    and integer(d.get("minMv", 0), 0, full_scale)
+                    and integer(
+                        d.get("maxMv", full_scale), d.get("minMv", 0), full_scale
+                    ),
                     "电压范围无效",
+                )
+                require(
+                    integer(d.get("sourceOhm", 1), 1, 1)
+                    and d.get("reference", "GND") == "GND",
+                    "现有滑端模型固定为对 GND 的 1 Ω 等效源",
+                )
+                timeout = d.get("settleTimeoutMs", self.tick)
+                require(
+                    integer(timeout, self.tick, LIMIT * self.tick)
+                    and timeout % self.tick == 0,
+                    "settleTimeoutMs 须为 1–65536 个完整 tickMs",
                 )
                 self.analog[name] = 64 + len(self.analog)
             else:
                 if typ == "serial":
                     serial("", d)
+                if typ == "digital":
+                    require(
+                        type(d.get("openDrain", False)) is bool
+                        and (not d.get("openDrain") or d.get("idle") == "z"),
+                        f"{name} 开漏输入需 idle=z",
+                    )
+                    require(
+                        d.get("releaseLevel") == "z"
+                        or integer(d.get("releaseLevel", 1), 0, 1),
+                        f"{name} 释放回读电平无效",
+                    )
                 require(
                     integer(d.get("active", 0), 0, 1)
                     and (d.get("idle") == "z" or integer(d.get("idle", 1), 0, 1)),
@@ -102,8 +138,18 @@ class Wiring:
         require(
             len(self.digital) <= 64 and len(self.analog) <= 16, "超出输入通道数量限制"
         )
+        self._stimuli = [step for step in plan["steps"] if "stimulus" in step]
+        self.traced = any(
+            set(step) & {"stimulus", "potSequence"} for step in plan["steps"]
+        ) or any(
+            d.keys() & {"openDrain", "releaseLevel", "settleTimeoutMs"}
+            for d in self.inputs.values()
+        )
         for step in plan["steps"]:
-            if set(step) & {"serial", "drive", "press", "setPot"}:
+            if "potSequence" in step:
+                for point in pot_steps(step, self.tick):
+                    self.action(point, 0)
+            elif set(step) & {"serial", "drive", "press", "setPot", "stimulus"}:
                 self.action(step, 0)
 
     def initial(self):
@@ -115,6 +161,12 @@ class Wiring:
         return out
 
     def action(self, step, now):
+        if "stimulus" in step:
+            batch, duration = compile_batch(step, self.inputs, self.channels)
+            require(now + duration <= MAX_PS, "批次结束时刻超出 VSM 范围")
+            return [
+                (now + 2 + e.offset, self.digital[e.name], e.level) for e in batch
+            ], now + duration
         for key, typ in [
             ("serial", "serial"),
             ("press", "button"),
@@ -130,13 +182,12 @@ class Wiring:
             if key == "setPot":
                 p = step["value"]
                 require(type(p) in (float, int) and 0 <= p <= 100, "电位器百分比越界")
-                return [
-                    (
-                        base,
-                        self.analog[name],
-                        round(d.get("fullScaleMv", 3300) * p / 100),
-                    )
-                ], base
+                mv = round(d.get("fullScaleMv", 3300) * p / 100)
+                require(
+                    d.get("minMv", 0) <= mv <= d.get("maxMv", 12000),
+                    f"{name} 滑端设定值 {mv} mV 超限",
+                )
+                return [(base, self.analog[name], mv)], base
             pin = self.digital[name]
             if key == "serial":
                 bits, end = serial(step["serial"], d)
@@ -144,6 +195,9 @@ class Wiring:
             if key == "drive":
                 v = step["value"]
                 require(v == "z" or integer(v, 0, 1), "drive 电平无效")
+                require(
+                    not d.get("openDrain") or v != 1, f"{name} 开漏输出禁止主动拉高"
+                )
                 return [(base, pin, 2 if v == "z" else v)], base
             end = base + round(step.get("durationMs", 40) * MS)
             active = d.get("active", 0)
@@ -204,6 +258,16 @@ class Wiring:
             )
         for name, n in self.analog.items():
             add(200 + n - 64, {"A": endpoint(name), "B": None, "C": None, "D": None})
+        for step in self._stimuli:
+            for track in step["stimulus"]:
+                observed = list(track.get("response", {}).get("gpio", {}))
+                if "matrix" in track:
+                    observed.append(track["row"])
+                for name in observed:
+                    require(
+                        targets.net(self.channels[name])["id"] not in driven,
+                        f"{name} 观测与驱动同网",
+                    )
         plan, positions, records = injection._bind(rows, before)
         models = tuple(
             RunFixture(
@@ -232,7 +296,9 @@ class Stream:
         self.expected = []
         self.now = -wiring.tick * MS
         self.analog = {}
+        self._pot_requests = {}
         self.issued = []
+        self._requested = {}
         self.frames = 0
 
     def tick(self, lines):
@@ -278,16 +344,30 @@ class Stream:
                         rows.append([t, _LEVEL[x]])
             else:
                 raise EvidenceMissing("记录器事件缺失或溢出")
+        expected_groups = set(range(len(self.wiring.analog)))
+        if self.wiring.traced and (
+            not all(self.channels.values()) or expected_groups - analog.keys()
+        ):
+            raise EvidenceMissing("记录器/模拟驱动组缺失")
         require(
-            all(self.channels.values())
-            and set(analog) == set(range(len(self.wiring.analog))),
+            all(self.channels.values()) and set(analog) == expected_groups,
             "记录器/模拟驱动组缺失",
         )
-        require(
-            issued == [e for e in self.expected if e[0] <= now],
-            "模型实际输入与命令不一致",
-        )
-        self.expected = [e for e in self.expected if e[0] > now]
+        cut = bisect_right(self.expected, now, key=lambda e: e[0])
+        due = self.expected[:cut]
+        if self.wiring.traced and len(issued) < cut:
+            observed = iter(issued)
+            current = next(observed, None)
+            missing = None
+            for command in due:
+                if command == current:
+                    current = next(observed, None)
+                elif missing is None:
+                    missing = command
+            if current is None:
+                raise EvidenceMissing(f"模型输入回调缺失 {missing}")
+        require(issued == due, "模型实际输入与命令不一致")
+        del self.expected[:cut]
         self.issued.extend(issued)
         self.now = now
         self.analog = analog
@@ -297,11 +377,101 @@ class Stream:
         require(
             all(self.now + 1 < t < 2**63 for t, _, _ in edges), "输入时刻超出 VSM 范围"
         )
-        self.expected.extend(e for e in edges if e[1] < 64)
+        for event in edges:
+            t, n, value = event
+            if n >= 64:
+                require(
+                    t == self.now + 2
+                    and n < 64 + len(self.wiring.analog)
+                    and integer(value, 0, 12000),
+                    "模拟输入超出交互窗口或量程",
+                )
+                name = list(self.wiring.analog)[n - 64]
+                timeout = self.wiring.inputs[name].get("settleTimeoutMs")
+                if timeout is not None:
+                    deadline = self.now + timeout * MS
+                    require(deadline <= MAX_PS, "滑端回读截止时刻超出 VSM 范围")
+                    self._pot_requests[name] = (self.now, deadline, self.analog[n - 64])
+                continue
+            require(
+                integer(n, 0, len(self.wiring.digital) - 1) and integer(value, 0, 2),
+                "数字输入编号或电平无效",
+            )
+            require(
+                not self.expected or t >= self.expected[-1][0],
+                "输入边沿必须按仿真时间排列",
+            )
+            if self.wiring.traced:
+                require((t, n) not in self._requested, f"同刻重复驱动 {n} @ {t} ps")
+                self._requested[t, n] = self.now
+            self.expected.append(event)
+
+    def pot_sample(self, name, target):
+        volts = self.analog[self.wiring.analog[name] - 64]
+        sample = {"ps": self.now, "kind": "voltage", "source": name, "value": volts}
+        cfg = self.wiring.inputs[name]
+        if "settleTimeoutMs" in cfg:
+            start, deadline, previous = self._pot_requests[name]
+            require(start < self.now <= deadline, "滑端回读超出仿真时间窗")
+            # V repeats the last SPICE accept. Only an unchanged value can wait.
+            status = "fail"
+            if abs(volts * 1000 - target) <= cfg.get("toleranceMv", 20):
+                status = "pass"
+            elif volts == previous and self.now < deadline:
+                status = "waiting"
+            sample.update(
+                requestedPs=start,
+                deadlinePs=deadline,
+                previousV=previous,
+                expectedMv=target,
+                status=status,
+            )
+        return sample
+
+    def input_events(self):
+        if not self.wiring.traced:
+            return []
+        names = list(self.wiring.digital)
+        events, stop = [], {}
+        for start, n, level in reversed(self.issued):
+            cfg = self.wiring.inputs[names[n]]
+            pin = cfg["pin"]
+            sample = pin_sample(
+                self.channels[pin],
+                start,
+                stop.get(n, self.now),
+                level,
+                cfg.get("releaseLevel"),
+            )
+            stop[n] = start
+            events.append(
+                dict(
+                    ps=start,
+                    kind="input",
+                    source=names[n],
+                    pin=pin,
+                    requestedPs=self._requested[start, n],
+                    executedPs=start,
+                    value="z" if level == 2 else level,
+                    **sample,
+                )
+            )
+        return events[::-1]
 
     def verify_inputs(self):
         # Read back the target net at the centre of every driven interval,
         # including consecutive identical bits. A release may leave a pull-up.
+        if self.wiring.traced:
+            for event in self.input_events():
+                t = event.get("violationPs", event["samplePs"])
+                actual = event.get("violationLevel", event["observed"])
+                detail = f"{event['pin']} 输入回读 {t} ps: {actual}"
+                if event["status"] == "untested":
+                    raise EvidenceMissing(detail)
+                require(
+                    event["status"] == "pass", detail + f"，期望 {event['expected']}"
+                )
+            return
         stop = {}
         names = list(self.wiring.digital)
         for start, n, level in reversed(self.issued):

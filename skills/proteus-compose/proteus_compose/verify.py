@@ -1,4 +1,5 @@
 """Read-only verification of a published project on a Proteus 8.17 desktop."""
+from contextlib import ExitStack
 from pathlib import Path
 import re
 import shutil
@@ -27,13 +28,22 @@ def parse_erc(text):
     return count
 
 
+def _owned_window(hwnd, pid):
+    import win32gui as gui
+    import win32process
+
+    if not hwnd or not gui.IsWindow(hwnd) or win32process.GetWindowThreadProcessId(hwnd)[1] != pid:
+        raise EvidenceMissing('SESSION.OWNERSHIP 窗口归属已变化')
+    return hwnd
+
+
 def capture(hwnd, pid, path):
     import win32gui as gui
     import win32process
     import win32api
     from PIL import ImageGrab
 
-    x, y, r, b = gui.GetWindowRect(hwnd)
+    x, y, r, b = gui.GetWindowRect(_owned_window(hwnd, pid))
     if gui.GetWindowPlacement(hwnd)[1] == 3:
         r, b = gui.ClientToScreen(hwnd, gui.GetClientRect(hwnd)[2:])
     x, y = max(0, x), max(0, y)
@@ -45,7 +55,9 @@ def capture(hwnd, pid, path):
             top = gui.WindowFromPoint((i, j))
             if win32process.GetWindowThreadProcessId(top)[1] != pid:
                 raise EvidenceMissing('Proteus 窗口被遮挡，未采样')
-    ImageGrab.grab((x, y, r, b)).save(path)
+    image = ImageGrab.grab((x, y, r, b))
+    _owned_window(hwnd, pid)
+    image.save(path)
 
 
 def ocr(image):
@@ -104,19 +116,23 @@ def wait_dialog(pid, title, previous=None):
     raise EvidenceMissing(f'未找到 {title} 窗口')
 
 
-def export_sdf(hwnd, pid, project, sch, report):
+def export_sdf(hwnd, pid, project, sch, report, *, desk=None):
     path = project.with_suffix('.SDF')
-    if path.exists():
+    if path.exists() or path.is_symlink():
         raise EvidenceMissing('目录中已有 SDF，未使用旧证据')
+    start = time.time_ns()
+    if desk is not None:
+        desk.export(hwnd, pid, path)
+        return inspect_sdf(project, sch, report, start)
+    from .desktop import _sdf_ready
     import win32con as c
     import win32gui as gui
     from core.driver import CMD_NETLIST_COMPILER
-    start = time.time_ns()
-    gui.PostMessage(hwnd, c.WM_COMMAND, CMD_NETLIST_COMPILER, 0)
+    gui.PostMessage(_owned_window(hwnd, pid), c.WM_COMMAND, CMD_NETLIST_COMPILER, 0)
     dialog = wait_dialog(pid, 'Netlist Compiler')
     for cid in (513, 1025, 2560):
-        gui.SendMessage(gui.GetDlgItem(dialog, cid), c.BM_CLICK, 0, 0)
-    gui.PostMessage(gui.GetDlgItem(dialog, 1), c.BM_CLICK, 0, 0)
+        gui.SendMessage(_owned_window(gui.GetDlgItem(dialog, cid), pid), c.BM_CLICK, 0, 0)
+    gui.PostMessage(_owned_window(gui.GetDlgItem(dialog, 1), pid), c.BM_CLICK, 0, 0)
     # The misspelling is the actual file dialog title on Proteus 8.17.
     save = wait_dialog(pid, ('Complile Netlist', 'Compile Netlist'), dialog)
     field = gui.GetDlgItem(save, 1148)
@@ -124,13 +140,15 @@ def export_sdf(hwnd, pid, project, sch, report):
     if gui.GetClassName(field) != 'ComboBoxEx32' or gui.GetClassName(button) != 'Button':
         raise EvidenceMissing('无法识别网表另存窗口')
     time.sleep(.25)
-    gui.SendMessage(field, c.WM_SETTEXT, 0, str(path))
-    gui.PostMessage(button, c.BM_CLICK, 0, 0)
+    gui.SendMessage(_owned_window(field, pid), c.WM_SETTEXT, 0, str(path))
+    gui.PostMessage(_owned_window(button, pid), c.BM_CLICK, 0, 0)
     deadline = time.monotonic() + 8
-    while not path.exists() and time.monotonic() < deadline:
+    while time.monotonic() < deadline:
+        if path.is_file() and not path.is_symlink() and _sdf_ready(path):
+            _owned_window(hwnd, pid)
+            return inspect_sdf(project, sch, report, start)
         time.sleep(.15)
-    time.sleep(.3)
-    inspect_sdf(project, sch, report, start)
+    raise EvidenceMissing('未找到本轮完整 SDF')
 
 
 def inspect_sdf(project, sch, report, start):
@@ -240,14 +258,14 @@ def export_frame(hwnd, pid, project, index):
 
     bmp = project.with_suffix('.BMP')
     target = project.parent / f'frame-{index}.png'
-    gui.PostMessage(hwnd, c.WM_COMMAND, CMD_EXPORT_BITMAP, 0)
+    gui.PostMessage(_owned_window(hwnd, pid), c.WM_COMMAND, CMD_EXPORT_BITMAP, 0)
     dialog = wait_dialog(pid, 'Export Bitmap')
     time.sleep(.2)
     # Current sheet, 200 DPI, display colours, file output (never the clipboard).
     for cid in (514, 1025, 1539, 3585):
-        button = gui.GetDlgItem(dialog, cid)
+        button = _owned_window(gui.GetDlgItem(dialog, cid), pid)
         if not gui.SendMessage(button, c.BM_GETCHECK, 0, 0):
-            gui.SendMessage(button, c.BM_CLICK, 0, 0)
+            gui.SendMessage(_owned_window(button, pid), c.BM_CLICK, 0, 0)
         if gui.SendMessage(button, c.BM_GETCHECK, 0, 0) != 1:
             raise EvidenceMissing(f'位图输出选项 {cid} 未选中')
     label = gui.GetWindowText(button)
@@ -255,9 +273,9 @@ def export_frame(hwnd, pid, project, index):
     compact = (ellipsis and len(prefix) > 12 and str(bmp).startswith(prefix)
                and tail == '\\' + bmp.name)
     if (Path(label) != bmp and not compact) or bmp.exists():
-        gui.PostMessage(dialog, c.WM_CLOSE, 0, 0)
+        gui.PostMessage(_owned_window(dialog, pid), c.WM_CLOSE, 0, 0)
         raise EvidenceMissing('位图输出位置与本轮目录不符')
-    gui.PostMessage(gui.GetDlgItem(dialog, 1), c.BM_CLICK, 0, 0)
+    gui.PostMessage(_owned_window(gui.GetDlgItem(dialog, 1), pid), c.BM_CLICK, 0, 0)
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
         if bmp.is_file() and not gui.IsWindow(dialog):
@@ -271,33 +289,33 @@ def export_frame(hwnd, pid, project, index):
 
 
 def desktop(project, sch, report, frames=False):
-    import win32con as c
-    import win32gui as gui
+    from .desktop import Desktop
+    from .health_session import paused_clock
     from core.driver import ProteusDriver, CMD_ERC_CHECK, CMD_RUN_SIM, CMD_PAUSE_SIM, CMD_STOP_SIM
-    drv = ProteusDriver()
-    proc = subprocess.Popen([str(drv.pds_exe), str(project)], cwd=project.parent)
-    hwnd = None
+    desk = Desktop(ProteusDriver().pds_exe)
+    gui, c = desk.gui, desk.con
     folder = project.parent
-    try:
-        hwnd = check(report, 'open', lambda: drv._wait_main_window(proc, project.stem))
-        report['window'] = dict(pid=proc.pid, title=gui.GetWindowText(hwnd))
+    with ExitStack() as stack:
+        hwnd, pid = check(report, 'open', lambda: stack.enter_context(desk.open(project, kind='verify')))
+        report['window'] = dict(pid=pid, title=gui.GetWindowText(hwnd), journal=desk.journal.path.name)
         gui.ShowWindow(hwnd, c.SW_MAXIMIZE)
         gui.SetWindowPos(hwnd, c.HWND_TOPMOST, 0, 0, 0, 0, c.SWP_NOMOVE | c.SWP_NOSIZE)
         time.sleep(1)
-        check(report, 'sdf', lambda: export_sdf(hwnd, proc.pid, project, sch, report))
+        check(report, 'sdf', lambda: export_sdf(hwnd, pid, project, sch, report, desk=desk))
         report['checks']['erc']['reason'] = '未取得可判读的 ERC 结果'
         gui.PostMessage(hwnd, c.WM_COMMAND, CMD_ERC_CHECK, 0)
-        dlg = wait_dialog(proc.pid, 'ELECTRICAL RULES CHECK')
+        dlg = wait_dialog(pid, 'ELECTRICAL RULES CHECK')
         gui.SetWindowPos(dlg, c.HWND_TOPMOST, 0, 0, 0, 0, c.SWP_NOMOVE | c.SWP_NOSIZE)
         time.sleep(.6)
         image = folder / 'erc.png'
         try:
-            capture(dlg, proc.pid, image)
+            capture(dlg, pid, image)
         finally:
-            gui.PostMessage(gui.GetDlgItem(dlg, 145), c.BM_CLICK, 0, 0)
+            gui.PostMessage(gui.GetDlgItem(gui.checked(dlg), 145), c.BM_CLICK, 0, 0)
         time.sleep(.5)
         if gui.IsWindowVisible(dlg) or not gui.IsWindowEnabled(hwnd):
             raise EvidenceMissing('ERC 窗口尚未关闭')
+        desk.journal.mark('erc', image=image.name, sha256=digest(image))
         check(report, 'erc', lambda: inspect_erc(image, report))
         if not frames:
             return
@@ -311,37 +329,139 @@ def desktop(project, sch, report, frames=False):
                 elapsed = time.monotonic() - start
                 time.sleep(.4)
                 stamp = folder / f'time-{i}.png'
-                capture_time(hwnd, stamp)
-                frame = export_frame(hwnd, proc.pid, project, i)
+                capture_time(gui.checked(hwnd), stamp)
+                frame = export_frame(gui.checked(hwnd), pid, project, i)
+                try:
+                    timing = paused_clock(stamp)
+                except EvidenceMissing as exc:
+                    timing = dict(pausedPs=None, reason=str(exc))
+                if timing['pausedPs'] is not None:
+                    desk.journal.callback(timing['pausedPs'], stamp.name)
+                desk.journal.mark('screenshot', image=frame.name, clockSha256=digest(stamp),
+                                  requestedPs=None, **timing)
                 report['frames'].append(dict(file=frame.name, sha256=digest(frame),
                                              timeImage=stamp.name, timeSha256=digest(stamp),
-                                             runWallSeconds=round(elapsed, 3)))
+                                             runWallSeconds=round(elapsed, 3), **timing))
         finally:
-            gui.PostMessage(hwnd, c.WM_COMMAND, CMD_STOP_SIM, 0)
-            time.sleep(.6)
+            if gui.owned(hwnd) and gui.running:
+                gui.PostMessage(hwnd, c.WM_COMMAND, CMD_STOP_SIM, 0)
+                time.sleep(.6)
         report['checks']['execution']['reason'] = '已采集原始帧，待复核仿真时间和引脚电平'
-    finally:
-        if hwnd and gui.IsWindow(hwnd):
-            gui.SetWindowPos(hwnd, c.HWND_NOTOPMOST, 0, 0, 0, 0, c.SWP_NOMOVE | c.SWP_NOSIZE)
-            if gui.IsWindowEnabled(hwnd):
-                gui.PostMessage(hwnd, c.WM_CLOSE, 0, 0)
-                try:
-                    proc.wait(timeout=6)
-                except subprocess.TimeoutExpired:
-                    report['window']['closePending'] = True
+
+
+def _erc_pixels(image):
+    """Read the 8.17.02 text viewer from its own printed alphabet, without a reference bitmap."""
+    from PIL import Image
+
+    with Image.open(image) as src:
+        if src.width < 640 or src.height < 310:
+            raise EvidenceMissing('ERC 原图尺寸不足')
+        ink = src.convert('L').point(lambda v: int(v < 154))
+    # At 100% DPI the viewer uses 8 px cells and a 17 px baseline interval.
+    bounds = ink.crop((15, 37, 220, 55)).getbbox()
+    if not bounds:
+        raise EvidenceMissing('ERC 缺少版本行')
+    left, top = 15 + bounds[0] - 1, 37 + bounds[1]
+
+    def cells(line, width):
+        y = top + 17 * line
+        return [ink.crop((x, y, x + 8, y + 10)).tobytes() for x in range(left, left + 8 * width, 8)]
+
+    # Only train from known labels, never from the result or wiring diagnostics.
+    headers = {0: '#I:ISIS Release 8.17.02 (Build 37159) (C) Labcenter Electronics 1990- 2024.',
+               1: '#I:Compiling design ', 4: 'ELECTRICAL RULES CHECK', 6: 'Design:',
+               7: 'Doc. no.:', 8: 'Revision:', 9: 'Author:', 10: 'Created:', 11: 'Modified:'}
+    alphabet = {}
+    for row, label in headers.items():
+        for char, shape in zip(label, cells(row, len(label))):
+            if char not in '012345789 ERCerorsfound.AI:':
+                continue
+            if alphabet.setdefault(char, shape) != shape:
+                raise EvidenceMissing('ERC 页眉字形不一致')
+    if len(set(alphabet.values())) != len(alphabet) or any(alphabet[' ']):
+        raise EvidenceMissing('ERC 页眉字形重叠')
+    # 6 is absent from the release string. Accept a new digit only if it recurs
+    # in numeric date fields and is the sole missing member of the decimal alphabet.
+    dates = [cells(i, 20)[10:] for i in (10, 11)]
+    digits = {alphabet[c] for c in '012345789'}
+    if all(row[4] == row[7] == dates[0][4] and row[4] not in digits for row in dates):
+        extra = [shape for row in dates for j, shape in enumerate(row) if j not in (4, 7) and shape not in digits]
+        if len(extra) > 1 and len(set(extra)) == 1 and extra[0] not in alphabet.values() and extra[0] != dates[0][4]:
+            alphabet['6'] = extra[0]
+    # The N of the independent Netlist heading is also present twice in <NONE>.
+    for row in (7, 8, 9):
+        label = cells(row, 16)[10:]
+        if label[1] == label[3] and label[4] == alphabet['E'] and label[1] not in alphabet.values():
+            alphabet['N'] = label[1]
+            break
+    table = {shape: c for c, shape in alphabet.items()}
+    summaries, warnings = [], []
+    for row in range(12, (ink.height - 40 - top) // 17):
+        y = top + 17 * row
+        line = ''.join(table.get(shape, '?') for shape in cells(row, 42)).rstrip()
+        if re.fullmatch(r'\?ARNIN\?:.*', line):
+            warnings.append(y)
+        if 'ERC error' in line:
+            summaries.append((line, y))
+    if len(summaries) != 1:
+        raise EvidenceMissing('ERC 汇总行缺失或不唯一')
+    line, y = summaries[0]
+    return dict(line=line, box=[left, y, left + len(line) * 8, y + 10], warningRows=warnings,
+                calibratedDigits=''.join(c for c in '0123456789' if c in alphabet))
+
+
+def review_erc(image, text_path):
+    """Read-only, separate from Windows OCR. Never manufacture a missing count."""
+    text = text_path.read_text(encoding='utf-8-sig')
+    data = dict(imageSha256=digest(image), textSha256=digest(text_path), status='untested',
+                method='8.17.02 viewer glyphs', numericCount=None)
+    try:
+        if re.search(r'^[uü]ndriven[:：]', re.sub(r'[^\S\n]', '', text.casefold()), re.M):
+            raise ValueError('ERC 报告未驱动的引脚，请核对 erc.png')
+        data.update(_erc_pixels(image))
+        match = re.fullmatch(r'(No|[0-9]+) ERC errors? found\.', data['line'])
+        if not match:
+            raise EvidenceMissing('ERC 原图未读到明确的错误数，请核对汇总行')
+        if match[1].isdigit():
+            data['numericCount'] = int(match[1])
+        else:
+            data['explicitNo'] = True
+        count = parse_erc(data['line'])
+        # Keep explicit No separate from numeric evidence. An OCR contradiction
+        # must not turn a multi-digit error or an obscured prefix into a pass.
+        for line in text.splitlines():
+            raw = re.fullmatch(r'(no|[0-9]+)ercerrors?found[.。，·]?', re.sub(r'\s+', '', line.casefold()))
+            if raw and raw[1] != 'no' and int(raw[1]) != count:
+                raise EvidenceMissing('ERC 原图与 Windows OCR 数量冲突')
+        data.update(status='pass', errors=count)
+    except EvidenceMissing as exc:
+        data['reason'] = str(exc)
+    except ValueError as exc:
+        data.update(status='fail', reason=str(exc))
+    return data
 
 
 def inspect_erc(image, report):
     from PIL import Image
+    from .diagnostics import write_new
     folder = image.parent
     enlarged = folder / 'erc-ocr.png'
     with Image.open(image) as original:
         area = original.crop((14, 34, min(600, original.width), original.height-40)).convert('L')
-        area.resize((area.width*2, area.height*2)).save(enlarged)
+        with enlarged.open('xb') as stream:
+            area.resize((area.width*2, area.height*2)).save(stream, format='PNG')
     text = ocr(enlarged)
-    (folder / 'erc.txt').write_text(text, encoding='utf-8')
-    report['erc'] = dict(image=image.name, text='erc.txt', method='Windows OCR')
-    report['erc']['errors'] = parse_erc(text)
+    original_text = folder / 'erc.txt'
+    with original_text.open('x', encoding='utf-8', newline='') as stream:
+        stream.write(text)
+    review = review_erc(image, original_text)
+    target = folder / 'erc-review.json'
+    write_new(target, review)
+    report['erc'] = dict(image=image.name, text=original_text.name, method='Windows OCR',
+                         review=target.name, reviewSha256=digest(target), numericCount=review['numericCount'])
+    if review['status'] != 'pass':
+        raise (ValueError if review['status'] == 'fail' else EvidenceMissing)(review['reason'])
+    report['erc']['errors'] = review['errors']
 
 
 def verify(project: Path, fw: Path | None, sch, run, report, frames=False):

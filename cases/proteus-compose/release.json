@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "coreManifestSha256": "75dd4446d89da7e427c1dacd6fbd8844a0c9e5b048bec645ef140804ee098a76",
+  "coreManifestSha256": "66fd6d4a1702227696074681cdecfc73a6cc0b635513579a849210bcc50a6568",
   "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
   "cases": {
     "e1_key": {
@@ -8,126 +8,126 @@
       "files": 50,
       "bytes": 382667,
       "publishedSha256": "d1e86c019d2b34b288aea357470ebdeb489a90f8606598f27019a807ae4e09cd",
-      "manifestSha256": "6cd5fbba83bf4b716b1cbe42e863e891a9e322e56262ae4c3bb3bd1a1e30358b",
-      "reviewSha256": "2731be2bb8acee412c7213037014225e32e9504bfacf5667c6d4b18c7ed3595b",
+      "manifestSha256": "8c5cb94b8b222e0fa57dc00e7cbeb9d7466b4692b8cc38d6969252bbcd11419f",
+      "reviewSha256": "1dde706073751d880a69b834ad6589177cb68d0e790edfaea5ea8d9439079fef",
       "calls": 13,
-      "zipBytes": 97131,
-      "zipSha256": "c29cf50eb8c39175ead3860d7048d958e40a70f2f2cbb3e40ce577d451f38361"
+      "zipBytes": 97133,
+      "zipSha256": "d058ca543e2893db7fc6aced5a502aaa8aa2cb5b407b4bd889ba1783e3de88e9"
     },
     "matrix": {
       "title": "4×4 矩阵键盘",
       "files": 19,
       "bytes": 375045,
       "publishedSha256": "919459720c6b1a5a6b4b1911b12428a3a7e4c0c589fae59ff3855109ac7a2085",
-      "manifestSha256": "67f2f469a2d89570f16136f631088d2fece8598ecc7dc74fdebd1b0c6a51ab9d",
-      "reviewSha256": "3de5cad44f5538d13279892b9911f1161bb08a4f29eeca4857060b7446f77390",
+      "manifestSha256": "7e6777a0a37605f0c8bf8928a4ddb122a6e4f41947d79acda7a5934b2eff4cc9",
+      "reviewSha256": "0fe5168f225772cde77c908087cffedab69d79f0273fed29304171be3536b8e5",
       "calls": 4,
-      "zipBytes": 65199,
-      "zipSha256": "25a3cecaece2f56f9606220e92c8f0a5bdbe16d4d1c3e874cf3b0ebb67797247"
+      "zipBytes": 65202,
+      "zipSha256": "40441a3a1d89d442e6e02670a0f150f0aa7eee483bfc31fe9c479c13c3ab73a3"
     },
     "seven_segment": {
       "title": "七段数码管动态扫描",
       "files": 16,
       "bytes": 94427,
       "publishedSha256": "b8cfc659e0080aadf42f29e49a83add765c0dec87724611a5f12384225721048",
-      "manifestSha256": "296aa238aa66da73dc9c24f83c539c7f7c1c5e8ba5ca9c0a6602bb55424c239b",
-      "reviewSha256": "68fcdefa837ace358addb00b007c8d7e417bb70a76e3b9c8b580191a40d7986f",
+      "manifestSha256": "b4deaefa01cf294436f2613594ff9c4ff63740c7f52991b4c824faafeb6337d5",
+      "reviewSha256": "d1aa8b7ec34703d974d40a855e30baba7c2faa6a9d1cbf70265c1cdd01792a14",
       "calls": 3,
-      "zipBytes": 38748,
-      "zipSha256": "7f8183a6538f32a58247f672359c2ce70ec0298d5b8d347a1a3b0248265604fe"
+      "zipBytes": 38749,
+      "zipSha256": "c915af1bedd0e78aa1fe3ef2f7790e3e0eb52dc4ecfaa5ef3d5b423edd0209bc"
     },
     "pwm": {
       "title": "PWM 与蜂鸣器",
       "files": 16,
       "bytes": 102822,
       "publishedSha256": "ac75541256a7d60b631d93d48404ba696a0f14e200eb280f6b9707ed057a7c6a",
-      "manifestSha256": "9821f638f7a698c2e6e6a589daf30d7640bd2927cb4119c111735e2c2521d3d8",
-      "reviewSha256": "6b1086f9034c3e491c5caab5117e0700f6ba5d185efef79d75210973bdd73172",
+      "manifestSha256": "cb2d29bd6be89e432d3eb0e7bfddf74e94ac14c27ff15fb81156478002ffedaf",
+      "reviewSha256": "c5415b7870e0748a54150632d86e19e95209bffe6157f0a98914cb6c1337fc37",
       "calls": 3,
-      "zipBytes": 39873,
-      "zipSha256": "3faf3ef46f46ebc1b47d54eda6036a2a347ff153c076edc8f3c0e5aabec5f28e"
+      "zipBytes": 39879,
+      "zipSha256": "342c540682b9523452365105ffedf97702af9ed476778d7fa9d1714807e616d9"
     },
     "counter": {
       "title": "74LS160 数字逻辑计数器",
       "files": 19,
       "bytes": 127401,
       "publishedSha256": "3bd7ff5b2dadb830e3de359a2024297fc4420c30b787d14a0aeb8e7db1b16cd1",
-      "manifestSha256": "88cc59c4bcca3ccce2a90d31251fbfeb1c71ec9268e6082525832abb5e969cce",
-      "reviewSha256": "6177f804ab15b5579be728c3d2441ce732450eeff1883e8ad7f86d1d1f06e7f8",
+      "manifestSha256": "42b2d428106772d06e1d6f436f250b56a2e92179af2004e0afe1273eeb4b6be3",
+      "reviewSha256": "0e4e101e47c20504e6caa6e81267cbe7a8002f8ee092b6f9478d9c0a165112b7",
       "calls": 5,
-      "zipBytes": 50040,
-      "zipSha256": "c3df2717f6aa7ce2bfc08a622ebab5164ebddf5e32f97f3ebe72443216b9f56f"
+      "zipBytes": 50046,
+      "zipSha256": "64fc4d2e82aee09f81f50ee786f625e17998ebaf69172c922c6e4f8c9c540854"
     },
     "stm32f103": {
       "title": "STM32F103 与 Blue Pill",
       "files": 94,
       "bytes": 546791,
       "publishedSha256": "f9a884b4a97e4a91ccc07d4301284a38131b455e0ac7baf37332d8c1b9ff7f07",
-      "manifestSha256": "eb7e64e72934345118f038053c6063b423e5864b335fc948780a47e527e60356",
-      "reviewSha256": "9e6f9e759236190ae5132a7c809158940fa6557e1d7403ab9d659d68c371a180",
+      "manifestSha256": "4ee04d8f826cd8eab9c7b58e256feca2edd890df258819d75389412ee88734fc",
+      "reviewSha256": "59e7f65cf8f63fb6a68caf084e2ca21bf36cb2f32818a28cf5098796de535e1c",
       "calls": 17,
       "zipBytes": 218703,
-      "zipSha256": "93a56a469c627e7d19078b516ac286b23ef3a415e4c6182caac2811a9d873931"
+      "zipSha256": "703da2f82ffd7512cc96feaaf936ebf2981031eefbe96935efce22cbc881999d"
     },
     "stm32f401": {
       "title": "STM32F401 基础外设",
       "files": 115,
       "bytes": 1099949,
       "publishedSha256": "060eb767efce4637351966ee2f48afc3abfc127871d47e99ffa929fe2b83fe23",
-      "manifestSha256": "f1f17026b242aaa7ba1aab3b34c36e7597ed1fe94691e93c11583eb4840ee072",
-      "reviewSha256": "6cc0390cda7c811b6ecc299e7947b64e346bf326e0d90cf6da1a1cc5cb7bb478",
+      "manifestSha256": "4198c465b4e4a36acf0a8130ef192ecbcecec7bffda4b3a3e1a2bdc804699c5f",
+      "reviewSha256": "2a39294b6c52517116ff4a9bee5cd0b49f983f64a4f2d40e38737d6f60af48d5",
       "calls": 20,
       "zipBytes": 299464,
-      "zipSha256": "307cca9d6d58296ea9d03be37c1d6632d05c7491e96ce2d918b6c4ce939859f6"
+      "zipSha256": "98b1d86431b4bf9d8c9768de00172899846b1e8a949715ac61956ee41264ae69"
     },
     "oled": {
       "title": "OLED 与 I²C",
       "files": 44,
       "bytes": 1912255,
       "publishedSha256": "39ea5b1c6a51253a195a444472629d421a47965cda9893b06406ffd618a50c30",
-      "manifestSha256": "1e5e9bc4c78fcf2dc76a2273e85e7f4f34d66be15512b9655db9dcd21ced3663",
-      "reviewSha256": "4260eebc615552bda7b692eb4180723c810ba5f3e792a561bba23b2f4f76d36a",
+      "manifestSha256": "6a01fb723c0cdd1266663f672b4c9e45693e258ac319a776ab281d8f758ab80c",
+      "reviewSha256": "93f7bbc31149729efcbbe2cf2e95df0a37033769a4936ba2a235427dc39881c6",
       "calls": 5,
       "zipBytes": 696515,
-      "zipSha256": "a44ebf1e5669c5b132c81ae27807370595f10e1b258c64e157ffcd321e852872"
+      "zipSha256": "c020f169951875837858bb5f1c5bb7a6b0ca88358cdddbf199168e0d99b27268"
     },
     "rtos": {
       "title": "FreeRTOS 调度与队列",
       "files": 136,
       "bytes": 1131574,
       "publishedSha256": "abfc320af1c3cf850fc634d92b5409c4ac5ffa0953006cb8704e54edeaa35d0b",
-      "manifestSha256": "67c77301b61d7396140d107de89bb975b9d16ea84223b652e4a12b697b41c33c",
-      "reviewSha256": "eb7d5de4d7e201883eb7a5d25a790c2b47c2c95b7ed6c89e9a9c55e481c1f245",
+      "manifestSha256": "378bd299240e71ba2462a81127854fe3c380421f56ff53d69f3dfb940b476f4c",
+      "reviewSha256": "b9d8a2c5f7db134f36adabe246b88406775325737f3a890162a638d2b00ed035",
       "calls": 11,
-      "zipBytes": 611100,
-      "zipSha256": "12ebd220258d80eab4542058ca49973dfdada3c4ee3d882947b758871039b41f"
+      "zipBytes": 611103,
+      "zipSha256": "7c3d406da1e7b66495dd7a1f6ff800ede2700dc82c2ea1d897cd08adfbbf6e50"
     },
     "sensors": {
       "title": "传感器与通信协议",
       "files": 54,
       "bytes": 1251829,
       "publishedSha256": "9c51b60d2f3641b3b5b8d81decb98ce3339b41f99cd52a66011f3b0514d3f5ef",
-      "manifestSha256": "036fc5ef720a70f3af74a4edaccc3b1d5a640d80c7ce674ae36f1b0b262d037f",
-      "reviewSha256": "f4e087755e362d46d7eacd0ea8f0678976ceefa62178e088835409207dd44cf5",
+      "manifestSha256": "5833fb0109232813de0f33463649cc1fcb3f16c324c905e96358698fef882f87",
+      "reviewSha256": "cdbf43a052ad3becd18f4ec4c43e4439cb205e080e08a8e2b70d510dbcbce0ea",
       "calls": 13,
       "zipBytes": 129428,
-      "zipSha256": "b7af2a87fcd8ae1d3bcaf7c0f256d72a95f1dc8d5dfa2bd337c7129314645f11"
+      "zipSha256": "fbfccc0e9f657d606e1c2799405ff9633f9d19680afef90be4f58b3c3bec81e1"
     },
     "reliable": {
       "title": "关节伺服加固版 J6–J15",
       "files": 126,
       "bytes": 9464180,
       "publishedSha256": "b1618ebb8e03a56012c49323faf7f754614f91c8ed488fb6148cd16b04e63ad9",
-      "manifestSha256": "c394d74f32ad13bc2dd48619d343cb813517e2f12d4fc6c8cd7be3c14f12e96b",
-      "reviewSha256": "83db7edf9dc75cd6b5c6af11554f9036d9573ed70d4d5c1be4c705bb97a72c7b",
+      "manifestSha256": "c2e132f2d0aa6912c10449dd36547307128bf21e3121d6877eb7bc92926b6a83",
+      "reviewSha256": "833fcd1726de49ed0927831e4f8c1dc334f55f53c36931882a2e731ddd512ac5",
       "calls": 6,
-      "zipBytes": 2149497,
-      "zipSha256": "84b0c0733192eefe799a9beed2cc31a158ed4568432b1c2d6a86ae896481139b"
+      "zipBytes": 2149502,
+      "zipSha256": "83b3e7122336c9a2d6c12d87bd578e52d9254db1f93e85551f9114efb66eff69"
     },
     "joint": {
       "files": 301,
       "bytes": 14322956,
-      "manifestSha256": "61ff121807413921ff10533c5dcba8142357e2597d38ffacb4fa58182fbcc25d",
+      "manifestSha256": "17bdb4203cc3b0ee5d11e0821147909e8f2da36d09c03eae1dd77cb62cd0e070",
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "ce7ba129e332d9236d99ace49db38b6990ba1b9499f0ee3bbc855de1a0603bb1",
       "reviewSha256": "0fe961f83b8444839a945e732b0cc7da83cf7d40e2f91df3dd1d4c5362edf503",
@@ -138,13 +138,13 @@
         "memory": "pass"
       },
       "title": "关节伺服 J1–J5",
-      "zipSha256": "db011670ed62f2bc247c1b38dfc1e1bcb5ff3056fe978383fbc62418ad32e309",
+      "zipSha256": "2affad77da1d80be36e8ef948c06d2b71afcbbcbdd0db7855396e9986138f1f4",
       "zipBytes": 4129512
     },
     "dual": {
       "files": 185,
       "bytes": 50485359,
-      "manifestSha256": "230da3cc99858051d0f9d59ecbe309453b16d05535d317a413bbb0dab7c2abe3",
+      "manifestSha256": "5200d5131925df1e89da50cdb00ae558a28c3a059d674f391000645a032a1ce1",
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "97cabf9cbd81951bf7151b9dbf77b9dc48f4d8cb83b3e205ad7aadebe804c510",
       "reviewSha256": "36fb1ce8b6d16f143d50d31f29bd86a9bbe1994bf86c2bf79bdc85cdadf791ce",
@@ -152,13 +152,13 @@
         "scenarios": 24
       },
       "title": "双轴同步控制",
-      "zipSha256": "b4b91ad32f279a51141ee0dd760e21b1f14fe580c46871ded69deea96bae9dfe",
-      "zipBytes": 9333582
+      "zipSha256": "edf0c04f1ae79c34fbab757bf2c0ac8618021da7b9ae93ce559144ab485cd9e5",
+      "zipBytes": 9333584
     },
     "demo": {
       "files": 312,
       "bytes": 82120743,
-      "manifestSha256": "dab702d66dae9c0af0d047a9c0375d3114e103a3d8be79eb40168edd368d1819",
+      "manifestSha256": "0ccc16d02c165adb404e2bd1564f1dd081423414e247fa040bd064223544fe07",
       "publishedRevision": "c297f74d7750ca2281bf050d0b9af06125e4e7bb",
       "publishedSha256": "709a86034f801ddf51b1ec3cf4787395be40ad4506e788c257d13b573c5b917e",
       "reviewSha256": "731f7512247422bfacadf29da57a428afdf3109d7ccb3fa31bd1329d011329a3",
@@ -169,14 +169,14 @@
         "pixels": "pass"
       },
       "title": "双轴独立演示",
-      "zipSha256": "4a76301c511ae20cac3946efe0fb932e77dfc611c0aec65bdd96aad534707fd6",
+      "zipSha256": "7a1947095505dc65123cd692e4b59968f4467c4508144de548246bd99df6ca4b",
       "zipBytes": 19543676
     }
   },
   "core": {
-    "sourceRevision": "2ecadfd776f115496f5bd5767c660b91ed5911aa",
-    "zipSha256": "e7647ede1d0a793d11125de1f977672cf275a62454237b328ccac81399fcb3dc",
-    "zipBytes": 703861
+    "sourceRevision": "004089c78afa8531e53da337a707ff63f838ace4",
+    "zipSha256": "32a2b3e64a1f8e42d0520d43cc4273fd00453eb00793bf7a24fd652b3f500631",
+    "zipBytes": 1002218
   },
   "bundle": {
     "cases": [
@@ -192,8 +192,8 @@
       "sensors",
       "reliable"
     ],
-    "catalogSha256": "058f3366daef01b539a26b08a10d33f9a3f93a42d6c225c58e5c8d7b51080667",
-    "zipSha256": "bdac8f6c21829b100fda1730a0bd09ea66f213a3cca4803dbd955cbb87ba64ec",
-    "zipBytes": 5143220
+    "catalogSha256": "07dbbb00ecb294900c9e3cd1384eed8e8d5ea5557ddcf7655c9e25a9f0d03a38",
+    "zipSha256": "bf789edaaab89d4ae233bcecebcedd9209f45bce3eadec55f10843c3aeec397c",
+    "zipBytes": 5442723
   }
 }

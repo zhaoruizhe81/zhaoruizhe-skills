@@ -3,7 +3,7 @@
 An action is returned unchanged. The caller applies it (press defaults to
 40 ms, serial input to RX) and acknowledges dispatch by calling advance again.
 Events are deltas, in wire order for equal timestamps. GPIO traces are cumulative
-within one session. A restart begins a new session with its own time origin.
+within one session. Both restart and reopen start a new simulation clock.
 """
 
 import re
@@ -12,9 +12,11 @@ from heapq import merge
 from itertools import groupby
 from math import isfinite
 
+from .stimulus import assess, compile_batch, pot_steps
+
 _MS = 10**9
 _POSITION = re.compile(r"\bPOS(?:[ \t]*[:=][ \t]*|[ \t]+)([+-]?\d+)[^\w.]")
-_ACTIONS = {"action", "press", "serial", "drive", "setPot", "screenshot"}
+_ACTIONS = {"action", "press", "serial", "drive", "setPot", "screenshot", "stimulus"}
 _PWM = (
     ("frequencyHz", "frequencyToleranceHz"),
     ("dutyPercent", "dutyTolerancePercent"),
@@ -28,6 +30,8 @@ _EVENT_FIELDS = {
         "ack": bool,
     },
     "pixel": {"x": (0, None), "page": (0, None), "byte": (0, 255)},
+    "spi": {"index": (0, None), "mosi": (0, 0xFFFFFFFF), "miso": (0, 0xFFFFFFFF)},
+    "quadrature": {"count": (None, None), "delta": (-1, 1), "continuous": bool},
 }
 _FIELDS = {
     "action": set(),
@@ -35,6 +39,7 @@ _FIELDS = {
     "serial": {"input"},
     "drive": {"value"},
     "setPot": {"value"},
+    "stimulus": {"seed", "minPulsePs", "untilMs"},
     "screenshot": set(),
     "delayMs": set(),
     "uart": {"source"},
@@ -50,6 +55,8 @@ _FIELDS = {
     },
     "i2c": {"source"},
     "pixel": {"source"},
+    "spi": {"source"},
+    "quadrature": {"source"},
 }
 
 
@@ -115,8 +122,11 @@ def _validate(step, index):
         _number(step["tolerance"], "tolerance", 0)
 
     if op == "action":
-        if value != "restart" and not (value == "start" and index == 0):
-            raise ValueError("expected initial start or restart")
+        if value not in ("restart", "reopen") and not (value == "start" and index == 0):
+            raise ValueError("expected initial start, restart or reopen")
+    elif op == "stimulus":
+        if not isinstance(value, list) or not value:
+            raise ValueError("stimulus requires a nonempty list")
     elif op == "delayMs":
         _time(value, op)
     elif op in ("serial", "uart", "oled"):
@@ -195,12 +205,24 @@ class Engine:
             raise ValueError("steps must be a nonempty list")
         self._timeout = _time(plan.get("timeoutMs", 2000), "timeoutMs")
         self._steps = []
+        self._batches = {}
+        self._inputs = plan.get("inputs", {})
         for index, step in enumerate(plan["steps"]):
             try:
-                op, spec = _validate(step, index)
+                expanded = (
+                    pot_steps(step, plan.get("tickMs", 5))
+                    if isinstance(step, dict) and "potSequence" in step
+                    else [step]
+                )
+                for action in expanded:
+                    op, spec = _validate(action, index)
+                    if op == "stimulus":
+                        self._batches[len(self._steps)] = compile_batch(
+                            spec, self._inputs, plan.get("channels", {})
+                        )
+                    self._steps.append((op, spec, action))
             except ValueError as exc:
                 raise ValueError(f"steps[{index}]: {exc}") from exc
-            self._steps.append((op, spec, step))
         self.results = []
         self.status = "running"
         self.index = 0
@@ -240,7 +262,21 @@ class Engine:
             return []
         if self._pending:
             restart = self._steps[self.index][0] == "action"
-            self._finish(self._now)
+            if self.index in self._batches:
+                edges, duration = self._batches[self.index]
+                if now_ps < self._now + duration:
+                    raise ValueError("批次尚未执行完毕")
+                status, evidence = assess(
+                    edges, self._inputs, channels, self._now, now_ps
+                )
+                # As for press/serial, let subsequent conditions consume feedback
+                # collected during the action. A new dispatch still uses now_ps.
+                evidence["verifiedPs"] = now_ps
+                self._finish(
+                    self._now if status == "pass" else now_ps, status, evidence=evidence
+                )
+            else:
+                self._finish(self._now)
             self._pending = False
             if restart:
                 self._since = self._now = 0

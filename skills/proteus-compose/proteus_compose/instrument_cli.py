@@ -35,6 +35,7 @@ def register(sub):
     make.add_argument('--firmware', type=Path)
     inject = modes.add_parser('inject', help='在完整回读的工程副本上按网络添加一台或多台仪表')
     inject.add_argument('project', type=Path, metavar='PROJECT')
+    inject.add_argument('--manifest', type=Path, help='核对 v3 节点与工程绑定')
     evidence = inject.add_mutually_exclusive_group()
     evidence.add_argument('--verify', action='store_true', help='在 Windows 重开注入后的副本，导出并核对新 SDF')
     evidence.add_argument('--sdf', type=Path, metavar='EXISTING', help='只离线比对已导出的逻辑 SDF')

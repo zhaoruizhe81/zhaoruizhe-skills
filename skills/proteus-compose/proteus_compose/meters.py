@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from .command_registry import add_command
+from .command_registry import add_command, desktop_arg
 from .evidence_io import digest
 from .validation import read_json, require
 from . import diagnostics, injection_review, injection
@@ -29,6 +29,14 @@ def register(sub):
     capture.add_argument('--plan', type=Path, required=True, help='总线、触发窗、软件缓存和 I²C 设置')
     capture.add_argument('--pins', nargs='+', help='仅单组 .raw 按 A–D 顺序命名')
     capture.add_argument('-o', '--output', type=Path, help='新的 JSON 报告')
+    panel = modes.add_parser('panel', help='原生逻辑分析仪多轮捕获或复判')
+    panel.add_argument('project', type=Path, help='带单台分析仪的独立工程')
+    panel.add_argument('--plan', required=True, type=Path, help='面板通道、总线与取数计划')
+    mode = panel.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--replay', type=Path, help='已有 panel.json 所在目录')
+    mode.add_argument('--out', type=Path, help='Windows 实采新目录')
+    panel.add_argument('-o', '--output', type=Path, help='新的 JSON 报告')
+    desktop_arg(panel)
 
 
 def bind(project, base, plan, receipt):
@@ -88,6 +96,9 @@ def execute(args, report):
     if args.operation == 'capture':
         from .logic_analyzer import execute as capture
         return capture(args, report)
+    if args.operation == 'panel':
+        from .meters_panel import execute as panel
+        return panel(args, report)
     receipt = args.receipt or args.project.with_name('instrument.report.json')
     sources = {'project': args.project, 'base': args.base, 'plan': args.plan, 'receipt': receipt}
     for name in ('capture', 'calibration'):

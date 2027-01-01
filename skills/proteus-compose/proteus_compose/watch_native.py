@@ -11,7 +11,7 @@ from .arm_image import load_arm_image
 from .native_pixels import clock_us
 from .project_io import copy_files, read_project
 from .project_transaction import staged_project
-from . import watch_calibration, watch_pixels as pixels
+from . import watch_calibration, watch_display, watch_joint, watch_pixels as pixels
 
 
 def _need(condition, message):
@@ -62,7 +62,7 @@ _bind = bind_project
 
 
 def validate(plan, nodes):
-    _fields(plan, '', ('version', 'backend', 'points'), ('source', 'breakpoint'))
+    _fields(plan, '', ('version', 'backend', 'points'), ('source', 'breakpoint', 'joint', 'peer'))
     _integer(plan['version'], 2, 2, 'version')
     _need(plan['backend'] in ('pds-8.17-cm3', 'pds-cm3'), '原生调试后端未校准')
     if 'source' in plan:
@@ -93,19 +93,28 @@ def validate(plan, nodes):
         if 'expect' in p:
             _fields(p['expect'], where+'/expect', ('value',))
             _integer(p['expect']['value'], 0, (1 << bits)-1, where+'/expect/value')
+    watch_joint.validate(plan, nodes)
+    if 'peer' in plan:
+        peer = plan['peer']
+        _fields(peer, '/peer', ('node', 'programSha256', 'source', 'sourceSha256'))
+        _filename(peer['source'], ('.c', '.cpp', '.s'))
+        _choice(peer['node'], '/peer/node', nodes)
+        _same(peer['programSha256'] == nodes[peer['node']]['sha256']
+              and peer['source'].casefold() != plan.get('source', '').casefold(), '对端 PROGRAM 或独立源码名不符')
     if 'breakpoint' in plan:
         bp = plan['breakpoint']
         hashes = ('sourceSha256', 'programSha256', 'fileLabelSha256', 'rowSha256')
         _fields(bp, '/breakpoint', ('node', 'start', 'line', 'pc', 'expectHit', *hashes))
-        _need(len(nodes) == 1 and bp['node'] == 'U1' and nodes['U1']['program'].lower().endswith('.elf'),
-              '源码断点仅校准单节点 U1 ELF')
+        _same(bp['node'] != plan.get('peer', {}).get('node'), '断点和对端源码不能指向同一节点')
+        _need((len(nodes) == 1 or 'joint' in plan) and bp['node'] in nodes
+              and nodes[bp['node']]['program'].lower().endswith('.elf'), '源码断点需要单节点或显式联合计划及对应 ELF')
         _choice(bp['start'], '/breakpoint/start', ('paused', 'entry'))
         _integer(bp['line'], 1, 28, '/breakpoint/line')
         _integer(bp['pc'], 0x08000000, 0x0800fffe, '/breakpoint/pc')
         _same(bp['pc'] % 2 == 0 and type(bp['expectHit']) is bool, 'pc 必须半字对齐，expectHit 必须为布尔值')
         _same('source' in plan and all(isinstance(bp[k], str) and re.fullmatch('[0-9a-f]{64}', bp[k]) for k in hashes),
               '断点需要源码文件名、源码、固件和显示行的完整 SHA-256')
-        _same(bp['programSha256'] == nodes['U1']['sha256'], '断点与 PROGRAM 不同版')
+        _same(bp['programSha256'] == nodes[bp['node']]['sha256'], '断点与 PROGRAM 不同版')
 
 
 def _capture(out, project, paths, inputs, nodes, plan, profiles=None):
@@ -148,6 +157,11 @@ def execute(args, report):
         paths[ref] = project.parent/node['program']
         inputs[ref] = node['sha256']
     bp = plan.get('breakpoint')
+    if 'peer' in plan:
+        peer = plan['peer']
+        path = paths['peer'] = args.plan.parent/peer['source']
+        _same(not path.is_symlink() and digest(path) == peer['sourceSha256'], '对端源码与计划不符')
+        inputs['peer'] = peer['sourceSha256']
     if 'source' in plan:
         path = paths['source'] = args.plan.parent/plan['source']
         _same(not path.is_symlink(), '调试源码不能是符号链接')
@@ -186,6 +200,9 @@ def execute(args, report):
     profile = _profile(raw, receipt, profiles, project, legacy)
     report['calibration'] = watch_calibration.summary(profile)
     observation = review(source, project, plan, inputs, nodes, raw, legacy, profile)
+    if 'joint' in plan:
+        watch_joint.synchronize(plan, observation, nodes)
+        checks['jointTiming'] = 'pass'
     _same(all(digest(p) == inputs[k] for k,p in paths.items()) and digest(trace) == report['traceSha256'],
           '处理期间原始记录、计划、工程或固件变化')
     report['observation'] = observation
@@ -197,13 +214,20 @@ def execute(args, report):
 
 def _profile(raw, receipt, profiles, project, legacy):
     if not legacy:
-        _integer(raw['version'], 2, 3, 'watch.raw.version')
+        _integer(raw['version'], 2, 4, 'watch.raw.version')
     if (legacy and 'calibration' not in raw) or (not legacy and raw['version'] == 2):
         _same('calibration' not in raw and (receipt is None or 'calibration' not in receipt), '旧记录混入新版校准绑定')
         return watch_calibration.historical(raw['pds'], profiles)
     _need('calibration' in raw and (receipt is None or 'calibration' in receipt), '缺少采集校准绑定')
     _need('language' in raw['pds'], '原始记录缺少 PDS 界面语言')
-    profile = watch_calibration.select(raw['pds'], profiles, project.stem, raw['title'])
+    pds = raw['pds']
+    if not legacy and raw['version'] == 4:
+        _need('dpi' in pds and 'frame' in raw, '缺少主窗尺寸或 DPI')
+        pds = dict(pds, frame=raw['frame'])
+    elif not legacy:
+        _same('dpi' not in pds and 'display.json' not in raw['files'], '旧格式混入新版显示测量')
+        profiles = [p for p in profiles if 'dpi' not in p['pds']]
+    profile = watch_calibration.select(pds, profiles, project.stem, raw['title'])
     binding = fingerprint(watch_calibration.summary(profile))
     _same(fingerprint(raw['calibration']) == binding and (receipt is None or fingerprint(receipt['calibration']) == binding),
           '校准配置或来源与采集绑定不符')
@@ -241,14 +265,17 @@ def _origin(folder, project, plan, inputs, nodes, raw, legacy):
         work = folder/'project'
         _need(not work.is_symlink(), '采集副本目录为链接')
     files = {project.name: inputs['project'], **{n['program']: n['sha256'] for n in nodes.values()}}
-    if 'source' in plan:
-        source = plan['source']
+    _need(not legacy or 'peer' not in plan, '旧记录没有独立的对端源码绑定')
+    for key in ('source', 'peer'):
+        if key not in plan:
+            continue
+        source = plan[key] if key == 'source' else plan[key]['source']
         source_copy = (folder if legacy else work)/source
-        _same(raw['files'][source_copy.relative_to(folder).as_posix()] == inputs['source'], '原始源码副本摘要不符')
+        _same(raw['files'][source_copy.relative_to(folder).as_posix()] == inputs[key], '原始源码副本摘要不符')
         # Some transfers omit .c files. The explicitly supplied source was
         # hashed against the plan and the capture index, never inferred from an ELF.
         if source_copy.exists() or source_copy.is_symlink():
-            evidence_file(source_copy.parent, source, inputs['source'])
+            evidence_file(source_copy.parent, source, inputs[key])
     # Earlier nested projects predate recording child paths in the raw index.
     nested = (legacy and work != folder and len(nodes) == 1 and nodes['U1']['program'].lower().endswith('.hex')
               and 'stop' not in raw and not any('/' in k for k in raw['files']))
@@ -316,8 +343,8 @@ def _values(frame, windows, points, dual, opened, rects, *, pc=False):
             data = pixels.memory(frame, windows, ref, dual, point['address'], point['bits']//8, rects=rects)
             result = dict(bytes=data.hex(), value=int.from_bytes(data, point['endian']))
         values[point['id']] = dict(node=ref, **result)
-    if pc:
-        return values, pixels.registers(frame, windows, names=['PC'], rects=rects)['pc']
+    if pc and 'CM3\\Registers - '+pc in opened:
+        return values, pixels.registers(frame, windows, pc, dual=dual, names=['PC'], rects=rects)['pc']
     return values, None
 
 
@@ -393,12 +420,12 @@ def review(folder, project, plan, inputs, nodes, raw, legacy, profile):
                 continue  # The menu hint covers the clock.
             frame = im.convert('RGB')
             if key == 'running' or (key == 'resumed' and not auto):
-                item.update(runningFrameUs=clock_us(frame), runningBarUs=clock_us(bar))
+                item.update(runningFrameUs=clock_us(frame.crop(profile['bar'])), runningBarUs=clock_us(bar))
                 _need(0 < item['runningFrameUs'] <= item['runningBarUs'], '运行时间缺失或倒退')
                 continue
             _same(frame.crop(profile['bar']).tobytes() == bar.convert('RGB').tobytes(), f'{key} 独立时间栏不符')
             if auto and key in ('resumed', 'auto-1', 'auto-2'):
-                item.update(pixels.breakpoint_time(bar))
+                item.update(pixels.breakpoint_time(bar, bp['node']))
             else:
                 item['pausedNs'] = pixels.paused_ns(bar)
         if key == 'pause':
@@ -415,14 +442,14 @@ def review(folder, project, plan, inputs, nodes, raw, legacy, profile):
         if bp and key in ('read-2','breakpoint','resumed','auto-1','auto-2','stopped'):
             pixels.source_row(frame, windows, bp, 'arrow' if auto and after else key != 'read-2', rects=rects)
             item['marker'] = 'arrow' if auto and after else key != 'read-2'
-            item['sourceTextSha256'] = pixels.source_text(frame, bp['line'], rects=rects)
+            item['sourceTextSha256'] = pixels.source_text(frame, bp['line'], rects=rects, ref=bp['node'])
             _same(item['sourceTextSha256'] == records['read-2']['sourceTextSha256'], '显示行号或源码内容发生变化')
         if not after:
             _same(item['pausedNs'] == records['pause']['pausedNs'], f'{key} 暂停时刻变化')
         # Only the observed stop mode determines which stable pair to evaluate.
         points = [] if auto and not after else plan['points']
-        item['samples'], pc = _values(frame, windows, points, dual, expected, rects, pc=bool(bp))
-        if bp:
+        item['samples'], pc = _values(frame, windows, points, dual, expected, rects, pc=bp and bp['node'])
+        if pc is not None:
             item['pc'] = pc
     if 'running' in records:
         _need(records['running']['runningBarUs']*1000 <= records['pause']['pausedNs'], '暂停时刻早于运行')
@@ -436,11 +463,15 @@ def review(folder, project, plan, inputs, nodes, raw, legacy, profile):
               and stop['hostNs'] > raw['frames'][-1]['hostNs'] and len(visible) == 1 and not visible[0]['root']
               and visible[0]['hwnd'] == hwnd and visible[0]['title'] == title, '停止后未确认只剩本轮主窗口')
     journal = _journal(folder, copy, raw, hwnd, nested, legacy)
+    if not legacy and raw['version'] == 4:
+        journal['display'] = watch_display.verify(raw, check, profile['frame'], hwnd)
     _same(all(digest(p) == expected for p,expected in checked.items()), '复判过程中原始帧变化')
     result = dict(pds=raw['pds'], desktop=journal, frames=records, handles=handles,
                   menuCommands=[cmd for _,cmd in panes], legacy=legacy)
     if 'source' in plan:
         result['sourceCopyPresent'] = ((folder if legacy else copy.parent)/plan['source']).is_file()
+    if 'peer' in plan:
+        result['peerSourceCopyPresent'] = (copy.parent/plan['peer']['source']).is_file()
     return _observations(records, plan, auto, result)
 
 
@@ -502,7 +533,10 @@ def evaluate(plan, observation, report):
                         evidence=first['frame'], pausedNs=first['pausedNs'], reason='原生读数不符')
         results.append(dict(point=p, actual=actual, status='fail' if mismatch else 'pass' if 'expect' in p else 'untested'))
     report['evaluation'] = dict(firstDifference=diff, results=results)
-    if 'breakpoint' in plan or any('expect' in p for p in plan['points']):
+    if 'joint' in plan:
+        checks['jointAssertions'] = watch_joint.evaluate(plan, first, report['evaluation'])
+        diff = report['evaluation']['firstDifference']
+    if 'breakpoint' in plan or 'joint' in plan or any('expect' in p for p in plan['points']):
         checks['nativeFunction'] = 'fail' if diff else 'pass'
     report['stage'] = 'nativeFunction' if diff else 'complete'
     return int(bool(diff))

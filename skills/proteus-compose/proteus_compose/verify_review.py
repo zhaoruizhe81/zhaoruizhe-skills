@@ -4,20 +4,34 @@ import re
 from .evidence_io import EvidenceMissing, digest
 
 
-def parse_erc(text):
-    counts = set()
+def _summary_count(compact, *, legacy):
+    suffix = r'(?:found)?' if legacy else 'found'
+    match = re.fullmatch(r'(no|[0-9]+)ercerrors?' + suffix + r'[.。，·]?', compact)
+    if match:
+        return 0 if match[1] == 'no' else int(match[1])
+
+
+def erc_count(text, *, legacy=False):
+    """Read one complete summary. Legacy controls can omit the trailing 'found'."""
+    counts = []
     for line in text.splitlines():
         compact = re.sub(r'\s+', '', line.casefold())
         if re.match(r'[uü]ndriven[:：]', compact):
             raise ValueError('ERC 报告未驱动的引脚，请核对 erc.png')
         if re.fullmatch(r'ercerrors?found[.。，·]?', compact):
             raise ValueError('ERC 报告错误，未给出数量，请核对 erc.png')
-        m = re.fullmatch(r'(no|[0-9]+)ercerrors?found[.。，·]?', compact)
-        if m:
-            counts.add(0 if m[1] == 'no' else int(m[1]))
+        count = _summary_count(compact, legacy=legacy)
+        if count is not None:
+            counts.append(count)
+        elif 'ercerror' in compact:
+            raise EvidenceMissing('ERC 汇总行不完整，请核对原文')
     if len(counts) != 1:
         raise EvidenceMissing('ERC 未读到明确的错误数，请检查 erc.png')
-    count = counts.pop()
+    return counts[0]
+
+
+def parse_erc(text):
+    count = erc_count(text)
     if count:
         raise ValueError(f'ERC 报告 {count} 个错误')
     return count
@@ -82,6 +96,7 @@ def inspect_sdf(project, sch, report, start):
         raise ValueError(result.summary_line)
     if unresolved:
         raise EvidenceMissing(f'SDF 含未解析端点 {unresolved}')
+    return result
 
 
 def _erc_pixels(image):
@@ -165,8 +180,8 @@ def review_erc(image, text_path):
         # Keep explicit No separate from numeric evidence. An OCR contradiction
         # must not turn a multi-digit error or an obscured prefix into a pass.
         for line in text.splitlines():
-            raw = re.fullmatch(r'(no|[0-9]+)ercerrors?found[.。，·]?', re.sub(r'\s+', '', line.casefold()))
-            if raw and raw[1] != 'no' and int(raw[1]) != count:
+            raw = _summary_count(re.sub(r'\s+', '', line.casefold()), legacy=True)
+            if raw is not None and raw != count:
                 raise EvidenceMissing('ERC 原图与 Windows OCR 数量冲突')
         data.update(status='pass', errors=count)
     except EvidenceMissing as exc:

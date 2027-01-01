@@ -18,21 +18,31 @@ from __future__ import annotations
 import ctypes
 import os
 import subprocess
+import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
-import win32api
-import win32con
-import win32gui
-import win32process
-import numpy as np
-from PIL import Image, ImageGrab
+if TYPE_CHECKING:
+    from PIL import Image
+    from core.schematic import Schematic
 
 from core.dsn_builder import DEFAULT_TEMPLATE_PDSPRJ, DsnBuilder
-from core.schematic import Schematic
-from core.sdf_verifier import VerificationResult, verify_sdf_against_schematic
+from core.sdf_verifier import VerificationResult
+
+
+def _review_api():
+    # 旧脚本可能只把 vendor/proteus-auto 加入搜索路径。
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    try:
+        from proteus_compose import verify_review
+        from proteus_compose.manifest_common import _filename
+        return verify_review, _filename
+    finally:
+        sys.path.pop(0)
+
 
 def _discover_pds_exe() -> str:
     env_home = os.environ.get("PROTEUS_HOME")
@@ -77,6 +87,7 @@ class BuildArtifacts:
     sdf_result: VerificationResult
     erc_errors: int
     elapsed_sec: float
+    erc_dir: Optional[Path] = None
 
 
 class ProteusDriver:
@@ -105,40 +116,53 @@ class ProteusDriver:
         max_retries: int = 2,
     ) -> BuildArtifacts:
         """端到端生成 `.pdsprj` -> 真机编译 `.SDF` 100% 校验 -> VSM 仿真 -> 导出 300 DPI `.png`。"""
-        t0 = time.perf_counter()
+        review, filename = _review_api()
+        filename(tag, '/tag')
+        if type(sim_seconds) not in (int, float) or not 0 < sim_seconds <= sys.float_info.max:
+            raise ValueError('/sim_seconds 须为有限正数')
+        if type(max_retries) is not int or max_retries < 1:
+            raise ValueError('max_retries 须为正整数')
+        from proteus_compose.project_transaction import process_lock
+        from proteus_compose.session_journal import desktop_lock
+
         out_root = Path(out_dir)
+        with process_lock(out_root), desktop_lock():
+            return self._build_locked(sch, out_root, tag, sim_seconds, max_retries, review)
+
+    def _build_locked(self, sch, out_root, tag, sim_seconds, max_retries, review):
+        t0 = time.perf_counter()
         out_root.mkdir(parents=True, exist_ok=True)
 
         prj_path = out_root / f"{tag}.pdsprj"
         sdf_path = out_root / f"{tag}.SDF"
         bmp_path = out_root / f"{tag}.BMP"
         png_path = out_root / f"{tag}.png"
+        for path in (prj_path, sdf_path, bmp_path, png_path):
+            if path.exists() or path.is_symlink():
+                raise FileExistsError(f'目标已存在，请使用新目录 {path}')
 
         # 1. 自动布局 + A* 自动避障布线
         if sch.routing is None:
             sch.layout_and_route()
 
-        last_err: Optional[Exception] = None
         for attempt in range(1, max_retries + 1):
-            for p in (sdf_path, bmp_path, png_path):
-                if p.exists():
-                    p.unlink()
-
             # 2. 确定性合成 Proteus 8.17 .pdsprj (ROOT.DSN + ROOT.CDB)
             self.builder.build_pdsprj(sch, prj_path)
             if not prj_path.is_file() or prj_path.stat().st_size <= 5000:
                 raise RuntimeError(f"生成的工程文件异常: {prj_path}")
 
+            erc_dir = Path(tempfile.mkdtemp(prefix=f'{tag}-erc-', dir=out_root))
             try:
+                start = time.time_ns()
                 erc_errors, png_size = self._run_proteus_pipeline(
                     prj_path=prj_path,
                     sdf_path=sdf_path,
                     bmp_path=bmp_path,
                     png_path=png_path,
                     sim_seconds=sim_seconds,
+                    erc_dir=erc_dir,
                 )
-                # 3. 100% SDF 纯文本网表形式化集合比对
-                ver = verify_sdf_against_schematic(sch, sdf_path, strict=True)
+                ver = review.inspect_sdf(prj_path, sch, {}, start)
                 elapsed = round(time.perf_counter() - t0, 2)
                 return BuildArtifacts(
                     tag=tag,
@@ -149,15 +173,19 @@ class ProteusDriver:
                     sdf_result=ver,
                     erc_errors=erc_errors,
                     elapsed_sec=elapsed,
+                    erc_dir=erc_dir,
                 )
-            except Exception as exc:
-                last_err = exc
-                if attempt < max_retries:
-                    time.sleep(1.0)
-                    continue
+            except (ValueError, AssertionError, review.EvidenceMissing):
                 raise
-
-        raise RuntimeError(f"{tag} 构建失败: {last_err}")
+            except Exception:
+                if attempt == max_retries:
+                    raise
+                for path in (prj_path, sdf_path, bmp_path, png_path):
+                    if path.is_symlink():
+                        raise FileExistsError(f'输出已变更 {path}') from None
+                    if path.is_file():
+                        path.rename(erc_dir / path.name)
+                time.sleep(1.0)
 
     def _run_proteus_pipeline(
         self,
@@ -166,7 +194,10 @@ class ProteusDriver:
         bmp_path: Path,
         png_path: Path,
         sim_seconds: float,
+        erc_dir: Path,
     ) -> Tuple[int, Tuple[int, int]]:
+        import win32con
+        import win32gui
         proc = subprocess.Popen([str(self.pds_exe), str(prj_path)])
         try:
             hwnd = self._wait_main_window(proc, prj_path.stem, timeout=25.0)
@@ -177,7 +208,15 @@ class ProteusDriver:
             self._export_sdf(hwnd, proc.pid, sdf_path)
 
             # B. 电气规则检查 (ERC)
-            erc_errors = self._check_erc(hwnd, proc.pid)
+            erc_errors = self._check_erc(hwnd, proc.pid, erc_dir)
+            if type(erc_errors) is not int:
+                review, _ = _review_api()
+                raise review.EvidenceMissing(f'ERC 缺少错误计数，见 {erc_dir}')
+            if erc_errors:
+                raise ValueError(f'ERC 报告 {erc_errors} 个错误，见 {erc_dir}')
+            if not win32gui.IsWindowEnabled(hwnd):
+                review, _ = _review_api()
+                raise review.EvidenceMissing('ERC 窗口尚未关闭')
 
             # C. 启动 VSM 实时仿真 -> 运行 sim_seconds 秒 -> 暂停
             win32gui.PostMessage(hwnd, win32con.WM_COMMAND, CMD_RUN_SIM, 0)
@@ -214,6 +253,9 @@ class ProteusDriver:
 
     @staticmethod
     def _wait_main_window(proc: subprocess.Popen, stem: str, timeout: float = 25.0) -> int:
+        import win32con
+        import win32gui
+        import win32process
         deadline = time.time() + timeout
         while time.time() < deadline:
             if proc.poll() is not None:
@@ -257,6 +299,8 @@ class ProteusDriver:
 
     @staticmethod
     def _find_dialog(pid: int, title_exact: str, timeout: float = 6.0) -> int:
+        import win32gui
+        import win32process
         deadline = time.time() + timeout
         while time.time() < deadline:
             hits: List[int] = []
@@ -275,6 +319,9 @@ class ProteusDriver:
         raise TimeoutError(f"未等到 Proteus 对话框: {title_exact}")
 
     def _export_sdf(self, hwnd: int, pid: int, sdf_path: Path) -> None:
+        import win32con
+        import win32gui
+        import win32process
         win32gui.PostMessage(hwnd, win32con.WM_COMMAND, CMD_NETLIST_COMPILER, 0)
         dlg = self._find_dialog(pid, "Netlist Compiler", timeout=6.0)
 
@@ -315,49 +362,55 @@ class ProteusDriver:
             raise RuntimeError(f"未能通过 Proteus 导出原生 SDF 文件: {sdf_path}")
 
     @staticmethod
-    def _check_erc(hwnd: int, pid: int) -> int:
-        """执行 Proteus 原生电气规则检查 (Tools -> Electrical Rule Check)，返回错误数。"""
-        win32gui.PostMessage(hwnd, win32con.WM_COMMAND, CMD_ERC_CHECK, 0)
-        time.sleep(0.8)
-        err_count = 0
-        # 查找弹出的 ERC 报告窗口或提示框并读取结果后关闭
-        popups: List[Tuple[int, str]] = []
+    def _check_erc(hwnd: int, pid: int, folder: Optional[Path] = None) -> int:
+        """只从本轮 ERC 窗口读取完整汇总。自绘控件保留截图，用同版字形复判。"""
+        import win32con as c
+        import win32gui as gui
+        review, _ = _review_api()
+        from proteus_compose.desktop_windows import _owned_window, capture, wait_dialog
 
-        def cb(h: int, _e: object) -> None:
-            if not win32gui.IsWindowVisible(h) or h == hwnd:
-                return
-            _, p = win32process.GetWindowThreadProcessId(h)
-            if p == pid:
-                t = win32gui.GetWindowText(h)
-                c = win32gui.GetClassName(h)
-                if c == "#32770" or "Electrical" in t or "电气" in t or "ERC" in t or "Text" in t:
-                    popups.append((h, t))
+        gui.PostMessage(_owned_window(hwnd, pid), c.WM_COMMAND, CMD_ERC_CHECK, 0)
+        dialog = wait_dialog(pid, 'ELECTRICAL RULES CHECK')
+        time.sleep(.8)
+        texts = []
 
-        win32gui.EnumWindows(cb, None)
-        for ph, _pt in popups:
-            texts: List[str] = []
+        def collect(child, _):
+            if gui.IsWindowVisible(child):
+                texts.append(gui.GetWindowText(_owned_window(child, pid)))
 
-            def ec(ch: int, _e2: object) -> None:
-                tx = win32gui.GetWindowText(ch)
-                if tx:
-                    texts.append(tx)
-
-            win32gui.EnumChildWindows(ph, ec, None)
-            joined = " ".join(texts)
-            if "No ERC errors found" not in joined and "0 ERC errors" not in joined:
-                import re
-
-                m = re.search(r"(\d+)\s+ERC\s+error", joined, re.I)
-                if m:
-                    err_count = int(m.group(1))
-            win32gui.PostMessage(ph, win32con.WM_CLOSE, 0, 0)
-            time.sleep(0.25)
-        return err_count
+        try:
+            gui.EnumChildWindows(_owned_window(dialog, pid), collect, None)
+            text = '\n'.join(texts)
+            if folder is None:
+                return review.erc_count(text, legacy=True)
+            raw, image = folder / 'erc.txt', folder / 'erc.png'
+            with raw.open('x', encoding='utf-8') as stream:
+                stream.write(text)
+            capture(dialog, pid, image)
+            if 'ercerror' in ''.join(text.casefold().split()):
+                count = review.erc_count(text, legacy=True)
+                if count:
+                    return count
+            result = review.review_erc(image, raw)
+            if result['status'] == 'pass':
+                return result['errors']
+            if result['status'] == 'fail':
+                if result['numericCount']:
+                    return result['numericCount']
+                raise ValueError(result['reason'])
+            raise review.EvidenceMissing(f"{result['reason']}，见 {folder}")
+        finally:
+            button = gui.GetDlgItem(_owned_window(dialog, pid), 145)
+            gui.PostMessage(_owned_window(button, pid), c.BM_CLICK, 0, 0)
+            time.sleep(.5)
 
     def _export_300dpi_png(
         self, hwnd: int, pid: int, bmp_path: Path, png_path: Path
     ) -> Tuple[int, int]:
         """调用 Export Bitmap (300 DPI, 当前页, 全彩显示)，导出并保存为 300 DPI PNG。"""
+        import win32con
+        import win32gui
+        from PIL import Image, ImageGrab
         win32gui.PostMessage(hwnd, win32con.WM_COMMAND, CMD_EXPORT_BITMAP, 0)
         edlg = self._find_dialog(pid, "Export Bitmap", timeout=6.0)
 
@@ -406,6 +459,8 @@ class ProteusDriver:
         2. 在原生背景层 RGB(224, 224, 208) 上按 300 DPI 精确物理间距 (100 thou = 30 px, 原点 1665, 1260)
            还原 Proteus 编辑画布的 100 thou 细方格线与 500 thou 主网格线（100% 位于所有器件与导线底层）。
         """
+        import numpy as np
+        from PIL import Image
         rgb = im.convert("RGB")
         arr = np.array(rgb, dtype=np.uint8)
         h, w, _ = arr.shape
@@ -467,6 +522,9 @@ class ProteusDriver:
 
     @staticmethod
     def _dismiss_save_prompts(pid: int) -> None:
+        import win32con
+        import win32gui
+        import win32process
         def cb(h: int, _e: object) -> None:
             if not win32gui.IsWindowVisible(h):
                 return

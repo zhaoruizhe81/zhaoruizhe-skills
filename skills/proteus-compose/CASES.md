@@ -26,6 +26,8 @@ python -BS prq.py case versions counter
 python -BS prq.py case rollback counter --core ../old/proteus-compose --release ../old/release/release.json
 ```
 
+若批量更新或回滚中断，用 `python -BS prq.py case recover --store 原存储目录` 复核并按逆序撤销整批未完成的变更。使用默认存储可省略 `--store`。无需旧版 Core 或旧 ZIP。`clean` 表示无需恢复，`recovered` 会列出恢复的案例。遇到目录冲突或摘要不符，保留日志、备份和现有目录。恢复本身中断后可重复执行。此流程验证过进程被终止的情况，未验证物理掉电。
+
 升级以清单与原件摘要为准。`incompatible` 表示 Core 绑定不匹配，`damaged` 表示本地文件或收据需检查。批量升级先校验全部待换入包，遇到普通写入错误时尝试恢复。切换期间避免并发修改。版本备份保存在存储目录的 `.versions` 下，不包含旧 Core。回滚默认取最近一份，也可指定 `--backup 备份编号`。
 
 安装会核对发行清单、ZIP、案例原件和 Core 绑定。复判前重新校验，可再给 `verify` 和 `review` 传入 `--release` 对照可信来源。复判会在本机执行案例提供的 Python 脚本。只选用可信清单与配套包。历史包需通过 `--core` 指定当时的 Core，换版后清单摘要通常会变化。

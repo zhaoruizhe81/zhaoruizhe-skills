@@ -29,12 +29,15 @@ description: 查询 Proteus 器件与后端能力，生成、检查和局部修�
 | 测电压或解码 | `analog` 记录 SPICE 接受的解算点。无 `source` 时被动测量，施加激励须声明量程、源阻抗及地。`decode` 从数字原始记录或 VCD 重算事件 |
 | 对照实验 | `batch --preview` 核对单一变量和预算。实测时每轮独立输出，`--resume` 先复核旧证据 |
 | 查失败或复判 | `doctor` 预检指定操作，`diagnose` 读回执，`session-review` 核对分段日志和原始记录。支持 `--replay` 的命令用新目录重算 |
+| 复现实验环境 | `environment -o 环境.json` 记录解释器、器件库和明确指定的文件。原参数加 `--lock 环境.json` 比较差异，实际执行另用 `capabilities --probe` |
+| 读取原生分析仪 | `meters panel 工程 --plan 计划 --out 新目录` 保存面板与读数。离线用 `--replay`，按实测通道、游标及触发证据判读 |
 
 ## 版本、标定与实测
 
 - `case outdated --release 目标清单` 查差异，指定同一清单后用 `case update 编号` 或 `case update --all`。`case versions 编号` 查备份，`case rollback 编号 --core 旧版目录` 恢复。
 - `capabilities` 支持实测的动作显式给 `--probe 新目录`，用 `--receipt 目录` 复核本机结果，`--replay 目录` 查历史证据。`diagnose --code 诊断码` 查分类、可恢复性与建议。
 - `watch --list-calibrations` 查看内置标定，`--calibration 索引` 指定外部配置。ARM 模拟可用 `simulate --peripheral-plugin 路径` 加载独立的 I²C、SPI 外设 JSON 声明。
+- `watch --match-environment 环境描述.json` 分别核对版本、语言、DPI 和窗口。双节点断点同时核对暂停消息中的目标位号和两端帧。案例切换中断时用 `case recover` 核对日志、撤销未完成的批次。
 
 ## 环境与起步
 

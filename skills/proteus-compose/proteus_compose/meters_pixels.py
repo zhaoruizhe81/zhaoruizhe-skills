@@ -1,11 +1,13 @@
 """Read 8.17 paused bitmaps. A missing glyph or an obscured trace is a gap."""
 
 from decimal import Decimal
+import os
 import re
 
 from .evidence_io import EvidenceMissing, digest, evidence_file, sha
 from .validation import keys, read_json, require
-from . import injection_review
+from . import capture_io, injection_review
+from .runtime import ANALOG_MODEL, ANALOG_SHA256
 from .instruments import DC_MODELS, LOGIC_INPUTS
 
 
@@ -324,15 +326,17 @@ def _arm_evidence(folder, trace):
     return dict(arm, panels=panels)
 
 
-def _native_logic(image, record, panel):
-    """Decode the five labelled 8.17 rows in screen coordinates, without assigning a trigger time."""
+def _native_logic(image, record, panel, *, channels=None, marker=None):
+    """Decode visible 8.17 tracks. Preserve gaps where the native marker overwrites the trace."""
     _visible(image.size == (1214, 903) and panel['captureButton'] == 'unlit', '分析仪未完成采集或窗口未标定')
     _visible(sha(image.crop((167, 58, 207, 259)).tobytes()) == _LABELS_A0_A4, '分析仪 A0 至 A4 标签不清晰')
     _visible(sha(image.crop((1027, 687, 1206, 895)).tobytes()) == _RESOLUTION_DIAL, '采样分辨率旋钮或读数未标定')
     scale = _DISPLAY_DIALS.get(sha(image.crop((1027, 472, 1206, 681)).tobytes()))
     _visible(scale, '显示倍率旋钮或读数未标定')
     samples, text = scale
-    channels = [f'A{i}' for i in range(5)]
+    panel_series = channels is not None
+    if channels is None:
+        channels = [f'A{i}' for i in range(5)]
     _visible({p for p in LOGIC_INPUTS if record['targets'][p]['sourceNet']} == set(channels),
              '自动读数仅标定连续接线 A0 至 A4')
     props = record['properties']
@@ -344,11 +348,18 @@ def _native_logic(image, record, panel):
     ps = resolution * samples // division
     grid = image.load()
     tracks = {}
-    for index, name in enumerate(channels):
+    for name in channels:
+        index = int(name[1:])
         high = 59 + index * division
         low = high + 38
         edges, unresolved, last, transition = [], [], None, None
+        clipped = []
+        gap = None
         for x in range(left, right):
+            if panel_series and x == marker:
+                _visible(last is not None and transition is None, f'{name} 零点左侧电平不清晰')
+                gap = dict(x=x, level=None, leftLevel=last, reason='zeroMarker')
+                continue
             # Native traces have a second colour where they cross a vertical grid line.
             line = (x - left) % division == 0
             bg = (0, 64, 0) if line else (0, 0, 0)
@@ -356,6 +367,10 @@ def _native_logic(image, record, panel):
             column = [grid[x, y] for y in range(high, low + 1)]
             _visible(grid[x, high - 1] == grid[x, low + 1] == (0, 64, 0), f'{name} 网格遮挡 x={x}')
             if column == [ink] * len(column):
+                _visible(x-1 != marker, f'{name} 零点右侧电平不清晰')
+                if panel_series and x in (left, right - 1):
+                    clipped.append(x)
+                    continue
                 _visible(last is not None and transition is None, f'{name} 边沿模糊 x={x}')
                 transition = x
                 continue
@@ -365,13 +380,15 @@ def _native_logic(image, record, panel):
             _visible(column == expected, f'{name} 轨迹不完整或被遮挡 x={x}')
             if last is None:
                 initial = level
+            elif x-1 == marker:
+                gap['rightLevel'] = level
             elif transition is not None:
-                marker = dict(x=transition, fromLeftPs=(transition - left) * ps)
+                boundary = dict(x=transition, fromLeftPs=(transition - left) * ps)
                 if last == level:
                     # A single full-height column returning to the same level has no measurable width.
-                    unresolved.append(dict(marker, adjacentLevel=level, widthStatus='untested'))
+                    unresolved.append(dict(boundary, adjacentLevel=level, widthStatus='untested'))
                 else:
-                    edges.append(dict(marker, level=level))
+                    edges.append(dict(boundary, level=level))
                 transition = None
             else:
                 _visible(last == level, f'{name} 缺少可见边沿 x={x}')
@@ -381,6 +398,10 @@ def _native_logic(image, record, panel):
                             initial=initial, edges=edges)
         if unresolved:
             tracks[name]['unresolvedColumns'] = unresolved
+        if clipped:
+            tracks[name]['clippedColumns'] = clipped
+        if gap:
+            tracks[name]['maskedColumn'] = gap
     return dict(traces=tracks, scope='visiblePixelsOnly', timeOrigin='leftGridLine',
                 windowPs=[0, (right - left) * ps], psPerPixel=ps, uncertaintyPs=resolution + ps,
                 calibration=dict(source='native817', left=left, right=right, pixelsPerDivision=division,
@@ -448,6 +469,53 @@ def _logic(image, record, calibration):
     return dict(traces=traces, psPerPixel=ps, uncertaintyPs=resolution + ps,
                 windowPs=[(left - trigger) * ps, (right - 1 - trigger) * ps], calibration=calibration,
                 bufferTruncation='unknown', scope='visiblePixelsOnly')
+
+
+MIDPOINT_PLAN = dict(schemaVersion=1, channels={'mid': 'R1.2'}, startPs=0, endPs=4_000_000_000_000,
+            maxStepPs=1_000_000_000)
+
+
+def compare_midpoint(folder, trace, frames, reading):
+    if len(frames) < 2 or 'value' not in reading or 'resolution' not in reading:
+        raise EvidenceMissing('同窗对照需要两次暂停及稳定的数值示值')
+    ref = trace.get('reference')
+    if not isinstance(ref, dict) or not ref.get('rawSha256'):
+        raise EvidenceMissing('同窗模拟量原始回调不完整')
+    session = ref.get('session')
+    require(ref.get('modelSha256') == ANALOG_SHA256 and isinstance(ref.get('configSha256'), str) and
+            isinstance(ref['rawSha256'], str) and isinstance(session, str) and
+            re.fullmatch('[a-f0-9]{32}', session), '同窗模拟量记录器或会话错误')
+    # Archives may omit a duplicate DLL. A local copy, when present, must match the pinned model too.
+    models = folder if os.path.lexists(folder / ANALOG_MODEL.name) else ANALOG_MODEL.parent
+    evidence_file(models, ANALOG_MODEL.name, ref['modelSha256'])
+    config = evidence_file(folder, 'analog-00.in', ref.get('configSha256'))
+    require(config.read_bytes() == capture_io.config_text({'sourcePin': 0}, MIDPOINT_PLAN, session).encode('ascii'),
+            '同窗记录器输入与被动观测配置不符')
+    raw = evidence_file(folder, 'analog-00.raw', ref['rawSha256'])
+    samples = capture_io.parse_analog(raw, session, 0, ['mid'], MIDPOINT_PLAN)
+    require(digest(raw) == ref['rawSha256'] and digest(config) == ref['configSha256'], '同窗记录读取期间变化')
+    rows = []
+    for frame in frames:
+        at = frame['atNs'] * 1000
+        start, end = at - frame['resolutionNs'] * 1000, at + frame['resolutionNs'] * 1000
+        left = next((i for i in reversed(range(len(samples))) if samples[i][1] <= start), None)
+        right = next((i for i, row in enumerate(samples) if row[1] >= end), None)
+        if left is None or right is None:
+            raise EvidenceMissing(f'模拟量未包围暂停读数 {at} ps')
+        subset = samples[left:right + 1]
+        gap = max(b[1] - a[1] for a, b in zip(subset, subset[1:]))
+        if gap > MIDPOINT_PLAN['maxStepPs'] + 1:
+            raise EvidenceMissing(f'暂停点附近的模拟量采样间隔 {gap} ps 过大')
+        volts = [row[2][0] for row in subset]
+        display = Decimal(str(reading['value']))
+        error = max(abs(Decimal(str(v)) - display) for v in volts)
+        tolerance = Decimal(str(reading['resolution'])) / 2
+        require(error <= tolerance, f'{at} ps 表显与 SPICE 偏差 {error} V，容差 {tolerance} V')
+        rows.append(dict(atPs=at, sequence=[left, right], sampleWindowPs=[subset[0][1], subset[-1][1]],
+                         maxGapPs=gap, minV=min(volts), maxV=max(volts), maxErrorV=float(error),
+                         toleranceV=float(tolerance)))
+    return dict(status='pass', kind='SPICE.accept', channel='R1.2', reference='GND', samples=len(samples),
+                frames=rows, binding=ref)
 
 
 def review(project, receipt, after, plan, records, capture, calibration=None):
@@ -546,9 +614,8 @@ def review(project, receipt, after, plan, records, capture, calibration=None):
         result['journal'] = journal
     if any(r['kind'] == 'spiceRecorder' for r in records):
         if not problems:
-            from .meters_reference import compare
             meter, = readings.values()
-            result['sameWindow'] = compare(folder, trace, frames, meter)
+            result['sameWindow'] = compare_midpoint(folder, trace, frames, meter)
             meter['calibrated'] = 'pass'
     else:
         require('reference' not in trace, '原图未接同窗模拟量记录器')

@@ -57,8 +57,8 @@ def probe_environment(backend):
         'unicorn': ('arm_*.py', 'peripheral*.py', 'simulation.py', 'profiles.py'),
         'ucsim': ('ucsim*.py', 'simulation.py', 'calibration.py', 'mcs51.py', 'signals.py', 'assertions.py'),
     }
-    sources = {p.name: digest(p) for pattern in ('inspection.py', 'capabilities.py', *patterns[backend])
-               for p in package.glob(pattern)}
+    tracked = ('inspection.py', 'capabilities.py', 'capability_probes.py', *patterns[backend])
+    sources = {p.name: digest(p) for pattern in tracked for p in package.glob(pattern)}
     sources['project_inspector.py'] = digest(ROOT / 'vendor/proteus-auto/core/project_inspector.py')
     identity = dict(system=platform.system(), release=platform.release(), machine=platform.machine(),
                     python=sys.version, pythonSha256=digest(Path(sys.executable)), sourceSha256=fingerprint(sources))
@@ -141,6 +141,127 @@ def preflight(args, report):
     return code
 
 
+def _check_project(project, firmware_required, report, issue):
+    info, checks = report['result'], report['checks']
+    try:
+        require(project.suffix.lower() == '.pdsprj', '需要 .pdsprj 文件')
+        result = inspection.inspect_project(project)
+        report['inputs']['project'] = result['source']['sha256']
+        info['project'] = {k: result.get(k) for k in ('release', 'fileVersion', 'complete', 'omissions', 'firmware')}
+        checks['readback'] = 'pass' if result['complete'] else 'untested'
+        if not result['complete']:
+            issue('PROJECT.UNSUPPORTED', project, '817/847 单张根图完整回读', result['omissions'], 3)
+        if firmware_required:
+            for row in result['firmware']:
+                if row['status'] != 'present':
+                    issue('FIRMWARE.MISSING' if row['status'] == 'missing' else 'FIRMWARE.BINDING',
+                          row['ref'], '同目录普通固件文件', row, 2 if row['status'] == 'missing' else 1)
+    except (BadZipFile, ValueError) as exc:
+        issue('PROJECT.INVALID', project, '有效 .pdsprj', str(exc), 1)
+    except OSError as exc:
+        issue('PROJECT.MISSING', project, '可读取的工程', str(exc))
+
+
+def _check_plan(plan, report, issue):
+    from . import analog, analog_stats
+
+    info = report['result']
+    try:
+        report['inputs']['plan'] = digest(plan)
+        data = analog.settings(read_json(plan))
+        analog_stats.validate(data)
+        info['plan'] = dict(startPs=data.get('startPs', 0), endPs=data['endPs'], maxStepPs=data['maxStepPs'],
+                            analogGroups=(len(data['channels']) + 3) // 4,
+                            digitalGroups=(len(data.get('digital', {})) + 3) // 4)
+    except OSError as exc:
+        issue('PLAN.MISSING', plan, '可读的模拟采集计划', str(exc))
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        issue('PLAN.INVALID', plan, '有效的模拟采集计划', str(exc), 1)
+
+
+def _check_library(probe, library, index, report, issue):
+    info, checks = report['result'], report['checks']
+    if index:
+        try:
+            info['index'], index_checks = catalog.index_summary(index, library)
+            checks.update(index_checks)
+        except (OSError, ValueError, EvidenceMissing) as exc:
+            issue('INDEX.INVALID', index, '有效的本地器件索引及匹配的源库摘要', str(exc),
+                  2 if isinstance(exc, OSError) else 1)
+    elif not info['replay'] and probe.library:
+        try:
+            path, count = catalog.library_summary(library)
+            info['library'] = dict(path=str(path), deviceLibraries=count)
+            if probe.library == 'system' and not (path / 'SYSTEM.LIB').is_file():
+                raise OSError('缺少 SYSTEM.LIB')
+            checks['library'] = 'pass'
+        except (OSError, RuntimeError, ValueError) as exc:
+            issue('LIBRARY.UNAVAILABLE', library or 'PROTEUS_HOME', '匹配的器件库', str(exc))
+        if probe.template:
+            home = os.environ.get('PROTEUS_HOME')
+            default = Path(home) / 'DATA/TEMPLATES/DEFAULT.DTF' if home else None
+            override = os.environ.get('PROTEUS_TEMPLATE_PDSPRJ')
+            template = Path(override) if override else default
+            if not template or not template.is_file():
+                issue('TEMPLATE.MISSING', 'PROTEUS_TEMPLATE_PDSPRJ', '有效工程模板', str(template))
+            else:
+                info['template'] = dict(file=str(template), sha256=digest(template))
+
+
+def _check_models(probe, model, report, issue):
+    info = report['result']
+
+    def check_model(field, model, expected, path):
+        item = info[field] = dict(file=str(path), name=model.name, expectedSha256=expected,
+                                  installed=path.is_file() and not path.is_symlink(), loaded='untested', buildId=expected)
+        if not item['installed']:
+            issue('MODEL.MISSING', path, expected, '缺少模型副本或为链接')
+        else:
+            item['sha256'] = digest(path)
+            if item['sha256'] != expected:
+                issue('MODEL.MISMATCH', path, expected, item['sha256'], 1)
+
+    source, expected = probe.model()
+    check_model('model', source, expected, model or source)
+    if probe.digital_model and info.get('plan', {}).get('digitalGroups'):
+        digital, expected = probe.digital_model()
+        check_model('digitalModel', digital, expected, digital)
+    if not any(x['code'].startswith('MODEL.') for x in info['issues']):
+        report['checks']['modelDigest'] = 'pass'
+
+
+def _check_desktop(pds, report, issue):
+    info = report['result']
+    path = registry.desktop_candidate(pds)
+    installed = registry.desktop_installed(path)
+    info['backend'] = dict(file=str(path) if path else None, installed=installed, loaded='untested')
+    if installed:
+        info['backend']['sha256'] = digest(path)
+    else:
+        issue('BACKEND.MISSING', 'PROTEUS_HOME', 'Proteus 8.17 BIN/PDS.EXE', str(path))
+    try:
+        _desktop()
+        report['checks']['desktop'] = 'pass'
+    except (ImportError, OSError) as exc:
+        issue('DESKTOP.UNAVAILABLE', 'Windows', '交互桌面与 pywin32', str(exc))
+
+
+def _check_storage(folder, min_free_mib, info, issue):
+    folder = folder.resolve()
+    root = next(p for p in (folder, *folder.parents) if p.exists())
+    try:
+        with TemporaryFile(dir=root) as stream:
+            stream.write(b'prq')
+            stream.flush()
+        free = shutil.disk_usage(root).free
+        info['storage'] = dict(requested=str(folder), probed=str(root), writable=True, freeBytes=free,
+                               minimumBytes=min_free_mib * 2**20)
+        if free < min_free_mib * 2**20:
+            issue('OUTPUT.DISK', folder, min_free_mib * 2**20, free)
+    except OSError as exc:
+        issue('OUTPUT.UNWRITABLE', root, '可写目录', str(exc))
+
+
 def check_dependencies(probe, report, *, project=None, library=None, index=None, pds=None, model=None,
                        plan=None, replay_dir=None, backend=None, profile=None, workdir=None, output=None,
                        min_free_mib=1):
@@ -164,36 +285,9 @@ def check_dependencies(probe, report, *, project=None, library=None, index=None,
         issues.append(dict(code=code, object=str(obj), expected=expected, actual=actual, exitCode=rc))
 
     if project:
-        try:
-            require(project.suffix.lower() == '.pdsprj', '需要 .pdsprj 文件')
-            result = inspection.inspect_project(project)
-            report['inputs']['project'] = result['source']['sha256']
-            info['project'] = {k: result.get(k) for k in ('release', 'fileVersion', 'complete', 'omissions', 'firmware')}
-            checks['readback'] = 'pass' if result['complete'] else 'untested'
-            if not result['complete']:
-                issue('PROJECT.UNSUPPORTED', project, '817/847 单张根图完整回读', result['omissions'], 3)
-            if live or probe.replay_files:
-                for row in result['firmware']:
-                    if row['status'] != 'present':
-                        issue('FIRMWARE.MISSING' if row['status'] == 'missing' else 'FIRMWARE.BINDING',
-                              row['ref'], '同目录普通固件文件', row, 2 if row['status'] == 'missing' else 1)
-        except (BadZipFile, ValueError) as exc:
-            issue('PROJECT.INVALID', project, '有效 .pdsprj', str(exc), 1)
-        except OSError as exc:
-            issue('PROJECT.MISSING', project, '可读取的工程', str(exc))
+        _check_project(project, live or bool(probe.replay_files), report, issue)
     if plan:
-        from . import analog, analog_stats
-        try:
-            report['inputs']['plan'] = digest(plan)
-            data = analog.settings(read_json(plan))
-            analog_stats.validate(data)
-            info['plan'] = dict(startPs=data.get('startPs', 0), endPs=data['endPs'], maxStepPs=data['maxStepPs'],
-                                analogGroups=(len(data['channels']) + 3) // 4,
-                                digitalGroups=(len(data.get('digital', {})) + 3) // 4)
-        except OSError as exc:
-            issue('PLAN.MISSING', plan, '可读的模拟采集计划', str(exc))
-        except (ValueError, TypeError, KeyError, AttributeError) as exc:
-            issue('PLAN.INVALID', plan, '有效的模拟采集计划', str(exc), 1)
+        _check_plan(plan, report, issue)
     if replay_dir:
         if action == 'analog':
             required = _analog_replay(probe, replay_dir, report['inputs'], issue)
@@ -203,63 +297,11 @@ def check_dependencies(probe, report, *, project=None, library=None, index=None,
         if not replay_dir.is_dir() or missing:
             issue('EVIDENCE.MISSING', replay_dir, '原始采集目录及入口文件', missing, 3)
         info['replayFiles'] = required
-    if index:
-        try:
-            info['index'], index_checks = catalog.index_summary(index, library)
-            checks.update(index_checks)
-        except (OSError, ValueError, EvidenceMissing) as exc:
-            issue('INDEX.INVALID', index, '有效的本地器件索引及匹配的源库摘要', str(exc),
-                  2 if isinstance(exc, OSError) else 1)
-    elif not replay and probe.library:
-        try:
-            path, count = catalog.library_summary(library)
-            info['library'] = dict(path=str(path), deviceLibraries=count)
-            if probe.library == 'system' and not (path / 'SYSTEM.LIB').is_file():
-                raise OSError('缺少 SYSTEM.LIB')
-            checks['library'] = 'pass'
-        except (OSError, RuntimeError, ValueError) as exc:
-            issue('LIBRARY.UNAVAILABLE', library or 'PROTEUS_HOME', '匹配的器件库', str(exc))
-        if probe.template:
-            home = os.environ.get('PROTEUS_HOME')
-            default = Path(home) / 'DATA/TEMPLATES/DEFAULT.DTF' if home else None
-            override = os.environ.get('PROTEUS_TEMPLATE_PDSPRJ')
-            template = Path(override) if override else default
-            if not template or not template.is_file():
-                issue('TEMPLATE.MISSING', 'PROTEUS_TEMPLATE_PDSPRJ', '有效工程模板', str(template))
-            else:
-                info['template'] = dict(file=str(template), sha256=digest(template))
-
-    def check_model(field, model, expected, path):
-        item = info[field] = dict(file=str(path), name=model.name, expectedSha256=expected,
-                                  installed=path.is_file() and not path.is_symlink(), loaded='untested', buildId=expected)
-        if not item['installed']:
-            issue('MODEL.MISSING', path, expected, '缺少模型副本或为链接')
-        else:
-            item['sha256'] = digest(path)
-            if item['sha256'] != expected:
-                issue('MODEL.MISMATCH', path, expected, item['sha256'], 1)
-
+    _check_library(probe, library, index, report, issue)
     if live and probe.model:
-        source, expected = probe.model()
-        check_model('model', source, expected, model or source)
-        if probe.digital_model and info.get('plan', {}).get('digitalGroups'):
-            digital, expected = probe.digital_model()
-            check_model('digitalModel', digital, expected, digital)
-        if not any(x['code'].startswith('MODEL.') for x in issues):
-            checks['modelDigest'] = 'pass'
+        _check_models(probe, model, report, issue)
     if live:
-        path = registry.desktop_candidate(pds)
-        installed = registry.desktop_installed(path)
-        info['backend'] = dict(file=str(path) if path else None, installed=installed, loaded='untested')
-        if installed:
-            info['backend']['sha256'] = digest(path)
-        else:
-            issue('BACKEND.MISSING', 'PROTEUS_HOME', 'Proteus 8.17 BIN/PDS.EXE', str(path))
-        try:
-            _desktop()
-            checks['desktop'] = 'pass'
-        except (ImportError, OSError) as exc:
-            issue('DESKTOP.UNAVAILABLE', 'Windows', '交互桌面与 pywin32', str(exc))
+        _check_desktop(pds, report, issue)
     if (live and probe.image) or (replay and probe.replay_image):
         try:
             from PIL import Image
@@ -282,19 +324,7 @@ def check_dependencies(probe, report, *, project=None, library=None, index=None,
         except (ImportError, OSError) as exc:
             issue('BACKEND.MISSING', backend, '已安装的离线引擎', str(exc))
     if workdir or output or live:
-        folder = (workdir or (output.parent if output else Path.cwd())).resolve()
-        root = next(p for p in (folder, *folder.parents) if p.exists())
-        try:
-            with TemporaryFile(dir=root) as stream:
-                stream.write(b'prq')
-                stream.flush()
-            free = shutil.disk_usage(root).free
-            info['storage'] = dict(requested=str(folder), probed=str(root), writable=True, freeBytes=free,
-                                   minimumBytes=min_free_mib * 2**20)
-            if free < min_free_mib * 2**20:
-                issue('OUTPUT.DISK', folder, min_free_mib * 2**20, free)
-        except OSError as exc:
-            issue('OUTPUT.UNWRITABLE', root, '可写目录', str(exc))
+        _check_storage(workdir or (output.parent if output else Path.cwd()), min_free_mib, info, issue)
     if issues:
         # Input contradictions take priority over missing dependencies on another machine.
         issues.sort(key=lambda row: {1: 0, 3: 1, 2: 2}[row['exitCode']])

@@ -5,19 +5,27 @@
 """
 
 import json
+import os
 import re
 import stat
 import sys
 import zlib
+from contextlib import contextmanager
+from functools import wraps
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import local
 from unicodedata import normalize
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 from . import __version__
+from .project_transaction import process_lock
+
+JOURNAL = '.case-transaction.json'
+_owner = local()
 
 _MAX_ZIP = 64 << 20
 _MAX_TOTAL = 128 << 20
@@ -78,6 +86,33 @@ def _root(path):
         except FileNotFoundError:
             continue
     return part.resolve()
+
+
+@contextmanager
+def store_lock(store, *, recovery=False):
+    """同一线程可在整批切换和复判期间调用单项检查。"""
+    store = _root(store)
+    key = os.getpid(), store
+    held = getattr(_owner, 'held', set())
+    if key in held:
+        yield store
+        return
+    with process_lock(store):
+        if not recovery and os.path.lexists(store / JOURNAL):
+            raise ValueError(f'案例事务未完成，请运行 case recover --store "{store}"')
+        _owner.held = held | {key}
+        try:
+            yield store
+        finally:
+            _owner.held = held
+
+
+def locked(function):
+    @wraps(function)
+    def wrapped(store, *args, **kwargs):
+        with store_lock(store) as root:
+            return function(root, *args, **kwargs)
+    return wrapped
 
 
 def _read(path, limit):
@@ -322,6 +357,7 @@ def _managed(slot):
     return row
 
 
+@locked
 def candidates(store: Path) -> list[str]:
     """枚举占用合法编号的槽位，包括缺收据、非目录和断链，供逐项诊断。"""
     root = _root(store)
@@ -330,6 +366,7 @@ def candidates(store: Path) -> list[str]:
     return sorted(p.name for p in root.iterdir() if _ID.fullmatch(p.name) and not _DEVICE.fullmatch(p.name))
 
 
+@locked
 def installed(store: Path) -> list[str]:
     """仅列出有有效收据和包目录的案例，完整性由 verify 单独检查。"""
     names = []
@@ -369,11 +406,13 @@ def _inspect(slot, core=None):
     return dict(_result(slot, row, doc, total), manifest=doc)
 
 
+@locked
 def inspect(store: Path, name: str) -> dict:
     """只检查本地安装的内容，结果不代表当前 Core 可执行该案例。"""
     return _inspect(_root(store) / validate_id(name))
 
 
+@locked
 def verify(store: Path, name: str, core: Path) -> dict:
     core = _root(core)
     return _inspect(_separate(_root(store), name, core), core)
@@ -429,6 +468,7 @@ def _extract(bundle, members, files, manifest, receipt, slot):
         stage.rename(slot)
 
 
+@locked
 def install(store: Path, name: str, archive: Path, row: dict, core: Path, *, expected_core=None) -> dict:
     store, core = _root(store), _root(core)
     slot = _separate(store, name, core)
@@ -455,6 +495,7 @@ def install(store: Path, name: str, archive: Path, row: dict, core: Path, *, exp
     return _result(slot, row, doc, total)
 
 
+@locked
 def remove(store: Path, name: str) -> dict:
     """核对整份安装后移出索引。原位置空闲时将 backupPath 改回 restorePath 即可恢复。"""
     slot = _root(store) / validate_id(name)

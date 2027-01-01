@@ -2,16 +2,20 @@
 
 import re
 from bisect import bisect_left, bisect_right
+from fractions import Fraction
 from itertools import pairwise
 from operator import itemgetter
 
+from .erc_loads import quantity
+from .erc_stm32 import PF
 from .project_erc_model import status
 from .project_erc_rules import SOURCES, _fields, _modes, _rails
 
 _TIME = itemgetter(0)
 _WINDOW = {'source', 'pins', 'startPs', 'endPs'}
-_OPTIONAL = {'digital', 'analog', 'rails', 'limits', 'maxGapPs', 'releaseByPs'}
+_OPTIONAL = {'digital', 'analog', 'rails', 'limits', 'maxGapPs', 'releaseByPs', 'bus', 'rise'}
 _F401_PADS = {'PA0': '10', 'PB6': '42', 'PB7': '43'}
+_RC_FACTOR = Fraction('0.8473')
 
 
 def _sha(value, path):
@@ -44,8 +48,35 @@ def _bind(c, project, spec, capture):
         raise ValueError('/dynamic/windows 需要非空数组')
 
 
+def _validate_edges(row, path):
+    if 'rise' in row and 'bus' in row:
+        raise ValueError(f'{path} 总线释放的阈值由实际上拉轨确定，不能另设 rise')
+    for field in ('bus', 'rise'):
+        if field not in row:
+            continue
+        config = row[field]
+        where = path + '/' + field
+        if field == 'bus':
+            _fields(config, set(), {'capacitancePf', 'maxCapacitancePf', 'maxRisePs', 'source'}, where)
+            if 'source' in config and (not isinstance(config['source'], str) or not config['source'].strip()):
+                raise ValueError(f'{where}/source 需要非空依据')
+            for name in ('capacitancePf', 'maxCapacitancePf'):
+                if name in config and (type(config[name]) not in (int, float) or not 1e-9 <= config[name] <= 1e12):
+                    raise ValueError(f'{where}/{name} 需要 1e-9 至 1e12 pF 的有限数值')
+        else:
+            fields = {'lowV', 'highV', 'maxRisePs'}
+            _fields(config, fields, fields, where)
+            if (any(type(config[k]) not in (int, float) for k in ('lowV', 'highV')) or
+                    not -1e10 <= config['lowV'] < config['highV'] <= 1e10):
+                raise ValueError(f'{where} 需要有限递增的参考电压')
+        if 'maxRisePs' in config and (type(config['maxRisePs']) is not int or
+                                      not 0 < config['maxRisePs'] <= 3600 * 10**12):
+            raise ValueError(f'{where}/maxRisePs 需要正整数皮秒，最长一小时')
+
+
 def _validate(c, row, path):
     _fields(row, _WINDOW, _WINDOW | _OPTIONAL, path)
+    _validate_edges(row, path)
     start, end = row['startPs'], row['endPs']
     if type(start) is not int or type(end) is not int or not 0 <= start < end <= 3600 * 10**12:
         raise ValueError(f'{path} 需要绝对整数皮秒 0 ≤ startPs < endPs ≤ 3600000000000000')
@@ -112,12 +143,17 @@ def _rail(c, ep):
     return c.raw[c.pins[ep]['raw']]['rail'] if ep else None
 
 
-def _bias(c, key, pins, states, rails):
-    resistors, other = {}, []
+def _bias(c, key, pins, states, rails, *, bus=False):
+    resistors, caps, other = {}, {}, []
     for ep in pins:
         if c.pins[ep]['type'] != 'PASSIVE':
             continue
         ref = ep.split('.')[0]
+        if bus and c.device(ref) == 'CAP' and any(_rail(c, p) == 'GND' for p in c.pair(ref)):
+            value = quantity(c.prop(ref, 'VALUE'), PF)
+            if value and 1e-9 <= value <= 1e12:
+                caps[ref] = value
+                continue
         if c.device(ref) == 'RES' and c.ohms(ref):
             rail = next((_rail(c, p) for p in c.pair(ref) if p and c.pins[p]['raw'] != key and _rail(c, p)), None)
             if rail:
@@ -131,7 +167,10 @@ def _bias(c, key, pins, states, rails):
     valid = bool(potentials and 0 not in potentials)
     if other or uncertain or None in potentials or len(potentials) > 1 or c.raw[key]['rail']:
         valid = None
-    return valid, {'resistors': resistors, 'passive': other, 'internalOrUnknown': uncertain}
+    proof = {'resistors': resistors, 'passive': other, 'internalOrUnknown': uncertain}
+    if bus:
+        proof['groundedPf'] = caps
+    return valid, proof
 
 
 def _logic(stream, capture, start, end, expected, deadline):
@@ -199,14 +238,22 @@ def _range(points, covered, bounds):
     return (False if bad else covered), bad
 
 
-def _domain(c, ep, state, rails, points, covered):
+def _ft_info(c, ep, state, rails):
     ref, name = ep.split('.', 1)
     vdd = rails.get(_rail(c, c.pin(ref, 'VDD')))
     info = {'device': c.device(ref), 'package': c.prop(ref, 'PACKAGE'), 'pads': c.pins[ep]['pads'],
             'mode': state['mode'], 'pull': state.get('pull'), 'vddV': vdd}
-    if (info['device'] not in ('STM32F401CB', 'STM32F401CC') or info['package'] != 'QFN50P700X700X60-49'
-            or name not in _F401_PADS or info['pads'] != [_F401_PADS[name]] or vdd is None
-            or _rail(c, c.pin(ref, 'VSS')) != 'GND'):
+    known = (info['device'] in ('STM32F401CB', 'STM32F401CC') and info['package'] == 'QFN50P700X700X60-49'
+             and name in _F401_PADS and info['pads'] == [_F401_PADS[name]] and vdd is not None
+             and _rail(c, c.pin(ref, 'VSS')) == 'GND')
+    return known, info
+
+
+def _domain(c, ep, state, rails, points, covered):
+    ref, name = ep.split('.', 1)
+    known, info = _ft_info(c, ep, state, rails)
+    vdd = info['vddV']
+    if not known:
         return None, dict(info, reason='缺少对应型号、封装、焊盘或供电条件的限值依据')
     info.update(source=SOURCES['F401']['url'], section='DS9716 Rev 11 tables 8, 11')
     if state['mode'] != 'analog':
@@ -234,6 +281,145 @@ def _domain(c, ep, state, rails, points, covered):
                           guidance=SOURCES['GPIO']['url'])
     ok, bad = _range(points, covered, bounds)
     return ok, dict(info, operatingV=bounds, firstViolation=bad)
+
+
+def _rise(points, covered, obs, low, high, limit, test):
+    """只使用窗内相邻原始点。上下穿越的最宽组合界定持续时间。"""
+    expected = {'maxRisePs': limit, 'lowV': low, 'highV': high, 'percent': [30, 70]}
+    proof = dict(obs)
+    first = ok = None
+    if high is not None and high > low:
+        a, b = Fraction(str(low)), Fraction(str(high))
+        lo, hi = (float(a + (b-a) * n / 10) for n in (3, 7))
+        proof.update(thresholdsV=[lo, hi])
+        for index, ((t, x), (u, y)) in enumerate(pairwise(points), obs.get('indices', [0])[0]):
+            if y < lo:
+                first = None
+            if x < lo <= y:
+                first = [u if y == lo else t, u]
+                start_index, start_resolved = index, u > t
+            if first and lo < hi and x < hi <= y:
+                last = [u if y == hi else t, u]
+                lower, upper = max(0, last[0]-first[1]), last[1]-first[0]
+                proof.update(at30Ps=first, at70Ps=last, riseRangePs=[lower, upper],
+                             sampleIndices=[[start_index, start_index+1], [index, index+1]])
+                if limit is not None and covered and start_resolved and u > t:
+                    ok = False if lower > limit else True if upper <= limit else None
+                break
+    test('RISE', ok, expected, proof, '30%–70% 上升时间超限或缺少足以判定的模拟穿越区间')
+
+
+def _pullup(bias, valid, drive, test):
+    resistors = bias['resistors']
+    rails = {r['rail'] for r in resistors.values()}
+    blocked = (drive['analogSource'] or drive['pushPull'] or drive['unknown'] or len(rails) > 1 or
+               any(not 1e-12 <= r['ohms'] <= 1e15 for r in resistors.values()))
+    if blocked:
+        valid = None
+    resistance = voltage = None
+    if valid:
+        resistance = 1 / sum(1 / Fraction(str(r['ohms'])) for r in resistors.values())
+        voltage = next(iter(resistors.values()))['voltage']
+    test('PULLUP', valid, '直接上拉至同一有电轨，无其他已知或未解析的偏置',
+         dict(bias, drivers=drive, equivalentOhms=float(resistance) if resistance else None, pullupV=voltage),
+         '缺少有效上拉或等效阻值待核')
+    return resistance, voltage
+
+
+def _rc(config, bias, resistance, test):
+    cap = config.get('capacitancePf')
+    maximum = config.get('maxCapacitancePf')
+    limit = config.get('maxRisePs')
+    known = sum(Fraction(str(v)) for v in bias['groundedPf'].values())
+    ok = None
+    if config.get('source'):
+        if cap is not None:
+            ok = known <= Fraction(str(cap)) and (maximum is None or cap <= maximum)
+        elif maximum is not None and known > Fraction(str(maximum)):
+            ok = False
+    test('CAPACITANCE', ok, {'maxCapacitancePf': maximum, 'minimumFromPartsPf': float(known)},
+         {'capacitancePf': cap, 'groundedPf': bias['groundedPf'], 'source': config.get('source')},
+         '总电容超限、小于已接电容或缺少有依据的总电容')
+    proof = {'capacitancePf': cap, 'source': config.get('source'), 'factor': float(_RC_FACTOR),
+             'basis': 'NXP UM10204 Rev 7.0 §7.1', 'url': SOURCES['I2C']['url']}
+    verdict = None
+    if config.get('source') and cap is not None and Fraction(str(cap)) >= known:
+        scale = _RC_FACTOR * Fraction(str(cap))  # Ω × pF = ps
+        if limit is not None:
+            proof['maxOhms'] = float(limit / scale)
+        if resistance:
+            estimate = scale * resistance
+            proof.update(equivalentOhms=float(resistance), estimatedRisePs=float(estimate))
+            if limit is not None:
+                verdict = estimate <= limit
+    test('RC', verdict, {'maxRisePs': limit, 'percent': [30, 70]}, proof,
+         '一阶 RC 估算超过上升时限或缺少阻容、时限与来源')
+
+
+def _supply(c, ref, rails, info, active):
+    analog, ground = c.pin(ref, 'VREF+'), c.pin(ref, 'VSSA')
+    vdd = info['vddV']
+    vdda = rails.get(_rail(c, analog))
+    info.update(vddaV=vdda, analogGround=_rail(c, ground), source=SOURCES['F401']['url'],
+                section='DS9716 Rev 11 tables 8, 11, 14, 55')
+    if vdd > 4 or active and not 1.7 <= vdd <= 3.6:
+        return False
+    if (vdda is None or info['analogGround'] != 'GND' or c.pins[analog]['pads'] != ['9'] or
+            c.pins[ground]['pads'] != ['8']):
+        return None
+    if vdda > 4 or abs(Fraction(str(vdda)) - Fraction(str(vdd))) > Fraction('0.3'):
+        return False
+    return True if 2 <= vdd <= 3.6 and vdda == vdd else None
+
+
+def _bus_pin(c, ep, state, rails, resistance, voltage, released, test):
+    ref = ep.split('.')[0]
+    known, info = _ft_info(c, ep, state, rails)
+    vdd = info['vddV']
+    info.update(pullupV=voltage, level=state.get('level'))
+    powered = _supply(c, ref, rails, info, state.get('level') == 'low') if known else None
+    if known:
+        test('SUPPLY', powered, 'F401 供电与工作模式符合条件，VDD 与 VDDA 等压并共地', info.copy(),
+             '供电超限或当前供电不足以采用器件工作参数', [ep])
+    if state['mode'] == 'openDrain':
+        ok, sink = None, dict(info, equivalentOhms=float(resistance) if resistance else None)
+        if powered and state.get('pull') == 'none':
+            ma = 8 if vdd >= 2.7 else 6
+            sink.update(iolMa=ma, volMaxV=0.4)
+            if resistance and voltage > 0.4:
+                delta = (Fraction(str(voltage)) - Fraction('0.4')) * 1000
+                sink.update(minOhms=float(delta / ma), requiredMa=float(delta / resistance))
+                ok = resistance >= delta / ma
+        test('SINK', ok, '每个开漏脚独立满足 VOL ≤ 0.4 V 的上拉负载', sink,
+             '单脚所需灌电流超过保证条件或器件、供电和负载缺证', [ep])
+    if not released:
+        return
+    ok = None
+    if known and voltage is not None and state['mode'] != 'analog':
+        absolute = Fraction(str(vdd)) + 4
+        info.update(absoluteMaxV=float(absolute), guidance=SOURCES['GPIO']['url'])
+        if Fraction(str(voltage)) > absolute:
+            ok = False
+        elif powered and state['mode'] == 'input' and state.get('pull') == 'none':
+            info['operatingMaxV'] = 5.5
+            ok = voltage <= 5.5
+    test('TOLERANCE', ok, '释放后的稳态上拉电压满足该端点当前供电和模式的耐压条件', info,
+         '释放路径越界或缺少该模式和供电下的耐压依据', [ep])
+
+
+def _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test):
+    config = row['bus']
+    resistance, voltage = _pullup(bias, bias_ok, drive, test)
+    _rc(config, bias, resistance, test)
+    released = not (drive['low'] or drive['pushPull'] or drive['unknown'])
+    if not drive['openDrain']:
+        test('SINK', None, '明确开漏下拉端点及其保证条件', drive, '当前窗口没有可核对的开漏驱动声明')
+    for ep in pins:
+        if c.pins[ep]['type'] not in ('PASSIVE', 'POWER'):
+            state = states.get(ep, {'mode': 'input' if c.pins[ep]['type'] == 'INPUT' else 'unknown'})
+            _bus_pin(c, ep, state, rails, resistance, voltage, released, test)
+    if released:
+        _rise(points, covered, obs, 0, voltage, config.get('maxRisePs') if config.get('source') else None, test)
 
 
 def _window(c, row, key, states, rails, path, capture):
@@ -273,7 +459,7 @@ def _window(c, row, key, states, rails, path, capture):
         test('POWER', powered, '显式声明供电，掉电时无有效驱动',
              {'ref': ref, 'supply': supply, 'rail': rail, 'voltage': voltage, 'drivers': outputs}, '供电缺证或掉电仍驱动')
 
-    bias_ok, bias = _bias(c, key, pins, states, rails)
+    bias_ok, bias = _bias(c, key, pins, states, rails, bus='bus' in row)
     deadline = row.get('releaseByPs')
     if deadline is not None and not released:
         raise ValueError(f'{path}/releaseByPs 需要开漏释放声明')
@@ -293,9 +479,9 @@ def _window(c, row, key, states, rails, path, capture):
         test('LEVEL', ok, expected, obs, '窗内数字电平与声明不符或缺少确定电平')
 
     # 电压通道由案例如实指定。数字沿和上拉轨值均不能充当实测电压。
-    voltage_test = any(k in row for k in ('analog', 'limits', 'maxGapPs')) or any(
+    voltage_test = any(k in row for k in ('analog', 'limits', 'maxGapPs', 'rise')) or any(
         s['mode'] == 'analog' for s in states.values())
-    points, covered = [], None
+    points, covered, obs = [], None, {'reason': '缺少同网模拟原始记录'}
     if voltage_test:
         gap = row.get('maxGapPs', capture.get('maxStepPs'))
         points, covered, obs = _samples(analog, capture, start, end, gap)
@@ -305,6 +491,11 @@ def _window(c, row, key, states, rails, path, capture):
             bounds = [limits['minV'], limits['maxV']] if limits.get('source') else None
             ok, bad = _range(points, covered, bounds)
             test('LIMIT', ok, limits, dict(obs, firstViolation=bad), '实测点越过项目限值或缺少限值依据与采样')
+    if 'rise' in row:
+        rise = row['rise']
+        _rise(points, covered, obs, rise['lowV'], rise['highV'], rise['maxRisePs'], test)
+    if 'bus' in row:
+        _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test)
     paths = [v for v in [direct_v, *(r['voltage'] for r in bias['resistors'].values())] if v is not None]
     for ep, state in states.items():
         vdd = rails.get(_rail(c, c.pin(ep.split('.')[0], 'VDD')))
@@ -317,6 +508,18 @@ def _window(c, row, key, states, rails, path, capture):
         test('LEVEL', None, '同网数字或模拟记录', {}, '该窗口缺少观测通道')
     rows = c.assessments[first:]
     return dict(row, pins=states, net=key, status=status(rows), assessments=list(range(first, len(c.assessments))))
+
+
+def _consistent_rails(windows):
+    # 不同原始网可以并行观察，但同一轨在相交窗口内只能有一个声明电压。
+    latest = {}
+    for index, row in sorted(enumerate(windows), key=lambda item: item[1]['startPs']):
+        for rail, voltage in row.get('rails', {}).items():
+            end, previous, other = latest.get(rail, (0, None, None))
+            if row['startPs'] < end and previous != voltage:
+                raise ValueError(f'/dynamic/windows/{index}/rails 与窗口 {other} 的 {rail} 电压冲突')
+            if row['endPs'] > end:
+                latest[rail] = row['endPs'], voltage, index
 
 
 def evaluate(c, project, spec, capture):
@@ -338,6 +541,12 @@ def evaluate(c, project, spec, capture):
     rows = c.assessments[first:]
     groups = {'drive': ('PARALLEL', 'CONTENTION', 'POWER'), 'level': ('LEVEL',), 'release': ('RELEASE',),
               'bias': ('BIAS',), 'voltage': ('SAMPLES', 'LIMIT', 'DOMAIN')}
+    if any('bus' in w for w in windows):
+        _consistent_rails(windows)
+        groups.update(bus=('PULLUP', 'CAPACITANCE', 'SUPPLY', 'SINK', 'RC', 'TOLERANCE'),
+                      sink=('SINK',), rc=('RC',), tolerance=('TOLERANCE',))
+    if any('bus' in w or 'rise' in w for w in windows):
+        groups['rise'] = ('RISE',)
     checks = {k: status([r for r in rows if r['rule'].split('.')[1] in names]) for k, names in groups.items()}
     return {'status': status(rows), 'checks': checks, 'windows': windows, 'projectSha256': project,
             'captureSha256': capture.get('reportSha256'), 'timeUnit': 'ps', 'interval': '[startPs,endPs)',

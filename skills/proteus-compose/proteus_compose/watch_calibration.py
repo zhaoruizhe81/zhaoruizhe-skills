@@ -3,8 +3,8 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
-from . import watch_pixels as pixels
-from .evidence_io import EvidenceMissing, canonical, digest, evidence_file, fingerprint
+from . import watch_display as display, watch_pixels as pixels
+from .evidence_io import EvidenceMissing, canonical, digest, evidence_file, fingerprint, sha
 from .validation import fields, integer, require
 from .validation import read_snapshot_json as read_json
 
@@ -14,6 +14,8 @@ _ARCHIVE = {'single': '5095ed5be797a98ed4fc28edc93119d282abea03f058562b6544d2c9c
             'dual': '46eaffdc6f2e209ee635ad4b9856a387628c92bec1a4e7a724cdf93d16104570'}
 _FRAMES = {'single': '7d60698672aa6a614b46a1f02e7eeef612eb48180772558ddf948852d5a902a8',
            'dual': '907c0045ea48db4a7945a94651214eb70ad0127bd95d9bcc3c6d89ef2049327e'}
+_BUILTIN_RGB = {'3d17f77e6f6277c0dd02656438c1f2df780d0e2d4a9046146a4aab203ac6369b',
+                'd84ed305de54147c8aeb802384ef12ddf5fd103a539aa1a66abdbb48f0a83908'}
 _LABELS = {'zh-CN': ('原理图绘制', '调试', '停止仿真'), 'en-US': ('Schematic Capture', 'Debug', 'Stop Simulation')}
 
 
@@ -58,12 +60,20 @@ def summary(profile):
 def layout(profile, dual, bp=None):
     mode = 'dual' if dual else 'single'
     selected = profile['layouts'].get(mode)
+    if dual and bp and selected:
+        from . import watch_joint
+        target = bp['node'] if isinstance(bp, dict) else 'U1'
+        if selected['breakpoint']:
+            return watch_joint.target_layout(selected, target)
+        return watch_joint.layout(profile, selected, target)
     _need(selected and (not bp or selected['breakpoint']), f'{profile["id"]} 缺少 {mode} 布局或源码断点标定')
     return selected
 
 
-def _identity(pds):
-    fields(pds, '/pds', ('version', 'sha256', 'screen', 'language'))
+def _identity(pds, *, measured=False, query=False):
+    fields(pds, '/pds', ('version', 'sha256', 'screen', 'language') + (('dpi',) if measured else ()))
+    if measured:
+        integer(pds['dpi'], 48, 960, '/pds/dpi')
     _sha(pds['sha256'])
     for key, count, low in [('version', 4, 0), ('screen', 2, 1)]:
         values = pds[key]
@@ -71,7 +81,8 @@ def _identity(pds):
         for n in values:
             integer(n, low, 65535, key)
     require(isinstance(pds['language'], str) and pds['language'] in _LABELS, '未知的 PDS 界面语言')
-    require(pds['sha256'] != _PDS['sha256'] or pds['version'] == _PDS['version'], '同一 PDS 文件版本矛盾')
+    if not query:
+        require(pds['sha256'] != _PDS['sha256'] or pds['version'] == _PDS['version'], '同一 PDS 文件版本矛盾')
 
 
 def _source(root, item):
@@ -94,15 +105,18 @@ def _source(root, item):
         pds = deepcopy(_PDS)
     else:
         require(type(raw['version']) is int and (raw['command'], raw['version']) in
-                (('watch', 3), ('watch-calibration', 1)), '未知的校准采集格式')
+                (('watch', 3), ('watch', 4), ('watch-calibration', 1), ('watch-calibration', 2)), '未知的校准采集格式')
         if raw['command'] == 'watch':
             receipt = read_json(evidence_file(path.parent, 'watch.report.json'))
             require(receipt['source'] == 'native' and receipt['traceSha256'] == origin
                     and receipt['checks']['calibration'] == 'pass' and receipt['calibration'] == raw['calibration']
-                    and raw['calibration']['pds'] == pds, '校准来源缺少对应的实采回执或身份矛盾')
-    _identity(pds)
+                    and display.identity(raw['calibration']['pds']) == display.identity(pds),
+                    '校准来源缺少对应的实采回执或身份矛盾')
+    measured = (raw['command'], raw['version']) in (('watch', 4), ('watch-calibration', 2))
+    _identity(pds, measured=measured)
     frame_sha = _sha(raw['files']['read-2.png'])
-    require(frame_sha not in _FRAMES.values() or pds == _PDS, '内置标定原图不能标为另一环境')
+    require(frame_sha not in _FRAMES.values() or display.identity(pds) == display.identity(_PDS),
+            '内置标定原图不能标为另一环境')
     suffix, debug, stop = _LABELS[pds['language']]
     title = f' - Proteus {pds["version"][0]} Professional - {suffix}'
     _need(raw['title'].endswith(title), '校准来源与 PDS 主窗口语言或版本不符')
@@ -136,14 +150,18 @@ def _source(root, item):
         integer(matches[0], 1, 65534, 'pane.command')
         menu_item(menu, labels, matches[0])
         panes.append(dict(path=labels, command=matches[0]))
-    frame, bar, rects, bp = _measure(checked, raw, dual, pds['screen'])
+    frame, bar, rects, target, rgb = _measure(checked, raw, dual, pds)
     require(all(digest(f) == sha for f, sha in files.items()), '校准来源在读取期间变化')
     common = dict(pds=pds, titleSuffix=title, stop=dict(path=stop_path, command=cmd), frame=frame, bar=bar)
-    data = dict(sourceSha256=origin, frameSha256=frame_sha, rects=rects, panes=panes, breakpoint=bp)
+    data = dict(sourceSha256=origin, frameSha256=frame_sha, rects=rects, panes=panes, breakpoint=bool(target))
+    if measured:
+        data['rgbSha256'] = rgb
+    if dual and target:
+        data['breakpointNode'] = target
     return common, 'dual' if dual else 'single', data
 
 
-def _measure(checked, raw, dual, screen):
+def _measure(checked, raw, dual, pds):
     from PIL import Image
 
     windows = read_json(checked('read-2.json'))
@@ -153,9 +171,15 @@ def _measure(checked, raw, dual, screen):
     with Image.open(checked('read-2.png')) as im, Image.open(checked('read-2-time.png')) as clock:
         w, h = im.size
         _need(im.format == clock.format == 'PNG' and clock.size == (400, 15) and w*h <= 33554432
-              and w == screen[0] and h <= screen[1],
+              and w == pds['screen'][0] and h <= pds['screen'][1],
               '校准帧与主屏尺寸或格式不符')
         frame, clock = im.convert('RGB'), clock.convert('RGB')
+    rgb = sha(frame.tobytes())
+    require(rgb not in _BUILTIN_RGB or display.identity(pds) == display.identity(_PDS), '内置标定像素不能标为另一环境')
+    if 'dpi' in pds:
+        _need(raw['frame'] == [w, h], '实测主窗和标定原图尺寸不符')
+        _need(len({row['hwnd'] for row in roots}) == len(roots), '校准工具窗句柄重复')
+        display.verify(raw, checked, [w, h], mains[0])
     pixels.paused_ns(clock)
     bars = []
     for row in windows:
@@ -175,9 +199,12 @@ def _measure(checked, raw, dual, screen):
     for ref in ('U1', 'U2') if dual else ('U1',):
         pixels.registers(frame, roots, ref, dual=dual, names=('PC',), rects=rects)
         pixels.memory(frame, roots, ref, dual, pixels.SRAM, 1, rects=rects)
-    bp = not dual and 'breakpoint.png' in raw['files']
+    target = None
+    bp = (not dual or 'dpi' in pds) and 'breakpoint.png' in raw['files']
     if bp:
         point = read_json(checked('plan.json'))['breakpoint']
+        target = point.get('node', 'U1')
+        _need(target == 'U1' or (dual and target == 'U2'), '校准断点位号不符')
         integer(point['line'], 1, 28, 'breakpoint.line')
         for key in ('fileLabelSha256', 'rowSha256'):
             _sha(point[key])
@@ -186,7 +213,7 @@ def _measure(checked, raw, dual, screen):
             _need(after.format == 'PNG' and after.size == frame.size, '校准断点帧尺寸或格式不符')
             rows = [row for row in read_json(checked('breakpoint.json')) if not row['root']]
             _need(pixels.source_row(after.convert('RGB'), rows, point, True, rects=rects) == source, '断点窗口变化')
-    return [w, h], bars[0], rects, bp
+    return [w, h], bars[0], rects, target, rgb
 
 
 def load(calibration=None):
@@ -195,7 +222,7 @@ def load(calibration=None):
     path = Path(calibration)
     doc = read_json(path)
     fields(doc, '', ('version', 'profiles'))
-    integer(doc['version'], 1, 1, '/version')
+    integer(doc['version'], 1, 2, '/version')
     entries = doc['profiles']
     require(isinstance(entries, list) and entries, '校准索引需要至少一个配置')
     profiles, frames = [], set()
@@ -213,33 +240,88 @@ def load(calibration=None):
                     common, mode, data = _source(path.parent, item)
                 except (KeyError, AttributeError, IndexError, TypeError) as exc:
                     raise ValueError(f'{name} 校准来源字段不完整 {exc}') from exc
+                if doc['version'] == 2:
+                    _need('dpi' in common['pds'], 'v2 索引的外部标定需要逐帧 DPI 记录')
                 require(not profile['layouts'] or all(profile[k] == v for k, v in common.items()), '同一配置来源冲突')
                 require(mode not in profile['layouts'], '重复的校准布局')
                 profile.update(common)
                 profile['layouts'][mode] = data
         for other in profiles:
             require(other['id'] != profile['id'], '重复的校准 ID')
-            _need(other['pds'] != profile['pds'], 'PDS 校准配置匹配歧义')
+            _need(display.identity(other['pds']) != display.identity(profile['pds']) or other['frame'] != profile['frame'],
+                  'PDS 校准配置匹配歧义')
             if other['pds']['sha256'] == profile['pds']['sha256']:
                 require(other['pds']['version'] == profile['pds']['version'], '同一 PDS 文件版本矛盾')
         for data in profile['layouts'].values():
-            require(data['frameSha256'] not in frames, '不同校准配置复用了同一原图')
-            frames.add(data['frameSha256'])
+            fingerprints = {data['frameSha256'], data.get('rgbSha256', data['frameSha256'])}
+            require(frames.isdisjoint(fingerprints), '不同校准配置复用了同一原图')
+            frames.update(fingerprints)
         profiles.append(profile)
     return profiles
 
 
 def candidates(pds, profiles):
-    keys = ('version', 'sha256', 'screen', 'language') if 'language' in pds else ('version', 'sha256', 'screen')
+    keys = ['version', 'sha256', 'screen', *(k for k in ('language', 'dpi') if k in pds)]
     identity = canonical({k: pds.get(k) for k in keys})
-    found = [p for p in profiles if canonical({k: p['pds'][k] for k in keys}) == identity]
-    _need(found, '该 PDS 版本、文件摘要、主屏尺寸或语言未校准')
+    found = [p for p in profiles if canonical({k: display.identity(p['pds'])[k] for k in keys}) == identity
+             and ('frame' not in pds or canonical(pds['frame']) == canonical(p['frame']))]
+    _need(found, '该 PDS 版本、文件摘要、主屏、窗口尺寸、DPI 或语言未校准')
     return found
 
 
 def preflight(pds, calibration=None):
+    if 'file' in pds and 'dpi' not in pds:
+        try:
+            pds = {**pds, **display.measure()}
+        except EvidenceMissing as exc:
+            raise EvidenceMissing(f'DPI 未校准，{exc}') from exc
     found = candidates(pds, load(calibration))
-    return dict(candidates=[summary(p) for p in found], languageVerified='language' in pds)
+    return dict(candidates=[summary(p) for p in found], languageVerified='language' in pds,
+                dpiVerified='dpi' in pds, frameVerified='frame' in pds, dpi=pds.get('dpi'), screen=pds['screen'])
+
+
+def catalog(args, report):
+    report['source'] = 'catalog'
+    if any((args.manifest, args.plan, args.out, args.firmware, args.sim, args.replay)):
+        raise ValueError('标定查询仅接受 --calibration 和一种查询模式')
+    profiles = load(args.calibration)
+    report['checks'].update(structure='pass', calibration='untested', execution='untested')
+    if args.list_calibrations:
+        report['profiles'] = [summary(p) for p in profiles]
+        report['environments'] = {p['id']: dict(display.identity(p['pds']), frame=p['frame']) for p in profiles}
+    else:
+        report['checks']['environmentMatch'] = 'untested'
+        query = read_json(args.match_environment)
+        report['environment'] = query
+        keys = ('version', 'sha256', 'language', 'screen', 'dpi', 'frame')
+        fields(query, '', (), keys + ('layout', 'breakpoint', 'node'))
+        missing = [k for k in keys if query.get(k) is None]
+        _need(not missing, f'环境未确认 {missing}')
+        _need(isinstance(query['language'], str) and query['language'] in _LABELS, '界面语言未校准')
+        _identity({k: query[k] for k in keys if k != 'frame'}, measured=True, query=True)
+        frame = query['frame']
+        require(isinstance(frame, list) and len(frame) == 2, 'frame 需要宽、高')
+        for value in frame:
+            integer(value, 1, 65535, 'frame')
+        found = candidates(query, profiles)
+        _need(len(found) == 1, '环境缺少唯一校准配置')
+        profile, = found
+        if any(k in query for k in ('layout', 'breakpoint', 'node')):
+            require(query.get('layout') in ('single', 'dual') and type(query.get('breakpoint', False)) is bool,
+                    '指定布局应为 single 或 dual，breakpoint 应为布尔值')
+            target = query.get('node', 'U1')
+            dual = query['layout'] == 'dual'
+            require('node' not in query or query.get('breakpoint'), 'node 只用于请求断点的布局')
+            _need(target == 'U1' or (dual and target == 'U2'), '未标定该断点位号')
+            data = layout(profile, dual, {'node':target} if query.get('breakpoint') else None)
+            report['layout'] = dict(rects=data['rects'], breakpoint=data['breakpoint'],
+                                    composed=bool(query.get('breakpoint') and not profile['layouts'][query['layout']]['breakpoint']))
+            if query.get('breakpoint'):
+                report['layout']['node'] = target
+        report['match'] = summary(profile)
+        report['checks']['environmentMatch'] = 'pass'
+    report['stage'] = 'complete'
+    return 0
 
 
 def select(pds, profiles, stem, title):

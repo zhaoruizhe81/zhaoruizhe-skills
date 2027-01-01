@@ -3,7 +3,7 @@ from collections import deque
 from fractions import Fraction
 from math import ceil
 
-from .peripheral_behavior import Behaviors
+from .peripheral_behavior import Behaviors, StateMachine, state_name
 from .validation import choice as _choice
 from .validation import fields as _fields
 
@@ -143,6 +143,23 @@ class BytePeer:
     def nack(self, address, offset):
         return False
 
+    def address_nack(self, byte, offset, us):
+        return self.nack(True, offset)
+
+    def complete_address(self):
+        pass
+
+    def finish(self, us):
+        pass
+
+    def peek_at(self, offset, us):
+        self.now = us
+        return self.peek(offset)
+
+    def accept_at(self, byte, offset, us):
+        self.now = us
+        self.accept(byte, offset)
+
     def peek(self, offset):
         return 255
 
@@ -214,6 +231,15 @@ class RegisterModel(BytePeer):
         self.index = -1
 
     def begin(self, start_us):
+        self._start_record(start_us)
+        position = self.start if self.axis == 'atUs' else self.index
+        while self.samples and self.samples[0][0] <= position:
+            _, i, start, data = self.samples.popleft()
+            self.bank[start:start+len(data)] = data
+            self.record['samples'].append(i)
+        return self.record
+
+    def _start_record(self, start_us):
         self.index += 1
         # Earlier Python callers passed the transaction dict for in-place recording.
         event = start_us if isinstance(start_us, dict) else None
@@ -223,12 +249,6 @@ class RegisterModel(BytePeer):
                            readRegisters=[], nominal=[], writeRegisters=[], written=[])
         if event is not None:
             event['model'] = self.record
-        position = self.start if self.axis == 'atUs' else self.index
-        while self.samples and self.samples[0][0] <= position:
-            _, i, start, data = self.samples.popleft()
-            self.bank[start:start+len(data)] = data
-            self.record['samples'].append(i)
-        return self.record
 
     def peek(self, offset):
         if self.spi:
@@ -276,14 +296,19 @@ class RegisterModel(BytePeer):
             self.select((self.pointer+1) % len(self.bank))
 
     def write(self, byte):
+        self.bank[self.pointer] = byte
+        self._record_write(byte)
+
+    def _record_write(self, byte):
         self.record['writeRegisters'].append(self.pointer)
         self.record['written'].append(byte)
-        self.bank[self.pointer] = byte
         self._advance()
 
     def read(self, *, commit):
         # SPI may prepare a next bit before CS rises. Never consume a speculative byte.
-        value = self.bank[self.pointer]
+        return self._read_byte(self.bank[self.pointer], commit)
+
+    def _read_byte(self, value, commit):
         mask = self._fault('xorRead', len(self.record['nominal']), commit)
         if commit:
             self.record['readRegisters'].append(self.pointer)
@@ -340,22 +365,98 @@ class MaskedRegisters(RegisterModel):
             self.bank[address] = (previous & ~mask) | (byte & mask)
 
 
+@BUS_MODELS.register('stateMachine')
+class StatefulRegisters(RegisterModel):
+    """The bus stamps now at byte selection or completion, including during replay."""
+
+    def __init__(self, config, path, *, spi=False):
+        settings = config.copy()
+        machine = settings.pop('machine', None)
+        super().__init__(settings, path, spi=spi)
+        self.machine = StateMachine(machine, path + '/machine', size=len(self.bank), spi=spi)
+
+    def _commit(self, trial):
+        self.machine.commit(trial, self.bank, self.record)
+        return trial.reply
+
+    def _start_record(self, start_us):
+        super()._start_record(start_us)
+        self.record.update(stateBefore=self.machine.state, transitions=[], transitionUs=[])
+        # Settle idle time before latching this transaction's samples.
+        self._commit(self.machine.advance(self.start, self.bank))
+
+    def begin(self, start_us):
+        record = super().begin(start_us)
+        self.now = self.start
+        self.pending = self.address = None
+        reply = self._commit(self.machine.preview('begin', self.start, self.bank))
+        self.current_status = self.status if reply is None else reply
+        return record
+
+    def address_nack(self, byte, offset, us):
+        # A repeated START may interrupt a read before its first byte completes.
+        self.pending = None
+        if self.nack(True, offset):
+            self.address = self.machine.advance(us, self.bank)
+            return True
+        self.address = self.machine.preview('address', us, self.bank, byte=byte)
+        return self.address.nack
+
+    def complete_address(self):
+        self._commit(self.address)
+        self.address = None
+
+    def accept(self, byte, offset):
+        super().accept(byte, offset)
+        if not offset:
+            self._commit(self.machine.preview('select', self.now, self.bank, self.pointer, byte))
+
+    def write(self, byte):
+        self._commit(self.machine.preview('write', self.now, self.bank, self.pointer, byte))
+        self._record_write(byte)
+
+    def peek(self, offset):
+        if self.spi and not offset:
+            return self.current_status
+        return super().peek(offset)
+
+    def read(self, *, commit):
+        if self.pending is None:
+            self.pending = self.machine.preview('read', self.now, self.bank, self.pointer)
+        value = self.pending.reply
+        if commit:
+            self._commit(self.pending)
+            self.pending = None
+        return self._read_byte(value, commit)
+
+    def finish(self, us):
+        self.pending = None
+        self._commit(self.machine.preview('end', us, self.bank))
+
+
 def validate_expect(model, path, *, spi):
     pointers = ('pointerBefore', 'pointerAfter')
     _fields(model, path, (), ('index', *pointers, 'samples', 'faults', 'readRegisters', 'nominal',
-                              'writeRegisters', 'written'))
+                              'writeRegisters', 'written', 'stateBefore', 'stateAfter',
+                              'transitions', 'transitionUs'))
     if not model:
         raise ValueError(path+': 需要至少一个模型断言')
     for key, value in model.items():
         where = path+'/'+key
         limit = 127 if spi else 255
-        if key in pointers or key == 'index':
+        if key in ('stateBefore', 'stateAfter'):
+            state_name(value, where)
+        elif key in pointers or key == 'index':
             number(value, where, high=_INDEX_MAX if key == 'index' else limit)
         else:
             if not isinstance(value, list):
                 raise ValueError(where+': 需要数组')
             if key in ('samples', 'faults'):
                 limit = _INDEX_MAX
+            elif key == 'transitions':
+                limit = 511
+            elif key == 'transitionUs':
+                limit = _TIME_MAX
             elif key in ('nominal', 'written'):
                 limit = 255
             for i, n in enumerate(value):

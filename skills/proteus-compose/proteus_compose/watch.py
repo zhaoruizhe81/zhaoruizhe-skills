@@ -29,6 +29,7 @@ def register(sub):
     backend.add_argument('--scenario', type=Path, help='与 simulate 相同的离线场景，提供时长和激励')
     backend.add_argument('--native', action='store_true', help='已校准的 Proteus STM32F103C8 暂停帧')
     backend.add_argument('--list-calibrations', action='store_true', help='核对并列出原生校准配置，不启动桌面')
+    backend.add_argument('--match-environment', type=Path, metavar='JSON', help='离线精确匹配 PDS、语言、DPI、屏幕和窗口')
     p.add_argument('--calibration', type=Path, help='原生校准配置索引 JSON，默认仅内置 8.17 中文版')
     p.add_argument('--plan', type=Path, help='离线 v1 或原生 v2 观察计划 JSON')
     p.add_argument('--firmware', '--hex', type=Path, dest='firmware')
@@ -208,15 +209,9 @@ def _work(args, report):
 
 def execute(args, report):
     report['stage'] = 'input'
-    if args.list_calibrations:
+    if args.list_calibrations or getattr(args, 'match_environment', None):
         from . import watch_calibration
-        report['source'] = 'catalog'
-        if any((args.manifest, args.plan, args.out, args.firmware, args.sim, args.replay)):
-            raise ValueError('--list-calibrations 仅接受 --calibration')
-        report['profiles'] = [watch_calibration.summary(p) for p in watch_calibration.load(args.calibration)]
-        report['checks'].update(structure='pass', calibration='untested', execution='untested')
-        report['stage'] = 'complete'
-        return 0
+        return watch_calibration.catalog(args, report)
     if not (args.manifest and args.plan and args.out):
         raise ValueError('采集或复判需要 INPUT、--plan 和 -o')
     if args.calibration and not args.native:

@@ -14,7 +14,7 @@ def _clock(bar):
 
     def number(x, count):
         variants = {0x1c48308631843f: 2, 0x1e492cf3cd349e: 0, 0xc49248c4b349e: 8,
-                    0x1f04208410c208: 7, 0x1e49248c4b349e: 8}
+                    0x1f04208410c208: 7, 0x1e49248c4b349e: 8, 0x1c4b24df0c349c: 9}
         digits = {**dict(zip(_DIGITS, range(10))), **variants}
         try:
             return int(''.join(str(digits[glyph(x+6*i)]) for i in range(count)))
@@ -24,19 +24,24 @@ def _clock(bar):
     return glyph, number
 
 
-def breakpoint_time(bar):
-    # [U1_CM3CORE] Digital breakpoint at time d.ddddms (dd.dddus elapsed)
+def breakpoint_time(bar, ref='U1'):
+    # [Ux_CM3CORE] Digital breakpoint at time d.ddddms (dd.dddus elapsed)
     # Decode both independently displayed durations. The first rounds to 100 ns.
     bar = bar.convert('RGB')
     _, number = _clock(bar)
-    label(bar, (0,0,202,15), '45723907078646079b35')
+    label(bar, (0,0,13,15), '644d633b53442df443f3')
+    label(bar, (19,0,202,15), '4b969fc2bdadcf3729c5')
+    node = f'U{number(13,1)}'
+    if node != ref:
+        raise EvidenceMissing(f'断点消息位号 {node} 与目标 {ref} 不符')
+    label(bar, (0,0,202,15), '45723907078646079b35' if node == 'U1' else 'b1eb3ceae3dc0fdcb674')
     label(bar, (235,0,254,15), 'b6c3431e6c758393055d')
     label(bar, (287,0,400,15), '6bb091166d38e7f0c5c0')
     for x in (208,266):
         label(bar, (x,0,x+3,15), '700d4ce8cd8341c78222')
     return dict(pausedNs=number(202,1)*1000000 + number(211,4)*100, resolutionNs=100,
                 elapsedNs=number(254,2)*1000 + number(269,3), elapsedResolutionNs=1,
-                status='Digital breakpoint', node='U1')
+                status='Digital breakpoint', node=node)
 
 
 def paused_ns(bar):
@@ -153,7 +158,7 @@ def memory(frame, windows, ref, dual, address, count, *, rects=None):
     pane(windows, title, rect)
     x, top = rect[:2]
     _title(frame, (x+15,top+8,x+183,top+27), ('5d5a17e5c63f2c24e8c0', '76c2e12acd23a5e9914b', 'bdb1566d6d78b5be4657')
-           if ref == 'U1' else '524b616ff9110de6f843')
+           if ref == 'U1' else ('524b616ff9110de6f843', 'ccbe1d974f2d28435095'))
     data = bytearray()
     for offset in range(address-SRAM, address-SRAM+count):
         row, col = divmod(offset, 24)
@@ -168,10 +173,12 @@ def memory(frame, windows, ref, dual, address, count, *, rects=None):
 
 def source_row(frame, windows, bp, marker, *, rects=None):
     """Check the fixed source viewport before a gutter click and on replay."""
-    rect = (rects if rects is not None else default_rects(False))['Source Code - U1']
-    hwnd = pane(windows, 'Source Code - U1', rect)
+    ref = bp.get('node', 'U1')
+    rect = (rects if rects is not None else default_rects(False))['Source Code - '+ref]
+    hwnd = pane(windows, 'Source Code - '+ref, rect)
     x, top = rect[:2]
-    _title(frame, (x+16,top+8,x+147,top+25), ('d46969841b06205073ec', '3e7eba5d273b2d3984e3'))
+    _title(frame, (x+16,top+8,x+147,top+25), ('d46969841b06205073ec', '3e7eba5d273b2d3984e3')
+           if ref == 'U1' else ('c5a90e8849691165b148', '9e6bdf1d8cd81eef0540'))
     label(frame, (x+22,top+48,x+685,top+62), bp['fileLabelSha256'])
     y = top + 53 + 15*bp['line']
     if marker == 'arrow':
@@ -184,9 +191,9 @@ def source_row(frame, windows, bp, marker, *, rects=None):
     return hwnd, (x+25, y+7)
 
 
-def source_text(frame, line, *, rects=None):
+def source_text(frame, line, *, rects=None, ref='U1'):
     # Yellow highlighting affects only the blue channel of this viewport.
-    x, top = (rects if rects is not None else default_rects(False))['Source Code - U1'][:2]
+    x, top = (rects if rects is not None else default_rects(False))['Source Code - '+ref][:2]
     y = top + 53 + 15*line
     row = frame.crop((x+46,y,x+830,y+13))
     return sha(row.getchannel('R').tobytes() + row.getchannel('G').tobytes())

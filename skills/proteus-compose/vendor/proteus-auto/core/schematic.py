@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from core.autorouter import DEFAULT_STUB_LENGTH_GRIDS, GridAutorouter
 from core.layout import auto_layout
@@ -114,6 +114,8 @@ class Schematic:
         if len(endpoints) < 2:
             raise ValueError("connect() 至少需要 2 个引脚端点")
         parsed = [self._parse_endpoint(ep) for ep in endpoints]
+        if len(set(parsed)) < 2:
+            raise ValueError("connect() 至少需要 2 个不同的引脚端点")
 
         # 检查是否与已有网络重名或共用引脚
         existing_nets: List[Net] = []
@@ -195,7 +197,7 @@ class Schematic:
         tag: str,
         sim_seconds: float = 2.2,
     ):
-        """端到端生成 .pdsprj、编译原生 .SDF 并做 100% 集合校验、跑仿真并导出 300 DPI PNG。"""
+        """在新路径生成工程。ERC 缺证或非零时停止，保留本轮证据供复核。"""
         from core.driver import ProteusDriver
 
         driver = ProteusDriver()

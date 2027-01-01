@@ -23,7 +23,7 @@ python -BS prq.py session-review samples/counter/raw
 
 ## 从自己的工程开始
 
-本包提供 36 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。用 `python -B prq.py capabilities --action run --project samples/counter/counter.pdsprj` 预查桌面依赖与工程。缺少 Windows 桌面时此项预期退出 2。`python -BS prq.py capabilities --backend offline` 可单查离线操作。预检不启动仿真。
+本包提供 37 个顶层命令。`python -BS prq.py 命令 --help` 列出参数。用 `python -B prq.py capabilities --action run --project samples/counter/counter.pdsprj` 预查桌面依赖与工程。缺少 Windows 桌面时此项预期退出 2。`python -BS prq.py capabilities --backend offline` 可单查离线操作。预检不启动仿真。
 
 对根图先用 `query` 核对引脚和邻接网络，`diff` 比较副本，`check-project --dynamic` 对照工况与波形。`edit` 要求源文件 SHA-256 和旧值，先用 `--preview`。`pages` 可在已验证的结构上按根页、独立实例或共享定义修改电阻值。共享改值必须列全影响路径，跨页改线和 PCB 联动保留只读。`placement route` 可按分区、操作空间与线距约束搜索布局。调整后核对电气等价。
 
@@ -45,6 +45,12 @@ python -BS prq.py analog divider.pdsprj --plan mid.json --replay ../out/live -o 
 `watch` 读取单机离线状态。`watch --native` 读取已标定的 Proteus 8.17 中文桌面上 F103C8 的暂停帧，源码断点需匹配符号。ARM 离线场景可设置 I²C、SPI 应答与异常。`fault` 在独立副本上注入断线、短接、传感器、通信或供电异常，`--recover` 恢复工程，功能需要另验。`batch` 先加 `--preview` 核对变量和预算，续跑时传 `--resume` 和新输出目录。`library-index` 导出的器件声明可供异机 `device --index` 使用。
 
 ## 实测与诊断
+
+重复实验前可用 `python -B prq.py environment --file project=samples/counter/counter.pdsprj -o out/env.json`，复查时用相同参数，把输出换成新文件并加 `--lock out/env.json`。用 `--compiler 文件`、`--sim 文件` 或多次 `--file 名称=文件` 明确要锁定的输入。环境回执只核对版本和内容。`watch --match-environment` 使用调试窗口校准专用的环境描述。
+
+`meters panel 工程 --plan 计划 --out 新目录` 通过交互桌面读取实际分析仪，复判时用 `--replay 采集目录` 代替 `--out`。保留原图与游标，不以图像宽度推断硬件缓存容量。`meters capture` 的软件缓存独立计量。
+
+MCP 入口为 `python -B vendor/proteus-auto/mcp_server.py`。使用同一目录内的 Core。`proteus_validate`、`proteus_compose`、`proteus_verify` 对应同名命令的 JSON 回执。旧 `proteus_build_circuit` 会依次生成和验证，按返回的 `exitCode`、`compose`、`verify` 分别检查。原生验证指定 `sim_seconds` 时同时给 `frames=true`，该值决定第四帧之前的墙钟等待时间。
 
 ```sh
 python -BS prq.py capabilities --backend offline --action extract --project samples/counter/counter.pdsprj --probe out/probe-counter

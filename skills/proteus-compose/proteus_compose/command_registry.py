@@ -34,6 +34,7 @@ COMMANDS = {
     'timing': ('timing', '从单次采集重算跨信号延迟、保持、禁止窗和先后次序'),
     'fault': ('fault', '在副本上注入单一故障，恢复并核对完整端点和固件'),
     'capabilities': ('capabilities', '按本机、型号、工程及场景查询可用操作和限制'),
+    'environment': ('environment', '记录并核对 Python、工具链、器件库、仿真器与依赖版本'),
     'validate': ('cli', '校验清单，默认检查 HEX 和本机库'),
     'compose': ('cli', '生成并严格回读工程'),
     'snapshot': ('cli', '从本机器件库导出快照，无需 HEX、模板、桌面'),

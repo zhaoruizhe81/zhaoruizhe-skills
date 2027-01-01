@@ -9,8 +9,7 @@ from .peripheral_model import BUS_MODELS, SerialPeer
 from .peripheral_sensors import LINE_MODELS, VoltageSteps
 from .validation import choice, fields, unpack
 
-
-_BYTE_TEMPLATES = ('registers', 'readClear', 'maskedRegisters')
+_BYTE_TEMPLATES = ('registers', 'readClear', 'maskedRegisters', 'stateMachine')
 _TEMPLATES = {'i2c': _BYTE_TEMPLATES, 'spi': _BYTE_TEMPLATES, 'uart': ('serial',),
               'adc': ('voltageSteps',), 'ds18b20': ('ds18b20',), 'dht11': ('dht11',)}
 _WIRING = {'adc': ('channel',), 'ds18b20': ('pin',), 'dht11': ('pin',)}

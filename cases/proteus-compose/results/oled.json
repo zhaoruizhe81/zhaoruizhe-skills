@@ -51,7 +51,7 @@
     "离线 ERC 待测项": 5,
     "边界": "核对静态上电序列和旧工程首笔写入，屏幕截图供人工对照，未测连续刷新。"
   },
-  "coreManifestSha256": "b1fde01692cdd438836dbb6434f28940fda9f252387cfb3f231d86952817f873",
+  "coreManifestSha256": "10d9b9fe39631b474d54c578d16c50f91906f6eb538902f921490defe7dc8b11",
   "source": "replay",
   "status": "pass"
 }

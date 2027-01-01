@@ -139,7 +139,8 @@ def desktop(project, sch, report, frames=False):
             for i in range(4):
                 start = time.monotonic()
                 gui.PostMessage(hwnd, c.WM_COMMAND, CMD_RUN_SIM, 0)
-                time.sleep(.53 if i == 0 else .30)
+                delay = .53 if i == 0 else .30
+                time.sleep(frames if i == 3 and type(frames) is float else delay)
                 gui.PostMessage(hwnd, c.WM_COMMAND, CMD_PAUSE_SIM, 0)
                 elapsed = time.monotonic() - start
                 time.sleep(.4)

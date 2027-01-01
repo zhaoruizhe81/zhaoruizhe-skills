@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from importlib import import_module
 import json
+import math
 from pathlib import Path
 import shutil
 import sys
@@ -10,7 +11,7 @@ from zipfile import BadZipFile
 
 from . import diagnostics
 from .command_registry import add_command, register_selected
-from .evidence_io import EvidenceMissing, digest, dump
+from .evidence_io import EvidenceMissing, dump
 
 
 class Parser(argparse.ArgumentParser):
@@ -26,7 +27,12 @@ def parse_args(argv):
     # after it has checked the actual subcommand's required arguments.
     command = next((arg for arg in argv if not arg.startswith('-') or arg in ('-', '-h', '--help')), None)
     register_selected(sub, command, _register_builtin, import_module)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.command == 'verify' and args.sim_seconds is not None:
+        if not args.frames or not math.isfinite(args.sim_seconds) or args.sim_seconds <= 0:
+            parser.error('--sim-seconds 须与 --frames 同用，并指定有限正数')
+        args.frames = args.sim_seconds
+    return args
 
 
 def _register_builtin(sub):
@@ -68,6 +74,7 @@ def _register_builtin(sub):
     verify.add_argument('--manifest', type=Path, required=True)
     verify.add_argument('--out', type=Path, default=Path('build/verification'))
     verify.add_argument('--frames', action='store_true', help='另取四帧原生位图，须人工判读')
+    verify.add_argument('--sim-seconds', type=float, help='指定第四帧暂停前的运行秒数（墙钟）')
     native = add_command(sub, 'native')
     native.add_argument('project', type=Path)
     native.add_argument('--scenario', type=Path, required=True)
@@ -78,64 +85,18 @@ def _register_builtin(sub):
 
 
 def execute(args, report, run):
-    if args.command in ('check', 'render'):
-        from .offline import consume
-        return consume(args, report)
-    from . import pipeline as p
-    from .manifest import load_manifest
-    source = args.manifest.resolve()
-    if source.is_file():
-        report['inputs']['manifest'] = digest(source)
-    manifest = p.check(report, 'syntax', lambda: load_manifest(source))
-    if getattr(args, 'syntax_only', False):
-        return
-    if manifest.get('schemaVersion') == 3:
-        from . import multi
-        return multi.execute(args, report, run)
-    fw = None
-    if 'mcu' not in manifest:
-        report['checks']['firmware']['reason'] = '无 MCU，固件检查不适用'
-    elif args.command != 'snapshot':
-        fw = p.check(report, 'firmware', lambda: p.firmware(source, manifest))
-        report['inputs']['firmware'] = digest(fw)
-    from .stm32 import is_arm
-    arm = is_arm(manifest)
-    p.check(report, 'library', lambda: p.environment(report, args.command == 'compose',
-                                                     with_firmware='arm' if arm else 'mcu' in manifest))
-    from .circuit import build_circuit
-    sch, origins = p.check(report, 'expand', lambda: build_circuit(manifest))
-    elec = None
-    if args.command == 'snapshot' or getattr(args, 'snapshots', False):
-        from .snapshots import electrical
-        elec = p.check(report, 'snapshot', lambda: electrical(manifest, sch, origins))
-        report['designId'] = elec['designId']
-    if args.command == 'snapshot':
-        from .offline import export
-        return export(args, report, sch, elec)
-    model = p.resolved(manifest, sch, origins)
-    if args.command == 'validate':
-        return
-    if args.command == 'verify':
-        from .verify import verify
-        verify(args.project.absolute(), fw, sch, run, report, frames=args.frames)
-        return
-    output = args.output.absolute()
-    if output.suffix.lower() != '.pdsprj':
-        raise ValueError('-o 需要指定 .pdsprj 文件')
-    stage = run / 'stage'
-    stage.mkdir()
-    p.generate(stage, output, fw, sch, model, report, elec)
-    p.check(report, 'publish', lambda: p.publish(stage, output, report, args.replace, sch))
+    from .manifest_workflow import execute as process
+    return process(args, report, run)
 
 
-def main(argv=None):
+def run_command(argv=None):
+    """Return the exact protocol document used by both CLI and MCP."""
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
         args = parse_args(argv)
     except diagnostics.ArgumentError as exc:
         result = dict(command=str(argv[0]) if argv else 'prq', stage='arguments', error=str(exc))
-        print(json.dumps(diagnostics.finish(result, 1, error_code='CLI.ARGUMENT'), ensure_ascii=False, indent=2))
-        return 1
+        return diagnostics.finish(result, 1, error_code='CLI.ARGUMENT')
     report = diagnostics.new_report(args.command)
     tool = getattr(args, 'tool', None)
     if tool:
@@ -220,5 +181,10 @@ def main(argv=None):
             code = 2
             report.update(stage='publish', reportError=str(exc))
             diagnostics.finish(report, code, target=str(output), error_code='OUTPUT.WRITE')
+    return report
+
+
+def main(argv=None):
+    report = run_command(argv)
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return code
+    return report['exitCode']

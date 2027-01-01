@@ -10,6 +10,7 @@ from .diagnostics import new_report as new_report
 from .evidence_io import ROOT as ROOT, EvidenceMissing, digest, dump
 from .evidence_io import evidence_file as evidence_file  # noqa: PLC0414 - legacy script imports
 from .ihex import parse_hex
+from .project_transaction import process_lock
 from .runtime import ensure_bundled_core
 from .snapshots import resolved as resolved
 
@@ -114,19 +115,20 @@ def generate(stage, output, fw, sch, model, report, electrical=None):
 def publish(stage, output, report, replace, sch):
     """Serialize publishers in a directory, including projects sharing a HEX name."""
     parent = output.parent
-    lock = parent / '.prq-publish.lock'
-    try:
-        lock.mkdir()
-    except FileExistsError:
-        raise ValueError(f'发布目录忙 {parent}') from None
-    try:
+    with process_lock(parent):
+        if os.path.lexists(parent / '.prq-publish.lock'):
+            raise ValueError(f'发布目录忙 {parent}')
         target = output
         receipt = output.with_suffix('.report.json')
         files = [*report['artifacts'], receipt.name]
+        if (output.name not in report['artifacts'] or len({n.casefold() for n in files}) != len(files)
+                or any(Path(n).name != n or n in ('', '.', '..') for n in files)):
+            raise ValueError('发布文件名异常或冲突')
         old = [name for name in files if os.path.lexists(parent / name)]
         if old:
             if not replace or not receipt.is_file() or receipt.is_symlink():
                 raise ValueError(f'目标已存在，请另选输出目录 {old}')
+            prior_receipt = digest(receipt)
             prior = json.loads(receipt.read_text(encoding='utf-8'))['artifacts']
             if any(n.lower().endswith(('.hex', '.axf', '.elf')) and n not in files for n in prior):
                 raise ValueError('本次固件文件集合已变化，请另选发布目录以保留旧固件')
@@ -148,26 +150,38 @@ def publish(stage, output, report, replace, sch):
                 old = []
         backup = stage.parent / 'previous'
         backup.mkdir()
-        moved = []
+        moved = {}
         try:
             for n in old:
                 (parent / n).rename(backup / n)
+                saved = backup / n
+                if saved.is_symlink() or digest(saved) != (prior_receipt if n == receipt.name else prior[n]):
+                    raise ValueError(f'原文件已变动 {n}')
             report['published'] = [str(parent / n) for n in files]
             report['checks']['publish'] = dict(status='pass', reason='整组检查通过，报告最后发布')
             from .diagnostics import finish
             finish(report, 0)
             dump(stage / receipt.name, report)
             for n in files:
-                (stage / n).rename(parent / n)
-                moved.append(n)
+                src, dst = stage / n, parent / n
+                expected = digest(src) if n == receipt.name else report['artifacts'][n]
+                if src.is_symlink() or digest(src) != expected or os.path.lexists(dst):
+                    raise ValueError(f'发布文件变动或目标被占用 {n}')
+                moved[n] = src.stat(), expected
+                src.rename(dst)
         except BaseException:
             report['published'] = []
             report['checks']['publish'] = dict(status='fail', reason='发布中断')
             for n in reversed(moved):
-                (parent / n).rename(stage / n)
+                dst = parent / n
+                identity, expected = moved[n]
+                if (not os.path.lexists(stage / n) and os.path.lexists(dst)
+                        and os.path.samestat(dst.lstat(), identity) and digest(dst) == expected):
+                    dst.rename(stage / n)
             for p in backup.iterdir():
-                p.rename(parent / p.name)
+                if not os.path.lexists(parent / p.name):
+                    p.rename(parent / p.name)
+            if any(backup.iterdir()):
+                report['backupPath'] = str(backup)
             raise
         return target
-    finally:
-        lock.rmdir()

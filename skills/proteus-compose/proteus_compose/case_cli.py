@@ -13,6 +13,7 @@ OPERATIONS = {
     'doctor': '逐项检查安装状态和 Core 匹配情况', 'remove': '将已校验的案例移到备份目录',
     'outdated': '列出需要更新或检查的本地案例', 'update': '从可信本地发行更新 ID 或 --all',
     'rollback': '使用对应 Core 恢复所选备份，默认最近一次', 'versions': '核对当前安装和历史备份',
+    'recover': '检查并撤销意外中断的整批案例切换',
 }
 TEXT = ('title', 'description', 'version', 'publishedRevision', 'publishedSha256')
 GROUPS = ('tags', 'devices', 'capabilities', 'modules')
@@ -25,9 +26,9 @@ def register(sub):
         cmd = operations.add_parser(name, help=help_text, description=help_text)
         cmd.add_argument('--store', type=Path, help='独立案例存储目录')
         cmd.add_argument('-o', '--output', type=Path, help='新建 JSON 回执')
-        if name != 'remove':
+        if name not in ('remove', 'recover'):
             cmd.add_argument('--core', type=Path, default=ROOT, help='解压后的配套 Core，默认当前包')
-        if name not in ('remove', 'versions'):
+        if name not in ('remove', 'versions', 'recover'):
             cmd.add_argument('--release', type=Path, required=name in ('install', 'update'), help='可信本地 release.json')
         if name == 'search':
             cmd.add_argument('query', nargs='+', help='所有关键词均须匹配，忽略大小写')
@@ -35,7 +36,7 @@ def register(sub):
             group = cmd.add_mutually_exclusive_group(required=True)
             group.add_argument('id', nargs='?')
             group.add_argument('--all', action='store_true', help='更新发行清单收录的所有已装案例')
-        elif name not in ('list', 'outdated'):
+        elif name not in ('list', 'outdated', 'recover'):
             cmd.add_argument('id', nargs='?' if name == 'doctor' else None)
         if name in ('install', 'update'):
             cmd.add_argument('--archive', type=Path, help='默认取发行清单旁的 archives/编号.zip')
@@ -192,6 +193,14 @@ def execute(args, report):
         storage.validate_id(name)
     release = _release(args.release, report) if getattr(args, 'release', None) else None
     report['stage'] = op
+    with storage.store_lock(store, recovery=op == 'recover'):
+        return _execute(args, report, core, store, name, release)
+
+
+def _execute(args, report, core, store, name, release):
+    from . import case_store as storage
+
+    op = args.operation
     if op in ('list', 'search', 'info', 'outdated'):
         catalog = _catalog(core, release, store)
         if op == 'info':
@@ -220,12 +229,14 @@ def execute(args, report):
         archive = args.archive or args.release.parent / 'archives' / f'{name}.zip'
         result = storage.install(store, name, archive, release['cases'][name], core,
                                  expected_core=release['coreManifestSha256'])
-    elif op in ('update', 'rollback', 'versions'):
+    elif op in ('update', 'rollback', 'versions', 'recover'):
         from . import case_upgrade
         if op == 'update':
             result = case_upgrade.update(store, name, core, release, args.release.parent / 'archives', args.archive)
         elif op == 'rollback':
             result = case_upgrade.rollback(store, name, core, release, args.backup)
+        elif op == 'recover':
+            result = case_upgrade.recover(store)
         else:
             result = case_upgrade.versions(store, name)
     elif op == 'remove':

@@ -1,16 +1,12 @@
 """本地案例版本切换。备份保持原安装目录名，沿用已有收据和完整性检查。"""
 
-import re
-from contextlib import ExitStack
-from pathlib import Path
 from shutil import copytree
-from tempfile import TemporaryDirectory
-from time import time_ns
-from uuid import uuid4
 
 from . import case_store as storage
-
-_BACKUP = re.compile(r'[0-9]{20}-[0-9a-f]{32}')
+from .case_transaction import BACKUP as _BACKUP
+from .case_transaction import move as _move
+from .case_transaction import recover as recover  # noqa: PLC0414 - 案例版本切换的公开恢复入口
+from .case_transaction import transaction
 
 
 def _history(store, name):
@@ -37,40 +33,13 @@ def _describe(parent, name):
     return result
 
 
+@storage.locked
 def versions(store, name):
     store = storage._root(store)
     folder = _history(store, name)
     current = _describe(store, name) if name in storage.candidates(store) else None
     backups = [dict(backupId=key, **_describe(folder / key, name)) for key in _ids(folder)]
     return {'case': name, 'current': current, 'backups': backups, 'total': len(backups)}
-
-
-def _move(source, target):
-    storage._root(source.parent)
-    storage._stat(source, directory=True)
-    storage._root(target.parent)
-    storage._vacant(target)
-    source.rename(target)
-
-
-def _restore(backup, slot):
-    try:
-        _move(backup, slot)
-    except (OSError, ValueError) as exc:
-        raise ValueError(f'自动恢复受阻，原件保留在 {backup}，目标 {slot}。{exc}') from exc
-    backup.parent.rmdir()
-
-
-def _withdraw(slot, stage, expected):
-    # 切换后若出现额外内容，移到独立目录保留，避免临时目录清理时删除用户文件。
-    try:
-        intact = storage.inspect(slot.parent, slot.name)['row'] == expected
-    except (OSError, ValueError):
-        intact = False
-    if not intact:
-        stage = slot.parent / f'.failed-{uuid4().hex}' / slot.name
-        stage.parent.mkdir(mode=0o700)
-    _move(slot, stage)
 
 
 def _verify_target(store, name, core, release, *, historical):
@@ -85,27 +54,20 @@ def _verify_target(store, name, core, release, *, historical):
     return check
 
 
-def _switch(store, stage, old, target, core, release, undo, *, historical=False):
+def _switch(store, stage, old, target, core, release, key, *, historical=False):
     name = old['case']
     slot = storage._separate(store, name, core)
     history = _history(store, name)
     history.mkdir(mode=0o700, parents=True, exist_ok=True)
-    key = f'{time_ns():020d}-{uuid4().hex}'
     backup = history / key / name
     # 预检后可能又有人改动当前包。切换前重读，并在移出后复核原件。
     if storage.inspect(store, name)['row'] != old['row']:
         raise ValueError(f'{name} 安装已改变，请重新检查')
     backup.parent.mkdir(mode=0o700)
-    try:
-        _move(slot, backup)
-    except BaseException:
-        backup.parent.rmdir()
-        raise
-    undo.callback(_restore, backup, slot)
+    _move(slot, backup)
     if storage.inspect(backup.parent, name)['row'] != old['row']:
         raise ValueError(f'{name} 备份与原件不符')
     _move(stage / name, slot)
-    undo.callback(_withdraw, slot, stage / name, target['row'])
     check = _verify_target(store, name, core, release, historical=historical)
     if check['row'] != target['row']:
         raise ValueError(f'{name} 切换结果与暂存包不符')
@@ -122,6 +84,7 @@ def _paths(store, core, release):
     return store, core
 
 
+@storage.locked
 def update(store, name, core, release, archives, archive=None):
     """name 为 None 代表 --all。先试装全部目标，再统一切换，失败时按相反顺序恢复。"""
     store, core = _paths(store, core, release)
@@ -142,23 +105,21 @@ def update(store, name, core, release, archives, archive=None):
         else:
             plans.append(old)
     if plans:
-        with TemporaryDirectory(dir=store, prefix='.update-') as tmp, ExitStack() as undo:
-            stage = Path(tmp)
-            targets = {}
+        def prepare(stage, key):
+            source = archive or archives / f'{key}.zip'
+            return storage.install(stage, key, source, release['cases'][key], core,
+                                   expected_core=release['coreManifestSha256'])
+
+        with transaction(store, 'update', plans, prepare) as (stage, backup_id, targets):
             for old in plans:
-                key = old['case']
-                source = archive or archives / f'{key}.zip'
-                targets[key] = storage.install(stage, key, source, release['cases'][key], core,
-                                               expected_core=release['coreManifestSha256'])
-            for old in plans:
-                result = _switch(store, stage, old, targets[old['case']], core, release, undo)
+                result = _switch(store, stage, old, targets[old['case']], core, release, backup_id)
                 results.append(dict(result, state='updated'))
-            undo.pop_all()
     if name is not None:
         return results[0]
     return {'total': len(results), 'updated': len(plans), 'cases': results}
 
 
+@storage.locked
 def rollback(store, name, core, release=None, backup=None):
     store, core = _paths(store, core, release)
     folder = _history(store, name)
@@ -170,11 +131,13 @@ def rollback(store, name, core, release=None, backup=None):
     target = _verify_target(folder / key, name, core, release, historical=True)
     if target['row'] == old['row']:
         return {'case': name, 'changed': False, 'state': 'current', 'current': _summary(old)}
-    with TemporaryDirectory(dir=store, prefix='.rollback-') as tmp, ExitStack() as undo:
-        stage = Path(tmp)
+
+    def prepare(stage, name):
         copytree(folder / key / name, stage / name, symlinks=True)
         if storage.inspect(stage, name)['row'] != target['row']:
             raise ValueError(f'{name} 备份在复制期间发生变化')
-        result = _switch(store, stage, old, target, core, release, undo, historical=True)
-        undo.pop_all()
+        return target
+
+    with transaction(store, 'rollback', [old], prepare) as (stage, backup_id, _):
+        result = _switch(store, stage, old, target, core, release, backup_id, historical=True)
     return dict(result, state='rolled-back', restoredFrom=key)

@@ -257,6 +257,8 @@ class _I2C:
             event.setdefault('error', 'sdaNotReleased')
         if self.addressing:
             address = self.value >> 1
+            if self.device is not None:
+                self.device.complete_address()
             if event['address'] is None:
                 event['address'] = address
             elif event['address'] != address:
@@ -272,12 +274,12 @@ class _I2C:
         else:
             event['write'].append(self.value)
             if self.device is not None and not self.slave:
-                self.device.accept(self.value, self.cursor)
+                self.device.accept_at(self.value, self.cursor, us)
             self.cursor += 1
         if not ack or (event['slots'][-1] != 'R' and self.slave):
             self.device = None
 
-    def _fall(self):
+    def _fall(self, us):
         # 仅在 SCL 低电平时改变从机驱动。第九个时钟的应答由接收方给出。
         if self.bits == 9:
             self.bits = self.value = 0
@@ -290,12 +292,13 @@ class _I2C:
                         _begin(self.device, self.record)
                     elif self.record['address'] != self.value >> 1 and self.value >> 1 in self.models:
                         self.device = None  # restartAddress is reported by _ack.
-            if not self.reading and self.device is not None:
-                offset = len(self.record['directions'] if self.addressing else self.record['write'])
-                self.slave = int(self.device.nack(self.addressing, offset))
+                if self.device is not None:
+                    self.slave = int(self.device.address_nack(self.value, len(self.record['directions']), us))
+            elif not self.reading and self.device is not None:
+                self.slave = int(self.device.nack(False, len(self.record['write'])))
         elif self.reading and self.device is not None:
             if self.bits == 0:
-                self.reply = self.device.peek(self.cursor)
+                self.reply = self.device.peek_at(self.cursor, us)
             self.slave = (self.reply >> (7 - self.bits)) & 1
 
     def edge(self, pin, level, us):
@@ -310,6 +313,9 @@ class _I2C:
                     self._start(us)
                 elif self.record is not None:
                     if self.record['address'] is not None:
+                        peer = self.devices.get(self.record['address'])
+                        if peer is not None and 'error' not in self.record:
+                            peer.finish(us)
                         self.record.update(atUs=us, stop=True)
                         self.events.append(self.record)
                     self.record = None
@@ -320,7 +326,7 @@ class _I2C:
         if self.record is None:
             return
         if not self.clock:
-            self._fall()
+            self._fall(us)
         elif self.bits == 8:
             self._ack(us)
             self.bits += 1
@@ -352,9 +358,9 @@ class _SPI:
     def _position(self):
         return self.bits if self.order == 'lsb' else 7 - self.bits
 
-    def _shift(self):
+    def _shift(self, us):
         if not self.bits:
-            self.byte = self.reply.peek(len(self.record['read']))
+            self.byte = self.reply.peek_at(len(self.record['read']), us)
         self.output = (self.byte >> self._position()) & 1
 
     def _sample(self, us):
@@ -364,7 +370,7 @@ class _SPI:
         self.rx |= (self.output or 0) << self._position()
         self.bits += 1
         if self.bits == 8:
-            self.reply.accept(self.tx, len(self.record['write']))
+            self.reply.accept_at(self.tx, len(self.record['write']), us)
             self.record['write'].append(self.tx)
             self.record['read'].append(self.rx)
             self.record['byteUs'].append(us)
@@ -381,10 +387,12 @@ class _SPI:
                 if self.clock != self.mode >> 1:
                     self.record['error'] = 'clockPolarity'
                 if not self.mode & 1:
-                    self._shift()
+                    self._shift(us)
             elif level != 0 and self.record is not None:
                 if level is None or not self.record['edges'] or self.record['edges'] % 16:
                     self.record.setdefault('error', 'incompleteSelect')
+                if 'error' not in self.record:
+                    self.reply.finish(us)
                 self.record['atUs'] = us
                 self.events.append(self.record)
                 self.record = self.output = None
@@ -405,7 +413,7 @@ class _SPI:
                 elif (level != self.mode >> 1) ^ bool(self.mode & 1):
                     self._sample(us)
                 else:
-                    self._shift()
+                    self._shift(us)
 
 
 class Bus:

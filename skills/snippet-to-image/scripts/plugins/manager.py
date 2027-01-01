@@ -131,7 +131,7 @@ def _entries(source):
             yield item.filename.removesuffix('/'), None if directory else item.file_size, partial(archive.open, item)
 
 
-def _stage(source, destination):
+def _stage(source, destination, *, exclude=None):
     destination.mkdir(mode=0o700, parents=True)
     total = 0
     names = set()
@@ -147,7 +147,7 @@ def _stage(source, destination):
         total += size or 0
         if total > MAX_INPUT_BYTES or len(names) > MAX_ENTRIES:
             raise ValueError('插件解包大小或文件数量超限')
-        if '__pycache__' in parts or key.endswith(('.pyc', '.pyo')):
+        if '__pycache__' in parts or key.endswith(('.pyc', '.pyo')) or (exclude and exclude(parts)):
             continue
         path = destination.joinpath(*parts)
         if size is None:
@@ -171,7 +171,7 @@ def _stage(source, destination):
     return discovery.read_plugin(destination)
 
 
-def _preflight(work, plugins, disabled, name):
+def _preflight(work, plugins, disabled, name, *, isolated=False, command=None):
     """Run normal discovery against a temporary home. Do not run plugin test scripts."""
     _save_disabled(work, disabled)
     for plugin in plugins:
@@ -180,13 +180,14 @@ def _preflight(work, plugins, disabled, name):
         target = work / 'plugins' / plugin.id
         if target == plugin.path:
             continue
-        if plugin.id == name:
-            # An enable probe must not write through a hard link into the disabled copy.
+        if isolated or plugin.id == name:
+            # Development probes must not write through links into the user's installation.
             _stage(plugin.path, target)
         else:
             # The temporary home shares a volume with existing external dependencies.
             shutil.copytree(plugin.path, target, copy_function=os.link, symlinks=True)
-    proc = subprocess.run([sys.executable, '-I', '-B', CLI, 'check', name, '--json'],
+    command = command or [CLI, 'check', name, '--json']
+    proc = subprocess.run([sys.executable, '-I', '-B', *command],
                           cwd=work, env={**os.environ, 'SNIPPET_PLUGIN_HOME': str(work.resolve())},
                           capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     try:
@@ -195,6 +196,7 @@ def _preflight(work, plugins, disabled, name):
         raise ValueError(f'{name} 注册检查异常退出 {proc.stderr.strip()}') from None
     if proc.returncode or not report.get('ok') or report.get('id') != name:
         raise ValueError(report.get('error') or f'{name} 注册检查失败')
+    return report
 
 
 def set_enabled(name, enabled):
@@ -243,10 +245,26 @@ def _backup(target):
             folder.rmdir()
 
 
-def install(source):
+def _local_source(source):
     source = Path(source).expanduser()
     if str(source).startswith(('//', '\\\\')) or (source.parts and not source.drive and ':' in source.parts[0]):
         raise ValueError('请指定受信任的本地插件目录或 ZIP 文件')
+    return source
+
+
+def _upgrade(candidate, target, disabled):
+    previous = next((p for p in discovery.discover(disabled=disabled) if p.id == candidate.id), None)
+    if previous:
+        _external(previous, target)
+        if discovery.version_tuple(candidate.version) < discovery.version_tuple(previous.version):
+            raise ValueError(f'{candidate.id} 已安装更高版本 {previous.version}')
+    elif os.path.lexists(target):
+        raise ValueError(f'目标已存在且未识别为插件 {target}')
+    return previous
+
+
+def install(source):
+    source = _local_source(source)
     with _editing() as (work, disabled):
         root = work.parent / 'plugins'
         if work.resolve().is_relative_to(source.resolve()) or source.resolve().is_relative_to(root.resolve()):
@@ -254,13 +272,7 @@ def install(source):
         candidate = _stage(source, work / 'package')
         name = candidate.id
         target = root / name
-        previous = next((p for p in discovery.discover(disabled=disabled) if p.id == name), None)
-        if previous:
-            _external(previous, target)
-            if discovery.version_tuple(candidate.version) < discovery.version_tuple(previous.version):
-                raise ValueError(f'{name} 已安装更高版本 {previous.data["version"]}')
-        elif os.path.lexists(target):
-            raise ValueError(f'目标已存在且未识别为插件 {target}')
+        previous = _upgrade(candidate, target, disabled)
         stage = work / 'plugins' / name
         stage.parent.mkdir(mode=0o700)
         os.rename(candidate.path, stage)

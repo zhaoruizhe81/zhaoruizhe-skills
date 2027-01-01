@@ -5,11 +5,13 @@ description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面
 
 # 文本转图片
 
-在技能目录运行 `python3 scripts/render_snippet.py`。所有图片都在本机离线 Chromium 中绘制。首次使用或从 4.x 升级时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
+V7 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。旧脚本仍可直接使用。安装和示例见 [snip 命令指南](references/cli.md)。
+
+所有图片都在本机离线 Chromium 中绘制。首次使用时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
 用 `python3 scripts/doctor.py` 检查依赖和字体。加 `--gui` 实测离线浏览器，`--list` 查看预设，`--preset vm` 查询指定软件的视图、版本、语言和区域名称。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
-V6.6 内置 37 个软件插件。用 `python3 scripts/plugin.py list` 查看启用状态，`python3 scripts/plugin.py info keil` 查看声明，`python3 scripts/plugin.py test keil` 实际试绘。添加新软件可从[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)开始。仅安装可信的本地插件，安装检查会加载 Python 入口。
+内置 37 个软件插件。先用 `snip list`、`snip views keil`、`snip options keil --view debug` 和 `snip regions keil --view debug` 查看可用软件、视图、参数和区域。`snip render main.py --app vscode --view editor` 默认展示工作区。`--preset` 保持旧版选图方式。用 `snip plugin list` 查看启用状态，`snip plugin test keil` 实际试绘。添加新软件见[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)。仅加载可信的本地插件，检查会执行 Python 入口。
 
 ## 按内容选择模式
 

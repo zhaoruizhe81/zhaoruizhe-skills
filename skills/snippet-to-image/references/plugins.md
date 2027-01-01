@@ -1,6 +1,21 @@
 # 本地插件管理与开发
 
-在 `snippet-to-image` 根目录运行下面的命令。内置软件默认启用，已有的 `--preset`、`--view` 和批量清单可以继续使用。`python3 scripts/plugin.py list` 显示实际安装状态，[能力清单](capabilities.md)记录发布时的内置配置。
+安装 [snip](cli.md) 后可在任意工作目录运行 `snip plugin`。在技能根目录也可用 `python3 scripts/plugin.py`。内置软件默认启用，已有的 `--preset`、`--view` 和批量清单可以继续使用。`snip plugin list` 显示实际安装状态，[能力清单](capabilities.md)记录发布时的内置配置。
+
+## 创建、预览和打包
+
+```sh
+snip plugin create matlab
+snip plugin validate matlab
+snip plugin build matlab
+snip plugin pack matlab
+snip plugin install matlab.zip
+snip plugin test matlab
+```
+
+`matlab` 是示例 ID。创建命令生成 `plugin.json`、`plugin.py` 和 `index.html`，初始内容为记录列表。按需修改这三个文件后再试绘。`create` 可用 `-o DIR` 指定新目录，已有目录会保留。`validate`、`build`、`pack` 都可读取本地目录或 ZIP，无需先安装。检查和试绘会以当前用户权限执行 Python 入口，只使用可信来源。
+
+`build` 读取 `sample` 并在当前目录输出 `matlab-preview.png`，多页只预览第一页。`pack` 默认生成 `matlab.zip`。两者都可用 `-o` 指定源目录外的输出路径。打包后仍需 `install` 才能通过 `snip render --app matlab` 使用该插件。
 
 ## 试装一个新软件
 
@@ -23,7 +38,7 @@
 
 ## 管理命令
 
-| 在 `python3 scripts/plugin.py` 后追加 | 效果 |
+| 在 `snip plugin` 后追加 | 效果 |
 |---|---|
 | `list` | 列出内置和外接插件的 ID、版本、来源与启用状态。 |
 | `info keil --json` | 查看安装位置、视图、模板、选项、依赖和试绘输入。 |

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import stat
 import sys
@@ -17,6 +18,10 @@ FILES = {'SKILL.md', 'requirements.txt', 'requirements-gui.txt'}
 DIRECTORIES = {'agents', 'references', 'scripts', 'gui'}
 CACHES = {'__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.DS_Store'}
 REGISTRIES = {'skill', 'skills'}
+CLI_ENTRY = 'scripts/snip.py'
+VERIFICATION = 'references/verification.json'
+VERIFY_TOOLS = {'tools/verify.py', 'tools/benchmark.py', 'tools/visual_diff.py', 'tools/suites.json'}
+VERIFY_DIRS = {'tools', 'examples'}
 
 
 def default_target():
@@ -60,11 +65,58 @@ def digest(path):
     return result.hexdigest()
 
 
-def inventory(root, *, development=False):
+def verification_paths(root):
+    """Map each allowed regression path to whether it must be a directory."""
+    manifest = json.loads((root / VERIFICATION).read_text(encoding='utf-8'))
+    inputs = manifest.get('inputs') if isinstance(manifest, dict) else None
+    if not isinstance(inputs, list):
+        raise ValueError(f'{VERIFICATION} 的 inputs 须为文件路径列表')
+    files = VERIFY_TOOLS.copy()
+    directories = {'tools'}
+    if os.path.lexists(root / 'tools/__init__.py'):
+        files.add('tools/__init__.py')
+    for name in inputs:
+        if (not isinstance(name, str) or any(c in name for c in ('\\', ':', '\0')) or
+                any(part in {'', '.', '..'} | CACHES for part in name.split('/')) or
+                name.endswith(('.pyc', '.pyo')) or ('/' not in name and name.lower().endswith('.png'))):
+            raise ValueError(f'无效的回归输入路径 {name!r}')
+        path = Path('examples') / name
+        files.add(path.as_posix())
+        directories.update(p.as_posix() for p in path.parents if p.parts)
+    if files & directories:
+        raise ValueError(f'回归输入目录与文件冲突 {sorted(files & directories)}')
+    return dict.fromkeys(files, False) | dict.fromkeys(directories, True)
+
+
+def include_verification(root, entries):
+    # Older releases have no verification bundle. Never scan the development PNG baselines.
+    if not entries.get(VERIFICATION):
+        return
+    checked(root / 'tools')
+    if not all(os.path.lexists(root / key) for key in VERIFY_TOOLS):
+        return
+    # Parents precede children, so a symlink is rejected before accessing its descendants.
+    for key, directory in sorted(verification_paths(root).items()):
+        path = root / key
+        mode = path.lstat().st_mode
+        if not (stat.S_ISDIR(mode) if directory else stat.S_ISREG(mode)):
+            raise ValueError(f'回归资料类型不符或含符号链接 {path}')
+        entries[key] = None if directory else digest(path)
+
+
+def inventory(root, *, development=False, installed=False):
     """Include empty directories and caches, never follow links or open devices."""
     if not stat.S_ISDIR(root.lstat().st_mode):
         raise ValueError(f'需要普通目录 {root}')
     entries = {}
+    allowed = {}
+    if installed:
+        # Reject unrelated directories before traversing or reading their files.
+        names = runtime({p.name: None for p in root.iterdir()})
+        validate_names(names)
+        if VERIFY_DIRS.intersection(names) and checked(root / VERIFICATION).is_file():
+            checked(root / 'tools')
+            allowed = verification_paths(root)
 
     def visit(folder):
         for item in folder.iterdir():
@@ -72,6 +124,9 @@ def inventory(root, *, development=False):
                 continue
             key = item.relative_to(root).as_posix()
             mode = item.lstat().st_mode
+            if (installed and key.split('/', 1)[0] in VERIFY_DIRS and runtime_path(key) and
+                    allowed.get(key) != stat.S_ISDIR(mode)):
+                raise ValueError(f'未知回归资料或类型不符 {item}')
             if stat.S_ISDIR(mode):
                 entries[key] = None
                 visit(item)
@@ -81,16 +136,21 @@ def inventory(root, *, development=False):
                 raise ValueError(f'发现符号链接或特殊文件 {item}')
 
     visit(root)
+    if development:
+        include_verification(root, entries)
     return entries
 
 
+def runtime_path(key):
+    return CACHES.isdisjoint(key.split('/')) and not key.endswith(('.pyc', '.pyo'))
+
+
 def runtime(entries):
-    return {key: value for key, value in entries.items()
-            if CACHES.isdisjoint(key.split('/')) and not key.endswith(('.pyc', '.pyo'))}
+    return {key: value for key, value in entries.items() if runtime_path(key)}
 
 
 def validate_names(entries):
-    extra = {key for key in entries if '/' not in key} - FILES - DIRECTORIES
+    extra = {key for key in entries if '/' not in key} - FILES - DIRECTORIES - VERIFY_DIRS
     if extra:
         raise ValueError(f'存在未知顶层内容 {sorted(extra)}')
 
@@ -119,7 +179,7 @@ def release(restore):
         if not manifest.is_file():
             raise ValueError(f'缺少备份清单 {manifest}')
         saved = json.loads(manifest.read_text(encoding='utf-8'))
-        original = inventory(source)
+        original = inventory(source, installed=True)
         if (not isinstance(saved, dict) or saved.get('original') != original or
                 not isinstance(saved.get('installed'), list) or not all(isinstance(k, str) for k in saved['installed'])):
             raise ValueError(f'备份清单或内容已变化 {restore}')
@@ -181,10 +241,7 @@ def current(target, *, checking=False):
     checked(target)
     if not target.exists():
         return None
-    if not checking:
-        # Reject unrelated directories before traversing or reading their files.
-        validate_names(runtime({p.name: None for p in target.iterdir()}))
-    return inventory(target)
+    return inventory(target, installed=not checking)
 
 
 def publish(source, files, target, before, parent, backup_dir):
@@ -221,6 +278,60 @@ def publish(source, files, target, before, parent, backup_dir):
             shutil.rmtree(scratch)
 
 
+def read_launcher(path):
+    checked(path)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError(f'命令须为无其他硬链接的普通文件 {path}')
+    with path.open('rb') as stream:
+        return stream.read(65536), info.st_mode
+
+
+def plan_launcher(args, target, files, backup_dir):
+    if not files.get(CLI_ENTRY):
+        raise ValueError(f'发布文件缺少命令入口 {CLI_ENTRY}')
+    path = checked((args.bin_dir or Path.home() / '.local/bin') / 'snip')
+    protected = (ROOT, target, args.expect, args.restore, backup_dir)
+    if (any(p and (inside(path, checked(p)) or inside(checked(p), path)) for p in protected) or
+            any(p.name.casefold() in REGISTRIES or (p / 'SKILL.md').exists() for p in path.parents)):
+        raise ValueError(f'命令路径与技能、源目录或备份重叠 {path}')
+
+    # Bind ownership to this installation, even when its Python interpreter changes.
+    header = f'#!/bin/sh\n# {NAME} snip {json.dumps(str(target))}\n'.encode()
+    command = shlex.join([os.path.abspath(sys.executable), str(target / CLI_ENTRY)])
+    script = header + f'exec {command} "$@"\n'.encode()
+    previous = read_launcher(path)
+    if previous is None:
+        print(f'缺少命令 {path}')
+    elif previous[0] == script and previous[1] & stat.S_IXUSR and os.access(path, os.X_OK):
+        print(f'命令一致 {path}')
+        return None
+    elif not args.check and not previous[0].startswith(header):
+        raise ValueError(f'已有命令不属于此安装 {path}')
+    else:
+        print(f'命令内容或执行权限不一致 {path}')
+    return path, script, previous
+
+
+def install_launcher(path, script, previous):
+    checked(path).parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.snip-', dir=path.parent) as folder:
+        staged = Path(folder) / 'snip'
+        staged.write_bytes(script)
+        staged.chmod(0o755 if previous is None else 0o700 | (previous[1] & 0o055))
+        if read_launcher(path) != previous:
+            raise ValueError(f'安装期间命令已变化 {path}')
+        if previous is None:
+            # Publish only if the name is still free.
+            os.link(staged, path)
+        else:
+            os.replace(staged, path)
+    print(f'已安装命令 {path}')
+
+
 def run(args):
     target = checked(args.target)
     parent = work_parent(target)
@@ -237,10 +348,12 @@ def run(args):
     for label, paths in [('缺少', missing), ('变化', changed), ('多余', extra)]:
         if paths:
             print(f'{label} {len(paths)} 项  {", ".join(paths)}')
+    backup_dir = args.backup_dir or parent / f'{NAME}-backups'
+    launcher = plan_launcher(args, target, files, backup_dir) if args.cli else None
     if args.check:
         if files == present:
             print('文件一致')
-        return int(files != present)
+        return int(files != present or launcher is not None)
     if before:
         validate_skill(target, present)
     if args.expect:
@@ -250,19 +363,25 @@ def run(args):
     elif present.keys() - known:
         raise ValueError('目标含未知文件，如确认是旧版文件，请用 --expect 指定旧副本')
     if files == present:
-        print('文件一致，无需操作')
-        return 0
-    backup_dir = checked(args.backup_dir or parent / f'{NAME}-backups')
-    if (any(p.casefold() in REGISTRIES for p in backup_dir.parts) or
-            any(p and inside(backup_dir, checked(p)) for p in (target, ROOT, args.expect, args.restore))):
-        raise ValueError(f'备份目录须位于技能注册目录、目标及源目录之外 {backup_dir}')
+        if launcher is None:
+            print('文件一致，无需操作')
+            return 0
+        print('技能文件一致')
+    else:
+        backup_dir = checked(backup_dir)
+        if (any(p.casefold() in REGISTRIES for p in backup_dir.parts) or
+                any(p and inside(backup_dir, checked(p)) for p in (target, ROOT, args.expect, args.restore))):
+            raise ValueError(f'备份目录须位于技能注册目录、目标及源目录之外 {backup_dir}')
     if not args.apply:
-        if before:
+        if before and files != present:
             print(f'备份将写入 {backup_dir}')
         print('仅预演，添加 --apply 执行')
         return 0
-    publish(source, files, target, before, parent, backup_dir)
-    print(f'{"已回退" if args.restore else "已安装"} {target}')
+    if files != present:
+        publish(source, files, target, before, parent, backup_dir)
+        print(f'{"已回退" if args.restore else "已安装"} {target}')
+    if launcher is not None:
+        install_launcher(*launcher)
     return 0
 
 
@@ -279,6 +398,8 @@ def main(argv=None):
 备份内 original/ 保留原目录及缓存。安装、对比和回退均忽略缓存。''')
     parser.add_argument('--target', type=Path, default=default_target(),
                         help='目标目录，默认 %(default)s')
+    parser.add_argument('--cli', action='store_true', help='同时安装或核对 snip 命令')
+    parser.add_argument('--bin-dir', type=Path, help='配合 --cli 指定命令目录，默认 ~/.local/bin')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--apply', action='store_true', help='执行安装或回退')
     mode.add_argument('--check', action='store_true', help='只读核对发布文件，存在差异时退出码为 1')
@@ -286,6 +407,8 @@ def main(argv=None):
     parser.add_argument('--backup-dir', type=Path, help='备份父目录，默认在 skills 同级的 snippet-to-image-backups 下')
     parser.add_argument('--expect', type=Path, help='仅当目标与指定的独立旧副本一致时更新，允许移除该副本中的旧版文件')
     args = parser.parse_args(argv)
+    if args.bin_dir and not args.cli:
+        parser.error('--bin-dir 需要同时指定 --cli')
     if args.check and (args.expect or args.restore):
         parser.error('--check 只对照开发目录，请单独使用')
     try:

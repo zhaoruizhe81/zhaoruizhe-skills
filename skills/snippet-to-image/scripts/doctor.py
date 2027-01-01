@@ -144,8 +144,8 @@ def inspect(gui=False):
     return result
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
+    parser = parser_class(prog=prog, description=__doc__, allow_abbrev=False)
     parser.add_argument('--version', action='version', version=__version__)
     parser.add_argument('--gui', action='store_true', help='Check Chromium, templates and an offline screenshot')
     parser.add_argument('--json', action='store_true')

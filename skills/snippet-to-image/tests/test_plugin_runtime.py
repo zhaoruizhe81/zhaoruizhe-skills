@@ -51,6 +51,19 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(full.crop((0, full.height - region.height, full.width, full.height)).tobytes(),
                              region.tobytes())
 
+    def test_existing_plugin_fields_named_like_unified_flags(self):
+        data = read_plugin(self.plugin).data
+        for field in ('app', 'json'):
+            data['option_groups'][0]['fields'].append(dict(name=field, help='Existing option'))
+            data['views'][0]['options'].append(field)
+        (self.plugin / 'plugin.json').write_text(json.dumps(data))
+        self.cli('scripts/render_snippet.py', '--preset', 'lab-log', '--app', 'v1', '--json', 'abc',
+                 '--text', 'x', '--output', self.work / 'old.png')
+        result = self.cli('scripts/snip.py', 'render', '--app', 'lab-log', '--plugin.app', 'v1',
+                          '--plugin.json', 'abc', '--json', '--text', 'x', '-o', self.work / 'new.png')
+        self.assertTrue(json.loads(result.stdout)['ok'])
+        self.assertEqual((self.work / 'old.png').read_bytes(), (self.work / 'new.png').read_bytes())
+
     def test_disabled_or_undeclared_cannot_change_other_views(self):
         command = ('scripts/render_snippet.py', '--text', 'log', '--log-caption', 'X', '--output', self.work / 'x.png')
         self.assertIn('not supported', self.cli(*command, ok=False).stderr)

@@ -1,0 +1,3615 @@
+{
+  "inputs": [
+    "ScoreReport.java",
+    "access/honors.csv",
+    "access/honors.sql",
+    "access/school.json",
+    "access.json",
+    "assistants/analysis.json",
+    "assistants/guide.json",
+    "assistants/route.json",
+    "assistants/trial.json",
+    "assistants.json",
+    "bigdata/hadoop.json",
+    "bigdata/spark.json",
+    "bigdata.json",
+    "class-averages.csv",
+    "creative/agent.json",
+    "creative/chat.json",
+    "creative/coast-1.jpg",
+    "creative/coast-2.jpg",
+    "creative/coast-3.jpg",
+    "creative/coast-4.jpg",
+    "creative/film.json",
+    "creative/music.json",
+    "creative/posters.json",
+    "creative.json",
+    "database.json",
+    "eclipse/debug.txt",
+    "eclipse/run.txt",
+    "eclipse/src/demo/grades/ScoreReport.java",
+    "eclipse.json",
+    "ensp/campus.json",
+    "ensp/campus.topo",
+    "ensp/http.json",
+    "ensp/pc.txt",
+    "ensp/vrp.txt",
+    "ensp.json",
+    "finance-tree.json",
+    "hive.txt",
+    "ide.json",
+    "idea-projects.json",
+    "idle.json",
+    "jupyter.json",
+    "mysql.json",
+    "navicat-session.txt",
+    "packet-tracer/branch.json",
+    "packet-tracer/ios.txt",
+    "packet-tracer/page.json",
+    "packet-tracer/pc.txt",
+    "packet-tracer.json",
+    "platforms/brief.json",
+    "platforms/config.json",
+    "platforms/copywriter.json",
+    "platforms/librarian.json",
+    "platforms/library.json",
+    "platforms/motion.json",
+    "platforms/research.json",
+    "platforms/trial.json",
+    "platforms.json",
+    "queries.sql",
+    "result.csv",
+    "sampler.c",
+    "score-run.txt",
+    "scores.ipynb",
+    "shells.json",
+    "ssms/create.sql",
+    "ssms/error.txt",
+    "ssms/gradebook.json",
+    "ssms/grades.csv",
+    "ssms/insert.sql",
+    "ssms/insert.txt",
+    "ssms/lookup.sqlplan",
+    "ssms/plan.json",
+    "ssms/procedure.sql",
+    "ssms/query.sql",
+    "ssms/students.csv",
+    "ssms/summary.tsv",
+    "ssms/transcript.csv",
+    "ssms/trigger.sql",
+    "ssms/view.sql",
+    "ssms.json",
+    "structure.csv",
+    "summary.py",
+    "temperature.cpp",
+    "terminals.json",
+    "ubuntu.json",
+    "update.json",
+    "v3.json",
+    "vmware/desktop.json",
+    "vmware/lab.json",
+    "vmware/start.json",
+    "vmware/tty.txt",
+    "vmware.json",
+    "windows-client/dns.txt",
+    "windows-client/events.csv",
+    "windows-client/policy.txt",
+    "windows-client/school.json",
+    "windows-client.json",
+    "windows-server/events.csv",
+    "windows-server/school.json",
+    "windows-server.json",
+    "windows.json",
+    "wireshark/dns.json",
+    "wireshark/summary.csv",
+    "wireshark.json",
+    "workspaces.json",
+    "xshell.json"
+  ],
+  "images": {
+    "windows.png": {
+      "size": [
+        550,
+        111
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cd3b88cba3dc41c2e5b28585097c29591b4658894b87cabb37f0e8d59f2db4d3",
+      "rgba": "54e166c90d5a5ee7736ad3e3f64328008320d253ee5729cf5070c5038e8b7c8a"
+    },
+    "linux.png": {
+      "size": [
+        735,
+        112
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f9351ccdccb7cbaa296f2811110ce0e5bffb8718bf876982b424bab43fc4827c",
+      "rgba": "5d5dceb7859411a112a76c8ffd07cfa3deb53acc37e9e3ab87222a4bd4f1496e"
+    },
+    "macos.png": {
+      "size": [
+        702,
+        111
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "70354e46be7d14e94b39bfa04910311821be4ce8b9a234291d4c2737f80329d5",
+      "rgba": "295ec27dd3862ce6267ca9a3e82c929420cce2c03ffc209fa376235ce700da1e"
+    },
+    "devcpp.png": {
+      "size": [
+        846,
+        221
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "19a231ad69178644f395ccf1b6b928bc4810e0717a46a5b8260c13594ede6217",
+      "rgba": "ff7f935895033c120a024bc54628e2b4e3ae05926e0babac464a98858f04159a"
+    },
+    "pycharm.png": {
+      "size": [
+        917,
+        277
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6b055009a33f4681f9a24ec3cfa4e0c29034668bbe1d3354c598facbd6aedd52",
+      "rgba": "5ea7945b325b780bd802129328245b148a6d6f9bd3c90a7c2687b71cc6f57475"
+    },
+    "keil.png": {
+      "size": [
+        1169,
+        246
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6d88d034af18a459988589bf3db43b2616c5ce417f1eab8a5f73c19e841db753",
+      "rgba": "3fa811af605909268a1bee303b6f20fa4689d3448f23a60f7d66098398184bcf"
+    },
+    "query-result.png": {
+      "size": [
+        909,
+        407
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8a98bf016029035629559aa861f0f3d2586e990671047d3c9b9cb147bdfabbd2",
+      "rgba": "120308467d1676a33c999a61f77d56741628201478aa4c3325e3e09842cc8096"
+    },
+    "query-messages.png": {
+      "size": [
+        518,
+        200
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3b6074f457dcb86157afb80a2575034b0968357ca053ec1e65deace6b72717da",
+      "rgba": "eb7e2af9016ea53abba37619eee29384cd939e7927fe1443dd0f01350da65c74"
+    },
+    "messages.png": {
+      "size": [
+        687,
+        101
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4e4329e975ebec956f1e4cf4e3f2dd74a7029d616e1f66b9c386cf21a305d56d",
+      "rgba": "4184d09e53ec148b282400ff039b09c749aa4072aa0ba779f80eda73a1ed88f1"
+    },
+    "structure.png": {
+      "size": [
+        948,
+        352
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "936ebe047e6bcf36fdf304451dd6228491c529601f5cfcbe22843f62bdce807f",
+      "rgba": "b58bcc7463d4387e5a165c74b5627dfd96a544bbf002a2e08d37fd5ad6846037"
+    },
+    "mysql-table.png": {
+      "size": [
+        958,
+        323
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "444a091af303d83c0d90d57b357674528574f442f261d2bbefb17a0c6359f35e",
+      "rgba": "3d8154a7fa53ec4f6660adb43682c0e59145b6881bfb93fd905cd24ef2fc7983"
+    },
+    "queries-001.png": {
+      "size": [
+        655,
+        139
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c7883cf700994b16ec1f6b129cf0df47fad7ae8911a31d757ebf2b3de1156e75",
+      "rgba": "5f785b68596614bd0b3fa3aebf32517d0bfaf7773a9d60f857f946f6831d55d2"
+    },
+    "queries-002.png": {
+      "size": [
+        841,
+        139
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4d9c94bf5ba570f12bf9707c399daeb7dd7af8ceb5bac01cb8d254baca7d2739",
+      "rgba": "6528cd56e2c855993aad85269d97a35c795d82044f912efbf557522e13b5dee9"
+    },
+    "xshell.png": {
+      "size": [
+        1440,
+        410
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "272f18e1b5b0f9c08879082bb61c4e89cdbed14f9da213343192bfce8b9cdf34",
+      "rgba": "645dde965692054b7bc97db6e1d543375856ab1aae7edc3460d9b5c0256413a9"
+    },
+    "xshell-single.png": {
+      "size": [
+        820,
+        159
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ed322d3c1732bd6f5ac505979d3eed105ef84b92ad9bf2001fe50a72e389fafb",
+      "rgba": "59e3129e6e893240417688364011ef968fce594479b8e0fc0929683dfd9b3f85"
+    },
+    "navicat-terminal.png": {
+      "size": [
+        600,
+        214
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fc8273c3ed1a435c111985bae7c22d80631d73114ca570dab362f294e5f0605b",
+      "rgba": "82091d83320e2b51b098db0b0a54e23a229f200df6e47b0830f748f453869119"
+    },
+    "navicat-session.png": {
+      "size": [
+        600,
+        272
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "218806096e767d397fa341d01e7d4a6a12c035828bb636600c9a56484fbff1dd",
+      "rgba": "a01e7f00bb26be45e4c8eb2cd8781eb2df22b0705f2a7b33b834923a84ff45cc"
+    },
+    "navicat-session-dark.png": {
+      "size": [
+        1200,
+        544
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9c76ff547640516dd1697a0c8ef6b4169d5432866c6842ffbc17daa5b2dd45ba",
+      "rgba": "be47773ec55d33ca31a513e8c4fb359f3384bb93b22f2b434e178bcc0d34646e"
+    },
+    "xshell-linux.png": {
+      "size": [
+        650,
+        102
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "bf346c418091fb2ada028089319fe431d53550d9f549894751a3178f143c6115",
+      "rgba": "e3828c3dfb82545b12e604da60395d6b8f26ca1994fa74b777a5c9749403532a"
+    },
+    "navicat-result.png": {
+      "size": [
+        461,
+        126
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ada4795f8f2ca1b88efd5c7ba6fdd7e172ffb7487bf96c48b7cbefee7ee6208c",
+      "rgba": "a1d1bcd63e9ab17dc701496ea5b48780ac711c35c2c2f9a27044d6253ea14c18"
+    },
+    "navicat-query.png": {
+      "size": [
+        1160,
+        493
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8027dbe3288f6f0ab406123af79a1dbcbd71b1573cfb7cef6fa8408864f097b7",
+      "rgba": "242b1f8a8b18245e887b0a232c8c12f1fe18ffe80a68c048a2ff30860c9235be"
+    },
+    "navicat-query-dark.png": {
+      "size": [
+        920,
+        360
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "663ad40a3500f0c3325cd684752b20cd168262cba59b6397d971ae376c93cbc5",
+      "rgba": "6eaafc34260e96c79455602aedff4e59122718ab387f21eb99a6b720e04f1d2b"
+    },
+    "idea-run.png": {
+      "size": [
+        1080,
+        590
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "22aa2022cb321ba75e85f2efee2878450d8e073909d0b1085916b9c5adcef0f3",
+      "rgba": "e649491b962ec0d7d8e2c7777b2b29b3a79cbaaa09b45db6fb9da0de73111e9e"
+    },
+    "idea-debug.png": {
+      "size": [
+        1190,
+        590
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "691a446ff668d477a5bd1f8abc94f2fd7dce5d8ea4863658ed5fc70a96f98b47",
+      "rgba": "fa0e0a9f922d9b64927a1dabd02ea54fe1298fc45d2d9a90b5cbfb8f505bfc0c"
+    },
+    "idea-run-console.png": {
+      "size": [
+        800,
+        229
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b85b773e679a337a011afcc74f462a388745414d0dd829720d04b2f8630718b0",
+      "rgba": "aae6f1399e9215ca271dce13da42a3d1aacec0d2f23cdb590f772d7a714d9537"
+    },
+    "idea-project.png": {
+      "size": [
+        1160,
+        494
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "54adbf5675fa5902aeeb3365df276ca27cc5d206e8b49da2fe2348c9415b1df8",
+      "rgba": "2b44dca93050615428a2c97b7a12536d3529b2fb614808663c3d7755b3c79f06"
+    },
+    "idea-project-deep.png": {
+      "size": [
+        1280,
+        626
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a5b957655eb99540d57ccbd3e70f9fec7e089e210c4af02d3e9ad342ff811728",
+      "rgba": "d5df3f73fbc31871828203cf0af475ac5eab33610ac1a2c78e98d22a89a43daf"
+    },
+    "idea-project-finance.png": {
+      "size": [
+        944,
+        1254
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9bced5dbb986d90864a888ab52fcacab2592c189debb26ce9a003dd7402d57c3",
+      "rgba": "ba3a783770c15932dae110035c443c85c88a4fceec99ddacfa2c75e6e4fc009e"
+    },
+    "eclipse-run.png": {
+      "size": [
+        1920,
+        990
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "46ad3026cb83b73af4bb905fb068fc6334b5c80499044cefab810b8bf733c3da",
+      "rgba": "f9928b681990b4421f96b26bd1831297dd4c5eacb96f1a5e3cbeb324d2615301"
+    },
+    "eclipse-debug.png": {
+      "size": [
+        1920,
+        990
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "500af4bb7b73a1026074220d0a0beab44eb2950d8e279ef80b42a95a6889aee4",
+      "rgba": "45a0e36c288dd60d558fb31dcb8f62398a128f3a3373317e811b1577be97566c"
+    },
+    "eclipse-editor.png": {
+      "size": [
+        960,
+        474
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "65b82195749afcf42ba16b7cd63aa721b68c7e7756fa860e36b72c19bca65acc",
+      "rgba": "e5a331fe6fcf9fe2e7eb0e0389e930d72a7bfb8d9a41a27f45fcebd44d52c0fb"
+    },
+    "eclipse-project.png": {
+      "size": [
+        440,
+        284
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "bc3d9e831cf85ee5b2745b783784252ef85c2fcf34067d0f00c06ae31ade6ff5",
+      "rgba": "1d2e4b2d4d2eb7e0695536a069cd3cef2ca75952157e7677a34fad0fd44784ad"
+    },
+    "eclipse-console.png": {
+      "size": [
+        910,
+        177
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "76594b103a8b078693c7ad3bec03e632e6b7c373b9be661926ceb4c106623396",
+      "rgba": "584298bb492b324a23d9093c84d7a91a0397965501fee20704ab848b16c885f3"
+    },
+    "jupyter.png": {
+      "size": [
+        1040,
+        1203
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7d616a2e109c03b29a90b1062ffc73ce5226d01a6364e99345a0c26513381c2c",
+      "rgba": "7624b37230237e7c84eef95a49af6cdb9bc8046919c3f33e9e045bc32bf51a43"
+    },
+    "jupyter-cells.png": {
+      "size": [
+        760,
+        436
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1caaa6e698eb2b32a43024be319599e494f12924c9034704ffe8319f8b1ba242",
+      "rgba": "a34d9e0f45f13469be56f991d70fd77e6fd056dfe0b4db7ac04652eefc4402ef"
+    },
+    "jupyter-chart.png": {
+      "size": [
+        860,
+        609
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d45f6fe79fde884392c656ef8faa1f7167626d473fb94761b0b3df2a0a0a8c70",
+      "rgba": "94f11c87daaa011706c8aaae6b2d003678e3237c83933907fd5f1967f26e3d79"
+    },
+    "jupyter-snippet.png": {
+      "size": [
+        1260,
+        156
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6b353e63d555d2d199628bcd2dddcfb6499e66a5ca1b22deb033638a3c813df9",
+      "rgba": "6c67602ccad74069d6caf4c368c55c762eeca27c7211d967c75aabc190afe1fa"
+    },
+    "doubao.png": {
+      "size": [
+        1440,
+        849
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "86654d2ed1134d6526ca624e5e857466fa2c6965f3ba9b60a5e5b845807bab45",
+      "rgba": "07f55e2e4936f8fd968cac81dfb91e439e76d29281f734d9bfdcec73cc84f08a"
+    },
+    "doubao-home.png": {
+      "size": [
+        1180,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d546cb11af4b6d2efe964266b2ee431be19b34d9a064cfbc510a6deffa77516d",
+      "rgba": "a6b9d03e1d8cb624f2283cc10f210b7de833b992f964fef81a620bf1d510a2e5"
+    },
+    "jimeng.png": {
+      "size": [
+        1440,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "83ad48f44c2f6e8a641f0a13423217e8c19786529ea2300998f4c83387c86115",
+      "rgba": "d9baa2c8fa3ffda42466897eda29bf3963a9b5d39c2397e00e132afba9c75478"
+    },
+    "jimeng-video.png": {
+      "size": [
+        1440,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ae12a7a0059fbd4060fa408439760ce39f87344670da8d93e04b88970f1f209c",
+      "rgba": "98a0168fdc962e6b85841c84f00206f74c45dbf6397483b8648069331129d90d"
+    },
+    "haimian.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c345ade8ede101a375c9d1848b0d8291c3b97f7c9180677f5d65468cacbcbb7a",
+      "rgba": "0a9fa51bf3119b9f8c7380bc0d11ddc5e1c55316684cb0aebff6558d93beddf8"
+    },
+    "haimian-agent.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "90b6daf165a062b643b3af99c8005db7a226080b7277d702a799318f89dd585f",
+      "rgba": "3d7da48d0610c0d4617ee17e72a0744b149c4bdd0cc03670f6e49b3de1f49c62"
+    },
+    "deepseek-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "54328b2729fd3136a54cc7c56de6d218a34409c7f1b9faddd7e8f7642abed167",
+      "rgba": "6c1f988224bd32b98ec275216f062502550344e17a125e8b6e4703c4f17b8e9a"
+    },
+    "deepseek.png": {
+      "size": [
+        1440,
+        1016
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3b77ab0befbd78e8c1da0ebfc90cac0b5a052b002c30fbd2f3f075402d7ef8ae",
+      "rgba": "ae19286f650c820e9f9a487bfc404c9d599b5e60d0ba3e1576e88397fc62cb6a"
+    },
+    "kimi-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f7f70fea88917f9286996bf02b7717dbaedad99e572c3bc77470b8caf594fbd8",
+      "rgba": "06d49f6235cddd70d9d8f58c23757b9048a2a6af96d848327cffc050a48462a2"
+    },
+    "kimi.png": {
+      "size": [
+        1440,
+        915
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4d52712978430ac40bc5d5aa8e8a2d87028e3f624dee736c6c5f5e86c26f2342",
+      "rgba": "f0033a85acdaeae24276efe6b3aef86c76303013014f25c23d09ef56389716e4"
+    },
+    "coze-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4e39cc5a9aa8fb525c53a3562b97408020057d8b143404bb2d533a6a0dbf1077",
+      "rgba": "90395bfbd22351c2bb2adb6aeab90438c2d975e9d9d10b288d50206c94002061"
+    },
+    "coze.png": {
+      "size": [
+        1440,
+        1345
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8e7a7829eb05afa0cd94682b8720aa04d72af87f97d43b9e776930b81f2776bf",
+      "rgba": "2c463c1988a9883f1af00e8adaf5f857172ad7281d379ccc8505f929cf9b8871"
+    },
+    "coze-agent.png": {
+      "size": [
+        1440,
+        1045
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fd323034f5b81d74396830bd58059d622705b7d16c43e1376cda74f71bee15ca",
+      "rgba": "6376f46ab57d220cd170159caebd3730b53a50c9d47331ebb0bcb46982f1b493"
+    },
+    "coze-preview.png": {
+      "size": [
+        640,
+        580
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "60b8954824207d87da7e1a520c2bc6a683c4e74c85df5ff28426fc05cd9649cb",
+      "rgba": "8e5221ac24d87cc0c76b5f47255799d3c856e5c80c9698b0669fc37bd0468844"
+    },
+    "coze-workflow.png": {
+      "size": [
+        1440,
+        742
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a4ccd689c8cdbcf842ddf2915d1d189236420a4655b176168f1cd3865387489d",
+      "rgba": "97651fc179f0b5d796b293ced83113451300910732ec389ddd3fb422a11478c9"
+    },
+    "coze-trial.png": {
+      "size": [
+        1440,
+        742
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "77f23e7efb13afd34fa98dcb97645782b7b324812a3ab644eca2cefd6679af6c",
+      "rgba": "664a571c28d6e8bec425676d7eaf543d8ea37fff387e357823bd1a843f3697e3"
+    },
+    "qwen-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "19c0d17896ec660de363b8bd6173da88fd9ef003362a5db039abcf689964b53d",
+      "rgba": "6f328951cacbea30733e0b0c9a61c1dba7a866b93a1aff8be8b95603b4447d0c"
+    },
+    "qwen.png": {
+      "size": [
+        1440,
+        831
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "27a68dac7010e1971f882cabb4d68d5afc17d19e40413f78fc24374f4712e0c8",
+      "rgba": "f0e857aff902ddd120c7d73dbdb44a492b61aa9675e0675b2443cdb8b46cb776"
+    },
+    "yuanbao-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a9137b6a587e876aac92a250c639a30e601a2341c5121f1089fc2e06e00dbe68",
+      "rgba": "b31fae1735ee567ef9ae66394aa5df54a4f06190c17138a1364d13ad5edbece1"
+    },
+    "yuanbao.png": {
+      "size": [
+        1440,
+        868
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3654db1d77a60e9ba036f96d5f95480b75623fcc7ec8d04123975d46cabb742c",
+      "rgba": "8b56676db4172faa533241e29630bd51e0acb1354b2451e2b0da04ba8dc13a95"
+    },
+    "wenxin-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4859f768391b15b50404cfe8edc093713a4ca47e0493abad6230e081e6265114",
+      "rgba": "3e4b8802f75573be595cb92c73abf96fb0c3bae119a38e9a0dec8f24e7f008a5"
+    },
+    "wenxin.png": {
+      "size": [
+        1440,
+        1042
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "40b9816ccf9b01b9da383d26a46aa9d3874a7fe981f237b145835bd4477029fe",
+      "rgba": "ffd79f0d848679854fac112b9fa9585ee9876e5900c60515f9d0571f25239893"
+    },
+    "wenxin-agent.png": {
+      "size": [
+        1440,
+        900
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d25d69475a3f80319faf002b2736fa9dddac296a8b041d760b221a30c0b52a97",
+      "rgba": "480771f4c0a7a3fbd45c6db0892bace763cbfb2bf13a31dcc3b23fccbaad0278"
+    },
+    "wenxin-image.png": {
+      "size": [
+        1440,
+        700
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "58816c44fd8a098a7ad0c3862c1300bb6a668c222b1d9875925a35af120fd798",
+      "rgba": "4cf9bd866efed087998681a2c7823abbec152746f8e3bf65a11c2edd14571520"
+    },
+    "xinghuo-home.png": {
+      "size": [
+        1440,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7a093561587c948938f87094abfd9fc62f5a115fcb54fe4fc4b62225b265d925",
+      "rgba": "5c851f000070e1100e1c79b32f387995705de8c04852780252e73d6769fa5423"
+    },
+    "xinghuo.png": {
+      "size": [
+        1440,
+        1040
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "687d072606dcbfee42a749793034211a5032bf7f84a5fb12b75e4176308706ba",
+      "rgba": "24b72c3d64b6bd67c1143bf412f11b1935951f6b674f723a12038e5b4d0377ff"
+    },
+    "xinghuo-agent.png": {
+      "size": [
+        1440,
+        756
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fb20b2079621eb969f9770b22a02aac4bd10fad97a58f92e235ce3430c854b3a",
+      "rgba": "a42bc407cf00b80944f6b86d7f647749cdd532733133c623023a35fbd404e296"
+    },
+    "xinghuo-knowledge.png": {
+      "size": [
+        1440,
+        702
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c19376fe41faae07581325a75ed24dbb65648605e209afaca88d5df779591192",
+      "rgba": "cd9dba5bb4f5729884425ca94601ce7c4ee8bc78cc86039fe0807c7eb65e17ff"
+    },
+    "bailian.png": {
+      "size": [
+        1440,
+        912
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ef272257b3f906dfe6f1b4a17a00fd43acd65d591e3b42aff8239ed87e93aac2",
+      "rgba": "3f5d7e11122afc97fe3acc3b4e6a86b5f5bb7f9651bb7767a8b1f15e5dd8cace"
+    },
+    "bailian-trial.png": {
+      "size": [
+        1680,
+        912
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2b11f26dbd4913e9c58a225ea1d8da58e1b2cb2cfcdcbc84755d4e61466e7a5b",
+      "rgba": "66a10c2a786901a62ed6e8919018cf965a6981ffbc43f835805865bd17b359dc"
+    },
+    "wanxiang.png": {
+      "size": [
+        1440,
+        748
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e7b216369ac22481707ec3803b9ae15316d19dfc0ebae7f86a4c3785bf1c705f",
+      "rgba": "efca2fc56317e45cb5f778c45c497ea92aae3e92487d594aa5fdd4582a735d72"
+    },
+    "wanxiang-video.png": {
+      "size": [
+        1440,
+        954
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "971fb91b34c9060564bca2e87c37210ddbc75793017c81f308bc0f1074ddf33a",
+      "rgba": "0db37928610fe883042837a85802a2250c06d1ee9ddbe391ac47482843465421"
+    },
+    "kling.png": {
+      "size": [
+        1440,
+        1264
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "809933c03a63698269e638c4a9e9de8f3670a2c0974bb030a6cee739b55ab0fa",
+      "rgba": "888873ea2a0a8fdb027e55fd3a52f796abe75c9f601a04fd59eb5f5b1ad6d580"
+    },
+    "kling-frames.png": {
+      "size": [
+        1440,
+        740
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a5eb571c3da887e4c4c02c5c2a3f848689b40b865bb86fa645baf78705f6ef01",
+      "rgba": "1262de4943b6f10710f393819107ce208b7d8396799b5165bb0a8f90799fbfce"
+    },
+    "wireshark.png": {
+      "size": [
+        1280,
+        840
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "31f0f15d7f413c6a13939ed30e237b210affaa54c18007c14f8105d87b15f201",
+      "rgba": "5f06885966dcfef845cb551a314fc63f9318f1c0cce1470456d561561d9df841"
+    },
+    "wireshark-query.png": {
+      "size": [
+        1090,
+        767
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2368b62bbe1c08771dfae4376198f87bdc655692cfe8bc82c49f45b948240c13",
+      "rgba": "931c5f33b28073dbd37d4021755845de4b98b8d823a7771c598a9d7e209d758e"
+    },
+    "wireshark-list.png": {
+      "size": [
+        1100,
+        183
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "926232fcb8105376aa5f4f2194f6c25970ad9a154f3c2aa1b15bea80cc908123",
+      "rgba": "b25632bc592ad3bce5e2f90b66aa35a8aa4d7d2309840102a2da934ac0a0c298"
+    },
+    "wireshark-details.png": {
+      "size": [
+        940,
+        462
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7fa697e55b21313a23d4b2261f024fbbd5acb45e5892f2096f11431a0e4f19ef",
+      "rgba": "ca2958a8167ba8be3bfccb423c046aca99fdbf96d337b6b8e1799b71f08a7377"
+    },
+    "wireshark-bytes.png": {
+      "size": [
+        760,
+        110
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cbdd1c67a522429ba6760617c88017daad0575318c2a87ccbd0ba1a80cc990d4",
+      "rgba": "880fe3a0881e3cd54a5e2a6ee7fb04ab20495a97f87419a9c712c54dac4b7fe7"
+    },
+    "vmware-start.png": {
+      "size": [
+        1280,
+        836
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f374803d956ec8064d26afc7fb5b4a2411f0be81c0355cbff0a549723c52ba86",
+      "rgba": "6f8e556db962eb95813b65714812457402316722086fec30890415228dfcca28"
+    },
+    "vmware-summary.png": {
+      "size": [
+        1280,
+        737
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fa63e3bac8f7fbcf1c0053fdb9ee9f8e637f6ecb12a9ecd54e9e5ec95d37e211",
+      "rgba": "a366b961a5eb668ea4e758d8777144fd1eaa050cd39bf6cff6227c9861dad435"
+    },
+    "vmware-ubuntu.png": {
+      "size": [
+        1280,
+        653
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ccfec3cd35e957054481f5a907b54a6271eed2a9d262e4f6939d9a968602e880",
+      "rgba": "c9214f13abaca7bafb92500027a29001318fd65658dd39ee9884a6212126c08d"
+    },
+    "vmware-console.png": {
+      "size": [
+        1120,
+        424
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3fb258c64487a1a26de6a8c6c2e67477d9c4d80bb011a42f4aa9f74a356710df",
+      "rgba": "3a936b99a31a307ae0c4f2d31b01d42ddbcb0bc1541f784ff95cc25852415730"
+    },
+    "vmware-memory.png": {
+      "size": [
+        880,
+        963
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "db71b699e572b15ea16e1e379bb998cbfe7bc54a780297c9317322aa0dceea9f",
+      "rgba": "41be6681aaaa4a143e9d78e7b397e86c78a883ab7f5e40fd930279b689525b0b"
+    },
+    "vmware-cpu.png": {
+      "size": [
+        880,
+        963
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9e4b92b2e94d276a54155efa6cbecf04bc09edcb6d926ca0ec48bcd557aa3abe",
+      "rgba": "89e4b6de753e33a85382d5f75f0f1c1f9fafff56807d5c79486dbb7a96f32eaf"
+    },
+    "vmware-disk.png": {
+      "size": [
+        880,
+        963
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "75749d1fd74cf5f1c28bca05219e8c152fc8dc727070a75349ee9b85cdda218d",
+      "rgba": "0972e06898be7aa0e7dbd8e504eeeef92bb06704b14ed5a4aee267215427c3df"
+    },
+    "vmware-cdrom.png": {
+      "size": [
+        880,
+        963
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "38bff666dd19fd7d58dbc369c468a7c5990ad22d0090924dab3a93ce090b0585",
+      "rgba": "d4f04a684080f6d928b3857a91938146e2e5d87e87682e91333269dd73953826"
+    },
+    "vmware-network.png": {
+      "size": [
+        880,
+        963
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a86e5d8e9599f2b07c0d22d44accd731dc6b82278c893b98bdde814599688157",
+      "rgba": "3573ea85c59bb4e2511c119752ef54eff4e6c80112cb7921d2758fdfa9fc4ca5"
+    },
+    "v3-summary.png": {
+      "size": [
+        1044,
+        689
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3d6a71af62f46a30608d60fff3d4a8544e0fecd215f9f64f2284913ca02ce206",
+      "rgba": "02b4d47e32bab63746607ddb5798aaded58e317308069a7f3a57ca0eeb4ef715"
+    },
+    "v3-terminal.png": {
+      "size": [
+        404,
+        122
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "154280875b7d0285048c5f87cb9895cf0727306875a9c4b351d02d12eca5b151",
+      "rgba": "b617690644626fb8d2ea5347dd3f96065bd128c25a11a4b26553789d9501d829"
+    },
+    "v3-details.png": {
+      "size": [
+        1280,
+        362
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8f5b07572d73a6b39968a277a93e89e2a3b10925a3ca02dd2ba3060fd2ca477e",
+      "rgba": "4e88eb7afcbfd501b18279e856501a5007f221c77ba2a491edacbbecd5920559"
+    },
+    "access-explorer.png": {
+      "size": [
+        1260,
+        661
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a639962fa52553a2288d6cd02dd8d69d48a8dac4083122d1ac429f9b82faee23",
+      "rgba": "f48192bd44a75fd69a144eb99517cba0c6569fc867dcc1a9e17f8c2458dc7dd1"
+    },
+    "access-navigation.png": {
+      "size": [
+        216,
+        510
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "dbe8902f6119af6600d9350ac73c06df65c02f18003d3624cbbd5d7527326e58",
+      "rgba": "22bd60ad137379aee7f9b6924b56412816b0a9f65cc7cb279b220d9596c80697"
+    },
+    "access-students.png": {
+      "size": [
+        1260,
+        680
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d010477cea52738b31108382778408aeaddb82de91f6113255ebaeaf96dd8119",
+      "rgba": "f153ca5c1a0c1e7a7b363a3f60c0bde008cde247c42df2602ec9dde0e145b570"
+    },
+    "access-grades.png": {
+      "size": [
+        1260,
+        680
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4df16e724ff2e0a4077ca9b1be14e1a65755cc0ccddeb14e5dcd73e52e7e82f0",
+      "rgba": "56909c1b90235963e660b4be4d8f4ab0a13714c7744f015dbb70d0fb4876bcf0"
+    },
+    "access-grid.png": {
+      "size": [
+        379,
+        63
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d28d4855699d4d987bc3a692a94d64086b895f5ef253b680b8fe1840f08e9d50",
+      "rgba": "06f09a7517b6d74f1128bdef496bcda12d0abc6ff2374d83f0ce893b842fc6ce"
+    },
+    "access-designer.png": {
+      "size": [
+        1260,
+        719
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c4215ce75a3183dbbde4fba78ca9f6004ad27b987b848103065298487ed721d0",
+      "rgba": "a028e97fb368f302bcaa3f85abeaf9db6bd875873e5aed0b9a55eccec4289f88"
+    },
+    "access-key.png": {
+      "size": [
+        1260,
+        719
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "582812929118cfa6d2cf8387359c1834341963569c9e2df806221fac589d26cb",
+      "rgba": "59d2d396624532271bd20e5fa24a495dfba9d6892e4bf49884b5bae357cac405"
+    },
+    "access-validation.png": {
+      "size": [
+        1044,
+        282
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "711b2feebf75bb068bf4e7face0e35ca62d0eeb8bc9199a7b98b784b506b0ae3",
+      "rgba": "df317c887af2a5cdedd2e39f4233c8bb6016777bf53fd95904e0cff2f1c5cb1b"
+    },
+    "access-lookup.png": {
+      "size": [
+        1260,
+        719
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5f72575ffa686706a3048e11c91cca3821729331049e41573309c0954c8206f5",
+      "rgba": "df60dc216629b6c0fcf36f838ef59e180b406e489da4425ef0e4e2b818267c87"
+    },
+    "access-relationships.png": {
+      "size": [
+        1260,
+        596
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3256a8ac91fb296c5332285976b26dbd898d735662be58e9673da120c28477c4",
+      "rgba": "4f620d88c72bf0614611161e1bd35d120566161ab0a6e2e2d7adc0245f584618"
+    },
+    "access-diagram.png": {
+      "size": [
+        1260,
+        420
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3eaa573b7ea683bbbcae38964e6fa9949ae144c33ee132e656d5d12dc7fd517b",
+      "rgba": "eada67ea883aaaa973492281e2509a2070d99beac624869c7ed75c8c107fdb98"
+    },
+    "access-edit.png": {
+      "size": [
+        1260,
+        596
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "29fa549520c9b5cee19a0d3b6bff0754286ad8344871b4d00d9b523d096b4cf5",
+      "rgba": "895323792c01e6b336cc736c046cba6650fcadc479c587e53fa754103ea48387"
+    },
+    "access-integrity.png": {
+      "size": [
+        404,
+        266
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3b0705f63141e09335e8778f37c5b2267d654be557d17e30da809bb7a688c139",
+      "rgba": "7a85720024dcc7d273bfa4e70d6066e14250f01e6f5309ad713bde274871ec11"
+    },
+    "access-query.png": {
+      "size": [
+        1260,
+        705
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "365c6a9af12119946d149a5f1fdc0eb6a974904410c8455d19e7ab19f912961d",
+      "rgba": "c2a93cf7f82df1dfbd0f3306fc47c330541f8282c5c54c952a2063a0f00fd6da"
+    },
+    "access-qbe.png": {
+      "size": [
+        1039,
+        218
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4219b4dbff23aabed3aedf7692a5cf41fc92880026a7ed558283e192d0191ee9",
+      "rgba": "a113b226a1ef7ae5defde382dde35b9d2522a5d860df831920189953e5b7fb02"
+    },
+    "access-parameter.png": {
+      "size": [
+        286,
+        138
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e25b8b91d1b86755e0b3de53b3c840aa204ca62052bbf368aa8a2ef0ca5d7966",
+      "rgba": "8cfa3c1d186ed086c9ddc30a19a252285a41d4a6ce5b712bb9d434451d1793f9"
+    },
+    "access-sql.png": {
+      "size": [
+        1260,
+        566
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6264d55106ff4387197be195ed838abffb58d94baa0189f906221d9f8eb1fcc1",
+      "rgba": "49c98a2852fb406b61200f45a7bbe58b9ea66d9ed0500088ca002e46bbfbac18"
+    },
+    "access-result.png": {
+      "size": [
+        1260,
+        680
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7a80d41e6506b012b476cd81f0cdc07ab3477db8702496f00de7290488580e03",
+      "rgba": "24ed3b57eefe3dd280cd313269704ea5ceb00d501e32df405389757d1e834792"
+    },
+    "access-aggregate.png": {
+      "size": [
+        1260,
+        725
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "55c1f92fd597ed16a36e3e9fe8e0d2c79106e0fb87a4ddfc8ca56f963720f10c",
+      "rgba": "26ba022ce6fecd89a48f1bd0ec6205ce7b221344944c5fdd641afd8a4d257110"
+    },
+    "access-totals.png": {
+      "size": [
+        1260,
+        552
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c5dbed584fac717f407a8ef198b1eec7e704061f911aaf23ec71647a925e99ae",
+      "rgba": "baf339c94e8dd4712318f67e327b529e107eeefe35eee8a94de9751aa5a5fd21"
+    },
+    "access-sql-en.png": {
+      "size": [
+        1260,
+        566
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "36151f99b2e4b08cd279f374bdd5240c98773bfea26f6ebd6283e032dc463bf7",
+      "rgba": "3b91c2c8b0aa88814357ec8087f12e8d8225ac9477cbefc9748e9b7a5ed08feb"
+    },
+    "access-honors.png": {
+      "size": [
+        1260,
+        680
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "53c299ab970599452418c6e68522a84c803b24e90b804b2f45a69e5a65f0b0c7",
+      "rgba": "33ef9a6744d9bbc3c2694c76f28476425cfe213b0086101323e823cd7b414c5d"
+    },
+    "access-form.png": {
+      "size": [
+        1260,
+        640
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9ea726b990d252e874b8844d0bc4539572625bd3cb93a7ec28d766c6b7c755ec",
+      "rgba": "9476a5501a308e2a906f193508f906374a4edae3ec8e177de76dbceee83e921b"
+    },
+    "access-subform.png": {
+      "size": [
+        814,
+        112
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c1d9cd6b386232939309a37c3af2c70c78f39ce27e55ce62c8e5544260a952a5",
+      "rgba": "83e60bd492b603e01c3b5f3f18c2734646cb2352d2cfe127e548a9841d3d0afb"
+    },
+    "access-form-design.png": {
+      "size": [
+        1260,
+        875
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b30354641c0cd042e609653beea57a614214c1a8de1e98ff2ec22ad019dd637c",
+      "rgba": "d9e7e0ee48d22a69eccac056d06bdfbbc0d66990196ba0c7dc9fe33761b2e6a0"
+    },
+    "access-form-layout.png": {
+      "size": [
+        1260,
+        658
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b113b7af4ac8a117a2f55cae59b34f1016543101eaeacf6f933491281c4f0974",
+      "rgba": "9999472052c1480413fe916fcd091f44436e4d218bb6c0d8a40d7e867c52f303"
+    },
+    "access-control.png": {
+      "size": [
+        274,
+        482
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "da07ad7f828e3f2bf713abe04c597bb3accdd6ae44a6fe716ab94a8637800955",
+      "rgba": "d1693a5eebfa594536491190d5bb8bce111bbd30ad7966e1ae2131aee30f839d"
+    },
+    "access-course.png": {
+      "size": [
+        1260,
+        640
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ab8526b1407a0363eade4b5572ddb439977226a9fe44661e75443183c1b002c2",
+      "rgba": "7213bfcbf5c3b3c461d166517b3ff444bb6e22fe43bc2d0da753c22872884512"
+    },
+    "access-report.png": {
+      "size": [
+        1260,
+        830
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8ace58220d2c37a1b13d6b5a85cab05c6e3cf932906bedb1f99da02c8baf0191",
+      "rgba": "7a8582ddd39722ba49452983aa6a3a09abfd914c635768c56b017207b5c902e7"
+    },
+    "access-page.png": {
+      "size": [
+        844,
+        597
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ba7bc85bd21f915c57263b6023bdcf38c501403862c27da38c03eedc82526086",
+      "rgba": "365d489537606d36f6c1a5643d90befc33b17e5b8ee5870aeab66e852ed41a6f"
+    },
+    "access-report-design.png": {
+      "size": [
+        1260,
+        640
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a3a6d7c686b788213a22f9b91dd59bb5934287a53ac8352137bbb25ca95c7689",
+      "rgba": "8196cfdbb1b07abff605ee15ad87eea2ec0d88132d493b1ac4e345b8d757db0c"
+    },
+    "access-report-layout.png": {
+      "size": [
+        1260,
+        640
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4219c48610fcaf02550ef72398617e3ec2358173fdc6c928bba24c19ebc79390",
+      "rgba": "7932faebdb2e49fbad784f588dcd6fa4b8a44fa40ecc1e223e095a3e982234fd"
+    },
+    "access-summary.png": {
+      "size": [
+        1260,
+        891
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "34067137898621c68558b579d6e9776a99072f97b6f7e12ffb9b10c542ae8e7d",
+      "rgba": "41e51537771fa701ab7c26a62ce5519bf6de0caca4033b79cac19a87708bd172"
+    },
+    "access-report-en.png": {
+      "size": [
+        1260,
+        830
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "24814fa85a7855dc121aa03082d00f7c00be640a31ac42e8ba233cc0747da412",
+      "rgba": "2bda721a348dd3742c9dd016643b080528e3590f53dadfe36218269dc2eab8cc"
+    },
+    "ssms-connect.png": {
+      "size": [
+        490,
+        284
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1e5254d04581c9585412d8433ba236a903ce68e844490ec32f5a519d5c2172eb",
+      "rgba": "18192c108652c83f1c1f74275672479ecaf1fb902a31acfd89c1ff618e79b29c"
+    },
+    "ssms-sql-login.png": {
+      "size": [
+        490,
+        284
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ff1c7483c77b04bfe4e293f423bc2753eeeed474335d65c0b6eb4b995fdb7c35",
+      "rgba": "69df5784a91ac358c447e8a298eb90f7a3c34ccb5d7f3e8967bc7988ea140e20"
+    },
+    "ssms-database.png": {
+      "size": [
+        920,
+        592
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c4ee9e055b7d4a8a39500d51346b538720136f370e03e5f093d9ee8f0cdc4802",
+      "rgba": "03e19813c230e58118221a4d212e32dabcc805f8acc38311b1b58898fda18f86"
+    },
+    "ssms-files.png": {
+      "size": [
+        715,
+        343
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "428caaeee432eec5fae17b0fb507173925e85461e8eebad096a949e8bcdb6887",
+      "rgba": "4e8b5735988cf3a10bdb46cc07ea55fb7cc0f97a7a9503da950f7b581aebd749"
+    },
+    "ssms-options.png": {
+      "size": [
+        920,
+        600
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d4634085c0e9f46f11300c1646231da1a3c99fa96a878120203364f3a943ce8d",
+      "rgba": "e617afbd4a0a32472e615ad47ffab9301587a18017063f80c4798282427c6225"
+    },
+    "ssms-explorer.png": {
+      "size": [
+        398,
+        735
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "356c95a0591508b697424f3cdf46d7807ff113a48359f0d0e1071bf361d2c48d",
+      "rgba": "97f332c9391c62e60c6d8b5911e921ce5a256659f29529b0ac65c273d7366092"
+    },
+    "ssms-tree-column.png": {
+      "size": [
+        398,
+        735
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a6fea8405968303c00bbbf550b990b3388977ffd2f6d4ab18a0a13aee2c29199",
+      "rgba": "87fc9205cf7b43c445013cf4258430083b9fd0c8e1af8d8c0253b50803a01c22"
+    },
+    "ssms-tree-trigger.png": {
+      "size": [
+        398,
+        681
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5500e0c0174a6b906498441c18a25ee1f0cacae6d532fcaa23c270ae6fb22bf1",
+      "rgba": "c944c45ffa81aed8c7a4992cbe554ec0936bae7a81091240d8556127061a6626"
+    },
+    "ssms-tree-procedure.png": {
+      "size": [
+        398,
+        735
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a37e11cd595bf24d71bf700bff8210f476a3fa7daed635867b6a70057cdc3ea1",
+      "rgba": "3a5d418bc3a7d67a50cb3ba1f498d299be23011da3fd7301a6b841d542c09502"
+    },
+    "ssms-designer.png": {
+      "size": [
+        1190,
+        712
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6f49a980d29a5301fe64c0094400239a697d5da5b62cb7b1d760ebc522299251",
+      "rgba": "f08ee41fed9c911fd0a7419af2f53af5dca7542486494d58fff0461f713dfb37"
+    },
+    "ssms-identity.png": {
+      "size": [
+        869,
+        348
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "dc6aa5d0f76fd6cdf6d9e25fe6de6e0fab4efad8d4b43e7bf009fc64eb1325ec",
+      "rgba": "f5c9ca2cb869327e672427b12daff1606e6f9d7fd14d011bac04bc2d4534019f"
+    },
+    "ssms-grade.png": {
+      "size": [
+        1190,
+        630
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a828dfcc4e7fc122e841d7970178c91f0a3d145d60845645e7489be66b7c14f3",
+      "rgba": "da1aca33fad7460ae369f3ca50d76bcd0a8779f91abc4340725d147522488040"
+    },
+    "ssms-create.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4519b7ac69881de82758c5e383519b194533ddb0a1e14b309a787bcebbecac6b",
+      "rgba": "9a95a8cb4d985ae53a6d9b85ac877490937412033e1bed6da64d72dc4860f40f"
+    },
+    "ssms-insert.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7301b384c7f83053447783044dfff053d9c3fa7f95e1c316330bca3b4f6ce977",
+      "rgba": "7c68ec8161a5d9cf2a81995b09079d6e0012174808cb255dc60122824ed487d8"
+    },
+    "ssms-edit.png": {
+      "size": [
+        1190,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "db699e77c1537c7fcdc8dfb7151c991f0a68bf645572d6a8f56fedf7c9da5b3d",
+      "rgba": "07954d9aca13423893e88949c5e92b030b9dd03466f58569003fa5b64e7cb2e4"
+    },
+    "ssms-top.png": {
+      "size": [
+        1190,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "43aa5cf669e2bb85d81a450be5ccd7ad626b615fc097f6efe5b2cf2088e14344",
+      "rgba": "5f1a3834b4fb64b0b0277e25e0f96de8413766dee2ecef33e817fc72ca6991aa"
+    },
+    "ssms-view.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "195a17c76ad3e3137a1a1bd74e6356ccfc58a9f5d9e1919c41acc8b8a1497e1d",
+      "rgba": "d30991863a865845b50517e1e0849383b118c8c4639e988616f3ea165d40b0df"
+    },
+    "ssms-procedure.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "13109b97b74073df087431e6076b50c78900ca507fe835ed0b588082dc5f7b55",
+      "rgba": "5d8bd6d299eade63b71d5555942b562beb2947c98c7fc88e797f915f9432e25f"
+    },
+    "ssms-trigger.png": {
+      "size": [
+        1250,
+        410
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "780eb8d3149777bc4a159c2dc45dfd4c29e2202ee52f710575122f5fa2aa2d31",
+      "rgba": "ddf619750b30efa22f73d75b6c2fc1697cae2790c9a38690749414cdb436fa44"
+    },
+    "ssms-query.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c89a52d5d7c4b8b77f95457a6f2b82c525fcee87e656a9e94f6ff1732eace976",
+      "rgba": "5226c28adcd45ee26548818a20d9e15df345d9aa08ead731264bd0f40cd9944d"
+    },
+    "ssms-highlight.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e2cee8ade599f68bea72aaa4e7842ed8bf248c07076cfe3f3650b699da7ba01b",
+      "rgba": "9313e7ff44582b7be34fe3f15780fc1684998fe70b61a3b5052110ce0c808c19"
+    },
+    "ssms-editor.png": {
+      "size": [
+        1250,
+        238
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "066c6c90a44dcd190686d3beb2c1f929ef61f3bb4cf2c73a3a411507794f52b5",
+      "rgba": "22d7c079ce19758e79ca160d9051bcef434aedaa817edad4484d593ea68ac110"
+    },
+    "ssms-results.png": {
+      "size": [
+        1100,
+        410
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0e3ba8c2e67b2c64ad1016e2d074360fd48e159ff3b2c3fb053e0cd7998b4905",
+      "rgba": "0b379d7fc80d5a10d541e30a7d80d4802d3b824aacf1daf3b9620994c639a5fe"
+    },
+    "ssms-grid.png": {
+      "size": [
+        253,
+        60
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f98b6b6e2470bf6afb944d6c8dafb578df1bb851a1d8ab477855f8740262949d",
+      "rgba": "90106980a70e1eca09db8e809dd84af0507f9b6f052cc429e7f3e3a6142ba651"
+    },
+    "ssms-constraint.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9ba0ba549af97bc67524c8b4265b850686c76beb4c51db70c4195fef5503e2a5",
+      "rgba": "1877745edac2c4fde48e27643f9d07e659f0ff94b717d31ee65aeb53aae56925"
+    },
+    "ssms-error.png": {
+      "size": [
+        1060,
+        91
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ef965803817dd7329991011beee89bb558ef4d9c115175cc651db0a3b38fa531",
+      "rgba": "ea2fba84778648edae69365b94b4828066298144f46a79c609d8bf60007a52d6"
+    },
+    "ssms-affected.png": {
+      "size": [
+        1060,
+        410
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cb3a5fad3c7d0bb92bd735ee9a3b0444fa4807f6ed2c53bd63e90161b5918f5d",
+      "rgba": "acea490ecf0216408d16e1d790f40fb9b1d745b6f9647ed616d0e5b6812100d0"
+    },
+    "ssms-diagram.png": {
+      "size": [
+        1320,
+        639
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "03983209a097ef5a2b59143f0da10e3e64c3c9ec56ca0948706b1342bc11d177",
+      "rgba": "de108bdc5d9950c323fa55bfe4a156491b49ba0c6750ef8c4c45328d4b92e005"
+    },
+    "ssms-relations.png": {
+      "size": [
+        1320,
+        434
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "317944248455d8b18e522859508ead1959baf39a570b2465d8238f9394078e1b",
+      "rgba": "b2f5f2ca94bda73a360be997aae800ce8f223675344561efc9701619a173b4de"
+    },
+    "ssms-plan.png": {
+      "size": [
+        1320,
+        639
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "74ea09fce28eb098a2c8d730a6225200f1ccd0f076764b16c99a9e2d8c4e7b6f",
+      "rgba": "15ace5ded10523023aae1638e438a43b1e627b2bd488f7b1e6dfbb98c4f393c8"
+    },
+    "ssms-seek.png": {
+      "size": [
+        1320,
+        215
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "428efdfe0194284a821ee53e6f230258e029d97d5f172439e1d2e5123cbb97b0",
+      "rgba": "06a9c49fe7fb15bdb4f03695bcd570150b40dff950c7233752046698d8152afb"
+    },
+    "ssms-login.png": {
+      "size": [
+        890,
+        635
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0343c3a4cd679fde6ecd61b0b7adf379d2417ced012a43847d1ea73d943f8806",
+      "rgba": "e74a05030b7ab64f8d187435a622ac57ce9a53320824a46c13b4ed2b4e1410f8"
+    },
+    "ssms-user.png": {
+      "size": [
+        890,
+        592
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9acc86998be4beae680b85c3e2bdf97e1a6159e73ec762676bcc96c9677d3957",
+      "rgba": "64cb0b2c8313f22042880c8c4f3c44132bc7d7df4a0227ba2af63324927fd4cb"
+    },
+    "ssms-roles.png": {
+      "size": [
+        890,
+        592
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0fb46ab094ca94d561aa25b2c7faf2a982c22e730d9aab01d1c31a5914220b22",
+      "rgba": "53237ee4f30aa30ad4db5445b1b7eb2cf5d63a462834ee5c6f9c6031220574a0"
+    },
+    "ssms-membership.png": {
+      "size": [
+        890,
+        592
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "60aeb0bf33747c9c661640b4599d944bdc154b998bd68fe57d0cd53bcb63d464",
+      "rgba": "dd905e0d008fcdb3bb5ffb3ff63b29ed88981f32663f7120872fc5f8952a0dca"
+    },
+    "ssms-permissions.png": {
+      "size": [
+        890,
+        593
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ba4f2d1c3929e7d75e81dcb000a5c6d104a27a593a5a773347439b66c992cee6",
+      "rgba": "5f51e0da07819e6c1682a24f806743d939d9ae0e61bb59d6fa9b37ac775c1922"
+    },
+    "ssms-backup.png": {
+      "size": [
+        890,
+        635
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4c808d6332d89e3461668405516ec72cf0ec1ae9faa84a8ca7907bea578142f2",
+      "rgba": "230bc8d1be0600149c2256c438662db7c7bd0a0c056ed91ab443071aca2f33b9"
+    },
+    "ssms-differential.png": {
+      "size": [
+        890,
+        635
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "835fd27bd242ead854f53bba64049a2d1d264695bbdb9c7a6a421744544de873",
+      "rgba": "052441074dfe92206ab0940033dae4caeaea2739a376fe313766c44da098cce4"
+    },
+    "ssms-restore.png": {
+      "size": [
+        940,
+        458
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "50bc21db72302c48ef16a451fd331b707296f9c2c19fcdd4effef489d21eb949",
+      "rgba": "01e628e287d108b6e39a3bde921e74ccb361cc0951d81e41e15269a3d90c67f9"
+    },
+    "ssms-sets.png": {
+      "size": [
+        700,
+        84
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c84bd4ff63021db8ee44ec8f4fbc8aa0f74a2bf3e2a7c9efeb913233c637b016",
+      "rgba": "35f8570e8d1ba8e9b3c8c19c402271cfa752602a2fb752276b7842c142e2f921"
+    },
+    "ssms18-query.png": {
+      "size": [
+        1250,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2d0cede21bc26b8bf68109eee57c5218c124febe636f223cc92413146ad42c89",
+      "rgba": "6a9fa0636f0eeb7c8a60bb1d1a5efe3f7cd5dd181b3640c4c87914a188556706"
+    },
+    "ssms-multiple.png": {
+      "size": [
+        914,
+        262
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cec535e4050117e7c463a8c502a4dff5a07bcd23df01435c4318c5f1a4c37ca7",
+      "rgba": "e2219fefd28de298ff8b7f2b8b956242fc4912556288dd90d76faba92b7151d7"
+    },
+    "win-desktop.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2d0ee650b98a16a5aa70e36a8cc78f755147c8aa91b7c427314032f54dfd080a",
+      "rgba": "b0dffb337bdb1a0d343a635f1e015aca1844a7f6a41206f74cbfa0d926846eab"
+    },
+    "win-start.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "de9a8e6f52b6086240c2b3eb52b55943f9149347afcc6cc34f8d149783db7e65",
+      "rgba": "7d57b0201e8ec18ccc34a72f09b11ed843a92564c7a4bfdd6a01ddd2a034aa57"
+    },
+    "win10-start.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c07457578c14bbfc206efcf2a9d9b014eb4ba4b68f7a19bcd991f885319b3298",
+      "rgba": "8dc0934f3f05f931dbd8d5df49688171980705a815e02558004641366157c9d4"
+    },
+    "win-login.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3046d1caa3470a8b4d5ea08fd11ffc9c829c7443fbe28307d4428f16d15df4ea",
+      "rgba": "780c2f23b8a80e1a209cc548ccfcc65fba104fc60874981d5b949af68b4e4063"
+    },
+    "win-domain.png": {
+      "size": [
+        448,
+        554
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "38d1db9cf0cbf972f348677fc49310948b73b7341f027ea30a9ba61c9cc62aa0",
+      "rgba": "c371e535d1d8d5bff54729ac831ceddebbe38abf55c6a76fd0a5f36452522268"
+    },
+    "win-join.png": {
+      "size": [
+        420,
+        400
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1a53dc49c35274236494dabdd28d28fcc1e0eb3cb51a6386c349031c40f9b755",
+      "rgba": "0147879e91322c414b71e324da409c77269fa625515eb5e1df8879463c35332f"
+    },
+    "win-welcome.png": {
+      "size": [
+        400,
+        128
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "37ca3c9e05922063bfe2dfdb921999f45aeef77b1796db409c0745258aa0964d",
+      "rgba": "9f235915716110a7e2c72d16e8fd9b9916178dc7ea22fd5d25d4f143e5aef5bd"
+    },
+    "win-files.png": {
+      "size": [
+        1100,
+        499
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "49467630e3e136ce5de9f22156b08b1b8cb8a6d6e5ae25c8ff18085249a44b0f",
+      "rgba": "4bef153b8c826f81f240c2628de8f54b537674bd505c4a48ed54c118b0002caf"
+    },
+    "win10-files.png": {
+      "size": [
+        1100,
+        556
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "246026a4a95c906ad8b54affec6c7f0e86dd5ecf7652df21e52230f3f2facbbd",
+      "rgba": "3d8ff677af2fd2938656994b1c852ed53d00cb5f3c9d2413bf36154731fd0933"
+    },
+    "win-drives.png": {
+      "size": [
+        1100,
+        561
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3b4c69225f5ec964996a82989ceb27a7c6ce5789b5cb5337284d282f04387c64",
+      "rgba": "358701177bfb91805dbfc5e9b3fd976ec52ba2990323c54665682c6214bc81bb"
+    },
+    "win-map.png": {
+      "size": [
+        660,
+        368
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "14e57e69f20a8216a8a3d9a0e4441f1e93a968f910e0256a1af884aef0b486e7",
+      "rgba": "59db90c25e5d060cfc53b8e2463b550e3854b724dd6f65a69375e80e7cc1ed67"
+    },
+    "win-connections.png": {
+      "size": [
+        910,
+        336
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6b059ea74f4e244a4c550749a1f830a729fda9be5bebd65a3df67acfd7d91fd4",
+      "rgba": "310575abbca7020e0939b40982ebf031384196e0f52dd73aa6e27a87939b682c"
+    },
+    "win-status.png": {
+      "size": [
+        430,
+        513
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "edcc0f87a2166fafb7bc3ce2f356348fe383badd9dbae7089c1d3007cfd0fef0",
+      "rgba": "0b9c042fe2d864d7b129fba02dc22c11a7ba07412db6aced0aabedd918c66263"
+    },
+    "win-details.png": {
+      "size": [
+        516,
+        462
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f3d27314be556efe73b24fbab103264dc979023406d756685e622351632214cf",
+      "rgba": "36c6c62a9bf5988d9ae900e06c8d5a0456ba4b4a98a2b9c1a5236c00c5c81106"
+    },
+    "win-dhcp.png": {
+      "size": [
+        430,
+        531
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "43fa9123acc171260b04bce070c2995b88cf7be86358a3ea0f3f4fcffd9a86c9",
+      "rgba": "ee759706371ba867323ef37c32aec9ae254fb889a60bea8e4f7948e58dbb1b25"
+    },
+    "win-static.png": {
+      "size": [
+        796,
+        316
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "31eee684a690ebcc9127c6eafc45e769cc15bf282a43a56494b0f4e662ecec9e",
+      "rgba": "f82d377b85aa8cc22ce4b723de71e53a25156f55d300060aa41ce19c27576767"
+    },
+    "win-share.png": {
+      "size": [
+        480,
+        554
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5b4eaee85d74d54c2381a96e4485502c47e2822bb370f2d9ff8cdb76b9bde680",
+      "rgba": "185f0d75c0b78a8697a84289ec478944dfbb8e6ffc688724272631ea5b7b89de"
+    },
+    "win-security.png": {
+      "size": [
+        480,
+        542
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b09ca82563071b3e0635ec95f077256f70df87740d9d9cfc8046add61fb2f79e",
+      "rgba": "d6e2aa4e7b559c41ef6f2a71b1f067bd3815cadcf9cccbdf11dbe3233f52b88c"
+    },
+    "win-cmd.png": {
+      "size": [
+        980,
+        416
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "62f4a3d4d1cd89b49ea75ea8a99593c2e5bc1433f681c4cb8309267d1bc2f11c",
+      "rgba": "4be745ed024d0a20e99f4fa49e92cc87bd26fbdc5c9ffc2e3192122199902c48"
+    },
+    "win-powershell.png": {
+      "size": [
+        980,
+        362
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "61c101ca03ea5a92e03e6def7d0bb4328c20c8a0e50804d72d8db835ff087c24",
+      "rgba": "45429345ce94d7e8ffe12d001859304496b1d3b48dce12522bde1d7e40cd6e1c"
+    },
+    "win-edge.png": {
+      "size": [
+        1120,
+        384
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "782547f6d090e65da6c171e7d6b93c9e2ab91236573022a17f38b93d87af7ee2",
+      "rgba": "6c62278849e333c699547aa78a22b5d939babf3f0c582db15e77644f95c0bf67"
+    },
+    "win-control.png": {
+      "size": [
+        1080,
+        465
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "c833ed01ee5c7b727612ddb9cc00d0b61bc6189a8c4b3ddb8410e28df51fbb06",
+      "rgba": "51882e684b022378f3de02d1d99a64eeb3034271cb000b974c7675a2133061fb"
+    },
+    "win10-control.png": {
+      "size": [
+        1080,
+        590
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0f9025153d49fd8a0fdf0fea2d8ab7f6e36f8cb924c54de2e82ee0dd936500d9",
+      "rgba": "392483cb7f14b0261463dee1cd84f0af10709ca57258b0783b28123004af7c30"
+    },
+    "win-about.png": {
+      "size": [
+        1120,
+        748
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a5c4cc63579b7f0c903bff91a366cbdf0fdbda2826738e3b99890be8990ac11d",
+      "rgba": "203299d31b641619b0f9d870c4416fbea913c8d76712450299ed3021025e0c3f"
+    },
+    "win-network.png": {
+      "size": [
+        1120,
+        635
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cf1aa6d0e9a0ff60f47a24a85fea5fb8115a59b9fb88442924be8a29f2bb797a",
+      "rgba": "6ae35a8d0e2e149773dedfc7332fa973ea31dd4362a3ccf6679d04de7b26706f"
+    },
+    "win-devices.png": {
+      "size": [
+        760,
+        487
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "91f9bde0ba86b299b5d951420eb4f5be3c08427a2bae30246d3a311819a5cf87",
+      "rgba": "0311e83fe983448d72e36fd0dd53a8477039e03427f24ac0e3142c6211733aec"
+    },
+    "win-device.png": {
+      "size": [
+        860,
+        542
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1d2509f4cfbd8497c34651d6812e5d7dd958fbaf2037b0ed68f72665374d76b9",
+      "rgba": "c6ec518594f181748f2986c203a4165d42fcbdbea5688b6502fd9dbde5de2d9c"
+    },
+    "win-disks.png": {
+      "size": [
+        1100,
+        575
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b952c0d749df471c42f69a50004f0e619bed59abb2249104ead7aacaed89e9fe",
+      "rgba": "2ad9ca0f6842e9a1e6022de89b319021ee5d9283d66512dcd63ac1fe9ecf3793"
+    },
+    "win-services.png": {
+      "size": [
+        1140,
+        586
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f343b3b03d894d39ac79289c7f40c6b2dfade6e2fbe51f0c5ed6aee7b9179081",
+      "rgba": "d5c202a6d81a09db217ecef219f694f87f149bf6a40384d480299976869d2235"
+    },
+    "win10-services.png": {
+      "size": [
+        1140,
+        586
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7939b75d868d180ebfb28706643e3201f4fdcca8063b9141c9b45a7ea848c111",
+      "rgba": "06854532a28cf161e9940b95191938cb835aa3e14a8963985aa249f2184fe715"
+    },
+    "win-registry.png": {
+      "size": [
+        1060,
+        533
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "79782db65879dc66c03933eb57ea033241999bd5b138a6eaf192e36b4d4d820f",
+      "rgba": "71fe3816676c85a38b61f902fb3d6733bc4f7fb76331aa2cadeae7f67bb26b93"
+    },
+    "win-events.png": {
+      "size": [
+        1200,
+        601
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "50cbee9496e2a16a5c27e85509efaa4126d5a640269615022acc8a3041802984",
+      "rgba": "3dadce1b556950bee63799a6168b402b6eebca3ebaa404bbcec3ea96006e7eb6"
+    },
+    "win-policy.png": {
+      "size": [
+        1120,
+        581
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "126cf001fc1fa4c9d1f42d80f3a5e1803f031b73c8bb14debdbe24b3896057f5",
+      "rgba": "829df8d0c125d6086bfaa1ab57b76b8c8db9bd2a95e2c7dc0d80de9f052abb2c"
+    },
+    "win-tasks.png": {
+      "size": [
+        1020,
+        493
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d25ab83c20c98e166fcd456b58814bd2c4fd0adb9512ed9b3fc7b04bd2307c30",
+      "rgba": "ecfa7609880fbc8f3382b5e4fe560016e4b131831a381f8e35d8be710966b7aa"
+    },
+    "win-cpu.png": {
+      "size": [
+        1020,
+        602
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "a01e9b6a2be80c53d808cb8f0f826a3122eef6e212a6e5e23bdc7542a5bf2327",
+      "rgba": "4bf2d9e879e4e3f9ebb90244c7fba4c53c55bc2308b1c1359f14026c30206555"
+    },
+    "win-startup.png": {
+      "size": [
+        1020,
+        382
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8f3f9877a86f1779c5e628b5c95820fa5afb8db50928dd5625f79341e4b925c0",
+      "rgba": "d06cfb31a943dfe3f46f71990d9147b1955915214c272f7530d5f63d607f1301"
+    },
+    "win10-tasks.png": {
+      "size": [
+        1020,
+        542
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "602e5eeddc929dc2bb22fb47dbfb739dc6dca83dc4d4d72896b18b086104638d",
+      "rgba": "f71b7080bac632468787c62aaa3f11a704ee558f387c8b988ee475f317346157"
+    },
+    "ws-dashboard.png": {
+      "size": [
+        1260,
+        1014
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2d04f908fc8900987e5d059abf1118b4c205fb5f8f4145b9a9b4548e7b36fcf2",
+      "rgba": "3a8e148dfb86a01092907d80015baaef39cef188a9e2f13c749f56dd631db735"
+    },
+    "ws-events.png": {
+      "size": [
+        1260,
+        310
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1aa2e826a7e18daa66866d9bcb42404ed17a6239c7fe129609d0486547f980f8",
+      "rgba": "b78e9a62242fc4a2e886d1dfbe1d890e63b145da80191c9d7c1f3d70e707f755"
+    },
+    "ws-roles.png": {
+      "size": [
+        810,
+        544
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "619ba398669523746a9eade010960bece34e9130327fc793ea86fada8089858d",
+      "rgba": "b14af92e48128b0a5f3cff62d8726785b4bef7fca6c6af79bcb7b19a4fb668c6"
+    },
+    "ws-dns.png": {
+      "size": [
+        1100,
+        606
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "40b966497aed107dc9ed0d65b60053c7b2c4ac278144a0b1fc2fbdc9753b58af",
+      "rgba": "0f515271daf239f00239da1ada2e8f0667a3b6043d1ea4e9c20a32bd7e8a6a04"
+    },
+    "ws-reverse.png": {
+      "size": [
+        1100,
+        606
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0cf0e9fedafe658c8beb3414803bc737af678803c0eba7053ba4e54621589231",
+      "rgba": "c06d25702e357f92158e15762a74a29d631093cf96dfcdc82b04caefdab3104a"
+    },
+    "ws-leases.png": {
+      "size": [
+        1190,
+        630
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "44cbe98408af3a377c3ea0eb8cfcdb1f41ee23463c4b274709d3a321aa06ad98",
+      "rgba": "c62571bc4f996ca5113632dd63d9b9bd561546980c5a12719fc3cc46246621ec"
+    },
+    "ws-pool.png": {
+      "size": [
+        1190,
+        630
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ff175a7eed1a6ebddbd614a1bdacd1143fdc021d73d370f92cb61eac67f91412",
+      "rgba": "10caa5fc59c89b6574c7f2d65d5dc98e1083e883db73dbcd9db42953b80934a7"
+    },
+    "ws-options.png": {
+      "size": [
+        1190,
+        630
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "37c18b0dd2b8c5a8236965ed42f1964d193149f8a765ef20f0cdb53fbd4dcf94",
+      "rgba": "cfb1de4a2b5c8824f374be05c595675ae4acef86c6db3eb83d0994314d16dd49"
+    },
+    "ws-ad.png": {
+      "size": [
+        1050,
+        593
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f4816439a9aa10c9d08b447666a576cd13b236a9bbc6091f0ce0569ff4899ac4",
+      "rgba": "b946c2065a5dab4f594b4c22f64025fc227bd71d0b588e13bd44e999287b07c6"
+    },
+    "ws-gpo.png": {
+      "size": [
+        1180,
+        627
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "52348cbec25a8acc0954b805ad62e077a6b1e9b0683aa0115492c40848ccf2b0",
+      "rgba": "43ed67b65c1caaf1a703d2c3f562e1d04b0ab524bf3f28213032550a1f056d7b"
+    },
+    "ws-sites.png": {
+      "size": [
+        1230,
+        604
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e095fe87ba15a48cadeb2599f407cef195e7199eeb8e8b8fac448542ec311d0e",
+      "rgba": "86600e53c835d45a1fb2ce4de015cb23d70ece8e7f3de2d9715487d0af0c3017"
+    },
+    "ws-iis.png": {
+      "size": [
+        1230,
+        604
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2359fe6b72955a40d7a828d191344fed3be4f5a5bab613ea5d2035705ad80f01",
+      "rgba": "5f60772856619827b2765c751f094677c6ec4ffaca994131ce14ad21f92c1a17"
+    },
+    "ws-bindings.png": {
+      "size": [
+        677,
+        267
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7757a2322ded4da057df2f5b7232221383a78e0961561fc49cfdf927bcc86ea6",
+      "rgba": "25537103325e3f405a56c18ca5d87aa9d87ffdc0298e74269ac73dc3a32a8216"
+    },
+    "ws-documents.png": {
+      "size": [
+        1230,
+        604
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0bc38f3712f07e0048963c8c0cfec7ea6defa8b7681f8b7100578e2ad85b668b",
+      "rgba": "d57a0f8882ea4a06a010d91f9f56bf4944e3e1fba8fe92ac4dc5d1b57478d53a"
+    },
+    "ws-connections.png": {
+      "size": [
+        910,
+        336
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ef013cacf0db42d2ba5ac08b570c8bcd9252f87355bed6b2fe9a31788d03f9a2",
+      "rgba": "9eb86a363eacd88c293dea960b9d3933cf9bd98b485d26b14337b6f9512c686e"
+    },
+    "ws-ipv4.png": {
+      "size": [
+        410,
+        531
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d64963c365351f8b7a2e40483c224ea560556e49624f76d770f11158ec55df52",
+      "rgba": "f4de0e80367f625ef006e2bb586554444906750e1c13a65001a3f8086bb03b94"
+    },
+    "ws-sharing.png": {
+      "size": [
+        480,
+        554
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5b4eaee85d74d54c2381a96e4485502c47e2822bb370f2d9ff8cdb76b9bde680",
+      "rgba": "185f0d75c0b78a8697a84289ec478944dfbb8e6ffc688724272631ea5b7b89de"
+    },
+    "ws-security.png": {
+      "size": [
+        480,
+        542
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e25366342f29dafef5035c2a6a7b4ba0696b8183575c2425186ba0ed59ba6570",
+      "rgba": "da6fe4ba5d7060bb62201f378236fa0a8804d46007c1dffe41847c385b3a9d19"
+    },
+    "ws-permissions.png": {
+      "size": [
+        896,
+        372
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "564e1692f49a7bade7e3c1018828a58eb507514d6d397dce86e6f7c0221d1cb4",
+      "rgba": "3ca4362780f215d508fc2f72fdae3d56ba597fc68d4f46813e896dd7c17f24f5"
+    },
+    "pt-workspace.png": {
+      "size": [
+        1330,
+        763
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "543692fc9380f55ca1d95257bb2c4f6adf72a64e4231dd4274f95e34d093742c",
+      "rgba": "c0c761207dd611cb705484aba3f563b3809d3c0387855f9439ac1d56787c1b62"
+    },
+    "pt-ports.png": {
+      "size": [
+        1040,
+        426
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f2e231a77fb221102b23852006181fe25e4352149aee1871713e813c919541c8",
+      "rgba": "1f5a2afd3326e608f2413083c244d6977cff6bf18e3795e27ae82120537fa385"
+    },
+    "pt-logical.png": {
+      "size": [
+        960,
+        505
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1a296946a729af9b132dab8df0c3d6e3f598c0d2309fa8a46d4840e59c28ee24",
+      "rgba": "bd245f3a39e6bf6b4beecbd671b7a0c2e8e5fd1e463c350c304597049ce9088e"
+    },
+    "pt-desktop.png": {
+      "size": [
+        980,
+        775
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0b1e799467c4b275180add17e8802781b40d587afdce62a7bd0f44848ad2aa3c",
+      "rgba": "9bf8a551a14577340c69fc2658777d311409ccc3cab44e7b142bf31f25ca18fd"
+    },
+    "pt-config.png": {
+      "size": [
+        800,
+        584
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fef9fd008d33db7384576caaba662e631c42ed0afaaae204c96534584363328f",
+      "rgba": "4cc560488ac0cc9388554ab344e6720a991b72888a056b75dae1bc830fcfc842"
+    },
+    "pt-ipv4.png": {
+      "size": [
+        758,
+        163
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "f7b120a5f09242e889931701ff2bbca2060e898efe7942ae300526d6ba325896",
+      "rgba": "ef9d581b65bcdf132178e274718c43884635346fa614235bffd9f15aab4db2c5"
+    },
+    "pt-pc.png": {
+      "size": [
+        800,
+        537
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b5fbc107aa6fbfaf1ccaaa11b84d3d5c5393b7f92e091f9e810f58919d6f7ca0",
+      "rgba": "99f46937a1b0b0b0ce4ab4861c09bb880638f5dd17bf7fadb0cbd8823f005a11"
+    },
+    "pt-ping.png": {
+      "size": [
+        800,
+        313
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6784c2d40a7238d2f3e6c53ad35a96a74785d00b81a3b05f1a55be90610a4172",
+      "rgba": "ba05ed068ad6fc5eaa04e40e9edf84254e9f27705f577bbde89b44f6b6c174a2"
+    },
+    "pt-ios.png": {
+      "size": [
+        800,
+        496
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8e66e47f821e8920c0776eda49f4aae31f8c491d44ca75c11452bad4b6609e0a",
+      "rgba": "64d61d42ec7188e52fbbe2506fcc998d4ef74c45702331cfc82860e9a460b40d"
+    },
+    "pt-browser.png": {
+      "size": [
+        860,
+        517
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b9e228be34e28e39405737118bac4147e69251db365a8d992f5848ac0da3545a",
+      "rgba": "58e811127aa8fcbe7d7323ec74be387d3c8cdc3d35189458b435932c74058d60"
+    },
+    "pt-setup.png": {
+      "size": [
+        1150,
+        1036
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ca23ad0a16e6a88c753ab9f6f7315700d5c1146b7cc5af044eb3cbd3c80837da",
+      "rgba": "9588b2e0b3dce3d9ee59d15227a02e9435683698dd5fae0171dd348196d4b884"
+    },
+    "ensp-workspace.png": {
+      "size": [
+        1230,
+        617
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "dda3184d8e539492e2aff700e56d82f167ddcbdf72352f837ebc88d2b48ea166",
+      "rgba": "236a6dab22c17425d013ef352fad11c7dceb50289167ebf931b7592b7467a04b"
+    },
+    "ensp-ports.png": {
+      "size": [
+        940,
+        476
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ec4309a12625c936f00e38a42e37311659845cfc08410286fa4ce28800738fa1",
+      "rgba": "5434c24e4c9b849d9d71432d398af2e970a85626395f06678757ce3d425e8df7"
+    },
+    "ensp-native.png": {
+      "size": [
+        960,
+        526
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "44cd95057c2299490912cfcf7988fb9508853b00683b1a3288953787b85d9284",
+      "rgba": "85f3857debe54525fb3b10d4d97f950bf1a77ea831f116f9aea416856d9ec65c"
+    },
+    "ensp-config.png": {
+      "size": [
+        755,
+        472
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "43c5a0194325e7d42697deed22d383130ea1ee6608ae011195d075b2474a19f5",
+      "rgba": "f326e479d25856936f57adb5a161d9f8dab2b53558c1989ea801d2ba474c49dd"
+    },
+    "ensp-ipv4.png": {
+      "size": [
+        712,
+        155
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0af1a9776e45f4b0991bc9b8f844fc863ddc8e05088320ff3a65c871cc74134a",
+      "rgba": "e54fb730b051c00214b5fdeaae3d7cba56fe458c0c687857012046ba1debc21a"
+    },
+    "ensp-pc.png": {
+      "size": [
+        755,
+        452
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "820d6a1a41606c5ed5c8599b8d76a2ccc60eb7f3f0100fada43ea3459159a48b",
+      "rgba": "66371d4f331fd3bc0219fe9c3ebc8a1bb42b2335759631887a29b00c93520f7f"
+    },
+    "ensp-ping.png": {
+      "size": [
+        755,
+        248
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0ac30944f21fcf9409eb91cb5ab9da433df385a628e3c5cd984aef78d4174daa",
+      "rgba": "b48a5f8a9300ffaecd6e95d3ba1f7af568ae3f4073386e5301590ebe322f8fbd"
+    },
+    "ensp-vrp.png": {
+      "size": [
+        658,
+        422
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6bd69e36d3ecbf07ac1fb306cb8329d6005233e78f2ec1af2d5bb25d22ef9d9a",
+      "rgba": "f15fdfc804d539b7f30683ab68c4fcae37daad37bbc9934918418ac134ec1f6f"
+    },
+    "ensp-client.png": {
+      "size": [
+        708,
+        460
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5e2dcc33cfcdbfe00c71511f7c1242fbe979043f4bad7268d79124b0d109e470",
+      "rgba": "b33535d37574e797b87a01a52e424b205b2b36c570b9167d5a232ca0736bb42c"
+    },
+    "hadoop-namenode.png": {
+      "size": [
+        1280,
+        1130
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4cbddb7a39ccfb4da66722da514eefc83f1261c0e9de0834ab30d028d802af44",
+      "rgba": "1f253d03b87fc370a20e66b09bc15578fe3e47eae76ac121b31fc65e49695400"
+    },
+    "hadoop-datanodes.png": {
+      "size": [
+        1540,
+        1356
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8cd1fd9f4c88be90eee33bb36aa5a26b295a2d7c4607bfb50d9437c104b14743",
+      "rgba": "14081ebdab09e63782ecf7671e1faae74b992cc2ceb7d3d36ba00be152ee00ea"
+    },
+    "hadoop-datanode.png": {
+      "size": [
+        1280,
+        858
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d19c07cd4eba164392b3d1d65d2c81f4eee134f7f46d05cc5ef1086426f6adbc",
+      "rgba": "c09eda7df5b4e4aade2c87153183f0dd16b92d7cfcebc84b8b9088eda97eb8f6"
+    },
+    "hadoop-yarn.png": {
+      "size": [
+        1560,
+        672
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7be704bec4dfd7fcfbc884b3126783647ba7e4015da59f44f7309dfb006049ba",
+      "rgba": "70d7558d16e67421a8b445b2a77f132fe1d3ef52b6e3686792871031d24d92b8"
+    },
+    "spark-jobs.png": {
+      "size": [
+        1440,
+        1041
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "32a525e1d6449388ea618c4d06b43e4f009451ffd70634553d4a6cbb728666bc",
+      "rgba": "8a910686cd907c6fc8754deb279f68a732ff9ad189205cc8e8567278b3fb0c3d"
+    },
+    "spark-job.png": {
+      "size": [
+        1440,
+        995
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ac17e3e1efdf02bcadc4bdd3ff725cb01de950aa185e3d033755764c873d2f58",
+      "rgba": "11e37c3c4f50a9213da7e21cf8d32f309928d531f16237712545708dd5876fd5"
+    },
+    "spark-stages.png": {
+      "size": [
+        1440,
+        628
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "788d129a3a56a902b618bfed8b7944b924e7e05ecc424d89444603deac483aa3",
+      "rgba": "2cb3b4fe09773e98eebacb4d2b586db601893495ee8705efbf82ed454ab20833"
+    },
+    "spark-stage.png": {
+      "size": [
+        1440,
+        1204
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "952541e7af2123eb25c925b4fd87a99a13d21b26e44133b42987e6f50544ab66",
+      "rgba": "81c93abe4f68fa137af01bb8348bf621c571592d1c5259e946eedc6d4534b2c8"
+    },
+    "spark-executors.png": {
+      "size": [
+        1540,
+        639
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0606082346128c35660a0f94126b9067c5495736a19e66fa2794ca43ea1fbf68",
+      "rgba": "5d748a805265d0a1cf20a8d6964caafd6a6661d1d960ec9831071a96fe33012b"
+    },
+    "spark-sql.png": {
+      "size": [
+        1440,
+        1242
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0bb15ee61f77ad788561598fdbd822adfdc91e000881afbcc4fb083d638ee0cc",
+      "rgba": "75ababe720462195d69c1762265facec8edf8cb0e527994beaba1a53e08c3e22"
+    },
+    "vscode-workspace.png": {
+      "size": [
+        1120,
+        377
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "cdf9a0c173fd78fe9b618f48546c061ecba8fb7b311f8531c615110910e4566b",
+      "rgba": "87e8716ec15971b8c866264f620ed7fe88ad1d2d8579e48fe404d8ba68130bf4"
+    },
+    "vscode-light.png": {
+      "size": [
+        1120,
+        366
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "58422254e4d77ba65e9e70df5935bbf6025807fa02b83250c5f849b61324d023",
+      "rgba": "129b7ab28c3983ae729678884d25e10603a761cb5d7720ea0936b1cc5b816023"
+    },
+    "vscode-terminal.png": {
+      "size": [
+        1120,
+        470
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3887ca0595817b984a2ab4934100ff8d9c5dd193d8a7fe33311c4abd6dfe0dfc",
+      "rgba": "efc81b374d81a1bd1cbb0c0ff5b9f9b24a15eccfa8e448d5ff53e84d3595e354"
+    },
+    "vscode-debug.png": {
+      "size": [
+        1120,
+        469
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "3b2fe88482628be6f926bb833228c485d0c7d588ca62e7903cef4e48a2081866",
+      "rgba": "465dd64d7e18ab938f6e1fa89330e7ebfaaeffd1fb1e6821b853f5956a25c037"
+    },
+    "vscode-problems.png": {
+      "size": [
+        1120,
+        417
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "00b221f90a78033c58d69cedcaf1a0c5a351399adbf9f0337634ad16a48ec282",
+      "rgba": "87f864f588ac3341049b1f815e5c7b232b2c56e485f7209fd11479766d7c00f3"
+    },
+    "pycharm-editor.png": {
+      "size": [
+        1140,
+        398
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d2cfa4e61d080612b36803d3e35f3309c14ccd3646f8fa3ee0912fd8384e50e6",
+      "rgba": "4f224fe562b08cf115f11dc4c140d06aee877fcbe330d0b51ccd95f7ada269a2"
+    },
+    "pycharm-run.png": {
+      "size": [
+        1140,
+        550
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2fb08cb9546c16c24782c1fc88188151ff71a57ec9bb199f2679e736d2132ee2",
+      "rgba": "0599d6449ae47aa69c4313346467b4c3a2c6ec9fedc4c5e08b677cd0c5c8f9e5"
+    },
+    "pycharm-terminal.png": {
+      "size": [
+        1140,
+        497
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8915098fb2144ac45d159cdf53ff6b4df9c3cfe71bde015b4a6009b1ededad60",
+      "rgba": "02b2d7fc3713c90f8a3943b44523931d9783191d16b9fce23cd492ef0f1914a2"
+    },
+    "pycharm-debug.png": {
+      "size": [
+        1140,
+        567
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ebe2502f223c66dbbb1721c92a8b9c879c7dd3982cab184e65fbd41737147041",
+      "rgba": "fed0289eda7b9266e8600f84f263b6dec13fd7c657b4ff8996911a74567d88f1"
+    },
+    "pycharm-interpreter.png": {
+      "size": [
+        1140,
+        475
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "14fb49553a6fe3b984cdf1918f88324b6027c5a60b8a00eef740ff107f834986",
+      "rgba": "3628669e84cba9b987d2c5fea6be02212f76fa3062f384edb735b7b7878abd9f"
+    },
+    "devcpp-editor.png": {
+      "size": [
+        1030,
+        490
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7c07fdf3b5bb1d9d1cd057ec861675a996278ec057c93a30a134c1c51c68ab15",
+      "rgba": "ec28f10daa3da6d496a8a72337bc08298107bbe7246edf1e07495ff10f6f3962"
+    },
+    "devcpp-build.png": {
+      "size": [
+        1030,
+        593
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d95427ffe524027a167ea53d1b2ef82268e047d560aac89ba159291b672295eb",
+      "rgba": "3b8d3bfc512f44a845b78d186bedb9842e470355831024a8692af50b587b9eb5"
+    },
+    "devcpp-run.png": {
+      "size": [
+        1030,
+        514
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e69ce518050661347467a39c7f1ba06010ce4ade39840026037a6fa3f51039b1",
+      "rgba": "9e46c40d437ac3457b5b3c8c725727bd6d13dc742f3822a75fe71d2396b8cbd9"
+    },
+    "keil-editor.png": {
+      "size": [
+        1120,
+        524
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4a2fb955a853be1a900d03fe26c35b744d7954b858f7c48a965c35ab9e90cabc",
+      "rgba": "76d4acfdcac6c97b4119bca91e4677a9ae595b5f212e052d9466ab0700c76373"
+    },
+    "keil-build.png": {
+      "size": [
+        1120,
+        577
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "5e6ba5299f5452f61d58b7f4280b6ff801a2f74b81a942c3ae2027aed91a21b2",
+      "rgba": "35747ad1c28e8ec40072d9428b4b3d8a0dd8e6b83165525292385662186d8baf"
+    },
+    "keil-debug.png": {
+      "size": [
+        1120,
+        641
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "71fb33ae60dcdd5729a76497b3a9ce7c3d3052dc9bf71fae0d3730d5b878a9ac",
+      "rgba": "a150b255b5cc3455200f9d198bd03ff22667977d5170a4f4504d818554eddae5"
+    },
+    "keil-registers.png": {
+      "size": [
+        881,
+        236
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0449bb1ef9eaa82ea5ef6a64f99702697b2d87c2c286021107b895243ec1039c",
+      "rgba": "c81dd160d8754c6fca9880e8a04dd6da8520ce84b2947354601b3ceafdb940b3"
+    },
+    "keil-watch.png": {
+      "size": [
+        881,
+        236
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "d70dad4dbe11fdce3b8de72585396299850427b7f708f65f150ecd7e09c9dba5",
+      "rgba": "7469b996d1cc08fe88302be634610c1d2d98694992fc11f89069dec1d3bf7e4c"
+    },
+    "keil-memory.png": {
+      "size": [
+        881,
+        236
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8f2a4b00292d21d7c6fe2a77aa08f69cfe9fcd65f0ad7990196721cb308d72cb",
+      "rgba": "cf9ab9fb0a0c7a05669a46f1963997f85c754dd13edfb63cdc01fb75913cc3d7"
+    },
+    "idle-editor.png": {
+      "size": [
+        740,
+        333
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "189bd389dc17ab7861f9a00e0404f28715d68f303ce7b7fc3b56a4e60d7c16d2",
+      "rgba": "8d84335d3e27aed534f64d9b9d217bcf11594e1f9962891a1420f25e396a1f2e"
+    },
+    "idle-shell.png": {
+      "size": [
+        740,
+        353
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4e1faed6a6ee61eeba175ae304727f5093236b2a1f00eb34552773a714529392",
+      "rgba": "e572112f4decd1b0bb0c07c67cb361c4c46bce3442e330ed25f240c85f97e5a4"
+    },
+    "idle-run.png": {
+      "size": [
+        740,
+        379
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "45cebae226a30b5fbed47474a5675b9ad77566da6da57f8758df26a64e4d082d",
+      "rgba": "f68df9a6755fa90b7425c071f03e425b2d419016187440910d134eeae5f24bc2"
+    },
+    "idle-restart.png": {
+      "size": [
+        740,
+        313
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "4fa6741b87fe6f89408c90495e52ad4b1f00e9effce44278d7292b13e39e6898",
+      "rgba": "fb4109f41c80a7901315bcd75ca5884a00cf81ea93be2c6f895b09bbe2ccb717"
+    },
+    "shells-cmd-console.png": {
+      "size": [
+        738,
+        342
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "7b8011022ef7e6e3ed2ab5b1971b39c7ee78eece47749e87fdf48c6d1b6e4baf",
+      "rgba": "e21bb24f04fcaf8cbe497795d9ce80252155ad3d214cabd50f262f2134a6dc0b"
+    },
+    "shells-cmd-tabs.png": {
+      "size": [
+        880,
+        308
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "75e6bbd656bc50c9ca7b6f074eda0843802919c871f4fe62cbd4b98650f57bfc",
+      "rgba": "c14f61e3e0e4a1c22d3aa4b174121b7f50607874794af40a8ccd906447ef2616"
+    },
+    "shells-cmd-split.png": {
+      "size": [
+        1080,
+        290
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "b835ec4ce7ee32e1f2be07b68bf3420c6e87343117b76b551fc6bde4fcd57be8",
+      "rgba": "647412d262401fcdab356ef0f6401adcced420221baa388e9c8f9d1849e91751"
+    },
+    "shells-powershell-console.png": {
+      "size": [
+        814,
+        288
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e28f26982b65f44aad94e8450088df657d7d62730ad8fc803906c4ad78499013",
+      "rgba": "eb42dd2d4e41d7602497846b87ff19d2c65466f4a85748a66ae73dcd53b85162"
+    },
+    "shells-powershell-terminal.png": {
+      "size": [
+        1140,
+        272
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e45b02ebfa6bb7221afd2f1bb71a96e44628fbb295a8ee789fc225cb5a4599e6",
+      "rgba": "f46aa8fffefd73fafdc786938427d77c45866509a829ed1a5361b48a9212517b"
+    },
+    "shells-powershell-ise.png": {
+      "size": [
+        916,
+        545
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fbda2a9089fbbc3e435ab4459f21db9908716201dda2ba2e6f4943fd025b5029",
+      "rgba": "6cc2e3933fe28f2a132009bc9cef0b569843f3cff3edb3aa2ffb43e572677404"
+    },
+    "ubuntu-desktop.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "156b5004c2a0e63a9bc6485bcfc4acd3f29abcd40ef654f2b84c31b4061b4d52",
+      "rgba": "d7ab1ed33565ed59f3ebe1bde0574cd1f5464db89efa377c232761ec6fba2982"
+    },
+    "ubuntu-terminal.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1a49f0c5f4f01a8f7ef54d991406ec3ca2ed2bd00ab8c238a04685af79a13b83",
+      "rgba": "64f5f567193b679d250413b89d41bf1dca29a2df95f445dfaea9c77ad8e8ebdc"
+    },
+    "ubuntu-session.png": {
+      "size": [
+        920,
+        133
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9e7ace959e319c4d5dad3800f4edf49c26caabc558128e6eee0e4b4b39b418cb",
+      "rgba": "fe23acf9f33f9150ebbb62ca53a3ee8421544e9e97b8daef6a0ff2f60adeb409"
+    },
+    "ubuntu-files.png": {
+      "size": [
+        1000,
+        528
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "9e75292208b4b7ed69503042c7db605cebc7ae5a168e58cbeade0411b3103dd2",
+      "rgba": "320df31b9f003c47f4591fcf068924f1e5d9fc9ea3f5adf0814766c90f1150c3"
+    },
+    "ubuntu-list.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "432d72786e600a5685622c438ec7e06aaf4706814f153af40c5bd213c1514176",
+      "rgba": "3ca208cb3ea299921c9836d1920d5892639ab2dbab96e19dc890c6c8b4ca27b6"
+    },
+    "ubuntu-settings.png": {
+      "size": [
+        1000,
+        670
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "2274d3aa388a0ea196cc1c635d9e0b7ca449f75f39ea3f80c0bd6005663c51b0",
+      "rgba": "cd66fd73c0c9027b1df50440466055e56f36e831a8b4669ef5676a6980130e0b"
+    },
+    "ubuntu-network.png": {
+      "size": [
+        790,
+        503
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "ec7dcc97f346ac55963746b8ed74ac188dac5747714abd77823dcf138bcddc25",
+      "rgba": "6dc10f8797296bb5dc4dd69bbddad2bbd76d6448c00248710f451129f30d2eb9"
+    },
+    "mysql-connection.png": {
+      "size": [
+        750,
+        392
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e4cd5b805bb931c37c79f268d64b842c9ef6c75e36d3d9cfa727228fa84fd909",
+      "rgba": "7028002510cc0feff083050a8460a2ed1317ffb4d05a407e72010fced10afe03"
+    },
+    "mysql-client.png": {
+      "size": [
+        1180,
+        692
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "1168cf22c686b18d910ce7a3ad8d419de180cc6c2122e9bf60913f2e278f37cd",
+      "rgba": "20c34fd59ea2a93c1c0273bf065fde4d5b6ad3323106a7b1de84a7d0d015b1e7"
+    },
+    "mysql-interaction.png": {
+      "size": [
+        790,
+        380
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "85964285881ed633ee8a4066518c4caa83f1df3df37caed77618ea96673aa402",
+      "rgba": "dead6789fa970df3ddb8ded3398f7a2daf431d5948402a6ad7ce44882077aa53"
+    },
+    "mysql-client-table.png": {
+      "size": [
+        640,
+        214
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "e6291c3bc817170e36c7303b57becbf12e3f854c66eeb62243552a75056fbbac",
+      "rgba": "db0e1bcf5b865af4f7e2a020f197129f0b8bddf7b03862ccc61b7821bf7e09fc"
+    },
+    "mysql-error.png": {
+      "size": [
+        735,
+        218
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "fa9c7260907b2268ffc8af819b4f5862fb4fb3924d6e0c15a7625aea09e8c2a2",
+      "rgba": "9024aa6becf0c602ce7a565b2a9a17edc1e394cf1cc99132250588901f3d448c"
+    },
+    "mysql-disconnected.png": {
+      "size": [
+        595,
+        196
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "07a8da7716a3b66184915ea4d714bb51b6a0671f19fc8d3971741266ecc281c7",
+      "rgba": "516d6e1fccd80cb76c6451f0f76b3b7caf38643f1522e21cf4f3cf5a19a5af88"
+    }
+  }
+}

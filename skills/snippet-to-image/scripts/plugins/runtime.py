@@ -103,14 +103,14 @@ def sample_request(plugin):
     return Request.from_values(values, origins=origins, base=plugin.path)
 
 
-def check_plugin(name, *, render=False):
+def check_plugin(name, *, render=False, preview=None):
     from scripts.apps.catalog import REGISTRY
     plugin = by_id()[name]
     if name not in REGISTRY.applications:
         raise ValueError(f'{name}: missing application registration')
     _implementation(name)
     result = dict(id=name, version=plugin.version, views=len(plugin.data['views']))
-    if render:
+    if render or preview is not None:
         from scripts.core.plan import make_plans
         from scripts.core.session import RenderSession
         plan = next(make_plans(sample_request(plugin)))
@@ -120,5 +120,8 @@ def check_plugin(name, *, render=False):
             page = next(session._pages(plan))
             with session.gui.render(page) as image:
                 image.load()
+                if preview is not None:
+                    from scripts.core.output import save_png
+                    save_png(image, preview, plan.request.dpi)
                 result.update(width=image.width, height=image.height)
     return result

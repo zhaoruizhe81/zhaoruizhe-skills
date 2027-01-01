@@ -10,12 +10,13 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .visual_diff import BLOCK, compare
+    from .visual_diff import BLOCK, compare, compare_fingerprint
 else:
-    from visual_diff import BLOCK, compare
+    from visual_diff import BLOCK, compare, compare_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / 'examples'
+REFERENCE = ROOT / 'references' / 'verification.json'
 
 
 def load_suites(path):
@@ -94,7 +95,7 @@ def check_report(report, baseline, selected):
             raise ValueError('report files must be regular files without links')
 
 
-def verify_suite(name, entry, baseline, report, strict_bytes):
+def verify_suite(name, entry, baseline, report, strict_bytes, *, fingerprints=None):
     expected = SUITES[name]
     with tempfile.TemporaryDirectory(prefix='snippet-verify-') as tmp:
         work = Path(tmp).resolve()
@@ -117,10 +118,14 @@ def verify_suite(name, entry, baseline, report, strict_bytes):
         row['unexpected'] = sorted(generated.difference(expected))
         for filename in expected:
             mask = Path('diffs') / filename
-            result = compare(baseline / filename, folder / filename, output=report / mask,
-                             strict_bytes=strict_bytes, dpi=300)
-            if result['pixel_diff']:
-                result['mask'] = mask.as_posix()
+            if fingerprints is not None:
+                result = compare_fingerprint(fingerprints[filename], folder / filename,
+                                             strict_bytes=strict_bytes, dpi=300)
+            else:
+                result = compare(baseline / filename, folder / filename, output=report / mask,
+                                 strict_bytes=strict_bytes, dpi=300)
+                if result['pixel_diff']:
+                    result['mask'] = mask.as_posix()
             row['files'].append(dict(name=filename, **result))
         row['ok'] = (row['returncode'] == 0 and not row['missing'] and not row['unexpected']
                      and all(f['ok'] for f in row['files']))
@@ -140,16 +145,17 @@ def summarize(rows):
                 pixel_diffs=sum(f['pixel_diff'] is True for f in files))
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
+    parser = parser_class(prog=prog, description=__doc__)
+    parser.add_argument('--json', action='store_true', help='默认输出 JSON，参数错误也使用 JSON（snip）')
     parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/render_snippet.py')
-    parser.add_argument('--baseline', type=Path, default=EXAMPLES, help='Reference PNG directory (default: repository examples)')
+    parser.add_argument('--baseline', type=Path, help='PNG 基准目录，省略时使用仓库原图或安装包内的像素摘要')
     parser.add_argument('--report', type=Path, help='Directory for report.json and difference masks (default: new temporary directory)')
     parser.add_argument('--strict-bytes', action='store_true', help='Fail even if only the PNG encoding differs')
     parser.add_argument('--suite', choices=SUITES, action='append', help='Repeat to select multiple suites (default: all)')
     args = parser.parse_args(argv)
     entry = args.skill.expanduser().resolve() / 'scripts' / 'render_snippet.py'
-    baseline = args.baseline.expanduser().resolve()
+    baseline = (args.baseline or EXAMPLES).expanduser().resolve()
     if not entry.is_file():
         parser.error('skill is missing scripts/render_snippet.py')
     selected = dict.fromkeys(args.suite or SUITES)
@@ -157,9 +163,16 @@ def main(argv=None):
     try:
         check_report(report, baseline, selected)
         report.mkdir(parents=True, exist_ok=True)
-        rows = [verify_suite(name, entry, baseline, report, args.strict_bytes) for name in selected]
+        fingerprints = None
+        if args.baseline is None and not (ROOT / 'tools' / 'fingerprints.py').exists():
+            fingerprints = json.loads(REFERENCE.read_text(encoding='utf-8')).get('images', {})
+            if not all(f in fingerprints for name in selected for f in SUITES[name]):
+                raise ValueError('安装包缺少基准图摘要，请更新安装或使用 --baseline')
+        rows = [verify_suite(name, entry, baseline, report, args.strict_bytes, fingerprints=fingerprints)
+                for name in selected]
         summary = summarize(rows)
-        data = dict(summary=summary, strict_bytes=args.strict_bytes, dpi=300, suites=rows, mask_block_px=BLOCK,
+        data = dict(summary=summary, comparison='sha256' if fingerprints else 'png',
+                    strict_bytes=args.strict_bytes, dpi=300, suites=rows, mask_block_px=BLOCK,
                     mask_colors=dict(yellow='changed', red='removed', cyan='added'))
         path = report / 'report.json'
         path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')

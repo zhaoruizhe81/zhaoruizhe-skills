@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare two PNGs. The optional mask contains no source pixels or metadata."""
 import argparse
+import hashlib
 import io
 import json
 import struct
@@ -59,6 +60,34 @@ def save_mask(mask, output):
     preview.putpalette([25, 33, 45, 255, 88, 92, 43, 211, 213, 255, 204, 59])
     output.parent.mkdir(parents=True, exist_ok=True)
     preview.save(output, format='PNG')
+
+
+def fingerprint(path):
+    info, raw, pixels = read_png(path)
+    if 'error' in info:
+        raise ValueError(f'{path}: {info["error"]}')
+    return dict(**info, png=hashlib.sha256(raw).hexdigest(), rgba=hashlib.sha256(pixels.tobytes()).hexdigest())
+
+
+def compare_fingerprint(reference, actual, *, strict_bytes=False, dpi=None):
+    """Installed skills carry expected hashes, without the source screenshots."""
+    new, raw, pixels = read_png(actual)
+    issues = []
+    byte_diff = pixel_diff = None
+    if 'error' in new:
+        issues.append(f"actual_{new['error']}")
+    else:
+        byte_diff = hashlib.sha256(raw).hexdigest() != reference['png']
+        pixel_diff = (tuple(reference['size']) != pixels.size or
+                      hashlib.sha256(pixels.tobytes()).hexdigest() != reference['rgba'])
+        if dpi is not None and (not new['dpi'] or any(abs(v - dpi) >= .1 for v in new['dpi'])):
+            issues.append('actual_dpi')
+        if byte_diff and strict_bytes:
+            issues.append('byte_diff')
+        if pixel_diff:
+            issues.append('pixel_diff')
+    return dict(ok=not issues, issues=issues, baseline={key: reference[key] for key in ('size', 'dpi')},
+                actual=new, byte_diff=byte_diff, pixel_diff=pixel_diff, changed_pixels=None, bbox=None)
 
 
 def compare(baseline, actual, *, output=None, strict_bytes=False, dpi=None):

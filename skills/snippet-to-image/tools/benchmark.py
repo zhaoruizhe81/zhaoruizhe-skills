@@ -125,8 +125,9 @@ def sample(entry, case, count, memory, psutil=None):
                     output_bytes=sum(p.stat().st_size for p in outputs), **peaks)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None, parser_class=argparse.ArgumentParser):
+    parser = parser_class(prog=prog, description=__doc__)
+    parser.add_argument('--json', action='store_true', help='默认输出 JSON，参数错误也使用 JSON（snip）')
     parser.add_argument('--skill', type=Path, default=ROOT, help='Skill root containing scripts/render_snippet.py')
     parser.add_argument('--case', choices=['log', 'grid', 'mysql', 'gui', 'text'], action='append',
                         help='Repeat to select cases (default: log, grid, gui)')

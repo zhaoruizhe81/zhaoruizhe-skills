@@ -27,7 +27,11 @@ def read_requests(argv, parser, *, protect=None):
         return
     if len(values) != 1 or len(argv) != (1 if argv[0].startswith('--batch=') else 2):
         raise ValueError('use manifest defaults for batch settings')
-    manifest = values['batch'].expanduser()
+    yield from manifest_requests(values['batch'], parser, protect=protect)
+
+
+def manifest_requests(path, parser, *, protect=None):
+    manifest = path.expanduser()
     data = read_manifest(manifest)
     if protect is not None:
         protect(_manifest_inputs(manifest, data, parser), manifest=manifest)

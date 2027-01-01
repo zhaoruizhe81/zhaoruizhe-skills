@@ -454,14 +454,14 @@
       "sourceSha256": "82812cab88337b5cd83c3adb25238f180cd126abe2b3d93f97a8a66294586634"
     },
     {
-      "bytes": 4703,
+      "bytes": 4657,
       "license": "project (no additional grant)",
       "path": "SKILL.md",
       "purpose": "entry",
       "required": true,
-      "sha256": "ce0e5ad9bd3542e3b4a11e94af29dec99e2a777cdfde29dd4a7ce79609f1c7f6",
+      "sha256": "4f5a021654a74be09d00809a166d695cbefc4eb43a58fb4ac5377c194bc26c96",
       "source": "SKILL.md",
-      "sourceSha256": "ce0e5ad9bd3542e3b4a11e94af29dec99e2a777cdfde29dd4a7ce79609f1c7f6"
+      "sourceSha256": "4f5a021654a74be09d00809a166d695cbefc4eb43a58fb4ac5377c194bc26c96"
     },
     {
       "bytes": 902,
@@ -1416,7 +1416,6 @@
     {
       "bytes": 1277,
       "license": "project (no additional grant)",
-      "origin": "build/stm32f401/joint-servo/src/font.h",
       "path": "proteus_compose/resources/font.h",
       "purpose": "compatibility",
       "required": true,
@@ -1427,7 +1426,6 @@
     {
       "bytes": 19981,
       "license": "project (no additional grant)",
-      "origin": "build/native/base/f401-native.pdsprj",
       "path": "proteus_compose/resources/native/base/f401-native.pdsprj",
       "purpose": "compatibility",
       "required": true,
@@ -1438,7 +1436,6 @@
     {
       "bytes": 5057,
       "license": "project (no additional grant)",
-      "origin": "build/native/scope/f401-native.SDF",
       "path": "proteus_compose/resources/native/scope/f401-native.SDF",
       "purpose": "compatibility",
       "required": true,
@@ -1449,7 +1446,6 @@
     {
       "bytes": 20486,
       "license": "project (no additional grant)",
-      "origin": "build/native/scope/f401-native.pdsprj",
       "path": "proteus_compose/resources/native/scope/f401-native.pdsprj",
       "purpose": "compatibility",
       "required": true,
@@ -1460,7 +1456,6 @@
     {
       "bytes": 929,
       "license": "project (no additional grant)",
-      "origin": "build/native/scope/instrument.report.json",
       "path": "proteus_compose/resources/native/scope/instrument.report.json",
       "purpose": "compatibility",
       "required": true,
@@ -1471,7 +1466,6 @@
     {
       "bytes": 4834,
       "license": "project (no additional grant)",
-      "origin": "build/native/terminal/f401-native.SDF",
       "path": "proteus_compose/resources/native/terminal/f401-native.SDF",
       "purpose": "compatibility",
       "required": true,
@@ -1482,7 +1476,6 @@
     {
       "bytes": 20399,
       "license": "project (no additional grant)",
-      "origin": "build/native/terminal/f401-native.pdsprj",
       "path": "proteus_compose/resources/native/terminal/f401-native.pdsprj",
       "purpose": "compatibility",
       "required": true,
@@ -1493,7 +1486,6 @@
     {
       "bytes": 930,
       "license": "project (no additional grant)",
-      "origin": "build/native/terminal/instrument.report.json",
       "path": "proteus_compose/resources/native/terminal/instrument.report.json",
       "purpose": "compatibility",
       "required": true,
@@ -1504,7 +1496,6 @@
     {
       "bytes": 3733,
       "license": "project (no additional grant)",
-      "origin": "build/native/terminal/native.hex",
       "path": "proteus_compose/resources/native/terminal/native.hex",
       "purpose": "compatibility",
       "required": true,
@@ -1515,7 +1506,6 @@
     {
       "bytes": 413,
       "license": "project (no additional grant)",
-      "origin": "examples/stm32f401/native/button.desktop.json",
       "path": "proteus_compose/resources/trace/button.desktop.json",
       "purpose": "compatibility",
       "required": true,
@@ -1526,7 +1516,6 @@
     {
       "bytes": 816,
       "license": "project (no additional grant)",
-      "origin": "build/stm32f401/out/button/button.hex",
       "path": "proteus_compose/resources/trace/button.hex",
       "purpose": "compatibility",
       "required": true,
@@ -1537,7 +1526,6 @@
     {
       "bytes": 17426,
       "license": "project (no additional grant)",
-      "origin": "build/stm32f401/out/button/button.pdsprj",
       "path": "proteus_compose/resources/trace/button.pdsprj",
       "purpose": "compatibility",
       "required": true,
@@ -1548,7 +1536,6 @@
     {
       "bytes": 508,
       "license": "project (no additional grant)",
-      "origin": "examples/stm32f401/native/peripherals.desktop.json",
       "path": "proteus_compose/resources/trace/peripherals.desktop.json",
       "purpose": "compatibility",
       "required": true,
@@ -1559,7 +1546,6 @@
     {
       "bytes": 4735,
       "license": "project (no additional grant)",
-      "origin": "examples/stm32f401/native/scope.json",
       "path": "proteus_compose/resources/trace/scope.json",
       "purpose": "compatibility",
       "required": true,
@@ -1570,7 +1556,6 @@
     {
       "bytes": 158720,
       "license": "project (no additional grant)",
-      "origin": "scripts/vsm/PRQ_ANALOG.DLL",
       "path": "proteus_compose/resources/vsm/PRQ_ANALOG.DLL",
       "purpose": "model",
       "required": true,
@@ -1581,7 +1566,6 @@
     {
       "bytes": 161280,
       "license": "project (no additional grant)",
-      "origin": "scripts/vsm/PRQ_RUN.DLL",
       "path": "proteus_compose/resources/vsm/PRQ_RUN.DLL",
       "purpose": "model",
       "required": true,
@@ -1592,7 +1576,6 @@
     {
       "bytes": 134656,
       "license": "project (no additional grant)",
-      "origin": "scripts/vsm/PRQ_WAVE.DLL",
       "path": "proteus_compose/resources/vsm/PRQ_WAVE.DLL",
       "purpose": "model",
       "required": true,
@@ -1867,7 +1850,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "d917a9a1cd15506a676f8de9860a90a9c3daad2a8b91d9fd64eea03ae6333534",
-      "source": "build/wave/counter-injection/counter.SDF",
+      "source": "samples/counter/counter.SDF",
       "sourceSha256": "d917a9a1cd15506a676f8de9860a90a9c3daad2a8b91d9fd64eea03ae6333534"
     },
     {
@@ -1877,7 +1860,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "97d2285445932e78ccd2df59c184b0b1029c7183443405df9f247104cb3a5aa1",
-      "source": "build/general/out/counter/counter.electrical.json",
+      "source": "samples/counter/counter.electrical.json",
       "sourceSha256": "97d2285445932e78ccd2df59c184b0b1029c7183443405df9f247104cb3a5aa1"
     },
     {
@@ -1887,7 +1870,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "4bfe10fe6076d790f58a3a49479eddec980bb2f969b1205b98f1050c08f8ee07",
-      "source": "examples/wave/counter.inject.json",
+      "source": "samples/counter/counter.inject.json",
       "sourceSha256": "4bfe10fe6076d790f58a3a49479eddec980bb2f969b1205b98f1050c08f8ee07"
     },
     {
@@ -1897,7 +1880,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "c4e6e15a3c197786c4e8fd8d6a17223b3e6d6c1ad2df4f8f52614cfb1cba3e2c",
-      "source": "examples/wave/counter.json",
+      "source": "samples/counter/counter.json",
       "sourceSha256": "c4e6e15a3c197786c4e8fd8d6a17223b3e6d6c1ad2df4f8f52614cfb1cba3e2c"
     },
     {
@@ -1907,7 +1890,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "a60db81bcc6a8d0a560a059201e8e81911160dbe79dc06b5fd72641ba2a9a97a",
-      "source": "build/general/out/counter/counter.pdsprj",
+      "source": "samples/counter/counter.pdsprj",
       "sourceSha256": "a60db81bcc6a8d0a560a059201e8e81911160dbe79dc06b5fd72641ba2a9a97a"
     },
     {
@@ -1917,7 +1900,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "425ae4aa73b4fc85d8aa5276a15aa74adf72614aedb9d4dbadb05e9c70534e89",
-      "source": "build/general/out/counter/counter.scene.json",
+      "source": "samples/counter/counter.scene.json",
       "sourceSha256": "425ae4aa73b4fc85d8aa5276a15aa74adf72614aedb9d4dbadb05e9c70534e89"
     },
     {
@@ -1927,7 +1910,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "a330e478e4e0555c9550dbc98ef88c01c449e4e4101c8bb05060bb89726460a2",
-      "source": "examples/counter/manifest.json",
+      "source": "samples/counter/manifest.json",
       "sourceSha256": "a330e478e4e0555c9550dbc98ef88c01c449e4e4101c8bb05060bb89726460a2"
     },
     {
@@ -1937,7 +1920,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "81796759e854ef47afabb22705f16f5996842369fb62b970acc5721014b551fa",
-      "source": "build/wave/counter/counter.SDF",
+      "source": "samples/counter/raw/counter.SDF",
       "sourceSha256": "81796759e854ef47afabb22705f16f5996842369fb62b970acc5721014b551fa"
     },
     {
@@ -1947,7 +1930,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "84ed4c93d0ae7e34b8d0e30480c35f931acd863104dab47deaf7f97a5063143e",
-      "source": "build/wave/counter/counter.pdsprj",
+      "source": "samples/counter/raw/counter.pdsprj",
       "sourceSha256": "84ed4c93d0ae7e34b8d0e30480c35f931acd863104dab47deaf7f97a5063143e"
     },
     {
@@ -1957,7 +1940,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "dc2e72b8750765243d9c7dc8a141989a40948c7803f498effed4c3709a53fcd5",
-      "source": "build/wave/counter/group-00.raw",
+      "source": "samples/counter/raw/group-00.raw",
       "sourceSha256": "dc2e72b8750765243d9c7dc8a141989a40948c7803f498effed4c3709a53fcd5"
     },
     {
@@ -1967,7 +1950,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "640509cf2733c0d74946929d15660937024f7cce15a99e59f33b204878f6642b",
-      "source": "build/wave/counter/group-01.raw",
+      "source": "samples/counter/raw/group-01.raw",
       "sourceSha256": "640509cf2733c0d74946929d15660937024f7cce15a99e59f33b204878f6642b"
     },
     {
@@ -1977,8 +1960,8 @@
       "purpose": "sample",
       "required": false,
       "sha256": "d65b87fc1f70985bfdb7a57c39fbbdaea2bebd72c309c77236ba9b3ece953e00",
-      "source": "build/wave/counter/wave.report.json",
-      "sourceSha256": "bf0ed1e7183ea3b7ad556d5f030ba6eade4b266cc45ec23499e25a57c74d92ba"
+      "source": "samples/counter/raw/wave.report.json",
+      "sourceSha256": "d65b87fc1f70985bfdb7a57c39fbbdaea2bebd72c309c77236ba9b3ece953e00"
     },
     {
       "bytes": 848,
@@ -1987,7 +1970,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "03fd307b47a3a5f5d4f5ede698b980b6e3deb82af506ac0ba52c66fde34c9292",
-      "source": "build/wave/counter/wave.vcd",
+      "source": "samples/counter/raw/wave.vcd",
       "sourceSha256": "03fd307b47a3a5f5d4f5ede698b980b6e3deb82af506ac0ba52c66fde34c9292"
     },
     {
@@ -1997,7 +1980,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7",
-      "source": "build/offline/220/e1_key.electrical.json",
+      "source": "samples/e1_key/e1_key.electrical.json",
       "sourceSha256": "dd08c86681508b2f4e53980a0c93ecf75a2d9f26ec82bfc8f731f1d853959ef7"
     },
     {
@@ -2007,7 +1990,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "fa37f404494a741fa6064b5dbef48c8e69f8ac820df657b65b191255be70edef",
-      "source": "examples/e1_key/firmware/e1_key.c",
+      "source": "samples/e1_key/firmware/e1_key.c",
       "sourceSha256": "fa37f404494a741fa6064b5dbef48c8e69f8ac820df657b65b191255be70edef"
     },
     {
@@ -2017,7 +2000,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721",
-      "source": "examples/e1_key/firmware/e1_key.hex",
+      "source": "samples/e1_key/firmware/e1_key.hex",
       "sourceSha256": "7e5a5f8503dbabba51d8bbb5deeed69feb1f84002780c846f573327989169721"
     },
     {
@@ -2027,7 +2010,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "6614b98d0511c5a013519b7f2b646a1ddc69737106c63373d5dc7dc6d663c8e4",
-      "source": "examples/e1_key/manifest.json",
+      "source": "samples/e1_key/manifest.json",
       "sourceSha256": "6614b98d0511c5a013519b7f2b646a1ddc69737106c63373d5dc7dc6d663c8e4"
     },
     {
@@ -2037,7 +2020,7 @@
       "purpose": "sample",
       "required": false,
       "sha256": "3076d9477fa30e624ceabfc224e61eb5067204e78a503beb1400743705a79dcb",
-      "source": "examples/e1_key/scenarios/k2.json",
+      "source": "samples/e1_key/scenarios/k2.json",
       "sourceSha256": "3076d9477fa30e624ceabfc224e61eb5067204e78a503beb1400743705a79dcb"
     },
     {
@@ -2223,7 +2206,7 @@
     2
   ],
   "snapshotGenerator": "0.2.0",
-  "sourceRevision": "7efaf3b60f6fec3e9967871f1a9d7a83d2d02f7e",
-  "sourceSha256": "9baafca03fe2ac3d1703bab622c4658d0a9cb81f2b554b538f2327f55bb67595",
+  "sourceRevision": "4feab878f650afaa18945de49e3307d07f860140",
+  "sourceSha256": "f03d4fa3a82321c5008dcb4f22ab7c80fd8d530525e977c68797b548434ad003",
   "sourceType": "commit"
 }

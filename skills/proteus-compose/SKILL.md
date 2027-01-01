@@ -31,7 +31,7 @@ description: 查询 Proteus 器件、封装和引脚，生成、检查和局部�
 
 标准库可运行只读检查、快照检查、出图和多数复判。图像测量需 Pillow。生成工程前设置 `PROTEUS_HOME` 指向带版本号的安装目录。原生实采需要 Windows 交互桌面、Proteus 8.17 及对应 Python 依赖。无需把随附模型复制到全局安装目录。
 
-独立包内试跑计数器。开发仓使用 `build/general/out/counter/counter.pdsprj`、`examples/wave/counter.json` 和 `build/wave/counter` 对应这三个输入。
+在开发仓或独立包根目录用随附的计数器样例试跑。两边使用相同的工程、计划和原始记录。
 
 ```sh
 python -BS prq.py inspect samples/counter/counter.pdsprj

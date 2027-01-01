@@ -1,0 +1,16 @@
+{
+  "name": "港口清晨",
+  "duration": 12000000,
+  "fps": 25,
+  "canvas_config": {"width": 1920, "height": 1080},
+  "materials": {
+    "videos": [{"id": "v1", "material_name": "清晨的港口.mp4", "duration": 12000000}],
+    "audios": [{"id": "a1", "name": "海风.wav", "duration": 12000000}],
+    "texts": [{"id": "t1", "content": "{\"text\":\"港口的清晨\"}"}]
+  },
+  "tracks": [
+    {"type": "text", "segments": [{"id": "title", "material_id": "t1", "target_timerange": {"start": 500000, "duration": 3800000}}]},
+    {"type": "video", "segments": [{"id": "port", "material_id": "v1", "target_timerange": {"start": 0, "duration": 12000000}}]},
+    {"type": "audio", "segments": [{"id": "wind", "material_id": "a1", "volume": 0.7, "target_timerange": {"start": 0, "duration": 12000000}}]}
+  ]
+}

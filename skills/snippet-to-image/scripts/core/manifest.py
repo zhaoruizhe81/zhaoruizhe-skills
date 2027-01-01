@@ -82,7 +82,9 @@ def _number(key, value, kind, strict):
     if not strict:
         return number
     if kind is float:
-        if not math.isfinite(number) or number <= 0:
+        if not math.isfinite(number):
+            raise ValueError('must be finite')
+        if 'bounds' not in _OPTIONS[key] and number <= 0:
             raise ValueError('must be positive and finite')
     if 'bounds' in _OPTIONS[key]:
         low, high = _OPTIONS[key]['bounds']

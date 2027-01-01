@@ -1,0 +1,41 @@
+{
+  "project": "沿着海岸线",
+  "duration": 30,
+  "position": 3.2,
+  "media": [
+    {"id":"light", "kind":"video", "name":"海岬灯塔.mp4", "duration":12.8, "image":"lighthouse.jpg"},
+    {"id":"surf", "kind":"video", "name":"潮汐与沙滩.mp4", "duration":18.2, "image":"waves.jpg"},
+    {"id":"drive", "kind":"video", "name":"环岛公路.mp4", "duration":22, "image":"road.jpg"},
+    {"id":"sail", "kind":"video", "name":"落日帆影.mp4", "duration":16.1, "image":"dusk.jpg"},
+    {"id":"sound", "kind":"audio", "name":"海浪声.wav", "duration":36.8}
+  ],
+  "tracks": [
+    {"kind":"effect", "name":"特效", "clips":[
+      {"id":"fx1", "name":"暖色柔光", "start":19.8, "duration":10.2}
+    ]},
+    {"kind":"video", "name":"主轨道", "clips":[
+      {"id":"clip1", "media":"light", "start":0, "duration":7},
+      {"id":"clip2", "media":"surf", "start":7, "duration":6.5},
+      {"id":"clip3", "media":"drive", "start":13.5, "duration":6.3},
+      {"id":"clip4", "media":"sail", "start":19.8, "duration":10.2}
+    ]},
+    {"kind":"audio", "name":"环境声", "clips":[
+      {"id":"audio1", "media":"sound", "start":0, "duration":30, "volume":65}
+    ]}
+  ],
+  "captions": [
+    {"start":0.5,"duration":4.4,"text":"过了这座灯塔，就是东海岸"},
+    {"start":5.3,"duration":3.8,"text":"我们赶上了退潮"},
+    {"start":9.5,"duration":3.6,"text":"沙滩上只剩下细碎的贝壳"},
+    {"start":13.8,"duration":5.2,"text":"沿着公路再往南开一段"},
+    {"start":20.4,"duration":3.9,"text":"风渐渐停了"},
+    {"start":24.9,"duration":4.4,"text":"最后一艘船也驶进了夕阳里"}
+  ],
+  "drafts": [
+    {"name":"沿着海岸线", "image":"lighthouse.jpg", "duration":30, "updated":"2026-09-18 16:32", "size":"86.2 MB"},
+    {"name":"潮汐日记", "image":"waves.jpg", "duration":68, "updated":"2026-09-16 11:05", "size":"124.8 MB"},
+    {"name":"公路旅行  ·  短片", "image":"road.jpg", "duration":42, "updated":"2026-09-14 20:48", "size":"154.2 MB"},
+    {"name":"日落时分", "image":"dusk.jpg", "duration":23, "updated":"2026-09-11 18:12", "size":"38.6 MB"}
+  ],
+  "export":{"path":"D:\\旅行影像\\成片", "size":"约 45 MB"}
+}

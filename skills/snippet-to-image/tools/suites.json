@@ -96,5 +96,9 @@
   "mysql": [
     "mysql-connection.png", "mysql-client.png", "mysql-interaction.png", "mysql-client-table.png",
     "mysql-error.png", "mysql-disconnected.png"
+  ],
+  "jianying": [
+    "jy-home.png", "jy-editor.png", "jy-captions.png", "jy-timeline.png", "jy-export.png",
+    "jy-audio.png", "jy-srt.png", "jy-draft.png"
   ]
 }

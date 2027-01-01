@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "defaults": {"app": "jianying", "width": 1440},
+  "items": [
+    {"view": "home", "output": "jy-home.png"},
+    {"view": "editor", "output": "jy-editor.png"},
+    {"view": "captions", "playhead": 10.8, "output": "jy-captions.png"},
+    {"view": "timeline", "node": "clip3", "playhead": 16, "output": "jy-timeline.png"},
+    {"view": "export", "playhead": 23, "output": "jy-export.png"},
+    {"view": "editor", "panel": "audio", "node": "audio1", "playhead": 1.5, "frame": "session", "output": "jy-audio.png"},
+    {"view": "captions", "input": "jianying/coast.srt", "playhead": 0, "frame": "none", "width": 960, "output": "jy-srt.png"},
+    {"view": "timeline", "input": "jianying/draft_content.json", "node": "title", "playhead": 2, "annotations": [{"target":"clip", "label":"字幕片段"}], "output": "jy-draft.png"}
+  ]
+}

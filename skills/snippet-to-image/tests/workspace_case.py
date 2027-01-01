@@ -43,7 +43,7 @@ class WorkspaceCase:
             self.assertTrue(urls and all(url.startswith('file:') for url in urls))
             self.assertFalse(page.locator('iframe').count())
             allow_screen = plan.spec.app == 'windows-client' and plan.spec.view == 'browser'
-            if not allow_screen and plan.spec.app not in ('jupyter', 'vmware') and plan.spec.app not in CREATIVE_VIEWS:
+            if not allow_screen and plan.spec.app not in ('jupyter', 'vmware', 'jianying') and plan.spec.app not in CREATIVE_VIEWS:
                 self.assertFalse(page.locator('img').count())
             else:
                 self.assertTrue(page.locator('img').evaluate_all(

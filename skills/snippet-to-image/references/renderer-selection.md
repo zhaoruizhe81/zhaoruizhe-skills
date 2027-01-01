@@ -11,11 +11,12 @@
 
 ## 软件和视图
 
-V8.0.0 用 `snip render` 出图。`snip list` 列出软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V8.1.0 用 `snip render` 出图。`snip list` 列出软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
 | 不指定 | `editor`、`terminal` | 高亮源文件或显示日志。终端视图跳过文件名语言推断。 |
+| `jianying`、`jy` | `editor`、`home`、`captions`、`timeline`、`export` | [剪映专业版](#剪映专业版)默认显示剪辑工作区。用 `--playhead` 指定秒数，`--node` 选中片段。 |
 | `vscode`、`vscode-light`、`vscode-dark` | `editor`、`terminal`、`debug`、`problems` | VS Code 默认深色，带活动栏、资源管理器、文件标签和状态栏。 |
 | `idea` | `editor`、`terminal`、`run`、`debug`、`project` | `project` 只截项目树。终端为普通文字，Run 和 Debug 为 Windows 工具窗口，可带源码。 |
 | `eclipse` | `editor`、`run`、`debug`、`project` | Windows 浅色 Java 工作区。默认 `editor`，`project` 单独显示 Package Explorer。 |
@@ -56,7 +57,7 @@ V8.0.0 用 `snip render` 出图。`snip list` 列出软件与别名，`snip info
 
 窗口由离线 Chromium 排版。`--width` 上限 8192 CSS 像素。字号 6–96，额外行距 0–96。缩放后单边最多 16384 像素，整图最多 6400 万像素。支持 `--font` 指定本机字体、`--tab-size`、`--scale` 和 `--dpi`。窗口自行换行，省略 `--max-columns` 和 `--split-lines`。SSMS 查询、IDLE 编辑器及带源码的 IDLE 运行窗口可用 `--line-numbers`。`--lexer` 只指定源码语言。
 
-最小宽度按窗口区分。SSMS 的 `explorer` 为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。开发工具和终端见下节，其余窗口为 240。
+最小宽度按窗口区分。剪映为 960。SSMS 的 `explorer` 为 300，`connect` 为 400，其余视图为 640。Access 和 Navicat 查询为 640，Packet Tracer、eNSP、Hadoop、Spark、VMware、Wireshark、IDEA 和 Eclipse 编辑与运行窗口及中文创作界面为 480，Jupyter 为 360。Windows 客户端和 Server 的 `ipv4`、`sharing` 以及客户端的 `domain` 为 400，客户端 `desktop`、`login` 为 640，其余系统管理视图为 480。开发工具和终端见下节，其余窗口为 240。
 
 ### 开发工具与终端窗口
 
@@ -536,6 +537,54 @@ snip render --app wireshark --view bytes --text '4a 72 01 00 00 01' --output hex
 - `--packet-number` 按原始 `no` 选包，优先于 `selected`，省略两者则选首包。包号为唯一正整数。`time` 用字符串保留精度。`language` 接受 `zh` 或 `en`。`filter` 只显示文字，请提前筛选列表。若只展示部分行，请提供实际总包数 `total` 和过滤后包数 `displayed`，默认分别取最大包号与显示数的较大值、列表行数。
 - `details` 中的字符串是普通行，对象用 `children` 表示子树、`expanded: false` 折叠、`link: true` 显示关联文字。`--packet-field` 覆盖当前包的 `field`，按唯一字段名选中并展开父级。`offset` 从所给字节的 0 位置起算，`length` 是字节数。两者一起提供时，十六进制与 ASCII 同步高亮，支持跨行。只给字段名时仅选中详情。
 - 批量使用版本 2 的 `packet_number`、`packet_field`。更换输入会清除继承的包号和字段，更换包号会清除继承的字段。仅离线排版，不读取二进制抓包文件，也不自动推导协议字段。
+
+### 剪映专业版
+
+`--app jianying` 和 `--app jy` 都绘制 Windows 中文桌面版。默认宽 1440。省略输入时展示内置的《沿着海岸线》示例，传 `--text '{}'` 显示空工程。输出为静态 PNG，不启动剪映，不改变草稿，不读取音视频流。示例风景为本地生成的静帧，波形为示意。
+
+| `--view` | 显示内容 | 可用的局部截图示例 |
+| --- | --- | --- |
+| `editor` | 素材、播放器、属性栏、时间线 | `topbar`、`library`、`player`、`preview`、`inspector` |
+| `home` | 开始创作和本地草稿 | `home`、`create`、`drafts` |
+| `captions` | 字幕列表、当前字幕和时间码 | `captions`、`preview`、`inspector` |
+| `timeline` | 按时间排列的视频、音频、文本和特效轨 | `timeline`、`toolbar`、`tracks`、`ruler`、`clip` |
+| `export` | 封面、名称、导出路径、画面及音频设置 | `export`、`cover`、`export-settings` |
+
+`--region` 只能选取当前画面上可见的区域。编辑器和字幕工作区也可截时间线。`--frame session` 隐藏工作区顶栏，`--frame none` 在 `editor` 下只显示预览，在 `captions` 下只显示字幕列表，在 `timeline` 下隐藏工具条。`export` 用 `session` 或 `none` 单独截取弹窗。首页需要单独截草稿列表时用 `--region drafts`。
+
+```sh
+snip render --app jy --view home --region drafts -o drafts.png
+snip render --app jy --panel audio --node audio1 --playhead 1.5 -o audio.png
+snip render --app jy --view timeline --node clip3 --annotations '[{"target":"clip","label":"公路镜头"}]' -o selected.png
+snip render --app jy --view export --playhead 23 --region cover -o cover.png
+snip render --app jy --view captions --text '海风吹过\n渔船归港' --decode-escapes --playhead 3 -o captions.png
+```
+
+`--panel` 仅用于 `editor`，可选 `media`、`audio`、`text`、`stickers`、`effects`、`transitions`、`filters`、`adjust`。在线素材页只绘制本地界面。`--project` 指定项目名。除首页外，`--node` 选中片段 ID 并把播放头移到片段开始处。另给 `--playhead` 时，以该秒数决定预览和字幕，片段仍保持选中。时间范围从 0 到项目总时长，切点采用下一段，末尾不显示上一段字幕。
+
+**选择输入**
+
+- PNG、JPEG 单图按显示方向和原图比例放入一条 5 秒的图片轨道。
+- SRT 支持逗号或小数点分隔的毫秒、序号和多行字幕。普通文本每个非空行显示 3 秒。
+- 明文 `draft_content.json` 按 `target_timerange` 将微秒转换成秒，从 `materials` 和 `tracks` 还原名称、字幕、片段位置和部分属性。路径只取文件名，缺少画面的预览区留黑。加密草稿需另用明文场景或 SRT。
+- 本地场景 JSON 使用秒为单位，可提供预览图、素材缩略图、草稿卡片和导出设置。图片路径相对于 JSON 所在目录，只读本地 PNG/JPEG。`--text` 传入的 JSON 不能包含图片路径。
+
+下面的 `scene.json` 配合同目录的 `shore.jpg` 使用。执行 `snip render scene.json --app jy --node shot --playhead 1 -o shore.png` 后，预览区会显示海岸图和字幕。
+
+```json
+{
+  "project": "清晨的港口", "ratio": "16:9", "fps": 25,
+  "media": [{"id":"shore", "name":"海边.jpg", "kind":"image", "image":"shore.jpg"}],
+  "tracks": [{"name":"主轨道", "kind":"video", "clips":[
+    {"id":"shot", "media":"shore", "start":0, "duration":6}
+  ]}],
+  "captions": [{"id":"title", "start":0.5, "duration":3, "text":"潮水刚退"}],
+  "drafts": [{"name":"清晨的港口", "image":"shore.jpg", "duration":6, "updated":"今天 09:30"}],
+  "export": {"resolution":"1080P", "codec":"H.264", "format":"mp4", "audio":false}
+}
+```
+
+`media.kind` 可用 `video`、`image`、`audio`，`tracks.kind` 可用 `video`、`audio`、`text`、`effect`。顶层 `preview` 优先于片段的 `image` 和素材的 `image`。`duration` 缺省时取最后一个片段的结束时间。`captions` 会单独生成字幕轨。顶层 `selected`、`position`、`panel` 用于设置初始选中项、播放位置和面板。项目最多 24 小时、128 条轨道、合计 4096 个片段，首页最多 256 个草稿。
 
 ### 中文创作界面
 

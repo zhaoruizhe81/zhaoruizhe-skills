@@ -1,6 +1,6 @@
 # 软件、视图和截图区域
 
-版本 8.0.0。共 37 个插件，153 种软件与视图组合，另有 15 种带框变体，38 套 GUI 模板，89 个公开参数。
+版本 8.1.0。共 38 个插件，158 种软件与视图组合，另有 15 种带框变体，39 套 GUI 模板，90 个公开参数。
 
 本页由注册表生成。完整字段见 [JSON 清单](capabilities.json)，组合限制与示例见[使用说明](renderer-selection.md)。
 
@@ -23,8 +23,10 @@
 | `hadoop` | `hadoop` | `namenode` | — |
 | `haimian` | `haimian` | `custom` | — |
 | `idea` | `idea` | `auto` | — |
+| `jianying` | `jianying` | `editor` | — |
 | `jimeng` | `jimeng` | `image` | — |
 | `jupyter` | `jupyter` | `notebook` | — |
+| `jy` | `jianying` | `editor` | — |
 | `keil` | `keil` | `auto` | — |
 | `kimi` | `kimi` | `chat` | — |
 | `kling` | `kling` | `video` | — |
@@ -113,6 +115,11 @@
 | idea | `project` | idea | `none` | `none` | `width`、`project`、`project_tree` |
 | idea | `run` | idea | `session`、`workspace`、`none` | `session` | `width`、`tabs`、`active_tab`、`project`、`project_tree`、`current_line`、`breakpoints`、`editor_input`、`editor_text`、`run_name` |
 | idea | `terminal` | 文档 | `none` | `none` | — |
+| jianying | `captions` | jianying | `workspace`、`session`、`none` | `workspace` | `width`、`project`、`playhead`、`node` |
+| jianying | `editor` | jianying | `workspace`、`session`、`none` | `workspace` | `width`、`project`、`playhead`、`node`、`panel` |
+| jianying | `export` | jianying | `workspace`、`session`、`none` | `workspace` | `width`、`project`、`playhead`、`node` |
+| jianying | `home` | jianying | `workspace`、`session`、`none` | `workspace` | `width`、`project` |
+| jianying | `timeline` | jianying | `workspace`、`session`、`none` | `workspace` | `width`、`project`、`playhead`、`node` |
 | jimeng | `image` | jimeng | `workspace`、`session`、`none` | `workspace` | `width` |
 | jimeng | `video` | jimeng | `workspace`、`session`、`none` | `workspace` | `width` |
 | jupyter | `notebook` | jupyter | `workspace`、`session`、`none` | `workspace` | `width`、`cells`、`active_cell`、`split_cells`、`notebook_name`、`execution_count`、`cell_output` |
@@ -258,6 +265,7 @@
 | `hadoop` | `3.4.2` | `en-US` | `workspace`、`navbar`、`content`、`overview`、`summary`、`histogram`、`nodes`、`block-pools`、`volumes`、`metrics`、`applications` |
 | `haimian` | `default` | `zh-CN` | `workspace`、`sidebar`、`form`、`lyrics`、`style`、`generate-button`、`songs`、`active-song`、`thread`、`composer`、`send-button` |
 | `idea` | `default` | `en-US` | `workspace`、`editor`、`source`、`current-line`、`active-tab`、`console`、`tool-window`、`project`、`tabs`、`toolbar` |
+| `jianying` | `default` | `zh-CN` | `workspace`、`topbar`、`library`、`player`、`preview`、`inspector`、`captions`、`timeline`、`toolbar`、`tracks`、`ruler`、`clip`、`home`、`drafts`、`create`、`export`、`export-settings`、`cover` |
 | `jimeng` | `default` | `zh-CN` | `workspace`、`sidebar`、`composer`、`controls`、`generate-button`、`first-record`、`first-gallery`、`topbar`、`content`、`input` |
 | `jupyter` | `7` | `en-US` | `workspace`、`title`、`menu`、`toolbar`、`kernel`、`notebook`、`active-cell`、`input`、`first-output` |
 | `keil` | `5` | `en-US` | `workspace`、`editor`、`project`、`toolbar`、`console`、`current-line`、`registers`、`watch`、`memory` |
@@ -303,3 +311,4 @@
 - `ClusterOptions`　`--job-id`、`--stage-id`、`--query-id`
 - `PythonOptions`　`--interpreter`
 - `KeilOptions`　`--register`、`--memory`
+- `JianyingOptions`　`--playhead`

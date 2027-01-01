@@ -140,8 +140,8 @@ class InspectCliTests(unittest.TestCase):
                 return process.stdout
 
             builtins = json.loads(run('scripts/snip.py', 'list', '--json'))['apps']
-            self.assertEqual(len(builtins), 37)
-            self.assertEqual(len({item['id'] for item in builtins}), 37)
+            expected = {p.parent.name for p in (ROOT / 'gui').glob('*/plugin.json')}
+            self.assertCountEqual([item['id'] for item in builtins], expected)
             shutil.copytree(ROOT / 'references' / 'lab-log', Path(home) / 'plugins' / 'lab-log')
             (Path(home) / 'disabled.json').write_text('["keil"]', encoding='utf-8')
             output = run('-c', '''import sys

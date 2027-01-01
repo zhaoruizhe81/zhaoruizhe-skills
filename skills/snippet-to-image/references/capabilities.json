@@ -1,5 +1,5 @@
 {
-  "version": "8.0.0",
+  "version": "8.1.0",
   "options": {
     "input": {
       "flag": "--input",
@@ -179,6 +179,8 @@
         "ssms19",
         "access",
         "msaccess",
+        "jianying",
+        "jy",
         "vscode"
       ],
       "exclusive": "colors"
@@ -272,7 +274,11 @@
         "windows-terminal",
         "ise",
         "files",
-        "connection"
+        "connection",
+        "home",
+        "captions",
+        "timeline",
+        "export"
       ],
       "aliases": [
         "--v"
@@ -836,6 +842,14 @@
       "group": "KeilOptions",
       "type": "str",
       "repeated": true
+    },
+    "playhead": {
+      "flag": "--playhead",
+      "group": "JianyingOptions",
+      "type": "float",
+      "repeated": false,
+      "minimum": 0,
+      "maximum": 86400
     }
   },
   "plugins": {
@@ -1328,6 +1342,20 @@
         "vendor/xterm/css/xterm.css",
         "vendor/xterm/lib/xterm.js"
       ]
+    },
+    "jianying": {
+      "name": "剪映专业版",
+      "version": "1.0.0",
+      "api_version": 1,
+      "builtin": true,
+      "requires": {},
+      "components": [
+        "components/font.js",
+        "components/studio.js",
+        "components/themes.css",
+        "components/ui.css",
+        "components/ui.js"
+      ]
     }
   },
   "presets": {
@@ -1383,6 +1411,10 @@
       "app": "idea",
       "default_view": "auto"
     },
+    "jianying": {
+      "app": "jianying",
+      "default_view": "editor"
+    },
     "jimeng": {
       "app": "jimeng",
       "default_view": "image"
@@ -1390,6 +1422,10 @@
     "jupyter": {
       "app": "jupyter",
       "default_view": "notebook"
+    },
+    "jy": {
+      "app": "jianying",
+      "default_view": "editor"
     },
     "keil": {
       "app": "keil",
@@ -6130,6 +6166,175 @@
       "line_numbers": false
     },
     {
+      "app": "jianying",
+      "view": "editor",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "framed": false,
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node",
+        "panel"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jianying",
+      "min_width": 960,
+      "line_numbers": false
+    },
+    {
+      "app": "jianying",
+      "view": "home",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "framed": false,
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jianying",
+      "min_width": 960,
+      "line_numbers": false
+    },
+    {
+      "app": "jianying",
+      "view": "captions",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "framed": false,
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jianying",
+      "min_width": 960,
+      "line_numbers": false
+    },
+    {
+      "app": "jianying",
+      "view": "timeline",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "framed": false,
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jianying",
+      "min_width": 960,
+      "line_numbers": false
+    },
+    {
+      "app": "jianying",
+      "view": "export",
+      "engine": "browser",
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "framed": false,
+      "platforms": [
+        "windows"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "default_frame": "workspace",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ],
+      "modes": [],
+      "allow_empty": true,
+      "prompt": false,
+      "grid": false,
+      "template": "jianying",
+      "min_width": 960,
+      "line_numbers": false
+    },
+    {
       "app": "navicat",
       "view": "editor",
       "engine": "browser",
@@ -7569,6 +7774,32 @@
         "prompt",
         "error",
         "table"
+      ]
+    },
+    "jianying": {
+      "ui_version": "default",
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": [
+        "workspace",
+        "topbar",
+        "library",
+        "player",
+        "preview",
+        "inspector",
+        "captions",
+        "timeline",
+        "toolbar",
+        "tracks",
+        "ruler",
+        "clip",
+        "home",
+        "drafts",
+        "create",
+        "export",
+        "export-settings",
+        "cover"
       ]
     }
   },

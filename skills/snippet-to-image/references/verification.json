@@ -40,6 +40,9 @@
     "ide.json",
     "idea-projects.json",
     "idle.json",
+    "jianying/coast.srt",
+    "jianying/draft_content.json",
+    "jianying.json",
     "jupyter.json",
     "mysql.json",
     "navicat-session.txt",
@@ -3610,6 +3613,102 @@
       ],
       "png": "07a8da7716a3b66184915ea4d714bb51b6a0671f19fc8d3971741266ecc281c7",
       "rgba": "516d6e1fccd80cb76c6451f0f76b3b7caf38643f1522e21cf4f3cf5a19a5af88"
+    },
+    "jy-home.png": {
+      "size": [
+        1440,
+        806
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "6c9e20ee0948d4aa402144d55ad80b7db3f4f1a0fde21d40bb44a2f6b2eb7a21",
+      "rgba": "5841597cc708484feebad688424ef98cc4abfdbb151f9f36a5ddcfd70f959db2"
+    },
+    "jy-editor.png": {
+      "size": [
+        1440,
+        827
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "0402528f5ea2488791bc759f1c95e5b5bb72d5512a2a0bc27913f9c94bddbf49",
+      "rgba": "1d2938fe3d06b4f1f837d058cc88177aaad1c065ee36db1259268510a93802fb"
+    },
+    "jy-captions.png": {
+      "size": [
+        1440,
+        827
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "99f21fc49c74692be90d40a1c1efa74a075eba03050a96e7dae42175f1624719",
+      "rgba": "41a322da547af67ad788175da17589c8aa5dde64d4ffe0c02a4dcc83d936f75a"
+    },
+    "jy-timeline.png": {
+      "size": [
+        1440,
+        333
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "592660926ca53f41ba14f7b942781f1becccb4156e7064a86baa3bf283c9aa3f",
+      "rgba": "b8635933762518a9379171d91c171fe9deae9c89cfb90dc0d7a39f699ae6b50d"
+    },
+    "jy-export.png": {
+      "size": [
+        1440,
+        827
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "28af64db744330e2e24856e6fc154ef9923d1b9203f446ac55dbf84d72dccb37",
+      "rgba": "6bf0cc2e4b7a60e84a5d3a8414de2525a6e7771846c0b1a08f9702f3ff89b4b7"
+    },
+    "jy-audio.png": {
+      "size": [
+        1440,
+        784
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "abb4ff7bf42011f37ab24a74d8a6acbec641d705c6c2a4c4f3a175ecdff72834",
+      "rgba": "f486cd27ca22780b5c6668799d072666377d0dfb94b06076d36f9024a4d409f3"
+    },
+    "jy-srt.png": {
+      "size": [
+        960,
+        236
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "65285ebc5a86a43edf5cae96ba1aae331260c1e70dc29ffed671b4b51ece17d0",
+      "rgba": "f2a61e398cd95675615a6fc62c59baa20cd9eaa1f68e27cffa8a007e4489843a"
+    },
+    "jy-draft.png": {
+      "size": [
+        1440,
+        333
+      ],
+      "dpi": [
+        299.9994,
+        299.9994
+      ],
+      "png": "8c71095331c1cfc96c255a130a571b7ecda1e20ac0b115c306ce61717feea136",
+      "rgba": "f1c14f473dd452034764d1d07e0d5cada51b5e2d9daeeb5e3655d0f784d88a3b"
     }
   }
 }

@@ -1,17 +1,17 @@
 ---
 name: snippet-to-image
-description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面模拟、对话截图、代码转图片、中文及 ANSI 日志、实验报告和 Word/PDF 插图。支持 VS Code 深浅色编辑、调试与问题面板，PyCharm 项目树、Run、解释器和变量，Dev-C++ 编译定位，Keil µVision 寄存器、Watch 和 Memory，Python IDLE 编辑器与 Shell，Windows Terminal、CMD、PowerShell ISE、Ubuntu GNOME 桌面、终端、文件和设置，MySQL Workbench、连接配置与命令行。另有 Eclipse、IntelliJ IDEA、Xshell 分屏与红框、Jupyter Notebook（.ipynb）、Markdown、pandas 表格和 Matplotlib 图。支持 Microsoft Access 2019（.accdb、.mdb）导航、数据表、表设计、关系、查询、主子窗体和报表，SQL Server Management Studio（SSMS 18/19）对象资源管理器、T-SQL、多结果集、.sqlplan 执行计划、权限和备份还原，Navicat SQL、表结构和消息。支持 Windows 10/11 桌面、登录、加域、资源管理器、网络、共享权限、Edge、设备、磁盘、服务、注册表、事件、组策略和任务管理器，Windows Server 2019 服务器管理器、角色、DNS、DHCP、IIS、Active Directory。思科 Cisco Packet Tracer（PT、.pkt）、华为 eNSP（.topo）拓扑和设备配置、IOS CLI、VRP 控制台，Hadoop HDFS、YARN、Spark 作业与 SQL、VMware Workstation、Wireshark 三窗格。支持通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体，阿里云百炼和扣子工作流，通义万相、可灵 AI、即梦、海绵音乐创作记录。
+description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面模拟、对话截图、代码转图片、中文及 ANSI 日志、实验报告和 Word/PDF 插图。支持剪映专业版草稿首页、剪辑工作区、字幕列表、多轨时间线和导出窗口，可读 SRT 和明文 draft_content.json。支持 VS Code 深浅色编辑、调试与问题面板，PyCharm 项目树、Run、解释器和变量，Dev-C++ 编译定位，Keil µVision 寄存器、Watch 和 Memory，Python IDLE 编辑器与 Shell，Windows Terminal、CMD、PowerShell ISE、Ubuntu GNOME 桌面、终端、文件和设置，MySQL Workbench、连接配置与命令行。另有 Eclipse、IntelliJ IDEA、Xshell 分屏与红框、Jupyter Notebook（.ipynb）、Markdown、pandas 表格和 Matplotlib 图。支持 Microsoft Access 2019（.accdb、.mdb）导航、数据表、表设计、关系、查询、主子窗体和报表，SQL Server Management Studio（SSMS 18/19）对象资源管理器、T-SQL、多结果集、.sqlplan 执行计划、权限和备份还原，Navicat SQL、表结构和消息。支持 Windows 10/11 桌面、登录、加域、网络、共享权限、Edge、设备、磁盘、服务、注册表、事件、组策略和任务管理器，Windows Server 2019 服务器管理器、角色、DNS、DHCP、IIS、Active Directory。思科 Cisco Packet Tracer（PT、.pkt）、华为 eNSP（.topo）拓扑和设备配置、IOS CLI、VRP 控制台，Hadoop HDFS、YARN、Spark 作业与 SQL、VMware Workstation、Wireshark 三窗格。支持通义千问、腾讯元宝、文心一言、讯飞星火、DeepSeek、Kimi、豆包、Coze（扣子）对话与智能体，阿里云百炼和扣子工作流，通义万相、可灵 AI、即梦、海绵音乐创作记录。
 ---
 
 # 文本转图片
 
-V8.0.0 统一用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口与本版不兼容，替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
+V8.1.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
 
 所有图片都在本机离线 Chromium 中绘制。首次使用时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 
 用 `snip version` 查看版本，`snip doctor` 检查依赖和字体，`snip doctor --gui` 实测离线浏览器。`snip list` 列出已启用的软件，`snip info vm` 显示 VMware 的视图、版本和语言。需要程序读取时加 `--json`。离线查阅可打开[能力清单](references/capabilities.md)或[完整 JSON](references/capabilities.json)。
 
-内置 37 个软件插件。用 `snip views keil`、`snip options keil --view debug` 和 `snip regions keil --view debug` 查看视图、参数和区域。用 `snip plugin list` 查看启用状态，`snip plugin test keil` 实际试绘。添加新软件见[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)。仅加载可信的本地插件，检查会执行 Python 入口。
+内置 38 个软件插件。用 `snip views keil`、`snip options keil --view debug` 和 `snip regions keil --view debug` 查看视图、参数和区域。用 `snip plugin list` 查看启用状态，`snip plugin test keil` 实际试绘。添加新软件见[插件管理与开发](references/plugins.md)和[三文件示例](references/lab-log/plugin.json)。仅加载可信的本地插件，检查会执行 Python 入口。
 
 ## 按内容选择模式
 
@@ -39,6 +39,19 @@ snip render --grid --input result.csv --app navicat --scale 2 --output result.pn
 ## 软件界面
 
 `--app` 选软件，`--view` 选视图，`--frame` 控制标签、工具栏和侧边栏。文档和窗口同名时，`--app` 优先显示工作区。只要内容时显式加 `--frame none`。`--grid`、`--structure`、`--layout`、`--messages`、`--sql-file` 沿用原规则。Ubuntu 窗口使用 Linux GNOME 外观，其余窗口使用 Windows 外观，通常省略 `--ui-os`。源码、日志和导出结果均由调用方提供。
+
+### 剪映专业版
+
+`--app jianying` 可简写为 `--app jy`。默认显示剪辑工作区。另可选择 `home` 草稿首页、`captions` 字幕列表、`timeline` 时间线或 `export` 导出窗口。`--playhead` 按秒定位，`--node` 按片段 ID 选中。无输入时显示内置海岸样例，空工程用 `--text '{}'`。
+
+```sh
+snip render --app jy -o editor.png
+snip render examples/jianying/coast.srt --app jy --view captions --playhead 3.2 -o captions.png
+snip render examples/jianying/draft_content.json --app jy --view timeline --node title -o tracks.png
+snip render --app jy --view export --frame session -o export.png
+```
+
+仅绘制静态界面。明文草稿只取轨道和素材信息，预览静帧可通过[剪映场景 JSON](references/renderer-selection.md#剪映专业版)指定。不会打开草稿引用的音视频或执行导出。
 
 ### 开发工具、终端和 MySQL
 

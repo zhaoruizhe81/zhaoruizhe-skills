@@ -1,0 +1,223 @@
+{
+  "id": "jianying",
+  "name": "剪映专业版",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "order": 38,
+  "surface_order": 39,
+  "platforms": [
+    "windows"
+  ],
+  "requires": {},
+  "provider": "registry",
+  "sample": {
+    "app": "jianying",
+    "view": "editor"
+  },
+  "views": [
+    {
+      "view": "editor",
+      "template": {
+        "name": "剪映专业版",
+        "folder": "jianying",
+        "function": "renderJianying",
+        "min_width": 960
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node",
+        "panel"
+      ],
+      "allow_empty": true,
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ]
+    },
+    {
+      "view": "home",
+      "template": {
+        "name": "剪映专业版",
+        "folder": "jianying",
+        "function": "renderJianying",
+        "min_width": 960
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project"
+      ],
+      "allow_empty": true,
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ]
+    },
+    {
+      "view": "captions",
+      "template": {
+        "name": "剪映专业版",
+        "folder": "jianying",
+        "function": "renderJianying",
+        "min_width": 960
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "allow_empty": true,
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ]
+    },
+    {
+      "view": "timeline",
+      "template": {
+        "name": "剪映专业版",
+        "folder": "jianying",
+        "function": "renderJianying",
+        "min_width": 960
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "allow_empty": true,
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ]
+    },
+    {
+      "view": "export",
+      "template": {
+        "name": "剪映专业版",
+        "folder": "jianying",
+        "function": "renderJianying",
+        "min_width": 960
+      },
+      "frames": [
+        "workspace",
+        "session",
+        "none"
+      ],
+      "options": [
+        "width",
+        "project",
+        "playhead",
+        "node"
+      ],
+      "allow_empty": true,
+      "validate": "hook",
+      "binary": "hook",
+      "assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "drafts.image"
+      ]
+    }
+  ],
+  "default": "editor",
+  "aliases": [
+    "jy"
+  ],
+  "surfaces": {
+    "jianying": {
+      "versions": [
+        "default"
+      ],
+      "locales": [
+        "zh-CN"
+      ],
+      "targets": {
+        "workspace": "#workspace",
+        "topbar": "#workspace #topbar",
+        "library": "#workspace #library",
+        "player": "#workspace #player",
+        "preview": "#workspace #preview",
+        "inspector": "#workspace #inspector",
+        "captions": "#workspace #captions",
+        "timeline": "#workspace #timeline",
+        "toolbar": "#workspace #toolbar",
+        "tracks": "#workspace #tracks",
+        "ruler": "#workspace #ruler",
+        "clip": "#workspace .selected-clip",
+        "home": "#workspace #home",
+        "drafts": "#workspace #drafts",
+        "create": "#workspace #create",
+        "export": "#workspace #export",
+        "export-settings": "#workspace #export-settings",
+        "cover": "#workspace #cover"
+      }
+    }
+  },
+  "components": [
+    "components/font.js",
+    "components/studio.js",
+    "components/themes.css",
+    "components/ui.css",
+    "components/ui.js"
+  ],
+  "option_groups": [
+    {
+      "name": "JianyingOptions",
+      "heading": "剪映专业版",
+      "order": 150,
+      "fields": [
+        {
+          "name": "playhead",
+          "type": "float",
+          "help": "Timeline position in seconds, starting at zero",
+          "bounds": [
+            0,
+            86400
+          ]
+        }
+      ]
+    }
+  ]
+}

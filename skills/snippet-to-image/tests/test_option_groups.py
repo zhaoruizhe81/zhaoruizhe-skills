@@ -21,7 +21,7 @@ class OptionGroups(unittest.TestCase):
         groups = (options.InputOptions, options.StyleOptions, options.WindowOptions, options.TerminalOptions,
                   options.XshellOptions, options.DatabaseOptions, options.JavaOptions, options.NotebookOptions,
                   options.PacketOptions, options.MachineOptions, options.NetworkOptions, options.ClusterOptions,
-                  request.PythonOptions, request.KeilOptions)
+                  request.PythonOptions, request.KeilOptions, request.JianyingOptions)
         self.assertEqual(tuple(SECTIONS), groups)
         self.assertEqual(tuple(SECTIONS), Request.__bases__)
         self.assertEqual(list(self.parser.option_specs), [f.name for group in SECTIONS for f in fields(group)])
@@ -31,9 +31,10 @@ class OptionGroups(unittest.TestCase):
 
     def test_original_declarations_and_pickle_paths(self):
         modules = {'xshell': 'XshellOptions', 'jupyter': 'NotebookOptions', 'wireshark': 'PacketOptions',
-                   'vmware': 'MachineOptions', 'spark': 'ClusterOptions', 'pycharm': 'PythonOptions', 'keil': 'KeilOptions'}
+                   'vmware': 'MachineOptions', 'spark': 'ClusterOptions', 'pycharm': 'PythonOptions', 'keil': 'KeilOptions',
+                   'jianying': 'JianyingOptions'}
         for folder, name in modules.items():
-            path = f'gui.{folder}.options' if folder in ('keil', 'pycharm') else f'scripts.apps.{folder}_options'
+            path = f'gui.{folder}.options' if folder in ('keil', 'pycharm', 'jianying') else f'scripts.apps.{folder}_options'
             original = getattr(import_module(path), name)
             current = getattr(request, name)
             with self.subTest(group=name):

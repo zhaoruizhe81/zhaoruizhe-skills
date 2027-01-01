@@ -1,0 +1,58 @@
+#timeline { --jy-title: clamp(144px, round(nearest, 11cqw, 1px), 176px); --jy-end: 32px; }
+#toolbar { height: 42px; padding: 0 17px; justify-content: space-between; color: #d6d7da; border-bottom: 1px solid var(--jy-rule); }
+.jy-edit-tools, .jy-track-tools { gap: clamp(12px, 1.17cqw, 22px); }
+.jy-edit-tools .jy-trim + .jy-trim { transform: scaleX(-1); }
+.jy-edit-tools .jy-redoArrow { color: #727479; }
+.jy-active { gap: 4px; }
+.jy-active, .jy-track-tools :is(.jy-magnet, .jy-link, .jy-snap) { color: var(--jy-accent); }
+.jy-track-zoom { gap: 10px; }
+.jy-zoom-slider { height: 3px; width: clamp(70px, 7cqw, 126px); background: #55565b; border-radius: 3px; position: relative; }
+.jy-zoom-slider::after { position: absolute; content: ""; background: #ededee; border-radius: 50%; width: 10px; height: 10px; top: -3.5px; left: 47%; }
+.jy-timeline-body { position: relative; color: #a1a3a8; }
+#ruler { height: 36px; font: 11px/1.25 Arial, "Microsoft YaHei UI", sans-serif; }
+#ruler .jy-track-title { gap: 8px; font-size: 12px; border-right: 1px solid var(--jy-rule); }
+.jy-track-rail { position: relative; flex: 1; height: 100%; margin-right: var(--jy-end); }
+.jy-tick { position: absolute; bottom: 4px; width: 1px; height: 4px; background: #595b60; }
+.jy-tick.major { height: 8px; background: #898b90; }
+.jy-tick > div { position: absolute; bottom: 10px; transform: translateX(-50%); }
+.jy-tick:first-child > div { transform: none; left: 8px; }
+.jy-cursor-layer { position: absolute; margin: 0; inset: 0 var(--jy-end) 0 var(--jy-title); z-index: 3; pointer-events: none; }
+.jy-playhead { position: absolute; top: 5px; bottom: 0; width: 1px; background: #fff; box-shadow: 1px 0 #0004; }
+.jy-playhead::before { content: ""; position: absolute; left: -6px; top: 0; width: 13px; height: 16px; background: #fff; border-radius: 3px 3px 0 0; clip-path: polygon(0 0,100% 0,100% 63%,50% 100%,0 63%); }
+#tracks { position: relative; overflow: hidden; min-height: clamp(218px, round(nearest, 16.65cqw, 1px), 300px); max-height: 380px; display: grid; }
+[data-view="timeline"] #tracks { max-height: 1200px; }
+.jy-track-rows { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; margin-block: auto; }
+.jy-track { flex: none; display: flex; height: 32px; }
+.jy-track-video { height: 78px; }
+.jy-track-audio { height: 58px; }
+.jy-track-title { flex: none; width: var(--jy-title); padding: 0 11px; gap: 8px; }
+.jy-track-title .jy-ellipsis { color: #c2c3c6; flex: 1; }
+.jy-track-title .jy-icon:first-child { color: #c3c4c7; }
+.jy-track-title :is(.jy-mute, .jy-lock) { color: var(--jy-accent); }
+.jy-track .jy-track-rail::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--jy-end)) 0 0; background: #242528; }
+.jy-track.locked .jy-track-rail::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-55deg, transparent 0 5px, #0e0e0f30 5px 7px); }
+.jy-track.muted .jy-wave { opacity: .28; }
+.jy-clip { position: absolute; min-width: 1px; height: 100%; background: #18525b; color: #eefafa; border-radius: 5px; overflow: hidden; display: flex; flex-direction: column; }
+.jy-clip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid #10111377; }
+.jy-clip-label { height: 21px; gap: 5px; padding: 0 10px; flex: none; font-size: 11px; }
+.jy-filmstrip { flex: 1; display: flex; align-items: center; overflow: hidden; background: #28636d; }
+.jy-filmstrip img { flex: none; width: 68px; height: 100%; object-fit: cover; }
+.jy-filmstrip .jy-icon { margin: auto; color: #88b2b6; }
+.jy-wave { width: 100%; height: 14px; flex: none; color: #60bbbd; background: #16464d; }
+.jy-track-audio .jy-clip { background: #225385; }
+.jy-track-audio .jy-wave { flex: 1; color: #71b8ef; background: #1f4e7b; border-top: 1px solid #85c4ef7a; }
+.jy-track-text .jy-clip { background: #994838; }
+.jy-track-effect .jy-clip { background: #705096; }
+:is(.jy-track-text, .jy-track-effect) .jy-clip-label { height: 100%; font-size: 12px; }
+.selected-clip { z-index: 1; }
+.selected-clip::after { border: solid white; border-width: 2px 7px; }
+.selected-clip::before { content: ""; position: absolute; inset: calc(50% - 5px) 3px; z-index: 1; border-inline: 1px solid #69696d; }
+.jy-drop { margin: 0 var(--jy-end) 0 var(--jy-title); justify-content: center; gap: 10px; height: 70px; background: #252628; border-radius: 5px; color: #919397; }
+.jy-track-scroll { margin-left: var(--jy-title); padding: 4px 0 6px; }
+.jy-track-scroll::before { content: ""; display: block; width: 65%; height: 5px; background: #4e5054; border-radius: 4px; }
+@container (max-width: 1390px) {
+  .jy-track-title { gap: 6px; padding: 0 9px; }
+}
+@container (max-width: 1100px) {
+  .jy-track-tools, .jy-edit-tools { gap: 11px; }
+}

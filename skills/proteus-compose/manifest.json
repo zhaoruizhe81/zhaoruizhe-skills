@@ -444,24 +444,24 @@
       "sourceSha256": "a5dca9d71241a110f0d784fe9f70d4b734dac8716b1e8485ebffee0d5b67d0be"
     },
     {
-      "bytes": 8554,
+      "bytes": 9516,
       "license": "project (no additional grant)",
       "path": "README.md",
       "purpose": "distribution",
       "required": false,
-      "sha256": "3c390f238d6c35df1899ab328d74fbf33fd02b198b4938b6a7f2a6520fba858e",
+      "sha256": "31e6704f3aee90f2d543e53ad2e43b5c4e0b402b0e20864df35cc7f5dda603bf",
       "source": "distribution/core/README.md",
-      "sourceSha256": "3c390f238d6c35df1899ab328d74fbf33fd02b198b4938b6a7f2a6520fba858e"
+      "sourceSha256": "31e6704f3aee90f2d543e53ad2e43b5c4e0b402b0e20864df35cc7f5dda603bf"
     },
     {
-      "bytes": 6671,
+      "bytes": 7466,
       "license": "project (no additional grant)",
       "path": "SKILL.md",
       "purpose": "entry",
       "required": true,
-      "sha256": "e1df52ceba27157993e22557cfe457389ea9e70b899308b93562bb39b7460a25",
+      "sha256": "b5d114710fdc81610ff10213aecb2c39d9d94773102db0407a7ed567ed321bde",
       "source": "SKILL.md",
-      "sourceSha256": "e1df52ceba27157993e22557cfe457389ea9e70b899308b93562bb39b7460a25"
+      "sourceSha256": "b5d114710fdc81610ff10213aecb2c39d9d94773102db0407a7ed567ed321bde"
     },
     {
       "bytes": 902,
@@ -2736,7 +2736,7 @@
     2
   ],
   "snapshotGenerator": "0.2.0",
-  "sourceRevision": "2394b3dd9bbbf513d126aefc79675e00a1598702",
-  "sourceSha256": "9aa499a7512830a66d064dbd2016fb18ec247a10007b45bd847aaf7c9125dcd8",
+  "sourceRevision": "3da9b486ca96d0ab1baf5b8d9cb0b8dfe20a61c0",
+  "sourceSha256": "5b523c2bedbf7ea8d3bd04ae8ae69c15e090741b07b823ba5a0cfec796746658",
   "sourceType": "commit"
 }

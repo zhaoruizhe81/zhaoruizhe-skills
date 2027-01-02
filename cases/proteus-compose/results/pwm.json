@@ -28,7 +28,7 @@
     "频率Hz": 998.004,
     "首次偏差微秒": 7015
   },
-  "coreManifestSha256": "10d9b9fe39631b474d54c578d16c50f91906f6eb538902f921490defe7dc8b11",
+  "coreManifestSha256": "116cb91981aaf8cc0b0d7eae3dc2592efa552804cb336bdcc7099935c9655193",
   "source": "replay",
   "status": "pass"
 }

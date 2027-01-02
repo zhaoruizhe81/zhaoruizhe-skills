@@ -6,6 +6,10 @@ Python 3.10 以上，无需安装本项目。进入解压目录执行下列命�
 
 ## 适配新器件
 
+项目目录包含清单、场景、固件、器件资料、独立模型和分层保存的原始记录。资料注明厂家、修订版、章节和工况。I²C、SPI 场景在 `model` 引用中写入 `plugin`、精确 `version`，可附 `sha256` 固定声明文件的原始字节。旧声明仍可按原方式使用。
+
+`check-project --dynamic` 的工况 JSON 可添加 `"electricalProfile":{"file":"device.json","sha256":"…"}`。文件放在工况同目录，结构参照 [electrical.json](profiles/electrical.json)，只列新增型号，摘要填 64 位小写十六进制。型号、封装、焊盘和供电必须匹配。结果见 `result.dynamic.electricalProfiles`。这些条件仅供本次动态电气判定，静态未知项独立保留，原生器件仍需相应器件库。
+
 项目使用同一份 Core，工程、模型、固件、判据和原始记录都放在包外。先用 `search`、`device` 查真库，用 `capabilities` 核对后端，再查手册并做最小验证。记录所用资料、版本和摘要。已有模型能满足要求时直接复用。
 
 ARM 离线仿真可用 `simulate --peripheral-plugin` 指定 I²C、SPI 外设声明，原生调试可用 `watch --calibration` 指定标定索引。按命令实际支持的接口加载。项目保存的引脚表或电气参数不会自动赋予工具新的仿真能力。静态检查、离线模型、原生仿真与实板验证分别报告，证据不足时保留缺口。

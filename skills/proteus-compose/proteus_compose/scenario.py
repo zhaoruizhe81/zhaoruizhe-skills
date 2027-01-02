@@ -7,6 +7,7 @@ from pathlib import Path
 from .validation import choice as _choice, fields as _fields, unpack as _unpack
 from . import snapshots
 from .circuit import _ohms
+from .profiles import V1_DEVICE, device_profile
 from .manifest import _modules
 from .signals import CircuitMap
 from . import keypad, peripherals
@@ -28,9 +29,9 @@ def _key_masks(manifest):
             or manifest["schemaVersion"] != 1):
         raise ValueError("/schemaVersion: 仅支持清单 v1")
     mcu = manifest.get("mcu")
-    if (not isinstance(mcu, dict) or mcu.get("ref") != "U1" or mcu.get("device") != "AT89C51"
+    if (not isinstance(mcu, dict) or mcu.get("ref") != "U1" or mcu.get("device") != V1_DEVICE
             or mcu.get("minimalSystem") is not True):
-        raise ValueError("/mcu: 仅支持 U1 AT89C51 最小系统")
+        raise ValueError(f"/mcu: 仅支持 U1 {V1_DEVICE} 最小系统")
     if type(mcu.get("clockHz")) is not int or mcu["clockHz"] != 12_000_000:
         raise ValueError("/mcu/clockHz: 仅支持 12 MHz")
     _modules(manifest.get("modules"))
@@ -240,7 +241,7 @@ def _check_electrical(doc):
             raise ValueError(f"{origin}: {ref} 器件或模块归属不符，应为 {module} 的 {device}")
         if kind == "terminal":
             names, pin_type, number = {device}, "POWER", "1"
-        elif device == "AT89C51":
+        elif device == V1_DEVICE:
             return component
         else:
             names = {"A", "K"} if device == "LED-GREEN" else {"1", "2"}
@@ -260,7 +261,7 @@ def _check_electrical(doc):
         pin = mcu["pins"][matches[0]]
         io = f"U1.{matches[0]}"
         if (pin["use"] != use or pin["hidden"] or pin["type"] != "BIDIR"
-                or pin["number"] != str(bit + (1 if port == "P1" else 10))):
+                or pin["number"] != str(ports[port]['pins'][bit])):
             raise ValueError(f"{io} 物理引脚或用途不符")
         return io
 
@@ -274,7 +275,8 @@ def _check_electrical(doc):
             if ep not in nets or nets[ep]["supply"] != supply:
                 raise ValueError(f"电气快照 {ep} 应接 {supply}")
 
-    mcu = part("U1", "AT89C51", "mcu", "/mcu")
+    ports = device_profile(V1_DEVICE)['ports']
+    mcu = part("U1", V1_DEVICE, "mcu", "/mcu")
     if mcu["properties"].get("CLOCK") != "12000000":
         raise ValueError("/mcu/clockHz: 快照 U1 时钟应为 12 MHz")
     rail("VCC", "U1.VCC")

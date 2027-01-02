@@ -40,6 +40,8 @@ description: 查询 Proteus 器件与后端能力，生成、检查和局部修�
 
 ## 版本、标定与实测
 
+项目模型引用用 `plugin`、`version` 和可选 `sha256` 固定声明。`check-project --dynamic` 可用工况内的 `electricalProfile` 指定同目录 JSON 文件及摘要，只影响该次动态电气判定。见[项目适配](README.md#适配新器件)。
+
 - `case outdated --release 目标清单` 查差异，指定同一清单后用 `case update 编号` 或 `case update --all`。`case versions 编号` 查备份，`case rollback 编号 --core 旧版目录` 恢复。
 - `capabilities` 支持实测的动作显式给 `--probe 新目录`，用 `--receipt 目录` 复核本机结果，`--replay 目录` 查历史证据。`diagnose --code 诊断码` 查分类、可恢复性与建议。
 - `watch --list-calibrations` 查看内置标定，`--calibration 索引` 指定外部配置。ARM 模拟可用 `simulate --peripheral-plugin 路径` 加载独立的 I²C、SPI 外设 JSON 声明。

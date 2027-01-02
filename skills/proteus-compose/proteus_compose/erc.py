@@ -4,9 +4,9 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 
-from .erc_loads import check_model_supplies, estimate, quantity
+from .erc_loads import SINK, check_model_supplies, estimate, quantity
 from .erc_stm32 import check_stm32
-from .profiles import profile_for
+from .profiles import arm_device, profile_for
 
 
 RULE_VERSION = 1
@@ -14,7 +14,7 @@ VOLTAGES = {"3V3": 3.3, "5V": 5.0, "VCC": 5.0, "GND": 0.0}
 POWER_LABELS = {"VDD": "3V3", "+3.3V": "3V3", "+5V": "5V"}
 CONDITIONAL = {"BIDIR", "TRISTATE", "OPEN_COLLECTOR", "OPEN_EMITTER", "OPEN_DRAIN"}
 KNOWN_TYPES = CONDITIONAL | {"INPUT", "OUTPUT", "PASSIVE", "POWER"}
-GPIO_SOURCE = "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=3"
+GPIO_SOURCE = SINK["gpioSource"]
 
 
 def _ref(pin):
@@ -68,8 +68,8 @@ class _Circuit:
         ref = self.mcu.get("ref")
         self.mcu_ref = None
         self.ports = {}
-        if (self.mcu.get("device") == self.device(ref) == "AT89C51"
-                and self.mcu.get("profile", "at89c51") == "at89c51"):
+        if (self.mcu.get("device") == self.device(ref) == SINK["device"]
+                and self.mcu.get("profile", SINK["profile"]) == SINK["profile"]):
             self.mcu_ref = ref
             self.ports = profile_for(self.manifest)["ports"]
         self.pins = {f"{ref}.{name}": pin for ref, part in self.parts.items()
@@ -270,8 +270,8 @@ class _Circuit:
 
     def minimal(self, mcu):
         ref = mcu["ref"]
-        label = "v1" if self.manifest.get("schemaVersion") == 1 else "AT89C51"
-        for name, rail in (("RST", "GND"), ("EA", "VCC"), ("VCC", "VCC"), ("GND", "GND")):
+        label = "v1" if self.manifest.get("schemaVersion") == 1 else SINK["device"]
+        for name, rail in SINK["rails"].items():
             ep = self.pin(ref, name)
             if name in ("VCC", "GND") and ep:
                 continue  # 隐藏脚的实际电源网络由 network 核对。
@@ -279,7 +279,7 @@ class _Circuit:
                       f"按 {label} 最小系统核对复位、内部程序存储器选择及供电。",
                       origin="/mcu", pin=name, expected=rail, actual=self.supply(ep))
 
-        xtals = [self.pin(ref, name) for name in ("XTAL1", "XTAL2")]
+        xtals = [self.pin(ref, name) for name in SINK["crystal"]]
         nodes = [self.on.get(pin) for pin in xtals]
         crystal = (self.device("Y1") == "CRYSTAL" and None not in nodes and len(set(nodes)) == 2
                    and not any(self.rail[n] for n in nodes) and set(self.ends("Y1")) == set(nodes))
@@ -301,9 +301,9 @@ class _Circuit:
             self.test("MCU.CAP_PATH", valid, [pin] + self.pair(cap), f"{cap} 未跨接对应的晶振脚与地",
                       "核对电容两端，排除同网、悬空或接错电源。", origin="/mcu", capacitor=cap)
             pf = quantity(self.prop(cap, "VALUE"), {"pF": 1, "nF": 1000, "uF": 1e6})
-            self.test("MCU.CAP_VALUE", None if pf is None else pf == 22, self.pair(cap),
-                      f"{cap} 容值缺失或与 {label} 最小系统不符", "核对 22 pF 负载电容。",
-                      origin="/mcu", capacitor=cap, expectedPF=22, actualPF=pf)
+            self.test("MCU.CAP_VALUE", None if pf is None else pf == SINK["capPF"], self.pair(cap),
+                      f"{cap} 容值缺失或与 {label} 最小系统不符", f"核对 {SINK['capPF']} pF 负载电容。",
+                      origin="/mcu", capacitor=cap, expectedPF=SINK["capPF"], actualPF=pf)
 
     def key(self, io, index, low, path, port):
         key = f"K{index}"
@@ -369,14 +369,13 @@ class _Circuit:
                                   origin=path, low=low, ohms=ohms, valid=path_ok and topology))
 
     def modules(self):
-        from .stm32 import arm_device
         if arm_device(self.mcu.get('device')):
             check_stm32(self)
         elif self.mcu.get("minimalSystem"):
             if self.mcu_ref:
                 self.minimal(self.mcu)
             else:
-                self.test("MCU.MODEL", None, [], "缺少受支持的最小系统型号", "核对 AT89C51 型号及位号。",
+                self.test("MCU.MODEL", None, [], "缺少受支持的最小系统型号", f"核对 {SINK['device']} 型号及位号。",
                           origin="/mcu", ref=self.mcu.get("ref"))
         for i, module in enumerate(self.manifest.get("modules", [])):
             path = f"/modules/{i}"

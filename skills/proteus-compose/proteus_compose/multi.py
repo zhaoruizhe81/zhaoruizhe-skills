@@ -8,7 +8,7 @@ from .evidence_io import digest, fingerprint
 from . import pipeline as p
 from .arm_image import load_arm_image
 from .multi_manifest import connections, is_v3 as is_v3, load_manifest, validate_v3 as validate_v3
-from .profiles import profile_for
+from .profiles import POWER, profile_for, system_for
 from .project_io import copy_files, read_project
 from .stm32 import add_system, oscillator
 
@@ -62,10 +62,11 @@ def _check_parts(data, by_ref):
         ref = node['ref']
         item = bindings[ref]
         device, properties = by_ref.get(ref, (None, {}))
-        expected = {'PROGRAM': item['program'], 'PACKAGE': item['package'], 'OSC': oscillator(node),
-                    'VDD': 'VCC', 'device': item['device']}
-        if node['device'] == 'STM32F103C8':
-            expected['CLOCK_SCALE'] = 'Off'
+        profile = profile_for({'mcu': node})
+        expected = {'PROGRAM': item['program'], 'PACKAGE': item['package'], 'OSC': oscillator(node, profile),
+                    **POWER['sharedProperties'], 'device': item['device']}
+        if (scale := system_for(profile)['clockScale']) is not None:
+            expected['CLOCK_SCALE'] = scale
         actual = dict(properties, device=device)
         for key, value in expected.items():
             if value != actual.get(key):
@@ -89,8 +90,9 @@ def check_bindings(data, project):
         raise ValueError('工程存在重复位号')
     _check_parts(data, by_ref)
     power = extracted['power']
-    if (any(power['bindings'].get(name) != 'VCC/VDD' for name in ('VCC', 'VDD')) or
-            power['rails'].get('VCC/VDD') != '3.3,POWER' or power['bindings'].get('VSS') != 'GND'):
+    shared = POWER['vccTargets'][POWER['sharedRail']]
+    if (any(power['bindings'].get(k) != v for k, v in POWER['bindings'].items()) or
+            power['rails'].get(shared) != POWER['rails'][shared]):
         raise ValueError('/vccRail: 工程供电与共用 3V3 声明不符')
     firmware(data, project.parent, adjacent=True)
     return extracted

@@ -5,13 +5,12 @@ from sys import float_info
 
 from .validation import child as _child, choice as _choice, fields as _fields
 from .manifest_common import _CONTROL, _MCU_FIELDS, _filename, _firmware, _layout, _mcu_settings, _modules
-from .profiles import canonical_pin, profile_for
+from .profiles import POWER, RAILS as _RAILS, canonical_pin, profile_for, system_for
 from .stm32 import is_arm
 
 
 _REF = re.compile(r"[A-Z][A-Z0-9_]*")
 _TERMINAL = re.compile(r"(?:PWR|GND|VCC)(?:_?[0-9]+)?|POWER|GROUND")
-_RAILS = ("VCC", "GND", "3V3", "5V")
 _RESERVED = {
     "REF", "REFERENCE", "DEVICE", "PART", "SUBPART", "PACKAGE", "SUBCKT", "PRIMITIVE",
     "MODEL", "MODFILE", "MODDLL", "DLL", "PROGRAM", "CLOCK", "MANUALEDITS", "HIDDENPROPS",
@@ -121,11 +120,10 @@ def _stm32_system(data, directory, refs, used):
         if data.get(field):
             raise ValueError(f"/{field}: STM32 当前仅支持显式 components 和 nets")
 
-    reserved = set(profile["systemPins"])
-    if "onboard" not in profile:
-        reserved.update(("PA.13", "PA.14", "PB.2"))  # SWD 和 BOOT1
-        if source == "HSE":
-            reserved.update(("PH.0", "PH.1") if profile["architecture"] == "cortex-m4" else ("PD.0", "PD.1"))
+    system = system_for(profile)
+    reserved = set(profile["systemPins"]).union(system["swdPins"], system["bootPins"])
+    if source == "HSE":
+        reserved.update(system["hsePins"])
     for pin in reserved:
         used[f"{ref}.{pin}"] = "/mcu/minimalSystem"
     return profile
@@ -147,10 +145,11 @@ def _system(data, directory, refs, used):
         for pin in pins:
             used[f"{name}.{pin}"] = origin
 
-    for name in ("Y1", "C1", "C2"):
+    system = system_for(profile)
+    for name in system['crystalParts']:
         generated(name, "/mcu/minimalSystem")
-    for pin in ("XTAL1", "XTAL2", "RST", "EA", "VCC", "GND"):
-        used[f"{ref}.{pin}"] = "/mcu/minimalSystem"
+    for pin in (*system['crystalPins'], *system['supply']):
+        used[f"{ref}.{pin.replace('$', '')}"] = "/mcu/minimalSystem"
     modules = data.get("modules", [])
     if modules:
         used.update(_modules(modules, target=ref, ports=profile["ports"]))
@@ -188,7 +187,7 @@ def _endpoint(ep, path, data, refs, profile):
                 break
         port, _, bit = pin.partition("/")[0].partition(".")
         if re.fullmatch(r"P[0-9]+", port) and bit:
-            if port not in profile["ports"] or not re.fullmatch(r"[0-7]", bit):
+            if port not in profile["ports"] or bit not in map(str, range(len(profile['ports'][port]['pins']))):
                 raise ValueError(f"{path}: MCU 端口越界 {ep}")
             if canonical_pin(data, f"{ref}.{pin}") != f"{ref}.{port}.{bit}":
                 raise ValueError(f"{path}: MCU 复用功能与物理脚不符 {ep}")
@@ -200,7 +199,7 @@ def _networks(data, refs, used, profile):
     names = {}
     supplies = {}
     stm32 = is_arm(data)
-    vcc = data.get('vccRail', '5V') if stm32 else 'VCC'
+    vcc = data.get('vccRail', POWER['defaultRail']) if stm32 else 'VCC'
 
     def connect(ep, path, rail):
         key = _endpoint(ep, path, data, refs, profile)
@@ -225,7 +224,7 @@ def _networks(data, refs, used, profile):
             raise ValueError(f"{path}: 网络至少需要两个端点")
         if not stm32:
             for j, ep in enumerate(net):
-                if ep in ("3V3", "5V"):
+                if ep in tuple(POWER['vccTargets']):
                     raise ValueError(f"{path}/{j}: 显式多电压仅支持 STM32 清单，请使用 VCC 或 GND")
         rails = [vcc if ep == "VCC" else ep for ep in net if ep in _RAILS]
         if len(rails) > 1:
@@ -260,7 +259,7 @@ def validate_v2(data, directory):
     if 'vccRail' in data:
         if not stm32:
             raise ValueError('/vccRail: 仅支持 STM32 清单')
-        _choice(data['vccRail'], '/vccRail', ('3V3', '5V'))
+        _choice(data['vccRail'], '/vccRail', tuple(POWER['vccTargets']))
     for i, item in enumerate(data.get("components", [])):
         _component(item, f"/components/{i}", refs, reserve_sys=stm32)
     _networks(data, refs, used, profile)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from .profiles import V1_DEVICE, profile_for
 
 if TYPE_CHECKING:
     from core.schematic import Schematic
@@ -12,12 +13,11 @@ def _modules(manifest: dict) -> dict[str, tuple[str, dict]]:
     version = manifest["schemaVersion"]
     mcu = manifest.get("mcu")
     if version == 1:
-        if not mcu or mcu["ref"] != "U1" or mcu["device"] != "AT89C51" or mcu["minimalSystem"] is not True:
-            raise ValueError("/mcu 仅支持位号 U1、型号 AT89C51 且 minimalSystem 为 true")
+        if not mcu or mcu["ref"] != "U1" or mcu["device"] != V1_DEVICE or mcu["minimalSystem"] is not True:
+            raise ValueError(f"/mcu 仅支持位号 U1、型号 {V1_DEVICE} 且 minimalSystem 为 true")
     elif version != 2:
         raise ValueError("/schemaVersion 仅支持版本 1 或 2")
     elif mcu:
-        from .profiles import profile_for
         profile_for(manifest)
         if mcu["minimalSystem"] is not True:
             raise ValueError("/mcu/minimalSystem 必须为 true")

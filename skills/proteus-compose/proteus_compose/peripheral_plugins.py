@@ -138,7 +138,7 @@ def bind_plugins(spec, scenario, paths=()):
         if not isinstance(ref, dict) or 'plugin' not in ref:
             continue
         wiring = _WIRING.get(interface, ())
-        fields(ref, path, ('plugin', 'version', *wiring), ('overrides',))
+        fields(ref, path, ('plugin', 'version', *wiring), ('sha256', 'overrides'))
         name = ref['plugin']
         if not isinstance(name, str) or name not in entries:
             raise ValueError(f'{path}/plugin: 未声明的外设插件 {name!r}')
@@ -147,6 +147,12 @@ def bind_plugins(spec, scenario, paths=()):
             raise ValueError(f'{path}/plugin: {name} 接口为 {meta["interface"]}，需要 {interface}')
         if ref['version'] != meta['version']:
             raise ValueError(f'{path}/version: {name} 版本不匹配，声明为 {meta["version"]}')
+        if 'sha256' in ref:
+            expected = ref['sha256']
+            if not isinstance(expected, str) or not re.fullmatch('[0-9a-f]{64}', expected):
+                raise ValueError(f'{path}/sha256: 需要 64 位小写十六进制文件摘要')
+            if expected != meta['sha256']:
+                raise ValueError(f'{path}/sha256: {name} 文件摘要不匹配，期望 {expected}，实际 {meta["sha256"]}')
         overrides = ref.get('overrides', {})
         if not isinstance(overrides, dict):
             raise ValueError(path + '/overrides: 需要配置对象')

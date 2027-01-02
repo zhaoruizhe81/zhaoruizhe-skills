@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "devices": ["STM32F401CB", "STM32F401CC"],
+      "package": "QFN50P700X700X60-49",
+      "version": "1.0.0",
+      "source": "https://www.st.com/resource/en/datasheet/stm32f401cb.pdf",
+      "guidance": "https://www.st.com/resource/en/application_note/an4899-stm32-microcontroller-gpio-hardware-settings-and-lowpower-consumption-stmicroelectronics.pdf",
+      "pins": {"PA0": ["10"], "PB6": ["42"], "PB7": ["43"]},
+      "supply": {
+        "power": {"name": "VDD", "pads": ["24", "36", "48"]},
+        "ground": {"name": "VSS", "pads": ["23", "35", "47"]},
+        "minV": 2, "maxV": 3.6, "activeMinV": 1.7, "absoluteMaxV": 4,
+        "section": "DS9716 Rev 11 tables 8, 11, 14, 55"
+      },
+      "reference": {
+        "power": {"name": "VREF+", "pads": ["9"]},
+        "ground": {"name": "VSSA/VREF-", "pads": ["8"]},
+        "maxDeltaV": 0.3
+      },
+      "digital": {
+        "absoluteMinV": -0.3, "absoluteAboveSupplyV": 4,
+        "absoluteSection": "DS9716 Rev 11 tables 8, 11",
+        "minV": -0.3, "maxV": 5.5, "pulledAboveSupplyV": 0.3,
+        "section": "DS9716 Rev 11 tables 8, 14 note 6"
+      },
+      "analog": {"pins": ["PA0"], "section": "DS9716 Rev 11 tables 8, 14, 66 (VAIN)"},
+      "sink": [
+        {"fromV": 2, "iolMa": 6, "volMaxV": 0.4},
+        {"fromV": 2.7, "iolMa": 8, "volMaxV": 0.4}
+      ]
+    }
+  ]
+}

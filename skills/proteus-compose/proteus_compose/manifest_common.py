@@ -1,6 +1,7 @@
 """Shared manifest field, firmware and module checks, independent of schema dispatch."""
 
 import re
+from .profiles import V1_DEVICE
 
 from .validation import choice as _choice
 from .validation import fields as _fields
@@ -55,7 +56,7 @@ def _firmware(value, directory, extensions=(".hex",)):
 
 
 def _mcu_settings(mcu, directory):
-    _choice(mcu["device"], "/mcu/device", ("AT89C51",))
+    _choice(mcu["device"], "/mcu/device", (V1_DEVICE,))
     _positive(mcu["clockHz"], "/mcu/clockHz")
     if mcu["minimalSystem"] is not True:
         raise ValueError("/mcu/minimalSystem: 必须为 true")

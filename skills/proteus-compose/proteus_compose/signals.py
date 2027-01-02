@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .evidence_io import fingerprint
-from .profiles import canonical_pin, profile_for
-from .stm32 import is_arm, oscillator, supply_pins
+from .profiles import POWER, RAILS, canonical_pin, profile_for, system_for
+from .stm32 import is_arm, oscillator
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class Connection:
 
     @property
     def supply(self):
-        return next((p for p in self.pins if p in ('VCC', 'GND', '3V3', '5V')), None)
+        return next((p for p in self.pins if p in RAILS), None)
 
 
 class CircuitMap:
@@ -53,7 +53,7 @@ class CircuitMap:
                 label = f'{ref}.{port}'
                 self.ports[label] = port
                 if not is_arm(manifest):
-                    self.initial[label] = 0xFF
+                    self.initial[label] = (1 << len(data['pins'])) - 1
                 for bit, number in enumerate(data['pins']):
                     if number is None:
                         continue
@@ -72,8 +72,8 @@ class CircuitMap:
         self.devices = bind(self)
 
     def _add(self, origin, pins, name=None):
-        ends = tuple(self.manifest.get('vccRail', '5V') if ep == 'VCC' and is_arm(self.manifest) else canonical_pin(self.manifest, ep)
-                     for ep in pins)
+        vcc = self.manifest.get('vccRail', POWER['defaultRail']) if is_arm(self.manifest) else 'VCC'
+        ends = tuple(vcc if ep == 'VCC' else canonical_pin(self.manifest, ep) for ep in pins)
         net = Connection(origin, ends, name)
         self.nets.append(net)
         members = [self.pins[ep] for ep in ends if ep in self.pins]
@@ -156,13 +156,14 @@ class CircuitMap:
                     or (not arm and part['properties'].get('CLOCK') != str(mcu['clockHz']))
                     or part['properties'].get('PROGRAM') != mcu['firmware'].split('/')[-1]):
                 raise ValueError('/mcu: 快照的器件、时钟或固件文件名不符')
+            system = system_for(self.profile)
+            wired = set(system['bootPins'])
             if arm:
-                board = part['device'] == 'BLUEPILL'
-                hse = mcu.get('clockSource', 'HSI') == 'HSE'
+                if mcu.get('clockSource') == 'HSE':
+                    wired.update(system['hsePins'])
                 props = part['properties']
-                f401 = self.profile['architecture'] == 'cortex-m4'
                 if (props.get('PACKAGE', '') != self.profile['package'] or
-                        props.get('CLOCK_SCALE') != (None if f401 else 'Off') or props.get('OSC') != oscillator(mcu)):
+                        props.get('CLOCK_SCALE') != system['clockScale'] or props.get('OSC') != oscillator(mcu, self.profile)):
                     raise ValueError('/mcu: 封装或外部时钟属性不符')
             connected = {ep for n in self.nets for ep in n.pins}
             for ep, pin in self.pins.items():
@@ -170,21 +171,16 @@ class CircuitMap:
                 if (entry['number'] != str(pin.number) or (not arm and entry['type'] != 'BIDIR')
                         or entry['hidden'] or entry['use'] != self.uses.get(ep)):
                     raise ValueError(f'{ep} 物理脚号、类型或端口用途不符')
-                system = arm and not board and (ep.endswith('.PB.2') or hse and ep.endswith(
-                    ('.PH.0', '.PH.1') if f401 else ('.PD.0', '.PD.1')))
-                if not system and ep not in connected and len(nets[entry['net']]['pins']) != 1:
+                if ep.partition('.')[2] not in wired and ep not in connected and len(nets[entry['net']]['pins']) != 1:
                     raise ValueError(f'{ep} 存在未声明连接')
             for name, number in self.profile['systemPins'].items():
                 if part['pins'][name]['number'] != str(number).split('/')[0]:
                     raise ValueError(f'/mcu: {name} 物理脚号不符')
                 if '/' in str(number) and part['pins'][name].get('numbers') != str(number).split('/'):
                     raise ValueError(f'/mcu: {name} 同名供电脚号不全')
-                if name in ('VCC', 'GND') and not part['pins'][name]['hidden']:
+                if not arm and name in system['hiddenPowerPins'] and not part['pins'][name]['hidden']:
                     raise ValueError(f'/mcu: {name} 隐藏电源脚不符')
-            supplies = [('VCC', 'VCC'), ('GND', 'GND'), ('$EA$', 'VCC'), ('RST', 'GND')]
-            if arm:
-                supplies = supply_pins(self.profile).items()
-            for name, rail in supplies:
+            for name, rail in system['supply'].items():
                 if nets[part['pins'][name]['net']]['supply'] != rail:
                     raise ValueError(f'/mcu: {name} 应接 {rail}')
         for i, comp in enumerate(self.manifest.get('components', [])):

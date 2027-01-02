@@ -101,18 +101,16 @@ def verify_firmware(source, firmware):
 
 
 def _profile(row):
-    from .profiles import is_f401, profile_for
+    from .profiles import device_profile, system_for
     model, props = row['device'], row['properties']
-    profile = {'AT89C51': 'at89c51', 'STM32F103C8': 'stm32f103c8t6', 'BLUEPILL': 'bluepill'}.get(model)
-    if is_f401(model):
-        profile = model.lower() + ('u6' if model[-2] == 'C' else 't6')
-    if not profile:
+    doc = device_profile(model)
+    if not doc:
         raise EvidenceMissing(f"{row['ref']}.PROGRAM 未验证型号 {model}")
-    doc = profile_for({'mcu': {'profile': profile, 'device': model}})
-    expected = 'DIL40' if model == 'AT89C51' else doc['package']
+    expected = system_for(doc)['package']
     require(props.get('PACKAGE', '') == expected, f"{row['ref']}.PROGRAM 封装应为 {expected!r}")
-    if model == 'AT89C51':
-        require(props.get('ROM') == '4096', f"{row['ref']} ROM 应为 4096 字节")
+    if doc['architecture'] == 'mcs51':
+        size = str(doc['programBytes'])
+        require(props.get('ROM') == size, f"{row['ref']} ROM 应为 {size} 字节")
     return doc
 
 
@@ -146,8 +144,8 @@ def validate_firmware(project, data, override=None):
         row = component(data, ref)
         profile = _profile(row)
         try:
-            if row['device'] == 'AT89C51':
-                require(path.suffix.lower() == '.hex', 'AT89C51 仅支持 Intel HEX')
+            if profile['architecture'] == 'mcs51':
+                require(path.suffix.lower() == '.hex', f"{profile['device']} 仅支持 Intel HEX")
                 parse_hex(raw)
             else:
                 load_arm_image(raw, path.suffix, profile)

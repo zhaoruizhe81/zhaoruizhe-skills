@@ -6,15 +6,15 @@ from fractions import Fraction
 from itertools import pairwise
 from operator import itemgetter
 
+from .electrical_profiles import load_profiles
 from .erc_loads import quantity
-from .erc_stm32 import PF
 from .project_erc_model import status
 from .project_erc_rules import SOURCES, _fields, _modes, _rails
 
 _TIME = itemgetter(0)
 _WINDOW = {'source', 'pins', 'startPs', 'endPs'}
 _OPTIONAL = {'digital', 'analog', 'rails', 'limits', 'maxGapPs', 'releaseByPs', 'bus', 'rise'}
-_F401_PADS = {'PA0': '10', 'PB6': '42', 'PB7': '43'}
+_PF = {'pF': 1, 'nF': 1000, 'uF': 1e6}
 _RC_FACTOR = Fraction('0.8473')
 
 
@@ -26,7 +26,7 @@ def _sha(value, path):
 
 def _bind(c, project, spec, capture):
     required = {'schemaVersion', 'projectSha256', 'windows'}
-    _fields(spec, required, required | {'firmwareSha256', 'captureSha256'}, '/dynamic')
+    _fields(spec, required, required | {'firmwareSha256', 'captureSha256', 'electricalProfile'}, '/dynamic')
     if type(spec['schemaVersion']) is not int or spec['schemaVersion'] != 1:
         raise ValueError('/dynamic/schemaVersion 需要整数 1')
     if _sha(spec['projectSha256'], 'projectSha256') != project:
@@ -150,7 +150,7 @@ def _bias(c, key, pins, states, rails, *, bus=False):
             continue
         ref = ep.split('.')[0]
         if bus and c.device(ref) == 'CAP' and any(_rail(c, p) == 'GND' for p in c.pair(ref)):
-            value = quantity(c.prop(ref, 'VALUE'), PF)
+            value = quantity(c.prop(ref, 'VALUE'), _PF)
             if value and 1e-9 <= value <= 1e12:
                 caps[ref] = value
                 continue
@@ -238,47 +238,83 @@ def _range(points, covered, bounds):
     return (False if bad else covered), bad
 
 
-def _ft_info(c, ep, state, rails):
+def _pad_pin(c, ref, pin):
+    ep = f"{ref}.{pin['name']}"
+    return ep if ep in c.pins and sorted(c.pins[ep]['pads']) == sorted(pin['pads']) else None
+
+
+def _power_pin(c, ref, profiles, *, fallback=False):
+    profile = profiles.get(c.device(ref))
+    if profile and c.prop(ref, 'PACKAGE') == profile['package']:
+        return _pad_pin(c, ref, profile['supply']['power'])
+    return c.pin(ref, 'VDD') or (c.pin(ref, 'VCC') if fallback else None)
+
+
+def _pin_info(c, ep, state, rails, profiles):
     ref, name = ep.split('.', 1)
-    vdd = rails.get(_rail(c, c.pin(ref, 'VDD')))
+    profile = profiles.get(c.device(ref))
+    vdd = rails.get(_rail(c, _power_pin(c, ref, profiles)))
     info = {'device': c.device(ref), 'package': c.prop(ref, 'PACKAGE'), 'pads': c.pins[ep]['pads'],
             'mode': state['mode'], 'pull': state.get('pull'), 'vddV': vdd}
-    known = (info['device'] in ('STM32F401CB', 'STM32F401CC') and info['package'] == 'QFN50P700X700X60-49'
-             and name in _F401_PADS and info['pads'] == [_F401_PADS[name]] and vdd is not None
-             and _rail(c, c.pin(ref, 'VSS')) == 'GND')
-    return known, info
+    if (not profile or profile['package'] != info['package'] or name not in profile['pins'] or
+            sorted(info['pads']) != sorted(profile['pins'][name]) or vdd is None or
+            _rail(c, _pad_pin(c, ref, profile['supply']['ground'])) != 'GND'):
+        return None, info
+    info.update(source=profile['source'], version=profile['version'], section=profile['supply']['section'])
+    return profile, info
 
 
-def _domain(c, ep, state, rails, points, covered):
+def _reference(c, ref, rails, profile):
+    ref_pins = profile['reference']
+    return (rails.get(_rail(c, _pad_pin(c, ref, ref_pins['power']))),
+            _rail(c, _pad_pin(c, ref, ref_pins['ground'])))
+
+
+def _above(vdd, offset):
+    # 按十进制声明值相加，避免浮点误差使恰好等于上限的读数被误判。
+    return float(Fraction(str(vdd)) + Fraction(str(offset)))
+
+
+def _input_max(digital, vdd, pull):
+    if pull == 'none':
+        return digital['maxV'] if 'maxV' in digital else _above(vdd, digital['aboveSupplyV'])
+    if pull in ('up', 'down') and 'pulledAboveSupplyV' in digital:
+        return _above(vdd, digital['pulledAboveSupplyV'])
+    return None
+
+
+def _domain(c, ep, state, rails, points, covered, profiles=None):
     ref, name = ep.split('.', 1)
-    known, info = _ft_info(c, ep, state, rails)
+    if profiles is None:
+        profiles, _ = load_profiles({})
+    profile, info = _pin_info(c, ep, state, rails, profiles)
     vdd = info['vddV']
-    if not known:
+    if not profile:
         return None, dict(info, reason='缺少对应型号、封装、焊盘或供电条件的限值依据')
-    info.update(source=SOURCES['F401']['url'], section='DS9716 Rev 11 tables 8, 11')
-    if state['mode'] != 'analog':
-        info['absoluteV'] = [-0.3, vdd + 4]
+    supply, digital = profile['supply'], profile.get('digital')
+    if digital and state['mode'] != 'analog':
+        info.update(section=digital['absoluteSection'],
+                    absoluteV=[digital['absoluteMinV'], _above(vdd, digital['absoluteAboveSupplyV'])])
         _, bad = _range(points, covered, info['absoluteV'])
         if bad:
             return False, dict(info, firstViolation=bad)
-    if not 2 <= vdd <= 3.6:
+    if not supply['minV'] <= vdd <= supply['maxV']:
         return None, dict(info, reason='绝对最大值未越界不足以确认该供电状态的工作范围')
-    if name == 'PA0' and state['mode'] == 'analog':
-        upper, lower = c.pin(ref, 'VREF+'), c.pin(ref, 'VSSA')
-        vref = rails.get(_rail(c, upper))
-        info.update(vrefV=vref, section='DS9716 Rev 11 tables 8, 14, 66 (VAIN)')
-        if (vref != vdd or _rail(c, lower) != 'GND' or state.get('pull') != 'none'
-                or c.pins[upper]['pads'] != ['9'] or c.pins[lower]['pads'] != ['8']):
-            return None, dict(info, reason='需确认 VDDA/VREF+ 与 VDD 同电压、模拟地和内部偏置')
+    if state['mode'] == 'analog' and name in profile.get('analog', {}).get('pins', ()):
+        vref, ground = _reference(c, ref, rails, profile)
+        info.update(vrefV=vref, section=profile['analog']['section'])
+        if vref != vdd or ground != 'GND' or state.get('pull') != 'none':
+            return None, dict(info, reason='需确认参考电源与主电源等压、模拟地和内部偏置')
         bounds = [0, vref]
-    elif state['mode'] == 'input' and state.get('pull') is not None:
-        # 以十进制声明值计算阈值，避免把 3.3 V + 0.3 V 的边界误判为低于 3.6 V。
-        from decimal import Decimal
-        bounds = [-0.3, 5.5 if state['pull'] == 'none' else float(Decimal(str(vdd)) + Decimal('0.3'))]
-        info.update(section='DS9716 Rev 11 tables 8, 14 note 6')
+    elif digital and state['mode'] == 'input':
+        upper = _input_max(digital, vdd, state.get('pull'))
+        if upper is None:
+            return None, dict(info, reason='缺少该内部偏置下的输入限值')
+        bounds = [digital['minV'], upper]
+        info.update(section=digital['section'])
     else:
-        return None, dict(info, reason='缺少该工作模式的适用范围，输出释放不套用 FT 数字输入条件',
-                          guidance=SOURCES['GPIO']['url'])
+        return None, dict(info, reason='缺少该工作模式的适用范围，输出释放不套用数字输入条件',
+                          guidance=profile.get('guidance'))
     ok, bad = _range(points, covered, bounds)
     return ok, dict(info, operatingV=bounds, firstViolation=bad)
 
@@ -356,58 +392,65 @@ def _rc(config, bias, resistance, test):
          '一阶 RC 估算超过上升时限或缺少阻容、时限与来源')
 
 
-def _supply(c, ref, rails, info, active):
-    analog, ground = c.pin(ref, 'VREF+'), c.pin(ref, 'VSSA')
+def _supply(c, ref, rails, info, active, profile):
+    supply = profile['supply']
     vdd = info['vddV']
-    vdda = rails.get(_rail(c, analog))
-    info.update(vddaV=vdda, analogGround=_rail(c, ground), source=SOURCES['F401']['url'],
-                section='DS9716 Rev 11 tables 8, 11, 14, 55')
-    if vdd > 4 or active and not 1.7 <= vdd <= 3.6:
+    if 'reference' in profile:
+        vdda, ground = _reference(c, ref, rails, profile)
+        info.update(vddaV=vdda, analogGround=ground)
+    if vdd > supply['absoluteMaxV'] or active and not supply['activeMinV'] <= vdd <= supply['maxV']:
         return False
-    if (vdda is None or info['analogGround'] != 'GND' or c.pins[analog]['pads'] != ['9'] or
-            c.pins[ground]['pads'] != ['8']):
-        return None
-    if vdda > 4 or abs(Fraction(str(vdda)) - Fraction(str(vdd))) > Fraction('0.3'):
-        return False
-    return True if 2 <= vdd <= 3.6 and vdda == vdd else None
+    if 'reference' in profile:
+        if vdda is None or ground != 'GND':
+            return None
+        delta = abs(Fraction(str(vdda)) - Fraction(str(vdd)))
+        if vdda > supply['absoluteMaxV'] or delta > Fraction(str(profile['reference']['maxDeltaV'])):
+            return False
+        if vdda != vdd:
+            return None
+    return True if supply['minV'] <= vdd <= supply['maxV'] else None
 
 
-def _bus_pin(c, ep, state, rails, resistance, voltage, released, test):
+def _bus_pin(c, ep, state, rails, resistance, voltage, released, test, profiles):
     ref = ep.split('.')[0]
-    known, info = _ft_info(c, ep, state, rails)
+    profile, info = _pin_info(c, ep, state, rails, profiles)
     vdd = info['vddV']
     info.update(pullupV=voltage, level=state.get('level'))
-    powered = _supply(c, ref, rails, info, state.get('level') == 'low') if known else None
-    if known:
-        test('SUPPLY', powered, 'F401 供电与工作模式符合条件，VDD 与 VDDA 等压并共地', info.copy(),
+    powered = None
+    if profile:
+        powered = _supply(c, ref, rails, info, state.get('level') == 'low', profile)
+        test('SUPPLY', powered, '供电与工作模式符合器件条件，已声明的参考电源等压共地', info.copy(),
              '供电超限或当前供电不足以采用器件工作参数', [ep])
     if state['mode'] == 'openDrain':
         ok, sink = None, dict(info, equivalentOhms=float(resistance) if resistance else None)
         if powered and state.get('pull') == 'none':
-            ma = 8 if vdd >= 2.7 else 6
-            sink.update(iolMa=ma, volMaxV=0.4)
-            if resistance and voltage > 0.4:
-                delta = (Fraction(str(voltage)) - Fraction('0.4')) * 1000
-                sink.update(minOhms=float(delta / ma), requiredMa=float(delta / resistance))
-                ok = resistance >= delta / ma
-        test('SINK', ok, '每个开漏脚独立满足 VOL ≤ 0.4 V 的上拉负载', sink,
+            band = next((b for b in reversed(profile.get('sink', ())) if vdd >= b['fromV']), None)
+            if band:
+                sink.update(iolMa=band['iolMa'], volMaxV=band['volMaxV'])
+                if resistance and voltage > band['volMaxV']:
+                    delta = (Fraction(str(voltage)) - Fraction(str(band['volMaxV']))) * 1000
+                    minimum = delta / Fraction(str(band['iolMa']))
+                    sink.update(minOhms=float(minimum), requiredMa=float(delta / resistance))
+                    ok = resistance >= minimum
+        test('SINK', ok, '每个开漏脚独立满足对应 VOL 保证条件的上拉负载', sink,
              '单脚所需灌电流超过保证条件或器件、供电和负载缺证', [ep])
     if not released:
         return
     ok = None
-    if known and voltage is not None and state['mode'] != 'analog':
-        absolute = Fraction(str(vdd)) + 4
-        info.update(absoluteMaxV=float(absolute), guidance=SOURCES['GPIO']['url'])
+    if profile and 'digital' in profile and voltage is not None and state['mode'] != 'analog':
+        digital = profile['digital']
+        absolute = Fraction(str(vdd)) + Fraction(str(digital['absoluteAboveSupplyV']))
+        info.update(absoluteMaxV=float(absolute), guidance=profile.get('guidance'), section=digital['absoluteSection'])
         if Fraction(str(voltage)) > absolute:
             ok = False
         elif powered and state['mode'] == 'input' and state.get('pull') == 'none':
-            info['operatingMaxV'] = 5.5
-            ok = voltage <= 5.5
+            info.update(operatingMaxV=_input_max(digital, vdd, 'none'), section=digital['section'])
+            ok = voltage <= info['operatingMaxV']
     test('TOLERANCE', ok, '释放后的稳态上拉电压满足该端点当前供电和模式的耐压条件', info,
          '释放路径越界或缺少该模式和供电下的耐压依据', [ep])
 
 
-def _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test):
+def _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test, profiles):
     config = row['bus']
     resistance, voltage = _pullup(bias, bias_ok, drive, test)
     _rc(config, bias, resistance, test)
@@ -417,12 +460,12 @@ def _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs
     for ep in pins:
         if c.pins[ep]['type'] not in ('PASSIVE', 'POWER'):
             state = states.get(ep, {'mode': 'input' if c.pins[ep]['type'] == 'INPUT' else 'unknown'})
-            _bus_pin(c, ep, state, rails, resistance, voltage, released, test)
+            _bus_pin(c, ep, state, rails, resistance, voltage, released, test, profiles)
     if released:
         _rise(points, covered, obs, 0, voltage, config.get('maxRisePs') if config.get('source') else None, test)
 
 
-def _window(c, row, key, states, rails, path, capture):
+def _window(c, row, key, states, rails, path, capture, profiles):
     start, end = row['startPs'], row['endPs']
     pins = c.raw[key]['pins']
     digital = _stream(capture, key, row, 'digital', path)
@@ -449,8 +492,8 @@ def _window(c, row, key, states, rails, path, capture):
     test('CONTENTION', False if conflict else None if pending else True,
          '无相反极性驱动', drive, '存在相反驱动或缺少驱动状态')
     for ref in sorted({ep.split('.')[0] for ep in states}):
-        supply = c.pin(ref, 'VDD') or c.pin(ref, 'VCC')
-        if not supply:
+        supply = _power_pin(c, ref, profiles, fallback=True)
+        if not supply and c.device(ref) not in profiles:
             continue
         rail = _rail(c, supply)
         voltage = rails.get(rail)
@@ -495,13 +538,13 @@ def _window(c, row, key, states, rails, path, capture):
         rise = row['rise']
         _rise(points, covered, obs, rise['lowV'], rise['highV'], rise['maxRisePs'], test)
     if 'bus' in row:
-        _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test)
+        _bus(c, row, pins, states, rails, drive, bias, bias_ok, points, covered, obs, test, profiles)
     paths = [v for v in [direct_v, *(r['voltage'] for r in bias['resistors'].values())] if v is not None]
     for ep, state in states.items():
-        vdd = rails.get(_rail(c, c.pin(ep.split('.')[0], 'VDD')))
+        vdd = rails.get(_rail(c, _power_pin(c, ep.split('.')[0], profiles)))
         cross = vdd is not None and any(v > vdd for v in paths)
         if voltage_test or cross:
-            ok, info = _domain(c, ep, state, rails, points, covered)
+            ok, info = _domain(c, ep, state, rails, points, covered, profiles)
             test('DOMAIN', ok, '满足该引脚当前模式下的电压范围', dict(info, sampled=bool(points), pathsV=paths),
                  '引脚实测电压越界或缺少适用条件、模拟证据和器件依据', [ep])
     if not voltage_test and not ('digital' in row or active or released or unknown):
@@ -522,9 +565,10 @@ def _consistent_rails(windows):
                 latest[rail] = row['endPs'], voltage, index
 
 
-def evaluate(c, project, spec, capture):
+def evaluate(c, project, spec, capture, *, dynamic_dir=None):
     capture = capture or {}
     _bind(c, project, spec, capture)
+    profiles, records = load_profiles(spec, dynamic_dir)
     first = len(c.assessments)
     windows, last = [], {}
     for i, row in enumerate(spec['windows']):
@@ -535,7 +579,7 @@ def evaluate(c, project, spec, capture):
         last[key] = row['endPs']
         c.phase = f'dynamic/{i}'
         try:
-            windows.append(_window(c, row, key, states, {'GND': 0, **rails}, path, capture))
+            windows.append(_window(c, row, key, states, {'GND': 0, **rails}, path, capture, profiles))
         finally:
             c.phase = None
     rows = c.assessments[first:]
@@ -549,5 +593,6 @@ def evaluate(c, project, spec, capture):
         groups['rise'] = ('RISE',)
     checks = {k: status([r for r in rows if r['rule'].split('.')[1] in names]) for k, names in groups.items()}
     return {'status': status(rows), 'checks': checks, 'windows': windows, 'projectSha256': project,
+            'electricalProfiles': records,
             'captureSha256': capture.get('reportSha256'), 'timeUnit': 'ps', 'interval': '[startPs,endPs)',
             'scope': '仅所列时窗。驱动、使能、供电来自声明。网电平不证明驱动主体，解算点之间的峰值未测。'}

@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "L293D": {
+      "url": "https://www.st.com/resource/en/datasheet/l293d.pdf",
+      "section": "July 2003 pp. 1–3, Pin connections / Electrical characteristics",
+      "scope": "ST L293D (Powerdip) / L293DD (SO)，仅静态供电，未核热设计和峰值电流。"
+    },
+    "AT89C51": {
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf",
+      "section": "pp. 3, 10 DC Characteristics note 1",
+      "scope": "稳态灌电流外部限流值，超出 VOL 测试电流后不保证输出低压。"
+    },
+    "F401": {
+      "url": "https://www.st.com/resource/en/datasheet/stm32f401cb.pdf",
+      "section": "DS9716 Rev 11 tables 8, 11, 14, 54",
+      "scope": "CB/CC PA0、PB6、PB7 数字输入，正常供电，禁用内部上下拉。绝对最大值不作工作条件。"
+    },
+    "GPIO": {
+      "url": "https://www.st.com/resource/en/application_note/an4899-stm32-microcontroller-gpio-hardware-settings-and-lowpower-consumption-stmicroelectronics.pdf",
+      "section": "AN4899 Rev 4 §§5.2.2, 6.3",
+      "scope": "FT 输入模式与断电条件，具体限值以器件手册为准。"
+    },
+    "I2C": {
+      "url": "https://www.nxp.com/docs/en/user-guide/UM10204.pdf",
+      "section": "Rev 7.0 §§3.1.1, 7.1",
+      "scope": "普通双向 I²C，未校核上升时间或单主无拉伸的推挽 SCL。"
+    },
+    "F103": {
+      "url": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf#page=28",
+      "section": "DS5319 Rev 20 tables 5, 9, 36",
+      "scope": "F103C8 标准 GPIO。BOOT0 按最小系统约定另验。"
+    },
+    "models": {
+      "section": "Proteus 8.17 / ROOT.DSN DEVICE，erc_loads.check_model_supplies",
+      "scope": "OLED12864I2C 的 VCC 接 3.3/5 V，MOTOR-PWMSERVO 接 5 V，GND 接地。仅核仿真模型。"
+    }
+  },
+  "passives": [
+    "BUTTON",
+    "CAP",
+    "CRYSTAL",
+    "LED-GREEN",
+    "LED-RED",
+    "POT-HG",
+    "PULLUP",
+    "RES"
+  ],
+  "modelRails": {
+    "OLED12864I2C": [
+      "3V3",
+      "5V",
+      "VCC"
+    ],
+    "MOTOR-PWMSERVO": [
+      "5V",
+      "VCC"
+    ]
+  },
+  "bridges": {
+    "L293D": {
+      "packages": {
+        "DIL16": {
+          "VS": [
+            "8"
+          ],
+          "VSS": [
+            "16"
+          ],
+          "GND": [
+            "4",
+            "5",
+            "12",
+            "13"
+          ]
+        },
+        "SO20W": {
+          "VS": [
+            "10"
+          ],
+          "VSS": [
+            "20"
+          ],
+          "GND": [
+            "4",
+            "5",
+            "6",
+            "7",
+            "14",
+            "15",
+            "16",
+            "17"
+          ]
+        }
+      },
+      "default": "DIL16",
+      "logicMinV": 4.5,
+      "maxV": 36,
+      "rule": "MODEL.L293D_SUPPLY"
+    }
+  },
+  "sink": {
+    "device": "AT89C51",
+    "profile": "at89c51",
+    "supply": "VCC",
+    "nominalV": 5.0,
+    "portMa": {
+      "P0": 26,
+      "P1": 15,
+      "P2": 15,
+      "P3": 15
+    },
+    "pinMa": 10,
+    "chipMa": 71,
+    "gpioSource": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=3",
+    "manual": "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10",
+    "sdf": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF",
+    "openDrainPrefix": "P0.",
+    "crystal": [
+      "XTAL1",
+      "XTAL2"
+    ],
+    "capPF": 22,
+    "rails": {
+      "RST": "GND",
+      "EA": "VCC",
+      "VCC": "VCC",
+      "GND": "GND"
+    },
+    "ground": "GND"
+  },
+  "leds": {
+    "LED-GREEN": {
+      "vfV": 2.2,
+      "imaxMa": 10,
+      "source": "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF#L21"
+    }
+  },
+  "arm": {
+    "supply": "VDD",
+    "nominalV": 3.3,
+    "ground": "VSS",
+    "nonFtDevices": [
+      "STM32F103C8"
+    ],
+    "marginV": 0.3,
+    "nonFtSources": [
+      "F103"
+    ],
+    "ftSources": [
+      "F401",
+      "GPIO"
+    ],
+    "ftDevices": [
+      "STM32F401CB",
+      "STM32F401CC"
+    ]
+  },
+  "blocks": {
+    "AT89C51": 20,
+    "74LS160": 18,
+    "74LS10": 18,
+    "7SEG-BCD": 18,
+    "7SEG-COM-ANODE": 18,
+    "7SEG-MPX2-CC": 18
+  }
+}

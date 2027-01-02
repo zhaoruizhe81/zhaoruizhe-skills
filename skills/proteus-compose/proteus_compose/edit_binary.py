@@ -5,6 +5,7 @@ import struct
 
 from .evidence_io import EvidenceMissing
 from .validation import require
+from .profiles import V1_DEVICE, V1_SYSTEM
 from . import injection_binary as binary
 
 
@@ -150,7 +151,7 @@ def changes(row, field, old, new):
         return {field: new}
     rules = {('RES', 'VALUE'): ('RES40', r'[RkKM]?'), ('CAP', 'VALUE'): ('CAP10', r'[pnum]?F'),
              ('CRYSTAL', 'VALUE'): ('XTAL18', r'[kKM]?Hz'), ('CRYSTAL', 'FREQ'): ('XTAL18', r'[kKM]?Hz'),
-             ('CLOCK', 'CLOCK'): ('NULL', r'[kKM]?Hz'), ('AT89C51', 'CLOCK'): ('DIL40', '')}
+             ('CLOCK', 'CLOCK'): ('NULL', r'[kKM]?Hz'), (V1_DEVICE, 'CLOCK'): (V1_SYSTEM['package'], '')}
     if (model, field) not in rules:
         raise EvidenceMissing(f'尚未验证 {ref} {model}.{field} 的写入')
     package, suffix = rules[model, field]
@@ -160,8 +161,9 @@ def changes(row, field, old, new):
         valid = valid or re.fullmatch(r'[0-9]+[RkKM][0-9]+', new)
     require(len(new) <= 24 and valid
             and re.search('[1-9]', new), f'{ref}.{field} 数值或单位错误 {new!r}')
-    if model == 'AT89C51':
-        require(new.isdigit() and int(new) <= 24000000, f'{ref}.CLOCK 需要整数 Hz，最高 24 MHz')
+    if model == V1_DEVICE:
+        limit = V1_SYSTEM['maxClockHz']
+        require(new.isdigit() and int(new) <= limit, f'{ref}.CLOCK 需要整数 Hz，最高 {limit / 1e6:g} MHz')
     if model == 'CRYSTAL':
         require(props.get('VALUE') == props.get('FREQ'), f'{ref} VALUE 与 FREQ 冲突')
         return dict(VALUE=new, FREQ=new)

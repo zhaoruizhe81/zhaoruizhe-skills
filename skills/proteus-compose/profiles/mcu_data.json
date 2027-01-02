@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "implicitProfiles": {"AT89C51": "at89c51"},
+  "power": {
+    "rails": {"GND": "0,POWER", "VCC/VDD": "3.3,POWER", "+5V": "5,POWER"},
+    "bindings": {"VDD": "VCC/VDD", "VCC": "VCC/VDD", "VSS": "GND"},
+    "defaultRail": "5V", "sharedRail": "3V3", "sharedProperties": {"VDD": "VCC"},
+    "vccTargets": {"3V3": "VCC/VDD", "5V": "+5V"}, "fiveVoltRails": ["5V", "VCC"]
+  },
+  "families": {
+    "at89c51": {
+      "models": {"at89c51": {"device": "AT89C51"}},
+      "architecture": "mcs51", "ports": ["P0", "P1", "P2", "P3"], "portWidth": 8, "pinCount": 40,
+      "system": {
+        "package": "DIL40", "hiddenPowerPins": ["VCC", "GND"], "maxClockHz": 24000000,
+        "supply": {"VCC": "VCC", "GND": "GND", "$EA$": "VCC", "RST": "GND"},
+        "crystalPins": ["XTAL1", "XTAL2"], "crystalParts": ["Y1", "C1", "C2"]
+      }
+    },
+    "stm32f103c8t6": {
+      "models": {"stm32f103c8t6": {"device": "STM32F103C8"}},
+      "defaults": "stm32", "architecture": "cortex-m3", "ports": ["PA", "PB", "PC", "PD"], "portWidth": 16, "pinCount": 48,
+      "system": {
+        "supply": {"VDD": "3V3", "VSS": "GND", "VDDA": "3V3", "VBAT": "3V3", "VSSA": "GND"},
+        "hseLabels": ["OSCIN_PD0", "OSCOUT_PD1"],
+        "layout": {
+          "SYSB": [24, -33], "SYSB1": [-12, -20], "SYSR": [24, 2], "SYSC": [24, -4],
+          "decoupling": [-17, 12, 12], "SYSY": [26, -22], "SYSCX1": [34, -16], "SYSCX2": [34, -28]
+        }
+      }
+    },
+    "bluepill": {
+      "models": {"bluepill": {"device": "BLUEPILL"}},
+      "defaults": "stm32", "architecture": "cortex-m3", "ports": ["PA", "PB", "PC", "PD"], "portWidth": 16, "pinCount": 48,
+      "unavailable": [5, 6, 8, 9, 20, 23, 24, 34, 35, 36, 37, 44, 47, 48],
+      "system": {
+        "boardName": "Blue Pill", "bbox": [2, -19, 12, 1], "resetPin": "RESET",
+        "bootLabels": [], "swdPins": [], "hseLabels": []
+      }
+    },
+    "stm32f401": {
+      "models": {
+        "stm32f401cbu6": {"device": "STM32F401CB", "package": "C", "density": "B"},
+        "stm32f401ccu6": {"device": "STM32F401CC", "package": "C", "density": "C"},
+        "stm32f401cdu6": {"device": "STM32F401CD", "package": "C", "density": "D"},
+        "stm32f401ceu6": {"device": "STM32F401CE", "package": "C", "density": "E"},
+        "stm32f401rbt6": {"device": "STM32F401RB", "package": "R", "density": "B"},
+        "stm32f401rct6": {"device": "STM32F401RC", "package": "R", "density": "C"},
+        "stm32f401rdt6": {"device": "STM32F401RD", "package": "R", "density": "D"},
+        "stm32f401ret6": {"device": "STM32F401RE", "package": "R", "density": "E"},
+        "stm32f401vbt6": {"device": "STM32F401VB", "package": "V", "density": "B"},
+        "stm32f401vct6": {"device": "STM32F401VC", "package": "V", "density": "C"},
+        "stm32f401vdt6": {"device": "STM32F401VD", "package": "V", "density": "D"},
+        "stm32f401vet6": {"device": "STM32F401VE", "package": "V", "density": "E"}
+      },
+      "defaults": "stm32", "architecture": "cortex-m4", "ports": ["PA", "PB", "PC", "PD", "PE", "PH"], "portWidth": 16,
+      "system": {
+        "clockScale": null, "hseLabels": ["PH0/OSC_IN", "PH1/OSC_OUT"],
+        "io5V": {"modeDependent": ["NRST"], "forbidden": ["BOOT0"], "gpioPrefix": "P"},
+        "supply": {"VDD": "3V3", "VSS": "GND", "VBAT": "3V3", "VREF+": "3V3", "VSSA/VREF-": "GND"},
+        "regulatorCaps": {"VCAP_1": "4.7uF"},
+        "layout": {
+          "SYSB": [28, -47], "SYSB1": [-12, -20], "SYSR": [30, -40], "SYSC": [41, -40],
+          "SYSV1": [24, -56], "SYSV2": [35, -56], "decoupling": [-30, 11, 9],
+          "SYSY": [28, -27], "SYSCX1": [41, -21], "SYSCX2": [41, -33]
+        }
+      },
+      "packages": {
+        "C": {"decoupling": ["100nF", "100nF", "100nF", "100nF", "1uF", "4.7uF"]},
+        "R": {"decoupling": ["100nF", "100nF", "100nF", "100nF", "100nF", "1uF", "4.7uF"]},
+        "V": {
+          "supply": {"VDD": "3V3", "VSS": "GND", "VBAT": "3V3", "VREF+": "3V3", "VSSA/VREF-": "GND", "VDDA": "3V3"},
+          "regulatorCaps": {"VCAP_1": "2.2uF", "VCAP_2": "2.2uF"},
+          "decoupling": ["100nF", "100nF", "100nF", "100nF", "100nF", "100nF", "100nF", "1uF", "4.7uF"]
+        }
+      }
+    }
+  },
+  "stm32": {
+    "hiddenPowerPins": ["VDD", "VSS"], "clockScale": "Off",
+    "bootLabels": ["BOOT0", "PB2"], "swdPins": ["PA.13", "PA.14"], "resetPin": "NRST",
+    "swdHint": "保留 PA13/SWDIO 和 PA14/SWCLK。",
+    "biasKOhm": 10, "resetCapNF": 100, "hseCapPF": 18,
+    "regulatorCaps": {}, "decoupling": ["100nF", "100nF", "100nF", "100nF", "4.7uF"],
+    "io5V": {
+      "source": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf#page=28",
+      "nonFT": ["PA.0", "PA.1", "PA.2", "PA.3", "PA.4", "PA.5", "PA.6", "PA.7", "PB.0", "PB.1", "PB.5",
+                "PC.13", "PC.14", "PC.15", "PD.0", "PD.1", "BOOT0", "NRST", "RESET"]
+    }
+  }
+}

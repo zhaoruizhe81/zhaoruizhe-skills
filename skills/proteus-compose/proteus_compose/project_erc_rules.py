@@ -2,43 +2,23 @@
 from collections import defaultdict
 from math import fsum, isfinite
 
-from .erc_loads import PORT_LIMITS, check_model_supplies
-from .erc_stm32 import DATASHEET, NON_FT
-from .profiles import canonical_pin
+from .erc_loads import STATIC, SINK, PORT_LIMITS, check_model_supplies
+from .erc_stm32 import NON_FT
+from .electrical_profiles import load_profiles
+from .profiles import arm_device, canonical_pin
 from .project_erc_model import status
-from .stm32 import arm_device
 
 
 PHASES = ('startup', 'mux', 'run', 'powerDown')
-SOURCES = {
-    'L293D': dict(url='https://www.st.com/resource/en/datasheet/l293d.pdf',
-                  section='July 2003 pp. 1–3, Pin connections / Electrical characteristics',
-                  scope='ST L293D (Powerdip) / L293DD (SO)，仅静态供电，未核热设计和峰值电流。'),
-    'AT89C51': dict(url='https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf',
-                    section='pp. 3, 10 DC Characteristics note 1',
-                    scope='稳态灌电流外部限流值，超出 VOL 测试电流后不保证输出低压。'),
-    'F401': dict(url='https://www.st.com/resource/en/datasheet/stm32f401cb.pdf',
-                 section='DS9716 Rev 11 tables 8, 11, 14, 54',
-                 scope='CB/CC PA0、PB6、PB7 数字输入，正常供电，禁用内部上下拉。绝对最大值不作工作条件。'),
-    'GPIO': dict(url='https://www.st.com/resource/en/application_note/an4899-stm32-microcontroller-gpio-hardware-settings-and-lowpower-consumption-stmicroelectronics.pdf',
-                 section='AN4899 Rev 4 §§5.2.2, 6.3', scope='FT 输入模式与断电条件，具体限值以器件手册为准。'),
-    'I2C': dict(url='https://www.nxp.com/docs/en/user-guide/UM10204.pdf',
-                section='Rev 7.0 §§3.1.1, 7.1', scope='普通双向 I²C，未校核上升时间或单主无拉伸的推挽 SCL。'),
-    'F103': dict(url=DATASHEET,
-                 section='DS5319 Rev 20 tables 5, 9, 36', scope='F103C8 标准 GPIO。BOOT0 按最小系统约定另验。'),
-    'models': dict(section='Proteus 8.17 / ROOT.DSN DEVICE，erc_loads.check_model_supplies',
-                   scope='OLED12864I2C 的 VCC 接 3.3/5 V，MOTOR-PWMSERVO 接 5 V，GND 接地。仅核仿真模型。'),
-}
-BRIDGE = {
-    'DIL16': {'VS': ['8'], 'VSS': ['16'], 'GND': ['4', '5', '12', '13']},
-    'SO20W': {'VS': ['10'], 'VSS': ['20'], 'GND': ['4', '5', '6', '7', '14', '15', '16', '17']},
-}
-PASSIVES = {'BUTTON', 'CAP', 'CRYSTAL', 'LED-GREEN', 'LED-RED', 'POT-HG', 'PULLUP', 'RES'}
+SOURCES, ARM = STATIC['sources'], STATIC['arm']
+FT = {key: val for key, val in load_profiles({})[0].items() if key in ARM['ftDevices']}
 
 
-def _bridge(c, ref):
-    package = c.prop(ref, 'PACKAGE') or 'DIL16'
-    pads = BRIDGE.get(package)
+def _bridge(c, ref, device):
+    spec = STATIC['bridges'][device]
+    package = c.prop(ref, 'PACKAGE') or spec['default']
+    pads = spec['packages'].get(package)
+    lower, upper = spec['logicMinV'], spec['maxV']
     checked = set()
     for name in ('VSS', 'VS', 'GND'):
         ep = c.pin(ref, name)
@@ -51,10 +31,10 @@ def _bridge(c, ref):
         if name == 'GND':
             expected, valid = 'GND, 0 V', supply == 'GND' and voltage == 0
         elif name == 'VSS':
-            expected, valid = '4.5 ≤ VSS ≤ 36 V', voltage is not None and 4.5 <= voltage <= 36
+            expected, valid = f'{lower} ≤ VSS ≤ {upper} V', voltage is not None and lower <= voltage <= upper
         else:
-            expected = 'VSS ≤ VS ≤ 36 V'
-            valid = voltage is not None and logic is not None and logic <= voltage <= 36
+            expected = f'VSS ≤ VS ≤ {upper} V'
+            valid = voltage is not None and logic is not None and logic <= voltage <= upper
         wired = (ep and not pin['hidden'] and pin['type'] == 'POWER' and supply and
                  c.raw[pin['raw']]['terminals'])
         if not pads:
@@ -65,8 +45,8 @@ def _bridge(c, ref):
             ok = None
         else:
             ok = valid
-        c.test('MODEL.L293D_SUPPLY', ok, [ep], f'{ref}.{name} 封装焊盘、显式接线或供电条件不符或未知',
-               '按 ST 脚位表核对 VS、逻辑电源 VSS 和全部地焊盘。', ref=ref, source='L293D', package=package,
+        c.test(spec['rule'], ok, [ep], f'{ref}.{name} 封装焊盘、显式接线或供电条件不符或未知',
+               '按 ST 脚位表核对 VS、逻辑电源 VSS 和全部地焊盘。', ref=ref, source=device, package=package,
                origin=part_path(c, ref),
                expected=dict(pin=name, pads=pads and pads[name], voltage=expected, visible=True),
                actual=dict(pads=pin.get('pads'), supply=supply, voltage=voltage, vssV=logic, wired=bool(wired)))
@@ -86,17 +66,17 @@ def supplies(c):
             continue
         device = c.device(ref)
         rules, missing = ['connectivity'], []
-        if device == 'L293D':
-            checked.update(_bridge(c, ref))
-            rules.append('MODEL.L293D_SUPPLY')
+        if device in STATIC['bridges']:
+            checked.update(_bridge(c, ref, device))
+            rules.append(STATIC['bridges'][device]['rule'])
             missing.append('thermalAndLoad')
-        elif device in ('OLED12864I2C', 'MOTOR-PWMSERVO'):
+        elif device in STATIC['modelRails']:
             rules.append('MODEL.SUPPLY')
             missing.append('physicalRatings')
-        elif device in PASSIVES:
+        elif device in STATIC['passives']:
             rules.append('passiveTopology')
             missing.append('ratings')
-        elif arm_device(device) or device == 'AT89C51':
+        elif arm_device(device) or device == SINK['device']:
             if ref not in c.by_node:
                 missing.extend(['clock', 'boot', 'reset', 'debug', 'firmwareModes', 'load'])
                 c.test('MCU.INTENT', None, [], f'{ref} 缺少节点声明', '提供同版清单或快照，核对启动、复位、时钟和调试脚。',
@@ -113,7 +93,7 @@ def supplies(c):
             else:
                 rules.append('minimalSystem')
                 missing.append('runtimeModes')
-                if device != 'AT89C51' or not c.branches:
+                if device != SINK['device'] or not c.branches:
                     missing.append('totalCurrent')
         else:
             missing.extend(['modelSupply', 'driveCapability', 'ratings'])
@@ -128,11 +108,8 @@ def supplies(c):
             target = part['properties'].get(name, name)
             expected = c.power['bindings'].get(target)
             ok = expected == rail['rail'] if expected else None
-            volts = None
-            if device == 'AT89C51':
-                volts = {'VCC': 5, 'GND': 0}.get(name)
-            elif arm_device(device):
-                volts = {'VDD': 3.3, 'VSS': 0}.get(name)
+            spec = SINK if device == SINK['device'] else ARM if arm_device(device) else None
+            volts = {spec['supply']: spec['nominalV'], spec['ground']: 0}.get(name) if spec else None
             if volts is not None:
                 checked.add(ep)
                 if ok and rail['voltage'] is None:
@@ -175,8 +152,8 @@ def _modes(c, spec, path):
                    'TRISTATE': ('triState',), 'OPEN_DRAIN': ('openDrain',), 'OPEN_COLLECTOR': ('openDrain',),
                    'OUTPUT': ('pushPull',), 'INPUT': ('input', 'analog')}
         ref, label = ep.split('.', 1)
-        if c.device(ref) == 'AT89C51' and kind == 'BIDIR':
-            allowed['BIDIR'] = ('openDrain', 'input', 'highZ') if label.startswith('P0.') else ('quasi', 'input')
+        if c.device(ref) == SINK['device'] and kind == 'BIDIR':
+            allowed['BIDIR'] = ('openDrain', 'input', 'highZ') if label.startswith(SINK['openDrainPrefix']) else ('quasi', 'input')
         if mode not in allowed.get(kind, ()):
             raise ValueError(f'{where}/mode {mode!r} 与脚型 {kind} 不符')
         if 'enable' in row and (mode != 'triState' or type(row['enable']) is not bool):
@@ -202,14 +179,15 @@ def _phase_power(c, states, rails, path):
     # 静态供电约定不变，另查阶段电源是否支持所声明的驱动。
     for ref in sorted({ep.split('.')[0] for ep in states}):
         device = c.device(ref)
-        if not arm_device(device) and device != 'AT89C51':
+        if not arm_device(device) and device != SINK['device']:
             continue
-        supply = c.pin(ref, 'VDD' if arm_device(device) else 'VCC')
+        spec = ARM if arm_device(device) else SINK
+        supply = c.pin(ref, spec['supply'])
         voltage = _voltage(c, supply, rails)
         selected = {ep: s for ep, s in states.items() if ep.split('.')[0] == ref}
         active = [ep for ep, s in selected.items() if s['mode'] in ('pushPull', 'quasi') or
                   s['mode'] == 'openDrain' and s.get('level') != 'high' or s.get('enable')]
-        nominal = 3.3 if arm_device(device) else 5
+        nominal = spec['nominalV']
         ok = True if voltage == nominal else not active if voltage == 0 else None
         c.test('PHASE.POWER', ok, [supply, *active], f'{ref} 阶段供电与驱动声明冲突或待核',
                '核对隐藏供电绑定和驱动使能时刻。', origin=path,
@@ -226,25 +204,31 @@ def _domain(c, ep, state, potentials, rails, pins, origin, ambiguous):
     if not potentials or vdd is not None and max(potentials) <= vdd:
         return
     value = max(potentials)
-    ft = device in ('STM32F401CB', 'STM32F401CC') and name in ('PA0', 'PB6', 'PB7')
+    ft = device in FT and name in FT[device]['pins']
     mode = state.get('mode')
-    non_ft = device == 'STM32F103C8' and name.startswith('P') and ref in c.by_node and (
+    non_ft = device in ARM['nonFtDevices'] and name.startswith('P') and ref in c.by_node and (
         canonical_pin({'mcu': c.by_node[ref]}, ep).split('.', 1)[1] in NON_FT)
-    reference = _voltage(c, c.pin(ref, 'VREF+'), rails) if ft and name == 'PA0' else vdd
+    reference, margin = vdd, ARM['marginV']
+    if ft:
+        data = FT[device]
+        digital, supply = data['digital'], data['supply']
+        margin = digital['pulledAboveSupplyV']
+        if name in data['analog']['pins']:
+            reference = _voltage(c, c.pin(ref, data['reference']['power']['name']), rails)
     ok = None
     if not ambiguous and vdd is not None:
-        if ft and (value > vdd + 4 or value > 5.5):
+        if ft and (value > vdd + digital['absoluteAboveSupplyV'] or value > digital['maxV']):
             ok = False
-        elif (non_ft or ft and mode == 'analog') and reference is not None and value > reference + 0.3:
+        elif (non_ft or ft and mode == 'analog') and reference is not None and value > reference + margin:
             ok = False
-        elif ft and 2 <= vdd <= 3.6 and value > vdd + 0.3:
+        elif ft and supply['minV'] <= vdd <= supply['maxV'] and value > vdd + margin:
             if state.get('pull') in ('up', 'down'):
                 ok = False
             elif mode == 'input' and state.get('pull') == 'none':
                 ok = True
     c.test('PHASE.DOMAIN', ok, pins, f'{ep} 跨域路径不满足或缺少模式、供电与耐压依据',
            '核对释放电压、内部上下拉、输入模式和上下电时序，数字高电平不代表模拟电压。',
-           origin=origin, source=['F401', 'GPIO'] if ft else ['F103'] if non_ft else [],
+           origin=origin, source=ARM['ftSources'] if ft else ARM['nonFtSources'] if non_ft else [],
            expected='输入模式、内部偏置和供电均满足器件条件',
            actual=dict(endpoint=ep, mode=state, vddV=vdd, sourceV=potentials, mixedBias=ambiguous,
                        ft=False if non_ft else True if ft else None))
@@ -366,7 +350,7 @@ def _current(c, states, rails, origin, loads):
         limit = PORT_LIMITS[port]
         ok = False if subtotal > limit else None if missing else True
         c.test('PHASE.PORT_CURRENT', ok, [b['io'] for b in group], f'{port} 灌电流估算超限或缺证',
-               '补齐该阶段灯组状态、供电和负载。', origin=origin, severity='warning', source='AT89C51',
+               '补齐该阶段灯组状态、供电和负载。', origin=origin, severity='warning', source=SINK['device'],
                expected=dict(limitMa=limit), actual=dict(estimatedMa=None if missing else subtotal,
                                                          knownSubtotalMa=subtotal, missing=missing))
 

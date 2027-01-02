@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import math
 from xml.etree import ElementTree as ET
 
+from .erc_loads import STATIC
+from .profiles import profile_id_for_device
 from .svg_geometry import INK, STROKE, Point, Sheet, add, bounds, fmt, line, point, text_width, wires
 
 
@@ -15,8 +17,11 @@ GREEN = '#00734c'
 TERMINALS = ('POWER', 'GROUND')
 LEDS = {'LED-GREEN': GREEN, 'LED-RED': '#bd233e'}
 PASSIVES = ('RES', 'PULLUP', 'CAP', 'CRYSTAL', 'BUTTON', *LEDS)
-BLOCKS = ('AT89C51', 'STM32F103C8', 'BLUEPILL', '74LS160', '74LS10', '7SEG-BCD', '7SEG-COM-ANODE', '7SEG-MPX2-CC')
-BLOCKS += tuple('STM32F401'+package+size for package in 'CRV' for size in 'BCDE')
+BLOCKS = STATIC['blocks']
+
+
+def _block(device):
+    return device in BLOCKS or profile_id_for_device(device) is not None
 
 
 @dataclass
@@ -140,7 +145,7 @@ def _symbol(sheet, group, device, box, pins):
             size = min(right-x, bottom-y) / 2
             add(group, 'path', d='M-7 -3 H-4 L1 -7 V7 L-4 3 H-7 Z M3 -4 Q7 0 3 4 M5 -6 Q11 0 5 6',
                 transform=f'translate({cx} {cy}) scale({size/10})', fill='none', stroke_width=1.25)
-        elif device not in BLOCKS:
+        elif not _block(device):
             rect.attrib.update({'stroke': POWER, 'stroke-dasharray': '7 5', 'fill': '#fff5ed'})
             group.set('data-symbol', 'unknown')
             sheet.report['unknownSymbols'].append({'ref': ref, 'device': device})
@@ -210,7 +215,7 @@ def _labels(sheet, group, comp, box, pins):
             sheet.text(group, label, 16, _positions(box, len(label) * 13, 16, 'TLRB'),
                        role='supply', color=POWER, bold=True)
         return
-    if device in BLOCKS or device == 'PULLUP':
+    if _block(device) or device == 'PULLUP':
         value = device
     elif device == 'CLOCK' and not unknown:
         value = props.get('CLOCK', 'CLOCK')
@@ -245,7 +250,7 @@ def _labels(sheet, group, comp, box, pins):
     sheet.text(group, ref, size, _positions(box, text_width(ref, size), size, sides, ref_pos),
                role='ref', bold=True)
     if value:
-        size = 20 if device == 'AT89C51' else 18
+        size = BLOCKS.get(device, 18)
         positions = _positions(box, text_width(value, size), size, 'RLTB' if vertical else 'BTLR', value_pos)
         sheet.text(group, value, size, positions, role='value', color=POWER if unknown else VALUE)
 
@@ -324,7 +329,7 @@ def render(scene: dict, issues: list | None = None, *, layout_labels: list | Non
     wires(svg, sheet, scene['routes'], tips)
     svg.append(bodies)
     for group, comp, box, pins in symbols:
-        if comp['device'] in BLOCKS:
+        if _block(comp['device']):
             _pin_labels(sheet, group, pins)
     for args in symbols:
         _labels(sheet, *args)

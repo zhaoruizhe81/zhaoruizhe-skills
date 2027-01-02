@@ -4,10 +4,9 @@ from copy import copy
 
 from .evidence_io import fingerprint
 from . import erc
-from .erc_loads import quantity
+from .erc_loads import SINK, quantity
 from .erc_stm32 import check_stm32
-from .profiles import canonical_pin, profile_for
-from .stm32 import arm_device
+from .profiles import arm_device, canonical_pin, profile_for
 
 
 def nodes(manifest):
@@ -220,7 +219,7 @@ class Circuit(erc._Circuit):
                     if role == 'unusedClock' and ep.startswith(ref + '.') and self.pins[ep]['type'] == 'INPUT':
                         self.clock_inputs[ep] = path
                         del self.system_pins[ep]
-            elif node['device'] == self.device(ref) == 'AT89C51':
+            elif node['device'] == self.device(ref) == SINK['device']:
                 if node.get('minimalSystem'):
                     local.minimal(node)
             else:

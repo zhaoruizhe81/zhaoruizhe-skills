@@ -93,7 +93,7 @@ def _reference(c, electrical):
 
 
 def check_project(extracted, *, manifest=None, electrical=None, conditions=None, waivers=None,
-                  dynamic=None, capture=None):
+                  dynamic=None, capture=None, dynamic_dir=None):
     """输入为工程详细回读结果，清单和快照由调用者按对应版本校验。"""
     if not extracted.get('complete') or extracted.get('omissions') or not extracted.get('nets'):
         raise EvidenceMissing('需要完整的根图、器件库记录、网络和供电绑定')
@@ -115,8 +115,11 @@ def check_project(extracted, *, manifest=None, electrical=None, conditions=None,
     extra = {}
     if dynamic is not None:
         from .dynamic_erc import evaluate
-        extra['dynamic'] = evaluate(c, extracted['source']['sha256'], dynamic, capture)
-        binding = fingerprint([binding, dynamic, extra['dynamic']['captureSha256']])
+        result = evaluate(c, extracted['source']['sha256'], dynamic, capture,
+                          dynamic_dir=dynamic_dir)
+        extra['dynamic'] = result
+        binding = fingerprint([binding, dynamic, result['captureSha256'],
+                               result['electricalProfiles']])
     reviewed = _review(c, binding, waivers)
     order = {'error': 0, 'untested': 1, 'warning': 2, 'info': 3}
     issues = sorted(c.issues, key=lambda i: (order[i['severity']], i['evidence'].get('startPs', -1),
@@ -306,7 +309,12 @@ def execute(args, report):
         raise ValueError(f'历史记录字段缺失或无效 {exc}') from exc
     report['stage'] = 'projectErc'
     result = check_project(data, manifest=manifest, electrical=electrical, conditions=conditions, waivers=waivers,
-                           dynamic=dynamic, capture=capture)
+                           dynamic=dynamic, capture=capture,
+                           dynamic_dir=dynamic_path.parent if dynamic_path else None)
+    if dynamic and 'electricalProfile' in dynamic:
+        profile = result['dynamic']['electricalProfiles']['project']
+        report['inputs']['electricalProfile'] = profile['sha256']
+        paths['electricalProfile'] = dynamic_path.parent / profile['file']
     if any(digest(path) != report['inputs'][key] for key, path in paths.items()):
         raise ValueError('检查期间输入发生变化')
     report['result'] = result

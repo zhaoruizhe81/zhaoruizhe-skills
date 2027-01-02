@@ -8,7 +8,7 @@ import re
 from .validation import child as _child, fields as _fields
 from . import manifest_v2 as v2
 from .manifest_common import _filename, _layout
-from .profiles import canonical_pin, is_f401
+from .profiles import POWER, canonical_pin, is_f401, profile_for, profile_id_for_device  # noqa: F401 (multi_manifest)
 from .stm32 import arm_device
 
 
@@ -30,7 +30,7 @@ def _node(node, path, directory, refs, used, prefixes, positions, images):
     ref = node['ref']
     v2._component({key: node[key] for key in ('ref', 'device', 'at')}, path, refs)
     v2._claim(positions, tuple(node['at']), path + '/at', '节点坐标')
-    if node['device'] != 'STM32F103C8' and not is_f401(node['device']):
+    if not arm_device(node['device'], bare=True):
         raise ValueError(f'{path}/device ({ref}): 仅支持已登记的 STM32F103C8 和 STM32F401 裸片')
     mcu = {key: node[key] for key in _MCU}
     reserved = {}
@@ -76,7 +76,6 @@ def _node(node, path, directory, refs, used, prefixes, positions, images):
 
 def connections(data, *, numbers=False):
     """Return a wiring copy in canonical GPIO syntax or physical pad numbers."""
-    from .profiles import profile_for
     nodes = {n['ref']: n for n in data['nodes']}
     profiles = {r: profile_for({'mcu': n}) for r, n in nodes.items()} if numbers else {}
     wiring = {key: deepcopy(data.get(key, [])) for key in _ARRAYS if key != 'components'}
@@ -126,7 +125,7 @@ def validate_v3(data, directory):
         if node['vccRail'] != nodes[0]['vccRail']:
             raise ValueError(f"/nodes/{i}/vccRail ({node['ref']}, {node['vccRail']!r}) 与 "
                              f"/nodes/0/vccRail ({nodes[0]['ref']}, {nodes[0]['vccRail']!r}) 冲突")
-    if data['vccRail'] != '3V3' or nodes[0]['vccRail'] != data['vccRail']:
+    if data['vccRail'] != POWER['sharedRail'] or nodes[0]['vccRail'] != data['vccRail']:
         raise ValueError('/vccRail 和 /nodes/0/vccRail 须一致，当前仅支持共用 3V3 供电')
     for i, spec in enumerate(data.get('components', [])):
         path = f'/components/{i}'
@@ -135,7 +134,7 @@ def validate_v3(data, directory):
             spec = {k: v for k, v in spec.items() if k != 'package'}
         v2._component(spec, path, refs)
         device = spec['device'].upper()
-        if arm_device(device) or device == 'AT89C51':
+        if profile_id_for_device(device):
             raise ValueError(f'{path}/device: 请在 /nodes 声明 MCU')
     for ref, field in refs.items():
         for prefix, owner in prefixes.items():

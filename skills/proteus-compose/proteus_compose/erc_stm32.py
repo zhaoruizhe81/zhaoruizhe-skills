@@ -1,31 +1,26 @@
-"""STM32F103、Blue Pill 和 STM32F401 的静态供电、启动和时钟规则。"""
+"""按 MCU 档案检查静态供电、启动和时钟。"""
 
 from .erc_loads import quantity
-from .profiles import canonical_pin, profile_for
-from .stm32 import decoupling, regulator_caps, supply_pins
+from .profiles import POWER, STM32, canonical_pin, profile_for, system_for
 
-
-# ST DS5319 Rev 20 表 5，LQFP48 的 PB5 与相邻的 PB4、PB6 耐压不同。
-DATASHEET = "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf#page=28"
-NON_FT = {f"PA.{i}" for i in range(8)} | {
-    "PB.0", "PB.1", "PB.5", "PC.13", "PC.14", "PC.15", "PD.0", "PD.1", "BOOT0", "NRST", "RESET",
-}
+DATASHEET = STM32['io5V']['source']
+NON_FT = set(STM32['io5V']['nonFT'])
 HZ = {"": 1, "Hz": 1, "kHz": 1000, "MHz": 1e6}
 PF = {"pF": 1, "nF": 1000, "uF": 1e6}
-DECOUPLING_PF = {"SYSC1": 100000, "SYSC2": 100000, "SYSC3": 100000, "SYSC4": 100000, "SYSC5": 4700000}
+DECOUPLING_PF = {f'SYSC{i}': int(quantity(v, PF)) for i, v in enumerate(STM32['decoupling'], 1)}
 HSE_PARTS = ("SYSY", "SYSCX1", "SYSCX2")
-FIVE_VOLT = {"5V", "VCC"}
+FIVE_VOLT = set(POWER['fiveVoltRails'])
 
 
-def _supplies(c, pins, profile):
-    required = supply_pins(profile)
-    f401 = profile['architecture'] == 'cortex-m4'
-    if c.manifest.get('vccRail') == '3V3':
-        target = c.prop(c.mcu['ref'], 'VDD')
-        c.test('STM32.VDD_BINDING', target == 'VCC', [pins.get('VDD')],
-               '隐藏 VDD 脚与可见 VCC 端子命名不一致', '设置主控属性 VDD=VCC。',
-               origin='/vccRail', actual=target)
-    for name, expected in required.items():
+def _supplies(c, pins, system):
+    limits = system['io5V']
+    if c.manifest.get('vccRail') == POWER['sharedRail']:
+        for pin, label in POWER['sharedProperties'].items():
+            target = c.prop(c.mcu['ref'], pin)
+            c.test('STM32.VDD_BINDING', target == label, [pins.get(pin)],
+                   f'隐藏 {pin} 脚与可见 {label} 端子命名不一致', f'设置主控属性 {pin}={label}。',
+                   origin='/vccRail', actual=target)
+    for name, expected in system['supply'].items():
         ep = pins.get(name)
         if ep:
             c.system_pins[ep] = "supply"
@@ -34,15 +29,18 @@ def _supplies(c, pins, profile):
                actual=c.supply(ep), actualV=c.voltage.get(c.on.get(ep)))
 
     for name, ep in pins.items():
-        if f401 and (name.startswith('P') or name in ('BOOT0','NRST')):
+        if 'gpioPrefix' in limits:
             # A pin's analog/alternate mode cannot be deduced from the net alone.
+            forbidden = name in limits['forbidden']
+            if not forbidden and not name.startswith(limits['gpioPrefix']) and name not in limits['modeDependent']:
+                continue
             key = c.on[ep]
             if c.supply(ep) in FIVE_VOLT or FIVE_VOLT.intersection(c.pulls(key).values()):
-                c.test('STM32.IO_5V', False if name == 'BOOT0' else None, [ep],
+                c.test('STM32.IO_5V', False if forbidden else None, [ep],
                        f'{ep} 的 5 V 路径需核对模式与耐压', '检查引脚模式、上拉和电平转换。',
-                       origin='/mcu', pin=name, supply=c.supply(ep), model=profile['device'])
+                       origin='/mcu', pin=name, supply=c.supply(ep), model=c.mcu['device'])
             continue
-        if f401 or name not in NON_FT:
+        if name not in limits['nonFT']:
             continue
         net = c.on[ep]
         rail = c.supply(ep)
@@ -54,14 +52,14 @@ def _supplies(c, pins, profile):
             ok = None if set(pulls.values()) - FIVE_VOLT else False
         c.test("STM32.IO_5V", ok, [ep] + terminals + [p for r in pulls for p in c.pair(r)],
                f"{ep} 非 5 V 耐压脚，存在 5 V 供电路径", "改接 3V3 或核对电平转换与分压。",
-               origin="/mcu", pin=name, supply=rail, pulls=pulls, source=DATASHEET)
+               origin="/mcu", pin=name, supply=rail, pulls=pulls, source=limits['source'])
 
 
 def _branch(c, rule, ref, device, terminal, rail, value):
     """检查无极性元件的两端。起点可以是专用信号脚或去耦电容的 3V3 电源。"""
     ends = c.ends(ref)
     supplies = [c.rail.get(node) for node in ends]
-    if terminal == "3V3":
+    if terminal == POWER['sharedRail']:
         path = set(supplies) == {terminal, rail}
     else:
         node = c.on.get(terminal)
@@ -90,24 +88,25 @@ def _dedicated(c, rule, ep, role, *refs):
                "分开启动、复位、晶振和外部信号网络。", origin="/mcu/minimalSystem", extra=extra)
 
 
-def _bias(c, pins, profile):
-    for name, ref in (("BOOT0", "SYSB"), ("PB.2", "SYSB1")):
+def _bias(c, pins, system):
+    bias = system['biasKOhm'] * 1000
+    for name, ref in zip(system['bootPins'], ('SYSB', 'SYSB1'), strict=True):
         ep = pins.get(name)
         _dedicated(c, "STM32.BOOT", ep, "boot", ref)
-        _branch(c, "STM32.BOOT", ref, "RES", ep, "GND", 10000)
-    reset = pins.get("NRST")
+        _branch(c, "STM32.BOOT", ref, "RES", ep, "GND", bias)
+    reset = pins.get(system['resetPin'])
     _dedicated(c, "STM32.RESET", reset, "reset", "SYSR", "SYSC")
-    _branch(c, "STM32.RESET", "SYSR", "RES", reset, "3V3", 10000)
-    _branch(c, "STM32.RESET", "SYSC", "CAP", reset, "GND", 100000)
-    for i, value in enumerate(decoupling(profile), 1):
-        _branch(c, "STM32.DECOUPLING", f'SYSC{i}', "CAP", "3V3", "GND", quantity(value, PF))
-    for i, (pin, value) in enumerate(regulator_caps(profile).items(), 1):
+    _branch(c, "STM32.RESET", "SYSR", "RES", reset, POWER['sharedRail'], bias)
+    _branch(c, "STM32.RESET", "SYSC", "CAP", reset, "GND", system['resetCapNF'] * 1000)
+    for i, value in enumerate(system['decoupling'], 1):
+        _branch(c, "STM32.DECOUPLING", f'SYSC{i}', "CAP", POWER['sharedRail'], "GND", quantity(value, PF))
+    for i, (pin, value) in enumerate(system['regulatorCaps'].items(), 1):
         name, ep = f'SYSV{i}', pins.get(pin)
         _dedicated(c, 'STM32.VCAP', ep, 'regulator', name)
         _branch(c, 'STM32.VCAP', name, 'CAP', ep, 'GND', quantity(value, PF))
 
 
-def _clock(c, pins, profile):
+def _clock(c, pins, profile, system):
     ref = c.mcu["ref"]
     source = c.mcu.get("clockSource", "HSI")
     hz = c.mcu.get("clockHz")
@@ -116,13 +115,11 @@ def _clock(c, pins, profile):
     external = source == "HSE" and not board
     osc = quantity(c.prop(ref, "OSC"), HZ)
     scale = c.prop(ref, "CLOCK_SCALE")
-    # OSC 描述外部晶振。Blue Pill 即使从 HSI 启动，板上仍有 8 MHz 晶振。
+    # OSC 描述外部晶振，即使板卡从 HSI 启动也要核对板载频率。
     osc_hz = board["oscillatorsHz"]["HSE"] if board else (expected if external else 0)
-    f401 = profile['architecture'] == 'cortex-m4'
-    port = 'PH' if f401 else 'PD'
-    pads = [pins.get(f'{port}.0'), pins.get(f'{port}.1')]
-    anchor = [pins.get("VDD")] if board else pads
-    ok = expected is not None and hz == expected and osc == osc_hz and scale == (None if f401 else 'Off')
+    pads = [pins.get(pin) for pin in system['hsePins']]
+    anchor = [pins.get(pin) for pin in POWER['sharedProperties']] if board else pads
+    ok = expected is not None and hz == expected and osc == osc_hz and scale == system['clockScale']
     c.test("STM32.CLOCK", ok, anchor, "时钟源、输入频率或 Proteus 模型属性不符",
            "核对 clockSource、clockHz、OSC 和 CLOCK_SCALE。系统时钟由固件的 RCC 配置决定。",
            origin="/mcu/clockHz", source=source, expectedHz=expected, clockHz=hz,
@@ -149,8 +146,9 @@ def _clock(c, pins, profile):
     nodes = [c.on.get(ep) for ep in pads]
     valid = (c.device("SYSY") == "CRYSTAL" and None not in nodes and len(set(nodes)) == 2
              and not any(c.rail[n] for n in nodes) and set(c.ends("SYSY")) == set(nodes))
+    labels = ' 和 '.join(pin.replace('.', '') for pin in system['hsePins'])
     c.test("STM32.CRYSTAL", valid, pads + c.pair("SYSY"), "HSE 晶振未跨接两个独立的振荡器网络",
-           f"核对 SYSY 两端分别接 {port}0 和 {port}1。", origin="/mcu/clockSource", crystal="SYSY")
+           f"核对 SYSY 两端分别接 {labels}。", origin="/mcu/clockSource", crystal="SYSY")
     if c.device("SYSY") == "CRYSTAL":
         frequencies = {k: quantity(c.prop("SYSY", k), HZ) for k in ("FREQ", "VALUE")
                        if c.prop("SYSY", k) is not None}
@@ -159,7 +157,7 @@ def _clock(c, pins, profile):
                origin="/mcu/clockHz", expectedHz=expected, actualHz=frequencies)
     for ep, cap in zip(pads, HSE_PARTS[1:]):
         _dedicated(c, "STM32.CRYSTAL", ep, "hse", "SYSY", cap)
-        _branch(c, "STM32.CAP_PATH", cap, "CAP", ep, "GND", 18)
+        _branch(c, "STM32.CAP_PATH", cap, "CAP", ep, "GND", system['hseCapPF'])
 
 
 def check_stm32(c):
@@ -178,20 +176,21 @@ def check_stm32(c):
         ep = f"{ref}.{label}"
         name = canonical_pin(c.manifest, ep).split(".", 1)[1]
         pins[name] = ep
-    _supplies(c, pins, profile)
-    _clock(c, pins, profile)
+    system = system_for(profile)
+    _supplies(c, pins, system)
+    _clock(c, pins, profile, system)
     if "onboard" in profile:
-        ep = pins.get("RESET")
+        ep = pins.get(system['resetPin'])
         if ep:
             c.system_pins[ep] = "boardReset"
             c.test("STM32.RESET", c.nets[c.on[ep]] == [ep] and not c.supply(ep), [ep],
-                   "Blue Pill 板载复位脚被外部网络占用", "保留板载 RESET 接线。", origin="/mcu")
+                   f"{system['boardName']} 板载复位脚被外部网络占用", f"保留板载 {system['resetPin']} 接线。", origin="/mcu")
         return
-    _bias(c, pins, profile)
-    for name in ("PA.13", "PA.14"):
+    _bias(c, pins, system)
+    for name in system['swdPins']:
         ep = pins.get(name)
         members = c.nets[c.on[ep]] if ep else []
         if ep:
             c.system_pins[ep] = "swd"
         c.test("STM32.SWD", members == [ep] and not c.supply(ep), members, f"{ref}.{name} 调试口缺失或被占用",
-               "保留 PA13/SWDIO 和 PA14/SWCLK。", origin="/mcu", pin=name)
+               system['swdHint'], origin="/mcu", pin=name)

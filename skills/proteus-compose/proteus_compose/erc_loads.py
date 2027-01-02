@@ -1,24 +1,19 @@
-"""显式模型供电检查与 AT89C51 稳态灌电流估算。"""
-
+"""静态电源和稳态灌电流。只读随包登记的模型条件。"""
+import json
 import math
+from pathlib import Path
 import re
 
-
-MANUAL = "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0265.pdf#page=10"
-SDF = "build/verification/5d92596e5cd44ab89c0bdbcbb7ed2641/e1_key.SDF"
-PORT_LIMITS = {"P0": 26, "P1": 15, "P2": 15, "P3": 15}
-VCC = 5.0
-_MODEL_VCC_RAILS = {
-    "OLED12864I2C": ("3V3", "5V", "VCC"),
-    "MOTOR-PWMSERVO": ("5V", "VCC"),
-}
+STATIC = json.loads((Path(__file__).resolve().parents[1] / 'profiles/static_erc.json').read_bytes())
+SINK = STATIC['sink']
+MANUAL, SDF, PORT_LIMITS, VCC = (SINK[k] for k in ('manual', 'sdf', 'portMa', 'nominalV'))
 
 
 def check_model_supplies(circuit):
     """Check explicit supply terminals for the supported Proteus models."""
     checked = set()
     for ref, part in sorted(circuit.parts.items()):
-        rails = _MODEL_VCC_RAILS.get(circuit.device(ref))
+        rails = STATIC["modelRails"].get(circuit.device(ref))
         if rails is None:
             continue
         for name, expected in (("VCC", rails), ("GND", ("GND",))):
@@ -47,8 +42,9 @@ def quantity(value, units):
 
 def _model(circuit, led):
     props = circuit.parts.get(led, {}).get("properties", {})
-    if circuit.device(led) == "LED-GREEN" and not {"VF", "IMAX", "RS"}.intersection(props):
-        return 2.2, 10, SDF + "#L21"
+    model = STATIC["leds"].get(circuit.device(led))
+    if model and not {"VF", "IMAX", "RS"}.intersection(props):
+        return model["vfV"], model["imaxMa"], model["source"]
     vf = quantity(props.get("VF"), {"V": 1, "mV": .001, "": 1})
     imax = quantity(props.get("IMAX"), {"mA": 1, "A": 1000})
     return vf or None, imax or None, f"/components/{led}/properties"
@@ -84,7 +80,7 @@ def _other_outputs(circuit, ref):
     extra = list(circuit.missing_sinks)
     for name, pin in circuit.parts[ref]["pins"].items():
         ep = f"{ref}.{name}"
-        if name.upper() == "XTAL2" or circuit.uses.get(ep) == "keys":
+        if name.upper() == SINK["crystal"][1] or circuit.uses.get(ep) == "keys":
             continue
         # 已知 GPIO 可能标为开漏或无源，显式外接支路仍需计入未建模负载。
         if name.partition(".")[0].upper() in circuit.ports or pin["type"].upper() in ("OUTPUT", "BIDIR"):
@@ -128,11 +124,11 @@ def estimate(circuit):
             if not math.isfinite(current):
                 current = None
         row = dict(led=led, pin=io, port=branch["port"], resistanceOhm=ohms, vfV=vf,
-                   estimatedMa=current, ledLimitMa=imax, pinLimitMa=10, modelSource=source)
+                   estimatedMa=current, ledLimitMa=imax, pinLimitMa=SINK["pinMa"], modelSource=source)
         params = dict(vfV=vf, resistanceOhm=ohms, led=led)
         row["ledStatus"] = _compare(circuit, "LOAD.LED", led, [branch], current, imax, source, **params)
         pin_current = None if io in extra else current
-        row["pinStatus"] = _compare(circuit, "LOAD.PIN", io, [branch], pin_current, 10, MANUAL,
+        row["pinStatus"] = _compare(circuit, "LOAD.PIN", io, [branch], pin_current, SINK["pinMa"], MANUAL,
                                     otherLoad=io in extra, **params)
         loads["branches"].append(row)
         branch["estimatedMa"] = current
@@ -144,7 +140,7 @@ def estimate(circuit):
         group = [b for b in sinks if b["port"] == port]
         others = [p for p in extra if p.split(".", 2)[1].upper() == port]
         loads["ports"][port] = _total(circuit, "LOAD.PORT", f"{port} 全亮", group, PORT_LIMITS[port], others)
-    loads["chip"] = _total(circuit, "LOAD.CHIP", f"{ref} 全部输出", sinks, 71, extra)
+    loads["chip"] = _total(circuit, "LOAD.CHIP", f"{ref} 全部输出", sinks, SINK["chipMa"], extra)
     current = [b["estimatedMa"] for b in sinks]
     loads["scenarios"] = {
         "singleOn": dict(count=1, estimatedMa=None if None in current or circuit.missing_sinks else max(current)),

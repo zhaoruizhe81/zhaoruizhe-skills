@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.8.3 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.8.4 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 

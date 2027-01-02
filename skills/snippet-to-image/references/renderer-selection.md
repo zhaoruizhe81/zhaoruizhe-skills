@@ -11,7 +11,7 @@
 
 ## 软件和视图
 
-V9.8.3 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V9.8.4 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
@@ -961,5 +961,7 @@ SSMS 查询的 `result` 在结果页指向表格，在消息页指向日志。�
 - 若后项的模式与默认视图冲突，预检仍会检查原视图引用的图片。例如默认使用 `win11` 的 `browser` 视图，后项误填 `"ansi": true`，场景里的 `screen` 仍受保护。显式清空或替换的默认输入不再占用原路径。
 - 输出按实际路径和文件身份查重。在忽略大小写的文件系统中，同批的 `Notes.png` 与 `notes.png` 会在第二次写入前报错，第一张保留。指向本批已写文件的硬链接也会报错。输出路径本身不得为符号链接。更新普通文件时，先在同目录写完新图，再替换原文件。
 - 单页独立保存。中途出错会停止，已保存的页仍可用。修正后重跑相同命令即可。不要同时让两个任务写向同一组输出名。
-- 以同一路径前缀重跑时，整批成功后将已核实的多余编号页移到 `.snippet-to-image-archive/pages-*/`。需要恢复时从该目录取回对应页，先保留新生成的同名文件。工具通过 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1` 记录页名、文件属性和内容指纹。缓存缺失、文件被改动或来源存疑时，旧页留在原处。交付时以本次 `Rendered` 输出为准。
+- 以同一路径前缀重跑时，整批成功后将已核实的多余编号页移到 `.snippet-to-image-archive/pages-*/`。如果 `Notes.png` 和 `notes.PNG` 在输出目录中指向同一文件，两种写法共用分页记录。目录区分大小写时，两组输出各自归档。
+- 归档目录暂时不可写或个别页移动失败时，已生成的图片仍可用。恢复权限后重跑同一输出，工具会重新核对并归档未移动的旧页。交付时以本次 `Rendered` 输出为准。需要恢复时从归档目录取回对应页，先保留新生成的同名文件。
+- 工具通过 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1` 记录页名、文件属性和内容指纹。缓存缺失、文件被改动、用作本批输入或来源存疑时，旧页留在原处。
 - 单个输入文件上限 64 MiB，单张画布上限 6400 万像素，GUI 缩放后单边上限 16384 像素。遇到尺寸错误，优先减小 `--scale`，长日志和表格用 `--split-lines`，Notebook 用 `--split-cells`。分页仍要读取原文，过大的源文件需先分段。

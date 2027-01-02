@@ -2,7 +2,7 @@ interface:
   display_name: "Snippet to Image"
   short_description: "离线渲染剪映、IDE、Windows 与 Ubuntu 终端、数据库客户端和网络实验界面"
   default_prompt: >-
-    使用 $snippet-to-image V9.8.3 渲染无标题栏、零外边距 PNG。单图用 snip render，批量用 snip batch manifest.json。新建 V2 清单用 app 选软件。用 snip version 和 snip doctor 检查版本与环境，snip list 列出软件，snip info、snip views、snip options 和 snip regions 后接软件 ID 查看详情。snip plugin list 区分启用、隔离和禁用，snip doctor --json 显示故障路径和修复建议。
+    使用 $snippet-to-image V9.8.4 渲染无标题栏、零外边距 PNG。单图用 snip render，批量用 snip batch manifest.json。新建 V2 清单用 app 选软件。用 snip version 和 snip doctor 检查版本与环境，snip list 列出软件，snip info、snip views、snip options 和 snip regions 后接软件 ID 查看详情。snip plugin list 区分启用、隔离和禁用，snip doctor --json 显示故障路径和修复建议。
     剪映专业版用 --app jy，按 --view 选择 editor、home、captions、timeline 或 export。支持 SRT、明文 draft_content.json、场景 JSON 和本地 PNG/JPEG。--playhead 按秒定位，--node 选片段。只生成静态截图。
     Windows 客户端用 --app win10 或 win11。按 --view 选择 desktop、login、domain、explorer、ipv4、sharing、terminal、browser、control、settings、devices、disks、services、registry、events、policy 或 tasks。--panel 切换子页，--node 选具体条目。只展示给定数据、日志和本地图片。
     Microsoft Access 2019 用 --app access，按 --view 选择 explorer、datasheet、designer、relationships、query、form 或 report。可读 CSV、TSV、JSON，另装 MDB Tools 可只读 .accdb 和 .mdb。--record 选择窗体记录。查询结果使用已保存的数据，窗体和报表按数据源重绘。

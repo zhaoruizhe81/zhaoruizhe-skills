@@ -79,51 +79,115 @@ def _read_history(path):
     return {}
 
 
+def _shares_lowercase_name(page):
+    """Check the actual PNG on the output volume before sharing a history key."""
+    alternate = page.with_name(page.name.lower())
+    try:
+        return os.path.samestat(page.lstat(), alternate.lstat())
+    except OSError:
+        return False
+
+
+def _previous_spelling(target):
+    """Find the pre-upgrade cache key before the first numbered PNG is replaced."""
+    for number in ('-001', '-001-001'):
+        first = target.with_name(target.stem + number + target.suffix)
+        try:
+            info = first.lstat()
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            continue
+        with os.scandir(target.parent) as entries:
+            for entry in entries:
+                if entry.name.lower() == first.name.lower() and entry.inode() == info.st_ino:
+                    page = Path(entry.name)
+                    return target.with_name(page.stem.removesuffix(number) + page.suffix)
+    return None
+
+
 class PageHistory:
     """One cache entry per output basename, committed only after batch success."""
     def __init__(self, target, cache_dir):
         self.target = target
         self.pages = {}
-        self.generation = None
+        self.cache = None
+        self.generations = {}
         try:
-            self.cache = _cache_path(cache_dir, target)
-            self.generation = _generation(self.cache)
+            # Snapshot before drawing, even when the first page and its parent don't exist yet.
+            self.exact = _cache_path(cache_dir, target)
+            self.folded = _cache_path(cache_dir, target.with_name(target.name.lower()))
+            self.generations = {key: _generation(key) for key in {self.exact, self.folded}}
+            self.legacy = self.exact
+            if all(stamp == [] for stamp in self.generations.values()):
+                previous = _previous_spelling(target)
+                if previous is not None and previous != target:
+                    key = _cache_path(cache_dir, previous)
+                    if key not in self.generations:
+                        self.generations[key] = _generation(key)
+                        self.legacy = key
         except (OSError, ValueError, RuntimeError):
             pass
 
     def record(self, path):
-        if self.generation is not None and path.name != self.target.name:
+        if not self.generations:
+            return
+        if self.cache is None:
+            self.cache = self.folded if self.exact != self.folded and _shares_lowercase_name(path) else self.exact
+        if self.generations[self.cache] is not None and path.name != self.target.name:
             if (stamp := _fingerprint(path)) is not None:
                 self.pages[path.name] = stamp
 
     def finish(self, keep):
-        if self.generation is None or not (self.pages or self.generation):
+        generation = self.generations.get(self.cache)
+        if generation is None:
             return
         try:
-            # A newer batch may have finished while this one was rendering.
-            if self.generation != _generation(self.cache) or keep(self.cache.resolve()):
+            # An older installation may have recorded a mixed-case name verbatim.
+            source = self.cache if generation else self.legacy
+            if not (self.pages or self.generations[source]) or keep(self.cache.resolve()):
                 return
-            previous = _read_history(self.cache) if self.generation else {}
-            if self.generation != _generation(self.cache):
+            if self.generations[source] != _generation(source):
                 return
+            previous = _read_history(source) if self.generations[source] else {}
+            stale = _stale_pages(self.target, previous, self.pages, keep)
+            if any(self.generations[key] != _generation(key) for key in {source, self.cache}):
+                return
+            # Commit the verified old stamps before moving anything. Failed moves remain
+            # retryable. A moved or replaced page no longer matches on the next pass.
             with atomic_writer(self.cache, 0o600) as stream:
-                stream.write(json.dumps({'key': self.cache.stem, 'pages': self.pages}).encode('utf-8'))
+                stream.write(json.dumps({'key': self.cache.stem, 'pages': self.pages | stale}).encode('utf-8'))
         except (OSError, ValueError, RuntimeError):
             return
-        _archive_stale(self.target, previous, self.pages, keep)
+        _archive_stale(self.target, stale)
 
 
-def _archive_stale(target, previous, pages, keep):
-    pattern = re.compile(re.escape(target.stem) + r'(?:-[0-9]{3,}){1,2}' + re.escape(target.suffix))
-    archive = target.parent / '.snippet-to-image-archive'
-    folder = None
+def _stale_pages(target, previous, pages, keep):
+    pattern = re.compile(re.escape(target.stem) + r'((?:-[0-9]{3,}){1,2})' + re.escape(target.suffix), re.I)
+    stale = {}
     for name, expected in previous.items():
-        if name in pages or not pattern.fullmatch(name) or not isinstance(expected, list):
+        match = pattern.fullmatch(name)
+        if name in pages or not match or not isinstance(expected, list):
             continue
         path = target.with_name(name)
+        # A spelling match alone cannot authorize moving a different file.
+        alias = target.with_name(target.stem + match[1] + target.suffix)
         try:
-            if keep(path) or _fingerprint(path, expected) != expected:
+            if keep(path) or (name != alias.name and _stamp(alias) != expected[:-1]):
                 continue
+            if _fingerprint(path, expected) == expected:
+                stale[name] = expected
+        except OSError:
+            continue
+    return stale
+
+
+def _archive_stale(target, stale):
+    archive = target.parent / '.snippet-to-image-archive'
+    folder = None
+    for name, expected in stale.items():
+        path = target.with_name(name)
+        try:
             if folder is None:
                 archive.mkdir(mode=0o700, exist_ok=True)
                 if archive.is_symlink():

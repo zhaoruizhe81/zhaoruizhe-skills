@@ -137,6 +137,13 @@ class Output:
         def keep(path):
             return path in self._history or self._is_written(path) or self._is_input(path)
 
+        # An unnumbered cover and numbered pages can share a basename under two spellings.
+        grouped = {}
         for history in self._history.values():
+            if history.cache is not None:
+                group = grouped.setdefault(history.cache, history)
+                if group is not history:
+                    group.pages.update(history.pages)
+        for history in grouped.values():
             history.finish(keep)
         self._history.clear()

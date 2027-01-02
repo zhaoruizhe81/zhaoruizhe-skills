@@ -33,6 +33,15 @@
 | 9.8.1 | [批量输入保护](../tests/test_batch_integrity.py)与[宿主字体诊断](../tests/test_host_errors.py) | 混用插件前缀时检查候选软件的场景图片。无效视图保留继承的 VMware 截图。常驻进程每次诊断都重新检测字体。 |
 | 9.8.2 | [主题与插件参数](../tests/test_namespaces.py)和[字体匹配](../tests/test_command_streams.py) | `theme` 与继承软件的专属参数冲突时，预检仍保护场景图片和路径参数。字体查询结果为空时，下一次渲染会重新查询。 |
 | 9.8.3 | [主题与视图冲突](../tests/test_batch_integrity.py)、[视图切换](../tests/test_dependency_index.py)和[字体加载](../tests/test_command_streams.py) | 错误项的主题或模式与插件视图冲突时，预检仍保护原视图使用的图片。字体文件打不开时，修复配置后可在同一进程重试。 |
+| 9.8.4 | [分页记录](../scripts/core/artifacts.py)与[输出测试](../tests/test_output.py) | 归档失败的旧页在下次成功出图后重新核验。文件名仅大小写不同时，按输出目录的实际行为区分或合并记录。 |
+
+### 分页归档
+
+绘制前记录原名和小写名对应的缓存状态。如果两份记录都不存在，程序会从第一张编号页（`-001` 或 `-001-001`）查出目录里实际使用的文件名，再按这个名字查找旧版缓存。这样，升级后首次出图就改了文件名大小写时，也能沿用原有记录。若旧版已丢弃某页的记录，新版会把该页留在原处。
+
+第一张 PNG 写入后，通过文件标识判断小写名是否指向同一张图。同批中共用记录的单图和分页输出一起提交。归档前还会核对旧页名与本次拼出的编号页名，避免误移另一组文件。
+
+整批成功后，先排除本批输入、输出和被修改的文件，再把当前页及已核实的待归档页一起写入缓存。缓存提交失败时不移动文件。移动失败的页仍有原始指纹，重跑时会重新检查。已移走的页在下一次核对时自然退出记录。缺少可信记录的历史文件留在原处。
 
 ### 批量写入与素材读取
 
@@ -90,6 +99,6 @@ V2 的 `layer()` 会先按默认软件解析专属参数，再由 `inherit()` �
 
 开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。字体或 Chromium 版本变化可能改变像素。
 
-[V9.8.3 回归报告](verification-v9.8.3.json)记录了独立安装版按 27 份清单重绘的 300 张 PNG。所有图片均与 V9.8.2 原图逐字节一致。历史对比见 [V9.8.2 报告](verification-v9.8.2.json)、[V9.8.1 报告](verification-v9.8.1.json)、[V9.8 报告](verification-v9.8.json)、[V9.7 报告](verification-v9.7.json)、[V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。
+[V9.8.4 回归报告](verification-v9.8.4.json)记录了独立安装版按 27 份清单重绘的 300 张 PNG。所有图片均与 V9.8.3 原图逐字节一致。历史对比见 [V9.8.3 报告](verification-v9.8.3.json)、[V9.8.2 报告](verification-v9.8.2.json)、[V9.8.1 报告](verification-v9.8.1.json)、[V9.8 报告](verification-v9.8.json)、[V9.7 报告](verification-v9.7.json)、[V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。
 
 接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

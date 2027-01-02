@@ -299,6 +299,108 @@ class OutputTests(unittest.TestCase):
         archived = list(self.target.parent.glob('.snippet-to-image-archive/**/book-002.png'))
         self.assertEqual([p.read_bytes() for p in archived], [previous, previous])
 
+    def archived(self, page):
+        archive = self.target.parent / '.snippet-to-image-archive'
+        return [p.read_bytes() for p in archive.glob(f'pages-*/{page.name}')]
+
+    def test_unavailable_archive_retries_after_switch_to_unnumbered_output(self):
+        self.render(1, 2)
+        pages = [numbered(self.target, page=n) for n in (1, 2)]
+        old = {p: p.read_bytes() for p in pages}
+        batch = self.render(None, output=Output(cache_dir=self.cache))
+        with patch.object(tempfile, 'mkdtemp', side_effect=PermissionError('read only')):
+            batch.finish()
+        self.assertTrue(self.target.is_file())
+        self.assertEqual({p: p.read_bytes() for p in pages}, old)
+        self.render(None)
+        for page, original in old.items():
+            self.assertFalse(page.exists())
+            self.assertEqual(self.archived(page), [original])
+
+    def test_partial_archive_retry_rechecks_edits_and_protected_inputs(self):
+        self.render(1, 2, 3, 4, 5)
+        retry, edited, protected, moved = (numbered(self.target, page=n) for n in range(2, 6))
+        original = retry.read_bytes()
+        rename = Path.rename
+
+        def move(path, destination):
+            if path.name in (retry.name, edited.name, protected.name):
+                raise PermissionError('busy')
+            return rename(path, destination)
+
+        with patch.object(Path, 'rename', move):
+            self.render(1)
+        self.assertFalse(moved.exists())
+        self.assertEqual(self.archived(moved), [original])
+        for page in (retry, edited, protected):
+            self.assertEqual(page.read_bytes(), original)
+        edited.write_bytes(b'user edits')
+        batch = Output(cache_dir=self.cache)
+        batch.protect_paths([protected])
+        self.render(1, output=batch)
+        batch.finish()
+        self.assertFalse(retry.exists())
+        self.assertEqual(self.archived(retry), [original])
+        self.render(1)
+        self.assertEqual(edited.read_bytes(), b'user edits')
+        self.assertEqual(protected.read_bytes(), original)
+
+    def test_cross_batch_page_history_follows_filesystem_case(self):
+        self.render(1, 2)
+        first, second = (numbered(self.target, page=n) for n in (1, 2))
+        original = second.read_bytes()
+        other = self.target.with_name(self.target.name.upper())
+        alternate = numbered(other, page=1)
+        shared = alternate.exists()
+        self.render(1, request=Request(output=other, text='second', dpi=144))
+        self.assertTrue(alternate.is_file())
+        self.assertEqual(second.exists(), not shared)
+        if not shared:
+            self.assertEqual(first.read_bytes(), original)
+            self.assertEqual(second.read_bytes(), original)
+        self.render(None)
+        self.assertFalse(first.exists())
+        self.assertFalse(second.exists())
+        self.assertEqual(alternate.exists(), not shared)
+        self.assertEqual(self.archived(second), [original])
+
+    def test_case_change_on_first_shrink_with_legacy_page_history(self):
+        from scripts.core.artifacts import _cache_path
+
+        old = self.target.parent.resolve() / 'Notes.PNG'
+        new = old.with_name('notes.png')
+        self.render(1, 2, request=Request(output=old, text='before upgrade'))
+        second = numbered(old, page=2)
+        original = second.read_bytes()
+        shared = numbered(new, page=2).exists()
+
+        # 9.8.3 stored only the exact spelling, even on case-insensitive volumes.
+        history, = self.cache.glob('*.json')
+        pages = json.loads(history.read_text(encoding='utf-8'))['pages']
+        history.unlink()
+        exact = _cache_path(self.cache, old)
+        exact.write_text(json.dumps({'key': exact.stem, 'pages': pages}), encoding='utf-8')
+
+        self.render(1, request=Request(output=new, text='after upgrade'))
+        self.assertTrue(numbered(new, page=1).is_file())
+        if shared:
+            self.assertFalse(second.exists())
+            self.assertEqual(self.archived(second), [original])
+        else:
+            self.assertEqual(second.read_bytes(), original)
+            self.assertEqual(self.archived(second), [])
+
+    def test_case_variants_in_one_batch_retain_all_numbered_pages(self):
+        self.render(1, 2)
+        alternate = self.target.with_name('Book.PNG')
+        batch = Output(cache_dir=self.cache)
+        self.render(None, output=batch, request=Request(output=alternate, text='cover'))
+        self.render(1, 2, output=batch)
+        batch.finish()
+        self.render(1)
+        self.assertTrue(alternate.is_file())
+        self.assertFalse(numbered(self.target, page=2).exists())
+
     def test_default_cache_follows_user_cache_and_resolves_parent_aliases(self):
         alias = self.root / 'link'
         alias.symlink_to(self.target.parent, target_is_directory=True)

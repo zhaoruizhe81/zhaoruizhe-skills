@@ -1,4 +1,4 @@
-# snip 命令指南 · V9.8.3
+# snip 命令指南 · V9.8.4
 
 ```sh
 snip render main.py -o code.png

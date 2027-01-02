@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.8.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.8.1 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -135,7 +135,7 @@ with registry.use():
 
 同进程并发调用 `registry.run()` 时，`--json` 的每份响应会完整写入标准输出，渲染进度写入标准错误，命令不会重定向宿主的标准流。多个响应按完成时的写入顺序出现，带缩进的 JSON 可能跨多行。需要分别收集每条命令的输出时，可用独立子进程。
 
-`registry.run()` 只接受公开命令。外接插件的工作进程由渲染器单独启动。`doctor` 的严格缺字检查只作用于诊断用的字体实例，不会修改宿主的警告过滤规则。
+`registry.run()` 只接受公开命令。外接插件的工作进程由渲染器单独启动。`doctor` 的严格缺字检查只作用于诊断用的字体实例，不会修改宿主的警告过滤规则。每次调用都会重新匹配字体并读取字体度量，包括 `--gui` 试绘。更改 Fontconfig 配置后直接重跑诊断即可，无需调用 `registry.refresh()`。普通渲染继续使用原有缓存。
 
 ## 三个文件接入新软件
 

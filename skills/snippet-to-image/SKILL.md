@@ -5,7 +5,7 @@ description: 离线渲染无标题栏、零外边距 PNG，适用于软件界面
 
 # 文本转图片
 
-V9.8.0 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
+V9.8.1 用 `snip render main.py -o code.png` 出图，`snip batch manifest.json` 批量处理。旧命令入口的替换方法见 [V8 迁移](references/cli.md#v8-迁移)。尚未安装命令时，在技能目录用 `python3 scripts/snip.py` 替换 `snip`。安装步骤见 [snip 命令指南](references/cli.md)。
 
 所有图片都在本机离线 Chromium 中绘制。首次使用时，准备 Python 3.10+ 和 Fontconfig（`fc-match`、`fc-list`），运行 `python3 -m pip install -r requirements.txt` 和 `python3 -m playwright install chromium`。中文表格建议安装 Sarasa Mono SC。
 

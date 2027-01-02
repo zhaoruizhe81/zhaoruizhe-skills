@@ -79,13 +79,17 @@ def inherit(defaults, item, *, mode_given, app=False):
     if not item.get('preset'):
         # An implicit owner may change only after replacing a source or mode.
         isolate(inherited, old_app, resolved)
-    if previous != spec and any(s and s.isolated_source for s in (previous, spec)):
+    # An unknown explicit view will fail validation. It cannot switch away
+    # from a source or let a plugin discard it before batch preflight sees it.
+    invalid_view = spec is None and item.get('view') is not None
+    if not invalid_view and previous != spec and any(s and s.isolated_source for s in (previous, spec)):
         _drop(inherited, options.SOURCES)
     if old_app and old_app != resolved:
         # Hooks compare against defaults too. Do not expose a foreign meaning of an overridden key.
         visible = (PORTABLE - manifest.APP_PRESENTATION) | inherited.keys()
         defaults = {key: value for key, value in defaults.items() if key in visible}
-    catalog.adjust_inherited(inherited, defaults, item)
+    if not invalid_view:
+        catalog.adjust_inherited(inherited, defaults, item)
     inherited.update((k, v) for k, v in item.items() if v is not None)
     if app:
         catalog.application_defaults(inherited)

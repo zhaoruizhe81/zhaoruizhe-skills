@@ -84,6 +84,28 @@ raise SystemExit(status)
                         self.assertIn('退出码 1', message)
         self.assertFalse(output.exists())
 
+    def test_doctor_rechecks_fonts_without_discarding_render_caches(self):
+        from scripts import fonts
+
+        def doctor(status):
+            reply = json.loads(self.call('doctor', '--json', status=status))
+            self.assertEqual(reply['ok'], status == 0)
+            self.assertIn('plugins', reply)
+            return reply
+
+        def render_font():
+            return fonts.FontSet('M', None, 16).for_char('M').getname()
+
+        warm = render_font()
+        expected = doctor(0)['fonts']
+        # Both commands can succeed with no matches. A file can also change at the same path.
+        for failure in (patch.object(fonts, '_fontconfig', return_value=''),
+                        patch.object(fonts, 'TTFont', side_effect=OSError('font unavailable'))):
+            with failure:
+                self.assertIn('No usable font found', doctor(1)['errors'])
+                self.assertEqual(render_font(), warm)
+            self.assertEqual(doctor(0)['fonts'], expected)
+
     def test_help_returns_to_the_host_and_restores_the_outer_registry(self):
         previous = generation()
         for command in ('plugin check', 'plugin build', 'plugin', 'render', 'batch', 'doctor',

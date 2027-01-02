@@ -11,7 +11,7 @@
 
 ## 软件和视图
 
-V9.8.0 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V9.8.1 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |

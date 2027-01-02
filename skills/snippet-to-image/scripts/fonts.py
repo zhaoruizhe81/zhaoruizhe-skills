@@ -3,6 +3,8 @@
 import subprocess
 import unicodedata
 import warnings
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from math import ceil
@@ -26,13 +28,12 @@ def _fontconfig(command, pattern):
 
 
 def check_fontconfig():
-    # Cached faces and a primary font covering all samples can hide either failure.
+    # A primary font covering all samples can hide a broken fallback command.
     _fontconfig('fc-match', 'monospace')
     _fontconfig('fc-list', ':charset=4e2d')
 
 
-@lru_cache(maxsize=128)
-def _faces(pattern: str, *, exact: bool = False, listing: bool = False):
+def _query_faces(pattern: str, *, exact: bool = False, listing: bool = False):
     output = _fontconfig('fc-list' if listing else 'fc-match', pattern)
     faces = []
     for line in output.splitlines():
@@ -50,14 +51,7 @@ def _faces(pattern: str, *, exact: bool = False, listing: bool = False):
     return faces
 
 
-def application_font(family):
-    """Only the IDE's private fallback needs to be registered with Chromium."""
-    if family == 'JetBrains Mono' and any(path == str(_IDEA_MONO) for path, _, _ in _faces(family, exact=True)):
-        return _IDEA_MONO
-
-
-@lru_cache(maxsize=16)
-def _metrics(path, index):
+def _read_metrics(path, index):
     # FreeType encodes a variable font's named instance in the upper bits.
     with TTFont(path, fontNumber=index & 0xFFFF, lazy=True) as font:
         cmap = font.getBestCmap() or {}
@@ -69,6 +63,33 @@ def _metrics(path, index):
         return (family, style), font['head'].unitsPerEm, hhea.ascent, abs(hhea.descent), widths
 
 
+class _FontCache:
+    def __init__(self):
+        self.faces = lru_cache(maxsize=128)(_query_faces)
+        self.metrics = lru_cache(maxsize=16)(_read_metrics)
+
+
+_cache = ContextVar('snip_font_cache', default=_FontCache())
+
+
+@contextmanager
+def fresh_font_cache():
+    """Keep a diagnostic and its optional GUI probe independent of other calls and renders."""
+    token = _cache.set(_FontCache())
+    try:
+        yield
+    finally:
+        _cache.reset(token)
+
+
+def application_font(family):
+    """Only the IDE's private fallback needs to be registered with Chromium."""
+    if family == 'JetBrains Mono':
+        faces = _cache.get().faces(family, exact=True)
+        if any(path == str(_IDEA_MONO) for path, _, _ in faces):
+            return _IDEA_MONO
+
+
 @dataclass(frozen=True)
 class FontFace:
     """OpenType metrics for the fixed cell model. Chromium shapes and paints the text."""
@@ -77,14 +98,14 @@ class FontFace:
     size: int
 
     def getname(self):
-        return _metrics(self.path, self.index)[0]
+        return _cache.get().metrics(self.path, self.index)[0]
 
     def getmetrics(self):
-        _, em, up, down, _ = _metrics(self.path, self.index)
+        _, em, up, down, _ = _cache.get().metrics(self.path, self.index)
         return ceil(up * self.size / em), ceil(down * self.size / em)
 
     def getlength(self, text):
-        _, em, _, _, widths = _metrics(self.path, self.index)
+        _, em, _, _, widths = _cache.get().metrics(self.path, self.index)
         return sum(widths.get(ord(c), em / 2) for c in text) * self.size / em
 
 
@@ -101,7 +122,7 @@ class FontSet:
         self._clusters = {}
         self._preferred = _CJK + _LATIN if has_wide(text) else _LATIN + _CJK
         if requested is not None:
-            primary = self._find(_faces(requested.strip(), exact=True))
+            primary = self._find(_cache.get().faces(requested.strip(), exact=True))
             if primary is None:
                 raise ValueError(f"Requested font is not installed or usable: {requested}")
         else:
@@ -111,14 +132,15 @@ class FontSet:
         self.primary = primary
 
     def _candidates(self, code=None):
-        available = _faces(f":charset={code:x}", listing=True) if code is not None else None
+        faces = _cache.get().faces
+        available = faces(f":charset={code:x}", listing=True) if code is not None else None
         for name in self._preferred:
             if available is None or any(name.casefold() in names for _, _, names in available):
-                yield from _faces(name, exact=True)
+                yield from faces(name, exact=True)
         if available is not None:
             yield from available
             return
-        yield from _faces("monospace")
+        yield from faces("monospace")
 
     def _find(self, faces, codes=(), *, color=False):
         for path, index, families in faces:
@@ -134,7 +156,7 @@ class FontSet:
         key = path, index, size
         if key not in self._loaded:
             try:
-                coverage = _metrics(path, index)[-1].keys()
+                coverage = _cache.get().metrics(path, index)[-1].keys()
                 if not coverage or not all(code in coverage for code in codes):
                     return None
                 font = FontFace(path, index, size)
@@ -167,7 +189,7 @@ class FontSet:
                 (0x2300 <= c <= 0x2bff and unicodedata.east_asian_width(chr(c)) == 'W')
                 for c in codes))
         if emoji:
-            face = self._find(_faces(':color=true', listing=True), codes, color=True)
+            face = self._find(_cache.get().faces(':color=true', listing=True), codes, color=True)
             if face:
                 return face
         for font, cmap in self._loaded.values():

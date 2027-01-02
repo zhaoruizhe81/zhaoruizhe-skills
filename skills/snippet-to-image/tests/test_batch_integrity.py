@@ -99,6 +99,52 @@ class BatchIntegrity(PluginHome):
             with self.subTest(target=target):
                 self.conflict(both, target)
 
+    def test_mixed_prefixes_keep_candidate_scenes_without_an_explicit_app(self):
+        scene = dict(preview=' still.png ', screen='caption.png', avatar='unrelated.png')
+        (self.root / SCENE).write_text(json.dumps(scene), encoding='utf-8')
+        mixed = {'jianying.playhead': 0, 'vmware.vm_device': 'cpu'}
+        for fields in (mixed, dict(reversed(mixed.items()))):
+            for target in (STILL, 'project/caption.png'):
+                with self.subTest(fields=fields, target=target):
+                    self.conflict(dict(fields, input=SCENE), target)
+                    self.conflict(fields, target, defaults=dict(input=SCENE))
+        for reset in (dict(app=None), dict(preset=None), dict(theme='dark')):
+            with self.subTest(reset=reset):
+                self.conflict(dict(mixed, **reset), defaults=dict(app='cmd', input=SCENE))
+        with_path = {'jianying.playhead': 0, 'cmd.right_input': 'ref.png'}
+        for target in (STILL, 'ref.png'):
+            with self.subTest(target=target):
+                self.conflict(dict(with_path, input=[SCENE, 'control.png']), target)
+                self.conflict(dict(with_path, input=SCENE), target, legacy=True)
+        self.disable()
+        self.conflict(dict(with_path, input=SCENE))
+
+    def test_mixed_prefixes_do_not_reserve_unrelated_or_replaced_assets(self):
+        mixed = {'jianying.playhead': 0, 'vmware.vm_device': 'cpu'}
+        for later, target in [(dict(mixed, input=SCENE), 'project/cover.png'),
+                              (dict(mixed, input=None), STILL), (dict(mixed, text='new'), STILL)]:
+            with self.subTest(later=later):
+                reply, progress = self.jobs(dict(text='ok', output=target), dict(later, output='next.png'),
+                                            defaults=dict(input=SCENE))
+                self.assertIn('item 2: item.vmware.vm_device', reply['error'])
+                self.assertEqual(progress, f'Rendered {self.root / target}\n')
+
+    def test_invalid_view_preserves_inherited_screenshot(self):
+        for app, view in [('vm', 'console'), ('vmware', 'summary')]:
+            defaults = dict(app=app, view=view, input=STILL)
+            for invalid in ([view], {}, '', False, 0, 'missing', 'browser'):
+                with self.subTest(app=app, view=invalid):
+                    self.conflict(dict(view=invalid), defaults=defaults)
+
+    def test_invalid_view_respects_source_overrides(self):
+        defaults = dict(app='vm', view='console', input=STILL)
+        for replacement in (dict(input=None), dict(input='ref.png'), dict(text='replacement')):
+            with self.subTest(replacement=replacement):
+                later = dict(replacement, view=['console'], output='next.png')
+                reply, progress = self.jobs(dict(text='ok', output=STILL), later, defaults=defaults)
+                self.assertEqual(reply['error'], 'item 2: item.view requires a string')
+                self.assertEqual(progress, f'Rendered {self.root / STILL}\n')
+
     def test_preflight_scans_past_invalid_items_and_qualified_conflicts(self):
         (self.root / SCENE).write_text('{"avatar":"still.png"}', encoding='utf-8')
         for target in ('ref.png', STILL):

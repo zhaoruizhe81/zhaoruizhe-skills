@@ -6,11 +6,11 @@ import sys
 import warnings
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from PIL import Image
 
-from scripts import diagnostics
+from scripts import diagnostics, fonts
 from scripts.engines.browser import Browser
 from scripts.fonts import FontSet
 from scripts.plugins import PluginRegistry, worker
@@ -82,6 +82,7 @@ class CommandStreams(PluginHome):
     def test_overlapping_doctors_leave_host_glyph_warnings_alone(self):
         original = FontSet.for_char
         observed = []
+        warm = FontSet('M', None, 16).primary.getname()
 
         def probe(fonts, char):
             if char == 'M':
@@ -92,14 +93,20 @@ class CommandStreams(PluginHome):
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always', UserWarning)
             filters = warnings.filters
-            with patch.object(FontSet, 'for_char', probe):
+            with (patch.object(FontSet, 'for_char', probe),
+                  patch.object(fonts, '_fontconfig', wraps=fonts._fontconfig) as lookup):
                 first, second = self.overlap(['doctor', '--json'], ['doctor', '--json'])
+                # Both doctors must query the first candidate, while the host retains its hit.
+                self.assertEqual(lookup.call_args_list.count(call('fc-match', fonts._LATIN[0])), 2)
+                lookup.reset_mock()
+                self.assertEqual(FontSet('M', None, 16).primary.getname(), warm)
+                lookup.assert_not_called()
             self.assertEqual(first['fonts'], second['fonts'])
             self.assertIs(warnings.filters, filters)
             for current in observed:
                 self.assertIs(current, filters)
-            fonts = FontSet('A', None, 16)
-            self.assertIs(fonts.for_char('\u0378'), fonts.primary)
+            sample = FontSet('A', None, 16)
+            self.assertIs(sample.for_char('\u0378'), sample.primary)
             self.assertTrue(any('Missing glyph for U+0378' in str(w.message) for w in caught))
 
     def test_render_progress_while_doctor_is_running(self):

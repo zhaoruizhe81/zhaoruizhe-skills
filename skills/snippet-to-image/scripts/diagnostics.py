@@ -180,10 +180,12 @@ def inspect(gui=False):
     if not errors:
         try:
             from scripts.cli import make_parser
+            from scripts.fonts import fresh_font_cache
             result['options'] = len(make_parser().option_specs)
-            result['fonts'] = _fonts()
-            if gui:
-                result['gui'] = _gui()
+            with fresh_font_cache():
+                result['fonts'] = _fonts()
+                if gui:
+                    result['gui'] = _gui()
         except (ImportError, OSError, RuntimeError, ValueError, UserWarning) as exc:
             errors.append(str(exc).splitlines()[0])
     if errors:

@@ -73,8 +73,8 @@ def _recovered_view(value):
     return '<invalid>'
 
 
-def _owner(raw):
-    # A mistyped option can still identify the owner of a different short key.
+def _owners(raw):
+    # A file option can disambiguate a short path key, but not the scene's owner.
     owners, files = set(), set()
     for key in raw:
         owner, dot, name = key.partition('.')
@@ -84,8 +84,7 @@ def _owner(raw):
                 owners.add(declaration.owner)
                 if name in declaration.paths:
                     files.add(declaration.owner)
-    candidates = files or owners
-    return next(iter(candidates)) if len(candidates) == 1 else None
+    return owners, files
 
 
 def _file_value(app, name, value, previous, base):
@@ -102,8 +101,15 @@ def _file_value(app, name, value, previous, base):
 def recover_layer(raw, actions, base, *, inherited, legacy_app):
     """Type usable V2 fields independently, keeping resets and owner-specific meanings."""
     selectors = {k: raw[k] for k in ('preset', 'app') if k in raw}
-    if not selectors and not inherited and (owner := _owner(raw)):
-        selectors['app'] = owner
+    if raw.get('theme') is not None:
+        inherited = None
+    if selectors.get('preset', selectors.get('app', inherited)) is None:
+        owners, _ = _owners(raw)
+        if len(owners) > 1 or (owners and selectors):
+            # Conflicting prefixes or a selector reset need the original names in recover_inputs.
+            raise ValueError('conflicting plugin namespaces')
+        if owners:
+            selectors['app'], = owners
     # If selectors themselves fail, let recover_inputs see the original names.
     item = layer(selectors, actions, base, 'item', inherited=inherited, legacy_app=legacy_app)
     preset = item.get('preset', inherited)
@@ -130,10 +136,17 @@ def recover_inputs(defaults, item, base, *, strict):
     """Reserve recognizable inputs when no effective request could be built."""
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()
     preset = item.get('preset', item.get('app', None if 'theme' in active else defaults.get('preset')))
+    scene_assets = None
     if preset is None:
-        preset = _owner(item)
+        owners, files = _owners(item if strict else {**defaults, **item})
+        if len(owners) > 1:
+            scene_assets = tuple(sorted({field for owner in owners for field in all_assets(owner)}))
+        candidates = files or owners
+        if len(candidates) == 1:
+            preset, = candidates
     if 'app' in item and 'preset' in item:
         declaration = declared_inputs(None)  # No unique owner for contradictory selectors.
+        scene_assets = declaration.assets
     else:
         declaration = declared_inputs(preset) if preset is not None else None
     app = declaration.owner if declaration else None
@@ -166,6 +179,8 @@ def recover_inputs(defaults, item, base, *, strict):
         for path in _paths(value, base):
             if key != 'input':
                 yield Resource(path)
+            elif scene_assets is not None:
+                yield Resource(path, scene_assets)
             elif declaration and (not app or not catalog.metadata(app)):
                 yield Resource(path, declaration.assets)
             else:

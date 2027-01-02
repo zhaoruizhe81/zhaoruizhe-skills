@@ -1,4 +1,4 @@
-# snip 命令指南 · V9.8.0
+# snip 命令指南 · V9.8.1
 
 ```sh
 snip render main.py -o code.png
@@ -95,7 +95,9 @@ snip options keil --view debug --frame workspace --json
 }
 ```
 
-出图前会检查整批输入和场景图片，包括已禁用插件在可读清单中声明的素材。`input` 和 `view` 各接受一个字符串。误传数组或混用不同插件的参数前缀时，预检仍保护可识别的文件，执行到该项时会报错。遇到 `output would overwrite an input file` 时，先给输出换名，再修正后项。已经写出的页面保留。更多示例见[批量](renderer-selection.md#批量)和[输出与恢复](renderer-selection.md#输出和恢复)。
+出图前会检查整批输入和场景图片，包括已禁用插件在可读清单中声明的素材。`input` 和 `view` 各接受一个字符串。后项误填视图时，默认输入仍受保护。混用插件前缀且没有指定或继承软件时，会检查各候选插件声明的场景图片。例如同一项混用 `jianying.playhead` 和 `vmware.vm_device`，预检会同时检查场景中的 `preview` 和 `screen`。
+
+遇到 `output would overwrite an input file` 时，先给输出换名，再修正后项。已经写出的页面保留。更多示例见[批量](renderer-selection.md#批量)和[输出与恢复](renderer-selection.md#输出和恢复)。
 
 ## 插件、自动化和回归
 
@@ -116,7 +118,7 @@ snip benchmark --case text --text-count 10 --repeat 3
 
 查询命令只在第一个 `--` 之前识别选项。例如 `snip info --json -- --help` 会把 `--help` 当作软件名，返回未知软件的 JSON 错误。`snip info vscode -- --json` 会报告多余参数，输出格式仍为普通文本。
 
-`snip doctor --json` 会实际调用 `fc-match` 和 `fc-list`。任一命令异常退出时，检查结果会列出命令名和退出码。确认当前环境中的 Fontconfig 可以正常执行后，再重试字体检查。
+`snip doctor --json` 每次都会调用 `fc-match` 和 `fc-list`。任一命令异常退出时，检查结果会列出命令名和退出码。修复 Fontconfig 配置后，在同一宿主进程中重新运行诊断即可。
 
 `snip batch manifest.json --json` 遇到字段类型错误时返回一份带 `ok`、`command` 和 `error` 的 JSON。比如无版本清单把 `preset` 写成 `["jy"]`，`error` 会指出 `item 1: preset requires a string`。`snip plugin check --json` 还会保留逐项的 `checks`，可按插件查具体原因。`--help` 输出帮助文本。
 

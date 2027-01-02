@@ -1,6 +1,7 @@
 """Read-only input declarations, independent of which providers can run."""
 from dataclasses import dataclass
 
+from ..capabilities.media import ImageField, image_fields
 from ..plugins.discovery import report
 from ..plugins.lifecycle import scoped
 from ..plugins.options import option_names
@@ -16,7 +17,7 @@ def _entries(data, key, kind):
 @dataclass(frozen=True)
 class Inputs:
     owner: str | None
-    assets: tuple[str, ...]
+    assets: tuple[ImageField, ...]
     paths: frozenset[str]
     fields: frozenset[str]
 
@@ -32,8 +33,10 @@ def _index():
     # A disabled provider cannot claim the spelling of a working provider.
     for plugin in sorted(state.plugins, key=lambda p: p.id not in active):
         data = plugin.data
-        assets = {field for view in _entries(data, 'views', dict)
-                  for field in _entries(view, 'assets', str) if field}
+        assets = set()
+        for view in _entries(data, 'views', dict):
+            names = filter(bool, _entries(view, 'assets', str))
+            assets.update(image_fields(names, set(_entries(view, 'trim_assets', str))))
         # Unchecked declarations must never shadow host inputs, including `input` itself.
         fields = [field for group in _entries(data, 'option_groups', dict)
                   for field in _entries(group, 'fields', dict)

@@ -29,6 +29,7 @@
 | 9.5 | [直接图片路径](../scripts/capabilities/media.py) | 直接输入保留原文件名，按完整路径校验。场景字符串继续相对 JSON 所在目录解析。 |
 | 9.6 | [宿主调用](../scripts/plugins/lifecycle.py)与[错误输出](../scripts/commands/streams.py) | `PluginRegistry.run()` 将解析器的帮助退出转换为返回码。无版本清单的非法类型也能定位到条目和字段。 |
 | 9.7 | [批量完整性](../tests/test_batch_integrity.py)与[宿主回归](../tests/test_host_errors.py) | 交叉验证插件状态、选择器类型、多个候选输入、报错顺序、原图字节和 JSON 响应。 |
+| 9.8 | [素材路径](../tests/test_media_paths.py)、[参数前缀](../tests/test_namespaces.py)与[并发诊断](../tests/test_command_streams.py) | 错误视图和混用插件前缀时仍保护输入。按字段保留文件名或去除首尾空白。工作进程与宿主分开启动，字体诊断只调整本次检查的行为。 |
 
 ### 批量写入与素材读取
 
@@ -37,6 +38,10 @@
 可执行的视图和需要保护的输入分开索引。即使插件已禁用或入口缺失，只要发现器仍能读取其声明，预检就能识别对应的别名、私有路径参数和场景图片字段，无需加载入口。软件名未知或选择器冲突时，回退到当前快照中已知的素材字段集合。有效视图仍只检查自己的声明。无法读取的插件清单没有可用的专属字段信息。见[索引测试](../tests/test_dependency_index.py)。
 
 预检与运行期共用点分字段名和本地路径解析规则。`captions[0].image` 对应 `captions.image`，与 `tracks.clips.image` 分开声明。配置钩子和分页迭代器各自绑定读取检查，首次读取时从计划中的 JSON 建立字段与路径索引。检查覆盖内置插件及外接进程使用的[共享图片接口](../scripts/content/scene.py)，插件自行打开的文件不经过这一接口。
+
+图片字段默认保留文件名原文。VMware 的 `screen` 引用 ` photo.png` 时，同目录的 `photo.png` 仍可用作输出。剪映解析场景时会去掉路径两端的空白，因此在 `trim_assets` 中列出对应字段。直接传入的文件名始终保留原文。软件名不明确时，预检保留各候选声明中同一字段的不同路径规则。
+
+`view` 误填数组、对象或空字符串时，预检覆盖该软件所有视图的素材。V2 的 `view: null` 仍表示清除默认值。清单混用了不同软件的限定参数时，按每个前缀所属插件的路径声明分别保护输入，实际执行时仍报告参数错误。
 
 [场景回归](../tests/test_scene_assets.py)用真实 PNG 逐视图比对预检结果与读取记录，覆盖 15 款软件的 28 个视图。另见[输出冲突测试](../tests/test_output.py)和[命令并发测试](../tests/test_command_streams.py)。
 
@@ -60,6 +65,8 @@
 
 外接 Python 钩子逐次启动，默认上限为 10 秒，可通过 `SNIPPET_PLUGIN_TIMEOUT` 设置正的有限秒数。外接页面每步等待上限取该值和 5 秒中的较小值。单次响应最多 64 MiB，分页结果整批返回。进程之间不保留模块变量。POSIX 超时或退出时清理同一进程组，Windows 仅结束直接子进程。**外接代码保有当前用户的文件和系统权限，仅安装可信插件。**
 
+宿主只分发公开命令。插件工作进程通过独立的 Python 模块启动，在子进程中恢复调用者的工作目录。`doctor` 在自己的字体实例上执行严格缺字检查，保持宿主的警告设置。`fc-match` 或 `fc-list` 异常退出时，`doctor --json` 返回诊断及退出码 1。软件查询命令仅在 `--` 之前识别帮助和 JSON 开关。
+
 ## 从 V8.2 迁移
 
 - 旧 CLI 短名、V2 `app`、旧 JSON 的 `preset` 和无版本清单继续可用。外接插件如有同名选项，可写 `--插件ID.参数名` 和 `插件ID.字段名`。完整示例见[参数与批量](../references/plugins.md#批量与发布)。
@@ -68,6 +75,6 @@
 
 ## 验证方法
 
-开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9.7 回归报告](verification-v9.7.json)对照 V9.3 的 27 份清单、300 张 PNG。历史对比见 [V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。字体或 Chromium 版本变化可能改变像素。
+开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。[V9.8 回归报告](verification-v9.8.json)对照 V9.7 的 27 份清单、300 张 PNG。历史对比见 [V9.7 报告](verification-v9.7.json)、[V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。字体或 Chromium 版本变化可能改变像素。
 
 接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

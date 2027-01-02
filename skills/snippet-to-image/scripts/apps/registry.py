@@ -53,6 +53,7 @@ class ViewSpec:
     line_numbers: bool = False
     isolated_source: bool = False
     alternate_inputs: tuple[str, ...] = ()
+    trim_assets: tuple[str, ...] = ()
 
     def has_grid(self, values):
         return self.grid(values) if callable(self.grid) else self.grid

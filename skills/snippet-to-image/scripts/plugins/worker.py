@@ -16,7 +16,7 @@ from .lifecycle import PluginRegistry, plugin_timeout
 from .runtime import _checked_registry, register_plugins
 
 
-_CLI = Path(__file__).resolve().parents[1] / 'snip.py'
+_ROOT = Path(__file__).resolve().parents[2]
 _SEQUENCES = ('rules', 'query.splitter', 'template.paginate')
 
 
@@ -27,8 +27,11 @@ def _json(value):
 def _exchange(payload, timeout):
     # A private file bounds host reads and avoids waiting for inherited pipes at shutdown.
     env = {**os.environ, 'SNIPPET_PLUGIN_HOME': str(discovery.home())}
+    # -m needs the package root on sys.path. Ignore PYTHON* and user site packages,
+    # then restore the caller's directory in the child before loading any plugin.
+    command = [sys.executable, '-E', '-s', '-B', '-m', 'scripts.plugins.worker', os.getcwd()]
     with tempfile.TemporaryFile() as output:
-        with subprocess.Popen([sys.executable, '-I', '-B', _CLI, '_plugin_worker'], env=env,
+        with subprocess.Popen(command, cwd=_ROOT, env=env,
                               stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL,
                               start_new_session=os.name == 'posix') as child:
             try:
@@ -146,9 +149,10 @@ def _snapshot(plugin, providers):
     return discovery.Snapshot(active, active, frozenset(), ())
 
 
-def main(argv):
-    if argv:
-        raise ValueError('unexpected worker arguments')
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        raise SystemExit('expected the worker directory')
+    os.chdir(sys.argv.pop())
     # Keep both print() and direct writes to stdout out of the protocol.
     with os.fdopen(os.dup(1), 'wb') as output:
         os.dup2(2, 1)
@@ -164,4 +168,3 @@ def main(argv):
             output.truncate()
             message = f'{type(exc).__name__}: {exc}'[:4096].encode('utf-8', 'replace').decode('utf-8')
             output.write(_json(dict(error=message)))
-    return 0

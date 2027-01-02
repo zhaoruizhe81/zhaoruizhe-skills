@@ -194,6 +194,25 @@ class Namespaces(unittest.TestCase):
                     inputs = _manifest_inputs(self.home / 'jobs.json', data, parser)
                     self.assertCountEqual([r.path for r in inputs], expected)
 
+    def test_conflicting_qualified_paths_keep_their_own_types_and_resets(self):
+        from scripts.commands.render import _manifest_inputs
+
+        for defaults, item, expected in [
+            ({'app': 'second'}, {'lab-log.asset': ['a', None, 'bad\0path', 'b'], 'asset': 'label'}, ['a', 'b']),
+            ({'app': 'logs', 'asset': 'old'}, {'lab_two.asset': 'label'}, ['old']),
+            ({'app': 'logs', 'asset': 'old'}, {'lab_two.asset': 'label', 'lab-log.asset': None}, []),
+            ({'app': 'cmd', 'right_input': 'old'}, {'xshell.right_input': 'a', 'cmd.right_input': None}, ['a']),
+            ({'app': 'cmd', 'right_input': 'old'}, {'xshell.right_input': 'a', 'cmd.right_text': 'log'}, ['a']),
+            ({}, {'cmd.right_input': 'a', 'xshell.right_input': 'b', 'lab-log.asset': 'c',
+                  'lab_two.asset': 'label', 'unknown.right_input': 'bogus'}, ['a', 'b', 'c']),
+            ({}, {'app': 'second', 'lab-log.asset': 'a', 'lab_two.asset': 'label',
+                  'input': ['one', 'two']}, ['a', 'one', 'two']),
+        ]:
+            with self.subTest(defaults=defaults, item=item):
+                data = dict(version=2, defaults=defaults, items=[dict(item, rows=-1)])
+                inputs = _manifest_inputs(self.home / 'jobs.json', data, self.parser)
+                self.assertCountEqual([r.path for r in inputs], [self.home / name for name in expected])
+
     def test_request_defaults_pickle_and_inspection_use_each_group(self):
         for app, default, kind, help_text in [('lab-log', False, 'int', 'Number'), ('lab_two', (), 'str', 'Letter')]:
             req = request.Request.from_values({'preset': app})

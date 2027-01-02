@@ -30,5 +30,5 @@ def register(registry):
     for view, options in (('editor', (*common, 'panel')), ('home', ('width', 'project')),
                           ('captions', common), ('timeline', common), ('export', common)):
         registry.add(ViewSpec('jianying', view, template, WORKBENCH, options, allow_empty=True,
-                              binary=is_image, validate=validate, assets=ASSETS))
+                              binary=is_image, validate=validate, assets=ASSETS, trim_assets=ASSETS))
     registry.application('jianying', aliases=('jy',), default='editor')

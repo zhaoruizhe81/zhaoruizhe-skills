@@ -43,9 +43,6 @@ HELP = '''snip  离线生成代码、终端和软件界面 PNG
 
 
 def _dispatch(command, argv):
-    if command == '_plugin_worker':
-        from scripts.plugins import worker
-        return worker.main(argv)
     if command in ('render', 'batch'):
         from scripts.commands import render
         return render.main(argv, batch=command == 'batch')

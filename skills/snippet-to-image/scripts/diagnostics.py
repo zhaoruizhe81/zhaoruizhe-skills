@@ -3,7 +3,6 @@ import importlib.metadata
 import platform
 import shutil
 import sys
-import warnings
 from datetime import datetime
 from pathlib import Path
 
@@ -32,6 +31,8 @@ def capabilities(preset=None):
                    platforms=spec.platforms, options=spec.options, default_frame=frame,
                    assets=spec.assets, modes=spec.modes, allow_empty=spec.allow_empty, prompt=spec.prompt,
                    grid='conditional' if callable(spec.grid) else spec.grid)
+        if spec.trim_assets:
+            row['trim_assets'] = spec.trim_assets
         if spec.panel_flag:
             row['panel_flag'] = spec.panel_flag
         if spec.alternate_inputs:
@@ -72,11 +73,11 @@ def capabilities(preset=None):
 
 
 def _fonts():
-    from scripts.fonts import FontSet
+    from scripts.fonts import FontSet, check_fontconfig
 
-    with warnings.catch_warnings():
-        warnings.filterwarnings('error', message='Missing glyph.*')
-        return {char: FontSet(char, None, 16).for_char(char).getname()[0] for char in ('M', '中', '│')}
+    check_fontconfig()
+    return {char: FontSet(char, None, 16, strict_glyphs=True).for_char(char).getname()[0]
+            for char in ('M', '中', '│')}
 
 
 def _configuration_issue(issue):

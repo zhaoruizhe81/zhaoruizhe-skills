@@ -11,7 +11,7 @@
 
 ## 软件和视图
 
-V9.7.0 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V9.8.0 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
@@ -955,7 +955,7 @@ SSMS 查询的 `result` 在结果页指向表格，在消息页指向日志。�
 ## 输出和恢复
 
 - 目标必须是 `.png`。渲染前会保留清单、各项合并后使用的输入文件和对应视图引用的图片。剪映会保留 `preview`、`media.image`、`tracks.clips.image`、`captions.image` 和 `drafts.image`。每项都已替换的默认输入、普通 JSON 文本里的 `cover` 字段不会占用图片路径。
-- 直接传入图片时，`snip render ' ref.png' --app jy --region preview -o preview.png` 读取文件名以空格开头的图片。即使旁边也有 `ref.png`，仍按完整路径读取。场景 JSON 中的相对路径以场景文件所在目录为基准，继续沿用各软件的字段解析规则。
+- 直接传入图片时，`snip render ' ref.png' --app jy --region preview -o preview.png` 读取文件名以空格开头的图片。场景 JSON 中的相对路径以场景文件所在目录为基准。VMware 的 `"screen": " ref.png"` 保留前导空格，剪映的 `"preview": " ref.png"` 则读取 `ref.png`。两个文件互相独立时，批量预检只保留该字段实际引用的文件。
 - 禁用或隔离插件后，预检仍会利用可读的插件声明保护输入。软件名称未知或 `app` 与 `preset` 互相冲突时，预检按所有已知的素材字段保守检查。`input` 误写成列表时，列表中每个有效文件名都参与保护，执行时仍须将其改成单个文件名。
 - 后项参数有误时仍会预检可识别的输入。例如默认使用 CMD，后项切到剪映并引用 `still.png`，即使后项的 `rows` 越界，前项写 `still.png` 时也会先提示文件冲突。换一个输出名，修正后项参数，再运行清单。
 - 输出按实际路径和文件身份查重。在忽略大小写的文件系统中，同批的 `Notes.png` 与 `notes.png` 会在第二次写入前报错，第一张保留。指向本批已写文件的硬链接也会报错。输出路径本身不得为符号链接。更新普通文件时，先在同目录写完新图，再替换原文件。

@@ -17,10 +17,23 @@ _FORMAT = "%{file}\t%{index}\t%{family}\n"
 _IDEA_MONO = Path('/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home/lib/fonts/JetBrainsMono-Regular.ttf')
 
 
+def _fontconfig(command, pattern):
+    try:
+        return subprocess.check_output([command, '-f', _FORMAT, '--', pattern], text=True,
+                                       stderr=subprocess.DEVNULL)
+    except subprocess.CalledProcessError as exc:
+        raise OSError(f'{command} 执行失败（退出码 {exc.returncode}）') from exc
+
+
+def check_fontconfig():
+    # Cached faces and a primary font covering all samples can hide either failure.
+    _fontconfig('fc-match', 'monospace')
+    _fontconfig('fc-list', ':charset=4e2d')
+
+
 @lru_cache(maxsize=128)
 def _faces(pattern: str, *, exact: bool = False, listing: bool = False):
-    command = "fc-list" if listing else "fc-match"
-    output = subprocess.check_output([command, "-f", _FORMAT, "--", pattern], text=True)
+    output = _fontconfig('fc-list' if listing else 'fc-match', pattern)
     faces = []
     for line in output.splitlines():
         path, index, names = line.split("\t")
@@ -80,8 +93,9 @@ def has_wide(text: str) -> bool:
 
 
 class FontSet:
-    def __init__(self, text: str, requested: str | None, size: int):
+    def __init__(self, text: str, requested: str | None, size: int, *, strict_glyphs: bool = False):
         self._size = size
+        self._strict_glyphs = strict_glyphs
         self._loaded = {}
         self._colors = set()
         self._clusters = {}
@@ -164,7 +178,10 @@ class FontSet:
             if face:
                 return face
         missing = ' '.join(f'U+{code:04X}' for code in codes)
-        warnings.warn(f'Missing glyph for {missing}', stacklevel=2)
+        message = f'Missing glyph for {missing}'
+        if self._strict_glyphs:
+            raise ValueError(message)
+        warnings.warn(message, stacklevel=2)
         return self.primary
 
     def for_char(self, char: str) -> FontFace:

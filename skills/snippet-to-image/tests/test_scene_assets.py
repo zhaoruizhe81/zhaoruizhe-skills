@@ -64,7 +64,8 @@ class SceneAssets(PluginHome):
             with self.subTest(app=app, view=view):
                 plan = self.plan(app, view, data)
                 self.assertEqual((plan.spec.app, plan.spec.view), (app, view))
-                reserved = set(media.scene_images(self.src, plan.spec.assets))
+                fields = media.image_fields(plan.spec.assets, plan.spec.trim_assets)
+                reserved = set(media.scene_images(self.src, fields))
                 for filename in reserved:
                     self.image(filename.name)
                 with patch('scripts.content.scene.check_image', wraps=media.check_image) as reads:
@@ -99,7 +100,8 @@ class SceneAssets(PluginHome):
                                           ('vm', 'console', {'screen': ' frame.png'}, spaced)]:
             with self.subTest(app=app):
                 plan = self.plan(app, view, data)
-                self.assertIn(expected, set(media.scene_images(self.src, plan.spec.assets)))
+                fields = media.image_fields(plan.spec.assets, plan.spec.trim_assets)
+                self.assertEqual(set(media.scene_images(self.src, fields)), {expected})
                 with patch('scripts.content.scene.read_bytes', return_value=expected.read_bytes()) as read:
                     plan.spec.template.configure(plan)
                 read.assert_called_once_with(expected)

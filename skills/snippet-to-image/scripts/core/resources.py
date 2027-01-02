@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..apps import catalog
-from ..capabilities.media import scene_images
+from ..capabilities.media import ImageField, image_fields
 from ..plugins.lifecycle import scoped
 from ..plugins.namespaces import fields_for
 from .dependency_index import declared_inputs
@@ -26,13 +26,13 @@ def all_assets(app=None):
 @dataclass(frozen=True)
 class Resource:
     path: Path
-    assets: tuple[str, ...] = ()
+    assets: tuple[ImageField, ...] = ()
 
 
 def dependencies(values):
     preset, _, spec = catalog.resolve(values)
     app = catalog.app_name(preset)
-    assets = spec.assets if spec else ()
+    assets = image_fields(spec.assets, spec.trim_assets) if spec else ()
     if app and not spec:
         # A misspelled or incompatible view still identifies the scene's application.
         assets = all_assets(app)
@@ -50,6 +50,27 @@ def _paths(value, base):
         elif valid_path_string(name):
             with suppress(RuntimeError, OSError):
                 yield base / Path(name).expanduser()
+
+
+def qualified_inputs(fields, base, *, bound_preset=None):
+    """Reserve paths that cannot be merged into the selected application's short keys."""
+    bound = catalog.app_name(bound_preset)
+    for key, value in fields.items():
+        owner, dot, name = key.partition('.')
+        if not dot or owner == bound:
+            continue
+        declaration = declared_inputs(owner)
+        if declaration.owner is not None and name in declaration.paths:
+            for path in _paths(value, base):
+                yield Resource(path)
+
+
+def _recovered_view(value):
+    # Only null clears a view. A name outside the view ID grammar keeps routing
+    # on the unknown-view branch even for unhashable or false-valued selectors.
+    if value is None or (isinstance(value, str) and value):
+        return value
+    return '<invalid>'
 
 
 def _owner(raw):
@@ -90,7 +111,10 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
     for key, value in raw.items():
         if key in selectors or (not preset and '.' in key):
             continue
-        try:
+        if key == 'view':
+            item[key] = _recovered_view(value)
+            continue
+        with suppress(ValueError):
             name = key
             if '.' in key:
                 # Resolve the spelling before looking up its type, even for a malformed value.
@@ -99,9 +123,6 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
                 item[name] = _file_value(app, name, value, item.get(name), base)
             else:
                 item.update(layer({key: value}, actions, base, 'item', inherited=preset))
-        except ValueError:
-            if key == 'view':
-                item[key] = value if isinstance(value, str) else None
     return item
 
 
@@ -138,12 +159,9 @@ def recover_inputs(defaults, item, base, *, strict):
     if declaration:
         keys.difference_update(declaration.fields)
         keys.update(declaration.paths)
+    yield from qualified_inputs(fields, base)
     for key, value in fields.items():
-        owner, dot, name = key.partition('.')
-        if dot:
-            if name not in declared_inputs(owner).paths:
-                continue
-        elif key not in keys:
+        if '.' in key or key not in keys:
             continue
         for path in _paths(value, base):
             if key != 'input':
@@ -151,5 +169,6 @@ def recover_inputs(defaults, item, base, *, strict):
             elif declaration and (not app or not catalog.metadata(app)):
                 yield Resource(path, declaration.assets)
             else:
-                selector = {k: fields[k] for k in ('view', 'frame') if isinstance(fields.get(k), str)}
-                yield from dependencies(dict(selector, preset=preset, input=path))
+                frame = fields.get('frame')
+                yield from dependencies(dict(preset=preset, input=path, view=_recovered_view(fields.get('view')),
+                                             frame=frame if isinstance(frame, str) else None))

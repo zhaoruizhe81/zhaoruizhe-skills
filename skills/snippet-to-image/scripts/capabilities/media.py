@@ -4,6 +4,7 @@ import re
 from contextvars import ContextVar, copy_context
 from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 from ..content.source import read_source_text
 from ..core.limits import valid_path_string
@@ -11,6 +12,16 @@ from ..core.limits import valid_path_string
 
 IMAGE_MIMES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
 _check_read = ContextVar('scene_image_check', default=None)
+
+
+class ImageField(NamedTuple):
+    name: str
+    trim: bool
+
+
+def image_fields(assets, trim_assets):
+    """Keep each field's spelling rule when combining declarations across views."""
+    return tuple(ImageField(field, field in trim_assets) for field in assets)
 
 
 def binary_input(spec, path):
@@ -45,20 +56,18 @@ def _values(node, keys):
         yield node
 
 
-def _references(scene, base, assets):
+def _references(scene, base, fields):
     if not isinstance(scene, dict):
         return
-    for field in assets:
+    for field, trim in fields:
         for raw in _values(scene, field.split('.')):
-            # Some parsers trim input. Others treat a leading space as part of the filename.
-            for name in (raw,) if raw == raw.strip() else (raw, raw.strip()):
-                try:
-                    yield field, image_path(name, base)
-                except ValueError:
-                    continue  # Leave validation and error order to the owning request.
+            try:
+                yield field, image_path(raw.strip() if trim else raw, base)
+            except ValueError:
+                continue  # Leave validation and error order to the owning request.
 
 
-def scene_images(path, assets):
+def scene_images(path, assets: tuple[ImageField, ...]):
     try:
         path = _expanded(path)
         if not path.is_file():
@@ -83,7 +92,8 @@ def _scene_check(plan):
     def declared():
         scene = json.loads(plan.raw)
         base = _expanded(plan.request.input).parent
-        return {(key, path.absolute()) for key, path in _references(scene, base, spec.assets)}
+        fields = image_fields(spec.assets, spec.trim_assets)
+        return {(key, path.absolute()) for key, path in _references(scene, base, fields)}
 
     def check(field, path):
         if field not in spec.assets or (field, path.absolute()) not in declared():

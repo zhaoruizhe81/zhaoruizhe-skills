@@ -164,7 +164,9 @@ def _validate(plugin, options, claimed):
             unknown = set(names(item, key)) - options
             if unknown:
                 raise ValueError(f'{view}: unknown {key} {sorted(unknown)}')
-        names(item, 'assets')
+        assets = names(item, 'assets')
+        if not set(names(item, 'trim_assets')).issubset(assets):
+            raise ValueError(f'{view}: trim_assets must be a subset of assets')
         declared.update(item.get('options', ()))
         shared = SHARED_VIEW_OPTIONS if registry else ()
         if unowned := declared.difference(_WINDOW_FIELDS, local_fields, shared):
@@ -192,7 +194,7 @@ def _validate(plugin, options, claimed):
         if type(limit) is not int or not 1 <= limit <= 8192:
             raise ValueError(f'{view}: invalid min_width')
         if not registry and (set(item) - {'view', 'frames', 'framed', 'options', 'allow_empty', 'template',
-                                          'modes', 'assets', 'line_numbers'} or
+                                          'modes', 'assets', 'trim_assets', 'line_numbers'} or
                              template.keys() - {'name', 'folder', 'function', 'min_width'}):
             raise ValueError(f'{view}: unsupported configure provider field')
     if not registry and local_fields - declared:

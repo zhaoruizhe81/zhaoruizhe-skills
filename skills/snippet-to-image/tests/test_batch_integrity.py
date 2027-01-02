@@ -77,6 +77,57 @@ class BatchIntegrity(PluginHome):
                 self.conflict(dict(fields, input=SCENE))
         self.conflict(dict(app='jy', rows=-1), defaults=dict(app='cmd', input=SCENE))
 
+    def test_malformed_views_protect_assets_outside_the_default_view(self):
+        (self.root / SCENE).write_text('{"screen":"still.png","avatar":"caption.png"}', encoding='utf-8')
+        for app, view, target in [('win11', ['browser'], STILL), ('coze', ['agent'], 'project/caption.png')]:
+            with self.subTest(app=app, source='direct'):
+                self.conflict(dict(app=app, view=view, input=SCENE), target)
+            with self.subTest(app=app, source='inherited'):
+                self.conflict(dict(app=app, view=view), target, defaults=dict(input=SCENE))
+            with self.subTest(app=app, source='array'):
+                self.conflict(dict(preset=app, view=view, input=['control.png', SCENE]), target)
+            with self.subTest(app=app, source='legacy'):
+                self.conflict(dict(preset=app, view=view, input=SCENE), target, legacy=True)
+
+    def test_conflicting_namespaces_protect_each_declared_input(self):
+        foreign = {'xshell.right_input': 'ref.png'}
+        both = {**foreign, 'cmd.right_input': STILL}
+        self.conflict(dict(foreign, app='cmd', text='log'), 'ref.png')
+        self.conflict(dict(foreign, rows=-1), 'ref.png', defaults=dict(app='cmd'))
+        self.conflict(dict(foreign, preset='cmd'), 'ref.png', legacy=True)
+        for target in ('ref.png', STILL):
+            with self.subTest(target=target):
+                self.conflict(both, target)
+
+    def test_preflight_scans_past_invalid_items_and_qualified_conflicts(self):
+        (self.root / SCENE).write_text('{"avatar":"still.png"}', encoding='utf-8')
+        for target in ('ref.png', STILL):
+            with self.subTest(target=target):
+                path = self.root / target
+                path.write_bytes(self.original)
+                reply, progress = self.jobs(dict(text='new', output=target), None,
+                                            {'app': 'coze', 'view': ['agent'], 'input': SCENE,
+                                             'xshell.right_input': 'ref.png', 'output': 'next.png'})
+                self.assertEqual(reply['error'], f'item 1: output would overwrite an input file: {path}')
+                self.assertEqual(path.read_bytes(), self.original)
+                self.assertEqual(progress, '')
+
+    def test_unrelated_output_precedes_original_view_or_namespace_error(self):
+        (self.root / SCENE).write_text('{"screen":"still.png","avatar":"caption.png"}', encoding='utf-8')
+        for later, target, reason in [
+                (dict(app='win11', view=['browser'], input=SCENE), 'project/caption.png', 'item.view requires a string'),
+                (dict(app='coze', view=['agent'], input=SCENE), STILL, 'item.view requires a string'),
+                ({'app': 'cmd', 'xshell.right_input': 'ref.png', 'xshell.right_text': STILL}, STILL,
+                 'item.xshell.right_input 属于插件 xshell，当前软件是 cmd')]:
+            with self.subTest(later=later):
+                path = self.root / target
+                path.write_bytes(self.original)
+                reply, progress = self.jobs(dict(text='new', output=target), dict(later, output='next.png'))
+                self.assertEqual(reply['error'], f'item 2: {reason}')
+                self.assertEqual(progress, f'Rendered {path}\n')
+                self.assertNotEqual(path.read_bytes(), self.original)
+                self.assertFalse((self.root / 'next.png').exists())
+
     def test_non_string_selectors_with_inputs(self):
         for legacy in (False, True):
             for key, value in [('preset', []), ('preset', {}), ('app', [])]:

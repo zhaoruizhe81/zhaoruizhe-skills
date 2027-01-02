@@ -3,6 +3,7 @@ import io
 import json
 import os
 import sys
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from PIL import Image
 
 from scripts import diagnostics
 from scripts.engines.browser import Browser
+from scripts.fonts import FontSet
 from scripts.plugins import PluginRegistry, worker
 from test_plugin_manager import ENTRY, PluginHome
 
@@ -76,6 +78,29 @@ class CommandStreams(PluginHome):
         for name, reply in zip(names, replies):
             self.assertEqual((reply['command'], reply['id'], reply['views'], reply['ok']), ('check', name, 1, True))
         self.assertEqual(self.err.getvalue(), '')
+
+    def test_overlapping_doctors_leave_host_glyph_warnings_alone(self):
+        original = FontSet.for_char
+        observed = []
+
+        def probe(fonts, char):
+            if char == 'M':
+                observed.append(warnings.filters)
+                self.pause(len(observed) - 1)
+            return original(fonts, char)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always', UserWarning)
+            filters = warnings.filters
+            with patch.object(FontSet, 'for_char', probe):
+                first, second = self.overlap(['doctor', '--json'], ['doctor', '--json'])
+            self.assertEqual(first['fonts'], second['fonts'])
+            self.assertIs(warnings.filters, filters)
+            for current in observed:
+                self.assertIs(current, filters)
+            fonts = FontSet('A', None, 16)
+            self.assertIs(fonts.for_char('\u0378'), fonts.primary)
+            self.assertTrue(any('Missing glyph for U+0378' in str(w.message) for w in caught))
 
     def test_render_progress_while_doctor_is_running(self):
         target = self.root / 'render.png'

@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class InspectCliTests(unittest.TestCase):
-    def invoke(self, *argv, status=0):
+    def invoke(self, *argv, status=0, stderr=False):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             code = main(list(argv))
         self.assertEqual(code, status, err.getvalue() or out.getvalue())
-        if status and '--json' not in argv:
+        if stderr:
             self.assertEqual(out.getvalue(), '')
             return err.getvalue()
         self.assertEqual(err.getvalue(), '')
@@ -134,8 +134,29 @@ class InspectCliTests(unittest.TestCase):
                      ('options', 'keil', '--frame'), ('regions', 'idea', '--view', 'project', '--frame', 'workspace')]:
             with self.subTest(argv=argv):
                 error = self.query(*argv, status=2)['error']
-                self.assertIn(error, self.invoke(*argv, status=2))
+                self.assertIn(error, self.invoke(*argv, status=2, stderr=True))
                 self.assertRegex(error, '[一-鿿]')
+
+    def test_separator_keeps_help_and_json_literal(self):
+        for name in ('list', 'info', 'views', 'regions', 'options'):
+            for literal in ('--help', '-h', '--json'):
+                with self.subTest(name=name, literal=literal):
+                    reply = json.loads(self.invoke(name, '--json', '--', literal, status=2))
+                    self.assertFalse(reply['ok'])
+                    self.assertEqual(reply['command'], name)
+                    self.assertIn(literal, reply['error'].split('，')[0])
+                    if name != 'list':
+                        self.assertIn('未知软件或预设', reply['error'])
+            with self.subTest(name=name, output='text'):
+                args = () if name == 'list' else ('vscode',)
+                error = self.invoke(name, *args, '--', '--json', status=2, stderr=True)
+                self.assertIn('不支持参数', error)
+                self.assertIn('--json', error)
+
+    def test_separator_preserves_preceding_flags(self):
+        self.assertIn('用法  snip info', self.invoke('info', '-h', '--', '--json'))
+        output = self.invoke('regions', '--view', 'editor', '--frame', 'none', '--json', '--', 'vscode')
+        self.assertEqual(json.loads(output), self.query('regions', 'vscode', '--view', 'editor', '--frame', 'none'))
 
     def cold(self, home, *args, status=0):
         process = subprocess.run([sys.executable, '-B', *args], cwd=ROOT, capture_output=True,

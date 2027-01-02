@@ -1,9 +1,11 @@
 """Direct images keep the request path, independent of the label shown by the app."""
 import base64
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +18,7 @@ from scripts.content.scene import local_image
 from scripts.core.limits import read_bytes
 from scripts.core.output import Output, Page
 from scripts.core.plan import make_plans
+from scripts.plugins import PluginRegistry
 
 
 class MediaPaths(unittest.TestCase):
@@ -84,13 +87,49 @@ class MediaPaths(unittest.TestCase):
         for name, color in [('ref.png', 'red'), (' ref.png', 'blue')]:
             Image.new('RGB', (18, 32), color).save(folder / name)
         for app, field, name, expected in [('jy', 'preview', ' ref.png ', 'ref.png'),
+                                            ('jy', 'preview', ' ref.png', 'ref.png'),
                                             ('vm', 'screen', ' ref.png', ' ref.png'),
                                             ('jy', 'preview', ' ~/scenes/ref.png ', 'ref.png')]:
             with self.subTest(app=app, name=name):
                 src.write_text(json.dumps({field: name}), encoding='utf-8')
                 source = Path('~/scenes/shot.json')
                 plan = self.plan(app, source)
-                self.assertIn(folder / expected, media.scene_images(source, plan.spec.assets))
+                fields = media.image_fields(plan.spec.assets, plan.spec.trim_assets)
+                self.assertEqual(set(media.scene_images(source, fields)), {folder / expected})
                 with patch('scripts.content.scene.read_bytes', wraps=read_bytes) as read:
                     plan.spec.template.configure(plan)
                 read.assert_called_once_with(folder / expected)
+
+    def test_batch_reserves_exact_spelling_before_writing_a_sibling(self):
+        registry = PluginRegistry(self.root / 'plugins')
+        source, manifest = self.root / 'scene.json', self.root / 'jobs.json'
+        plain, spaced = self.root / 'ref.png', self.root / ' ref.png'
+        for app, field, actual, sibling in [('vm', 'screen', spaced, plain), ('jy', 'preview', plain, spaced)]:
+            source.write_text(json.dumps({field: spaced.name}), encoding='utf-8')
+            for target in (actual, sibling):
+                with self.subTest(app=app, output=target.name):
+                    for path, color in ((actual, 'red'), (sibling, 'blue')):
+                        Image.new('RGB', (4, 3), color).save(path)
+                    original, other = actual.read_bytes(), sibling.read_bytes()
+                    result = self.root / 'screen.png'
+                    result.unlink(missing_ok=True)
+                    jobs = [dict(text='new', output=target.name),
+                            dict(app=app, input=source.name, output=result.name)]
+                    manifest.write_text(json.dumps(dict(version=2, items=jobs)), encoding='utf-8')
+                    out, err = io.StringIO(), io.StringIO()
+                    with (redirect_stdout(out), redirect_stderr(err),
+                          patch('scripts.engines.browser.Browser.render',
+                                side_effect=lambda _: Image.new('RGB', (3, 3), 'green'))):
+                        status = registry.run(['batch', str(manifest), '--json'])
+                    reply = json.loads(out.getvalue())
+                    self.assertEqual(actual.read_bytes(), original)
+                    if target == actual:
+                        self.assertEqual(status, 2, reply)
+                        self.assertIn('item 1: output would overwrite an input file', reply['error'])
+                        self.assertFalse(result.exists())
+                        self.assertEqual(sibling.read_bytes(), other)
+                    else:
+                        self.assertEqual(status, 0, reply)
+                        self.assertEqual(reply['count'], 2)
+                        self.assertTrue(result.is_file())
+                        self.assertNotEqual(sibling.read_bytes(), other)

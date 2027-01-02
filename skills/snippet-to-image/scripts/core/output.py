@@ -7,9 +7,10 @@ from typing import Callable
 
 from PIL import Image
 
-from .artifacts import PageHistory, atomic_writer
 from ..capabilities.database import output_target
-from .resources import all_assets, Resource, dependencies, scene_images
+from ..capabilities.media import scene_images
+from .artifacts import PageHistory, atomic_writer
+from .resources import all_assets, Resource, dependencies
 
 
 @dataclass(frozen=True)

@@ -119,6 +119,17 @@ class DoctorTests(unittest.TestCase):
         self.assertTrue(any('fc-match' in message for message in status['errors']))
         self.assertTrue(any('fc-list' in message for message in status['errors']))
 
+    def test_missing_sample_glyph_is_an_error_without_emitting_a_warning(self):
+        from scripts.fonts import FontSet
+
+        def missing(fonts, char):
+            return fonts.for_cluster('\U0010ffff')
+
+        with patch.object(FontSet, 'for_char', missing), patch('scripts.fonts.warnings.warn') as warn:
+            with self.assertRaisesRegex(ValueError, r'Missing glyph for U\+10FFFF'):
+                diagnostics._fonts()
+            warn.assert_not_called()
+
 
 class PluginDoctorTests(unittest.TestCase):
     def setUp(self):

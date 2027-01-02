@@ -1,7 +1,12 @@
 """Command exits and error records at the embedding boundary."""
 import io
 import json
+import os
+import subprocess
+import sys
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import skipUnless
 from unittest.mock import patch
 
 from scripts import snip
@@ -28,6 +33,56 @@ class HostErrors(PluginHome):
         self.assertIs(reply['ok'], False)
         self.assertTrue(reply['error'])
         return reply
+
+    def test_worker_is_not_a_host_command_and_leaves_file_descriptors_intact(self):
+        # Use a disposable host and a seekable stdout to catch both truncate() and dup2().
+        code = '''import os, sys
+from scripts.plugins import PluginRegistry
+os.write(1, b'before')
+status = PluginRegistry().run(['_plugin_worker'])
+os.write(1, b'after')
+assert sys.stdin.buffer.read() == b'{}'
+raise SystemExit(status)
+'''
+        with (self.root / 'host.log').open('w+b') as output:
+            run = subprocess.run([sys.executable, '-B', '-c', code], cwd=Path(snip.__file__).resolve().parents[1],
+                                 input=b'{}', stdout=output, stderr=subprocess.PIPE, timeout=10)
+            output.seek(0)
+            self.assertEqual(output.read(), b'beforeafter')
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn(b'_plugin_worker', run.stderr)
+        self.assertIn('未知命令', self.error('_plugin_worker', '--json')['error'])
+
+    @skipUnless(os.name == 'posix', 'executable Fontconfig fixtures')
+    def test_fontconfig_failures_return_json_in_cli_and_host(self):
+        output = self.root / 'unused.png'
+        for tool in ('fc-match', 'fc-list'):
+            folder = self.root / tool
+            folder.mkdir()
+            binary = folder / tool
+            binary.write_text('#!/bin/sh\necho diagnostic >&2\nexit 1\n')
+            binary.chmod(0o755)
+            search_path = os.pathsep.join((str(folder), os.environ['PATH']))
+            cases = [(['doctor', '--json'], 1)]
+            if tool == 'fc-match':
+                cases.append((['render', '--font', 'FailedFontProbe', '--text', 'x', '-o', str(output), '--json'], 2))
+            for args, status in cases:
+                with self.subTest(tool=tool, command=args[0]), patch.dict(os.environ, PATH=search_path):
+                    run = subprocess.run([sys.executable, '-B', snip.__file__, *args], cwd=self.root,
+                                         text=True, capture_output=True, timeout=30)
+                    self.assertEqual(run.returncode, status, run.stderr)
+                    self.assertEqual(run.stderr, '')
+                    for reply in (json.loads(run.stdout), json.loads(self.call(*args, status=status))):
+                        self.assertIs(reply['ok'], False)
+                        if args[0] == 'doctor':
+                            self.assertIn('plugins', reply)
+                            message = '\n'.join(reply['errors'])
+                        else:
+                            self.assertEqual(reply['command'], 'render')
+                            message = reply['error']
+                        self.assertIn(tool, message)
+                        self.assertIn('退出码 1', message)
+        self.assertFalse(output.exists())
 
     def test_help_returns_to_the_host_and_restores_the_outer_registry(self):
         previous = generation()

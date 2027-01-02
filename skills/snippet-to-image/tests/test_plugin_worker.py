@@ -124,6 +124,18 @@ class PluginWorker(PluginHome):
         (source / 'plugin.json').write_text(json.dumps(data))
         return source
 
+    def test_cli_finds_worker_outside_package_and_keeps_plugin_working_directory(self):
+        (self.root / 'scripts.py').write_text("raise AssertionError('wrong package')\n")
+        (self.root / 'marker').write_text('caller')
+        self.place('matlab', entry='''import sys
+from pathlib import Path
+assert Path('marker').read_text() == 'caller'
+assert sys.flags.ignore_environment and sys.flags.no_user_site
+assert str(Path.cwd()) not in sys.path
+''' + ENTRY)
+        with patch.dict(os.environ, PYTHONPATH=str(self.root)):
+            self.assertEqual(self.cli('check', 'matlab')['views'], 1)
+
     def test_legacy_request_clock_relative_imports_and_private_stdout(self):
         from datetime import datetime, timezone
         fields = [dict(name='source_dir', type='path'), dict(name='tags', type='strings')]

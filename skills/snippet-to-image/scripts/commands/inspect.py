@@ -329,10 +329,13 @@ def _display(command, data):
 
 
 def main(argv) -> int:
-    as_json = '--json' in argv
-    args = [arg for arg in argv if arg != '--json']
+    stop = argv.index('--') if '--' in argv else len(argv)
+    flags = argv[:stop]
+    as_json = '--json' in flags
+    args = [arg for arg in flags if arg != '--json']
+    args.extend(argv[stop:])
     command = args[0] if args else ''
-    if not args or '-h' in args or '--help' in args:
+    if not args or '-h' in flags or '--help' in flags:
         print(_help(command))
         return 0
     try:

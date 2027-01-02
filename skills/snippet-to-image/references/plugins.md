@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.7.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.8.0 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -98,6 +98,8 @@ snip plugin test lab-log
 
 本地 `.json` 场景引用的 PNG 和 JPEG 用 `ViewSpec.assets` 声明。字段名用点分隔，省略数组下标。例如字幕项 `captions[0].image` 需要 `assets=('captions.image',)`。使用三文件插件时，在对应视图的 JSON 中写 `"assets": ["captions.image"]`。这些字段由批量预检读取，与页面自带的静态 `resources` 分开登记。
 
+默认按原文匹配图片路径，包括文件名前的空格。如果插件解析某个字段时会调用 `strip()`，请同时把它列入 `trim_assets`。例如 `assets=('cover', 'screen'), trim_assets=('cover',)` 只对 `cover` 去除首尾空白。`trim_assets` 只能包含该视图已声明的图片字段。预检和读取核对都使用这份规则，直接传入的图片路径始终保留原名。
+
 ```python
 from scripts.content.scene import local_image
 
@@ -132,6 +134,8 @@ with registry.use():
 进入 `use()` 或渲染会话时便固定注册表快照，即使尚未首次查询插件也会沿用这份声明。刷新后重新进入 `use()` 取得新版请求类、路由和组件索引。插件文件仍在磁盘上，运行中请避免直接替换正在使用的代码和素材。
 
 同进程并发调用 `registry.run()` 时，`--json` 的每份响应会完整写入标准输出，渲染进度写入标准错误，命令不会重定向宿主的标准流。多个响应按完成时的写入顺序出现，带缩进的 JSON 可能跨多行。需要分别收集每条命令的输出时，可用独立子进程。
+
+`registry.run()` 只接受公开命令。外接插件的工作进程由渲染器单独启动。`doctor` 的严格缺字检查只作用于诊断用的字体实例，不会修改宿主的警告过滤规则。
 
 ## 三个文件接入新软件
 

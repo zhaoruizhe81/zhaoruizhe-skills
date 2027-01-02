@@ -1,5 +1,5 @@
 {
-  "version": "9.7.0",
+  "version": "9.8.0",
   "options": {
     "input": {
       "flag": "--input",
@@ -6826,6 +6826,13 @@
       "allow_empty": true,
       "prompt": false,
       "grid": false,
+      "trim_assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "captions.image",
+        "drafts.image"
+      ],
       "template": "jianying",
       "min_width": 960,
       "line_numbers": false
@@ -6859,6 +6866,13 @@
       "allow_empty": true,
       "prompt": false,
       "grid": false,
+      "trim_assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "captions.image",
+        "drafts.image"
+      ],
       "template": "jianying",
       "min_width": 960,
       "line_numbers": false
@@ -6894,6 +6908,13 @@
       "allow_empty": true,
       "prompt": false,
       "grid": false,
+      "trim_assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "captions.image",
+        "drafts.image"
+      ],
       "template": "jianying",
       "min_width": 960,
       "line_numbers": false
@@ -6929,6 +6950,13 @@
       "allow_empty": true,
       "prompt": false,
       "grid": false,
+      "trim_assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "captions.image",
+        "drafts.image"
+      ],
       "template": "jianying",
       "min_width": 960,
       "line_numbers": false
@@ -6964,6 +6992,13 @@
       "allow_empty": true,
       "prompt": false,
       "grid": false,
+      "trim_assets": [
+        "preview",
+        "media.image",
+        "tracks.clips.image",
+        "captions.image",
+        "drafts.image"
+      ],
       "template": "jianying",
       "min_width": 960,
       "line_numbers": false

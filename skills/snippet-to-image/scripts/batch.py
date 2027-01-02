@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .core.inheritance import inherit
 from .core.manifest import layer, legacy_item, read_manifest, unpack
-from .core.resources import dependencies, recover_inputs, recover_layer
+from .core.resources import dependencies, qualified_inputs, recover_inputs, recover_layer
 from .core.validation import Validation
 
 
@@ -35,6 +35,8 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
                         raise
                     item = recover_layer(raw, actions, manifest.parent, legacy_app=legacy_default,
                                          inherited=defaults.get('preset'))
+                    bound = item.get('preset', defaults.get('preset'))
+                    yield from qualified_inputs(raw, manifest.parent, bound_preset=bound)
                     if isinstance(item.get('input'), list):
                         # Routing expects one suffix. Index each usable filename without
                         # passing a malformed array through the normal request pipeline.

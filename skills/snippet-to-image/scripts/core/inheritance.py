@@ -37,13 +37,18 @@ def isolate(inherited, old_app, new_app, *, blocked=None):
 
 def _switch_view(inherited, item, active, paired, options):
     layout = item.get('layout', inherited.get('layout'))
-    preset, _, spec = catalog.resolve({**inherited, **item})
+    selected = {**inherited, **item}
+    preset, _, spec = catalog.resolve(selected)
+    displaced = None
     if inherited.get('view') and spec and (
             any(not spec.retains_view(key, layout, paired) for key in active & options.MODES)
             or not database.retains_view(spec, active, layout)):
+        # After explicit source replacements, before the fallback view can discard a file.
+        if selected.get('input') is not None:
+            displaced = selected['input'], spec
         inherited.pop('view')
         preset, _, spec = catalog.resolve({**inherited, **item})
-    return catalog.app_name(preset), spec
+    return catalog.app_name(preset), spec, displaced
 
 
 def inherit(defaults, item, *, mode_given, app=False):
@@ -75,7 +80,7 @@ def inherit(defaults, item, *, mode_given, app=False):
     if mode_given or active & options.FLAGS or ('lexer' in active and not paired):
         _drop(inherited, options.FLAGS if paired else options.MODES)
     database.inherit(inherited, defaults, item, active, options.SOURCES, catalog.DATABASE_VIEWS)
-    resolved, spec = _switch_view(inherited, item, active, paired, options)
+    resolved, spec, displaced = _switch_view(inherited, item, active, paired, options)
     if not item.get('preset'):
         # An implicit owner may change only after replacing a source or mode.
         isolate(inherited, old_app, resolved)
@@ -93,4 +98,4 @@ def inherit(defaults, item, *, mode_given, app=False):
     inherited.update((k, v) for k, v in item.items() if v is not None)
     if app:
         catalog.application_defaults(inherited)
-    return inherited
+    return inherited, displaced

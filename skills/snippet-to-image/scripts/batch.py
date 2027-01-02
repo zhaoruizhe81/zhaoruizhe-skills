@@ -23,6 +23,8 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
     for index, raw in enumerate(items, 1):
         item = raw
         values = None
+        displaced = None
+        recovered = False
         try:
             if not isinstance(raw, dict):
                 raise ValueError('must be an object')
@@ -33,6 +35,7 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
                 except ValueError:
                     if not indexing:
                         raise
+                    recovered = True
                     item = recover_layer(raw, actions, manifest.parent, legacy_app=legacy_default,
                                          inherited=defaults.get('preset'))
                     bound = item.get('preset', defaults.get('preset'))
@@ -43,7 +46,7 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
                         yield from recover_inputs(defaults, item, manifest.parent, strict=True)
                         continue
                 modern = 'preset' not in raw and ('preset' in item or app_default)
-                values = inherit(defaults, item, mode_given='mode' in raw, app=modern)
+                values, displaced = inherit(defaults, item, mode_given='mode' in raw, app=modern)
                 Validation(values, item, app=modern).resolve(defaults)
                 explicit = item.keys()
             else:
@@ -52,10 +55,11 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
             if not indexing:
                 raise ValueError(f'item {index}: {exc}') from None
             if isinstance(raw, dict):
-                yield from recover_inputs(defaults, item, manifest.parent, strict=strict, merged=values)
+                yield from recover_inputs(defaults, item, manifest.parent, strict=strict,
+                                          merged=values, displaced=displaced)
             continue
         if indexing:
-            yield from dependencies(values)
+            yield from dependencies(values, displaced=displaced if recovered else None)
             continue
         origins = {k: 'item' if k in explicit else 'defaults' for k in values}
         yield index, {k: v.copy() if isinstance(v, list) else v for k, v in values.items()}, origins

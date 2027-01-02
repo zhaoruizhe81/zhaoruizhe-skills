@@ -5,6 +5,7 @@ import os
 import sys
 import warnings
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from threading import Event
 from unittest.mock import call, patch
 
@@ -115,9 +116,17 @@ class CommandStreams(PluginHome):
         family = face.getname()[0]
         row = f'{face.path}\t{face.index}\t'
         target = self.root / 'font.png'
-        for args, missing in (([], ''), (['--font', family], row + 'Other\n')):
+        broken = self.root / 'broken.ttf'
+        broken.write_bytes(b'invalid font data')
+        collection = self.root / 'broken.ttc'
+        collection.write_bytes(b'ttcf' + bytes(12))
+        cases = [([], ''), (['--font', family], row + 'Other\n')]
+        for path in (self.root / 'absent.ttf', broken, collection):
+            cases.extend((args, f'{path}\t0\t{family}\n') for args in ([], ['--font', family]))
+        for args, missing in cases:
             command = ['render', '--text', 'M', '--theme', 'light', '-o', str(target), '--json', *args]
-            with (self.subTest(args=args), fonts.fresh_font_cache(), patch.object(fonts, '_LATIN', (family,)),
+            with (self.subTest(args=args, missing=missing), fonts.fresh_font_cache(),
+                  patch.object(fonts, '_LATIN', (family,)),
                   patch.object(fonts, '_fontconfig', return_value=missing) as lookup,
                   patch.object(Browser, 'render', side_effect=lambda page: Image.new('RGB', (4, 2)))):
                 self.assertEqual(self.registry.run(command), 2)
@@ -130,25 +139,85 @@ class CommandStreams(PluginHome):
                     target.unlink()
                 lookup.assert_called_once_with('fc-match', family)
 
+    def test_mismatched_family_does_not_pin_metrics_at_the_same_path(self):
+        with (patch.object(fonts, '_fontconfig', return_value='same.ttf\t0\tSample\n') as query,
+              patch.object(fonts, '_read_metrics') as read, fonts.fresh_font_cache()):
+            read.return_value = ('Other', 'Regular'), 10, 8, 2, {ord('A'): 5}
+            with self.assertRaisesRegex(ValueError, 'Requested font'):
+                FontSet('A', 'Sample', 16)
+            read.return_value = ('Sample', 'Regular'), 10, 8, 2, {ord('A'): 5}
+            for _ in range(2):
+                self.assertEqual(FontSet('A', 'Sample', 16).primary.getname()[0], 'Sample')
+            self.assertEqual((query.call_count, read.call_count), (2, 2))
+
+    def test_broken_fallback_is_local_to_one_font_set(self):
+        def lookup(command, pattern):
+            if pattern == 'Primary':
+                return 'primary.ttf\t0\tPrimary\n'
+            return f'{fallback}.ttf\t0\tFallback\n'
+
+        def metrics(path, index):
+            if path == 'broken.ttf':
+                raise PermissionError(path)
+            if path == 'primary.ttf':
+                return ('Primary', 'Regular'), 10, 8, 2, {ord('A'): 5}
+            return ('Fallback', 'Regular'), 10, 8, 2, {ord(c): 10 for c in '中文'}
+
+        with (patch.object(fonts, '_fontconfig', side_effect=lookup) as query,
+              patch.object(fonts, '_read_metrics', side_effect=metrics) as read,
+              patch.object(fonts, '_CJK', ('Fallback',)), fonts.fresh_font_cache()):
+            fallback = 'broken'
+            sample = FontSet('A中', 'Primary', 16, strict_glyphs=True)
+            for char in ('中', '文', '中\ufe0e'):
+                with self.assertRaisesRegex(ValueError, 'Missing glyph'):
+                    sample.for_cluster(char)
+            fallback = 'working'
+            for _ in range(2):
+                sample = FontSet('A中', 'Primary', 16, strict_glyphs=True)
+                self.assertEqual(sample.for_char('中').path, 'working.ttf')
+            self.assertEqual(query.call_args_list.count(call('fc-match', 'Primary')), 1)
+            self.assertEqual(query.call_args_list.count(call('fc-match', 'Fallback')), 2)
+            self.assertEqual(query.call_args_list.count(call('fc-list', ':charset=4e2d')), 2)
+            self.assertEqual(read.call_args_list.count(call('broken.ttf', 0)), 1)
+
     def test_late_empty_font_query_keeps_a_concurrent_match(self):
-        cache = fonts._FontCache()
+        self.check_late_font_failure(empty=True)
+
+    def test_late_unreadable_face_keeps_a_concurrent_match(self):
+        self.check_late_font_failure(empty=False)
+
+    def check_late_font_failure(self, *, empty):
+        face = FontSet('M', None, 16).primary
+        family = face.getname()[0]
+        broken = str(self.root / 'missing.ttf')
 
         def lookup(command, pattern):
             if not self.entered[0].is_set():
+                if not empty:
+                    return f'{broken}\t0\t{family}\n'
                 self.pause(0)
                 return ''
-            return 'sample.ttf\t0\tSample\n'
+            return f'{face.path}\t{face.index}\t{family}\n'
 
-        with patch.object(fonts, '_fontconfig', side_effect=lookup) as query, ThreadPoolExecutor(1) as pool:
-            pending = pool.submit(cache.faces, ':charset=4e2d', listing=True)
+        read = fonts._read_metrics
+
+        def metrics(path, index):
+            if path == broken:
+                self.pause(0)
+            return read(path, index)
+
+        with (patch.object(fonts, '_fontconfig', side_effect=lookup) as query,
+              patch.object(fonts, '_read_metrics', metrics), fonts.fresh_font_cache(),
+              ThreadPoolExecutor(1) as pool):
+            pending = pool.submit(copy_context().run, FontSet, 'M', family, 16)
             try:
                 self.assertTrue(self.entered[0].wait(10))
-                match = cache.faces(':charset=4e2d', listing=True)
-                self.assertTrue(match)
+                self.assertEqual(FontSet('M', family, 16).primary, face)
             finally:
                 self.resume[0].set()
-            self.assertEqual(pending.result(10), [])
-            self.assertEqual(cache.faces(':charset=4e2d', listing=True), match)
+            with self.assertRaisesRegex(ValueError, 'Requested font'):
+                pending.result(10)
+            self.assertEqual(FontSet('M', family, 16).primary, face)
             self.assertEqual(query.call_count, 2)
 
     def test_render_progress_while_doctor_is_running(self):

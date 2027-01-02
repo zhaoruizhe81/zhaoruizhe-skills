@@ -63,7 +63,7 @@ class BatchIntegrity(PluginHome):
     def conflict(self, later, target=STILL, *, legacy=False, defaults=None):
         path = self.root / target
         path.write_bytes(self.original)
-        reply, progress = self.jobs(dict(text='new', output=target), dict(later, output='next.png'),
+        reply, progress = self.jobs(dict(text='{}', output=target), dict(later, output='next.png'),
                                     legacy=legacy, defaults=defaults)
         self.assertEqual(path.read_bytes(), self.original, (reply, progress))
         self.assertEqual(reply['error'], f'item 1: output would overwrite an input file: {path}')
@@ -156,6 +156,48 @@ class BatchIntegrity(PluginHome):
                 self.assertEqual(reply['error'], 'item 2: item.playhead is not supported by this view')
                 self.assertEqual(progress, f'Rendered {self.root / target}\n')
                 self.assertFalse((self.root / 'next.png').exists())
+
+    def test_theme_conflict_keeps_the_explicit_views_scene(self):
+        for app, view, field in [('jy', 'timeline', 'preview'), ('vm', 'console', 'screen'),
+                                 ('win11', 'browser', 'screen'), ('coze', 'agent', 'avatar')]:
+            (self.root / SCENE).write_text(json.dumps({field: 'still.png'}), encoding='utf-8')
+            later = dict(theme='dark', view=view)
+            for selector in ('app', 'preset'):
+                with self.subTest(app=app, selector=selector):
+                    self.conflict(dict(later, input=SCENE), defaults={selector: app, 'view': view})
+                    self.conflict(later, defaults={selector: app, 'input': SCENE})
+                    self.conflict(dict(later, rows=-1, input=[SCENE]), defaults={selector: app})
+
+    def test_mode_conflict_keeps_the_inherited_views_scene(self):
+        for app, view, field in [('win11', 'browser', 'screen'), ('coze', 'agent', 'avatar')]:
+            (self.root / SCENE).write_text(json.dumps({field: 'still.png'}), encoding='utf-8')
+            defaults = dict(app=app, view=view)
+            for later in (dict(ansi=True), dict(mode='plain'), dict(lexer='html'),
+                          dict(mode='grid', rows=-1), dict(layout='query-result')):
+                with self.subTest(app=app, later=later):
+                    self.conflict(dict(later, input=SCENE), defaults=defaults)
+                    self.conflict(later, defaults=dict(defaults, input=SCENE))
+        # Switching to the console normally discards a summary's direct image.
+        self.conflict(dict(mode='grid'), defaults=dict(app='vm', view='summary', input=STILL))
+
+    def test_failed_view_switch_respects_resets_and_preserves_error_order(self):
+        (self.root / SCENE).write_text('{"screen":"still.png","avatar":"caption.png"}', encoding='utf-8')
+        defaults = dict(app='win11', view='browser', input=SCENE)
+        for later, reason in [(dict(theme='dark', view='browser'), 'item.view browser conflicts'),
+                              (dict(ansi=True), 'item.ansi requires a terminal log')]:
+            for change, target in [(dict(input=None), STILL), (dict(text='replacement'), STILL),
+                                   (dict(input='ref.png'), STILL), ({}, 'project/caption.png')]:
+                with self.subTest(later=later, change=change):
+                    reply, progress = self.jobs(dict(theme='light', text='ok', output=target),
+                                                dict(later, output='next.png', **change), defaults=defaults)
+                    self.assertIn('item 2: ' + reason, reply['error'])
+                    self.assertEqual(progress, f'Rendered {self.root / target}\n')
+        for change in (dict(view=None), dict(view='desktop'), dict(app='coze')):
+            with self.subTest(change=change):
+                reply, progress = self.jobs(dict(theme='light', text='ok', output=STILL),
+                                            dict(ansi=True, output='next.png', **change), defaults=defaults)
+                self.assertIn('item 2:', reply['error'])
+                self.assertEqual(progress, f'Rendered {self.root / STILL}\n')
 
     def test_invalid_view_preserves_inherited_screenshot(self):
         for app, view in [('vm', 'console'), ('vmware', 'summary')]:
@@ -299,6 +341,8 @@ class BatchIntegrity(PluginHome):
         for legacy, defaults, later, target in [
                 (False, {}, dict(input=SCENE), STILL),
                 (False, dict(app='jy', input=SCENE), dict(theme='dark'), STILL),
+                (False, dict(app='jy', view='timeline', input=SCENE), dict(theme='dark', view='editor'), STILL),
+                (False, dict(app='vm', view='summary', input=STILL), dict(ansi=True), STILL),
                 (False, dict(app='jy', input=SCENE), {'theme': 'light', 'jianying.playhead': None}, STILL),
                 (False, {}, dict(app='jy', input=SCENE), 'project/cover.png'),
                 (False, {}, dict(app='vm', view='settings', input='project/guest.json'), 'project/guest.png'),

@@ -1,4 +1,4 @@
-# snip 命令指南 · V9.8.2
+# snip 命令指南 · V9.8.3
 
 ```sh
 snip render main.py -o code.png
@@ -97,7 +97,7 @@ snip options keil --view debug --frame workspace --json
 
 出图前会检查整批输入和场景图片，包括已禁用插件在可读清单中声明的素材。`input` 和 `view` 各接受一个字符串。后项误填视图时，默认输入仍受保护。混用插件前缀且没有指定或继承软件时，会检查各候选插件声明的场景图片。例如同一项混用 `jianying.playhead` 和 `vmware.vm_device`，预检会同时检查场景中的 `preview` 和 `screen`。
 
-V2 清单中，`theme` 会替换默认的软件样式。如果默认软件是剪映，某项同时填写 `theme` 和 `jianying.playhead`，该项会报参数错误，预检仍会保护场景中的预览图。要绘制剪映界面，去掉该项的 `theme`。要把 JSON 当普通文本绘制，去掉剪映专属参数。
+V2 清单中，`theme` 会替换默认的软件样式。如果默认软件是剪映，某项同时填写 `theme` 和 `"view": "timeline"` 或 `jianying.playhead`，该项会报错，预检仍会保护场景中的预览图。要绘制剪映界面，去掉该项的 `theme`。要把 JSON 当普通文本绘制，去掉该项的剪映视图和专属参数。
 
 遇到 `output would overwrite an input file` 时，先给输出换名，再修正后项。已经写出的页面保留。更多示例见[批量](renderer-selection.md#批量)和[输出与恢复](renderer-selection.md#输出和恢复)。
 

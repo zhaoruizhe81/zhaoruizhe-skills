@@ -1,6 +1,6 @@
 # 本地插件管理与开发
 
-V9.8.2 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
+V9.8.3 用 `snip plugin` 管理插件，旧命令的替换方式见 [V8 迁移](cli.md#v8-迁移)。内置软件默认启用。`snip plugin list` 显示实际安装状态，`snip list` 列出可用的 `--app` 名称。管理命令使用完整插件 ID，如 `snip plugin test jianying`。渲染时可用别名 `--app jy`。[能力清单](capabilities.md)记录发布时的内置配置。
 
 ## 创建、预览和打包
 
@@ -137,7 +137,7 @@ with registry.use():
 
 `registry.run()` 只接受公开命令。外接插件的工作进程由渲染器单独启动。`doctor` 的严格缺字检查只作用于诊断用的字体实例，不会修改宿主的警告过滤规则。每次调用都会重新匹配字体并读取字体度量，包括 `--gui` 试绘。
 
-普通渲染只缓存成功的字体匹配。如果 Fontconfig 没有返回可用字体，修复配置后可在同一进程中重试原命令，无需调用 `registry.refresh()`。已有的成功匹配会继续复用。要查看当前配置的实际匹配结果，运行 `snip doctor --json`。
+若 Fontconfig 没有匹配到字体，或匹配到的文件缺失、损坏，修复配置后可在同一进程中直接重试渲染，无需先运行 `doctor` 或调用 `registry.refresh()`。已有的可用匹配会继续复用。要检查当前配置，运行 `snip doctor --json`。
 
 ## 三个文件接入新软件
 

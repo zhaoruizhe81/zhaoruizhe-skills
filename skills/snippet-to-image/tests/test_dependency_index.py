@@ -108,6 +108,22 @@ class InputDeclarations(PluginHome):
                         expected.update(('preview.png', 'screen.png'))
                     self.assertEqual(self.resources(app=app, **fields), expected)
 
+    def test_failed_mode_switch_combines_only_the_two_views(self):
+        self.place('pictures', default='main', views=[
+            dict(view='main', assets=['still']), dict(view='detail', assets=['still', 'preview'],
+                                                    trim_assets=['still']), dict(view='unused', assets=['comments'])])
+        with self.registry.use() as generation:
+            self.assertFalse(generation.snapshot.issues)
+            defaults = dict(app='pictures', view='detail', input=self.scene.name)
+            parser = make_parser()
+            for item in [dict(ansi=True), dict(mode='ansi', rows=-1), dict(lexer='python', input=self.scene.name)]:
+                with self.subTest(item=item):
+                    data = dict(version=2, defaults=defaults, items=[item])
+                    resource, = batch_items(self.root / 'jobs.json', parser, data=data, indexing=True)
+                    self.assertEqual(resource.path, self.scene)
+                    self.assertCountEqual(resource.assets, [ImageField('still', False), ImageField('still', True),
+                                                            ImageField('preview', False)])
+
     def test_malformed_scene_paths_do_not_hide_other_inputs(self):
         for invalid in ('bad\ud800.png', 'bad\udc80.png', 'bad\x00.png'):
             with self.subTest(invalid=invalid), self.registry.use():

@@ -29,13 +29,20 @@ class Resource:
     assets: tuple[ImageField, ...] = ()
 
 
-def dependencies(values):
+def dependencies(values, *, displaced=None):
     preset, _, spec = catalog.resolve(values)
     app = catalog.app_name(preset)
     assets = image_fields(spec.assets, spec.trim_assets) if spec else ()
     if app and not spec:
         # A misspelled or incompatible view still identifies the scene's application.
         assets = all_assets(app)
+    if displaced:
+        path, previous = displaced
+        original = image_fields(previous.assets, previous.trim_assets)
+        if path == values.get('input'):
+            assets = tuple(dict.fromkeys((*assets, *original)))
+        else:
+            yield Resource(path, original)
     for key in input_fields(app):
         value = values.get(key)
         if value is not None:
@@ -74,10 +81,12 @@ def _recovered_view(value):
 
 
 def _theme_binding(item, inherited):
-    # layer() binds private names before a theme clears the inherited style.
+    # A document theme cannot own a plugin view or the private names bound by layer().
     if inherited and item.get('theme') is not None and 'preset' not in item:
         declaration = declared_inputs(inherited)
-        if any(item.get(key) is not None for key in declaration.fields):
+        view = _recovered_view(item.get('view'))
+        if ((view and not catalog.has_view(None, view)) or
+                any(item.get(key) is not None for key in declaration.fields)):
             return declaration.owner
 
 
@@ -146,14 +155,14 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
     return item
 
 
-def recover_inputs(defaults, item, base, *, strict, merged=None):
+def recover_inputs(defaults, item, base, *, strict, merged=None, displaced=None):
     """Keep effective inputs after validation errors, or recover a partially typed item."""
     binding = _theme_binding(item, defaults.get('preset')) if strict else None
     if merged is not None:
         # Restore only the owner and view, never sources replaced during inheritance.
         if binding:
             merged = dict(merged, preset=defaults['preset'], view=item.get('view', defaults.get('view')))
-        yield from dependencies(merged)
+        yield from dependencies(merged, displaced=displaced)
         return
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()
     preset = item.get('preset', item.get('app', None if 'theme' in active else defaults.get('preset')))

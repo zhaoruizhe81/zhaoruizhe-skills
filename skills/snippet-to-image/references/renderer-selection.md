@@ -11,7 +11,7 @@
 
 ## 软件和视图
 
-V9.8.2 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
+V9.8.3 用 `snip render` 出图。`snip list` 列出可用软件与别名，`snip info vscode` 查看软件信息，`snip views vscode` 查看视图和外框。按视图查参数和区域可用 `snip options vscode --view editor`、`snip regions vscode --view editor --frame workspace`。软件缺失时查看[故障诊断与恢复](plugins.md#故障诊断与恢复)。旧命令替换表见 [V8 迁移](cli.md#v8-迁移)。
 
 | `--app` | 可显式选择的 `--view` | 如何选择 |
 | --- | --- | --- |
@@ -958,6 +958,7 @@ SSMS 查询的 `result` 在结果页指向表格，在消息页指向日志。�
 - 直接传入图片时，`snip render ' ref.png' --app jy --region preview -o preview.png` 读取文件名以空格开头的图片。场景 JSON 中的相对路径以场景文件所在目录为基准。VMware 的 `"screen": " ref.png"` 保留前导空格，剪映的 `"preview": " ref.png"` 则读取 `ref.png`。两个文件互相独立时，批量预检只保留该字段实际引用的文件。
 - 禁用或隔离插件后，预检仍会利用可读的插件声明保护输入。软件名称未知或 `app` 与 `preset` 互相冲突时，预检按所有已知的素材字段保守检查。`input` 误写成列表时，列表中每个有效文件名都参与保护，执行时仍须将其改成单个文件名。
 - 后项参数有误时仍会预检可识别的输入。例如默认使用 CMD，后项切到剪映并引用 `still.png`，即使后项的 `rows` 越界，前项写 `still.png` 时也会先提示文件冲突。换一个输出名，修正后项参数，再运行清单。
+- 若后项的模式与默认视图冲突，预检仍会检查原视图引用的图片。例如默认使用 `win11` 的 `browser` 视图，后项误填 `"ansi": true`，场景里的 `screen` 仍受保护。显式清空或替换的默认输入不再占用原路径。
 - 输出按实际路径和文件身份查重。在忽略大小写的文件系统中，同批的 `Notes.png` 与 `notes.png` 会在第二次写入前报错，第一张保留。指向本批已写文件的硬链接也会报错。输出路径本身不得为符号链接。更新普通文件时，先在同目录写完新图，再替换原文件。
 - 单页独立保存。中途出错会停止，已保存的页仍可用。修正后重跑相同命令即可。不要同时让两个任务写向同一组输出名。
 - 以同一路径前缀重跑时，整批成功后将已核实的多余编号页移到 `.snippet-to-image-archive/pages-*/`。需要恢复时从该目录取回对应页，先保留新生成的同名文件。工具通过 `${XDG_CACHE_HOME:-~/.cache}/snippet-to-image/pages-v1` 记录页名、文件属性和内容指纹。缓存缺失、文件被改动或来源存疑时，旧页留在原处。交付时以本次 `Rendered` 输出为准。

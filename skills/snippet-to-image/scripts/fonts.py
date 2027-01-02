@@ -3,12 +3,15 @@
 import subprocess
 import unicodedata
 import warnings
+from collections import OrderedDict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from math import ceil
 from pathlib import Path
+from struct import error as StructError
+from threading import Lock
 
 from fontTools.ttLib import TTFont, TTLibError
 
@@ -33,10 +36,6 @@ def check_fontconfig():
     _fontconfig('fc-list', ':charset=4e2d')
 
 
-class _NoFaces(Exception):
-    """An empty match must be retried after Fontconfig recovers."""
-
-
 def _query_faces(pattern, exact, listing):
     output = _fontconfig('fc-list' if listing else 'fc-match', pattern)
     faces = []
@@ -52,8 +51,6 @@ def _query_faces(pattern, exact, listing):
     if exact and not faces and pattern.casefold() == 'jetbrains mono':
         if _IDEA_MONO.is_file():
             faces.append((str(_IDEA_MONO), 0, ['jetbrains mono']))
-    if not faces:
-        raise _NoFaces
     return faces
 
 
@@ -64,22 +61,52 @@ def _read_metrics(path, index):
         hhea, names = font['hhea'], font['name']
         family = names.getBestFamilyName() or names.getDebugName(1)
         style = names.getBestSubFamilyName() or 'Regular'
+        if not family or not cmap or not font['head'].unitsPerEm:
+            raise TTLibError('Missing font name, coverage or units per em')
         advances = font['hmtx'].metrics
         widths = {code: advances[glyph][0] for code, glyph in cmap.items()}
         return (family, style), font['head'].unitsPerEm, hhea.ascent, abs(hhea.descent), widths
 
 
+class _LRU:
+    """Keep lookups and publication separate so only validated results are shared."""
+
+    def __init__(self, capacity):
+        self._capacity = capacity
+        self._entries = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, key):
+        with self._lock:
+            if key in self._entries:
+                self._entries.move_to_end(key)
+                return self._entries[key]
+
+    def remember(self, key, value):
+        with self._lock:
+            self._entries.setdefault(key, value)
+            if len(self._entries) > self._capacity:
+                self._entries.popitem(last=False)
+
+
 class _FontCache:
     def __init__(self):
-        self._faces = lru_cache(maxsize=128)(_query_faces)
-        self.metrics = lru_cache(maxsize=16)(_read_metrics)
+        self.matches = _LRU(128)
+        self._metrics = _LRU(16)
 
-    def faces(self, pattern: str, *, exact: bool = False, listing: bool = False):
-        try:
-            return self._faces(pattern, exact, listing)
-        except _NoFaces:
-            # lru_cache skips exceptions, so other threads retain their successful matches.
-            return []
+    def faces(self, pattern, *, exact=False, listing=False):
+        key = pattern, exact, listing
+        return self.matches.get(key) or _query_faces(*key)
+
+    def metrics(self, path, index, families=None):
+        key = path, index
+        cached = self._metrics.get(key)
+        data = cached or _read_metrics(path, index)
+        if families is not None and (data[0][0] or '').casefold() not in families:
+            return None
+        if cached is None:
+            self._metrics.remember(key, data)
+        return data
 
 
 _cache = ContextVar('snip_font_cache', default=_FontCache())
@@ -131,35 +158,43 @@ class FontSet:
         self._size = size
         self._strict_glyphs = strict_glyphs
         self._loaded = {}
+        self._failed = set()
+        # Retry misses in the next layout, not for every cluster in this one.
+        self._cache = _cache.get()
+        self._faces = lru_cache(maxsize=32)(self._cache.faces)
         self._colors = set()
         self._clusters = {}
         self._preferred = _CJK + _LATIN if has_wide(text) else _LATIN + _CJK
         if requested is not None:
-            primary = self._find(_cache.get().faces(requested.strip(), exact=True))
+            primary = self._find(requested.strip(), exact=True)
             if primary is None:
                 raise ValueError(f"Requested font is not installed or usable: {requested}")
         else:
-            primary = self._find(self._candidates())
+            primary = self._preferred_face() or self._find('monospace')
             if primary is None:
                 raise ValueError("No usable font found")
         self.primary = primary
 
-    def _candidates(self, code=None):
-        faces = _cache.get().faces
-        available = faces(f":charset={code:x}", listing=True) if code is not None else None
+    def _preferred_face(self, codes=(), available=None):
         for name in self._preferred:
             if available is None or any(name.casefold() in names for _, _, names in available):
-                yield from faces(name, exact=True)
-        if available is not None:
-            yield from available
-            return
-        yield from faces("monospace")
+                face = self._find(name, codes, exact=True)
+                if face:
+                    return face
 
-    def _find(self, faces, codes=(), *, color=False):
+    def _find(self, pattern, codes=(), *, exact=False, listing=False, color=False):
+        key = pattern, exact, listing
+        faces = self._faces(pattern, exact=exact, listing=listing)
+        if listing and not color:
+            preferred = self._preferred_face(codes, faces)
+            if preferred:
+                self._cache.matches.remember(key, faces)
+                return preferred
         for path, index, families in faces:
             font = self._load(path, index, families, self._size, codes)
             if font is None:
                 continue
+            self._cache.matches.remember(key, faces)
             if color:
                 self._colors.add(font)
             return font
@@ -167,17 +202,20 @@ class FontSet:
 
     def _load(self, path, index, families, size, codes):
         key = path, index, size
+        if key in self._failed:
+            return None
         if key not in self._loaded:
             try:
-                coverage = _cache.get().metrics(path, index)[-1].keys()
-                if not coverage or not all(code in coverage for code in codes):
-                    return None
-                font = FontFace(path, index, size)
-                if (font.getname()[0] or '').casefold() not in families:
-                    return None
-                self._loaded[key] = font, coverage
-            except (OSError, TTLibError, KeyError):
+                metrics = self._cache.metrics(path, index, families)
+            except (OSError, TTLibError, KeyError, StructError, AssertionError, ValueError, IndexError):
+                self._failed.add(key)
                 return None
+            if metrics is None:
+                return None
+            coverage = metrics[-1].keys()
+            if not coverage or not all(code in coverage for code in codes):
+                return None
+            self._loaded[key] = FontFace(path, index, size), coverage
         font, coverage = self._loaded[key]
         return font if all(code in coverage for code in codes) else None
 
@@ -202,14 +240,14 @@ class FontSet:
                 (0x2300 <= c <= 0x2bff and unicodedata.east_asian_width(chr(c)) == 'W')
                 for c in codes))
         if emoji:
-            face = self._find(_cache.get().faces(':color=true', listing=True), codes, color=True)
+            face = self._find(':color=true', codes, listing=True, color=True)
             if face:
                 return face
         for font, cmap in self._loaded.values():
             if font not in self._colors and all(code in cmap for code in codes):
                 return font
         if codes:
-            face = self._find(self._candidates(codes[-1]), codes)
+            face = self._find(f':charset={codes[-1]:x}', codes, listing=True)
             if face:
                 return face
         missing = ' '.join(f'U+{code:04X}' for code in codes)

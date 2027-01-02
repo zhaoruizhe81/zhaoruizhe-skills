@@ -68,11 +68,13 @@ forge diff examples/compose_smoke.json --topo out/saved/ComposeQA.topo --runtime
 | [offline_smoke.json](examples/offline_smoke.json) | 独立的双路由和双栈交换网络，验证离线启动 | 20 / 2 |
 | [models_smoke.json](examples/models_smoke.json) | S3700、AC6005、Server 和四种 AR，Server 连通性另测 | 12 / 1 |
 | [compose_smoke.json](examples/compose_smoke.json) | 双路由、两种 EFZ 分块、AC、Server 和两条 ICMP 通信条件 | 17 / 1 |
-| [a1_chain_restaurant.json](examples/a1_chain_restaurant.json) | 总部和三个分店，13 份配置，5 台 AP、1 台无线终端 | 358 / 3 |
+| [a1_chain_restaurant.json](examples/a1_chain_restaurant.json) | 总部和三个分店，13 份配置，5 台 AP、1 台无线终端 | 默认 358 / 3，`--endpoints` 368 / 3 |
 
 A1 先用 `forge sta scan HQ-STA` 查找无线网络，再[按 BSSID 关联并复验](../../references/operations.md#sta-无线验收)。Ctrl+S 后将实际保存的 UUID 目录传回，`forge accept examples/a1_chain_restaurant.json --topo A1.topo --saved-project saved --json report.json` 核对 AC 启动包。详见[验收条件](../../references/acceptance-evidence.md)。
 
-小规划可能提示缺少部分课程要求。表中数量由当前规划推导。ComposeQA 在 Windows 重开后通过 17/17，PC 另取证。A1 历史实测为 295/295，新增的 39 条 IPv4 和 24 条 DHCP 接口检查尚未在完整 A1 上重跑。开发工作区的 `TEST-RECORDS.md` 和 `evidence/` 记录实测过程，独立分发版不附现场数据，依赖这些数据的测试会跳过。示例口令仅供仿真使用。
+小规划可能提示缺少部分课程要求。表中数量由当前规划推导。示例口令仅供仿真使用。
+
+ComposeQA 在 Windows 重开后自动项通过 17/17，PC 另取证。2026-12-26 的 A1 实测启用了 `--endpoints`，原始包自动项通过 368/368，含 39 个 IPv4 接口、24 个 DHCP 接口和 10 台 PC。保存重开后，两台 S3700 控制台一度无响应，恢复后重新全验通过 368/368。AC6005 重存的启动配置仍有磁盘差异，保存副本未通过严格回读。开发工作区的 `TEST-RECORDS.md` 和 `evidence/` 保留实测记录，独立分发版不附现场数据，依赖这些数据的测试会跳过。
 
 ## 网络检查
 

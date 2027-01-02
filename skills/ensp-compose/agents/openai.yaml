@@ -1,4 +1,4 @@
 interface:
   display_name: "eNSP Compose"
-  short_description: "从网络规划生成华为 eNSP 工程，核验设备配置、终端连通性与重开结果"
-  default_prompt: "用 ensp-compose 完成这个 eNSP 实验。先列出应通和应阻断的流量，再编写并校验规划。优先离线预置，在 eNSP 中启动、取证并重开复验，列明待验项。"
+  short_description: "制作和修复华为 eNSP 工程，离线推演通信路径并在 Windows 上验收"
+  default_prompt: "用 $ensp-compose 完成这个华为 eNSP 实验。根据题目或已有工程核对哪些终端应能互通、哪些应隔离。按要求交付工程和证据，区分离线推演、首次实测和保存重开结果，列明待验项。"

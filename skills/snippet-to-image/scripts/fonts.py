@@ -33,7 +33,11 @@ def check_fontconfig():
     _fontconfig('fc-list', ':charset=4e2d')
 
 
-def _query_faces(pattern: str, *, exact: bool = False, listing: bool = False):
+class _NoFaces(Exception):
+    """An empty match must be retried after Fontconfig recovers."""
+
+
+def _query_faces(pattern, exact, listing):
     output = _fontconfig('fc-list' if listing else 'fc-match', pattern)
     faces = []
     for line in output.splitlines():
@@ -48,6 +52,8 @@ def _query_faces(pattern: str, *, exact: bool = False, listing: bool = False):
     if exact and not faces and pattern.casefold() == 'jetbrains mono':
         if _IDEA_MONO.is_file():
             faces.append((str(_IDEA_MONO), 0, ['jetbrains mono']))
+    if not faces:
+        raise _NoFaces
     return faces
 
 
@@ -65,8 +71,15 @@ def _read_metrics(path, index):
 
 class _FontCache:
     def __init__(self):
-        self.faces = lru_cache(maxsize=128)(_query_faces)
+        self._faces = lru_cache(maxsize=128)(_query_faces)
         self.metrics = lru_cache(maxsize=16)(_read_metrics)
+
+    def faces(self, pattern: str, *, exact: bool = False, listing: bool = False):
+        try:
+            return self._faces(pattern, exact, listing)
+        except _NoFaces:
+            # lru_cache skips exceptions, so other threads retain their successful matches.
+            return []
 
 
 _cache = ContextVar('snip_font_cache', default=_FontCache())

@@ -73,9 +73,18 @@ def _recovered_view(value):
     return '<invalid>'
 
 
-def _owners(raw):
+def _theme_binding(item, inherited):
+    # layer() binds private names before a theme clears the inherited style.
+    if inherited and item.get('theme') is not None and 'preset' not in item:
+        declaration = declared_inputs(inherited)
+        if any(item.get(key) is not None for key in declaration.fields):
+            return declaration.owner
+
+
+def _owners(raw, binding=None):
     # A file option can disambiguate a short path key, but not the scene's owner.
-    owners, files = set(), set()
+    owners = {binding} if binding else set()
+    files = set()
     for key in raw:
         owner, dot, name = key.partition('.')
         if dot:
@@ -84,7 +93,11 @@ def _owners(raw):
                 owners.add(declaration.owner)
                 if name in declaration.paths:
                     files.add(declaration.owner)
-    return owners, files
+    # An inherited short key keeps its type even alongside foreign path options.
+    candidates = files or owners
+    if not binding and len(candidates) == 1:
+        binding, = candidates
+    return owners, binding
 
 
 def _file_value(app, name, value, previous, base):
@@ -101,10 +114,11 @@ def _file_value(app, name, value, previous, base):
 def recover_layer(raw, actions, base, *, inherited, legacy_app):
     """Type usable V2 fields independently, keeping resets and owner-specific meanings."""
     selectors = {k: raw[k] for k in ('preset', 'app') if k in raw}
+    binding = _theme_binding(raw, inherited) if not selectors else None
     if raw.get('theme') is not None:
         inherited = None
     if selectors.get('preset', selectors.get('app', inherited)) is None:
-        owners, _ = _owners(raw)
+        owners, _ = _owners(raw, binding)
         if len(owners) > 1 or (owners and selectors):
             # Conflicting prefixes or a selector reset need the original names in recover_inputs.
             raise ValueError('conflicting plugin namespaces')
@@ -132,18 +146,22 @@ def recover_layer(raw, actions, base, *, inherited, legacy_app):
     return item
 
 
-def recover_inputs(defaults, item, base, *, strict):
-    """Reserve recognizable inputs when no effective request could be built."""
+def recover_inputs(defaults, item, base, *, strict, merged=None):
+    """Keep effective inputs after validation errors, or recover a partially typed item."""
+    binding = _theme_binding(item, defaults.get('preset')) if strict else None
+    if merged is not None:
+        # Restore only the owner and view, never sources replaced during inheritance.
+        if binding:
+            merged = dict(merged, preset=defaults['preset'], view=item.get('view', defaults.get('view')))
+        yield from dependencies(merged)
+        return
     active = {k for k, v in item.items() if v is not None and v is not False} if strict else item.keys()
     preset = item.get('preset', item.get('app', None if 'theme' in active else defaults.get('preset')))
     scene_assets = None
     if preset is None:
-        owners, files = _owners(item if strict else {**defaults, **item})
+        owners, preset = _owners(item if strict else {**defaults, **item}, binding if 'app' not in item else None)
         if len(owners) > 1:
             scene_assets = tuple(sorted({field for owner in owners for field in all_assets(owner)}))
-        candidates = files or owners
-        if len(candidates) == 1:
-            preset, = candidates
     if 'app' in item and 'preset' in item:
         declaration = declared_inputs(None)  # No unique owner for contradictory selectors.
         scene_assets = declaration.assets

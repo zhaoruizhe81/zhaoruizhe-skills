@@ -194,6 +194,24 @@ class Namespaces(unittest.TestCase):
                     inputs = _manifest_inputs(self.home / 'jobs.json', data, parser)
                     self.assertCountEqual([r.path for r in inputs], expected)
 
+    def test_theme_conflict_retains_the_type_of_the_bound_field(self):
+        from scripts.commands.render import _manifest_inputs
+
+        for app, key, expected in [('logs', 'lab-log.asset', ['a.png']), ('second', 'lab_two.asset', [])]:
+            for spelling in (key, 'asset'):
+                with self.subTest(app=app, spelling=spelling):
+                    item = {spelling: 'a.png', 'theme': 'light'}
+                    data = dict(version=2, defaults=dict(app=app), items=[item])
+                    inputs = _manifest_inputs(self.home / 'jobs.json', data, self.parser)
+                    self.assertEqual([r.path for r in inputs], [self.home / name for name in expected])
+        for app, foreign, expected in [('logs', 'cmd.right_input', ['a.png', 'b.png']),
+                                       ('second', 'lab-log.asset', ['b.png'])]:
+            with self.subTest(app=app, foreign=foreign):
+                item = {'asset': 'a.png', foreign: 'b.png', 'theme': 'light'}
+                data = dict(version=2, defaults=dict(app=app), items=[item])
+                inputs = _manifest_inputs(self.home / 'jobs.json', data, self.parser)
+                self.assertCountEqual([r.path for r in inputs], [self.home / name for name in expected])
+
     def test_conflicting_qualified_paths_keep_their_own_types_and_resets(self):
         from scripts.commands.render import _manifest_inputs
 

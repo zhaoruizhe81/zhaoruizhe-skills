@@ -31,6 +31,7 @@
 | 9.7 | [批量完整性](../tests/test_batch_integrity.py)与[宿主回归](../tests/test_host_errors.py) | 交叉验证插件状态、选择器类型、多个候选输入、报错顺序、原图字节和 JSON 响应。 |
 | 9.8 | [素材路径](../tests/test_media_paths.py)、[参数前缀](../tests/test_namespaces.py)与[并发诊断](../tests/test_command_streams.py) | 错误视图和混用插件前缀时仍保护输入。按字段保留文件名或去除首尾空白。工作进程与宿主分开启动，字体诊断只调整本次检查的行为。 |
 | 9.8.1 | [批量输入保护](../tests/test_batch_integrity.py)与[宿主字体诊断](../tests/test_host_errors.py) | 混用插件前缀时检查候选软件的场景图片。无效视图保留继承的 VMware 截图。常驻进程每次诊断都重新检测字体。 |
+| 9.8.2 | [主题与插件参数](../tests/test_namespaces.py)和[字体匹配](../tests/test_command_streams.py) | `theme` 与继承软件的专属参数冲突时，预检仍保护场景图片和路径参数。字体查询结果为空时，下一次渲染会重新查询。 |
 
 ### 批量写入与素材读取
 
@@ -45,6 +46,8 @@
 `view` 误填数组、对象、空字符串或未知视图名时，预检覆盖该软件所有视图的素材，并跳过切换视图时的输入清理。VMware 因此保留从 `defaults` 继承的截图。合法切换到 `summary` 仍会清除原控制台的非 JSON 输入。V2 的 `view: null` 清除默认视图，`input: null` 清除默认输入。
 
 混用不同软件的限定参数时，预检分别保护各前缀声明的路径。若没有明确指定或继承软件，预检还会合并这些插件声明的场景字段。即使只有一个插件的参数是文件路径，其他候选插件的场景图片也受保护。执行到该项时仍按原顺序报告参数错误。
+
+V2 的 `layer()` 会先按默认软件解析专属参数，再由 `inherit()` 用 `theme` 清除默认样式。如果校验失败，预检用原软件和视图识别这些参数，保留合并后的输入。例如默认软件为剪映时，`playhead` 和 `jianying.playhead` 都指向剪映。已被 `text` 替换或用 `input: null` 清除的默认场景不会重新加入。正常切换为普通文本时，也不会保留剪映图片。
 
 [场景回归](../tests/test_scene_assets.py)用真实 PNG 逐视图比对预检结果与读取记录，覆盖 15 款软件的 28 个视图。另见[输出冲突测试](../tests/test_output.py)和[命令并发测试](../tests/test_command_streams.py)。
 
@@ -72,6 +75,8 @@
 
 `doctor` 在自己的字体实例上执行严格缺字检查，保持宿主的警告设置。每次诊断用 `ContextVar` 隔离字体匹配与 OpenType 度量缓存，同次 `--gui` 试绘复用这份缓存。诊断结束或报错后恢复原上下文，普通渲染缓存保持不变。`fc-match` 或 `fc-list` 异常退出，或没有可用字体时，`doctor --json` 返回诊断及退出码 1。
 
+普通渲染仅缓存非空的字体匹配结果。Fontconfig 返回空列表或指定字体只有替代项时，下次请求会重新匹配。并发查询同一字体时，较晚返回的空结果不会清除另一线程已经缓存的匹配。
+
 ## 从 V8.2 迁移
 
 - 旧 CLI 短名、V2 `app`、旧 JSON 的 `preset` 和无版本清单继续可用。外接插件如有同名选项，可写 `--插件ID.参数名` 和 `插件ID.字段名`。完整示例见[参数与批量](../references/plugins.md#批量与发布)。
@@ -82,6 +87,6 @@
 
 开发目录执行 `python3 -B tools/ci.py` 检查注册声明、能力表、基准摘要、离线 Chromium 和测试集。`snip verify --strict-bytes` 在安装版按随附摘要复验。指定 `--baseline` 可直接对照旧版本的 `examples` 目录。字体或 Chromium 版本变化可能改变像素。
 
-[V9.8.1 回归报告](verification-v9.8.1.json)将独立安装版按 27 份清单重绘的 300 张 PNG 与 V9.8.0 原图逐字节比较。历史对比见 [V9.8 报告](verification-v9.8.json)、[V9.7 报告](verification-v9.7.json)、[V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。
+[V9.8.2 回归报告](verification-v9.8.2.json)记录了独立安装版按 27 份清单重绘的 300 张 PNG。所有图片均与 V9.8.1 原图逐字节一致。历史对比见 [V9.8.1 报告](verification-v9.8.1.json)、[V9.8 报告](verification-v9.8.json)、[V9.7 报告](verification-v9.7.json)、[V9.3 报告](verification-v9.3.json)和 [V9.0 报告](verification-v9.json)。
 
 接口回归见[参数命名空间](../tests/test_namespaces.py)、[跨软件继承](../tests/test_capability_scopes.py)、[前端资源](../tests/test_plugin_assets.py)、[注册表生命周期](../tests/test_registry_lifecycle.py)、[外接进程](../tests/test_plugin_worker.py)和[插件开发流程](../tests/test_plugin_scaffold.py)。

@@ -51,11 +51,8 @@ def batch_items(manifest: Path, parser: argparse.ArgumentParser, *, data=None, i
         except ValueError as exc:
             if not indexing:
                 raise ValueError(f'item {index}: {exc}') from None
-            if values is not None:
-                # Validation may fail after the merge has already removed stale inputs.
-                yield from dependencies(values)
-            elif isinstance(raw, dict):
-                yield from recover_inputs(defaults, item, manifest.parent, strict=strict)
+            if isinstance(raw, dict):
+                yield from recover_inputs(defaults, item, manifest.parent, strict=strict, merged=values)
             continue
         if indexing:
             yield from dependencies(values)

@@ -129,6 +129,34 @@ class BatchIntegrity(PluginHome):
                 self.assertIn('item 2: item.vmware.vm_device', reply['error'])
                 self.assertEqual(progress, f'Rendered {self.root / target}\n')
 
+    def test_theme_conflict_keeps_the_inherited_plugins_scene(self):
+        scene = dict(preview=' still.png ', screen='caption.png')
+        (self.root / SCENE).write_text(json.dumps(scene), encoding='utf-8')
+        for app, name, value, target in [('jy', 'jianying.playhead', 0, STILL),
+                                         ('vm', 'vmware.vm_name', 'Guest', 'project/caption.png')]:
+            for key in (name, name.split('.')[1]):
+                for selector in ('app', 'preset'):
+                    with self.subTest(app=app, key=key, selector=selector):
+                        later = {key: value, 'theme': 'dark'}
+                        self.conflict(dict(later, input=SCENE), target, defaults={selector: app})
+                        self.conflict(later, target, defaults={selector: app, 'input': SCENE})
+        self.conflict(dict(theme='dark', playhead=-1, input=SCENE), defaults=dict(app='jy'))
+        self.conflict(dict(theme='dark', vm_device='invalid', input=[SCENE]), 'project/caption.png',
+                      defaults=dict(app='vm'))
+        mixed = {'theme': 'dark', 'playhead': 0, 'jianying.playhead': 0, 'vmware.vm_name': 'Guest'}
+        self.conflict(mixed, 'project/caption.png', defaults=dict(app='jy', input=SCENE))
+
+    def test_theme_conflict_respects_overrides_and_reports_original_error(self):
+        defaults = dict(app='jy', input=SCENE)
+        for replacement, target in [(dict(input=None), STILL), (dict(text='new'), STILL),
+                                    (dict(input='ref.png'), STILL), ({}, 'project/cover.png')]:
+            with self.subTest(replacement=replacement):
+                later = {'theme': 'dark', 'jianying.playhead': 0, 'output': 'next.png', **replacement}
+                reply, progress = self.jobs(dict(theme='light', text='ok', output=target), later, defaults=defaults)
+                self.assertEqual(reply['error'], 'item 2: item.playhead is not supported by this view')
+                self.assertEqual(progress, f'Rendered {self.root / target}\n')
+                self.assertFalse((self.root / 'next.png').exists())
+
     def test_invalid_view_preserves_inherited_screenshot(self):
         for app, view in [('vm', 'console'), ('vmware', 'summary')]:
             defaults = dict(app=app, view=view, input=STILL)
@@ -270,6 +298,8 @@ class BatchIntegrity(PluginHome):
         (self.root / 'project/guest.json').write_text('{"screen":"guest.png"}', encoding='utf-8')
         for legacy, defaults, later, target in [
                 (False, {}, dict(input=SCENE), STILL),
+                (False, dict(app='jy', input=SCENE), dict(theme='dark'), STILL),
+                (False, dict(app='jy', input=SCENE), {'theme': 'light', 'jianying.playhead': None}, STILL),
                 (False, {}, dict(app='jy', input=SCENE), 'project/cover.png'),
                 (False, {}, dict(app='vm', view='settings', input='project/guest.json'), 'project/guest.png'),
                 (False, dict(app='jy', input=SCENE), dict(input=None, text='{}'), STILL),

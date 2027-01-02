@@ -82,7 +82,7 @@ class CommandStreams(PluginHome):
     def test_overlapping_doctors_leave_host_glyph_warnings_alone(self):
         original = FontSet.for_char
         observed = []
-        warm = FontSet('M', None, 16).primary.getname()
+        family = FontSet('M', None, 16).primary.getname()[0]
 
         def probe(fonts, char):
             if char == 'M':
@@ -90,14 +90,15 @@ class CommandStreams(PluginHome):
                 self.pause(len(observed) - 1)
             return original(fonts, char)
 
-        with warnings.catch_warnings(record=True) as caught:
+        with warnings.catch_warnings(record=True) as caught, patch.object(fonts, '_LATIN', (family,)):
+            warm = FontSet('M', None, 16).primary.getname()
             warnings.simplefilter('always', UserWarning)
             filters = warnings.filters
             with (patch.object(FontSet, 'for_char', probe),
                   patch.object(fonts, '_fontconfig', wraps=fonts._fontconfig) as lookup):
                 first, second = self.overlap(['doctor', '--json'], ['doctor', '--json'])
-                # Both doctors must query the first candidate, while the host retains its hit.
-                self.assertEqual(lookup.call_args_list.count(call('fc-match', fonts._LATIN[0])), 2)
+                # Both doctors must query the installed family, while the host retains its hit.
+                self.assertEqual(lookup.call_args_list.count(call('fc-match', family)), 2)
                 lookup.reset_mock()
                 self.assertEqual(FontSet('M', None, 16).primary.getname(), warm)
                 lookup.assert_not_called()
@@ -108,6 +109,47 @@ class CommandStreams(PluginHome):
             sample = FontSet('A', None, 16)
             self.assertIs(sample.for_char('\u0378'), sample.primary)
             self.assertTrue(any('Missing glyph for U+0378' in str(w.message) for w in caught))
+
+    def test_render_retries_empty_font_queries_and_reuses_matches(self):
+        face = FontSet('M', None, 16).primary
+        family = face.getname()[0]
+        row = f'{face.path}\t{face.index}\t'
+        target = self.root / 'font.png'
+        for args, missing in (([], ''), (['--font', family], row + 'Other\n')):
+            command = ['render', '--text', 'M', '--theme', 'light', '-o', str(target), '--json', *args]
+            with (self.subTest(args=args), fonts.fresh_font_cache(), patch.object(fonts, '_LATIN', (family,)),
+                  patch.object(fonts, '_fontconfig', return_value=missing) as lookup,
+                  patch.object(Browser, 'render', side_effect=lambda page: Image.new('RGB', (4, 2)))):
+                self.assertEqual(self.registry.run(command), 2)
+                self.assertFalse(target.exists())
+                lookup.return_value = row + family + '\n'
+                lookup.reset_mock()
+                for _ in range(2):
+                    self.assertEqual(self.registry.run(command), 0, self.out.getvalue())
+                    self.assertTrue(target.is_file())
+                    target.unlink()
+                lookup.assert_called_once_with('fc-match', family)
+
+    def test_late_empty_font_query_keeps_a_concurrent_match(self):
+        cache = fonts._FontCache()
+
+        def lookup(command, pattern):
+            if not self.entered[0].is_set():
+                self.pause(0)
+                return ''
+            return 'sample.ttf\t0\tSample\n'
+
+        with patch.object(fonts, '_fontconfig', side_effect=lookup) as query, ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(cache.faces, ':charset=4e2d', listing=True)
+            try:
+                self.assertTrue(self.entered[0].wait(10))
+                match = cache.faces(':charset=4e2d', listing=True)
+                self.assertTrue(match)
+            finally:
+                self.resume[0].set()
+            self.assertEqual(pending.result(10), [])
+            self.assertEqual(cache.faces(':charset=4e2d', listing=True), match)
+            self.assertEqual(query.call_count, 2)
 
     def test_render_progress_while_doctor_is_running(self):
         target = self.root / 'render.png'
